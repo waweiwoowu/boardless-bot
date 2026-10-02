@@ -13,6 +13,8 @@ export interface UserRow {
   created_at: number;
   updated_at: number;
   last_seen_at: number | null;
+  /** The one table this user sits at (v2); set and cleared with the seat (03 §9). */
+  active_table_id: number | null;
 }
 
 /** What Telegram says about the sender of an update. */
@@ -30,6 +32,9 @@ export class UserRepo {
   private readonly upsertApproved: Database.Statement<Record<string, unknown>>;
   private readonly clearApproved: Database.Statement<Record<string, unknown>>;
   private readonly approved: Database.Statement<[], UserRow>;
+  private readonly setActive: Database.Statement<[number | null, number]>;
+  private readonly nickname: Database.Statement<[string | null, number, number]>;
+  private readonly unreachable: Database.Statement<[number, number]>;
 
   constructor(db: Database.Database) {
     this.byId = db.prepare('SELECT * FROM users WHERE telegram_id = ?');
@@ -58,6 +63,11 @@ export class UserRepo {
     this.approved = db.prepare(
       'SELECT * FROM users WHERE whitelisted_at IS NOT NULL ORDER BY whitelisted_at, telegram_id',
     );
+    this.setActive = db.prepare('UPDATE users SET active_table_id = ? WHERE telegram_id = ?');
+    this.nickname = db.prepare(
+      'UPDATE users SET nickname = ?, updated_at = ? WHERE telegram_id = ?',
+    );
+    this.unreachable = db.prepare('UPDATE users SET unreachable_at = ? WHERE telegram_id = ?');
   }
 
   get(telegramId: number): UserRow | undefined {
@@ -96,4 +106,26 @@ export class UserRepo {
   whitelisted(): UserRow[] {
     return this.approved.all();
   }
+
+  /** Seat the user at a table, or free them (null). Called in the same transaction as the seat change. */
+  setActiveTable(telegramId: number, tableId: number | null): void {
+    this.setActive.run(tableId, telegramId);
+  }
+
+  /** `/name`: the name shown at tables (null = the Telegram first name again). */
+  setNickname(telegramId: number, nickname: string | null, now: number): void {
+    this.nickname.run(nickname, now, telegramId);
+  }
+
+  /** The bot can't reach them (a 403: they blocked it). Their next update clears it (`seen`). */
+  markUnreachable(telegramId: number, now: number): void {
+    this.unreachable.run(now, telegramId);
+  }
+}
+
+/** How a user is shown at a table: the `/name` nickname, else the Telegram first name, else the id. */
+export function displayName(
+  user: Pick<UserRow, 'nickname' | 'first_name' | 'telegram_id'>,
+): string {
+  return user.nickname ?? user.first_name ?? String(user.telegram_id);
 }

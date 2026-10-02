@@ -2,7 +2,7 @@
   "name": "bot",
   "version": "0.1.0",
   "private": true,
-  "description": "The Boardless process: the grammY adapter, the SQLite store, /health, and (from P1) tables and games.",
+  "description": "The Boardless process: the grammY adapter, tables and the game runtime, the outbox, the SQLite store and /health.",
   "type": "module",
   "main": "./dist/index.js",
   "exports": {
@@ -17,6 +17,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@boardless/engine": "workspace:*",
     "@grammyjs/auto-retry": "^2.0.2",
     "better-sqlite3": "^13.0.3",
     "dotenv": "^18.0.5",

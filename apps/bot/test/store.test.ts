@@ -49,7 +49,16 @@ describe('migrate — the user_version runner', () => {
       applied: MIGRATIONS.map((m) => ({version: m.version, name: m.name})),
     });
     expect(version(db)).toBe(MIGRATIONS.length);
-    expect(tables(db)).toEqual(['audit', 'users']);
+    expect(tables(db)).toEqual([
+      'audit',
+      'game_events',
+      'game_players',
+      'games',
+      'seats',
+      'tables',
+      'ui_messages',
+      'users',
+    ]);
   });
 
   it('does nothing on a database that is already current', () => {
@@ -86,6 +95,18 @@ describe('migrate — the user_version runner', () => {
     expect(() => migrate(db, [...MIGRATIONS, broken])).toThrow('boom');
     expect(version(db)).toBe(MIGRATIONS.length);
     expect(tables(db)).not.toContain('half_done');
+  });
+
+  it('moves a v1 database (P0) to v2 and keeps its users', () => {
+    const db = rawDb();
+    migrate(db, MIGRATIONS.slice(0, 1));
+    db.prepare(
+      "INSERT INTO users (telegram_id, first_name, created_at, updated_at) VALUES (100, 'Amy', 1, 1)",
+    ).run();
+    expect(migrate(db).applied.map((a) => a.version)).toEqual([2]);
+    expect(db.prepare('SELECT telegram_id, first_name, active_table_id FROM users').all()).toEqual([
+      {telegram_id: 100, first_name: 'Amy', active_table_id: null},
+    ]);
   });
 
   it('refuses a database written by a newer build, and leaves it as it is', () => {
