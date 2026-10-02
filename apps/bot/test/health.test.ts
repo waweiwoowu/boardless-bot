@@ -1,0 +1,137 @@
+import {createRequire} from 'node:module';
+import type {AddressInfo} from 'node:net';
+import {afterEach, describe, expect, it} from 'vitest';
+import {buildInfo, buildLabel} from '../src/build-info.js';
+import {
+  POLL_STALE_MS,
+  healthReport,
+  startHealthServer,
+  type HealthServer,
+  type HealthState,
+} from '../src/health.js';
+import {Metrics} from '../src/metrics.js';
+
+const {version: packageVersion} = createRequire(import.meta.url)('../package.json') as {
+  version: string;
+};
+
+describe('buildInfo', () => {
+  it('reads the package version, and the revision the image was built with', () => {
+    expect(buildInfo({BOT_REVISION: '3f1c2ab'})).toEqual({
+      version: packageVersion,
+      revision: '3f1c2ab',
+    });
+  });
+
+  it('has no revision on the host, or when the image was built without one', () => {
+    expect(buildInfo({}).revision).toBeUndefined();
+    expect(buildInfo({BOT_REVISION: '  '}).revision).toBeUndefined();
+  });
+
+  it('labels a build as version+revision, or the bare version', () => {
+    expect(buildLabel({version: '0.1.0', revision: '3f1c2ab-dirty'})).toBe('0.1.0+3f1c2ab-dirty');
+    expect(buildLabel({version: '0.1.0', revision: undefined})).toBe('0.1.0');
+  });
+});
+
+describe('healthReport', () => {
+  const T0 = 1_000_000;
+  const build = {version: '0.1.0', revision: 'abc1234'};
+
+  function state(over: Partial<HealthState> = {}, metrics = new Metrics()): HealthState {
+    return {
+      startedAt: T0,
+      appEnv: 'prod',
+      telegram: 'polling',
+      telegramSince: T0,
+      metrics: () => metrics.snapshot(),
+      ...over,
+    };
+  }
+
+  it('is 503 "degraded" without Telegram, which is how CI boots the image', () => {
+    const {httpStatus, body} = healthReport(state({telegram: 'disabled'}), build, T0 + 5000);
+    expect(httpStatus).toBe(503);
+    expect(body).toMatchObject({
+      status: 'degraded',
+      version: '0.1.0',
+      revision: 'abc1234',
+      appEnv: 'prod',
+      telegram: 'disabled',
+      bot: null,
+      lastPollSecAgo: null,
+      uptimeSec: 5,
+    });
+  });
+
+  it('is 503 while booting and after shutdown', () => {
+    for (const telegram of ['starting', 'stopped'] as const) {
+      expect(healthReport(state({telegram}), build, T0).httpStatus).toBe(503);
+    }
+  });
+
+  it('is 200 "ok" once polling has started, and while polls keep succeeding', () => {
+    const metrics = new Metrics();
+    const s = state({botUsername: 'BoardlessBot', schemaVersion: 1}, metrics);
+    expect(healthReport(s, build, T0 + 1000)).toMatchObject({
+      httpStatus: 200,
+      body: {status: 'ok', bot: '@BoardlessBot', db: {schemaVersion: 1}},
+    });
+    metrics.polled(T0 + POLL_STALE_MS);
+    const later = healthReport(s, build, T0 + POLL_STALE_MS + 3000);
+    expect(later.httpStatus).toBe(200);
+    expect(later.body.lastPollSecAgo).toBe(3);
+  });
+
+  it('turns 503 when no poll has succeeded for a while: the bot is deaf (an outage, a 409)', () => {
+    const metrics = new Metrics();
+    const s = state({}, metrics);
+    expect(healthReport(s, build, T0 + POLL_STALE_MS).httpStatus).toBe(503);
+    metrics.polled(T0 + POLL_STALE_MS + 1);
+    expect(healthReport(s, build, T0 + POLL_STALE_MS + 2).httpStatus).toBe(200);
+  });
+});
+
+describe('the /health server', () => {
+  let server: HealthServer | undefined;
+
+  afterEach(async () => {
+    await server?.close();
+    server = undefined;
+  });
+
+  async function get(path: string): Promise<{status: number; body: Record<string, unknown>}> {
+    const {port} = server!.server.address() as AddressInfo;
+    const res = await fetch(`http://127.0.0.1:${port}${path}`);
+    return {status: res.status, body: (await res.json()) as Record<string, unknown>};
+  }
+
+  it('serves the report, and follows the Telegram state', async () => {
+    server = await startHealthServer(0, {
+      appEnv: 'dev',
+      build: {version: '0.1.0', revision: undefined},
+      host: '127.0.0.1',
+    });
+    const before = await get('/health');
+    expect(before.status).toBe(503);
+    expect(before.body).toMatchObject({status: 'degraded', revision: null, telegram: 'disabled'});
+
+    server.setTelegram('polling');
+    const after = await get('/health');
+    expect(after.status).toBe(200);
+    expect(after.body).toMatchObject({status: 'ok', telegram: 'polling', appEnv: 'dev'});
+  });
+
+  it('answers anything else with 404', async () => {
+    server = await startHealthServer(0, {appEnv: 'dev', host: '127.0.0.1'});
+    expect(await get('/metrics')).toEqual({status: 404, body: {error: 'not found'}});
+  });
+
+  it('rejects when the port is taken, instead of crashing later', async () => {
+    server = await startHealthServer(0, {appEnv: 'dev', host: '127.0.0.1'});
+    const {port} = server.server.address() as AddressInfo;
+    await expect(startHealthServer(port, {appEnv: 'dev', host: '127.0.0.1'})).rejects.toThrow(
+      /EADDRINUSE/,
+    );
+  });
+});

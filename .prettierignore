@@ -1,0 +1,9 @@
+references/
+**/dist/
+node_modules/
+pnpm-lock.yaml
+data/
+.tasks/
+# Markdown is not reformatted: Prettier would pad every table to aligned columns. It is also what lets CI skip a
+# docs-only change safely (nothing it checks reads *.md or .tasks/).
+*.md

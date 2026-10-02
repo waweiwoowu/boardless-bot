@@ -1,0 +1,177 @@
+import {existsSync} from 'node:fs';
+import {isAbsolute, resolve} from 'node:path';
+import {findWorkspaceRoot} from './env.js';
+
+/**
+ * The environment profile. `dev` runs on the host (`.env`, `./data`) on the test bot; `staging` runs the prod
+ * image on the test bot (from P7); `prod` is the real container (`.env.production`, the `/data` volume). Staging
+ * takes prod's paths and defaults.
+ */
+export type AppEnv = 'dev' | 'staging' | 'prod';
+
+/** The languages the bot speaks: 繁體中文 first, English for English clients (03 §11). */
+export type Lang = 'zh' | 'en';
+export const LANGS: readonly Lang[] = ['zh', 'en'];
+
+/**
+ * Process configuration (keys: 03 §12). Each phase adds the keys it reads, so nothing here is a setting that
+ * does nothing yet: tables, games, the outbox and backups bring theirs in P1–P3, the word generator in P6.
+ *
+ * `loadConfig()` only reads `process.env` — it never loads a file. The entrypoints call `loadEnvFile()` (env.ts)
+ * first, so importing this module has no side effects and the tests stay hermetic.
+ */
+export interface BotConfig {
+  // --- profile ---
+  appEnv: AppEnv;
+  // --- Telegram + access (03 §10) ---
+  /** Unset ⇒ the process runs without Telegram: only `/health` (CI's token-less image boot). */
+  telegramBotToken: string | undefined;
+  /** The owner (ops commands such as `/whitelist`); unset ⇒ nobody has them. */
+  ownerTelegramId: number | undefined;
+  /** Emergency deny-list: updates from these ids are dropped without a reply. */
+  blockedTelegramIds: number[];
+  /**
+   * Invite-only gate (on for the test bot, R-O1). While on, everyone but the owner must be approved with the
+   * owner's `/whitelist <id>` before the bot does anything for them. Approvals live in the database
+   * (`users.whitelisted_at`); this flag only switches the gate.
+   */
+  whitelistEnabled: boolean;
+  // --- process ---
+  /** Where the SQLite database lives (and, from P3, its backups). */
+  dataDir: string;
+  /** `GET /health`. Not 8080: another bot already uses it on the owner's PC. */
+  healthPort: number;
+  /** Timestamps shown to players (history, lists). */
+  tz: string;
+  /** The language for clients that are neither Chinese nor English (03 §11). */
+  defaultLang: Lang;
+}
+
+/** Read one of a fixed set of values, failing loudly on a typo rather than silently picking a default. */
+function enumEnv<T extends string>(name: string, allowed: readonly T[], fallback: T): T {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (raw === undefined || raw === '') return fallback;
+  if ((allowed as readonly string[]).includes(raw)) return raw as T;
+  throw new Error(`Invalid ${name}: expected one of ${allowed.join(' | ')}, got "${raw}"`);
+}
+
+const TRUE = ['true', '1', 'yes', 'on'];
+const FALSE = ['false', '0', 'no', 'off'];
+
+/**
+ * A yes/no switch. Unlike the reference's, a value that is neither fails the boot: `WHITELIST_ENABLED=ture` must
+ * not quietly open an invite-only bot to everyone.
+ */
+function boolEnv(name: string, fallback: boolean): boolean {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (raw === undefined || raw === '') return fallback;
+  if (TRUE.includes(raw)) return true;
+  if (FALSE.includes(raw)) return false;
+  throw new Error(`Invalid ${name}: expected true or false, got "${raw}"`);
+}
+
+/** A whole number, written as one (`8090`, not `8090x` or `80.5`), within `[min, max]`. */
+function intEnv(name: string, fallback: number, min: number, max: number): number {
+  const raw = process.env[name]?.trim();
+  if (raw === undefined || raw === '') return fallback;
+  const n = /^-?\d+$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!Number.isSafeInteger(n) || n < min || n > max) {
+    throw new Error(`Invalid ${name}: expected a whole number from ${min} to ${max}, got "${raw}"`);
+  }
+  return n;
+}
+
+/** A Telegram user id: a positive whole number. */
+function parseId(name: string, raw: string): number {
+  const n = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!Number.isSafeInteger(n) || n <= 0) throw new Error(`Invalid id in ${name}: "${raw}"`);
+  return n;
+}
+
+function optionalIdEnv(name: string): number | undefined {
+  const raw = process.env[name]?.trim();
+  if (raw === undefined || raw === '') return undefined;
+  return parseId(name, raw);
+}
+
+/** Parse a comma/space-separated list of Telegram ids into unique positive integers. */
+function idListEnv(name: string): number[] {
+  const raw = process.env[name];
+  if (!raw) return [];
+  const ids = raw
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => parseId(name, s));
+  return [...new Set(ids)];
+}
+
+/** An IANA time zone the runtime knows (`Asia/Taipei`); a typo would otherwise surface only in a formatted date. */
+function timeZoneEnv(name: string, fallback: string): string {
+  const raw = process.env[name]?.trim() || fallback;
+  try {
+    new Intl.DateTimeFormat('en', {timeZone: raw});
+  } catch {
+    throw new Error(`Invalid ${name}: "${raw}" is not a time zone (e.g. Asia/Taipei)`);
+  }
+  return raw;
+}
+
+/**
+ * Best-effort "are we inside the Docker image?" — the prod default when `APP_ENV` is unset. Our image is Linux, so
+ * a Windows process never is: there, `DATA_DIR=/data` means `C:\data`, not the volume.
+ */
+function isContainer(platform: NodeJS.Platform): boolean {
+  if (platform === 'win32') return false;
+  if (process.env.DATA_DIR?.trim() === '/data') return true;
+  try {
+    return existsSync('/.dockerenv');
+  } catch {
+    return false;
+  }
+}
+
+/** A rooted path with no drive letter (`/data`, `\data`) — on Windows that is the current drive's root. */
+function isDriveRootedPath(p: string): boolean {
+  return /^[\\/](?![\\/])/.test(p);
+}
+
+/** Options for {@link loadConfig}. Both exist for the tests; the entrypoints pass the root `loadEnvFile` found. */
+export interface LoadConfigOptions {
+  /** Where a relative `DATA_DIR` resolves and dev defaults point. Default: the workspace root. */
+  root?: string;
+  /** The OS, for the Windows `/data` guard and the container heuristic. Default: `process.platform`. */
+  platform?: NodeJS.Platform;
+}
+
+export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
+  const platform = opts.platform ?? process.platform;
+  const root = resolve(opts.root ?? findWorkspaceRoot() ?? process.cwd());
+  // A relative path means "in this repo", whichever folder the process was started from (not the cwd).
+  const fromRoot = (p: string): string => (isAbsolute(p) ? p : resolve(root, p));
+  const appEnv = enumEnv(
+    'APP_ENV',
+    ['dev', 'staging', 'prod'] as const,
+    isContainer(platform) ? 'prod' : 'dev',
+  );
+  // Staging runs the prod image, so it takes the container's paths and defaults.
+  const inContainer = appEnv !== 'dev';
+  const rawDataDir = process.env.DATA_DIR?.trim() || undefined;
+  if (appEnv === 'dev' && platform === 'win32' && rawDataDir && isDriveRootedPath(rawDataDir)) {
+    throw new Error(
+      `Invalid DATA_DIR=${rawDataDir} for APP_ENV=dev: on Windows it means the root of the current drive ` +
+        `(e.g. C:\\data), not this repo's data folder — a production value on the host? Use DATA_DIR=./data.`,
+    );
+  }
+  return {
+    appEnv,
+    telegramBotToken: process.env.TELEGRAM_BOT_TOKEN?.trim() || undefined,
+    ownerTelegramId: optionalIdEnv('OWNER_TELEGRAM_ID'),
+    blockedTelegramIds: idListEnv('TELEGRAM_BLOCKED_TELEGRAM_IDS'),
+    whitelistEnabled: boolEnv('WHITELIST_ENABLED', false),
+    dataDir: rawDataDir ? fromRoot(rawDataDir) : inContainer ? '/data' : resolve(root, 'data'),
+    healthPort: intEnv('HEALTH_PORT', 8090, 0, 65535),
+    tz: timeZoneEnv('TZ', 'Asia/Taipei'),
+    defaultLang: enumEnv('DEFAULT_LANG', LANGS, 'zh'),
+  };
+}

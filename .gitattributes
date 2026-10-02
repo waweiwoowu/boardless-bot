@@ -1,0 +1,19 @@
+# Normalize line endings to LF in the repo and on checkout (a cross-platform TS project built in Docker/Linux).
+# Prevents Windows CRLF churn (core.autocrlf=true on the owner's PC).
+* text=auto eol=lf
+
+# Explicitly text (LF) for the file types we author.
+*.ts   text eol=lf
+*.js   text eol=lf
+*.mjs  text eol=lf
+*.json text eol=lf
+*.md   text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+
+# Lockfile stays LF.
+pnpm-lock.yaml text eol=lf
+
+# Windows batch/cmd scripts MUST be CRLF or cmd.exe mis-parses them (runs the REM comment text, loses labels).
+*.bat text eol=crlf
+*.cmd text eol=crlf

@@ -1,0 +1,220 @@
+import type {PathLike} from 'node:fs';
+import {resolve} from 'node:path';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {loadConfig} from '../src/config.js';
+import {findWorkspaceRoot} from '../src/env.js';
+
+// The container heuristic also looks for /.dockerenv, which exists whenever the suite itself runs in a container
+// (`docker run node:24 pnpm -r test`, a devcontainer, a container CI job). Each test decides it instead.
+const host = vi.hoisted(() => ({dockerenv: false}));
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...fs,
+    existsSync: (p: PathLike) => (p === '/.dockerenv' ? host.dockerenv : fs.existsSync(p)),
+  };
+});
+
+// loadConfig reads process.env at call time and never loads a file (the entrypoints call loadEnvFile first), so
+// the developer's .env can't leak in. Snapshot + wipe the vars this suite touches so the shell's can't either.
+const KEYS = [
+  'APP_ENV',
+  'DATA_DIR',
+  'DEFAULT_LANG',
+  'ENV_FILE',
+  'HEALTH_PORT',
+  'OWNER_TELEGRAM_ID',
+  'TELEGRAM_BLOCKED_TELEGRAM_IDS',
+  'TELEGRAM_BOT_TOKEN',
+  'TZ',
+  'WHITELIST_ENABLED',
+];
+
+let saved: Record<string, string | undefined>;
+
+beforeEach(() => {
+  saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
+  for (const k of KEYS) delete process.env[k];
+  // Neutralize the container heuristic so appEnv defaults to 'dev' on any host: no /.dockerenv, no DATA_DIR=/data.
+  host.dockerenv = false;
+  process.env.DATA_DIR = './data';
+});
+
+afterEach(() => {
+  for (const k of KEYS) {
+    if (saved[k] === undefined) delete process.env[k];
+    else process.env[k] = saved[k];
+  }
+});
+
+// A root that only exists as a string: loadConfig resolves paths against it but never touches the disk.
+const ROOT = resolve('/tmp/boardless-config-root');
+
+describe('loadConfig — profile', () => {
+  it('defaults to dev when APP_ENV is unset and not containerized', () => {
+    expect(loadConfig().appEnv).toBe('dev');
+  });
+
+  it('honours an explicit APP_ENV=prod, and staging', () => {
+    process.env.APP_ENV = 'prod';
+    expect(loadConfig().appEnv).toBe('prod');
+    process.env.APP_ENV = 'Staging ';
+    expect(loadConfig().appEnv).toBe('staging');
+  });
+
+  it('rejects an APP_ENV typo instead of guessing a profile', () => {
+    process.env.APP_ENV = 'production';
+    expect(() => loadConfig()).toThrow(/Invalid APP_ENV: expected one of dev \| staging \| prod/);
+  });
+
+  it('infers prod from DATA_DIR=/data when APP_ENV is unset (in a Linux container)', () => {
+    process.env.DATA_DIR = '/data';
+    expect(loadConfig({platform: 'linux'}).appEnv).toBe('prod');
+  });
+
+  it('infers prod from /.dockerenv when APP_ENV is unset, but never on Windows', () => {
+    host.dockerenv = true;
+    expect(loadConfig({platform: 'linux'}).appEnv).toBe('prod');
+    expect(loadConfig({platform: 'win32'}).appEnv).toBe('dev');
+  });
+
+  it('never infers prod on Windows, where /data is C:\\data and not the volume', () => {
+    process.env.DATA_DIR = '/data';
+    // Not prod, so it is dev, so the Windows guard below refuses the path.
+    expect(() => loadConfig({platform: 'win32'})).toThrow(/DATA_DIR=\/data/);
+  });
+});
+
+describe('loadConfig — paths', () => {
+  beforeEach(() => {
+    delete process.env.DATA_DIR;
+  });
+
+  it('dev: <root>/data', () => {
+    const c = loadConfig({root: ROOT, platform: 'linux'});
+    expect(c.appEnv).toBe('dev');
+    expect(c.dataDir).toBe(resolve(ROOT, 'data'));
+  });
+
+  it('staging and prod: the /data volume', () => {
+    for (const env of ['staging', 'prod']) {
+      process.env.APP_ENV = env;
+      expect(loadConfig({root: ROOT, platform: 'linux'}).dataDir).toBe('/data');
+    }
+  });
+
+  it('with no root given, anchors to the workspace root (where this repo is), not the cwd', () => {
+    const repo = findWorkspaceRoot()!;
+    expect(loadConfig({platform: 'linux'}).dataDir).toBe(resolve(repo, 'data'));
+  });
+
+  it('resolves a relative DATA_DIR against the root, and keeps an absolute one', () => {
+    process.env.DATA_DIR = './somewhere/data';
+    expect(loadConfig({root: ROOT}).dataDir).toBe(resolve(ROOT, 'somewhere', 'data'));
+    process.env.DATA_DIR = resolve('/srv/boardless');
+    expect(loadConfig({root: ROOT}).dataDir).toBe(resolve('/srv/boardless'));
+  });
+});
+
+describe('loadConfig — the Windows /data guard (dev only)', () => {
+  it('refuses a drive-less rooted DATA_DIR in dev on Windows, and says why', () => {
+    process.env.APP_ENV = 'dev';
+    for (const bad of ['/data', '\\data']) {
+      process.env.DATA_DIR = bad;
+      expect(() => loadConfig({platform: 'win32'})).toThrow(/root of the current drive/);
+    }
+  });
+
+  it('accepts a drive path, a UNC share and a relative path on Windows', () => {
+    process.env.APP_ENV = 'dev';
+    for (const ok of ['C:\\boardless\\data', '\\\\server\\share\\data', './data']) {
+      process.env.DATA_DIR = ok;
+      expect(() => loadConfig({platform: 'win32'})).not.toThrow();
+    }
+  });
+
+  it('leaves /data alone elsewhere: a Linux dev host has a real /data (index.ts warns)', () => {
+    process.env.APP_ENV = 'dev';
+    process.env.DATA_DIR = '/data';
+    expect(loadConfig({platform: 'linux'}).dataDir).toBe('/data');
+  });
+});
+
+describe('loadConfig — Telegram and access', () => {
+  it('has no token, no owner, nobody blocked and no gate by default', () => {
+    const c = loadConfig();
+    expect(c.telegramBotToken).toBeUndefined();
+    expect(c.ownerTelegramId).toBeUndefined();
+    expect(c.blockedTelegramIds).toEqual([]);
+    expect(c.whitelistEnabled).toBe(false);
+  });
+
+  it('trims the token and treats a blank one as unset', () => {
+    process.env.TELEGRAM_BOT_TOKEN = ' 123:abc ';
+    expect(loadConfig().telegramBotToken).toBe('123:abc');
+    process.env.TELEGRAM_BOT_TOKEN = '   ';
+    expect(loadConfig().telegramBotToken).toBeUndefined();
+  });
+
+  it('reads the owner id, and refuses one that is not a positive whole number', () => {
+    process.env.OWNER_TELEGRAM_ID = ' 999 ';
+    expect(loadConfig().ownerTelegramId).toBe(999);
+    for (const bad of ['abc', '12x', '-5', '0', '1.5']) {
+      process.env.OWNER_TELEGRAM_ID = bad;
+      expect(() => loadConfig()).toThrow(/Invalid id in OWNER_TELEGRAM_ID/);
+    }
+  });
+
+  it('parses TELEGRAM_BLOCKED_TELEGRAM_IDS into unique ids (comma/space separated)', () => {
+    process.env.TELEGRAM_BLOCKED_TELEGRAM_IDS = '111, 222 333 111';
+    expect(loadConfig().blockedTelegramIds).toEqual([111, 222, 333]);
+    process.env.TELEGRAM_BLOCKED_TELEGRAM_IDS = '111, @spammer';
+    expect(() => loadConfig()).toThrow(/Invalid id in TELEGRAM_BLOCKED_TELEGRAM_IDS: "@spammer"/);
+  });
+
+  it('switches the whitelist gate on and off, and fails on a typo instead of leaving it open', () => {
+    for (const v of ['true', '1', 'yes', 'on', 'TRUE']) {
+      process.env.WHITELIST_ENABLED = v;
+      expect(loadConfig().whitelistEnabled).toBe(true);
+    }
+    for (const v of ['false', '0', 'no', 'off']) {
+      process.env.WHITELIST_ENABLED = v;
+      expect(loadConfig().whitelistEnabled).toBe(false);
+    }
+    process.env.WHITELIST_ENABLED = 'ture';
+    expect(() => loadConfig()).toThrow(/Invalid WHITELIST_ENABLED: expected true or false/);
+  });
+});
+
+describe('loadConfig — process settings', () => {
+  it('defaults to /health on 8090, Taipei time and 繁體中文', () => {
+    const c = loadConfig();
+    // Not 8080: another bot's dev instance already listens there on the owner's PC.
+    expect(c.healthPort).toBe(8090);
+    expect(c.tz).toBe('Asia/Taipei');
+    expect(c.defaultLang).toBe('zh');
+  });
+
+  it('takes a HEALTH_PORT, and refuses one that is not a port number', () => {
+    process.env.HEALTH_PORT = '18090';
+    expect(loadConfig().healthPort).toBe(18090);
+    for (const bad of ['80x', '8.5', '-1', '70000', 'auto']) {
+      process.env.HEALTH_PORT = bad;
+      expect(() => loadConfig()).toThrow(/Invalid HEALTH_PORT/);
+    }
+  });
+
+  it('takes a TZ the runtime knows, and refuses one it does not', () => {
+    process.env.TZ = 'Europe/Berlin';
+    expect(loadConfig().tz).toBe('Europe/Berlin');
+    process.env.TZ = 'Asia/Taipie';
+    expect(() => loadConfig()).toThrow(/Invalid TZ: "Asia\/Taipie" is not a time zone/);
+  });
+
+  it('takes DEFAULT_LANG=en, and refuses a language the bot does not speak', () => {
+    process.env.DEFAULT_LANG = 'EN';
+    expect(loadConfig().defaultLang).toBe('en');
+    process.env.DEFAULT_LANG = 'ja';
+    expect(() => loadConfig()).toThrow(/Invalid DEFAULT_LANG: expected one of zh \| en/);
+  });
+});
