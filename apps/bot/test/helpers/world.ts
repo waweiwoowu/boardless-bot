@@ -62,6 +62,7 @@ export function world(opts: WorldOptions = {}) {
     shuffle: (items) => [...items].reverse(),
     fakeDelay: () => 0,
     games: opts.games ?? [toyGame as GameDef],
+    outbox: {now: () => scheduler.now(), sleep: () => Promise.resolve()},
   });
   const transport = opts.transport ?? new MemoryTransport();
   core.outbox.attach(transport);

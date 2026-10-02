@@ -1,0 +1,20 @@
+{
+  "name": "console",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dev-only multi-seat simulator over the bot's core: several players in one terminal, fake players, and scripted runs compared to golden transcripts. Never shipped.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "tsx src/index.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@boardless/engine": "workspace:*",
+    "bot": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.3.2",
+    "vitest": "^5.0.3"
+  }
+}

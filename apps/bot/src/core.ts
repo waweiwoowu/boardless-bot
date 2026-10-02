@@ -11,7 +11,7 @@ import {GameRunner} from './runtime/runner.js';
 import {realScheduler, type Scheduler} from './runtime/scheduler.js';
 import {DB_FILE, openStore, type Store} from './store/database.js';
 import {TableService} from './tables/service.js';
-import {Outbox} from './transport/outbox.js';
+import {Outbox, type OutboxOptions} from './transport/outbox.js';
 
 /**
  * Everything the bot runs on that is not Telegram (01 §4.1): built once from the config and shared by `index.ts`
@@ -49,6 +49,11 @@ export interface CoreOptions {
   fakeDelay?: () => number;
   /** Replace the registered games (tests). Default: the games this profile offers. */
   games?: readonly GameDef[];
+  /**
+   * The outbox's pacing clock. The console and the tests pass a sleep that doesn't wait: calls then go out in a
+   * fixed order, at once (the pacing itself is tested on its own).
+   */
+  outbox?: Pick<OutboxOptions, 'now' | 'sleep'>;
 }
 
 /**
@@ -81,6 +86,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     log,
     maxCallsPerSec: config.outboxMaxCallsPerSec,
     onBlocked: (chatId) => tables?.onBlocked(chatId),
+    ...opts.outbox,
   });
   const runner = new GameRunner({
     store,

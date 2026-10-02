@@ -1,0 +1,14 @@
+# The owner alone with four fake players (/dev fake) and a 30-second vote timer: the fakes pick
+# at once, the owner picks in rounds 1 and 2, and leaves round 3 to the timer (no pick counts
+# as none). :views shows every seat's board, fake players' too.
+/new 多數決
+/dev fake 4
+:tap 設定
+:tap 投票時限
+:tap 返回
+:tap 開始
+:tap 1
+:views
+:tap 2
+:wait 29
+:wait 1
