@@ -25,10 +25,15 @@ it is in [`docs/development.md`](../../docs/development.md#the-console).
 ## Golden transcripts
 
 `test/scripts/*.txt` play through `runScript` and must match `test/golden/*.out` byte for byte: every message, edit,
-pin and log line every player got. After an intended change: `UPDATE_GOLDEN=1 pnpm --filter console test`, then
+pin and log line every player got. Four so far: a whole five-player Avalon game (`avalon-5p`), ten seats with fake
+players (`avalon-10p`), and the toy game's two. A long script prints edits one line each (`:edits off`) where the
+full boards add nothing, and in full where they matter (a restart, the final boards). After an intended change: `UPDATE_GOLDEN=1 pnpm --filter console test`, then
 review the diff like code. A missing golden file is written on a local run, and fails in CI.
 
 ## Gotchas
 
 - `.bat` files must be **CRLF** (`scripts\console.bat`); `.gitattributes` enforces it.
 - No `tsx watch`: a restart would drop the session.
+- The console runs the games **built**: after changing a game's UI, `pnpm build` (or `scripts\console.bat`) before
+  the transcripts show it.
+- `:tap` takes the rest of the line: `:tap 2 阿華` is a label with a space in it, `:tap 2` the second button.

@@ -1,0 +1,739 @@
+import {createRng, isRejection, type Viewer} from '@boardless/engine';
+import {describe, expect, it} from 'vitest';
+import {
+  composition,
+  evilCount,
+  failsNeeded,
+  goodCount,
+  isEvil,
+  knowledgeOf,
+  teamSizes,
+  TEAM_OF,
+} from '../src/index.js';
+import {avalonRules, type AvalonEvent, type AvalonState} from '../src/rules.js';
+import {DEFAULT_SETTINGS, type AvalonSettings} from '../src/settings.js';
+import {
+  dealt,
+  decide,
+  FIVE,
+  play,
+  propose,
+  quest,
+  round,
+  SEVEN,
+  T0,
+  TEN,
+  voteAll,
+} from './helpers.js';
+
+const settings = (s: Partial<AvalonSettings> = {}): AvalonSettings => ({...DEFAULT_SETTINGS, ...s});
+
+describe('the tables (05 §2)', () => {
+  it('splits good and evil by the player count', () => {
+    expect([5, 6, 7, 8, 9, 10].map((n) => [goodCount(n), evilCount(n)])).toEqual([
+      [3, 2],
+      [4, 2],
+      [4, 3],
+      [5, 3],
+      [6, 3],
+      [6, 4],
+    ]);
+  });
+
+  it('sizes each quest, and quest 4 needs two Fails from 7 players', () => {
+    expect(teamSizes(5)).toEqual([2, 3, 2, 3, 3]);
+    expect(teamSizes(6)).toEqual([2, 3, 4, 3, 4]);
+    expect(teamSizes(7)).toEqual([2, 3, 3, 4, 4]);
+    for (const n of [8, 9, 10]) expect(teamSizes(n)).toEqual([3, 4, 4, 5, 5]);
+    expect([1, 2, 3, 4, 5].map((r) => failsNeeded(6, r))).toEqual([1, 1, 1, 1, 1]);
+    expect([1, 2, 3, 4, 5].map((r) => failsNeeded(7, r))).toEqual([1, 1, 1, 2, 1]);
+  });
+
+  it('deals every preset with the right counts and the community-standard roles', () => {
+    for (let n = 5; n <= 10; n++) {
+      const roles = composition(settings(), n)!;
+      expect(roles).toHaveLength(n);
+      expect(roles.filter(isEvil)).toHaveLength(evilCount(n));
+      expect(roles).toContain('merlin');
+      expect(roles).toContain('percival');
+      expect(roles).toContain('assassin');
+      expect(roles).toContain('morgana');
+    }
+    expect(composition(settings(), 7)).toContain('oberon');
+    expect(composition(settings(), 8)).toContain('minion');
+    expect(composition(settings(), 9)).toContain('mordred');
+    expect(composition(settings(), 10)).toEqual(
+      expect.arrayContaining(['mordred', 'oberon', 'morgana', 'assassin']),
+    );
+  });
+
+  it('deals 基本版 as Merlin and the Assassin, the rest plain servants and minions', () => {
+    expect(composition(settings({roles: 'basic'}), 7)).toEqual([
+      'merlin',
+      'servant',
+      'servant',
+      'servant',
+      'assassin',
+      'minion',
+      'minion',
+    ]);
+  });
+
+  it('deals a custom pick filled up with servants and minions, or nothing when it does not fit', () => {
+    const custom = settings({
+      roles: 'custom',
+      merlin: true,
+      percival: false,
+      morgana: false,
+      mordred: true,
+      oberon: true,
+    });
+    expect(composition(custom, 7)).toEqual([
+      'merlin',
+      'servant',
+      'servant',
+      'servant',
+      'assassin',
+      'mordred',
+      'oberon',
+    ]);
+    expect(composition(custom, 5)).toBeNull(); // three evil roles, two evil seats
+    expect(composition(custom, 4)).toBeNull();
+  });
+});
+
+describe('settings', () => {
+  const {validate} = avalonRules.settings;
+
+  it('explains a combination that cannot start, never fixing it silently', () => {
+    expect(validate(settings({roles: 'custom', merlin: false}), 5, 'in_person')).toEqual([
+      {code: 'percival_needs_merlin'},
+    ]);
+    expect(
+      validate(settings({roles: 'custom', mordred: true, oberon: true}), 5, 'in_person'),
+    ).toEqual([{code: 'too_many_evil', params: {players: 5, evil: 2, specials: 4}}]);
+    expect(validate(settings({knowledge: 'script'}), 5, 'online')).toEqual([
+      {code: 'script_in_person'},
+    ]);
+    expect(validate(settings({knowledge: 'script'}), 5, 'in_person')).toEqual([]);
+    // A count outside 5–10 is the lobby's to explain, not a settings problem.
+    expect(
+      validate(settings({roles: 'custom', mordred: true, oberon: true}), 3, 'in_person'),
+    ).toEqual([]);
+  });
+
+  it('starts with the preset, the bot telling each role what it knows, and the official fifth rejection', () => {
+    expect(avalonRules.settings.defaults(7, 'in_person')).toEqual(DEFAULT_SETTINGS);
+    expect(avalonRules.settings.defaults(7, 'online')).toMatchObject({knowledge: 'bot'});
+    expect(DEFAULT_SETTINGS).toMatchObject({
+      roles: 'preset',
+      knowledge: 'bot',
+      fifthRejection: 'evil_wins',
+      voteChanges: 'until_last',
+    });
+  });
+
+  it('falls back to defaults for values it does not know, and parses every menu value', () => {
+    expect(avalonRules.settings.schema.parse({roles: 'everyone', oberon: 'yes'})).toEqual(
+      DEFAULT_SETTINGS,
+    );
+    for (const field of avalonRules.settings.fields) {
+      for (const value of field.values) {
+        const parsed: Record<string, unknown> = {
+          ...avalonRules.settings.schema.parse({[field.key]: value}),
+        };
+        expect(parsed[field.key]).toBe(value);
+      }
+    }
+  });
+
+  it('shows the role toggles only under 自訂', () => {
+    const shown = (s: AvalonSettings) =>
+      avalonRules.settings.fields.filter((f) => f.shown?.(s) ?? true).map((f) => f.key);
+    expect(shown(settings())).toEqual([
+      'roles',
+      'knowledge',
+      'fifthRejection',
+      'firstLeader',
+      'voteChanges',
+    ]);
+    expect(shown(settings({roles: 'custom'}))).toEqual([
+      'roles',
+      'merlin',
+      'percival',
+      'morgana',
+      'mordred',
+      'oberon',
+      'knowledge',
+      'fifthRejection',
+      'firstLeader',
+      'voteChanges',
+    ]);
+  });
+});
+
+describe('setup', () => {
+  it('deals the composition in a random order, and picks a random first leader', () => {
+    const events = avalonRules.setup({
+      players: 7,
+      settings: settings(),
+      mode: 'in_person',
+      rng: createRng('s'),
+      now: T0,
+    });
+    const [deal, start] = events;
+    expect(deal?.type).toBe('Dealt');
+    if (deal?.type !== 'Dealt' || start?.type !== 'TeamBuilding') return;
+    expect([...deal.roles].sort()).toEqual([...composition(settings(), 7)!].sort());
+    expect(start).toMatchObject({round: 1, attempt: 1});
+    expect(start.leader).toBeGreaterThanOrEqual(1);
+    expect(start.leader).toBeLessThanOrEqual(7);
+  });
+
+  it('gives seat 1 the first lead when the host asks for it', () => {
+    const [, start] = avalonRules.setup({
+      players: 5,
+      settings: settings({firstLeader: 'seat1'}),
+      mode: 'in_person',
+      rng: createRng('anything'),
+      now: T0,
+    });
+    expect(start).toEqual({type: 'TeamBuilding', round: 1, attempt: 1, leader: 1});
+  });
+
+  it('refuses settings with no setup for this count', () => {
+    expect(() =>
+      avalonRules.setup({
+        players: 5,
+        settings: settings({roles: 'custom', mordred: true, oberon: true}),
+        mode: 'in_person',
+        rng: createRng('s'),
+        now: T0,
+      }),
+    ).toThrow(/no Avalon setup/);
+  });
+});
+
+describe('who knows what (05 §3)', () => {
+  it('shows Merlin every evil player but Mordred, Oberon included', () => {
+    expect(knowledgeOf(TEN, 1)).toEqual({evil: [7, 8, 10], merlinCandidates: null});
+  });
+
+  it('shows Percival Merlin and Morgana, or Merlin alone without Morgana', () => {
+    expect(knowledgeOf(TEN, 2)).toEqual({evil: null, merlinCandidates: [1, 8]});
+    expect(knowledgeOf(['merlin', 'percival', 'servant', 'assassin', 'minion'], 2)).toEqual({
+      evil: null,
+      merlinCandidates: [1],
+    });
+  });
+
+  it('shows the evil players each other, except Oberon, who sees nobody', () => {
+    expect(knowledgeOf(TEN, 7)).toEqual({evil: [8, 9], merlinCandidates: null}); // the Assassin
+    expect(knowledgeOf(TEN, 9)).toEqual({evil: [7, 8], merlinCandidates: null}); // Mordred
+    expect(knowledgeOf(TEN, 10)).toEqual({evil: null, merlinCandidates: null}); // Oberon
+    expect(knowledgeOf(TEN, 3)).toEqual({evil: null, merlinCandidates: null}); // a servant
+  });
+
+  it('puts it in each seat’s view, and in nobody else’s', () => {
+    const s = dealt(TEN);
+    expect(avalonRules.view(s, {seat: 1})).toMatchObject({
+      myRole: 'merlin',
+      myTeam: 'good',
+      seenEvil: [7, 8, 10],
+      merlinCandidates: null,
+      roles: null,
+    });
+    expect(avalonRules.view(s, {seat: 10})).toMatchObject({myRole: 'oberon', seenEvil: null});
+    expect(avalonRules.view(s, 'public')).toMatchObject({
+      me: null,
+      myRole: null,
+      seenEvil: null,
+      roles: null,
+    });
+  });
+
+  it('has no omniscient view before the end (S2)', () => {
+    expect(() => avalonRules.view(dealt(FIVE), 'omniscient')).toThrow(/S2/);
+  });
+
+  it('shows everyone the setup, nobody who has what', () => {
+    expect(avalonRules.view(dealt(FIVE), {seat: 4}).inPlay).toEqual([
+      'merlin',
+      'percival',
+      'servant',
+      'assassin',
+      'morgana',
+    ]);
+  });
+});
+
+describe('team building', () => {
+  it('lets only the leader pick, up to the quest size, by toggling or typing', () => {
+    const s = dealt(FIVE, {leader: 3});
+    expect(decide(s, {seat: 1}, {type: 'toggle', seat: 1})).toEqual({rejected: 'not_leader'});
+    let t = play(s, {seat: 3}, {type: 'toggle', seat: 4}).state;
+    t = play(t, {seat: 3}, {type: 'toggle', seat: 1}).state;
+    expect(t.draft).toEqual([1, 4]);
+    expect(decide(t, {seat: 3}, {type: 'toggle', seat: 5})).toEqual({
+      rejected: 'team_full',
+      params: {need: 2},
+    });
+    t = play(t, {seat: 3}, {type: 'toggle', seat: 4}).state; // untoggle
+    expect(t.draft).toEqual([1]);
+    expect(decide(t, {seat: 3}, {type: 'propose'})).toEqual({
+      rejected: 'team_size',
+      params: {need: 2, got: 1},
+    });
+    expect(decide(t, {seat: 3}, {type: 'draft', team: [2, 5, 1]})).toEqual({
+      rejected: 'team_size',
+      params: {need: 2, got: 3},
+    });
+    expect(decide(t, {seat: 3}, {type: 'draft', team: [2, 9]})).toEqual({
+      rejected: 'seat_range',
+      params: {seat: 9, players: 5},
+    });
+    expect(decide(t, {seat: 3}, {type: 'draft', team: [2, 2]})).toEqual({
+      rejected: 'seat_duplicate',
+      params: {seat: 2},
+    });
+    t = play(t, {seat: 3}, {type: 'draft', team: [5, 2]}).state;
+    expect(t.draft).toEqual([2, 5]);
+    expect(decide(t, {seat: 3}, {type: 'draft', team: [2, 5]})).toEqual([]); // the same team again
+  });
+
+  it('keeps the draft between the leader and the bot', () => {
+    const t = play(dealt(FIVE, {leader: 3}), {seat: 3}, {type: 'toggle', seat: 4}).state;
+    expect(avalonRules.view(t, {seat: 3}).draft).toEqual([4]);
+    expect(avalonRules.view(t, {seat: 4}).draft).toBeNull();
+    expect(avalonRules.phase(t)).toBe('team:1-1'); // picking moves no step
+  });
+
+  it('sends the team to the vote: everyone gets the same prompt, the leader too', () => {
+    const t = propose(dealt(FIVE, {leader: 3}), [1, 4]);
+    expect(t.stage).toBe('vote');
+    expect(avalonRules.phase(t)).toBe('vote:1-1');
+    expect(t.proposals).toEqual([
+      {round: 1, attempt: 1, leader: 3, team: [1, 4], votes: null, approved: null, auto: false},
+    ]);
+    for (let seat = 1; seat <= 5; seat++) {
+      expect(avalonRules.prompts(t, seat).map((p) => p.key)).toEqual(['vote']);
+    }
+  });
+});
+
+describe('the vote (05 §1)', () => {
+  it('keeps votes secret and changeable until the last one, then reveals them', () => {
+    let s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    s = play(s, {seat: 1}, {type: 'vote', approve: false}).state;
+    expect(avalonRules.view(s, {seat: 1}).myVote).toBe(false);
+    expect(avalonRules.view(s, {seat: 2})).toMatchObject({myVote: null, voted: [1]});
+    expect(decide(s, {seat: 1}, {type: 'vote', approve: false})).toEqual([]); // the same vote again
+    s = play(s, {seat: 1}, {type: 'vote', approve: true}).state; // changed
+    const done = voteAll(s, [true, true, false, false, true]);
+    // An approved team goes straight on the quest: the reveal is the last event.
+    expect(done.events.at(-1)).toEqual({
+      type: 'VotesRevealed',
+      round: 1,
+      attempt: 1,
+      votes: [true, true, false, false, true],
+      approved: true,
+    });
+    expect(done.state.stage).toBe('quest');
+    expect(done.state.proposals[0]).toMatchObject({approved: true});
+  });
+
+  it('needs more than half: a tie rejects, and the next player clockwise leads', () => {
+    const six: AvalonState = dealt(
+      ['merlin', 'percival', 'servant', 'servant', 'assassin', 'morgana'],
+      {
+        leader: 6,
+      },
+    );
+    const s = propose(six, [1, 2]);
+    const r = voteAll(s, [true, true, true, false, false, false]);
+    expect(r.events).toContainEqual(
+      expect.objectContaining({type: 'VotesRevealed', approved: false}),
+    );
+    expect(r.events.at(-1)).toEqual({type: 'TeamBuilding', round: 1, attempt: 2, leader: 1});
+    expect(r.state).toMatchObject({stage: 'team', round: 1, attempt: 2, leader: 1});
+  });
+
+  it('can lock a vote on the tap: no change, and the prompt goes', () => {
+    let s = propose(dealt(FIVE, {leader: 1, settings: {voteChanges: 'locked'}}), [1, 2]);
+    s = play(s, {seat: 2}, {type: 'vote', approve: true}).state;
+    expect(decide(s, {seat: 2}, {type: 'vote', approve: false})).toEqual({
+      rejected: 'vote_locked',
+    });
+    expect(avalonRules.prompts(s, 2)).toEqual([]);
+    expect(avalonRules.prompts(s, 3).map((p) => p.key)).toEqual(['vote']);
+  });
+
+  it('ends the game on a round’s fifth rejected team, and counts afresh each round', () => {
+    let s = dealt(FIVE, {leader: 1});
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      s = voteAll(propose(s, [1, 2]), [false, false, false, false, false]).state;
+    }
+    expect(s).toMatchObject({round: 1, attempt: 5, leader: 5});
+    const fifth = voteAll(propose(s, [1, 2]), [true, true, false, false, false]);
+    expect(fifth.events.at(-1)).toEqual({
+      type: 'GameOver',
+      winner: 'evil',
+      reason: 'five_rejections',
+    });
+    // Four rejections, then a quest: round 2 starts again at proposal 1.
+    let t = dealt(FIVE, {leader: 1});
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      t = voteAll(propose(t, [1, 2]), [false, false, false, false, false]).state;
+    }
+    t = quest(voteAll(propose(t, [1, 3]), [true, true, true, true, true]).state).state;
+    expect(t).toMatchObject({round: 2, attempt: 1, leader: 1});
+  });
+
+  it('sends a round’s fifth team on the quest without a vote under the auto-approve variant', () => {
+    let s = dealt(FIVE, {leader: 1, settings: {fifthRejection: 'auto_approve'}});
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      s = voteAll(propose(s, [1, 2]), [false, false, false, false, false]).state;
+    }
+    const drafted = play(s, {seat: 5}, {type: 'draft', team: [3, 5]}).state;
+    const r = play(drafted, {seat: 5}, {type: 'propose'});
+    expect(r.events).toEqual([
+      {type: 'TeamProposed', round: 1, attempt: 5, leader: 5, team: [3, 5]},
+      {type: 'TeamAutoApproved', round: 1, attempt: 5},
+    ]);
+    expect(r.state.stage).toBe('quest');
+    expect(r.state.proposals.at(-1)).toMatchObject({approved: true, auto: true, votes: null});
+  });
+});
+
+describe('quests', () => {
+  it('lets only the team play, the same two cards for everyone, good refused a Fail (secretly)', () => {
+    const s = voteAll(propose(dealt(FIVE, {leader: 1}), [1, 2]), [
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]).state;
+    // 1 is Merlin (good), 2 the Assassin (evil): the same prompt.
+    expect(avalonRules.prompts(s, 1)).toEqual(avalonRules.prompts(s, 2));
+    expect(avalonRules.prompts(s, 3)).toEqual([]);
+    expect(decide(s, {seat: 3}, {type: 'card', card: 'success'})).toEqual({
+      rejected: 'not_on_team',
+    });
+    expect(decide(s, {seat: 1}, {type: 'card', card: 'fail'})).toEqual({
+      rejected: 'good_must_succeed',
+      secret: true,
+    });
+    const after = play(s, {seat: 1}, {type: 'card', card: 'success'}).state;
+    expect(decide(after, {seat: 1}, {type: 'card', card: 'success'})).toEqual({
+      rejected: 'card_played',
+    });
+    expect(avalonRules.prompts(after, 1)).toEqual([]); // final on the tap
+    expect(avalonRules.view(after, 'public')).toMatchObject({played: [1], team: [1, 2]});
+  });
+
+  it('fails on one Fail, reports only the count, and drops the cards from the state (D10)', () => {
+    const s = voteAll(propose(dealt(FIVE, {leader: 1}), [1, 2]), [
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]).state;
+    const r = quest(s, [2]);
+    expect(r.events).toContainEqual({
+      type: 'QuestResolved',
+      round: 1,
+      team: [1, 2],
+      fails: 1,
+      success: false,
+    });
+    expect(r.state.cards.every((c) => c === null)).toBe(true);
+    expect(r.state.quests).toEqual([{round: 1, team: [1, 2], fails: 1, success: false}]);
+    expect(r.state).toMatchObject({stage: 'team', round: 2, attempt: 1, leader: 2});
+  });
+
+  it('needs two Fails on quest 4 with seven players: one Fail is still a success', () => {
+    let s = dealt(SEVEN, {leader: 1});
+    s = round(s, [1, 2]);
+    s = round(s, [1, 2, 3]);
+    s = round(s, [5, 6, 7], [5]);
+    expect(s.quests.map((q) => q.success)).toEqual([true, true, false]);
+    s = voteAll(propose(s, [1, 2, 5, 6]), Array<boolean>(7).fill(true)).state;
+    const one = quest(s, [5]);
+    expect(one.events).toContainEqual(
+      expect.objectContaining({type: 'QuestResolved', round: 4, fails: 1, success: true}),
+    );
+    // Three successes: the Assassin's turn.
+    expect(one.state.stage).toBe('assassin');
+    const two = quest(s, [5, 6]);
+    expect(two.events).toContainEqual(
+      expect.objectContaining({type: 'QuestResolved', round: 4, fails: 2, success: false}),
+    );
+  });
+
+  it('three failed quests win for evil', () => {
+    let s = dealt(FIVE, {leader: 1});
+    s = round(s, [2, 5], [2]);
+    s = round(s, [1, 2, 5], [5]);
+    const last = quest(voteAll(propose(s, [2, 3]), [true, true, true, true, true]).state, [2]);
+    expect(last.events.at(-1)).toEqual({type: 'GameOver', winner: 'evil', reason: 'three_fails'});
+    expect(avalonRules.outcome(last.state)).toEqual({
+      winners: [2, 5],
+      reason: 'three_fails',
+      results: FIVE.map((role, i) => ({
+        seat: i + 1,
+        won: isEvil(role),
+        role,
+        team: TEAM_OF[role],
+      })),
+    });
+  });
+
+  it('three successes with no Merlin in play win for good at once', () => {
+    const roles = composition(
+      settings({roles: 'custom', merlin: false, percival: false, morgana: true}),
+      5,
+    )!;
+    let s = dealt(roles, {leader: 1, settings: {roles: 'custom', merlin: false, percival: false}});
+    s = round(s, [1, 2]);
+    s = round(s, [1, 2, 3]);
+    const last = quest(voteAll(propose(s, [1, 2]), [true, true, true, true, true]).state);
+    expect(last.events.at(-1)).toEqual({
+      type: 'GameOver',
+      winner: 'good',
+      reason: 'three_successes',
+    });
+  });
+});
+
+describe('the assassination', () => {
+  /** Five players, three successful quests: the Assassin (seat 2) to choose. */
+  function assassinTime(): AvalonState {
+    let s = dealt(FIVE, {leader: 1});
+    s = round(s, [1, 3]);
+    s = round(s, [1, 3, 4]);
+    return round(s, [3, 4]);
+  }
+
+  it('opens to the Assassin alone, who sees the whole evil team, and only good seats as targets', () => {
+    const s = assassinTime();
+    expect(s.stage).toBe('assassin');
+    expect(avalonRules.phase(s)).toBe('assassin');
+    const [p] = avalonRules.prompts(s, 2);
+    expect(p?.options.map((o) => o.arg)).toEqual(['1', '3', '4', 'ok']);
+    for (const seat of [1, 3, 4, 5]) expect(avalonRules.prompts(s, seat)).toEqual([]);
+    expect(avalonRules.view(s, {seat: 5}).evilTeam).toEqual([2, 5]); // Morgana sees the team too
+    expect(avalonRules.view(s, {seat: 1}).evilTeam).toBeNull();
+    expect(decide(s, {seat: 5}, {type: 'target', seat: 1})).toEqual({rejected: 'not_assassin'});
+    expect(decide(s, {seat: 2}, {type: 'target', seat: 5})).toEqual({
+      rejected: 'target_evil',
+      secret: true,
+    });
+    expect(decide(s, {seat: 2}, {type: 'assassinate'})).toEqual({rejected: 'no_target'});
+  });
+
+  it('names Merlin: evil wins; anyone else: good wins', () => {
+    const s = assassinTime();
+    const hit = play(
+      play(s, {seat: 2}, {type: 'target', seat: 1}).state,
+      {seat: 2},
+      {
+        type: 'assassinate',
+      },
+    );
+    expect(hit.events).toEqual([
+      {type: 'AssassinationResolved', assassin: 2, target: 1, hit: true},
+      {type: 'GameOver', winner: 'evil', reason: 'merlin_assassinated'},
+    ]);
+    const missed = play(
+      play(s, {seat: 2}, {type: 'target', seat: 3}).state,
+      {seat: 2},
+      {
+        type: 'assassinate',
+      },
+    );
+    expect(missed.events.at(-1)).toEqual({
+      type: 'GameOver',
+      winner: 'good',
+      reason: 'assassin_missed',
+    });
+    expect(avalonRules.outcome(missed.state)?.winners).toEqual([1, 3, 4]);
+  });
+
+  it('reveals every role once it is over, to everyone, and only then', () => {
+    const s = assassinTime();
+    const over = play(
+      play(s, {seat: 2}, {type: 'target', seat: 3}).state,
+      {seat: 2},
+      {
+        type: 'assassinate',
+      },
+    ).state;
+    expect(avalonRules.view(s, {seat: 4}).roles).toBeNull();
+    for (const viewer of [{seat: 4}, 'public', 'omniscient'] as Viewer[]) {
+      expect(avalonRules.view(over, viewer).roles).toEqual(FIVE);
+    }
+    expect(decide(over, {seat: 2}, {type: 'assassinate'})).toEqual({rejected: 'game_over'});
+    expect(avalonRules.prompts(over, 2)).toEqual([]);
+  });
+});
+
+describe('typed input (05 §6)', () => {
+  const parse = (s: AvalonState, seat: number, text: string) =>
+    avalonRules.parseText!(s, seat, text);
+
+  it('reads the leader’s seat numbers in every form, and explains the ones it can’t use', () => {
+    const s = dealt(SEVEN, {leader: 3});
+    for (const text of ['1 2', '1,2', '1、2', '１２', '12', ' 2  1 ']) {
+      expect(parse(s, 3, text)).toMatchObject({type: 'draft'});
+    }
+    expect(parse(s, 3, '2 1')).toEqual({type: 'draft', team: [2, 1]});
+    expect(parse(s, 3, '1 9')).toEqual({rejected: 'seat_range', params: {seat: 9, players: 7}});
+    expect(parse(s, 3, '1 1')).toEqual({rejected: 'seat_duplicate', params: {seat: 1}});
+    expect(parse(s, 3, 'hello')).toBeUndefined();
+    expect(parse(s, 4, '1 2')).toBeUndefined(); // not the leader
+  });
+
+  it('reads yes and no during a vote, and never a quest card', () => {
+    const v = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    expect(parse(v, 3, '贊成')).toEqual({type: 'vote', approve: true});
+    expect(parse(v, 3, 'YES')).toEqual({type: 'vote', approve: true});
+    expect(parse(v, 3, '反對')).toEqual({type: 'vote', approve: false});
+    expect(parse(v, 3, 'n')).toEqual({type: 'vote', approve: false});
+    expect(parse(v, 3, '1 2')).toBeUndefined();
+    const q = voteAll(v, [true, true, true, true, true]).state;
+    for (const text of ['成功', '失敗', 'fail', 's', 'f'])
+      expect(parse(q, 1, text)).toBeUndefined();
+  });
+});
+
+describe('fake players (autoplay)', () => {
+  it('drafts then confirms as the leader, votes once, plays once, and then waits', () => {
+    const rng = createRng('fake');
+    let s = dealt(FIVE, {leader: 1});
+    const draft = avalonRules.autoplay!(s, 1, rng);
+    expect(draft).toMatchObject({type: 'draft'});
+    s = play(s, {seat: 1}, draft!).state;
+    expect(avalonRules.autoplay!(s, 1, rng)).toEqual({type: 'propose'});
+    expect(avalonRules.autoplay!(s, 2, rng)).toBeUndefined();
+    s = play(s, {seat: 1}, {type: 'propose'}).state;
+    s = play(s, {seat: 3}, avalonRules.autoplay!(s, 3, rng)!).state;
+    expect(avalonRules.autoplay!(s, 3, rng)).toBeUndefined();
+  });
+
+  it('never plays a Fail for a good seat', () => {
+    const s = voteAll(propose(dealt(FIVE, {leader: 1}), [1, 4]), [
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]).state;
+    for (let i = 0; i < 50; i++) {
+      expect(avalonRules.autoplay!(s, 1, createRng(`r${i}`))).toEqual({
+        type: 'card',
+        card: 'success',
+      });
+    }
+  });
+});
+
+describe('the log', () => {
+  it('marks the deal, the votes, the cards and the Assassin’s pick secret', () => {
+    const secret = avalonRules.secret!;
+    expect(secret({type: 'Dealt', players: 5, settings: DEFAULT_SETTINGS, roles: FIVE})).toBe(true);
+    expect(secret({type: 'VoteCast', seat: 1, approve: true})).toBe(true);
+    expect(secret({type: 'QuestCardPlayed', seat: 1, card: null})).toBe(true);
+    expect(secret({type: 'TargetChanged', seat: 1})).toBe(true);
+    expect(secret({type: 'TeamProposed', round: 1, attempt: 1, leader: 1, team: [1, 2]})).toBe(
+      false,
+    );
+  });
+
+  it('erases every card value when a quest resolves, and only then (D10)', () => {
+    const scrub = avalonRules.scrub!;
+    const log = [
+      {seq: 1, event: {type: 'QuestCardPlayed', seat: 1, card: 'success'} as const},
+      {seq: 2, event: {type: 'QuestCardPlayed', seat: 2, card: 'fail'} as const},
+      {seq: 3, event: {type: 'QuestCardPlayed', seat: 3, card: null} as const},
+    ];
+    expect(scrub([log[0]!.event], () => log)).toEqual([]);
+    expect(
+      scrub([{type: 'QuestResolved', round: 1, team: [1, 2], fails: 1, success: false}], () => log),
+    ).toEqual([
+      {seq: 1, event: {type: 'QuestCardPlayed', seat: 1, card: null}},
+      {seq: 2, event: {type: 'QuestCardPlayed', seat: 2, card: null}},
+    ]);
+  });
+
+  it('replays an erased log to the same state', () => {
+    const start = dealt(FIVE, {leader: 1});
+    let s = start;
+    const events: AvalonEvent[] = [];
+    const go = (r: {state: AvalonState; events: readonly AvalonEvent[]}) => {
+      s = r.state;
+      events.push(...r.events);
+    };
+    go(play(s, {seat: 1}, {type: 'draft', team: [1, 2]}));
+    go(play(s, {seat: 1}, {type: 'propose'}));
+    go(voteAll(s, [true, true, true, true, true]));
+    go(quest(s, [2]));
+    const erased = events.map((e): AvalonEvent =>
+      e.type === 'QuestCardPlayed' ? {...e, card: null} : e,
+    );
+    expect(erased.reduce(avalonRules.evolve, start)).toEqual(s);
+  });
+});
+
+describe('stats (08 §4.2)', () => {
+  it('counts leading, voting and quests from public facts and the revealed roles', () => {
+    let s = dealt(FIVE, {leader: 1});
+    s = voteAll(propose(s, [1, 2]), [true, false, false, false, true]).state; // 1 leads, rejected
+    s = round(s, [2, 3], [2]); // 2 leads, approved, failed
+    const stats = new Map(avalonRules.stats!(s).map((x) => [x.seat, x.stats]));
+    expect(stats.get(1)).toMatchObject({
+      proposals: 1,
+      proposalsApproved: 0,
+      proposalsWithSelf: 1,
+      votes: 2,
+      approvals: 2,
+      quests: 0,
+    });
+    // Seat 3 (Percival): rejected 1+2 (evil 2 on it) — right; approved 2+3 (evil 2 on it) — wrong.
+    expect(stats.get(3)).toMatchObject({
+      votes: 2,
+      approvals: 1,
+      accurateVotes: 1,
+      quests: 1,
+      questsFailed: 1,
+    });
+    expect(stats.get(2)).toMatchObject({proposals: 1, proposalsApproved: 1, proposalsWithSelf: 1});
+  });
+});
+
+describe('phases and prompts', () => {
+  it('names a phase so the step moves exactly when every prompt should be renewed', () => {
+    let s = dealt(FIVE, {leader: 1});
+    expect(avalonRules.phase(avalonRules.initial())).toBe('setup');
+    expect(avalonRules.phase(s)).toBe('team:1-1');
+    s = propose(s, [1, 2]);
+    expect(avalonRules.phase(s)).toBe('vote:1-1');
+    s = play(s, {seat: 1}, {type: 'vote', approve: true}).state;
+    expect(avalonRules.phase(s)).toBe('vote:1-1');
+    s = voteAll(s, [true, true, true, true, true]).state;
+    expect(avalonRules.phase(s)).toBe('quest:1');
+  });
+
+  it('refuses anything from outside the game, and before or after it', () => {
+    const s = dealt(FIVE, {leader: 1});
+    expect(decide(s, 'host', {type: 'propose'})).toEqual({rejected: 'not_a_seat'});
+    expect(decide(s, 'system', {type: 'propose'})).toEqual({rejected: 'not_a_seat'});
+    expect(decide(s, {seat: 6}, {type: 'propose'})).toEqual({rejected: 'not_a_seat'});
+    expect(decide(avalonRules.initial(), {seat: 1}, {type: 'propose'})).toEqual({
+      rejected: 'not_started',
+    });
+    expect(decide(s, {seat: 1}, {type: 'vote', approve: true})).toEqual({rejected: 'wrong_stage'});
+    expect(isRejection(decide(s, {seat: 1}, {type: 'card', card: 'success'}))).toBe(true);
+  });
+});

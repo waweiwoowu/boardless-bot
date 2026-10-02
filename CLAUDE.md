@@ -8,6 +8,7 @@ the release procedure — the same split as `references/another-bot`.
 @AGENTS.md
 @apps/bot/AGENTS.md
 @packages/engine/AGENTS.md
+@packages/game-avalon/AGENTS.md
 @apps/console/AGENTS.md
 
 ## What this project is
@@ -20,9 +21,13 @@ every secret, runs votes, acts as the 主持人 for Werewolf and records statist
 4-digit codes and the live lobby card, the synchronous dispatch pipeline and the outbox, deadlines, restart recovery,
 schema v2, the dev-only toy game, fake players and the multi-seat console. P1 is merged into `main` (PR #3) and passed
 the owner's live run on `@BoardlessTestBot` (a table from `/new` to close, with fake players and a restart
-mid-game). **Still open:** confirming CI was green on PR #3; P2 starts by ignoring updates from bot accounts, which
-the live run met ([12 P1](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). **Next: P2**,
-the Avalon MVP on `feat/p2-avalon`. No release exists yet; the first target is **`v0.1.0` = the Avalon MVP**.
+mid-game). **P2 (阿瓦隆, the Avalon MVP) is built on `feat/p2-avalon`** (2026-10-03): `packages/game-avalon`
+(rules, views, screens; quest cards never attributed), offered in every profile, with `/role`, `/history` and 📜, the
+contract's P2 additions, updates from bot accounts dropped, and two Avalon golden transcripts — 374 tests green and
+the image checked. **Still open:** the PR, CI on it (and on PR #3), and P2's live exit — 5- and 10-player games on
+`@BoardlessTestBot` with fake players, then one in-person game with friends, its playtest notes recorded
+([12 P2](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). No release exists yet:
+**`v0.1.0` is the whole plan** (P0–P7), and P2 ends with **`v0.1.0-alpha.1`**, the friends' test of Avalon.
 
 ## Source of truth
 
@@ -69,10 +74,13 @@ SemVer with one shared version string (every `package.json` reads `0.1.0`), tags
 [`CHANGELOG.md`](CHANGELOG.md) ([Keep a Changelog](https://keepachangelog.com)) whose `[Unreleased]` every PR adds to;
 the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
 
-**Current release target: `0.1.0`** (the Avalon MVP, P0–P2). Nothing has been released yet.
+**Current release target: `0.1.0`** — the whole plan, P0–P7 (the owner's decision, 2026-10-03). Each phase from P2
+ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon), `-alpha.2` after P3, `-alpha.3` after P4, and so on.
+Nothing has been released yet.
 
-**Pre-release tags** are numbered from `.1` (never a bare `-beta`): `-alpha.N` = a closed round (the owner and the
-test bot), `-beta.N` = shared with real players (a friends' game night or a trip), `-rc.N` = a release candidate.
+**Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase, tested by
+the owner and invited friends, `-beta.N` = the finished plan shared more widely (a trip, a bigger game night),
+`-rc.N` = a release candidate.
 They sort **below** the final (`0.1.0-alpha.1 < 0.1.0-beta.1 < 0.1.0-rc.1 < 0.1.0`), are tagged directly on a `main`
 merge commit, and **do not** bump `version` or close `[Unreleased]`.
 
@@ -81,10 +89,10 @@ merge commit, and **do not** bump `version` or close `[Unreleased]`.
 When the user types **`release vX.Y.Z`**, do the file updates in **A**, then print the deliverables in **B**. Typing
 it authorises the **file edits only** — not the branch, commit, tag, push or GitHub release, unless the user asks.
 
-**Pre-release variant** (`release v0.1.0-beta.1`): a snapshot, not a release. Make **no file changes**. Check that
+**Pre-release variant** (`release v0.1.0-alpha.1`): a snapshot, not a release. Make **no file changes**. Check that
 `main` is clean and green (A.1–A.2), then emit only deliverables 4–5 and the post-merge commands, marked as a GitHub
 *pre-release*, and tag the image with the pre-release name so it can be redeployed by name
-(`docker tag boardless-bot:<version>-<sha> boardless-bot:0.1.0-beta.1`).
+(`docker tag boardless-bot:<version>-<sha> boardless-bot:0.1.0-alpha.1`).
 
 **A. Update the files.**
 1. **Check live git state and scope:** `git branch --show-current`, `git status`, `git log --oneline -n 20`,
@@ -196,7 +204,8 @@ prints the build tag.
   since P1 also zod 4.6 (game settings) and fast-check 4.10 (property tests). better-sqlite3 13 **compiles from
   source** at install: this PC has the VS 2022 Build Tools; the image installs `python3 make g++`.
 - **The workspace packages are imported built** (`packages/*/dist`): `pnpm build` before `typecheck`/tests and after
-  changing the engine; `dev.bat` and `console.bat` build them first.
+  changing the engine or a game; `dev.bat` and `console.bat` build them first, but `pnpm console` alone runs the
+  last build (a UI change shows only after `pnpm build`).
 - **Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown and `.tasks/`
   are ignored on purpose (Prettier would pad every table), which is also what lets CI skip docs-only changes. If
   `format:check` names a file you didn't touch, its copy has CRLF endings: `pnpm format` fixes it.

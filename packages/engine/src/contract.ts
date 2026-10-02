@@ -116,19 +116,24 @@ export interface Issue {
 }
 
 /** One line of the host's ⚙️ menu: a setting and the values a tap cycles through. */
-export interface SettingField {
+export interface SettingField<S = any> {
   key: string;
   values: ReadonlyArray<string | number | boolean>;
+  /**
+   * Whether the field applies to these settings (Avalon's role toggles only under 自訂): a field that doesn't is
+   * left out of the menu and the settings line. Default: always.
+   */
+  shown?(settings: S): boolean;
 }
 
 export interface SettingsSpec<S> {
   /** Parses stored or edited settings; values a newer schema doesn't know fall back to defaults. */
   schema: ZodType<S>;
   defaults(players: number, mode: Mode): S;
-  /** Every problem with this combination for this many players; empty = the game can start. */
-  validate(settings: S, players: number): Issue[];
+  /** Every problem with this combination for this many players and this mode; empty = the game can start. */
+  validate(settings: S, players: number, mode: Mode): Issue[];
   /** The menu, in order. */
-  fields: readonly SettingField[];
+  fields: readonly SettingField<S>[];
 }
 
 export interface SetupInput<S> {
@@ -172,8 +177,11 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   outcome(state: State): Outcome | undefined;
   /** Open deadlines and the action that closes each. */
   deadlines?(state: State): Deadline<Action>[];
-  /** Typed input from a seat (`1 3 4` as a team), or undefined when the text isn't for the game. */
-  parseText?(state: State, seat: Seat, text: string): Action | undefined;
+  /**
+   * Typed input from a seat (`1 3 4` as a team): the action, a {@link Rejection} that explains why the text can't be
+   * used (`12` at a ten-seat table), or undefined when the text isn't for the game.
+   */
+  parseText?(state: State, seat: Seat, text: string): Action | Rejection | undefined;
   /** A fake player's move (dev); without it, fake players pick a random option of a random open prompt. */
   autoplay?(state: State, seat: Seat, rng: Rng): Action | undefined;
   /** Whether an event's payload is secret: masked in logs, hidden from history (08 §2 `secret`). */
@@ -195,7 +203,7 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
  * A game's UI half (03 §3): views in, transport-neutral messages out. It never sees the state or an event — only
  * views — so it can't leak what a seat may not know (S1, S3).
  */
-export interface GameUi<View, Action> {
+export interface GameUi<View, Action, Settings = unknown> {
   /** `阿瓦隆` / `Avalon`. */
   name(lang: Lang): string;
   /** The emoji in titles: 🏰, 🐺, 🕵️ (🧪 for the toy game). */
@@ -208,7 +216,8 @@ export interface GameUi<View, Action> {
   retired?(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage;
   /**
    * What this seat is told about what just happened, from the difference between its view before and after one
-   * dispatch: results, reveals, game over (S3).
+   * dispatch: results, reveals, game over (S3). At the start, `before` is the view of `initial()`: what the opening
+   * says (Avalon's first leader).
    */
   announce(before: View, after: View, ctx: RenderContext): UiMessage[];
   /** Sent once at the start (spoilered, `protect_content`); the runtime adds the 👁 button. */
@@ -217,6 +226,16 @@ export interface GameUi<View, Action> {
   peek?(view: View, ctx: RenderContext): string;
   /** The post-game review (復盤), from the omniscient view. */
   summary(view: View, ctx: RenderContext): UiMessage[];
+  /**
+   * The game's record (`/history`, 📜 本局紀錄; Avalon's vote track): from a seat's view while the game runs, so only
+   * what that seat may know; from the omniscient view once it is over, with the reveal.
+   */
+  history?(view: View, ctx: RenderContext): UiMessage[];
+  /**
+   * Lines the lobby card adds under the settings: what these settings mean at this many players (Avalon's roles
+   * and team sizes). The composition of a game is public; never anything dealt.
+   */
+  lobby?(settings: Settings, players: number, lang: Lang): string[];
   /** `/rules <game>`. */
   rules(lang: Lang): string;
   settingLabel(key: string, lang: Lang): string;
@@ -240,5 +259,5 @@ export interface GameDef<
   View = any,
 > {
   module: GameModule<State, Action, Event, Settings, View>;
-  ui: GameUi<View, Action>;
+  ui: GameUi<View, Action, Settings>;
 }

@@ -1,5 +1,6 @@
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
+import {avalonGame} from '@boardless/game-avalon';
 import {GrammyError, HttpError} from 'grammy';
 import type {User} from 'grammy/types';
 import {afterEach, describe, expect, it} from 'vitest';
@@ -41,7 +42,11 @@ afterEach(() => {
  * The bot as it runs — the whole core, the Telegram transport, grammY's middleware and handlers — over an offline
  * Bot API and a hand-driven clock. `send` hands grammY an update and waits until every message has gone out.
  */
-function setup(overrides: Partial<BotConfig> = {}, answer?: (call: ApiCall) => FakeAnswer) {
+function setup(
+  overrides: Partial<BotConfig> = {},
+  answer?: (call: ApiCall) => FakeAnswer,
+  games: readonly GameDef[] = [toyGame as GameDef],
+) {
   const config = testConfig({ownerTelegramId: OWNER.id, ...overrides});
   const logs: string[] = [];
   const scheduler = new ManualScheduler(T0);
@@ -52,7 +57,7 @@ function setup(overrides: Partial<BotConfig> = {}, answer?: (call: ApiCall) => F
     seed: () => 'seed',
     code: () => '4821',
     fakeDelay: () => 0,
-    games: [toyGame as GameDef],
+    games,
   });
   cores.push(core);
   const bot = offlineBot(answer);
@@ -212,6 +217,19 @@ describe('who reaches the bot', () => {
     expect(t.bot.calls).toEqual([]);
     expect(t.logs).toEqual([`[bot] ignored an update from blocked id ${AMY.id}`]);
     expect(t.store.users.get(AMY.id)).toBeUndefined();
+  });
+
+  it('drops an update from another bot without a reply or a user row (P1’s live run)', async () => {
+    const t = setup();
+    const other: User = {id: 4242, is_bot: true, first_name: 'SomeBot'};
+    await t.send(textUpdate('/start', other));
+    await t.send(messageUpdate({sticker: {file_id: 'x'}}, other));
+    expect(t.bot.calls).toEqual([]);
+    expect(t.logs).toEqual([
+      `[bot] ignored an update from bot ${other.id}`,
+      `[bot] ignored an update from bot ${other.id}`,
+    ]);
+    expect(t.store.users.get(other.id)).toBeUndefined();
   });
 
   it('stays silent in a group (private chats only, D1)', async () => {
@@ -428,6 +446,71 @@ describe('a table through Telegram', () => {
     expect(t.logs).toContain(
       `[bot] ${BOB.id} tapped ${String(one!.callback_data).replace(/:1$/, ':*')}`,
     );
+  });
+});
+
+describe('Avalon through Telegram (P2)', () => {
+  type Keyboard = {inline_keyboard: Array<Array<{text: string; callback_data?: string}>>};
+  /** The newest button in a chat whose label contains `label`: its callback data. */
+  const button = (t: ReturnType<typeof setup>, chatId: number, label: string): string => {
+    const found = [...t.calls('sendMessage'), ...t.calls('editMessageText')]
+      .filter((p) => p.chat_id === chatId)
+      .flatMap((p) => (p.reply_markup as Keyboard | undefined)?.inline_keyboard.flat() ?? [])
+      .filter((b) => b.text.includes(label))
+      .at(-1);
+    if (!found?.callback_data) throw new Error(`no button "${label}"`);
+    return found.callback_data;
+  };
+
+  it('a team typed as `1 3 4`, confirmed and voted on: presses answered at once, choices masked', async () => {
+    const t = setup({}, undefined, [avalonGame as GameDef]);
+    await t.send(textUpdate('/new 阿瓦隆', OWNER));
+    await t.send(textUpdate('/dev fake 7', OWNER));
+    await t.send(callbackUpdate(button(t, OWNER.id, '設定'), OWNER));
+    await t.send(callbackUpdate(button(t, OWNER.id, '首任隊長'), OWNER)); // random → seat 1
+    await t.send(textUpdate('/go', OWNER));
+    const prompt = t
+      .sent()
+      .filter((s) => s.chat_id === OWNER.id)
+      .at(-1)!;
+    expect(prompt.text).toMatch(/^👑 你是第 1 輪隊長：請選 3 人出任務/);
+    expect(prompt.reply_markup!.inline_keyboard.map((row) => row.length)).toEqual([3, 3, 2, 1]);
+    // Typed seat numbers become the draft; the prompt is edited, and a quiet line says what to do.
+    await t.send(textUpdate('1 3 4', OWNER));
+    expect(t.logs).toContain(`[bot] ${OWNER.id} -> (text at a playing table)`);
+    expect(t.sent().at(-1)).toMatchObject({
+      chat_id: OWNER.id,
+      text: '✅ 已選 1、3、4 號：按「✅ 確認隊伍」送出',
+      disable_notification: true,
+    });
+    const confirm = button(t, OWNER.id, '確認隊伍（3/3）');
+    expect(confirm).toMatch(/^t:4821:\d+:ok$/);
+    let answered = t.calls('answerCallbackQuery').length;
+    await t.send(callbackUpdate(confirm, OWNER));
+    expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
+      expect.objectContaining({text: '✅ 隊伍已送出'}),
+    ]);
+    // Everyone votes; the seven fakes already have. The owner's press closes the vote.
+    const approve = button(t, OWNER.id, '贊成');
+    expect(approve).toMatch(/^v:4821:\d+:y$/);
+    answered = t.calls('answerCallbackQuery').length;
+    await t.send(callbackUpdate(approve, OWNER));
+    expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
+      expect.objectContaining({text: '✅ 已投票'}),
+    ]);
+    expect(t.logs).toContain(`[bot] ${OWNER.id} tapped ${approve.replace(/:y$/, ':*')}`);
+    expect(t.logs.some((l) => l.includes(':y'))).toBe(false);
+    expect(
+      t
+        .sent()
+        .some((s) => s.chat_id === OWNER.id && s.text.startsWith('🗳️ 第 1 輪・第 1 次提案：')),
+    ).toBe(true);
+    // A stale confirm, pressed again after the vote opened, is refused.
+    answered = t.calls('answerCallbackQuery').length;
+    await t.send(callbackUpdate(confirm, OWNER));
+    expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
+      expect.objectContaining({text: zh.buttonExpired()}),
+    ]);
   });
 });
 

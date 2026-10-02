@@ -2,6 +2,7 @@ import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createRegistry, type GameDef, type GameRegistry} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
+import {avalonGame} from '@boardless/game-avalon';
 import {BoardlessApp} from './app.js';
 import type {BotConfig} from './config.js';
 import {DevTools} from './dev/tools.js';
@@ -57,11 +58,13 @@ export interface CoreOptions {
 }
 
 /**
- * The games this process offers. Prod has none in P1 (Avalon arrives in P2); everywhere else the dev-only toy game
- * (Q9) plays the framework end to end. The registry refuses a dev-only game in prod as a second guard.
+ * The games this process offers, in the order `/new` lists them: Avalon everywhere (P2), and outside prod the
+ * dev-only toy game (Q9) that plays the framework end to end. The registry refuses a dev-only game in prod as a
+ * second guard.
  */
 export function gamesFor(config: Pick<BotConfig, 'appEnv'>): GameDef[] {
-  return config.appEnv === 'prod' ? [] : [toyGame as GameDef];
+  const games: GameDef[] = [avalonGame as GameDef];
+  return config.appEnv === 'prod' ? games : [...games, toyGame as GameDef];
 }
 
 export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {

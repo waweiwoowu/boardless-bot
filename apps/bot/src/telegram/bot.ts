@@ -55,8 +55,9 @@ export function maskedTap(data: string): string {
 /**
  * The whole grammY surface (01 §4.3), a thin shell over the grammY-free {@link BoardlessApp}. The middleware, in
  * order:
- * 1. **Reach:** an update needs a sender who isn't on the deny-list, in a private chat (D1). Anything else is dropped
- *    without a reply: channel posts, blocked ids, a group the bot was added to while "Allow Groups" was still on.
+ * 1. **Reach:** an update needs a sender who isn't on the deny-list and isn't a bot, in a private chat (D1).
+ *    Anything else is dropped without a reply: channel posts, blocked ids, other bots, a group the bot was added to
+ *    while "Allow Groups" was still on.
  * 2. **One log line** per message or button press — the first thing to check when "the bot didn't react". What a
  *    player types at a playing table, and a game button's choice, are masked (S6).
  * 3. **The caller:** the user is recorded (first contact creates the row), their language picked, and the
@@ -75,6 +76,11 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
     if (id === undefined) return;
     if (isBlocked(config, id)) {
       log(`[bot] ignored an update from blocked id ${id}`);
+      return;
+    }
+    // Another bot can't play, and a reply to it only fails with 403 (P1's live run): no row, no answer.
+    if (ctx.from?.is_bot) {
+      log(`[bot] ignored an update from bot ${id}`);
       return;
     }
     if (ctx.chat?.type !== 'private') return;

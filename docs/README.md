@@ -15,23 +15,30 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Set up the test bot and run Boardless on my PC | [development.md](development.md) |
 | Deploy to the Docker container, check it, roll back | [deployment.md](deployment.md) |
 | Know every environment variable and its default | [configuration.md](configuration.md) |
+| Host an Avalon table: the flow, the settings, who knows what | [games/avalon.md](games/avalon.md) |
 | Play a test table alone (fake players), or simulate ten players in the console | [development.md](development.md#playing-a-test-table) |
 | Run the tests, or understand CI | [development.md](development.md#tests) |
 
 ## Where the project is
 
 **P0 (foundations) and P1 (tables and the game framework) are done**, P1 checked live on the test bot: players open a
-table with `/new`,
-friends join with the code or an invite link, the host arranges seats and settings on the live lobby card and starts;
-every seat gets its role card, a pinned board and its prompts, a restart resumes games in flight, and the owner can
-fill seats with fake players or simulate ten players at once in the console. The only game so far is a dev-only toy
-(多數決) that exercises all of it; **P2 brings Avalon**, the first real game.
-[The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
+table with `/new`, friends join with the code or an invite link, the host arranges seats and settings on the live
+lobby card and starts; every seat gets its role card, a pinned board and its prompts, a restart resumes games in
+flight, and the owner can fill seats with fake players or simulate ten players at once in the console.
+
+**P2 brings 阿瓦隆 (Avalon), the first real game**, in every profile ([how it plays](games/avalon.md)): role cards that
+tell each role what it knows, team picks by tap or typed seat numbers, votes revealed seat by seat, identical quest
+prompts with Fail cards never attributed, the assassination, the review and the vote track (`/history`). It is built
+and tested in the repo; next come the live games on the test bot and one in-person game with friends — the
+`v0.1.0-alpha.1` test. [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks
+every phase.
 
 ## Releases
 
-Nothing has been released yet. The first release is **`v0.1.0`, the Avalon MVP** (P0–P2). Release notes will be
-listed here, newest first. Per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
+Nothing has been released yet. **`v0.1.0` is the whole plan** (P0–P7); on the way, each phase from P2 is tagged as
+a pre-release for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon), `v0.1.0-alpha.2` after P3,
+`v0.1.0-alpha.3` after P4, and so on. Release notes will be listed here, newest first. Per-change detail is in
+[`../CHANGELOG.md`](../CHANGELOG.md).
 
 ## Design analysis (rationale)
 

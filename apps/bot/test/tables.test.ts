@@ -43,7 +43,7 @@ describe('/new', () => {
     expect(w.last(ming)).toBe('你已經在牌桌 4821 了（/table 查看，/leave 離開）。');
   });
 
-  it('says so when no game is open yet (prod in P1)', async () => {
+  it('says so when no game is open (an empty registry)', async () => {
     const w = world({games: []});
     await w.say(ming, '/new');
     await w.say(ming, '/rules');

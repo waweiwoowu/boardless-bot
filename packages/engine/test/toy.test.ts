@@ -269,10 +269,16 @@ describe('settings', () => {
   });
 
   it('explains a combination that cannot start, and the UI words it', () => {
-    const issues = toyRules.settings.validate({rounds: 3, oracle: true, voteSeconds: 0}, 2);
+    const issues = toyRules.settings.validate(
+      {rounds: 3, oracle: true, voteSeconds: 0},
+      2,
+      'in_person',
+    );
     expect(issues).toEqual([{code: 'oracle_needs_3', params: {min: 3}}]);
     expect(toyUi.issue(issues[0]!, 'zh')).toBe('先知需要至少 3 位玩家');
-    expect(toyRules.settings.validate({rounds: 3, oracle: false, voteSeconds: 0}, 2)).toEqual([]);
+    expect(
+      toyRules.settings.validate({rounds: 3, oracle: false, voteSeconds: 0}, 2, 'online'),
+    ).toEqual([]);
   });
 
   it('every menu value parses, and the UI can word it', () => {

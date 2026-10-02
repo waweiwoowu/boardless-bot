@@ -29,6 +29,9 @@ importers:
       '@boardless/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@boardless/game-avalon':
+        specifier: workspace:*
+        version: link:../../packages/game-avalon
       '@grammyjs/auto-retry':
         specifier: ^2.0.2
         version: 2.0.2(grammy@1.46.0)
@@ -73,6 +76,25 @@ importers:
 
   packages/engine:
     dependencies:
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      fast-check:
+        specifier: ^4.10.2
+        version: 4.10.2
+      vite:
+        specifier: ^8.3.2
+        version: 8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15)
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@24.19.1)(vite@8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15))
+
+  packages/game-avalon:
+    dependencies:
+      '@boardless/engine':
+        specifier: workspace:*
+        version: link:../engine
       zod:
         specifier: ^4.6.5
         version: 4.6.5

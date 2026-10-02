@@ -515,11 +515,11 @@ describe('the erasure hook (D10, S8)', () => {
 });
 
 describe('the toy game is dev-only', () => {
-  it('is not offered in prod', async () => {
+  it('is not offered in prod, where Avalon is the one game', async () => {
     const {gamesFor} = await import('../src/core.js');
-    expect(gamesFor({appEnv: 'prod'})).toEqual([]);
-    expect(gamesFor({appEnv: 'dev'}).map((g) => g.module.id)).toEqual(['toy']);
-    expect(gamesFor({appEnv: 'staging'}).map((g) => g.module.id)).toEqual(['toy']);
+    expect(gamesFor({appEnv: 'prod'}).map((g) => g.module.id)).toEqual(['avalon']);
+    expect(gamesFor({appEnv: 'dev'}).map((g) => g.module.id)).toEqual(['avalon', 'toy']);
+    expect(gamesFor({appEnv: 'staging'}).map((g) => g.module.id)).toEqual(['avalon', 'toy']);
     const state: ToyState = toyRules.initial();
     expect(state.round).toBe(0);
     expect(toyGame.module.devOnly).toBe(true);

@@ -34,15 +34,21 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   button can do; `decide` still checks it. `context` carries what the UI needs to draw the prompt's retirement.
 - **`view(state, viewer)`:** what a seat, the public or (only once the game has an outcome, S2) the omniscient viewer
   may know. Throw on an early omniscient request.
-- Optional: `deadlines` (each `{key, at, action}`, dispatched as the system), `parseText` (typed input),
-  `autoplay` (a fake player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks
-  logs and history), `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.
+- Optional: `deadlines` (each `{key, at, action}`, dispatched as the system), `parseText` (typed input: an action,
+  a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
+  player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
+  `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.
+- **Settings:** `validate(settings, players, mode)` lists what keeps the table from starting at this count and mode
+  (Avalon refuses the eyes-closed script online); a field's `shown(settings)` hides it from the menu and the settings
+  line when it doesn't apply (Avalon's role toggles outside 自訂).
 
 ## The UI half
 
 - **It only ever sees views** (S1, S3): `board`, `prompt`, `retired`, `announce(before, after)` — what changed for
-  this seat between two of its views — `roleCard`, `peek` (≤ 200 characters), `summary` (from the omniscient view),
-  `rules`, the settings' labels and values, `issue`, `rejection`, `ack`.
+  this seat between two of its views; at the start `before` is the view of `initial()`, so the opening is announced
+  too — `roleCard`, `peek` (≤ 200 characters), `summary` (from the omniscient view), `history` (the record: the seat's
+  view during the game, the omniscient one after it), `rules`, the settings' labels and values, `lobby` (what the
+  settings come to at this many players — public, never anything dealt), `issue`, `rejection`, `ack`.
 - **The board is public.** Anything only this seat knows goes on the spoilered, protected role card — never on the
   board, whose layout must not differ by role (S4). The toy game's first version showed the oracle the lucky number
   on its board; the console's golden transcript caught it.
@@ -53,7 +59,9 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 ## The test kit (`@boardless/engine/testkit`)
 
 `playRandom(game, {players, seed, settings?, timeouts?, onEvent?})` plays a whole game with random legal moves (the
-game's `autoplay`, else random options; deadlines pass now and then) and throws when it gets stuck or doesn't end.
+game's `autoplay`, else random options; deadlines pass now and then) and throws when it gets stuck or doesn't end. It
+applies the game's `scrub` after every command, as the store does, so `events` is the log as stored and a replay of
+it must rebuild the same state.
 `replay` folds a log; `assertHidden(game, state, other, viewers)` checks that two states differing only in a secret
 look the same to every listed viewer (views and prompts). Property tests drive it with fast-check: termination,
 determinism (same seed → same events) and secrecy, over many seeds and player counts.

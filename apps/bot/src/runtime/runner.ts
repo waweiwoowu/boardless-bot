@@ -11,13 +11,14 @@ import {
   type Prompt,
   type Rejection,
   type RenderContext,
+  type SeatInfo,
   type UiMessage,
 } from '@boardless/engine';
 import {errorText, type Log} from '../log.js';
 import type {Store} from '../store/database.js';
 import type {GameRow} from '../store/games.js';
 import type {UiKind} from '../store/ui-messages.js';
-import type {UserRow} from '../store/users.js';
+import {displayName, type UserRow} from '../store/users.js';
 import {tableCopy, type TableCopy} from '../tables/copy.js';
 import {
   bindOptions,
@@ -174,7 +175,14 @@ export class GameRunner {
     this.live.set(game.id, live);
     this.byTable.set(tableId, game.id);
     this.o.log(`[game] ${table.code} g${game.id} started: ${module.id}, ${seats.length} players`);
-    this.render(live, undefined, tableContext(store, tableId, this.o.defaultLang), {start: true});
+    // The start is a dispatch from the initial state: what the opening says comes from that difference.
+    const empty = module.initial();
+    this.render(
+      live,
+      {state: empty, phase: module.phase(empty)},
+      tableContext(store, tableId, this.o.defaultLang),
+      {start: true},
+    );
     this.arm(live);
     this.o.onAfterDispatch?.(game.id);
     return game.id;
@@ -203,9 +211,12 @@ export class GameRunner {
       deriveRng(live.game.seed, `cmd:${live.seq + 1}`),
     );
     if (isRejection(decided)) {
-      // A rejection can give a secret away ("good can only play Success"): its reason is then never logged (S6).
+      // A rejection can give a secret away ("good can only play Success"): then neither its reason nor the seat
+      // it came from is logged (S6) — the seat alone would say who is good.
       this.o.log(
-        `[game] ${table.code} g${gameId} ${who} rejected (${decided.secret ? 'secret' : decided.rejected})`,
+        decided.secret
+          ? `[game] ${table.code} g${gameId} rejected (secret)`
+          : `[game] ${table.code} g${gameId} ${who} rejected (${decided.rejected})`,
       );
       return {ok: false, reason: 'rejected', rejection: decided};
     }
@@ -289,6 +300,14 @@ export class GameRunner {
     const {live, seat} = seated;
     const action = live.def.module.parseText?.(live.state, seat, text);
     if (action === undefined) return false;
+    if (isRejection(action)) {
+      // The text was for the game but can't be used as it is (`12` at a ten-seat table): say why.
+      this.o.outbox.send(user.telegram_id, {
+        text: live.def.ui.rejection(action, lang),
+        silent: true,
+      });
+      return true;
+    }
     const result = this.dispatch(live.game.id, {seat}, action, {now});
     const reply = result.ok
       ? (live.def.ui.ack?.(action, lang) ?? '✅')
@@ -383,6 +402,58 @@ export class GameRunner {
         previous: 'delete',
       });
     }
+  }
+
+  /** `/role`: the role card again, at the bottom of the chat (the old one deleted). False when there is none. */
+  role(tableId: number, chatId: number): boolean {
+    const live = this.liveAt(tableId);
+    if (!live?.def.ui.roleCard) return false;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (!a) return false;
+    this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+      track: this.track(live, a, ctx.table.step),
+      fresh: true,
+      previous: 'delete',
+    });
+    return true;
+  }
+
+  /**
+   * `/history` and 📜 本局紀錄: the game being played, from this seat's view (only what it may know), or else the
+   * table's last game, rebuilt from its log — from the omniscient view once it has an outcome (S2), the public one
+   * if it was ended early. False when there is nothing to show.
+   */
+  history(tableId: number, chatId: number, lang: Lang): boolean {
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (!a) return false;
+    let messages: UiMessage[] = [];
+    const live = this.liveAt(tableId);
+    if (live) {
+      if (!live.def.ui.history) return false;
+      const view = live.def.module.view(live.state, {seat: a.seat});
+      messages = live.def.ui.history(view, renderContext(ctx, lang, a.seat));
+    } else {
+      const game = this.o.store.games.latestOfTable(tableId);
+      const def = game && this.o.games.get(game.game_type);
+      if (!game || !def?.ui.history || def.module.rulesVersion !== game.rules_version) return false;
+      let state: unknown;
+      try {
+        state = this.rebuild(def, game).state;
+      } catch (err) {
+        this.o.log(`[game] g${game.id} does not replay for its history: ${errorText(err)}`);
+        return false;
+      }
+      const viewer = def.module.outcome(state) ? 'omniscient' : 'public';
+      // The seats as they were in that game: the table may have renumbered them since.
+      messages = def.ui.history(def.module.view(state, viewer), {
+        ...renderContext(ctx, lang),
+        seats: this.playedSeats(game.id),
+      });
+    }
+    for (const message of messages) this.o.outbox.send(chatId, message);
+    return messages.length > 0;
   }
 
   /**
@@ -588,6 +659,21 @@ export class GameRunner {
     const seat = this.o.store.seats.ofUser(table.id, user.telegram_id);
     if (!seat || seat.status === 'left') return undefined;
     return {live, seat: seat.seat_no, step: table.step};
+  }
+
+  /** A past game's seats as they were played: the names from `game_players` (a fake player keeps its own). */
+  private playedSeats(gameId: number): SeatInfo[] {
+    const {store} = this.o;
+    return store.games.players(gameId).map((p) => {
+      const user = p.user_id === null ? undefined : store.users.get(p.user_id);
+      const name =
+        p.kind === 'fake'
+          ? (p.fake_name ?? `🤖 ${p.seat_no}`)
+          : user
+            ? displayName(user)
+            : String(p.user_id);
+      return {seat: p.seat_no, name, host: false, fake: p.kind === 'fake', status: 'active'};
+    });
   }
 
   private rebuild(def: GameDef, game: GameRow): {state: unknown; seq: number} {

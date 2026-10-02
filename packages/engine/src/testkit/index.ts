@@ -46,6 +46,7 @@ export interface PlayOptions {
 
 export interface PlayResult<State = unknown, Event extends GameEvent = GameEvent> {
   state: State;
+  /** The log as the store would hold it: a game's `scrub` has rewritten what it erases (D10). */
   events: Event[];
   /** Accepted commands, deadlines included. */
   commands: number;
@@ -57,8 +58,9 @@ export interface PlayResult<State = unknown, Event extends GameEvent = GameEvent
 /**
  * Play one game to the end with random legal moves: each step, a random seat with an open prompt plays the game's
  * `autoplay` move or a random option, or the earliest deadline passes. Every event is checked to be plain JSON, and
- * so is the state after every command (they are stored and snapshotted as JSON). Throws when the game gets stuck
- * (nothing to do and no deadline, or only refusals) or doesn't end within `maxCommands`.
+ * so is the state after every command (they are stored and snapshotted as JSON); a game's `scrub` rewrites the log
+ * after every command, as the store does in the commit. Throws when the game gets stuck (nothing to do and no
+ * deadline, or only refusals) or doesn't end within `maxCommands`.
  */
 export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayResult {
   const module = moduleOf(game);
@@ -69,7 +71,7 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
     ...module.settings.defaults(opts.players, mode),
     ...opts.settings,
   });
-  const issues = module.settings.validate(settings, opts.players);
+  const issues = module.settings.validate(settings, opts.players, mode);
   if (issues.length > 0) {
     throw new Error(`invalid settings for ${opts.players} players: ${JSON.stringify(issues)}`);
   }
@@ -83,6 +85,11 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
       opts.onEvent?.(state, event, events.length - 1);
     }
     assertPlainJson(state, `the state after event ${events.length}`);
+    const history = () => events.map((event, i) => ({seq: i + 1, event}));
+    for (const {seq, event} of module.scrub?.(list, history) ?? []) {
+      assertPlainJson(event, `rewritten event ${seq} (${event.type})`);
+      events[seq - 1] = event;
+    }
   };
   apply(
     module.setup({

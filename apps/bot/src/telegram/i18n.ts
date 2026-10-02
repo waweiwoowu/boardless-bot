@@ -44,6 +44,11 @@ export function messages(lang: Lang) {
     },
     {command: 'table', description: t('目前牌桌、座位與設定', 'Your table, seats and settings')},
     {command: 'leave', description: t('離開牌桌', 'Leave the table')},
+    {command: 'role', description: t('再看一次我的身分', 'Show my role again')},
+    {
+      command: 'history',
+      description: t('本局紀錄（阿瓦隆：投票紀錄）', 'Game record (Avalon: the vote track)'),
+    },
     {
       command: 'name',
       description: t('設定暱稱（例：/name 小明）', 'Set your nickname (e.g. /name Amy)'),
@@ -56,14 +61,14 @@ export function messages(lang: Lang) {
     welcome: () =>
       t(
         '👋 歡迎來到「免帶桌遊」！\n' +
-          '出門忘了帶桌遊也沒關係：用手機就能和朋友開桌，玩阿瓦隆、狼人殺、誰是臥底。\n' +
+          '出門忘了帶桌遊也沒關係：用手機就能和朋友開桌玩阿瓦隆（狼人殺、誰是臥底陸續推出）。\n' +
           '機器人當主持人：發身分、保管每個秘密、自動計票，還會記錄戰績。\n\n' +
           '• /new 開新牌桌，把桌號告訴朋友\n' +
           '• /join 桌號（或直接輸入桌號）加入朋友的牌桌\n' +
           '輸入 /help 看所有指令。',
         '👋 Welcome to Boardless!\n' +
-          'Forgot the board games? Open a table with your friends right on your phones: Avalon, Werewolf, ' +
-          "Who's the Spy.\n" +
+          'Forgot the board games? Open a table with your friends right on your phones and play Avalon ' +
+          "(Werewolf and Who's the Spy are coming).\n" +
           'The bot is the host: it deals the roles, keeps every secret, counts the votes and keeps score.\n\n' +
           '• /new opens a table; give its code to your friends\n' +
           "• /join <code> (or just the code) joins a friend's table\n" +
@@ -76,6 +81,8 @@ export function messages(lang: Lang) {
           '/join 桌號 加入牌桌（也可以直接輸入桌號）\n' +
           '/table 目前的牌桌、座位與設定\n' +
           '/leave 離開牌桌\n' +
+          '/role 再看一次我的身分\n' +
+          '/history 本局紀錄（阿瓦隆：投票紀錄）\n' +
           '/name 設定暱稱\n' +
           '/rules 遊戲規則\n' +
           '/help 說明\n\n' +
@@ -86,6 +93,8 @@ export function messages(lang: Lang) {
           '/join <code> Join a table (or just send the code)\n' +
           '/table Your table, seats and settings\n' +
           '/leave Leave the table\n' +
+          '/role Show my role again\n' +
+          '/history Game record (Avalon: the vote track)\n' +
           '/name Set your nickname\n' +
           '/rules Game rules\n' +
           '/help This help\n\n' +

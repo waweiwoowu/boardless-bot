@@ -1,4 +1,4 @@
-import type {GameDef, Lang, UiButton, UiMessage} from '@boardless/engine';
+import type {GameDef, Lang, Mode, UiButton, UiMessage} from '@boardless/engine';
 import type {TableContext} from '../runtime/context.js';
 import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
@@ -25,6 +25,18 @@ export interface LobbyCardInput {
   inviteLink: string | undefined;
   /** At a finished table: how the last game ended. */
   lastGame: string | undefined;
+  /** At a finished table: whether its last game has a record to show (📜 本局紀錄). */
+  history?: boolean;
+}
+
+/** The menu's fields that apply to these settings, with their index in the game's list (the button's `s<i>`). */
+export function shownFields(
+  game: GameDef,
+  settings: Record<string, unknown>,
+): Array<{field: GameDef['module']['settings']['fields'][number]; index: number}> {
+  return game.module.settings.fields.flatMap((field, index) =>
+    (field.shown?.(settings) ?? true) ? [{field, index}] : [],
+  );
 }
 
 /** The game's settings as one line: "輪數 3 輪｜先知 開｜投票時限 無". */
@@ -35,10 +47,10 @@ export function settingsSummary(
 ): string {
   const copy = tableCopy(lang);
   return copy.settingsLine(
-    game.module.settings.fields.map((f) =>
+    shownFields(game, settings).map(({field}) =>
       copy.setting(
-        game.ui.settingLabel(f.key, lang),
-        game.ui.settingValue(f.key, settings[f.key], lang),
+        game.ui.settingLabel(field.key, lang),
+        game.ui.settingValue(field.key, settings[field.key], lang),
       ),
     ),
   );
@@ -49,10 +61,11 @@ export function settingsIssues(
   game: GameDef,
   settings: Record<string, unknown>,
   players: number,
+  mode: Mode,
   lang: Lang,
 ): string[] {
   return game.module.settings
-    .validate(settings, players)
+    .validate(settings, players, mode)
     .map((issue) => game.ui.issue(issue, lang));
 }
 
@@ -76,7 +89,9 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
         (s.status === 'unreachable' ? ' 📵' : s.status === 'left' ? ' 🚪' : ''),
     ),
     settingsSummary(game, settings, lang),
-    ...settingsIssues(game, settings, infos.length, lang).map((i) => copy.issue(i)),
+    // What the settings come to at this many players (Avalon: the roles and the team sizes).
+    ...(game.ui.lobby?.(settings, infos.length, lang) ?? []),
+    ...settingsIssues(game, settings, infos.length, table.mode, lang).map((i) => copy.issue(i)),
   ];
   if (table.locked) lines.push(copy.locked());
   if (input.lastGame) lines.push(copy.lastGame(input.lastGame));
@@ -105,11 +120,14 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       ]
     : [];
 
+  // After a game: its record (📜 本局紀錄), for everyone at the table.
+  const history = input.history ? [btn(copy.historyButton(), 'hist')] : [];
+
   if (!host) {
     return {
       text: lines.join('\n'),
       silent: true,
-      buttons: [...(invite.length ? [invite] : []), [btn(copy.leaveButton(), 'leave')]],
+      buttons: [...(invite.length ? [invite] : []), [...history, btn(copy.leaveButton(), 'leave')]],
     };
   }
 
@@ -117,17 +135,17 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     case 'settings': {
       lines.push('', copy.settingsMenu(), copy.modeNote());
       const rows: UiButton[][] = [[btn(copy.modeSetting(table.mode), 'sm')]];
-      game.module.settings.fields.forEach((f, i) => {
+      for (const {field, index} of shownFields(game, settings)) {
         rows.push([
           btn(
             copy.settingButton(
-              game.ui.settingLabel(f.key, lang),
-              game.ui.settingValue(f.key, settings[f.key], lang),
+              game.ui.settingLabel(field.key, lang),
+              game.ui.settingValue(field.key, settings[field.key], lang),
             ),
-            `s${i}`,
+            `s${index}`,
           ),
         ]);
-      });
+      }
       rows.push([btn(copy.backButton(), 'mm')]);
       return {text: lines.join('\n'), silent: true, buttons: rows};
     }
@@ -196,6 +214,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
         table.status === 'finished'
           ? btn(copy.againButton(count), 'go', 'success')
           : btn(copy.startButton(count), 'go', 'success'),
+        ...history,
       ],
       ...(invite.length ? [invite] : []),
       [

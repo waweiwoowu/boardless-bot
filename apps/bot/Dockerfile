@@ -20,6 +20,7 @@ WORKDIR /app
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
 COPY apps/bot/package.json apps/bot/
 COPY packages/engine/package.json packages/engine/
+COPY packages/game-avalon/package.json packages/game-avalon/
 
 # ---- builder: every dependency + the tsc build (packages -> apps) -----------
 FROM base AS builder
@@ -46,6 +47,7 @@ COPY --from=prod-deps --chown=node:node /app /app
 COPY --from=builder --chown=node:node /app/apps/bot/dist apps/bot/dist
 # The bot imports the workspace packages built (their package.json `exports` point at dist/).
 COPY --from=builder --chown=node:node /app/packages/engine/dist packages/engine/dist
+COPY --from=builder --chown=node:node /app/packages/game-avalon/dist packages/game-avalon/dist
 
 # The database volume mounts at /data. Create it owned by `node` in the image so a fresh named volume inherits that
 # ownership; otherwise Docker mounts /data as root and the non-root process can't create the database
