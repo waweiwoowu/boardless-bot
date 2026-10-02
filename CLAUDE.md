@@ -16,13 +16,13 @@ the release procedure — the same split as `references/another-bot`.
 狼人殺, 誰是臥底, more later), played in person or online, entirely in private chats. The bot deals roles, keeps
 every secret, runs votes, acts as the 主持人 for Werewolf and records statistics.
 
-**Status: P0 (foundations) is done (2026-10-02); P1 (tables, the lobby and the game framework) is built and
-verified offline (2026-10-02)** on `feat/p1-framework` — tables with 4-digit codes and the live lobby card, the
-synchronous dispatch pipeline and the outbox, deadlines, restart recovery, schema v2, the dev-only toy game, fake
-players and the multi-seat console. **Still on the owner:** P1's exit run on `@BoardlessTestBot` (real phones plus
-fake players: create, join, arrange, play, finish, and a restart mid-game), merging the branch, and confirming CI on
-GitHub ([12 P1](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). **Next: P2**, the Avalon
-MVP. No release exists yet; the first target is **`v0.1.0` = the Avalon MVP**.
+**Status: P0 (foundations) and P1 (tables, the lobby and the game framework) are done (2026-10-02)** — tables with
+4-digit codes and the live lobby card, the synchronous dispatch pipeline and the outbox, deadlines, restart recovery,
+schema v2, the dev-only toy game, fake players and the multi-seat console. P1 is merged into `main` (PR #3) and passed
+the owner's live run on `@BoardlessTestBot` (a table from `/new` to close, with fake players and a restart
+mid-game). **Still open:** confirming CI was green on PR #3; P2 starts by ignoring updates from bot accounts, which
+the live run met ([12 P1](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). **Next: P2**,
+the Avalon MVP on `feat/p2-avalon`. No release exists yet; the first target is **`v0.1.0` = the Avalon MVP**.
 
 ## Source of truth
 

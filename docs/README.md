@@ -20,7 +20,8 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 
 ## Where the project is
 
-**P0 (foundations) is done, and P1 (tables and the game framework) is built:** players open a table with `/new`,
+**P0 (foundations) and P1 (tables and the game framework) are done**, P1 checked live on the test bot: players open a
+table with `/new`,
 friends join with the code or an invite link, the host arranges seats and settings on the live lobby card and starts;
 every seat gets its role card, a pinned board and its prompts, a restart resumes games in flight, and the owner can
 fill seats with fake players or simulate ten players at once in the console. The only game so far is a dev-only toy

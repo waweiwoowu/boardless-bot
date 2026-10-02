@@ -16,11 +16,11 @@ acts as the **主持人** for Werewolf and records statistics. An optional LLM s
 
 Node 24 + TypeScript (ESM), pnpm workspace, one running process with long polling, SQLite, Docker on the owner's PC.
 
-**Status:** **P0 (foundations) is done** (2026-10-02), and **P1 (tables, the lobby and the game framework) is built
-and verified offline** (2026-10-02): `/new`, `/join` (a code, a bare `4821`, a deep link), the live lobby card with the
-host's settings, clockwise seats, kick, lock and host transfer, the synchronous dispatch pipeline with the outbox,
-deadlines, restart recovery, the dev-only toy game, fake players and the multi-seat console. Its exit check on real
-phones is the owner's. **Next: P2** — the Avalon MVP. Nothing is released yet; the first release is **`v0.1.0`, the
+**Status:** **P0 (foundations) and P1 (tables, the lobby and the game framework) are done** (2026-10-02): `/new`,
+`/join` (a code, a bare `4821`, a deep link), the live lobby card with the host's settings, clockwise seats, kick,
+lock and host transfer, the synchronous dispatch pipeline with the outbox, deadlines, restart recovery, the dev-only
+toy game, fake players and the multi-seat console. P1 is merged (PR #3) and passed its live run on the test bot,
+including a restart mid-game. **Next: P2** — the Avalon MVP. Nothing is released yet; the first release is **`v0.1.0`, the
 Avalon MVP** (P0–P2). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
