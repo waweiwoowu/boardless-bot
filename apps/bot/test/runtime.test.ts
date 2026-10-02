@@ -25,7 +25,7 @@ async function started(opts: Parameters<typeof world>[0] = {}) {
 
 describe('a game, end to end (the toy game)', () => {
   it('gives every chat its role card, a pinned board and its prompt, in that order', async () => {
-    const {w, gameId} = await started();
+    const {w} = await started();
     const texts = w.texts(hua);
     expect(texts).toHaveLength(4);
     expect(texts[0]).toBe('🎲 遊戲開始！看板釘選在聊天室最上方。');
@@ -37,9 +37,11 @@ describe('a game, end to end (the toy game)', () => {
         '1 號 小明 🏠　0 分 ⏳',
         '2 號 阿華（你）　0 分 ⏳',
         '3 號 小王　0 分 ⏳',
-        `幸運數字：${dealt(w, gameId).oracle === 2 ? dealt(w, gameId).lucky : '？'}`,
+        '幸運數字：？',
       ].join('\n'),
     );
+    // The board is public: the oracle's shows the same "？" (S4); the number is on the spoilered role card.
+    for (const p of [ming, hua, wang]) expect(w.pinned(p)[0]).toMatch(/\n幸運數字：？$/);
     expect(texts[3]).toMatch(/^🗳️ 第 1\/3 輪：選 1 或 2/);
     const [lobbyCard, role, board, prompt] = w.transport.messages(hua.id);
     expect(lobbyCard!.message.buttons).toBeUndefined();

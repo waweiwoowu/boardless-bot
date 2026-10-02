@@ -90,7 +90,8 @@ function board(view: ToyView, ctx: RenderContext): UiMessage {
         : ' ⏳';
     b.line(`${seatLabel(seat, ctx)}${flags}　${t(`${score} 分`, `${score} pt`)}${mark}`);
   }
-  b.line(t('幸運數字：', 'Lucky number: ') + (view.lucky ?? '？'));
+  // Only once it is public: the oracle reads it on the spoilered role card, never on the board (S4).
+  b.line(t('幸運數字：', 'Lucky number: ') + (view.luckyPublic ? view.lucky : '？'));
   return b.build({silent: true});
 }
 
@@ -206,7 +207,8 @@ function summary(view: ToyView, ctx: RenderContext): UiMessage[] {
           `第 ${round.round} 輪：${round.winner} 勝出`,
           `Round ${round.round}: ${round.winner} wins`,
         );
-    b.line(`${head}（${roundLines(round, ctx).join('；')}）`);
+    const lines = roundLines(round, ctx);
+    b.line(ctx.lang === 'en' ? `${head} (${lines.join('; ')})` : `${head}（${lines.join('；')}）`);
   }
   b.line(
     t('得分：', 'Scores: ') +

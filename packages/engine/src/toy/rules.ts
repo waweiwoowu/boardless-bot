@@ -91,6 +91,11 @@ export interface ToyView {
   scores: number[];
   /** The lucky number once this viewer may know it: the oracle, after a tie, after the game. */
   lucky: ToyChoice | null;
+  /**
+   * Whether everyone knows the lucky number (a tie, or the end). What's on the board must be public: the oracle's
+   * board showing the number would tell a neighbour who the oracle is (S4).
+   */
+  luckyPublic: boolean;
   winners: Seat[] | null;
   /** The viewer's seat, and what only that seat knows. */
   me: Seat | null;
@@ -235,6 +240,7 @@ function view(state: ToyState, viewer: Viewer): ToyView {
     history: state.history,
     scores: state.scores,
     lucky: knowsLucky ? state.lucky : null,
+    luckyPublic: state.luckyRevealed,
     winners: state.winners,
     me: seat,
     myVote: seat !== null && voting(state) ? (state.votes[seat - 1] ?? null) : null,

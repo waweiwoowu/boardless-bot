@@ -396,7 +396,7 @@ describe('the UI', () => {
     ],
   };
 
-  it('draws the board for a seat: who has picked, scores, and the lucky number only if known', () => {
+  it('draws the board for a seat: who has picked, scores, and the lucky number once public', () => {
     let s = started(3, {}, {lucky: 1, oracle: 2});
     s = vote(s, 1, 2).state;
     const board = toyUi.board(toyRules.view(s, {seat: 1}), {...ctx, me: 1});
@@ -407,7 +407,18 @@ describe('the UI', () => {
     expect(board.text).toContain('2 號 阿華　0 分 ⏳');
     expect(board.text).toContain('3 號 小王 🚪　0 分 ⏳');
     expect(board.text).toContain('幸運數字：？');
-    expect(toyUi.board(toyRules.view(s, {seat: 2}), {...ctx, me: 2}).text).toContain('幸運數字：1');
+    const tie = round(started(4, {}, {lucky: 2}), [1, 1, 2, 2]).state;
+    expect(toyUi.board(toyRules.view(tie, {seat: 1}), {...ctx, me: 1}).text).toContain(
+      '幸運數字：2',
+    );
+  });
+
+  it('shows the oracle the same board as everyone else: the board is public (S4)', () => {
+    const s = started(3, {}, {lucky: 1, oracle: 2});
+    const without = (seat: number) =>
+      toyUi.board(toyRules.view(s, {seat}), {...ctx, me: seat}).text.replace('（你）', '');
+    expect(without(2)).toBe(without(3));
+    expect(without(2)).toContain('幸運數字：？');
   });
 
   it('marks the current pick on the prompt, and words the retired prompt', () => {
