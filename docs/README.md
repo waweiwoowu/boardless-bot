@@ -30,8 +30,10 @@ fill seats with fake players or simulate ten players at once in the console. The
 
 ## Releases
 
-Nothing has been released yet. The first release is **`v0.1.0`, the Avalon MVP** (P0–P2). Release notes will be
-listed here, newest first. Per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
+Nothing has been released yet. **`v0.1.0` is the whole plan** (P0–P7); on the way, each phase from P2 is tagged as
+a pre-release for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon), `v0.1.0-alpha.2` after P3,
+`v0.1.0-alpha.3` after P4, and so on. Release notes will be listed here, newest first. Per-change detail is in
+[`../CHANGELOG.md`](../CHANGELOG.md).
 
 ## Design analysis (rationale)
 
