@@ -1,2 +1,29 @@
 # READ-ONLY integration history — never a build input
 references/
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Runtime data: the SQLite database (and, from P3, its backups)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Secrets / local config: only the *.example templates are committed
+.env
+.env.*
+!.env.example
+!.env.staging.example
+!.env.production.example
+config/
+
+# Logs / OS cruft
+*.log
+.DS_Store
+Thumbs.db

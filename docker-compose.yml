@@ -1,0 +1,39 @@
+# PROD: the bot on the production token (@BoardlessBot), deployed with scripts\docker-up.bat (docs/deployment.md).
+# P7 adds docker-compose.staging.yml: the same image on the test bot, as a release rehearsal.
+# The project name is pinned, so the container keeps its name whatever this folder is called.
+name: boardless
+
+services:
+  boardless-bot:
+    build:
+      context: .
+      dockerfile: apps/bot/Dockerfile
+      args:
+        # Build metadata for /health, the boot banner and the image labels; docker-up.bat sets these from
+        # scripts/image-tag.mjs. A plain `docker compose build` leaves them empty.
+        VERSION: ${BOT_VERSION:-}
+        REVISION: ${BOT_REVISION:-}
+    # :latest is always the image prod runs: docker-up.bat builds boardless-bot:<version>-<sha> (or takes an
+    # existing tag), keeps the outgoing image as :previous, then points :latest at the new one. So a plain
+    # `docker compose up -d` never changes the version. BOT_IMAGE_TAG picks another tag by hand.
+    image: boardless-bot:${BOT_IMAGE_TAG:-latest}
+    # Docker deploys read .env.production (copy it from .env.production.example). Host/dev runs use .env.
+    env_file: .env.production
+    environment:
+      # Container-critical values, pinned here so a mis-copied env file can't break them (these win).
+      APP_ENV: prod
+      TZ: Asia/Taipei
+      HEALTH_PORT: '8090'
+      DATA_DIR: /data
+    volumes:
+      - boardless-data:/data
+    # Long polling needs no inbound port. This one is /health for this PC only, at http://127.0.0.1:18090/health:
+    # not the LAN, and not 18080/18081, which another bot's containers already use.
+    ports:
+      - '127.0.0.1:18090:8090'
+    restart: unless-stopped
+
+volumes:
+  # Named explicitly: the database (years of game nights) must survive a renamed folder or compose project.
+  boardless-data:
+    name: boardless-data

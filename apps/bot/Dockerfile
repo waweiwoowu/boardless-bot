@@ -1,0 +1,68 @@
+# syntax=docker/dockerfile:1
+# Multi-stage build for the Boardless bot. The build context is the repo root (docker-compose sets `context: .`),
+# so the image never depends on the git-ignored references/.
+# The runner gets only what the process needs: production node_modules and the built dist/. No sources, tests,
+# docs, scripts or dev tooling. Anything the process reads from disk at runtime needs its own COPY below, or it
+# works in dev and fails in the image (CI boots the image to catch that, 01 L12).
+
+# ---- base: pnpm, the native toolchain and the workspace manifests ------------
+FROM node:24-trixie-slim AS base
+ENV PNPM_HOME=/pnpm
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+# better-sqlite3 compiles its native addon at install time (node-gyp): python3, make and g++.
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+
+# Manifests first, for layer caching on dependency-only changes. Each workspace package (P1 on) adds its
+# package.json here.
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
+COPY apps/bot/package.json apps/bot/
+
+# ---- builder: every dependency + the tsc build (packages -> apps) -----------
+FROM base AS builder
+# The cache mount keeps pnpm's store between builds and shares it with prod-deps below.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+  pnpm install --frozen-lockfile --store-dir /pnpm/store
+COPY . .
+RUN pnpm -r build
+
+# ---- prod-deps: production dependencies only ---------------------------------
+# The same lockfile without devDependencies (typescript, vitest, tsx, prettier, @types), the native addon built.
+FROM base AS prod-deps
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+  pnpm install --frozen-lockfile --prod --store-dir /pnpm/store
+
+# ---- runner: minimal runtime image ------------------------------------------
+FROM node:24-trixie-slim AS runner
+ENV NODE_ENV=production
+ENV TZ=Asia/Taipei
+ENV HEALTH_PORT=8090
+WORKDIR /app
+
+COPY --from=prod-deps --chown=node:node /app /app
+COPY --from=builder --chown=node:node /app/apps/bot/dist apps/bot/dist
+
+# The database volume mounts at /data. Create it owned by `node` in the image so a fresh named volume inherits that
+# ownership; otherwise Docker mounts /data as root and the non-root process can't create the database
+# ("SqliteError: unable to open database file").
+RUN mkdir -p /data && chown node:node /data
+
+USER node
+EXPOSE 8090
+
+# No curl in slim: the compiled Node probe. The container is "healthy" only while the bot is long polling.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "apps/bot/dist/health-check.js"]
+
+# Build metadata last, so a new commit changes only these small layers. docker-up.bat and CI pass both
+# (scripts/image-tag.mjs); /health and the boot banner report the revision.
+ARG VERSION=""
+ARG REVISION=""
+LABEL org.opencontainers.image.title="boardless-bot" \
+  org.opencontainers.image.version="${VERSION}" \
+  org.opencontainers.image.revision="${REVISION}"
+ENV BOT_REVISION="${REVISION}"
+
+CMD ["node", "apps/bot/dist/index.js"]

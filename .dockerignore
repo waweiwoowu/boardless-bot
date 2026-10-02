@@ -1,0 +1,28 @@
+# The build context is what the image build reads: the workspace manifests, the lockfile, tsconfig.base.json and
+# the packages' sources. Everything else stays out, so it can't leak into an image, and editing a doc or a script
+# doesn't invalidate the build cache.
+references/
+.git/
+.github/
+.tasks/
+node_modules/
+**/node_modules/
+**/dist/
+**/test/
+data/
+*.db
+*.db-wal
+*.db-shm
+# Secrets: no env file enters the build, not even a template.
+.env
+.env.*
+config/
+# Docs, scripts, compose files and the dev-only console (P1): the build doesn't need them.
+**/*.md
+docs/
+scripts/
+apps/console/
+docker-compose*.yml
+*.log
+.DS_Store
+Thumbs.db
