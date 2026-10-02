@@ -269,6 +269,18 @@ describe('/role and /history', () => {
     );
   });
 
+  it('/rules at an Avalon table adds the table’s settings and the roles at its count', async () => {
+    const w = world({codes: ['4821'], games});
+    await w.say(ming, '/new 阿瓦隆');
+    for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
+    await w.say(hua, '/rules');
+    expect(w.last(hua)).toMatch(/^🏰 阿瓦隆（5–10 人）\n/);
+    expect(w.last(hua)).toContain(
+      '\n\n這桌的設定 —— 設定：角色 標準｜身分資訊 機器人告知｜第 5 次否決 邪惡方勝｜首任隊長 隨機｜改票 公布前可改\n' +
+        '角色（5 人）：梅林、派西維爾、忠臣｜刺客、莫甘娜\n各輪任務人數：2・3・2・3・3',
+    );
+  });
+
   it('says so with no game, at a table or not', async () => {
     const w = world({codes: ['4821'], games});
     await w.say(ming, '/role');
