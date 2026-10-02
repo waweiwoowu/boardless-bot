@@ -177,6 +177,9 @@ prints the build tag.
 
 - **Windows + PowerShell 5.1** is the primary shell: `$env:VAR`, `$null`, `;` / `if ($?)` (no `&&`). Bash scripts are
   for Git Bash and CI only. `.bat` files must be **CRLF** (`.gitattributes` enforces it); everything else is LF.
+  **Git Bash's `sed -i` rewrites a file with LF line endings** — never use it on a `.bat`: write the file whole
+  (`printf '%s\r\n' …`) or edit it in an editor. For Markdown and code, prefer the Edit tool over shell substitutions:
+  backslashes and escapes get eaten on the way (a `\b` once landed in a doc as a control character).
 - **Config via `.env` at the repo root**, loaded by `loadEnvFile()` whatever the cwd; a variable that is already set
   wins. `config.ts` loads no file. `APP_ENV` is `dev | staging | prod`. Every key: [`docs/configuration.md`](docs/configuration.md).
 - **Tokens:** never in docs, commits, logs or chats. The first `@BoardlessBot` token was pasted into a chat on
