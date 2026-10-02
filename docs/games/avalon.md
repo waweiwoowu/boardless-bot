@@ -103,7 +103,10 @@ The host's board carries 🏁 to end a game early (after a confirmation).
   with the seats that are left.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; it's back as soon as that player writes again.
 - **The bot restarted**: nothing is lost — every board says "🔄 已恢復" and the game carries on; a button pressed during
-  the downtime still works if its phase hasn't moved on.
+  the downtime still works if its phase hasn't moved on (it counts, though Telegram may no longer let the bot show its
+  little ✅ toast).
+- **The language** follows each phone's Telegram language: 繁體中文 for Chinese, English for English (a command to
+  switch is planned before the friends' test).
 - **A stale button** (from an earlier round, or another game) answers "這個按鈕已過期"; `/table` sends the board and your
   open prompt again.
 

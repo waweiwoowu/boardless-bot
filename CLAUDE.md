@@ -21,12 +21,13 @@ every secret, runs votes, acts as the 主持人 for Werewolf and records statist
 4-digit codes and the live lobby card, the synchronous dispatch pipeline and the outbox, deadlines, restart recovery,
 schema v2, the dev-only toy game, fake players and the multi-seat console. P1 is merged into `main` (PR #3) and passed
 the owner's live run on `@BoardlessTestBot` (a table from `/new` to close, with fake players and a restart
-mid-game). **P2 (阿瓦隆, the Avalon MVP) is built on `feat/p2-avalon`** (2026-10-03): `packages/game-avalon`
+mid-game). **P2 (阿瓦隆, the Avalon MVP) is merged** (PR #5, 2026-10-03): `packages/game-avalon`
 (rules, views, screens; quest cards never attributed), offered in every profile, with `/role`, `/history` and 📜, the
 contract's P2 additions, updates from bot accounts dropped, and two Avalon golden transcripts — 374 tests green and
-the image checked. **Still open:** the PR, CI on it (and on PR #3), and P2's live exit — 5- and 10-player games on
-`@BoardlessTestBot` with fake players, then one in-person game with friends, its playtest notes recorded
-([12 P2](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). No release exists yet:
+the image checked. Live (2026-10-03): 5-, 10-, 8- and 6-player games on `@BoardlessTestBot` from the owner's phone
+with fake players, a restart mid-game, and the first prod deployment. **Still open:** CI on PRs #5 and #3; clearer
+player-facing text and a 繁體中文/English switch (`/lang`; `users.lang` already exists); then the friends' in-person
+game and its playtest notes, and `v0.1.0-alpha.1` ([12 P2](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). No release exists yet:
 **`v0.1.0` is the whole plan** (P0–P7), and P2 ends with **`v0.1.0-alpha.1`**, the friends' test of Avalon.
 
 ## Source of truth
