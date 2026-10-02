@@ -1,12 +1,14 @@
 # CLAUDE.md
 
 Claude-Code-specific guidance. **The canonical, tool-neutral contributor guide is [`AGENTS.md`](AGENTS.md)**, with
-a scoped `AGENTS.md` per package; both are imported below so they load with this file. Operator docs live in
+a scoped `AGENTS.md` per package; they are imported below so they load with this file. Operator docs live in
 [`docs/`](docs/README.md). This file keeps the quick reference, the Windows/harness notes, the end-of-turn rule and
 the release procedure — the same split as `references/another-bot`.
 
 @AGENTS.md
 @apps/bot/AGENTS.md
+@packages/engine/AGENTS.md
+@apps/console/AGENTS.md
 
 ## What this project is
 
@@ -14,13 +16,13 @@ the release procedure — the same split as `references/another-bot`.
 狼人殺, 誰是臥底, more later), played in person or online, entirely in private chats. The bot deals roles, keeps
 every secret, runs votes, acts as the 主持人 for Werewolf and records statistics.
 
-**Status: P0 (foundations) is done (2026-10-02)** — the bot boots, answers `/start` and `/help` in 繁體中文 and
-English, stores users in SQLite (schema v1, versioned migrations), has the invite-only gate with the owner's
-`/whitelist`, serves `/health`, builds and boots in Docker, and CI runs the gate. **Next: P1** (tables, lobby and the
-game framework) on `feat/p1-framework`. No release exists yet; the first target is **`v0.1.0` = the Avalon MVP**.
-**Still on the owner** (manual, outside the repo): revoke the first `@BoardlessBot` token, register
-`@BoardlessTestBot`, turn "Allow Groups" off on both bots, and add the GitHub remote so CI runs
-([12 P0](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)).
+**Status: P0 (foundations) is done (2026-10-02); P1 (tables, the lobby and the game framework) is built and
+verified offline (2026-10-02)** on `feat/p1-framework` — tables with 4-digit codes and the live lobby card, the
+synchronous dispatch pipeline and the outbox, deadlines, restart recovery, schema v2, the dev-only toy game, fake
+players and the multi-seat console. **Still on the owner:** P1's exit run on `@BoardlessTestBot` (real phones plus
+fake players: create, join, arrange, play, finish, and a restart mid-game), merging the branch, and confirming CI on
+GitHub ([12 P1](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). **Next: P2**, the Avalon
+MVP. No release exists yet; the first target is **`v0.1.0` = the Avalon MVP**.
 
 ## Source of truth
 
@@ -159,14 +161,17 @@ pnpm --filter bot exec vitest run test/<file>.test.ts   # one test file
 pnpm --filter bot exec vitest run -t "<test name>"      # tests matching a name
 pnpm format                       # prettier --write .   (format:check = --check .)
 pnpm dev                          # the bot in watch mode on the test bot
+pnpm console                      # the multi-seat simulator (dev only; `pnpm console < script.txt` runs unattended)
+UPDATE_GOLDEN=1 pnpm --filter console test   # rewrite the golden transcripts after an intended change
 pnpm env:check                    # env files vs their *.example templates, by key name only
 pnpm db:reset                     # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
 ```
 
-Windows scripts: `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs) and
-`scripts\docker-up.bat` (builds `boardless-bot:<version>-<sha>` and deploys it as `:latest`, keeping the outgoing
-image as `:previous`; `docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back).
-`node scripts\image-tag.mjs` prints the build tag.
+Windows scripts: `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs),
+`scripts\console.bat` (builds the packages, runs the console) and `scripts\docker-up.bat` (builds
+`boardless-bot:<version>-<sha>` and deploys it as `:latest`, keeping the outgoing image as `:previous`;
+`docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back). `node scripts\image-tag.mjs`
+prints the build tag.
 
 ## Environment notes
 
@@ -175,17 +180,20 @@ image as `:previous`; `docker-up.bat <tag>` deploys an existing image, `docker-u
 - **Config via `.env` at the repo root**, loaded by `loadEnvFile()` whatever the cwd; a variable that is already set
   wins. `config.ts` loads no file. `APP_ENV` is `dev | staging | prod`. Every key: [`docs/configuration.md`](docs/configuration.md).
 - **Tokens:** never in docs, commits, logs or chats. The first `@BoardlessBot` token was pasted into a chat on
-  2026-10-02 and **must be revoked in @BotFather before the first real deployment** (still pending after P0).
+  2026-10-02; the owner **revoked** it the same day, and only the new one goes into `.env.production`.
 - **One bot token = one polling process** (a second one gets HTTP 409): dev and staging share the test bot and take
   turns; prod has its own token.
 - **Datastore: SQLite** (better-sqlite3, WAL), one file in `DATA_DIR`, chosen over Postgres on purpose
   ([08 §1a](.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)). Schema versioned with
-  `PRAGMA user_version` (v1 after P0: `users`, `audit`) and **additive migrations**. Dev and prod use separate
-  databases; nightly backups from P3.
+  `PRAGMA user_version` (v1 P0: `users`, `audit`; v2 P1: `tables`, `seats`, `games`, `game_events`, `game_players`,
+  `ui_messages`, `users.active_table_id`) and **additive migrations**. Dev and prod use separate databases; nightly
+  backups from P3. v2 is unreleased: if it changes before `main`, a dev database already at v2 needs `pnpm db:reset`.
 - **Library versions (the Q13 trial, P0):** the newest majors, with no fallback needed — TypeScript 7.0, vitest 5
-  (+ vite 8 as its peer), better-sqlite3 13, dotenv 18, grammY 1.46 + auto-retry 2, Prettier 3.9, tsx 4.23, Node 24.
-  zod 4.6 passed the same trial and is added with its first use in P1. better-sqlite3 13 **compiles from source**
-  at install: this PC has the VS 2022 Build Tools; the image installs `python3 make g++`.
+  (+ vite 8 as its peer), better-sqlite3 13, dotenv 18, grammY 1.46 + auto-retry 2, Prettier 3.9, tsx 4.23, Node 24;
+  since P1 also zod 4.6 (game settings) and fast-check 4.10 (property tests). better-sqlite3 13 **compiles from
+  source** at install: this PC has the VS 2022 Build Tools; the image installs `python3 make g++`.
+- **The workspace packages are imported built** (`packages/*/dist`): `pnpm build` before `typecheck`/tests and after
+  changing the engine; `dev.bat` and `console.bat` build them first.
 - **Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown and `.tasks/`
   are ignored on purpose (Prettier would pad every table), which is also what lets CI skip docs-only changes. If
   `format:check` names a file you didn't touch, its copy has CRLF endings: `pnpm format` fixes it.

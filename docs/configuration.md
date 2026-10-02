@@ -31,14 +31,17 @@ including any Windows host. **Staging** (P7) runs the prod image on the test bot
 | `DATA_DIR` | `<repo>/data` | `/data` (the `boardless-data` volume in prod) |
 | `/health` listens on | `127.0.0.1` only | every interface; compose publishes it on `127.0.0.1:18090` (prod) |
 | Bot profile texts | 🧪 test-bot name and texts | prod (`APP_ENV=prod`) or 🧪 (staging) |
+| Games offered | the dev-only toy game (多數決) | none in P1 (Avalon arrives in P2); never the toy game in prod |
+| Dev tools (fake players, `/dev`) | on (`DEV_FAKE_PLAYERS`) | off; refused in prod |
 
 ## Boot checks
 
 The bot **refuses to start** (one clear line, exit code 1) when:
 
 - any variable below has a value it can't read: `APP_ENV=production`, `WHITELIST_ENABLED=ture`, `HEALTH_PORT=80x`,
-  `TZ=Asia/Taipie`, `DEFAULT_LANG=ja`, an id that isn't a positive whole number. It never guesses a default for a
-  typo — a mistyped `WHITELIST_ENABLED` must not open an invite-only bot;
+  `TZ=Asia/Taipie`, `DEFAULT_LANG=ja`, `TABLE_CODE_DIGITS=3`, an id that isn't a positive whole number. It never
+  guesses a default for a typo — a mistyped `WHITELIST_ENABLED` must not open an invite-only bot;
+- `DEV_FAKE_PLAYERS=true` with `APP_ENV=prod`: the dev tools never run in prod;
 - `APP_ENV=dev` on Windows with a drive-less `DATA_DIR` such as `/data` (that is `C:\data`, not the repo's folder);
 - the database is at a schema **newer** than this build knows (it was written by a newer build: redeploy that one or
   restore a backup), or has tables but **no schema version** (it isn't Boardless's: check `DATA_DIR`);
@@ -79,16 +82,27 @@ answers like an unknown command.
 | `DEFAULT_LANG` | `zh` | `zh` or `en`: the language for clients that are neither Chinese nor English, and the default command menu. Chinese clients always get 繁體中文 and English clients English. |
 | `ENV_FILE` | `.env` | A different env file for a host run (absolute or repo-relative). |
 
+### Tables and games (P1)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TABLE_CODE_DIGITS` | `4` | Digits in a table code (`4821`), 4–6. 5 if the code space ever gets crowded. |
+| `TABLE_IDLE_CLOSE_MINUTES` | `120` | A lobby, or a table between games, with no activity for this long is closed (5–10080). Its players are told. |
+| `GAME_IDLE_ABORT_HOURS` | `12` | A game with no activity for this long is ended and its table closed (1–168). The history stays. |
+| `DEV_FAKE_PLAYERS` | `true` in dev, `false` elsewhere | The owner's dev tools: `/dev fake <n>` seats fake players who play random moves, `/dev as <seat>` takes a fake player's seat. **Refused in prod** — the bot won't start with it on. |
+| `OUTBOX_MAX_CALLS_PER_SEC` | `25` | At most this many Bot API calls start per second (1–30), below Telegram's ~30/s. |
+
 ### Coming with later phases
 
 Each phase adds the keys it reads ([03 §12](../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md)):
-**P1** `TABLE_CODE_DIGITS`, `TABLE_IDLE_CLOSE_MINUTES`, `GAME_IDLE_ABORT_HOURS`, `DEV_FAKE_PLAYERS` (refused in prod),
-`OUTBOX_MAX_CALLS_PER_SEC`; **P3** `BACKUP_KEEP_DAYS`; **P6** `WORDGEN_*`.
+**P3** `BACKUP_KEEP_DAYS`; **P6** `WORDGEN_*`.
 
 ## `/health`
 
 `GET /health` answers JSON — `status`, `version`, `revision`, `appEnv`, `telegram`, `bot`, `lastPollSecAgo`,
-`db.schemaVersion`, `uptimeSec` and the in-process `metrics` (updates, handler errors, Telegram calls, errors, 429s).
+`db.schemaVersion`, `uptimeSec`, `tables` (`open`, `playing`), `games` (being played), `outbox` (`queued`,
+`inFlight`, `calls`, `failed`, `dropped`) and the in-process `metrics` (updates, handler errors, Telegram calls,
+errors, 429s).
 It is **200** only while the bot is long polling and a poll succeeded within 90 s, otherwise **503** with
 `status: "degraded"` — so Docker marks a deaf bot unhealthy. `telegram` is `disabled` (no token), `starting`,
 `polling` or `stopped`.

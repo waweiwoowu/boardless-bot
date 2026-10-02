@@ -5,9 +5,9 @@ database in the named volume `boardless-data`. There is no registry: images are 
 
 ## Once: the production token and `.env.production`
 
-1. **Revoke the first token.** The first `@BoardlessBot` token was pasted into a chat on 2026-10-02: in
-   [@BotFather](https://t.me/BotFather), `/revoke` → `@BoardlessBot`, and use only the new token.
-2. **Bot Settings → Allow Groups → Turn off** (the bot plays in private chats only).
+1. **Revoke the first token** (done by the owner, 2026-10-02). The first `@BoardlessBot` token was pasted into a chat:
+   in [@BotFather](https://t.me/BotFather), `/revoke` → `@BoardlessBot`, and use only the new token.
+2. **Bot Settings → Allow Groups → Turn off** (the bot plays in private chats only; confirmed off on both bots).
 3. `Copy-Item .env.production.example .env.production`, then fill in `TELEGRAM_BOT_TOKEN` (the new token) and
    `OWNER_TELEGRAM_ID`. It is git-ignored; the token goes nowhere else. Check it with `pnpm env:check`.
 
@@ -15,8 +15,10 @@ The bot sets its own name, descriptions and command menus at boot.
 
 ## Deploy
 
-Deploy **between game sessions**: from P1 a restart rebuilds open games from their event log, but a rules change can
-end a game in flight.
+Deploy **between game sessions**. A restart doesn't lose a game: at boot the bot rebuilds every open game from its
+event log, re-arms its timers and marks every board "🔄 已恢復" (the log says `recovery: 1 game(s) resumed`). But a
+deploy that changes a game's rules (its `rules_version`) ends that game in flight, with a "⚙️ 系統更新，本局提前結束"
+notice, rather than guess.
 
 ```powershell
 scripts\docker-up.bat            # build this working tree as boardless-bot:<version>-<sha>, then deploy it
