@@ -219,6 +219,19 @@ describe('who reaches the bot', () => {
     expect(t.store.users.get(AMY.id)).toBeUndefined();
   });
 
+  it('drops an update from another bot without a reply or a user row (P1’s live run)', async () => {
+    const t = setup();
+    const other: User = {id: 4242, is_bot: true, first_name: 'SomeBot'};
+    await t.send(textUpdate('/start', other));
+    await t.send(messageUpdate({sticker: {file_id: 'x'}}, other));
+    expect(t.bot.calls).toEqual([]);
+    expect(t.logs).toEqual([
+      `[bot] ignored an update from bot ${other.id}`,
+      `[bot] ignored an update from bot ${other.id}`,
+    ]);
+    expect(t.store.users.get(other.id)).toBeUndefined();
+  });
+
   it('stays silent in a group (private chats only, D1)', async () => {
     const t = setup();
     await t.send(textUpdate('/start', AMY, {id: -100, type: 'group', title: 'G'}));
