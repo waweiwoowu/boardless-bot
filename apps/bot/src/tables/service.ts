@@ -220,9 +220,35 @@ export class TableService {
     let text = game.ui.rules(caller.lang);
     if (seated && atTable === game) {
       const settings = this.settingsOf(seated.table, game);
-      text += copy.tableSettings(settingsSummary(game, settings, caller.lang));
+      const players = this.o.store.seats.list(seated.table.id).length;
+      text += copy.tableSettings(
+        [
+          settingsSummary(game, settings, caller.lang),
+          ...(game.ui.lobby?.(settings, players, caller.lang) ?? []),
+        ].join('\n'),
+      );
     }
     this.reply(caller, text);
+  }
+
+  /** `/role`: the role card again (spoilered, protected), at the bottom of the chat. */
+  role(caller: Caller): void {
+    const copy = tableCopy(caller.lang);
+    const seated = this.seated(caller.user);
+    if (!seated) return this.reply(caller, copy.notSeated());
+    if (!this.o.runner.role(seated.table.id, caller.user.telegram_id)) {
+      this.reply(caller, copy.noGameNow());
+    }
+  }
+
+  /** `/history` and 📜: the record of the game being played, or of the table's last game (04 §11). */
+  history(caller: Caller): void {
+    const copy = tableCopy(caller.lang);
+    const seated = this.seated(caller.user);
+    if (!seated) return this.reply(caller, copy.notSeated());
+    if (!this.o.runner.history(seated.table.id, caller.user.telegram_id, caller.lang)) {
+      this.reply(caller, copy.noHistory());
+    }
   }
 
   /** `/go`: the typed fallback for ▶️ (start, or rematch at a finished table). */
@@ -312,6 +338,10 @@ export class TableService {
         if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
         this.close(table, 'host_closed');
         return settle(copy.done());
+      case 'hist':
+        // A record doesn't go stale with the seats: anyone at the table, whatever the step.
+        this.history(caller);
+        return {};
     }
     if (cb.step !== table.step) return expired;
     if (cb.arg === 'leave') {
@@ -606,6 +636,10 @@ export class TableService {
     const game = this.o.games.get(table.game_type);
     if (!game) return;
     const settings = this.settingsOf(table, game);
+    const history =
+      table.status === 'finished' &&
+      game.ui.history !== undefined &&
+      this.o.store.games.latestOfTable(tableId) !== undefined;
     for (const a of ctx.audience) {
       const card = lobbyCard({
         ctx,
@@ -619,6 +653,7 @@ export class TableService {
           : {kind: 'main'},
         inviteLink: this.inviteLink(table.code),
         lastGame: table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined,
+        history,
       });
       const fresh = opts.fresh === 'all' || opts.fresh === a.chatId;
       this.o.outbox.show({chatId: a.chatId, tableId, kind: 'lobby'}, card, {
@@ -675,7 +710,13 @@ export class TableService {
     const {min, max} = game.module.players;
     if (seats.length < min || seats.length > max)
       return copy.cantStartCount(seats.length, min, max);
-    const [issue] = settingsIssues(game, this.settingsOf(table, game), seats.length, caller.lang);
+    const [issue] = settingsIssues(
+      game,
+      this.settingsOf(table, game),
+      seats.length,
+      table.mode,
+      caller.lang,
+    );
     if (issue) return copy.cantStartIssue(issue);
     // Online, seats are random: join order is a weak but real signal (04 §5). In person the host arranged them.
     if (table.mode === 'online') {
@@ -742,6 +783,8 @@ export class TableService {
         const field = game.module.settings.fields[n];
         if (!field) return undefined;
         const settings = this.settingsOf(table, game);
+        // A menu drawn before 自訂 was switched off can still show a toggle that no longer applies.
+        if (field.shown && !field.shown(settings)) return show({kind: 'settings'});
         const at = field.values.indexOf(settings[field.key] as string | number | boolean);
         const next = field.values[(at + 1) % field.values.length];
         const parsed = game.module.settings.schema.parse({...settings, [field.key]: next});

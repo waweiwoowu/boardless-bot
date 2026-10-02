@@ -69,6 +69,7 @@ export function tableCopy(lang: Lang) {
     resetButton: () => t('↩️ 重來', '↩️ Start over'),
     makeHostButton: () => t('👑 設為房主', '👑 Make host'),
     kickButton: () => t('👢 請離開', '👢 Remove'),
+    historyButton: () => t('📜 本局紀錄', '📜 Game record'),
 
     // the host's menus, drawn on the host's own lobby card
     settingsMenu: () => t('⚙️ 點一下切換設定：', '⚙️ Tap a setting to change it:'),
@@ -194,6 +195,12 @@ export function tableCopy(lang: Lang) {
       games.join('\n') +
       t('\n\n看規則：/rules 遊戲名稱', '\n\nRules: /rules <game>'),
     tableSettings: (line: string) => t(`\n\n這桌的設定 —— ${line}`, `\n\nThis table — ${line}`),
+    noGameNow: () =>
+      t(
+        '現在沒有進行中的遊戲（/table 看牌桌）。',
+        'No game is being played right now (/table shows the table).',
+      ),
+    noHistory: () => t('這桌還沒有玩完任何一局。', 'No game has been played at this table yet.'),
 
     // --- the runtime ------------------------------------------------------------------------------------------
     promptClosed: () => t('⌛ 已結束', '⌛ Closed'),

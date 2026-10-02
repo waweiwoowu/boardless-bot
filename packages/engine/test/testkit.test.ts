@@ -1,7 +1,13 @@
 import {describe, expect, it} from 'vitest';
 import {z} from 'zod';
 import type {GameModule} from '../src/contract.js';
-import {assertHidden, assertPlainJson, deepEqual, playRandom} from '../src/testkit/index.js';
+import {
+  assertHidden,
+  assertPlainJson,
+  deepEqual,
+  playRandom,
+  replay,
+} from '../src/testkit/index.js';
 
 type Counter = {n: number};
 
@@ -37,6 +43,48 @@ describe('playRandom', () => {
     expect(() => playRandom(dated, {players: 2, seed: 'x'})).toThrow(
       /is a Date, not a plain object/,
     );
+  });
+});
+
+describe('playRandom and a game’s scrub (D10)', () => {
+  type Hidden = {left: number; secrets: number; done: boolean};
+  type Played = {type: 'Played'; secret: number | null} | {type: 'Done'};
+  /** Each seat hides a number; once all are in, the numbers are erased and only their count stays. */
+  const hide: GameModule<Hidden, {n: number}, Played, Record<string, never>, {done: boolean}> = {
+    ...(idle as unknown as GameModule<
+      Hidden,
+      {n: number},
+      Played,
+      Record<string, never>,
+      {done: boolean}
+    >),
+    initial: () => ({left: 0, secrets: 0, done: false}),
+    setup: () => [],
+    decide: (s) =>
+      s.secrets + 1 >= 3
+        ? [{type: 'Played', secret: 7}, {type: 'Done'}]
+        : [{type: 'Played', secret: 7}],
+    evolve: (s, e) => (e.type === 'Played' ? {...s, secrets: s.secrets + 1} : {...s, done: true}),
+    view: (s) => ({done: s.done}),
+    prompts: (s) => (s.done ? [] : [{key: 'x', ns: 'x', options: [{arg: 'a', action: {n: 1}}]}]),
+    outcome: (s) => (s.done ? {winners: [], reason: 'done', results: []} : undefined),
+    scrub: (appended, history) =>
+      appended.some((e) => e.type === 'Done')
+        ? history().flatMap(({seq, event}) =>
+            event.type === 'Played' ? [{seq, event: {...event, secret: null}}] : [],
+          )
+        : [],
+  };
+
+  it('returns the log as the store keeps it, erased, and it still replays', () => {
+    const result = playRandom(hide, {players: 1, seed: 'x'});
+    expect(result.events).toEqual([
+      {type: 'Played', secret: null},
+      {type: 'Played', secret: null},
+      {type: 'Played', secret: null},
+      {type: 'Done'},
+    ]);
+    expect(deepEqual(replay(hide, result.events), result.state)).toBe(true);
   });
 });
 

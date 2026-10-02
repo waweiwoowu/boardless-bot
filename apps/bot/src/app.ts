@@ -99,6 +99,10 @@ export class BoardlessApp {
         return tables.table(caller);
       case 'leave':
         return tables.leave(caller);
+      case 'role':
+        return tables.role(caller);
+      case 'history':
+        return tables.history(caller);
       case 'name':
         return tables.name(caller, args);
       case 'rules':

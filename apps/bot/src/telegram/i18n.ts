@@ -44,6 +44,11 @@ export function messages(lang: Lang) {
     },
     {command: 'table', description: t('目前牌桌、座位與設定', 'Your table, seats and settings')},
     {command: 'leave', description: t('離開牌桌', 'Leave the table')},
+    {command: 'role', description: t('再看一次我的身分', 'Show my role again')},
+    {
+      command: 'history',
+      description: t('本局紀錄（阿瓦隆：投票紀錄）', 'Game record (Avalon: the vote track)'),
+    },
     {
       command: 'name',
       description: t('設定暱稱（例：/name 小明）', 'Set your nickname (e.g. /name Amy)'),
@@ -76,6 +81,8 @@ export function messages(lang: Lang) {
           '/join 桌號 加入牌桌（也可以直接輸入桌號）\n' +
           '/table 目前的牌桌、座位與設定\n' +
           '/leave 離開牌桌\n' +
+          '/role 再看一次我的身分\n' +
+          '/history 本局紀錄（阿瓦隆：投票紀錄）\n' +
           '/name 設定暱稱\n' +
           '/rules 遊戲規則\n' +
           '/help 說明\n\n' +
@@ -86,6 +93,8 @@ export function messages(lang: Lang) {
           '/join <code> Join a table (or just send the code)\n' +
           '/table Your table, seats and settings\n' +
           '/leave Leave the table\n' +
+          '/role Show my role again\n' +
+          '/history Game record (Avalon: the vote track)\n' +
           '/name Set your nickname\n' +
           '/rules Game rules\n' +
           '/help This help\n\n' +

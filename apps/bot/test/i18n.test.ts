@@ -42,7 +42,7 @@ describe('command menus', () => {
     expect(en.ownerMenu().map((c) => c.command)).toEqual(zh.ownerMenu().map((c) => c.command));
   });
 
-  it('list the P1 commands; the owner also gets /whitelist, and /dev only where the dev tools run', () => {
+  it('list the table commands; the owner also gets /whitelist, and /dev only where the dev tools run', () => {
     const m = messages('zh');
     expect(m.menu().map((c) => c.command)).toEqual([
       'start',
@@ -50,6 +50,8 @@ describe('command menus', () => {
       'join',
       'table',
       'leave',
+      'role',
+      'history',
       'name',
       'rules',
       'help',
