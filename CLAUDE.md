@@ -23,7 +23,7 @@ schema v2, the dev-only toy game, fake players and the multi-seat console. P1 is
 the owner's live run on `@BoardlessTestBot` (a table from `/new` to close, with fake players and a restart
 mid-game). **P2 (阿瓦隆, the Avalon MVP) is built on `feat/p2-avalon`** (2026-10-03): `packages/game-avalon`
 (rules, views, screens; quest cards never attributed), offered in every profile, with `/role`, `/history` and 📜, the
-contract's P2 additions, updates from bot accounts dropped, and two Avalon golden transcripts — 373 tests green and
+contract's P2 additions, updates from bot accounts dropped, and two Avalon golden transcripts — 374 tests green and
 the image checked. **Still open:** the PR, CI on it (and on PR #3), and P2's live exit — 5- and 10-player games on
 `@BoardlessTestBot` with fake players, then one in-person game with friends, its playtest notes recorded
 ([12 P2](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). No release exists yet:

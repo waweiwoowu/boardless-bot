@@ -96,7 +96,19 @@ A custom pick that can't be dealt is explained on the lobby card and blocks ▶�
 `/table` (the board and your open prompt again) · `/rules` (the rules, with this table's settings) · `/leave`.
 The host's board carries 🏁 to end a game early (after a confirmation).
 
+## When something goes wrong
+
+- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game waits for them — Avalon can't go
+  on without a seat. The host ends the game with 🏁 on the board (after a confirmation); the post-game card offers 🔁
+  with the seats that are left.
+- **Someone blocked the bot**: the seat shows 📵 and the host is told; it's back as soon as that player writes again.
+- **The bot restarted**: nothing is lost — every board says "🔄 已恢復" and the game carries on; a button pressed during
+  the downtime still works if its phase hasn't moved on.
+- **A stale button** (from an earlier round, or another game) answers "這個按鈕已過期"; `/table` sends the board and your
+  open prompt again.
+
 ## Not yet (P3)
 
-Lady of the Lake, online timers (deadlines with reminders, the host's 🔔 nudge and ⏭️ skip), the table chat relay and
-the evil channel, and `/stats` — the numbers each game records already ([08 §4](../../.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)).
+Lady of the Lake, online timers (deadlines with reminders, the host's 🔔 nudge and ⏭️ skip — the way to move a game on
+without someone), the table chat relay and the evil channel, and `/stats` — the numbers each game records already
+([08 §4](../../.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)).
