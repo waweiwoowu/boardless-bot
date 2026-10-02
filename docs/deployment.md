@@ -1,0 +1,67 @@
+# Deployment
+
+Production runs as one Docker container on the owner's PC, on the **production** bot `@BoardlessBot`, with its
+database in the named volume `boardless-data`. There is no registry: images are built locally and kept by tag.
+
+## Once: the production token and `.env.production`
+
+1. **Revoke the first token.** The first `@BoardlessBot` token was pasted into a chat on 2026-10-02: in
+   [@BotFather](https://t.me/BotFather), `/revoke` → `@BoardlessBot`, and use only the new token.
+2. **Bot Settings → Allow Groups → Turn off** (the bot plays in private chats only).
+3. `Copy-Item .env.production.example .env.production`, then fill in `TELEGRAM_BOT_TOKEN` (the new token) and
+   `OWNER_TELEGRAM_ID`. It is git-ignored; the token goes nowhere else. Check it with `pnpm env:check`.
+
+The bot sets its own name, descriptions and command menus at boot.
+
+## Deploy
+
+Deploy **between game sessions**: from P1 a restart rebuilds open games from their event log, but a rules change can
+end a game in flight.
+
+```powershell
+scripts\docker-up.bat            # build this working tree as boardless-bot:<version>-<sha>, then deploy it
+scripts\docker-up.bat <tag>      # deploy an image that already exists (a rehearsed build, a release tag), no build
+scripts\docker-up.bat previous   # roll back to the image prod ran before
+```
+
+What it does:
+
+1. Checks `.env.production` exists.
+2. Without a tag: works out `<version>-<sha>` (`node scripts\image-tag.mjs`; `-dirty` when the working tree has
+   uncommitted changes — deploy a committed build when you can) and builds `boardless-bot:<version>-<sha>`.
+3. Keeps the image prod ran until now as `boardless-bot:previous`, points `:latest` at the new one, and starts it
+   with `docker compose up` (project `boardless`).
+4. **Waits until the container is healthy** — the bot is long polling — for up to 3 minutes, then prints `/health`.
+   If it never gets there, it prints the container's log and the rollback command.
+
+`:latest` is always the image prod runs, so a plain `docker compose up -d` never changes the version.
+
+## Check it
+
+```powershell
+curl.exe -s http://127.0.0.1:18090/health      # this PC only; "status":"ok" and the version/revision you deployed
+docker compose logs -f                         # the boot banner, then one line per message
+docker compose ps                              # "healthy" once long polling runs
+```
+
+The boot banner's first line names the build (`starting boardless 0.1.0+3f1c2ab (env=prod, …)`); the database line
+says which migrations ran. `/health` is 503 while the bot can't poll Telegram (see
+[configuration.md](configuration.md#health)).
+
+## Stop, restart, roll back
+
+```powershell
+docker compose down              # stop and remove the container; the boardless-data volume (the database) stays
+docker compose up -d             # start :latest again
+scripts\docker-up.bat previous   # the image before the last deploy
+```
+
+The container restarts by itself (`restart: unless-stopped`), also after a fatal error such as a network outage at
+boot. **Never** delete the `boardless-data` volume to "fix" a schema problem: the bot refuses a database it can't
+safely migrate and says why; restore a backup instead (nightly backups arrive in P3).
+
+## Dev beside prod
+
+The dev bot (`scripts\dev.bat`, the test bot's token, `localhost:8090`) and the prod container (`@BoardlessBot`,
+`127.0.0.1:18090`) run side by side: different tokens, ports and databases. Another bot's containers keep
+`18080`/`18081` and its dev bot `8080`.

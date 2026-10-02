@@ -1,0 +1,94 @@
+# Configuration
+
+All configuration is environment variables. Templates: [`.env.example`](../.env.example) (dev, the test bot) and
+[`.env.production.example`](../.env.production.example) (Docker, `@BoardlessBot`). **Never commit `.env*`** — only
+the `*.example` templates. The source of truth for parsing and defaults is
+[`apps/bot/src/config.ts`](../apps/bot/src/config.ts).
+
+## Where the env comes from
+
+- **On this machine** the bot loads **`.env` from the repo root**, whatever folder it is started from:
+  `scripts\dev.bat`, `pnpm dev`, `pnpm --filter bot dev` and an IDE all get the same file. `ENV_FILE` names a
+  different file (absolute, or relative to the repo root); a missing `ENV_FILE` is an error, a missing `.env` is not.
+- **In Docker** there is no `.env` in the image: compose injects `.env.production` (`env_file`) and pins the
+  container-critical values (`environment:` in [`docker-compose.yml`](../docker-compose.yml)).
+- **A variable that is already set always wins** over the file — compose `environment:`, a `set X=…` in a `.bat`,
+  CI.
+- **Relative paths resolve against the repo root**, not the current folder: `DATA_DIR=./data` is always
+  `<repo>\data`.
+- The first log lines name the env file, the root and every resolved path, and never a token — so a wrong file
+  shows at a glance, even when the boot then fails.
+
+## Profiles: dev, staging, prod
+
+Same variable names, different **defaults**. The profile is `APP_ENV`: `dev`, `staging` or `prod` (a typo fails the
+boot). Unset, it is `prod` inside a Linux container (`/.dockerenv`, or `DATA_DIR=/data`) and `dev` everywhere else,
+including any Windows host. **Staging** (P7) runs the prod image on the test bot, so it takes prod's defaults.
+
+| | Dev | Staging / prod |
+|---|---|---|
+| `APP_ENV` | `dev` | pinned by compose |
+| `DATA_DIR` | `<repo>/data` | `/data` (the `boardless-data` volume in prod) |
+| `/health` listens on | `127.0.0.1` only | every interface; compose publishes it on `127.0.0.1:18090` (prod) |
+| Bot profile texts | 🧪 test-bot name and texts | prod (`APP_ENV=prod`) or 🧪 (staging) |
+
+## Boot checks
+
+The bot **refuses to start** (one clear line, exit code 1) when:
+
+- any variable below has a value it can't read: `APP_ENV=production`, `WHITELIST_ENABLED=ture`, `HEALTH_PORT=80x`,
+  `TZ=Asia/Taipie`, `DEFAULT_LANG=ja`, an id that isn't a positive whole number. It never guesses a default for a
+  typo — a mistyped `WHITELIST_ENABLED` must not open an invite-only bot;
+- `APP_ENV=dev` on Windows with a drive-less `DATA_DIR` such as `/data` (that is `C:\data`, not the repo's folder);
+- the database is at a schema **newer** than this build knows (it was written by a newer build: redeploy that one or
+  restore a backup), or has tables but **no schema version** (it isn't Boardless's: check `DATA_DIR`);
+- `/health` can't listen (the port is taken — usually another copy of the bot);
+- Telegram refuses the token (`getMe` fails: revoked or mistyped), or long polling stops (`409`: another process is
+  polling the same token).
+
+It **warns** on the remaining crossovers: `APP_ENV=dev` with `DATA_DIR=/data` on a Linux host, staging/prod with a
+`DATA_DIR` other than the `/data` volume, a test bot with `WHITELIST_ENABLED=false`, and a token with no
+`OWNER_TELEGRAM_ID`.
+
+`pnpm env:check` compares `.env` and `.env.production` (and `.env.staging`, from P7) with their templates **by key
+name**, never values: a key the template has but the file lacks fails the check.
+
+## Environment variables
+
+### Telegram and access
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | — | The bot's token: the **test bot** in `.env`, `@BoardlessBot` in `.env.production`. One token allows one polling process. Unset ⇒ no Telegram: only `/health` answers (how CI boots the image). |
+| `OWNER_TELEGRAM_ID` | — | The owner's Telegram user id: the owner commands (`/whitelist`, `/admin` from P3), never behind the invite gate. Unset ⇒ nobody has them (logged as a warning). |
+| `WHITELIST_ENABLED` | `false` | **Invite-only gate.** `true` ⇒ everyone but the owner must be approved with `/whitelist <id>` before the bot does anything for them; a stranger is told their id, with a copy button. Approvals live in the database. The dev template sets it `true`. |
+| `TELEGRAM_BLOCKED_TELEGRAM_IDS` | _(empty)_ | Emergency **deny-list** (comma/space-separated ids): their updates are dropped without a reply. |
+
+The owner's **`/whitelist`**: `/whitelist` lists who is approved; `/whitelist <id>` (or `add <id>`) approves and tells
+the user; `/whitelist remove <id>` withdraws. Every change is written to the `audit` table. For anyone else it
+answers like an unknown command.
+
+### Process
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `APP_ENV` | `dev` on a host, `prod` in the container | The profile (above). |
+| `DATA_DIR` | dev `<repo>/data`, else `/data` | Where `boardless.db` (SQLite) lives. **Separate databases per environment.** |
+| `HEALTH_PORT` | `8090` | `GET /health`. Not 8080, which another bot uses on this PC. In Docker it stays 8090 inside the container; compose publishes `127.0.0.1:18090`. |
+| `TZ` | `Asia/Taipei` | Time zone for timestamps shown to players (e.g. the `/whitelist` list). |
+| `DEFAULT_LANG` | `zh` | `zh` or `en`: the language for clients that are neither Chinese nor English, and the default command menu. Chinese clients always get 繁體中文 and English clients English. |
+| `ENV_FILE` | `.env` | A different env file for a host run (absolute or repo-relative). |
+
+### Coming with later phases
+
+Each phase adds the keys it reads ([03 §12](../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md)):
+**P1** `TABLE_CODE_DIGITS`, `TABLE_IDLE_CLOSE_MINUTES`, `GAME_IDLE_ABORT_HOURS`, `DEV_FAKE_PLAYERS` (refused in prod),
+`OUTBOX_MAX_CALLS_PER_SEC`; **P3** `BACKUP_KEEP_DAYS`; **P6** `WORDGEN_*`.
+
+## `/health`
+
+`GET /health` answers JSON — `status`, `version`, `revision`, `appEnv`, `telegram`, `bot`, `lastPollSecAgo`,
+`db.schemaVersion`, `uptimeSec` and the in-process `metrics` (updates, handler errors, Telegram calls, errors, 429s).
+It is **200** only while the bot is long polling and a poll succeeded within 90 s, otherwise **503** with
+`status: "degraded"` — so Docker marks a deaf bot unhealthy. `telegram` is `disabled` (no token), `starting`,
+`polling` or `stopped`.
