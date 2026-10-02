@@ -213,12 +213,15 @@ describe('a table of Avalon', () => {
 
   it('ends on the fifth rejected team: evil wins, the review and the record name every role', async () => {
     const {w, gameId, roles} = await started();
+    let staleVote = '';
     for (let attempt = 1; attempt <= 5; attempt++) {
       const leader = FIVE[attempt - 1]!;
       await w.say(leader, '1 2');
       await w.tap(leader, leader.lang === 'en' ? 'Confirm' : '確認隊伍');
+      staleVote = w.find(hua, '贊成').data;
       await voteAll(w, [false, false, false, false, false]);
     }
+    expect(await w.pressData(hua, staleVote)).toEqual({text: '這個按鈕已過期'});
     expect(w.store.games.get(gameId)).toMatchObject({status: 'finished'});
     expect(JSON.parse(w.store.games.get(gameId)!.outcome_json!)).toMatchObject({
       reason: 'five_rejections',
@@ -235,6 +238,14 @@ describe('a table of Avalon', () => {
     await w.tap(wang, '本局紀錄');
     expect(w.last(wang)).toMatch(/^📜 投票紀錄｜阿瓦隆 4821\n正義方：/);
     expect(w.last(wang)).toContain(' 1-5 👑5');
+    // 🔁: the same seats and settings play again, with a fresh deal and a fresh record.
+    await w.tap(ming, '再來一局');
+    const table = w.tableOf(ming)!;
+    expect(table.status).toBe('playing');
+    expect(w.runner.gameOf(table.id)).toBe(gameId + 1);
+    expect(w.texts(hua).filter((t) => t.startsWith('🎭'))).toHaveLength(2);
+    await w.say(hua, '/history');
+    expect(w.last(hua)).toBe('📜 投票紀錄｜阿瓦隆 4821\n（還沒有任何提案）');
   });
 });
 
