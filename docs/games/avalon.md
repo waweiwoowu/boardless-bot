@@ -1,0 +1,102 @@
+# 阿瓦隆 (Avalon)
+
+How Avalon plays on Boardless — for whoever hosts a table, and for the owner preparing a game night. Players get
+the rules in their own chat with `/rules 阿瓦隆` (繁體中文, or English on an English phone); this page is the same
+game seen from the outside. Design and rationale:
+[05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md).
+
+## The game in one paragraph
+
+5–10 players, two teams: **正義方** (good, Arthur's loyal servants) and **邪惡方** (evil, Mordred's minions). Each
+round a **leader** (隊長) picks a team for a quest, everyone votes on it, and an approved team secretly plays
+**Success** or **Fail** cards — good can only play Success. One Fail fails the quest (quest 4 with 7+ players needs
+two). Three failed quests and evil wins; five rejected teams in one round and evil wins; three successful quests and
+the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good wins.
+
+## A game, step by step
+
+1. **Open a table:** `/new 阿瓦隆` (or `/new` and tap 🏰 阿瓦隆). The lobby card shows the roles the table will play
+   at its current size and the team size of each quest:
+   ```
+   角色（7 人）：梅林、派西維爾、忠臣×2｜刺客、莫甘娜、奧伯倫
+   各輪任務人數：2・3・3・4*・4（* 需 2 張失敗）
+   ```
+2. **Seats matter.** The leader passes clockwise, so in person the host taps 🔀 座位 and taps everyone in clockwise
+   order (online, seats are shuffled at the start).
+3. **Settings (⚙️, the host):** see below. ▶️ starts once 5–10 people are seated and the settings work.
+4. **The deal.** Every chat gets a **spoilered role card** (tap to read; 👁 再看一次 shows it again as a popup that
+   disappears; `/role` sends a fresh card) saying what that role knows, a **pinned board**, and "🎲 首任隊長：…".
+5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
+   `134` at up to nine seats — then **✅ 確認隊伍**. Everyone else's board says "⏳ 隊長 … 正在選人…".
+6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or type 贊成 / 反對 / y / n. A vote can be changed until the
+   last one is in (unless the table locked votes). Then the result goes to everyone, seat by seat:
+   ```
+   🗳️ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
+   👑 3 號 小王 提名：1 號 小明、4 號 Amy
+   ✅ 1 小明　3 小王　4 Amy
+   ❌ 2 阿華　5 Ken
+   → 1、4 號出任務
+   ```
+   A tie rejects. A rejected team passes the lead clockwise; the board counts the round's rejections (●●○○○) and
+   warns on the fifth proposal.
+7. **The quest:** every member gets **the same two buttons**, ✅ 成功 / ❌ 失敗. A good player who taps ❌ gets a popup
+   ("你是正義方，只能出成功") and taps again. A card is final once tapped, and the prompt then says only "你已出牌" —
+   never which card. The result shows the number of Fails, nothing else.
+8. **Three successes:** the evil players see the whole evil team (Oberon included) under a spoiler, and the Assassin
+   gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
+9. **The end:** the winner, every role on the final board, the review (復盤), the vote track, and a post-game card
+   with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone).
+
+## Settings (⚙️)
+
+| Setting | Values | Default |
+|---|---|---|
+| 角色 (roles) | 標準 (the standard setup for the count) · 基本版 (Merlin and the Assassin only) · 自訂 (pick below) | 標準 |
+| 梅林與刺客 · 派西維爾 · 莫甘娜 · 莫德雷德 · 奧伯倫 | 有 / 無 — shown under 自訂 only; the rest are Loyal Servants and Minions | Merlin, Percival, Morgana |
+| 身分資訊 (role info) | 機器人告知 (each role card says what the role knows) · 閉眼唸稿 (role only; the host gets the eyes-closed script to read aloud — in person only) | 機器人告知 |
+| 第 5 次否決 (5th rejection) | 邪惡方勝 (official) · 自動通過 (the round's fifth team goes without a vote) | 邪惡方勝 |
+| 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
+| 改票 (changing a vote) | 公布前可改 (until the last vote) · 不能改 (final on the tap) | 公布前可改 |
+
+The standard setups:
+
+| Players | 正義方 | 邪惡方 |
+|---|---|---|
+| 5 | 梅林、派西維爾、忠臣 | 刺客、莫甘娜 |
+| 6 | 梅林、派西維爾、忠臣×2 | 刺客、莫甘娜 |
+| 7 | 梅林、派西維爾、忠臣×2 | 刺客、莫甘娜、奧伯倫 |
+| 8 | 梅林、派西維爾、忠臣×3 | 刺客、莫甘娜、爪牙 |
+| 9 | 梅林、派西維爾、忠臣×4 | 刺客、莫甘娜、莫德雷德 |
+| 10 | 梅林、派西維爾、忠臣×4 | 刺客、莫甘娜、莫德雷德、奧伯倫 |
+
+A custom pick that can't be dealt is explained on the lobby card and blocks ▶️ ("派西維爾需要梅林", "5 人局只有 2 個邪惡方…").
+
+## Who knows what
+
+| Role | Sees at the start |
+|---|---|
+| 梅林 Merlin | every evil player except Mordred (Oberon included), as "evil" |
+| 派西維爾 Percival | Merlin and Morgana as two candidates (Merlin alone without Morgana) |
+| 亞瑟的忠臣 Loyal Servant | nothing |
+| 刺客 · 莫甘娜 · 莫德雷德 · 爪牙 | the fellow evil players, except Oberon |
+| 奧伯倫 Oberon | nothing — and the others don't see Oberon; Merlin does |
+
+## Anti-peek, around one table
+
+- **The board is public:** every seat's board looks the same whatever the role; nothing on it is a secret.
+- **Role cards are spoilers** with `protect_content` (no forwarding); 👁 shows the role as a popup that vanishes.
+- **The quest prompt is identical** for good and evil; after the card it says the same thing for everyone, and the
+  toast is "🃏 已出牌" whichever card it was. Typing a quest card isn't possible (it would stay in the chat).
+- **Nobody ever learns who played a Fail** — not after the game, not in the record, not even the owner in the
+  database: the values are erased when the quest resolves.
+
+## Commands at an Avalon table
+
+`/role` (the role card again) · `/history` (the vote track: public facts during the game, every role after it) ·
+`/table` (the board and your open prompt again) · `/rules` (the rules, with this table's settings) · `/leave`.
+The host's board carries 🏁 to end a game early (after a confirmation).
+
+## Not yet (P3)
+
+Lady of the Lake, online timers (deadlines with reminders, the host's 🔔 nudge and ⏭️ skip), the table chat relay and
+the evil channel, and `/stats` — the numbers each game records already ([08 §4](../../.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)).

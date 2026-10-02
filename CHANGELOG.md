@@ -105,6 +105,30 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 - **Configuration:** `TABLE_CODE_DIGITS`, `TABLE_IDLE_CLOSE_MINUTES`, `GAME_IDLE_ABORT_HOURS`, `DEV_FAKE_PLAYERS`,
   `OUTBOX_MAX_CALLS_PER_SEC`, in both templates; `pnpm env:check` flags an env file that predates them. `/health`
   also reports the open tables, the games in play and the outbox.
+- **阿瓦隆 (Avalon), the first real game (P2)**, offered in every profile — `/new 阿瓦隆` (also `/new avalon`, 抵抗組織,
+  `resistance`). 5–10 players; the official team sizes and good/evil split, quest 4 needing two Fails at 7+, five
+  rejected teams in a round losing for good, and the Assassin's last guess at Merlin. The host's ⚙️: the standard
+  setup for the count, 基本版 (Merlin and the Assassin) or 自訂 (Merlin & Assassin, Percival, Morgana, Mordred, Oberon,
+  each in or out); each role card saying what the role knows (the default) or the eyes-closed script for the host to
+  read aloud (in person only); the fifth rejection as evil wins or an auto-approved fifth team; the first leader; and
+  whether a vote can change before the reveal. The lobby card shows the roles and team sizes at its current count.
+- **Playing it:** spoilered, forward-protected role cards that tell Merlin the evil players (not Mordred), Percival
+  the Merlin candidates and the evil players their partners (not Oberon); the leader picks a team by tapping seats or
+  typing them (`1 3 4`, `1,3,4`, `１３４`, `134`) and confirms; everyone votes (buttons, or typed 贊成/反對/y/n), and
+  the result is shown seat by seat; the team plays Success or Fail on **the same buttons for every member**, a good
+  player's Fail is refused with a popup, a card is final once played, and only the number of Fails is ever shown —
+  **nobody, not even the owner reading the database, can learn who played a Fail**: the values are erased from the
+  log when the quest resolves. Three successes open the assassination (the evil team sees itself, Oberon included);
+  the end shows every role on the final board, the review and the vote track.
+- **`/role`** sends your role card again, and **`/history`** the game's record (Avalon's vote track: public facts
+  during the game, every role after it); the post-game card has **📜 本局紀錄** for everyone.
+- Each Avalon game stores per-player numbers for the statistics P3 will show (leading, votes, how often a vote
+  trusted the right team, quests, the Assassin's hit, Merlin's survival) — built from public facts and the roles
+  revealed at the end, never from a quest card.
+- **Fake players play Avalon** on the test bot (`/dev fake 9`): they pick teams, vote, play cards (evil ones mostly
+  Fail) and guess as the Assassin.
+- Two more golden transcripts: a whole five-player Avalon game and ten seats with fake players. The console's
+  `:tap` takes a label with spaces (`:tap 2 阿華`).
 
 ### Changed
 
@@ -115,4 +139,15 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 - **Every message now goes out through the outbox** (P0 answered directly from the handlers), and a button press is
   answered at once from the synchronous result.
 - **Logs keep game secrets out:** a game button's choice (`v:4821:37:*`) and text typed at a playing table are
-  masked, and a dispatch logs event types, never payloads.
+  masked, and a dispatch logs event types, never payloads. A refusal whose reason is a secret (Avalon's "good can
+  only play Success") is logged without its seat.
+- **The welcome** names Avalon as the game to play and the other two as coming; `/help` and the command menu add
+  `/role` and `/history`.
+- **Typed text a game can't use is explained** (`沒有 9 號：這桌是 1–5 號`) instead of falling through to the generic
+  pointer.
+
+### Fixed
+
+- **Updates from other bots are ignored.** In P1's live run another bot reached the test bot and the bot answered it
+  (a 403, "the bot can't send messages to the bot") after recording it as a user; now the update is dropped before
+  that, with one log line.

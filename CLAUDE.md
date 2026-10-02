@@ -8,6 +8,7 @@ the release procedure — the same split as `references/another-bot`.
 @AGENTS.md
 @apps/bot/AGENTS.md
 @packages/engine/AGENTS.md
+@packages/game-avalon/AGENTS.md
 @apps/console/AGENTS.md
 
 ## What this project is
@@ -20,10 +21,13 @@ every secret, runs votes, acts as the 主持人 for Werewolf and records statist
 4-digit codes and the live lobby card, the synchronous dispatch pipeline and the outbox, deadlines, restart recovery,
 schema v2, the dev-only toy game, fake players and the multi-seat console. P1 is merged into `main` (PR #3) and passed
 the owner's live run on `@BoardlessTestBot` (a table from `/new` to close, with fake players and a restart
-mid-game). **Still open:** confirming CI was green on PR #3; P2 starts by ignoring updates from bot accounts, which
-the live run met ([12 P1](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). **Next: P2**,
-the Avalon MVP on `feat/p2-avalon`. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), and P2 ends with
-**`v0.1.0-alpha.1`**, the friends' test of Avalon.
+mid-game). **P2 (阿瓦隆, the Avalon MVP) is built on `feat/p2-avalon`** (2026-10-03): `packages/game-avalon`
+(rules, views, screens; quest cards never attributed), offered in every profile, with `/role`, `/history` and 📜, the
+contract's P2 additions, updates from bot accounts dropped, and two Avalon golden transcripts — 373 tests green and
+the image checked. **Still open:** the PR, CI on it (and on PR #3), and P2's live exit — 5- and 10-player games on
+`@BoardlessTestBot` with fake players, then one in-person game with friends, its playtest notes recorded
+([12 P2](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). No release exists yet:
+**`v0.1.0` is the whole plan** (P0–P7), and P2 ends with **`v0.1.0-alpha.1`**, the friends' test of Avalon.
 
 ## Source of truth
 
@@ -200,7 +204,8 @@ prints the build tag.
   since P1 also zod 4.6 (game settings) and fast-check 4.10 (property tests). better-sqlite3 13 **compiles from
   source** at install: this PC has the VS 2022 Build Tools; the image installs `python3 make g++`.
 - **The workspace packages are imported built** (`packages/*/dist`): `pnpm build` before `typecheck`/tests and after
-  changing the engine; `dev.bat` and `console.bat` build them first.
+  changing the engine or a game; `dev.bat` and `console.bat` build them first, but `pnpm console` alone runs the
+  last build (a UI change shows only after `pnpm build`).
 - **Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown and `.tasks/`
   are ignored on purpose (Prettier would pad every table), which is also what lets CI skip docs-only changes. If
   `format:check` names a file you didn't touch, its copy has CRLF endings: `pnpm format` fixes it.

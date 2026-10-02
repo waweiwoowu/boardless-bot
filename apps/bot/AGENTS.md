@@ -5,17 +5,19 @@ The one running process. Read the root [`AGENTS.md`](../../AGENTS.md) first; the
 [`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/)
 (03 is the architecture, 04 the tables and chat UX).
 
-## Layer map (after P1)
+## Layer map (after P2)
 
 ```
 index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile)
            → the outbox's transport → recovery of open games → the idle sweep → long polling
   │
-  ├─ core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, app, metrics}: no grammY
+  ├─ core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, app, metrics}: no grammY;
+  │                 gamesFor: Avalon in every profile, the toy game outside prod
   ├─ app.ts         BoardlessApp: the router — commands, typed input, buttons (the console drives it too)
-  ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep
+  ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep,
+  │                 /role and /history (📜)
   │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
-  ├─ runtime/       GameRunner: start, dispatch, effects, deadlines, recovery, the dev hooks
+  ├─ runtime/       GameRunner: start, dispatch, effects, deadlines, recovery, the record, the dev hooks
   │    context.ts     a table's seats, names and audience                scheduler.ts  real / manual clock
   ├─ transport/     Outbox (the only way out), callback.ts (codec), transport.ts (interface), memory.ts
   ├─ telegram/      the ONLY folder that imports grammY
@@ -61,7 +63,16 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   end (the omniscient view, asked for only once the game has an outcome), then the prompts that opened. A phase change
   renews every prompt; within a phase a prompt is edited in place.
 - **A press never carries its action:** `press()` checks the presser's table code and step, then looks the `arg` up
-  in the seat's **current** prompts. Typed input goes through the game's `parseText`.
+  in the seat's **current** prompts. Typed input goes through the game's `parseText`, which may also return a
+  `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table).
+- **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
+  first view, so a game can announce its opening (Avalon's first leader, and the eyes-closed script for the host).
+- **The record** (`history()`, for `/history` and 📜): the live game from the seat's view; else the table's last game
+  rebuilt from its snapshot and log — the omniscient view once it has an outcome (S2), the public one if it was ended
+  early — drawn with the seats as `game_players` recorded them (the table may have renumbered since). `role()` sends
+  the role card again and deletes the old one.
+- **A rejection a game marks `secret` is logged without its seat** (`[game] 4821 g1 rejected (secret)`): the seat
+  alone would say who is good.
 - **Recovery** (`recover()`, at boot): every game still `playing` is rebuilt from its snapshot plus the events after
   it, its deadlines re-armed, and every chat resynced (role card if missing, board edited with "🔄 已恢復", exactly the
   prompts the seat has now). A game whose module is missing or whose `rules_version` changed is ended
@@ -94,7 +105,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   lobby card; the menu state is in memory (a restart shows the main card). Changing the mode resets the settings to
   that mode's defaults.
 - **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
-  may move on while the player reads the question.
+  may move on while the player reads the question. So is 📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at
+  the table: a record doesn't go stale with the seats.
+- **The lobby card shows what the game makes of its settings** (`GameUi.lobby`: Avalon's roles and team sizes at the
+  current count), only the settings fields that apply (`SettingField.shown`), and every problem `validate` finds for
+  this count **and mode**; a tap on a field that no longer applies (a stale menu) changes nothing.
 - Kicks, host transfers, table creation and closing are audited.
 
 ## Dev tools (`dev/tools.ts`)
@@ -106,8 +121,9 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
 
 ## Telegram (`telegram/`)
 
-- **Middleware order:** (1) reach — a sender, not on the deny-list, in a **private** chat; everything else is dropped
-  without a reply; (2) one log line per message or press ("no `tapped` line = the update never arrived"), with a game
+- **Middleware order:** (1) reach — a sender who isn't on the deny-list and isn't a bot, in a **private** chat;
+  everything else is dropped without a reply (another bot can't play, and a reply to it only gets a 403: P1's live
+  run); (2) one log line per message or press ("no `tapped` line = the update never arrived"), with a game
   button's choice and text typed at a playing table masked; (3) the caller — `users.seen()`, the language, the invite
   gate. Then the app (`app.text`, `app.press`, `app.nonText`).
 - **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's

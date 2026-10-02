@@ -2,8 +2,8 @@
 
 Contributor and agent guide for **Boardless**. This is the **canonical, tool-neutral** guide; each package has its
 own `AGENTS.md` with scoped invariants ([`apps/bot`](apps/bot/AGENTS.md), [`packages/engine`](packages/engine/AGENTS.md),
-[`apps/console`](apps/console/AGENTS.md)). [`CLAUDE.md`](CLAUDE.md) keeps
-the Claude-Code harness notes, the quick reference and the release procedure. Operator docs live in
+[`packages/game-avalon`](packages/game-avalon/AGENTS.md), [`apps/console`](apps/console/AGENTS.md)).
+[`CLAUDE.md`](CLAUDE.md) keeps the Claude-Code harness notes, the quick reference and the release procedure. Operator docs live in
 [`docs/`](docs/README.md); design rationale in [`.tasks/analysis/`](.tasks/analysis/).
 
 ## What this is
@@ -19,9 +19,12 @@ Node 24 + TypeScript (ESM), pnpm workspace, one running process with long pollin
 **Status:** **P0 (foundations) and P1 (tables, the lobby and the game framework) are done** (2026-10-02): `/new`,
 `/join` (a code, a bare `4821`, a deep link), the live lobby card with the host's settings, clockwise seats, kick,
 lock and host transfer, the synchronous dispatch pipeline with the outbox, deadlines, restart recovery, the dev-only
-toy game, fake players and the multi-seat console. P1 is merged (PR #3) and passed its live run on the test bot,
-including a restart mid-game. **Next: P2** — the Avalon MVP. Nothing is released yet: **`v0.1.0` is the whole plan** (P0–P7),
-and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon). The plan and its progress:
+toy game, fake players and the multi-seat console; P1 passed its live run on the test bot. **P2, 阿瓦隆 (Avalon), is
+built** (2026-10-03, on `feat/p2-avalon`): the first real game, offered in every profile, with role knowledge, team
+picks by tap or typed seat numbers, votes, quests whose cards are never attributed, the assassination, `/role`,
+`/history` and the review. Next: its live games on the test bot and the friends' in-person test. Nothing is released
+yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` =
+Avalon). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
 ## Hard rules
@@ -47,17 +50,20 @@ apps/bot           the process: grammY adapter (private chats only) → app rout
 apps/console       dev-only multi-seat simulator over the same core (never shipped)                ✅ P1
 packages/engine    game contract (decide / evolve / view / prompts / deadlines), seeded RNG, test kit,
                    and the dev-only toy game (多數決)                                                ✅ P1
-packages/game-*    avalon, werewolf, spy: pure rules + views + zh-TW/en copy, one package per game  — P2+
+packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens, 05's whole MVP                  ✅ P2
+packages/game-*    werewolf, spy: one package per game, the same shape                             — P4, P6
 packages/wordgen   誰是臥底 word pairs: static list + optional LLM pool                               — P6
 ```
 
-**What exists after P1:** `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
-`tables/` (TableService and the lobby card), `runtime/` (GameRunner: dispatch, effects, deadlines, recovery),
-`transport/` (the Outbox, the callback codec, the Transport interface), `telegram/` (the thin grammY shell and its
-transport), `dev/` (fake players, `/dev as`) and `store/` (schema v2). `packages/engine` holds the contracts every
-game implements, and `apps/console` drives the same core from a terminal. The layer map is in
-[`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md);
-the target design in [03](.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md).
+**What exists after P2:** `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
+`tables/` (TableService and the lobby card), `runtime/` (GameRunner: dispatch, effects, deadlines, recovery, the
+record), `transport/` (the Outbox, the callback codec, the Transport interface), `telegram/` (the thin grammY shell
+and its transport), `dev/` (fake players, `/dev as`) and `store/` (schema v2). `packages/engine` holds the
+contracts every game implements; `packages/game-avalon` is the first game on it; `apps/console` drives the same core
+from a terminal. The layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract in
+[`packages/engine/AGENTS.md`](packages/engine/AGENTS.md), Avalon's invariants in
+[`packages/game-avalon/AGENTS.md`](packages/game-avalon/AGENTS.md); the target design in
+[03](.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md).
 
 Key ideas: **pure game engines**; renderers only ever see `view(state, seat)`; every action goes through one
 **synchronous** `dispatch()` (validate → append events → commit), and messages go out **afterwards** through an
@@ -149,7 +155,8 @@ decisions. A new initiative gets a new folder. Current:
 - **Secrets reach a chat only through `view(state, seat)`.** A game's UI receives views, never the state or an event:
   announcements come from the difference between a seat's view before and after a dispatch. The omniscient view
   exists only once a game has an outcome. **Avalon quest cards are never revealed** — not after the game, not in
-  stats; their values are erased from the event log when the quest resolves (a game's `scrub`, P2).
+  stats, not to the player who played one; their values are erased from the event log when the quest resolves
+  (Avalon's `scrub`), and a card is final on the tap (a second card could only come from an evil seat).
 - **`dispatch()` is synchronous.** No `await` between reading state and committing its events. **Every message leaves
   through the outbox**, after the commit ("commit, then send"): never call the Bot API from a handler or a service —
   the one exception is a button's answer, which comes straight from the dispatch result. Never await network or LLM
@@ -162,15 +169,20 @@ decisions. A new initiative gets a new folder. Current:
   prompt's `ns` must be another one (the runtime refuses).
 - **Rules live only in each game's `decide()`.** The UI may hide an illegal button but never decides legality.
 - **One active table per user** (`users.active_table_id`, set and cleared with the seat). Identity is `from.id`.
-- **Same screen for everyone** where alignment could leak: identical quest buttons, decoy night prompts in person,
+- **Same screen for everyone** where alignment could leak: identical quest buttons (and the same "card played"
+  prompt and toast afterwards, whichever card), decoy night prompts in person,
   Werewolf self-destruct as a typed `/boom`, spoilered role cards with a 👁 popup and `protect_content`. **The board is
   public:** a seat's own secret goes on its spoilered role card, never on its pinned board (P1's toy game leaked its
   oracle that way until the console's transcript showed it).
 - **Engines are pure:** no I/O, no `Date.now()`, no `Math.random()`; a crypto-seeded RNG per game whose seed is never
   shown. **State and events are plain JSON** — events are stored and the state snapshotted as JSON; the test kit
   checks it.
-- **The apps import `@boardless/engine` built** (`dist/`, like the reference's packages): run `pnpm build` before
-  `typecheck` or the tests, and again after changing the engine.
+- **The apps import the workspace packages built** (`@boardless/engine`, `@boardless/game-avalon`: `dist/`, like
+  the reference's packages): run `pnpm build` before `typecheck` or the tests, and again after changing a package —
+  the console runs the last build too.
+- **Typed input goes through the game's `parseText`**: an action, a `Rejection` that explains why the text can't be
+  used (seat 12 at a ten-seat table), or undefined when the text isn't for the game. Never a quest card: typed text
+  stays readable in the chat.
 - **The LLM never decides game state.** It only supplies word pairs, which code validates; games run from the pool or
   the static list when the LLM is down. Qwen3 on vLLM needs `chat_template_kwargs: {enable_thinking: false}`.
 - **Dev-only features** (fake players, `/dev`, the toy game, the console) are structurally absent in prod, behind two
@@ -186,8 +198,10 @@ decisions. A new initiative gets a new folder. Current:
   alternative.
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent.
 - **Mask secrets in logs** — the owner plays too. A dispatch logs event types, never payloads; a game button's
-  choice (`v:4821:37:*`), text typed at a playing table and a rejection a game marks `secret` are masked.
+  choice (`v:4821:37:*`) and text typed at a playing table are masked, and a rejection a game marks `secret` is
+  logged without its reason or its seat (the seat alone would say "this player is good").
 - **Migrations are additive.** A shipped migration is never edited; a change is a new one. A database is never reset
   to fit the code outside dev (`pnpm db:reset` refuses).
 - **The runner image holds only what the process needs**: anything new read from disk at runtime needs its own `COPY`
-  in `apps/bot/Dockerfile`, or it works in dev and fails in the image.
+  in `apps/bot/Dockerfile`, or it works in dev and fails in the image — a new game package needs its `package.json`
+  in the `base` stage and its `dist/` in the runner, as `game-avalon` has.

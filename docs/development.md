@@ -48,7 +48,7 @@ starting boardless 0.1.0 (env=dev, TZ=Asia/Taipei, lang=zh)
   health   : 127.0.0.1:8090/health
   telegram : token set; owner 123456789, 0 blocked, whitelist on
   tables   : 4-digit codes, idle close 120 min, idle game end 12 h, outbox 25/s
-games: toy; dev tools on (fake players, /dev)
+games: avalon, toy; dev tools on (fake players, /dev)
 database C:\…\boardless-bot\data\boardless.db: schema v1 -> v2 (v2 tables, seats, games, the event log and ui messages)
 /health listening on 127.0.0.1:8090
 telegram @BoardlessTestBot starting long polling
@@ -65,18 +65,21 @@ Without a token the bot still boots and serves `/health` (503, `telegram: "disab
 
 ## Playing a test table
 
-The dev bot offers one game, **多數決** (Majority), a dev-only toy that exercises the whole framework (it never
-appears in prod): everyone secretly picks 1 or 2 each round, the majority scores, a tie goes to a lucky number only
-the oracle knows.
+The dev bot offers **阿瓦隆** (Avalon, P2 — the game prod offers too; [how it plays](games/avalon.md)) and **多數決**
+(Majority), the dev-only toy that P1 built the framework with (it never appears in prod).
 
-1. In the test bot's chat: `/new` → 🧪 多數決 (or `/new toy`). The lobby card is pinned, with your host buttons.
+1. In the test bot's chat: `/new` → 🏰 阿瓦隆 (or `/new 阿瓦隆`, `/new avalon`). The lobby card is pinned, with your
+   host buttons, the roles at the current size and the team sizes.
 2. Friends join with `/join <code>`, by sending just the code, or through the invite link (📋 / 📤 on the card).
-3. Alone? **`/dev fake 4`** seats four fake players who pick at random as soon as a round opens (owner only, dev
-   tools on). **`/dev as 3`** swaps you into fake player #3's seat, to see the game from there.
-4. ⚙️ settings (rounds, the oracle, a vote timer; the mode), 🔀 seats (tap players in clockwise order), 👥 players
-   (remove, make host), 🔒 lock, then ▶️ 開始遊戲.
-5. Each seat gets a spoilered role card (👁 shows it again as a popup), a pinned board and the round's prompt; pick
-   by button or by typing `1` / `2`. `/table` sends the board and buttons again; `/leave` asks first during a game.
+3. Alone? **`/dev fake 9`** seats nine fake players who play their turns at once (owner only, dev tools on): a fake
+   leader picks a random team, fakes vote, good fakes play Success and evil ones mostly Fail, a fake Assassin guesses.
+   **`/dev as 3`** swaps you into fake player #3's seat, to see the game from there.
+4. ⚙️ settings (the roles, how roles learn what they know, the fifth rejection, the first leader, vote changes; the
+   mode), 🔀 seats (tap players in clockwise order), 👥 players (remove, make host), 🔒 lock, then ▶️ 開始遊戲.
+5. Each seat gets a spoilered role card (👁 shows it again as a popup; `/role` sends it again), a pinned board and,
+   when it is their turn, a prompt: the leader taps or types seats (`1 3 4`), everyone votes (or types 贊成/反對),
+   the team plays its cards. `/history` shows the vote track; `/table` sends the board and buttons again; `/leave`
+   asks first during a game.
 6. Stop the bot mid-game (Ctrl+C) and start it again: the game resumes, every board marked "🔄 已恢復".
 
 `/dev` with no argument prints its usage. The dev tools exist only outside prod (`DEV_FAKE_PLAYERS`, on by default in
@@ -91,14 +94,15 @@ the owner) over the bot's own core, with an in-memory database and no Telegram a
 pnpm console                     # or scripts\console.bat (builds the packages first)
 ```
 
-Typed lines are what the current player sends (`/new toy`, `1000`, `1`, `/dev fake 4`); `:` lines are meta-commands:
+Typed lines are what the current player sends (`/new 阿瓦隆`, `1000`, `1 3 4`, `/dev fake 4`); `:` lines are
+meta-commands:
 
 | Command | Does |
 |---|---|
 | `:as <n\|name>` | act as another player |
 | `:new <game> [n]` | the current player opens a table, players 2…n join it |
 | `:join <code> [n]` | the next n players who aren't seated join |
-| `:tap <label\|n\|msg.n>` | press a button: by its label (`:tap 開始`), its number on your newest message, or on message #msg |
+| `:tap <label\|n\|msg.n>` | press a button: by its label (`:tap 開始`, `:tap 2 阿華` — spaces allowed), its number on your newest message, or on message #msg |
 | `:auto [on\|off]` | everyone but you plays their turns |
 | `:views` | every seat's board at your table, fake players' too |
 | `:chat [n\|name]` | the last messages of a chat |
@@ -109,9 +113,11 @@ Typed lines are what the current player sends (`/new toy`, `1000`, `1`, `/dev fa
 
 Every message, edit and pin each player gets is printed as it arrives, spoilers marked `‖like this‖`, 🔕 silent, 🔒
 protected. **A piped script runs unattended** with fixed seeds, table codes and clock, so the same script always
-prints the same transcript: `pnpm console < apps\console\test\scripts\toy-3p.txt`. That is how the **golden
-transcripts** work (`apps/console/test/golden/`): the console's tests replay every script and compare the output byte
-for byte. After an intended change to what players see, rewrite them and review the diff like code:
+prints the same transcript: `pnpm console < apps\console\test\scripts\avalon-5p.txt`. That is how the **golden
+transcripts** work (`apps/console/test/golden/`): the console's tests replay every script — a whole five-player
+Avalon game, ten seats with fake players, and the toy game's two — and compare the output byte for byte. After an
+intended change to what players see, rewrite them and review the diff like code (`pnpm build` first: the console runs
+the games built):
 
 ```powershell
 $env:UPDATE_GOLDEN = '1'; pnpm --filter console test; Remove-Item Env:UPDATE_GOLDEN
@@ -147,11 +153,13 @@ packages built).
 
 | Package · suite | Covers |
 |---|---|
-| engine · `toy`, `testkit`, `rng`, `helpers` | the toy game's rules table; **properties** with fast-check over hundreds of seeds — every random game ends, a replayed log rebuilds the same state, the same seed plays the same game, and no viewer can tell another seat's secret; the pinned RNG; seat-list parsing; the registry |
+| engine · `toy`, `testkit`, `rng`, `helpers` | the toy game's rules table; **properties** with fast-check over hundreds of seeds — every random game ends, a replayed log rebuilds the same state, the same seed plays the same game, and no viewer can tell another seat's secret; a game's scrub applied as the store does; the pinned RNG; seat-list parsing; the registry |
+| game-avalon · `rules`, `properties`, `ui` | 05 §11's matrix: the tables and presets, who knows what, team picks, vote math, five rejections and the auto-approve variant, the two-Fail quest, the assassination, typed input, fake players' moves, the D10 erasure, stats; **properties** over hundreds of random games — termination, exact replay of the erased log, determinism, and secrecy (votes; quest cards, hidden from everyone; the leader's draft; the Assassin's pick; roles a viewer can't tell apart); the board and role cards the same for every role, popups ≤ 200 characters, English with no Chinese left |
 | bot · `runtime` | a game end to end with exact chat contents; stale presses; the step token and snapshots; deadlines; **recovery** after a restart (same state, 🔄 boards, nothing sent twice); fake players and `/dev`; the D10 erasure hook |
+| bot · `avalon` | Avalon through the whole core: the lobby's roles line and settings, the deal, team picks (taps, typed, refused), votes, a quest with a good player's Fail refused and both cards erased from the log and the snapshot, five rejections, `/role`, `/history` and 📜, a restart mid-quest, a rematch, a whole ten-seat game against nine fake players |
 | bot · `tables` | `/new`, joins (command, bare code, deep link), the lobby card, leaving, host powers, starting, idle sweeps, `/name`, `/rules`, 403 → 📵 |
 | bot · `transport` | the callback codec (≤ 64 bytes, forged data refused) and the outbox (FIFO, coalescing, retire/sweep, pins, 403, 400s, network retries, pacing) |
-| bot · `bot`, `bot-setup` | the offline bot over the full core: `/start`, `/help`, fallbacks, the deny-list, groups, the invite gate, `/whitelist`, a table played through Telegram, log masking, `TelegramTransport`; menus, the profile sync, auto-retry, the API call counter |
+| bot · `bot`, `bot-setup` | the offline bot over the full core: `/start`, `/help`, fallbacks, the deny-list, other bots, groups, the invite gate, `/whitelist`, a table played through Telegram, an Avalon team typed as `1 3 4` and voted on, log masking, `TelegramTransport`; menus, the profile sync, auto-retry, the API call counter |
 | bot · `config`, `env`, `store`, `store-tables`, `health`, `access`, `i18n`, `copy`, `message-limit` | every env key and its fail-loud cases, `.env` loading, the migration runner and every repository, `/health`, access rules, copy limits and translations, message splitting |
 | console · `golden`, `session` | the golden transcripts, the meta-commands, the dev guard |
 
@@ -201,5 +209,8 @@ pnpm db:reset                # delete them (stop the bot first); refuses unless 
   [`apps/bot/AGENTS.md`](../apps/bot/AGENTS.md).
 - `apps/console` — the dev-only simulator ([`apps/console/AGENTS.md`](../apps/console/AGENTS.md)).
 - `packages/engine` — the game contract, the RNG, the test kit and the toy game
-  ([`packages/engine/AGENTS.md`](../packages/engine/AGENTS.md)); the games join as `packages/game-*` from P2.
+  ([`packages/engine/AGENTS.md`](../packages/engine/AGENTS.md)).
+- `packages/game-avalon` — 阿瓦隆: rules, views and screens
+  ([`packages/game-avalon/AGENTS.md`](../packages/game-avalon/AGENTS.md)); the other games join as `packages/game-*`
+  (P4, P6).
 - `scripts/` — `dev.bat`, `console.bat`, `docker-up.bat`, `image-tag.mjs`, `env-check.mjs`, `db-reset.ts`.
