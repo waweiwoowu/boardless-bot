@@ -1,0 +1,933 @@
+import {randomInt} from 'node:crypto';
+import type {GameDef, GameRegistry, Lang, Mode, UiButton} from '@boardless/engine';
+import type {Answer, Caller} from '../caller.js';
+import type {BotConfig} from '../config.js';
+import type {Log} from '../log.js';
+import {tableContext, type TableContext} from '../runtime/context.js';
+import type {GameEnd, GameRunner} from '../runtime/runner.js';
+import type {Scheduler} from '../runtime/scheduler.js';
+import type {Store} from '../store/database.js';
+import type {SeatRow} from '../store/seats.js';
+import type {TableRow} from '../store/tables.js';
+import {displayName, type UserRow} from '../store/users.js';
+import {langFor, messages} from '../telegram/i18n.js';
+import {encodeCallback, type CallbackData} from '../transport/callback.js';
+import type {Outbox} from '../transport/outbox.js';
+import {tableCopy} from './copy.js';
+import {lobbyCard, settingsIssues, settingsSummary, type LobbyView} from './lobby.js';
+
+export interface TableServiceOptions {
+  config: Pick<
+    BotConfig,
+    'tableCodeDigits' | 'tableIdleCloseMinutes' | 'gameIdleAbortHours' | 'defaultLang'
+  >;
+  store: Store;
+  games: GameRegistry;
+  outbox: Outbox;
+  runner: GameRunner;
+  scheduler: Scheduler;
+  log: Log;
+  /** A random table code of `digits` digits; crypto-random by default (the console's scripted mode passes its own). */
+  code?: (digits: number) => string;
+  /** The order an online table's seats are shuffled into; crypto-random by default. */
+  shuffle?: <T>(items: readonly T[]) => T[];
+}
+
+/** A user's place: the table they sit at, and their seat. */
+interface Seated {
+  table: TableRow;
+  seat: SeatRow;
+}
+
+/** Names the dev tools give fake players (dev only). */
+const FAKE_NAMES = [
+  '🤖 阿福',
+  '🤖 小美',
+  '🤖 大雄',
+  '🤖 Nova',
+  '🤖 Pixel',
+  '🤖 Lulu',
+  '🤖 Momo',
+  '🤖 Kiki',
+  '🤖 Bobo',
+  '🤖 Dodo',
+  '🤖 Echo',
+  '🤖 Fifi',
+];
+
+const NICKNAME_MAX = 16;
+
+function cryptoShuffle<T>(items: readonly T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/**
+ * Tables and the lobby (04): codes, joining (by `/join`, a bare code or a deep link), leaving, the host's powers
+ * (settings, clockwise seats, lock, kick, host transfer, start, end, rematch, close), the live lobby card, idle
+ * closing, and **one active table per user** (`users.active_table_id`, set and cleared in the same transaction as
+ * the seat, 03 §9). Games themselves run in the {@link GameRunner}. Everything here is synchronous; messages go out
+ * through the outbox afterwards.
+ */
+export class TableService {
+  /** The host's lobby-card menu, per table and chat (in memory: a restart shows the main card again). */
+  private readonly menus = new Map<string, LobbyView>();
+  private botUsername: string | undefined;
+  private readonly code: (digits: number) => string;
+  private readonly shuffle: <T>(items: readonly T[]) => T[];
+
+  constructor(private readonly o: TableServiceOptions) {
+    this.code = o.code ?? ((digits) => String(randomInt(10 ** (digits - 1), 10 ** digits)));
+    this.shuffle = o.shuffle ?? cryptoShuffle;
+  }
+
+  /** The bot's username (from getMe), for invite links. */
+  setBotUsername(username: string | undefined): void {
+    this.botUsername = username;
+  }
+
+  /** Whether a typed text is a table code (a bare `4821` joins, 04 §2). */
+  isCode(text: string): boolean {
+    return new RegExp(`^\\d{${this.o.config.tableCodeDigits}}$`).test(
+      text.normalize('NFKC').trim(),
+    );
+  }
+
+  /** The invite deep link (`start=join_4821`, 04 §3), once the bot knows its username. */
+  inviteLink(code: string): string | undefined {
+    return this.botUsername ? `https://t.me/${this.botUsername}?start=join_${code}` : undefined;
+  }
+
+  // --- commands ------------------------------------------------------------------------------------------------
+
+  /** `/new [game]`: a game picker without a name; otherwise a new lobby with the caller as host. */
+  newTable(caller: Caller, name?: string): void {
+    const copy = tableCopy(caller.lang);
+    const seated = this.seated(caller.user);
+    if (seated) return this.reply(caller, copy.alreadySeated(seated.table.code));
+    if (this.o.games.list().length === 0) return this.reply(caller, copy.noGames());
+    if (!name) return this.picker(caller);
+    const game = this.o.games.resolve(name);
+    if (!game) {
+      this.reply(caller, copy.unknownGame(name));
+      return this.picker(caller);
+    }
+    this.create(caller, game);
+  }
+
+  /** `/join <code>`, a bare code, or a deep link's `join_<code>`. */
+  join(caller: Caller, raw: string): void {
+    const copy = tableCopy(caller.lang);
+    const code = raw.normalize('NFKC').trim();
+    if (!/^\d{1,8}$/.test(code)) return this.reply(caller, copy.joinUsage());
+    const id = caller.user.telegram_id;
+    const seated = this.seated(caller.user);
+    if (seated) {
+      if (seated.table.code === code) return this.table(caller);
+      return this.reply(caller, copy.alreadySeated(seated.table.code));
+    }
+    const table = this.o.store.tables.openByCode(code);
+    const game = table && this.o.games.get(table.game_type);
+    if (!table || !game) return this.reply(caller, copy.tableNotFound(code));
+    if (table.status === 'playing') return this.reply(caller, copy.tablePlaying(code));
+    if (table.locked) return this.reply(caller, copy.tableLocked(code));
+    const count = this.o.store.seats.list(table.id).length;
+    if (count >= game.module.players.max) {
+      return this.reply(caller, copy.tableFull(code, game.module.players.max));
+    }
+    const now = this.now();
+    const {store} = this.o;
+    store.transaction(() => {
+      store.seats.addHuman(table.id, id, now);
+      store.users.setActiveTable(id, table.id);
+      store.tables.bumpStep(table.id, now);
+    });
+    this.o.log(`[table] ${code} ${id} joined (${count + 1})`);
+    this.seatsChanged(table.id);
+    this.refreshLobby(table.id, {fresh: id});
+    this.tellHost(table.id, id, (c) => c.joinedNotice(displayName(caller.user), count + 1));
+  }
+
+  /** `/table`: the lobby card again, or during a game the board and the open prompts, at the bottom. */
+  table(caller: Caller): void {
+    const seated = this.seated(caller.user);
+    if (!seated) return this.reply(caller, tableCopy(caller.lang).notSeated());
+    if (seated.table.status === 'playing') {
+      this.o.runner.resend(seated.table.id, caller.user.telegram_id);
+      return;
+    }
+    this.refreshLobby(seated.table.id, {fresh: caller.user.telegram_id});
+  }
+
+  /** `/leave`: straight away in a lobby; during a game, after a confirmation (04 §9). */
+  leave(caller: Caller): void {
+    const copy = tableCopy(caller.lang);
+    const seated = this.seated(caller.user);
+    if (!seated) return this.reply(caller, copy.notSeated());
+    if (seated.table.status === 'playing') {
+      return this.confirm(
+        caller,
+        seated.table,
+        copy.confirmLeave(),
+        copy.confirmLeaveButton(),
+        'leaveok',
+      );
+    }
+    this.remove(seated, 'left');
+  }
+
+  /** `/name <nickname>`: the name shown at tables. */
+  name(caller: Caller, text: string): void {
+    const copy = tableCopy(caller.lang);
+    const name = text.normalize('NFKC').replace(/\s+/g, ' ').trim();
+    if (!name) return this.reply(caller, copy.nameUsage(displayName(caller.user)));
+    // A name is one line of at most 16 characters (code points), no control characters.
+    if ([...name].length > NICKNAME_MAX || /\p{Cc}/u.test(name)) {
+      return this.reply(caller, copy.nameInvalid());
+    }
+    this.o.store.users.setNickname(caller.user.telegram_id, name, this.now());
+    this.reply(caller, copy.nameSet(name));
+    const seated = this.seated(caller.user);
+    if (seated) this.redraw(seated.table.id);
+  }
+
+  /** `/rules [game]`: a game's rules (with the table's settings when seated at one), or the list of games. */
+  rules(caller: Caller, name?: string): void {
+    const copy = tableCopy(caller.lang);
+    const seated = this.seated(caller.user);
+    const atTable = seated ? this.o.games.get(seated.table.game_type) : undefined;
+    const game = name ? this.o.games.resolve(name) : atTable;
+    if (name && !game) {
+      this.reply(caller, copy.unknownGame(name));
+    }
+    if (!game) {
+      const games = this.o.games.list();
+      if (games.length === 0) return this.reply(caller, copy.noGames());
+      return this.reply(
+        caller,
+        copy.rulesList(
+          games.map(
+            (g) =>
+              `${g.ui.icon} ${g.ui.name(caller.lang)}：/rules ${g.module.aliases[0] ?? g.module.id}`,
+          ),
+        ),
+      );
+    }
+    let text = game.ui.rules(caller.lang);
+    if (seated && atTable === game) {
+      const settings = this.settingsOf(seated.table, game);
+      text += copy.tableSettings(settingsSummary(game, settings, caller.lang));
+    }
+    this.reply(caller, text);
+  }
+
+  /** `/go`: the typed fallback for ▶️ (start, or rematch at a finished table). */
+  go(caller: Caller): void {
+    const seated = this.seated(caller.user);
+    if (!seated) return this.reply(caller, tableCopy(caller.lang).notSeated());
+    const problem = this.start(caller, seated);
+    if (problem) this.reply(caller, problem);
+  }
+
+  /** `/end`: the typed fallback for the board's 🏁 (with the same confirmation). */
+  end(caller: Caller): void {
+    const copy = tableCopy(caller.lang);
+    const seated = this.seated(caller.user);
+    if (!seated) return this.reply(caller, copy.notSeated());
+    if (!this.isHost(caller, seated.table)) return this.reply(caller, copy.hostOnly());
+    if (seated.table.status === 'playing') {
+      return this.confirm(
+        caller,
+        seated.table,
+        copy.confirmEndGame(),
+        copy.confirmEndButton(),
+        'endok',
+      );
+    }
+    this.confirm(
+      caller,
+      seated.table,
+      copy.confirmCloseTable(),
+      copy.confirmCloseButton(),
+      'closeok',
+    );
+  }
+
+  /** `/kick <seat>`: the typed fallback for 👥 → 👢 (lobby only). */
+  kick(caller: Caller, arg: string): void {
+    const copy = tableCopy(caller.lang);
+    const seated = this.seated(caller.user);
+    if (!seated) return this.reply(caller, copy.notSeated());
+    const problem = this.kickSeat(caller, seated, Number(arg.normalize('NFKC').trim()));
+    if (problem) this.reply(caller, problem);
+  }
+
+  // --- buttons ---------------------------------------------------------------------------------------------------
+
+  /** A press on one of the bot's own buttons: the game picker (`n:`) or a table/host action (`h:`). */
+  press(caller: Caller, cb: CallbackData, messageId?: number): Answer {
+    const copy = tableCopy(caller.lang);
+    const expired: Answer = {text: messages(caller.lang).buttonExpired()};
+    if (cb.ns === 'n') {
+      const game = this.o.games.get(cb.arg);
+      if (!game) return expired;
+      const seated = this.seated(caller.user);
+      if (seated) return {text: copy.alreadySeated(seated.table.code), alert: true};
+      if (messageId !== undefined) {
+        this.o.outbox.edit(caller.user.telegram_id, messageId, {
+          text: `${game.ui.icon} ${game.ui.name(caller.lang)}`,
+        });
+      }
+      this.create(caller, game);
+      return {};
+    }
+    const seated = this.seated(caller.user);
+    if (!seated || seated.table.code !== cb.code) return expired;
+    const {table} = seated;
+    const chatId = caller.user.telegram_id;
+    const settle = (text: string): Answer => {
+      if (messageId !== undefined) this.o.outbox.edit(chatId, messageId, {text});
+      return {};
+    };
+    // Confirmations answer a question the bot asked: they check the table's state, not the step (a game's phase
+    // may well have moved on while the player was reading).
+    switch (cb.arg) {
+      case 'no':
+        return settle(copy.cancelled());
+      case 'leaveok':
+        this.remove(seated, 'left');
+        return settle(copy.done());
+      case 'endok':
+        if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
+        if (table.status === 'playing') {
+          const gameId = this.o.runner.gameOf(table.id);
+          if (gameId !== undefined) this.o.runner.abort(gameId, 'host_ended', this.now());
+        }
+        return settle(copy.done());
+      case 'closeok':
+        if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
+        this.close(table, 'host_closed');
+        return settle(copy.done());
+    }
+    if (cb.step !== table.step) return expired;
+    if (cb.arg === 'leave') {
+      this.leave(caller);
+      return {};
+    }
+    if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
+    if (cb.arg === 'end') {
+      this.end(caller);
+      return {};
+    }
+    if (cb.arg === 'close') {
+      this.confirm(caller, table, copy.confirmCloseTable(), copy.confirmCloseButton(), 'closeok');
+      return {};
+    }
+    if (table.status === 'playing') return {text: copy.notInLobby(), alert: true};
+    return this.lobbyAction(caller, seated, cb.arg) ?? expired;
+  }
+
+  // --- the system ------------------------------------------------------------------------------------------------
+
+  /**
+   * Close idle tables (TABLE_IDLE_CLOSE_MINUTES) and end abandoned games (GAME_IDLE_ABORT_HOURS), each with a
+   * notice. The bot runs it every minute; history stays in the database.
+   */
+  sweep(): {closed: number} {
+    const now = this.now();
+    const {store, config} = this.o;
+    const idle = [
+      ...store.tables.idle(['lobby', 'finished'], now - config.tableIdleCloseMinutes * 60_000),
+      ...store.tables.idle(['playing'], now - config.gameIdleAbortHours * 3_600_000),
+    ];
+    for (const table of idle) this.close(table, 'idle');
+    return {closed: idle.length};
+  }
+
+  /** A game ended (finished, or ended early): seats that left go, and everyone gets the post-game card. */
+  onGameEnded(end: GameEnd): void {
+    if (end.aborted === 'table_closed') return;
+    const {store} = this.o;
+    const table = store.tables.get(end.tableId);
+    if (!table || table.status === 'closed') return;
+    const gone = store.seats.list(table.id).filter((s) => s.status === 'left');
+    if (gone.length > 0) {
+      store.transaction(() => {
+        // Highest first, so the numbers still to remove don't move.
+        for (const seat of gone.reverse()) store.seats.remove(table.id, seat.seat_no);
+        store.tables.bumpStep(table.id, this.now());
+      });
+    }
+    this.seatsChanged(table.id);
+    this.refreshLobby(table.id, {fresh: 'all'});
+  }
+
+  /** The outbox got a 403 from a chat: the user blocked the bot. Their seat shows 📵 and the host is told. */
+  onBlocked(chatId: number): void {
+    const {store} = this.o;
+    const now = this.now();
+    store.users.markUnreachable(chatId, now);
+    const user = store.users.get(chatId);
+    const seated = user && this.seated(user);
+    if (!seated || seated.seat.status !== 'active') return;
+    store.seats.setStatus(seated.table.id, seated.seat.seat_no, 'unreachable', now);
+    this.o.log(`[table] ${seated.table.code} seat ${seated.seat.seat_no} unreachable (403)`);
+    const label = (lang: Lang) => tableCopy(lang).seat(seated.seat.seat_no, displayName(user));
+    this.tellHost(seated.table.id, chatId, (c, lang) => c.seatUnreachable(label(lang)));
+    this.redraw(seated.table.id);
+  }
+
+  /** A user wrote again: if their seat was unreachable, it is active again and their chat catches up. */
+  userBack(user: UserRow): void {
+    if (user.active_table_id === null) return;
+    const seat = this.o.store.seats.ofUser(user.active_table_id, user.telegram_id);
+    if (!seat || seat.status !== 'unreachable') return;
+    this.o.store.seats.setStatus(seat.table_id, seat.seat_no, 'active', this.now());
+    const table = this.o.store.tables.get(seat.table_id)!;
+    this.o.log(`[table] ${table.code} seat ${seat.seat_no} reachable again`);
+    if (table.status === 'playing') {
+      this.o.runner.resync(table.id, {chatId: user.telegram_id});
+      this.o.runner.refresh(table.id);
+    } else {
+      this.refreshLobby(table.id, {fresh: user.telegram_id});
+    }
+  }
+
+  // --- dev tools (built only outside prod; see dev/) ---------------------------------------------------------------
+
+  /** Seat `count` fake players at the caller's lobby (dev). Returns the answer for the caller. */
+  addFakes(caller: Caller, count: number): string {
+    const seated = this.seated(caller.user);
+    if (!seated) return tableCopy(caller.lang).notSeated();
+    const {table} = seated;
+    if (table.status === 'playing') return tableCopy(caller.lang).notInLobby();
+    const game = this.o.games.get(table.game_type)!;
+    const seats = this.o.store.seats.list(table.id);
+    const room = Math.max(0, game.module.players.max - seats.length);
+    const n = Math.min(room, Math.max(0, Math.floor(count)));
+    const used = new Set(seats.map((s) => s.fake_name));
+    const names = FAKE_NAMES.filter((name) => !used.has(name));
+    const now = this.now();
+    this.o.store.transaction(() => {
+      for (let i = 0; i < n; i++) {
+        this.o.store.seats.addFake(table.id, names[i] ?? `🤖 ${seats.length + i + 1}`, now);
+      }
+      this.o.store.tables.bumpStep(table.id, now);
+    });
+    this.o.log(`[dev] ${table.code} +${n} fake players`);
+    this.seatsChanged(table.id);
+    this.refreshLobby(table.id);
+    return `🤖 +${n} (${seats.length + n}/${game.module.players.max})`;
+  }
+
+  /** Take a fake player's seat, leaving the fake in yours (dev `/dev as <seat>`). Returns the answer. */
+  takeSeat(caller: Caller, target: number): string {
+    const seated = this.seated(caller.user);
+    if (!seated) return tableCopy(caller.lang).notSeated();
+    const {table, seat} = seated;
+    const other = this.o.store.seats.get(table.id, target);
+    if (!other || other.kind !== 'fake') return `no fake player at seat ${target}`;
+    const gameId = this.o.runner.gameOf(table.id);
+    this.o.store.transaction(() => {
+      this.o.store.seats.swapOccupants(table.id, seat.seat_no, target);
+      if (gameId !== undefined) this.o.store.games.swapPlayers(gameId, seat.seat_no, target);
+    });
+    this.o.log(
+      `[dev] ${table.code} ${caller.user.telegram_id} takes seat ${target} (was ${seat.seat_no})`,
+    );
+    if (gameId !== undefined) {
+      this.o.runner.resync(table.id, {chatId: caller.user.telegram_id});
+      this.o.runner.refresh(table.id);
+      // The fake now in the caller's old seat may have a move to make.
+      this.o.runner.nudge(table.id);
+    } else {
+      this.refreshLobby(table.id);
+    }
+    return `🎭 ${target}`;
+  }
+
+  // --- internals ------------------------------------------------------------------------------------------------
+
+  private now(): number {
+    return this.o.scheduler.now();
+  }
+
+  private reply(caller: Caller, text: string): void {
+    this.o.outbox.send(caller.user.telegram_id, {text});
+  }
+
+  private isHost(caller: Caller, table: TableRow): boolean {
+    return table.host_user_id === caller.user.telegram_id;
+  }
+
+  /** Where a user sits, if anywhere. A pointer to a closed table (an interrupted close) is cleared on sight. */
+  private seated(user: UserRow): Seated | undefined {
+    const {store} = this.o;
+    const tableId = store.users.get(user.telegram_id)?.active_table_id ?? null;
+    if (tableId === null) return undefined;
+    const table = store.tables.get(tableId);
+    const seat = table && store.seats.ofUser(table.id, user.telegram_id);
+    if (!table || table.status === 'closed' || !seat || seat.status === 'left') {
+      store.users.setActiveTable(user.telegram_id, null);
+      return undefined;
+    }
+    return {table, seat};
+  }
+
+  private settingsOf(table: TableRow, game: GameDef): Record<string, unknown> {
+    let stored: unknown = {};
+    try {
+      stored = JSON.parse(table.settings_json);
+    } catch {
+      // A broken value falls back to the defaults, like any value the schema doesn't know.
+    }
+    return {...game.module.settings.schema.parse(stored)} as Record<string, unknown>;
+  }
+
+  private picker(caller: Caller): void {
+    const buttons: UiButton[][] = this.o.games.list().map((g) => [
+      {
+        label: `${g.ui.icon} ${g.ui.name(caller.lang)}`,
+        data: encodeCallback({ns: 'n', code: '0', step: 0, arg: g.module.id}),
+      },
+    ]);
+    this.o.outbox.send(caller.user.telegram_id, {text: tableCopy(caller.lang).pickGame(), buttons});
+  }
+
+  private create(caller: Caller, game: GameDef): void {
+    const {store} = this.o;
+    const id = caller.user.telegram_id;
+    const now = this.now();
+    const mode: Mode = 'in_person';
+    const settings = game.module.settings.defaults(1, mode);
+    const code = this.allocateCode();
+    const table = store.transaction(() => {
+      const created = store.tables.create(
+        {
+          code,
+          gameType: game.module.id,
+          mode,
+          hostUserId: id,
+          settingsJson: JSON.stringify(settings),
+        },
+        now,
+      );
+      store.seats.addHuman(created.id, id, now);
+      store.users.setActiveTable(id, created.id);
+      store.audit.record(
+        {action: 'table_created', telegramId: id, detail: `${code} ${game.module.id}`},
+        now,
+      );
+      return created;
+    });
+    this.o.log(`[table] ${code} created by ${id}: ${game.module.id}`);
+    this.refreshLobby(table.id, {fresh: id});
+  }
+
+  /** A free table code: random tries first, then a scan from a random start (the space is never full in practice). */
+  private allocateCode(): string {
+    const digits = this.o.config.tableCodeDigits;
+    const taken = new Set(this.o.store.tables.openCodes());
+    for (let i = 0; i < 50; i++) {
+      const code = this.code(digits);
+      if (!taken.has(code)) return code;
+    }
+    const low = 10 ** (digits - 1);
+    const size = 9 * low;
+    const start = randomInt(size);
+    for (let i = 0; i < size; i++) {
+      const code = String(low + ((start + i) % size));
+      if (!taken.has(code)) return code;
+    }
+    throw new Error(`no free ${digits}-digit table code`);
+  }
+
+  /** Ask a yes/no question with buttons that answer it (leave mid-game, end the game, close the table). */
+  private confirm(
+    caller: Caller,
+    table: TableRow,
+    question: string,
+    yes: string,
+    arg: string,
+  ): void {
+    const copy = tableCopy(caller.lang);
+    const data = (a: string) =>
+      encodeCallback({ns: 'h', code: table.code, step: table.step, arg: a});
+    this.o.outbox.send(caller.user.telegram_id, {
+      text: question,
+      buttons: [
+        [
+          {label: yes, data: data(arg), style: 'danger'},
+          {label: copy.cancelButton(), data: data('no')},
+        ],
+      ],
+    });
+  }
+
+  private menuKey(tableId: number, chatId: number): string {
+    return `${tableId}:${chatId}`;
+  }
+
+  /** The seats changed: an arrangement in progress starts over, and a chosen player may be someone else now. */
+  private seatsChanged(tableId: number): void {
+    for (const key of [...this.menus.keys()]) {
+      if (!key.startsWith(`${tableId}:`)) continue;
+      const view = this.menus.get(key)!;
+      if (view.kind === 'seats') this.menus.set(key, {kind: 'seats', order: []});
+      if (view.kind === 'player') this.menus.set(key, {kind: 'players'});
+    }
+  }
+
+  private dropMenus(tableId: number): void {
+    for (const key of [...this.menus.keys()])
+      if (key.startsWith(`${tableId}:`)) this.menus.delete(key);
+  }
+
+  /** Redraw what a table shows: the lobby cards, or the boards during a game. */
+  private redraw(tableId: number): void {
+    const table = this.o.store.tables.get(tableId);
+    if (table?.status === 'playing') this.o.runner.refresh(tableId);
+    else this.refreshLobby(tableId);
+  }
+
+  /**
+   * Every lobby card of a table, edited to the current state (the outbox skips a card that didn't change).
+   * `fresh` sends one chat's card (or everyone's: the post-game card) as a new message at the bottom instead;
+   * a new lobby card is pinned, a post-game one isn't (the final board stays pinned).
+   */
+  private refreshLobby(tableId: number, opts: {fresh?: number | 'all'} = {}): void {
+    const ctx = tableContext(this.o.store, tableId, this.o.config.defaultLang);
+    const {table} = ctx;
+    if (table.status !== 'lobby' && table.status !== 'finished') return;
+    const game = this.o.games.get(table.game_type);
+    if (!game) return;
+    const settings = this.settingsOf(table, game);
+    for (const a of ctx.audience) {
+      const card = lobbyCard({
+        ctx,
+        game,
+        settings,
+        lang: a.lang,
+        me: a.seat,
+        host: a.host,
+        view: a.host
+          ? (this.menus.get(this.menuKey(tableId, a.chatId)) ?? {kind: 'main'})
+          : {kind: 'main'},
+        inviteLink: this.inviteLink(table.code),
+        lastGame: table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined,
+      });
+      const fresh = opts.fresh === 'all' || opts.fresh === a.chatId;
+      this.o.outbox.show({chatId: a.chatId, tableId, kind: 'lobby'}, card, {
+        track: {gameId: null, seat: a.seat, step: table.step},
+        ...(fresh
+          ? {
+              fresh: true,
+              pin: opts.fresh !== 'all',
+              previous: opts.fresh === 'all' ? 'keep' : 'delete',
+            }
+          : {}),
+      });
+    }
+  }
+
+  /** How the table's last game ended, for the post-game card. */
+  private lastGame(ctx: TableContext, lang: Lang): string | undefined {
+    const copy = tableCopy(lang);
+    const game = this.o.store.games.latestOfTable(ctx.table.id);
+    if (!game || game.status === 'playing') return undefined;
+    if (game.status === 'aborted' || !game.outcome_json) return copy.lastAborted();
+    const outcome = JSON.parse(game.outcome_json) as {winners?: number[]};
+    const players = this.o.store.games.players(game.id);
+    const names = (outcome.winners ?? []).map((seat) => {
+      const player = players.find((p) => p.seat_no === seat);
+      const user = player?.user_id ? this.o.store.users.get(player.user_id) : undefined;
+      return copy.seat(seat, user ? displayName(user) : copy.seatNo(seat));
+    });
+    return names.length
+      ? copy.lastWinners(names.join(lang === 'en' ? ', ' : '、'))
+      : copy.lastAborted();
+  }
+
+  /** Send the host a notice about someone else (a join, a leave, a 403), in the host's language. */
+  private tellHost(
+    tableId: number,
+    about: number,
+    text: (copy: ReturnType<typeof tableCopy>, lang: Lang) => string,
+  ): void {
+    const ctx = tableContext(this.o.store, tableId, this.o.config.defaultLang);
+    const host = ctx.audience.find((a) => a.host);
+    if (!host || host.chatId === about) return;
+    this.o.outbox.send(host.chatId, {text: text(tableCopy(host.lang), host.lang)});
+  }
+
+  /** ▶️: start the game (or a rematch). Returns why it can't, or nothing once it has started. */
+  private start(caller: Caller, seated: Seated): string | undefined {
+    const copy = tableCopy(caller.lang);
+    const {table} = seated;
+    if (!this.isHost(caller, table)) return copy.hostOnly();
+    if (table.status !== 'lobby' && table.status !== 'finished') return copy.notInLobby();
+    const game = this.o.games.get(table.game_type)!;
+    const seats = this.o.store.seats.list(table.id);
+    const {min, max} = game.module.players;
+    if (seats.length < min || seats.length > max)
+      return copy.cantStartCount(seats.length, min, max);
+    const [issue] = settingsIssues(game, this.settingsOf(table, game), seats.length, caller.lang);
+    if (issue) return copy.cantStartIssue(issue);
+    // Online, seats are random: join order is a weak but real signal (04 §5). In person the host arranged them.
+    if (table.mode === 'online') {
+      this.o.store.seats.arrange(table.id, this.shuffle(seats.map((s) => s.seat_no)));
+    }
+    const ctx = tableContext(this.o.store, table.id, this.o.config.defaultLang);
+    for (const a of ctx.audience) {
+      this.o.outbox.retire(
+        {chatId: a.chatId, tableId: table.id, kind: 'lobby'},
+        {
+          text: tableCopy(a.lang).gameStarted(),
+        },
+      );
+    }
+    this.dropMenus(table.id);
+    this.o.runner.start(table.id, this.now());
+    return undefined;
+  }
+
+  /** The host's lobby buttons. Undefined = an argument this build doesn't know (treated as expired). */
+  private lobbyAction(caller: Caller, seated: Seated, arg: string): Answer | undefined {
+    const copy = tableCopy(caller.lang);
+    const {table} = seated;
+    const chatId = caller.user.telegram_id;
+    const key = this.menuKey(table.id, chatId);
+    const now = this.now();
+    const {store} = this.o;
+    const show = (view: LobbyView): Answer => {
+      this.menus.set(key, view);
+      this.refreshLobby(table.id);
+      return {};
+    };
+    if (arg === 'go') {
+      const problem = this.start(caller, seated);
+      return problem ? {text: problem, alert: true} : {};
+    }
+    if (arg === 'lock' || arg === 'unlock') {
+      store.tables.setLocked(table.id, arg === 'lock', now);
+      return show(this.menus.get(key) ?? {kind: 'main'});
+    }
+    if (arg === 'mm') return show({kind: 'main'});
+    if (arg === 'ms') return show({kind: 'settings'});
+    if (arg === 'ma') return show({kind: 'seats', order: []});
+    if (arg === 'mp') return show({kind: 'players'});
+    const game = this.o.games.get(table.game_type)!;
+    if (arg === 'sm') {
+      const mode: Mode = table.mode === 'online' ? 'in_person' : 'online';
+      const players = store.seats.list(table.id).length;
+      store.transaction(() => {
+        store.tables.setMode(table.id, mode, now);
+        store.tables.setSettings(
+          table.id,
+          JSON.stringify(game.module.settings.defaults(players, mode)),
+          now,
+        );
+      });
+      return show({kind: 'settings'});
+    }
+    const [, verb, number] = /^([sapkt])(\d{1,2})$/.exec(arg) ?? [];
+    if (!verb || number === undefined) return undefined;
+    const n = Number(number);
+    switch (verb) {
+      case 's': {
+        const field = game.module.settings.fields[n];
+        if (!field) return undefined;
+        const settings = this.settingsOf(table, game);
+        const at = field.values.indexOf(settings[field.key] as string | number | boolean);
+        const next = field.values[(at + 1) % field.values.length];
+        const parsed = game.module.settings.schema.parse({...settings, [field.key]: next});
+        store.tables.setSettings(table.id, JSON.stringify(parsed), now);
+        return show({kind: 'settings'});
+      }
+      case 'a': {
+        const view = this.menus.get(key);
+        const order = view?.kind === 'seats' ? view.order : [];
+        const seats = store.seats.list(table.id).map((s) => s.seat_no);
+        if (!seats.includes(n) || order.includes(n)) return show({kind: 'seats', order});
+        const next = [...order, n];
+        if (next.length < seats.length) return show({kind: 'seats', order: next});
+        this.arrange(table, next);
+        return show({kind: 'main'});
+      }
+      case 'p':
+        return show({kind: 'player', seat: n});
+      case 'k': {
+        const problem = this.kickSeat(caller, seated, n);
+        return problem ? {text: problem, alert: true} : show({kind: 'players'});
+      }
+      case 't': {
+        const target = store.seats.get(table.id, n);
+        if (!target || target.kind !== 'human' || target.user_id === null) return undefined;
+        if (target.user_id === chatId) return show({kind: 'main'});
+        this.transferHost(table, target.user_id, chatId);
+        this.menus.delete(key);
+        return {};
+      }
+    }
+    return undefined;
+  }
+
+  /** Renumber the seats in the host's clockwise order (or a random one). */
+  private arrange(table: TableRow, order: number[]): void {
+    const now = this.now();
+    this.o.store.transaction(() => {
+      this.o.store.seats.arrange(table.id, order);
+      this.o.store.tables.bumpStep(table.id, now);
+    });
+    this.o.log(`[table] ${table.code} seats arranged`);
+  }
+
+  /** 👢 / `/kick`: the host removes someone from a lobby. Returns why not, or nothing once done. */
+  private kickSeat(caller: Caller, seated: Seated, seatNo: number): string | undefined {
+    const copy = tableCopy(caller.lang);
+    const {table} = seated;
+    if (!this.isHost(caller, table)) return copy.hostOnly();
+    if (table.status === 'playing') return copy.notInLobby();
+    if (!Number.isInteger(seatNo)) return copy.kickUsage();
+    const target = this.o.store.seats.get(table.id, seatNo);
+    if (!target) return copy.noSuchSeat(seatNo);
+    if (target.user_id === caller.user.telegram_id) return copy.kickSelf();
+    this.o.store.audit.record(
+      {
+        action: 'kick',
+        telegramId: caller.user.telegram_id,
+        detail: `${table.code} seat ${seatNo} ${target.user_id ?? 'fake'}`,
+      },
+      this.now(),
+    );
+    this.remove({table, seat: target}, 'kicked');
+    return undefined;
+  }
+
+  private transferHost(table: TableRow, to: number, from: number | null): void {
+    const now = this.now();
+    this.o.store.transaction(() => {
+      this.o.store.tables.setHost(table.id, to, now);
+      this.o.store.audit.record(
+        {action: 'host_transfer', telegramId: from ?? undefined, detail: `${table.code} ${to}`},
+        now,
+      );
+    });
+    this.o.log(`[table] ${table.code} host -> ${to}`);
+    const user = this.o.store.users.get(to);
+    const lang = this.langOf(user);
+    this.o.outbox.send(to, {text: tableCopy(lang).youAreHost(table.code)});
+    this.redraw(table.id);
+  }
+
+  private langOf(user: UserRow | undefined): Lang {
+    return user
+      ? langFor(user.lang, user.language_code, this.o.config.defaultLang)
+      : this.o.config.defaultLang;
+  }
+
+  /**
+   * Someone leaves a table, or is removed. In a lobby (or between games) the seat goes and the others move up; during
+   * a game it is marked 🚪 and the game waits — the host can end it (04 §9). The host's role passes to the lowest
+   * human seat; a table with no humans left closes.
+   */
+  private remove(seated: Seated, how: 'left' | 'kicked'): void {
+    const {store} = this.o;
+    const {table, seat} = seated;
+    const now = this.now();
+    const userId = seat.user_id;
+    const user = userId === null ? undefined : store.users.get(userId);
+    const lang = this.langOf(user);
+    const copy = tableCopy(lang);
+    const name = seat.kind === 'fake' ? (seat.fake_name ?? '🤖') : user ? displayName(user) : '?';
+    const playing = table.status === 'playing';
+    store.transaction(() => {
+      if (userId !== null) store.users.setActiveTable(userId, null);
+      if (playing) {
+        // The step stays: the others' prompts are still live, and a new step would make them all stale.
+        store.seats.setStatus(table.id, seat.seat_no, 'left', now);
+        store.tables.touch(table.id, now);
+      } else {
+        store.seats.remove(table.id, seat.seat_no);
+        store.tables.bumpStep(table.id, now);
+      }
+    });
+    this.o.log(`[table] ${table.code} seat ${seat.seat_no} ${how}`);
+    if (userId !== null) {
+      this.o.outbox.sweep(userId, table.id, {
+        lobby: {
+          text: how === 'kicked' ? copy.youWereRemoved(table.code) : copy.youLeft(table.code),
+        },
+        prompt: {text: copy.promptClosed()},
+      });
+      this.o.outbox.send(userId, {
+        text: how === 'kicked' ? copy.youWereRemoved(table.code) : copy.youLeft(table.code),
+      });
+    }
+    const humans = store.seats
+      .list(table.id)
+      .filter((s) => s.kind === 'human' && s.status !== 'left');
+    if (humans.length === 0) {
+      this.close(store.tables.get(table.id)!, 'everyone_left');
+      return;
+    }
+    if (userId !== null && table.host_user_id === userId) {
+      this.transferHost(table, humans[0]!.user_id!, null);
+    }
+    this.seatsChanged(table.id);
+    if (playing) {
+      const ctx = tableContext(store, table.id, this.o.config.defaultLang);
+      for (const a of ctx.audience) {
+        const c = tableCopy(a.lang);
+        const text =
+          c.seatLeftGame(c.seat(seat.seat_no, name)) + (a.host ? `\n${c.seatLeftHostHint()}` : '');
+        this.o.outbox.send(a.chatId, {text});
+      }
+      this.o.runner.refresh(table.id);
+      return;
+    }
+    this.refreshLobby(table.id);
+    // The host removed this seat themselves; a leave they hear about.
+    if (how === 'left') {
+      const count = store.seats.list(table.id).length;
+      this.tellHost(table.id, userId ?? -1, (c) => c.leftNotice(name, count));
+    }
+  }
+
+  /**
+   * Close a table: its game (if one is running) ends, every seat is freed, and every chat's lobby card and prompts
+   * are closed and unpinned, with a notice. The rows stay for history.
+   */
+  private close(table: TableRow, reason: string): void {
+    const {store} = this.o;
+    const now = this.now();
+    const gameId = this.o.runner.gameOf(table.id);
+    if (gameId !== undefined) this.o.runner.abort(gameId, 'table_closed', now);
+    const ctx = tableContext(store, table.id, this.o.config.defaultLang);
+    store.transaction(() => {
+      store.tables.setStatus(table.id, 'closed', now);
+      for (const seat of ctx.seats) {
+        if (seat.user_id !== null && store.users.get(seat.user_id)?.active_table_id === table.id) {
+          store.users.setActiveTable(seat.user_id, null);
+        }
+      }
+      store.audit.record({action: 'table_closed', detail: `${table.code} ${reason}`}, now);
+    });
+    this.dropMenus(table.id);
+    this.o.log(`[table] ${table.code} closed: ${reason}`);
+    for (const a of ctx.audience) {
+      const copy = tableCopy(a.lang);
+      const notice =
+        reason === 'idle' ? copy.tableIdleClosed(table.code) : copy.tableClosed(table.code);
+      this.o.outbox.sweep(a.chatId, table.id, {
+        lobby: {text: notice},
+        prompt: {text: copy.promptClosed()},
+      });
+      this.o.outbox.send(a.chatId, {text: notice, silent: true});
+    }
+  }
+}

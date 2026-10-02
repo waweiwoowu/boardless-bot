@@ -238,9 +238,10 @@ describe('typed picks and fake players', () => {
     expect(toyRules.parseText!(over, 1, '1')).toBeUndefined();
   });
 
-  it('autoplays a pick while picking', () => {
+  it('autoplays one pick a round, then waits', () => {
     const s = started(3);
     expect(toyRules.autoplay!(s, 1, createRng('x'))).toMatchObject({type: 'vote'});
+    expect(toyRules.autoplay!(vote(s, 1, 2).state, 1, createRng('x'))).toBeUndefined();
   });
 });
 

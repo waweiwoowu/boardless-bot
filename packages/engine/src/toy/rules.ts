@@ -320,8 +320,11 @@ export const toyRules: GameModule<ToyState, ToyAction, ToyEvent, ToySettings, To
       return undefined;
     return {type: 'vote', choice: typed === '1' ? 1 : 2};
   },
-  autoplay: (state, _seat, rng) =>
-    voting(state) ? {type: 'vote', choice: rng.bool() ? 1 : 2} : undefined,
+  // A fake player picks once a round, then waits (a pick could change, but a fake has no reason to).
+  autoplay: (state, seat, rng) =>
+    voting(state) && state.votes[seat - 1] === null
+      ? {type: 'vote', choice: rng.bool() ? 1 : 2}
+      : undefined,
   secret: (event) => event.type === 'Dealt' || event.type === 'Voted',
   stats: (state) =>
     seatsOf(state.players).map((seat) => ({seat, stats: {points: state.scores[seat - 1] ?? 0}})),

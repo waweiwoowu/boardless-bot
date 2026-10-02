@@ -45,6 +45,20 @@ export interface BotConfig {
   tz: string;
   /** The language for clients that are neither Chinese nor English (03 §11). */
   defaultLang: Lang;
+  // --- tables and games (P1, 03 §12) ---
+  /** Digits in a table code (4 = `4821`; 5 if the code space ever gets crowded, Q7). */
+  tableCodeDigits: number;
+  /** A lobby or finished table with no activity for this long is closed. */
+  tableIdleCloseMinutes: number;
+  /** A game with no activity for this long is ended (and its table closed). */
+  gameIdleAbortHours: number;
+  /**
+   * The dev tools: fake players (`/dev fake`) and taking a seat (`/dev as`), for the owner. On by default in dev,
+   * off elsewhere, and refused in prod — the second of two guards (core.ts doesn't build them in prod either).
+   */
+  devFakePlayers: boolean;
+  /** Global outbox pacing: at most this many Bot API calls start per second (Telegram allows ~30). */
+  outboxMaxCallsPerSec: number;
 }
 
 /** Read one of a fixed set of values, failing loudly on a typo rather than silently picking a default. */
@@ -163,6 +177,13 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
         `(e.g. C:\\data), not this repo's data folder — a production value on the host? Use DATA_DIR=./data.`,
     );
   }
+  // A dev-only feature is structurally absent in prod (01 L16): asking for it there is a misconfiguration.
+  const devFakePlayers = boolEnv('DEV_FAKE_PLAYERS', appEnv === 'dev');
+  if (devFakePlayers && appEnv === 'prod') {
+    throw new Error(
+      'Invalid DEV_FAKE_PLAYERS=true for APP_ENV=prod: the dev tools never run in prod',
+    );
+  }
   return {
     appEnv,
     telegramBotToken: process.env.TELEGRAM_BOT_TOKEN?.trim() || undefined,
@@ -173,5 +194,10 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
     healthPort: intEnv('HEALTH_PORT', 8090, 0, 65535),
     tz: timeZoneEnv('TZ', 'Asia/Taipei'),
     defaultLang: enumEnv('DEFAULT_LANG', LANGS, 'zh'),
+    tableCodeDigits: intEnv('TABLE_CODE_DIGITS', 4, 4, 6),
+    tableIdleCloseMinutes: intEnv('TABLE_IDLE_CLOSE_MINUTES', 120, 5, 10_080),
+    gameIdleAbortHours: intEnv('GAME_IDLE_ABORT_HOURS', 12, 1, 168),
+    devFakePlayers,
+    outboxMaxCallsPerSec: intEnv('OUTBOX_MAX_CALLS_PER_SEC', 25, 1, 30),
   };
 }

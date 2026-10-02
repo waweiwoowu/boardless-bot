@@ -83,6 +83,21 @@ describe('healthReport', () => {
     expect(later.body.lastPollSecAgo).toBe(3);
   });
 
+  it('reports the open tables, the games in play and the outbox (P1)', () => {
+    const outbox = {queued: 3, inFlight: 1, calls: 40, failed: 0, dropped: 0};
+    const s = state({activity: () => ({tables: {open: 2, playing: 1}, games: 1, outbox})});
+    expect(healthReport(s, build, T0).body).toMatchObject({
+      tables: {open: 2, playing: 1},
+      games: 1,
+      outbox,
+    });
+    expect(healthReport(state(), build, T0).body).toMatchObject({
+      tables: null,
+      games: null,
+      outbox: null,
+    });
+  });
+
   it('turns 503 when no poll has succeeded for a while: the bot is deaf (an outage, a 409)', () => {
     const metrics = new Metrics();
     const s = state({}, metrics);

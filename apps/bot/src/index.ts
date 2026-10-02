@@ -10,9 +10,16 @@ import {
   installAutoRetry,
   registerBotProfile,
   registerCommandMenu,
+  registerOwnerMenu,
   wireBot,
   type BotContext,
 } from './telegram/bot.js';
+import {TelegramTransport} from './telegram/transport.js';
+
+/** How often idle tables are closed and abandoned games ended (TABLE_IDLE_CLOSE_MINUTES, GAME_IDLE_ABORT_HOURS). */
+const SWEEP_EVERY_MS = 60_000;
+/** On shutdown, how long the outbox may take to deliver what is already queued. */
+const DRAIN_ON_SHUTDOWN_MS = 5_000;
 
 /** The env-file line of the boot banner: the file, or why there is none. */
 function envFileLine(env: EnvLoadResult, config: BotConfig): string {
@@ -42,13 +49,16 @@ function bootBanner(env: EnvLoadResult, config: BotConfig, build: BuildInfo): st
     `  data     : ${config.dataDir}`,
     `  health   : ${healthHost(config) ?? '*'}:${config.healthPort}/health`,
     `  telegram : ${config.telegramBotToken ? 'token set' : 'no token'}; ${access}`,
+    `  tables   : ${config.tableCodeDigits}-digit codes, idle close ${config.tableIdleCloseMinutes} min, ` +
+      `idle game end ${config.gameIdleAbortHours} h, outbox ${config.outboxMaxCallsPerSec}/s`,
   ].join('\n');
 }
 
 /**
- * Boot (03 §2): banner → core (database + migrations) → /health → Telegram (getMe, menus, profile) → long polling.
- * Without a token it stops after /health, which is how CI boots the image. SIGINT/SIGTERM stop polling (saving the
- * update offset), close the database and exit.
+ * Boot (03 §2): banner → core (database + migrations, games, tables, runtime) → /health → Telegram (getMe, menus,
+ * profile) → the outbox's transport → recovery of open games → the idle sweep → long polling. Without a token it
+ * stops after /health, which is how CI boots the image. SIGINT/SIGTERM stop polling (saving the update offset),
+ * stop the game timers, give the outbox a few seconds to drain, close the database and exit.
  */
 async function main(): Promise<void> {
   // The env file comes from the repo root whatever the cwd; loadConfig itself reads no file.
@@ -74,7 +84,15 @@ async function main(): Promise<void> {
   }
 
   const core = buildCore(config);
-  const {store, metrics} = core;
+  const {store, metrics, runner, outbox, tables} = core;
+  log(
+    `games: ${
+      core.games
+        .list()
+        .map((g) => g.module.id)
+        .join(', ') || 'none'
+    }` + (core.dev ? '; dev tools on (fake players, /dev)' : ''),
+  );
   const {from, to, applied} = store.schema;
   log(
     applied.length === 0
@@ -96,9 +114,15 @@ async function main(): Promise<void> {
   });
   health.state.schemaVersion = to;
   health.state.metrics = () => metrics.snapshot();
+  health.state.activity = () => ({
+    tables: store.tables.counts(),
+    games: runner.count(),
+    outbox: outbox.stats(),
+  });
   log(`/health listening on ${healthHost(config) ?? '*'}:${config.healthPort}`);
 
   let bot: Bot<BotContext> | undefined;
+  let sweeps: NodeJS.Timeout | undefined;
   let shuttingDown = false;
   const shutdown = async (why: string, code: number): Promise<void> => {
     if (shuttingDown) return;
@@ -106,6 +130,13 @@ async function main(): Promise<void> {
     log(`${why}; shutting down...`);
     health.setTelegram('stopped');
     if (bot) await bot.stop().catch(() => {});
+    clearInterval(sweeps);
+    runner.stop();
+    // What was committed is in the database; give the messages already queued a moment to go out.
+    await Promise.race([
+      outbox.drain(),
+      new Promise((resolve) => setTimeout(resolve, DRAIN_ON_SHUTDOWN_MS).unref()),
+    ]);
     store.close();
     await health.close();
     log('bye');
@@ -126,7 +157,16 @@ async function main(): Promise<void> {
   // The counter first: auto-retry, installed after it, wraps it, so every retried attempt is counted.
   countApiCalls(bot.api, metrics);
   installAutoRetry(bot.api);
-  wireBot(bot, core);
+  const api = bot.api;
+  const dev = core.dev !== undefined;
+  wireBot(bot, {
+    ...core,
+    // The owner's chat menu fails at a fresh bot's first boot (the owner never wrote): set it once they do.
+    onOwnerFirstContact: () =>
+      void registerOwnerMenu(api, config, {dev}).catch((err: unknown) =>
+        log(`owner menu failed: ${errorText(err)}`),
+      ),
+  });
   health.setTelegram('starting');
   try {
     // getMe. A revoked or mistyped token (401), or no network, ends the boot here: in Docker the restart policy
@@ -137,9 +177,25 @@ async function main(): Promise<void> {
   }
   const username = bot.botInfo.username;
   health.state.botUsername = username;
-  await registerCommandMenu(bot.api, config).catch((err: unknown) =>
+  tables.setBotUsername(username);
+  await registerCommandMenu(bot.api, config, {dev}).catch((err: unknown) =>
     log(`setMyCommands failed: ${errorText(err)}`),
   );
+  // Messages go out from here on. Then the games that were running when the bot stopped carry on (03 §6): each is
+  // rebuilt from its log, its deadlines re-armed and every board marked "🔄 已恢復".
+  outbox.attach(new TelegramTransport(bot.api));
+  const recovered = runner.recover(core.scheduler.now());
+  if (recovered.resumed + recovered.ended > 0) {
+    log(`recovery: ${recovered.resumed} game(s) resumed, ${recovered.ended} ended`);
+  }
+  tables.sweep();
+  sweeps = setInterval(() => {
+    try {
+      tables.sweep();
+    } catch (err) {
+      log(`idle sweep failed: ${errorText(err)}`);
+    }
+  }, SWEEP_EVERY_MS).unref();
   // Cosmetic and rate-limited: synced in the background, so a slow call never delays polling.
   void registerBotProfile(bot.api, config)
     .then((changed) => {

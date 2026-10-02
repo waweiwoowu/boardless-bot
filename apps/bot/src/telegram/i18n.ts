@@ -33,8 +33,22 @@ export interface MenuEntry {
  */
 export function messages(lang: Lang) {
   const t = pick(lang);
+  // The command menu (04 §2). The hidden aliases (/create, /open) and the host's typed fallbacks (/go, /end,
+  // /kick) work without being listed.
   const menu = (): MenuEntry[] => [
     {command: 'start', description: t('開始使用與說明', 'Start and how it works')},
+    {command: 'new', description: t('開新牌桌', 'Open a new table')},
+    {
+      command: 'join',
+      description: t('用桌號加入（例：/join 4821）', 'Join a table by its code (e.g. /join 4821)'),
+    },
+    {command: 'table', description: t('目前牌桌、座位與設定', 'Your table, seats and settings')},
+    {command: 'leave', description: t('離開牌桌', 'Leave the table')},
+    {
+      command: 'name',
+      description: t('設定暱稱（例：/name 小明）', 'Set your nickname (e.g. /name Amy)'),
+    },
+    {command: 'rules', description: t('遊戲規則', 'Game rules')},
     {command: 'help', description: t('說明', 'Help')},
   ];
   return {
@@ -44,28 +58,38 @@ export function messages(lang: Lang) {
         '👋 歡迎來到「免帶桌遊」！\n' +
           '出門忘了帶桌遊也沒關係：用手機就能和朋友開桌，玩阿瓦隆、狼人殺、誰是臥底。\n' +
           '機器人當主持人：發身分、保管每個秘密、自動計票，還會記錄戰績。\n\n' +
-          '🚧 開桌功能還在準備中，很快就能玩了。\n' +
-          '輸入 /help 看說明。',
+          '• /new 開新牌桌，把桌號告訴朋友\n' +
+          '• /join 桌號（或直接輸入桌號）加入朋友的牌桌\n' +
+          '輸入 /help 看所有指令。',
         '👋 Welcome to Boardless!\n' +
           'Forgot the board games? Open a table with your friends right on your phones: Avalon, Werewolf, ' +
           "Who's the Spy.\n" +
           'The bot is the host: it deals the roles, keeps every secret, counts the votes and keeps score.\n\n' +
-          '🚧 Tables are still being built and open soon.\n' +
-          'Send /help for help.',
+          '• /new opens a table; give its code to your friends\n' +
+          "• /join <code> (or just the code) joins a friend's table\n" +
+          'Send /help for every command.',
       ),
     help: () =>
       t(
         '📖 免帶桌遊・說明\n' +
-          '現在可以用的指令：\n' +
-          '/start 開始使用與說明\n' +
+          '/new 開新牌桌\n' +
+          '/join 桌號 加入牌桌（也可以直接輸入桌號）\n' +
+          '/table 目前的牌桌、座位與設定\n' +
+          '/leave 離開牌桌\n' +
+          '/name 設定暱稱\n' +
+          '/rules 遊戲規則\n' +
           '/help 說明\n\n' +
-          '即將推出：/new 開新牌桌、/join 用桌號加入、/rules 遊戲規則。\n' +
+          '房主的按鈕在牌桌資訊下面：設定、座位、開始遊戲。\n' +
           '每一局都在你和機器人的私訊裡進行，你的秘密只有你看得到。',
         '📖 Boardless help\n' +
-          'Commands you can use now:\n' +
-          '/start Start and how it works\n' +
+          '/new Open a new table\n' +
+          '/join <code> Join a table (or just send the code)\n' +
+          '/table Your table, seats and settings\n' +
+          '/leave Leave the table\n' +
+          '/name Set your nickname\n' +
+          '/rules Game rules\n' +
           '/help This help\n\n' +
-          'Coming soon: /new to open a table, /join to join one by its code, /rules for the rules.\n' +
+          "The host's buttons are under the table card: settings, seats, start.\n" +
           'Every game runs in your private chat with the bot, so your secrets stay yours.',
       ),
     unknownCommand: () =>
@@ -75,8 +99,14 @@ export function messages(lang: Lang) {
       ),
     textFallback: () =>
       t(
-        '目前請用指令操作喔，輸入 /help 看說明。',
-        'For now I only understand commands. Send /help for help.',
+        '看不懂這句話喔。輸入 /help 看能做什麼，或直接輸入桌號加入牌桌。',
+        "I didn't get that. Send /help to see what I can do, or send a table code to join.",
+      ),
+    /** Plain text at a table that the game doesn't read (P3 adds the table's chat relay). */
+    textAtTable: () =>
+      t(
+        '請用按鈕操作喔（/table 會把看板和按鈕再傳一次）。',
+        'Use the buttons, please (/table sends the board and the buttons again).',
       ),
     nonText: () =>
       t(
@@ -135,10 +165,10 @@ export function messages(lang: Lang) {
         '(The invite-only gate is off: WHITELIST_ENABLED=false, so everyone can use the bot.)',
       ),
 
-    // --- command menus (04 §2; P1 adds /new, /join, /table, /leave, /name, /rules) ---------------------------
+    // --- command menus (04 §2) ----------------------------------------------------------------------------
     menu,
-    /** The owner's chat: everyone's commands plus the owner's own (03 §10). */
-    ownerMenu: (): MenuEntry[] => [
+    /** The owner's chat: everyone's commands plus the owner's own (03 §10); /dev where the dev tools run. */
+    ownerMenu: (dev = false): MenuEntry[] => [
       ...menu(),
       {
         command: 'whitelist',
@@ -147,7 +177,25 @@ export function messages(lang: Lang) {
           'Invite list (/whitelist <id> approves)',
         ),
       },
+      ...(dev
+        ? [
+            {
+              command: 'dev',
+              description: t('開發工具：假玩家、換座位', 'Dev tools: fake players, take a seat'),
+            },
+          ]
+        : []),
     ],
+    /** The owner's `/dev` (dev tools, outside prod only). */
+    devUsage: () =>
+      t(
+        '🧪 開發工具（只在測試機器人）：\n' +
+          '/dev fake 6 — 加 6 位假玩家到你的牌桌（大廳中）\n' +
+          '/dev as 3 — 和 3 號假玩家交換座位，替他行動',
+        '🧪 Dev tools (test bot only):\n' +
+          '/dev fake 6 — seat 6 fake players at your table (in the lobby)\n' +
+          '/dev as 3 — swap seats with fake player #3 and play as them',
+      ),
 
     // --- the bot's profile (09 §3), synced at boot ------------------------------------------------------------
     botName: (testBot: boolean) =>

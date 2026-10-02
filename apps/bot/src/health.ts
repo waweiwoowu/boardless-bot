@@ -2,6 +2,7 @@ import {createServer, type Server} from 'node:http';
 import type {BuildInfo} from './build-info.js';
 import type {AppEnv} from './config.js';
 import type {MetricsSnapshot} from './metrics.js';
+import type {OutboxStats} from './transport/outbox.js';
 
 /** Where the Telegram side is: no token, booting (getMe, menus), long polling, or shut down. */
 export type TelegramState = 'disabled' | 'starting' | 'polling' | 'stopped';
@@ -24,6 +25,15 @@ export interface HealthState {
   /** The database's `user_version` after the boot migrations. */
   schemaVersion?: number;
   metrics?: () => MetricsSnapshot;
+  /** Open tables, games in play and the outbox (P1): what the bot is doing right now. */
+  activity?: () => Activity;
+}
+
+/** The live load, for `/health` (03 §13). */
+export interface Activity {
+  tables: {open: number; playing: number};
+  games: number;
+  outbox: OutboxStats;
 }
 
 export interface HealthReport {
@@ -42,6 +52,7 @@ export function healthReport(
   now: number,
 ): HealthReport {
   const metrics = state.metrics?.() ?? null;
+  const activity = state.activity?.() ?? null;
   const lastPollAt = metrics?.lastPollAt ?? null;
   const pollClock = Math.max(lastPollAt ?? 0, state.telegramSince);
   const healthy = state.telegram === 'polling' && now - pollClock < POLL_STALE_MS;
@@ -57,6 +68,9 @@ export function healthReport(
       lastPollSecAgo: lastPollAt === null ? null : Math.round((now - lastPollAt) / 1000),
       db: {schemaVersion: state.schemaVersion ?? null},
       uptimeSec: Math.round((now - state.startedAt) / 1000),
+      tables: activity?.tables ?? null,
+      games: activity?.games ?? null,
+      outbox: activity?.outbox ?? null,
       metrics,
     },
   };

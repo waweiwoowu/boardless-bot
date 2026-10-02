@@ -1,0 +1,214 @@
+import type {GameDef, Lang, UiButton, UiMessage} from '@boardless/engine';
+import type {TableContext} from '../runtime/context.js';
+import {encodeCallback} from '../transport/callback.js';
+import {tableCopy} from './copy.js';
+
+/** Which view the host's lobby card shows: the main card, or one of the host's menus drawn on it. */
+export type LobbyView =
+  | {kind: 'main'}
+  | {kind: 'settings'}
+  | {kind: 'seats'; order: number[]}
+  | {kind: 'players'}
+  | {kind: 'player'; seat: number};
+
+export interface LobbyCardInput {
+  ctx: TableContext;
+  game: GameDef;
+  /** The table's settings, parsed by the game's schema. */
+  settings: Record<string, unknown>;
+  lang: Lang;
+  /** The reader's seat; undefined for a reader who isn't seated (never sent, but drawable). */
+  me: number | undefined;
+  host: boolean;
+  view: LobbyView;
+  /** `https://t.me/<bot>?start=join_<code>`, once the bot knows its username. */
+  inviteLink: string | undefined;
+  /** At a finished table: how the last game ended. */
+  lastGame: string | undefined;
+}
+
+/** The game's settings as one line: "輪數 3 輪｜先知 開｜投票時限 無". */
+export function settingsSummary(
+  game: GameDef,
+  settings: Record<string, unknown>,
+  lang: Lang,
+): string {
+  const copy = tableCopy(lang);
+  return copy.settingsLine(
+    game.module.settings.fields.map((f) =>
+      copy.setting(
+        game.ui.settingLabel(f.key, lang),
+        game.ui.settingValue(f.key, settings[f.key], lang),
+      ),
+    ),
+  );
+}
+
+/** The problems that keep this table from starting, in words. */
+export function settingsIssues(
+  game: GameDef,
+  settings: Record<string, unknown>,
+  players: number,
+  lang: Lang,
+): string[] {
+  return game.module.settings
+    .validate(settings, players)
+    .map((issue) => game.ui.issue(issue, lang));
+}
+
+/**
+ * The lobby card (04 §4): the same card in every seat's chat, edited live, with "（你）" on the reader's own seat.
+ * The host's carries the host's buttons and menus; everyone else's, the invite and 🚪.
+ */
+export function lobbyCard(input: LobbyCardInput): UiMessage {
+  const {ctx, game, settings, lang, me, host, view} = input;
+  const copy = tableCopy(lang);
+  const {table, infos} = ctx;
+  const {min, max} = game.module.players;
+  const hostName = infos.find((s) => s.host)?.name ?? '?';
+  const lines = [
+    copy.title(game.ui.icon, game.ui.name(lang), table.code),
+    copy.hostAndMode(hostName, table.mode),
+    copy.players(infos.length, min, max),
+    ...infos.map(
+      (s) =>
+        ` ${copy.seat(s.seat, s.name)}${s.host ? ' 🏠' : ''}${s.seat === me ? copy.you() : ''}` +
+        (s.status === 'unreachable' ? ' 📵' : s.status === 'left' ? ' 🚪' : ''),
+    ),
+    settingsSummary(game, settings, lang),
+    ...settingsIssues(game, settings, infos.length, lang).map((i) => copy.issue(i)),
+  ];
+  if (table.locked) lines.push(copy.locked());
+  if (input.lastGame) lines.push(copy.lastGame(input.lastGame));
+  if (host) lines.push(copy.invite(table.code));
+  else if (me !== undefined)
+    lines.push(table.status === 'finished' ? copy.finishedWaiting() : copy.waiting(me));
+
+  const data = (arg: string): string =>
+    encodeCallback({ns: 'h', code: table.code, step: table.step, arg});
+  const btn = (label: string, arg: string, style?: UiButton['style']): UiButton => ({
+    label,
+    data: data(arg),
+    ...(style ? {style} : {}),
+  });
+  const invite: UiButton[] = input.inviteLink
+    ? [
+        {label: copy.copyInviteButton(), copyText: input.inviteLink},
+        {
+          label: copy.shareButton(),
+          url:
+            'https://t.me/share/url?url=' +
+            encodeURIComponent(input.inviteLink) +
+            '&text=' +
+            encodeURIComponent(copy.shareText(game.ui.name(lang), table.code)),
+        },
+      ]
+    : [];
+
+  if (!host) {
+    return {
+      text: lines.join('\n'),
+      silent: true,
+      buttons: [...(invite.length ? [invite] : []), [btn(copy.leaveButton(), 'leave')]],
+    };
+  }
+
+  switch (view.kind) {
+    case 'settings': {
+      lines.push('', copy.settingsMenu(), copy.modeNote());
+      const rows: UiButton[][] = [[btn(copy.modeSetting(table.mode), 'sm')]];
+      game.module.settings.fields.forEach((f, i) => {
+        rows.push([
+          btn(
+            copy.settingButton(
+              game.ui.settingLabel(f.key, lang),
+              game.ui.settingValue(f.key, settings[f.key], lang),
+            ),
+            `s${i}`,
+          ),
+        ]);
+      });
+      rows.push([btn(copy.backButton(), 'mm')]);
+      return {text: lines.join('\n'), silent: true, buttons: rows};
+    }
+    case 'seats': {
+      lines.push('', copy.seatsMenu());
+      if (view.order.length > 0) {
+        const name = (seat: number) => infos.find((s) => s.seat === seat)?.name ?? '?';
+        lines.push(copy.seatsSoFar(view.order.map((s) => copy.seat(s, name(s))).join(' → ')));
+      }
+      const left = infos.filter((s) => !view.order.includes(s.seat));
+      return {
+        text: lines.join('\n'),
+        silent: true,
+        buttons: [
+          ...pairs(left.map((s) => btn(copy.seat(s.seat, s.name), `a${s.seat}`))),
+          [
+            btn(copy.randomButton(), 'ar'),
+            btn(copy.resetButton(), 'ax'),
+            btn(copy.backButton(), 'mm'),
+          ],
+        ],
+      };
+    }
+    case 'players': {
+      lines.push('', copy.playersMenu());
+      const others = infos.filter((s) => !s.host);
+      return {
+        text: lines.join('\n'),
+        silent: true,
+        buttons: [
+          ...pairs(others.map((s) => btn(copy.seat(s.seat, s.name), `p${s.seat}`))),
+          [btn(copy.backButton(), 'mm')],
+        ],
+      };
+    }
+    case 'player': {
+      const target = infos.find((s) => s.seat === view.seat);
+      if (target) {
+        lines.push('', copy.playerMenu(copy.seat(target.seat, target.name)));
+        const row = [
+          ...(target.fake ? [] : [btn(copy.makeHostButton(), `t${target.seat}`)]),
+          btn(copy.kickButton(), `k${target.seat}`, 'danger'),
+        ];
+        return {
+          text: lines.join('\n'),
+          silent: true,
+          buttons: [row, [btn(copy.backButton(), 'mp')]],
+        };
+      }
+      break;
+    }
+    case 'main':
+      break;
+  }
+  const count = infos.length;
+  return {
+    text: lines.join('\n'),
+    silent: true,
+    buttons: [
+      [
+        btn(copy.settingsButton(), 'ms'),
+        btn(copy.seatsButton(), 'ma'),
+        btn(copy.playersButton(), 'mp'),
+      ],
+      [
+        table.status === 'finished'
+          ? btn(copy.againButton(count), 'go', 'success')
+          : btn(copy.startButton(count), 'go', 'success'),
+      ],
+      ...(invite.length ? [invite] : []),
+      [
+        table.locked ? btn(copy.unlockButton(), 'unlock') : btn(copy.lockButton(), 'lock'),
+        btn(copy.closeButton(), 'close'),
+      ],
+    ],
+  };
+}
+
+/** Buttons two to a row. */
+function pairs(buttons: UiButton[]): UiButton[][] {
+  const rows: UiButton[][] = [];
+  for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
+  return rows;
+}

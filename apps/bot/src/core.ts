@@ -1,25 +1,141 @@
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
+import {createRegistry, type GameDef, type GameRegistry} from '@boardless/engine';
+import {toyGame} from '@boardless/engine/toy';
+import {BoardlessApp} from './app.js';
 import type {BotConfig} from './config.js';
+import {DevTools} from './dev/tools.js';
+import {log as processLog, type Log} from './log.js';
 import {Metrics} from './metrics.js';
+import {GameRunner} from './runtime/runner.js';
+import {realScheduler, type Scheduler} from './runtime/scheduler.js';
 import {DB_FILE, openStore, type Store} from './store/database.js';
+import {TableService} from './tables/service.js';
+import {Outbox} from './transport/outbox.js';
 
 /**
  * Everything the bot runs on that is not Telegram (01 §4.1): built once from the config and shared by `index.ts`
- * (which wires grammY on top) and, from P1, the console simulator (through `bot/lib`). P1 adds the table service,
- * the game registry and the runtime; the Telegram transport and timers stay outside.
+ * (which attaches the Telegram transport and starts polling) and the console simulator (through `bot/lib`, with its
+ * own transport). The outbox starts detached: nothing is sent until a transport is attached.
  *
- * `buildCore` stays silent: whatever is worth logging comes back as data (`store.schema`), so the console can reuse
- * it without the bot's log lines.
+ * `buildCore` itself prints nothing: whatever is worth logging at boot comes back as data (`store.schema`,
+ * `devTools`), and the runtime's own lines go to `log`.
  */
 export interface Core {
   config: BotConfig;
   store: Store;
   metrics: Metrics;
+  games: GameRegistry;
+  scheduler: Scheduler;
+  outbox: Outbox;
+  runner: GameRunner;
+  tables: TableService;
+  /** The dev tools, built only outside prod with DEV_FAKE_PLAYERS on (the first of two guards). */
+  dev: DevTools | undefined;
+  app: BoardlessApp;
 }
 
-export function buildCore(config: BotConfig): Core {
-  mkdirSync(config.dataDir, {recursive: true});
-  const store = openStore(join(config.dataDir, DB_FILE));
-  return {config, store, metrics: new Metrics()};
+export interface CoreOptions {
+  /** The database file; `:memory:` for the console and tests. Default: `DATA_DIR/boardless.db`. */
+  dbPath?: string;
+  /** An already-open store instead (a simulated restart on the same database: the console, the tests). */
+  store?: Store;
+  log?: Log;
+  scheduler?: Scheduler;
+  /** Game seeds, table codes, the online seat shuffle and fake players' thinking time: fixed in scripted runs. */
+  seed?: () => string;
+  code?: (digits: number) => string;
+  shuffle?: <T>(items: readonly T[]) => T[];
+  fakeDelay?: () => number;
+  /** Replace the registered games (tests). Default: the games this profile offers. */
+  games?: readonly GameDef[];
+}
+
+/**
+ * The games this process offers. Prod has none in P1 (Avalon arrives in P2); everywhere else the dev-only toy game
+ * (Q9) plays the framework end to end. The registry refuses a dev-only game in prod as a second guard.
+ */
+export function gamesFor(config: Pick<BotConfig, 'appEnv'>): GameDef[] {
+  return config.appEnv === 'prod' ? [] : [toyGame as GameDef];
+}
+
+export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
+  const log = opts.log ?? processLog;
+  const scheduler = opts.scheduler ?? realScheduler;
+  let store = opts.store;
+  if (!store) {
+    let dbPath = opts.dbPath;
+    if (dbPath === undefined) {
+      mkdirSync(config.dataDir, {recursive: true});
+      dbPath = join(config.dataDir, DB_FILE);
+    }
+    store = openStore(dbPath);
+  }
+  const games = createRegistry(opts.games ?? gamesFor(config), {prod: config.appEnv === 'prod'});
+  // The services refer to each other through these late-bound hooks: the outbox reports a 403 to the tables, the
+  // runner reports ends to the tables and every dispatch to the dev tools.
+  let tables: TableService | undefined;
+  let dev: DevTools | undefined;
+  const outbox = new Outbox({
+    ui: store.ui,
+    log,
+    maxCallsPerSec: config.outboxMaxCallsPerSec,
+    onBlocked: (chatId) => tables?.onBlocked(chatId),
+  });
+  const runner = new GameRunner({
+    store,
+    games,
+    outbox,
+    scheduler,
+    log,
+    defaultLang: config.defaultLang,
+    ...(opts.seed ? {seed: opts.seed} : {}),
+    onGameEnded: (end) => tables?.onGameEnded(end),
+    onAfterDispatch: (gameId) => dev?.onAfterDispatch(gameId),
+  });
+  tables = new TableService({
+    config,
+    store,
+    games,
+    outbox,
+    runner,
+    scheduler,
+    log,
+    ...(opts.code ? {code: opts.code} : {}),
+    ...(opts.shuffle ? {shuffle: opts.shuffle} : {}),
+  });
+  dev =
+    config.appEnv !== 'prod' && config.devFakePlayers
+      ? new DevTools({
+          store,
+          runner,
+          tables,
+          outbox,
+          scheduler,
+          log,
+          ...(opts.fakeDelay ? {delay: opts.fakeDelay} : {}),
+        })
+      : undefined;
+  const app = new BoardlessApp({
+    config,
+    store,
+    outbox,
+    runner,
+    tables,
+    dev,
+    log,
+    now: () => scheduler.now(),
+  });
+  return {
+    config,
+    store,
+    metrics: new Metrics(),
+    games,
+    scheduler,
+    outbox,
+    runner,
+    tables,
+    dev,
+    app,
+  };
 }

@@ -1,0 +1,852 @@
+import {randomBytes} from 'node:crypto';
+import {
+  deriveRng,
+  isRejection,
+  type Actor,
+  type GameDef,
+  type GameEvent,
+  type GameRegistry,
+  type Lang,
+  type Outcome,
+  type Prompt,
+  type Rejection,
+  type RenderContext,
+  type UiMessage,
+} from '@boardless/engine';
+import {errorText, type Log} from '../log.js';
+import type {Store} from '../store/database.js';
+import type {GameRow} from '../store/games.js';
+import type {UiKind} from '../store/ui-messages.js';
+import type {UserRow} from '../store/users.js';
+import {tableCopy, type TableCopy} from '../tables/copy.js';
+import {
+  bindOptions,
+  encodeCallback,
+  RESERVED_NS,
+  withoutButtons,
+  type CallbackData,
+} from '../transport/callback.js';
+import type {Outbox, Slot, Track} from '../transport/outbox.js';
+import {renderContext, tableContext, type Audience, type TableContext} from './context.js';
+import type {Scheduler} from './scheduler.js';
+
+/** A game being played: its row, its rules and UI, and its state rebuilt from the log (03 §9: cached in memory). */
+interface LiveGame {
+  game: GameRow;
+  def: GameDef;
+  state: unknown;
+  /** The last event's seq. */
+  seq: number;
+  phase: string;
+}
+
+export type DispatchResult =
+  | {ok: true; events: readonly GameEvent[]; ended: boolean}
+  | {ok: false; reason: 'stale' | 'no_game'}
+  | {ok: false; reason: 'rejected'; rejection: Rejection};
+
+/** What a button press on a game prompt came to, for the callback's answer. */
+export type PressResult =
+  {kind: 'ok'; toast: string} | {kind: 'rejected'; text: string} | {kind: 'stale'};
+
+/** A game ended: finished (`aborted` null), or ended early for a reason (host_ended, idle, rules_changed…). */
+export interface GameEnd {
+  tableId: number;
+  gameId: number;
+  aborted: string | null;
+}
+
+export interface RunnerOptions {
+  store: Store;
+  games: GameRegistry;
+  outbox: Outbox;
+  scheduler: Scheduler;
+  log: Log;
+  defaultLang: Lang;
+  /** 128 crypto-random bits per game by default (03 §6); the console's scripted mode passes a fixed source. */
+  seed?: () => string;
+  /** After a game's end has been committed: the table service shows the post-game card. */
+  onGameEnded?: (end: GameEnd) => void;
+  /** After every accepted dispatch, a start and a recovery: the dev tools' fake players take their turn. */
+  onAfterDispatch?: (gameId: number) => void;
+}
+
+const newSeed = (): string => randomBytes(16).toString('hex');
+
+const actorName = (actor: Actor): string =>
+  typeof actor === 'object' ? `seat:${actor.seat}` : actor;
+
+/** A prompt after it closed, when its game's UI doesn't word it: its last text, marked ⌛, without buttons. */
+function closedPrompt(rendered: UiMessage, copy: TableCopy): UiMessage {
+  return {text: `${rendered.text}\n${copy.promptClosed()}`};
+}
+
+function assertNamespace(prompt: Prompt<unknown>): void {
+  if (RESERVED_NS.includes(prompt.ns)) {
+    throw new Error(`prompt "${prompt.key}" uses the bot's own callback namespace "${prompt.ns}"`);
+  }
+}
+
+/**
+ * The game runtime (03 §4, §6, §7). Every action goes through one **synchronous** {@link dispatch}: the step check,
+ * the game's `decide`, the events appended in one transaction (a snapshot at each phase change), `evolve`, and only
+ * then the effects — boards, prompts, announcements — handed to the outbox ("commit, then send"). No `await`
+ * anywhere between reading the state and committing its events: grammY handles updates one at a time and Node runs
+ * one thing at a time, so two presses can never interleave (03 §9).
+ *
+ * Renderers only ever see views (S1); the omniscient view is asked for only once the game has an outcome (S2). At
+ * boot, {@link recover} rebuilds every open game from its snapshot and log, re-arms its deadlines and brings every
+ * player's chat back in line, marking the boards "🔄".
+ */
+export class GameRunner {
+  private readonly live = new Map<number, LiveGame>();
+  private readonly byTable = new Map<number, number>();
+  private readonly timers = new Map<number, unknown[]>();
+
+  constructor(private readonly o: RunnerOptions) {}
+
+  /** The game being played at a table, if any. */
+  gameOf(tableId: number): number | undefined {
+    return this.byTable.get(tableId);
+  }
+
+  /** How many games are being played (for `/health`). */
+  count(): number {
+    return this.live.size;
+  }
+
+  /**
+   * Deal a new game at a lobby (or finished) table: the setup events and a first snapshot, committed together with
+   * the table's new status and step; then role cards, pinned boards and the first prompts.
+   */
+  start(tableId: number, now: number): number {
+    const {store} = this.o;
+    const before = tableContext(store, tableId, this.o.defaultLang);
+    const {table, seats} = before;
+    if (table.status !== 'lobby' && table.status !== 'finished') {
+      throw new Error(`table ${table.code} is ${table.status}: a game can't start`);
+    }
+    if (this.byTable.has(tableId)) throw new Error(`table ${table.code} already has a game`);
+    const def = this.o.games.get(table.game_type);
+    if (!def) throw new Error(`table ${table.code} plays an unknown game: ${table.game_type}`);
+    const {module} = def;
+    const settings = module.settings.schema.parse(JSON.parse(table.settings_json));
+    const seed = (this.o.seed ?? newSeed)();
+    const events = module.setup({
+      players: seats.length,
+      settings,
+      mode: table.mode,
+      rng: deriveRng(seed, 'setup'),
+      now,
+    });
+    const state = events.reduce((s, e) => module.evolve(s, e), module.initial());
+    const game = store.transaction(() => {
+      const step = store.tables.bumpStep(table.id, now);
+      store.tables.setStatus(table.id, 'playing', now);
+      const created = store.games.create(
+        {
+          tableId: table.id,
+          gameType: module.id,
+          rulesVersion: module.rulesVersion,
+          seed,
+          settingsJson: JSON.stringify(settings),
+          mode: table.mode,
+          playerCount: seats.length,
+          startStep: step,
+        },
+        now,
+      );
+      store.games.addPlayers(
+        created.id,
+        module.id,
+        seats.map((s) => ({seat: s.seat_no, userId: s.user_id, kind: s.kind})),
+      );
+      this.append(created.id, def, events, 0, 'system', now);
+      store.games.snapshot(created.id, events.length, JSON.stringify(state));
+      return created;
+    });
+    const live: LiveGame = {game, def, state, seq: events.length, phase: module.phase(state)};
+    this.live.set(game.id, live);
+    this.byTable.set(tableId, game.id);
+    this.o.log(`[game] ${table.code} g${game.id} started: ${module.id}, ${seats.length} players`);
+    this.render(live, undefined, tableContext(store, tableId, this.o.defaultLang), {start: true});
+    this.arm(live);
+    this.o.onAfterDispatch?.(game.id);
+    return game.id;
+  }
+
+  /**
+   * The pipeline (03 §4), synchronous from the step check to the commit. `step`, when given, must be the table's
+   * current one (buttons and deadlines carry theirs); typed input and fake players act on "now".
+   */
+  dispatch(
+    gameId: number,
+    actor: Actor,
+    action: unknown,
+    opts: {now: number; step?: number},
+  ): DispatchResult {
+    const live = this.live.get(gameId);
+    if (!live) return {ok: false, reason: 'no_game'};
+    const {store} = this.o;
+    const {module} = live.def;
+    const table = store.tables.get(live.game.table_id)!;
+    if (opts.step !== undefined && opts.step !== table.step) return {ok: false, reason: 'stale'};
+    const who = actorName(actor);
+    const decided = module.decide(
+      live.state,
+      {actor, now: opts.now, action},
+      deriveRng(live.game.seed, `cmd:${live.seq + 1}`),
+    );
+    if (isRejection(decided)) {
+      // A rejection can give a secret away ("good can only play Success"): its reason is then never logged (S6).
+      this.o.log(
+        `[game] ${table.code} g${gameId} ${who} rejected (${decided.secret ? 'secret' : decided.rejected})`,
+      );
+      return {ok: false, reason: 'rejected', rejection: decided};
+    }
+    if (decided.length === 0) return {ok: true, events: [], ended: false};
+
+    const before = {state: live.state, phase: live.phase};
+    const state = decided.reduce((s, e) => module.evolve(s, e), live.state);
+    const phase = module.phase(state);
+    const outcome = module.outcome(state);
+    const fromSeq = live.seq;
+    store.transaction(() => {
+      this.append(gameId, live.def, decided, fromSeq, who, opts.now);
+      if (module.scrub) {
+        const history = () =>
+          store.games
+            .events(gameId)
+            .map((row) => ({seq: row.seq, event: JSON.parse(row.payload_json) as GameEvent}));
+        for (const {seq, event} of module.scrub(decided, history)) {
+          store.games.rewrite(gameId, seq, JSON.stringify(event));
+        }
+      }
+      if (phase !== live.phase) {
+        store.tables.bumpStep(table.id, opts.now);
+        store.games.snapshot(gameId, fromSeq + decided.length, JSON.stringify(state));
+      } else {
+        store.tables.touch(table.id, opts.now);
+      }
+      if (outcome) this.finishInStore(live, state, outcome, opts.now);
+    });
+    live.state = state;
+    live.seq = fromSeq + decided.length;
+    live.phase = phase;
+    // One line per dispatch: who, and which event types — never a payload (S6).
+    this.o.log(
+      `[game] ${table.code} g${gameId} ${who} -> ${decided.map((e) => e.type).join(', ')}`,
+    );
+    if (outcome) this.drop(gameId);
+    this.render(live, before, tableContext(store, table.id, this.o.defaultLang), {
+      ended: Boolean(outcome),
+    });
+    if (outcome) {
+      this.o.log(`[game] ${table.code} g${gameId} over: ${outcome.reason}`);
+      this.o.onGameEnded?.({tableId: table.id, gameId, aborted: null});
+    } else {
+      this.arm(live);
+      this.o.onAfterDispatch?.(gameId);
+    }
+    return {ok: true, events: decided, ended: Boolean(outcome)};
+  }
+
+  /**
+   * A press on a game prompt (`<ns>:<code>:<step>:<arg>`): only the presser's own table, at its current step, and
+   * only an option the presser's seat is offered right now — the action comes from the prompt, never the button.
+   */
+  press(user: UserRow, cb: CallbackData, lang: Lang, now: number): PressResult {
+    const seated = this.seatOf(user, cb.code);
+    if (!seated) return {kind: 'stale'};
+    const {live, seat, step} = seated;
+    if (cb.step !== step) return {kind: 'stale'};
+    const option = live.def.module
+      .prompts(live.state, seat)
+      .filter((p) => p.ns === cb.ns)
+      .flatMap((p) => p.options)
+      .find((o) => o.arg === cb.arg);
+    if (!option) return {kind: 'stale'};
+    const result = this.dispatch(live.game.id, {seat}, option.action, {now, step: cb.step});
+    if (result.ok) return {kind: 'ok', toast: live.def.ui.ack?.(option.action, lang) ?? '✅'};
+    if (result.reason === 'rejected') {
+      return {kind: 'rejected', text: live.def.ui.rejection(result.rejection, lang)};
+    }
+    return {kind: 'stale'};
+  }
+
+  /**
+   * Typed input from a seated player (seat numbers, a vote): handled when the game reads it, with a short silent
+   * reply. False when the text isn't for the game (or the user isn't playing), so the router can try other things.
+   */
+  typed(user: UserRow, text: string, lang: Lang, now: number): boolean {
+    const seated = this.seatOf(user);
+    if (!seated) return false;
+    const {live, seat} = seated;
+    const action = live.def.module.parseText?.(live.state, seat, text);
+    if (action === undefined) return false;
+    const result = this.dispatch(live.game.id, {seat}, action, {now});
+    const reply = result.ok
+      ? (live.def.ui.ack?.(action, lang) ?? '✅')
+      : result.reason === 'rejected'
+        ? live.def.ui.rejection(result.rejection, lang)
+        : tableCopy(lang).gameMissing();
+    this.o.outbox.send(user.telegram_id, {text: reply, silent: true});
+    return true;
+  }
+
+  /** The 👁 popup (`pk:<code>:<step>:`): valid for the whole game the role card was dealt in. */
+  peek(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
+    const seated = this.seatOf(user, cb.code);
+    if (!seated || cb.step < seated.live.game.start_step) return undefined;
+    const {live, seat} = seated;
+    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
+    return live.def.ui.peek?.(
+      live.def.module.view(live.state, {seat}),
+      renderContext(ctx, lang, seat),
+    );
+  }
+
+  /**
+   * End a game early (the host's 🏁, an idle game, a closing table): committed with the table back to finished,
+   * then every board and prompt is closed and every seat told why (unless the table itself is closing).
+   */
+  abort(gameId: number, reason: string, now: number): void {
+    const live = this.live.get(gameId);
+    if (!live) return;
+    const {store} = this.o;
+    store.transaction(() => {
+      store.games.abort(gameId, reason, now);
+      store.tables.bumpStep(live.game.table_id, now);
+      store.tables.setStatus(live.game.table_id, 'finished', now);
+    });
+    this.drop(gameId);
+    const ctx = tableContext(store, live.game.table_id, this.o.defaultLang);
+    const {module, ui} = live.def;
+    for (const a of ctx.audience) {
+      const copy = tableCopy(a.lang);
+      const rc = renderContext(ctx, a.lang, a.seat);
+      const view = module.view(live.state, {seat: a.seat});
+      const board = withoutButtons(ui.board(view, rc));
+      this.o.outbox.show(
+        this.slot(ctx, a, 'board'),
+        {...board, text: `${board.text}\n${copy.gameEndedBoard()}`, silent: true},
+        {track: this.track(live, a, ctx.table.step)},
+      );
+      for (const p of module.prompts(live.state, a.seat)) {
+        this.o.outbox.retire(
+          this.slot(ctx, a, 'prompt', p.key),
+          closedPrompt(ui.prompt(p, view, rc), copy),
+        );
+      }
+      if (reason !== 'table_closed') this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
+    }
+    this.o.log(`[game] ${ctx.table.code} g${gameId} ended early: ${reason}`);
+    this.o.onGameEnded?.({tableId: ctx.table.id, gameId, aborted: reason});
+  }
+
+  /** Redraw every board of a table (a name, the host or a seat's state changed). */
+  refresh(tableId: number): void {
+    const live = this.liveAt(tableId);
+    if (!live) return;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    for (const a of ctx.audience) {
+      this.o.outbox.show(this.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
+        track: this.track(live, a, ctx.table.step),
+      });
+    }
+  }
+
+  /** `/table` during a game: the board (pinned) and the open prompts again, at the bottom of the chat. */
+  resend(tableId: number, chatId: number): void {
+    const live = this.liveAt(tableId);
+    if (!live) return;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (!a) return;
+    const track = this.track(live, a, ctx.table.step);
+    this.o.outbox.show(this.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
+      track,
+      fresh: true,
+      pin: true,
+      previous: 'delete',
+    });
+    const view = live.def.module.view(live.state, {seat: a.seat});
+    for (const p of live.def.module.prompts(live.state, a.seat)) {
+      this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
+        track,
+        fresh: true,
+        previous: 'delete',
+      });
+    }
+  }
+
+  /**
+   * Bring one chat (or every chat) of a table's game in line with the state: the role card if it shows another
+   * game or seat, the board, and exactly the prompts the seat has now — used at boot, when a player is back after
+   * being unreachable, and when the owner takes another seat (`/dev as`).
+   */
+  resync(tableId: number, opts: {chatId?: number; recovered?: boolean} = {}): void {
+    const live = this.liveAt(tableId);
+    if (!live) return;
+    const {store} = this.o;
+    const {module, ui} = live.def;
+    const ctx = tableContext(store, tableId, this.o.defaultLang);
+    const step = ctx.table.step;
+    for (const a of ctx.audience) {
+      if (opts.chatId !== undefined && a.chatId !== opts.chatId) continue;
+      const track = this.track(live, a, step);
+      const copy = tableCopy(a.lang);
+      const role = store.ui.live(a.chatId, tableId, 'role');
+      if (ui.roleCard && (!role || role.game_id !== live.game.id || role.seat_no !== a.seat)) {
+        this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+          track,
+          fresh: true,
+        });
+      }
+      const board = store.ui.live(a.chatId, tableId, 'board');
+      const freshBoard = !board || board.game_id !== live.game.id;
+      this.o.outbox.show(
+        this.slot(ctx, a, 'board'),
+        this.board(live, ctx, a, {recovered: opts.recovered ?? false}),
+        {track, fresh: freshBoard, pin: freshBoard},
+      );
+      const want = module.prompts(live.state, a.seat);
+      const view = module.view(live.state, {seat: a.seat});
+      const rows = store.ui.liveOfTable(tableId, a.chatId).filter((r) => r.kind === 'prompt');
+      const current = (key: string) =>
+        rows.find(
+          (r) =>
+            r.prompt_key === key &&
+            r.step === step &&
+            r.game_id === live.game.id &&
+            r.seat_no === a.seat,
+        );
+      for (const row of rows) {
+        const key = row.prompt_key ?? '';
+        if (want.some((p) => p.key === key) && current(key) === row) continue;
+        this.o.outbox.retire(this.slot(ctx, a, 'prompt', key), {text: copy.promptClosed()});
+      }
+      for (const p of want) {
+        this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
+          track,
+          fresh: current(p.key) === undefined,
+        });
+      }
+    }
+  }
+
+  /**
+   * Boot recovery (03 §6): every game still marked playing is rebuilt from its snapshot and the events after it,
+   * its deadlines re-armed and every chat brought back in line ("🔄 已恢復"). A game whose rules this build doesn't
+   * have, or whose log no longer replays, is ended gracefully instead of guessed at.
+   */
+  recover(now: number): {resumed: number; ended: number} {
+    const {store} = this.o;
+    let resumed = 0;
+    let ended = 0;
+    for (const game of store.games.playing()) {
+      const def = this.o.games.get(game.game_type);
+      let why: string | undefined;
+      let rebuilt: {state: unknown; seq: number} | undefined;
+      if (!def) why = 'game_unavailable';
+      else if (def.module.rulesVersion !== game.rules_version) why = 'rules_changed';
+      else {
+        try {
+          rebuilt = this.rebuild(def, game);
+        } catch (err) {
+          this.o.log(`[game] g${game.id} does not replay: ${errorText(err)}`);
+          why = 'replay_failed';
+        }
+      }
+      if (why || !def || !rebuilt) {
+        this.endUnloaded(game, why ?? 'replay_failed', now);
+        ended += 1;
+        continue;
+      }
+      const live: LiveGame = {
+        game,
+        def,
+        state: rebuilt.state,
+        seq: rebuilt.seq,
+        phase: def.module.phase(rebuilt.state),
+      };
+      this.live.set(game.id, live);
+      this.byTable.set(game.table_id, game.id);
+      this.resync(game.table_id, {recovered: true});
+      this.arm(live);
+      this.o.onAfterDispatch?.(game.id);
+      resumed += 1;
+    }
+    // A table left marked playing without a game (a crash between two commits) is finished.
+    for (const table of store.tables.open()) {
+      if (table.status === 'playing' && !this.byTable.has(table.id)) {
+        store.tables.setStatus(table.id, 'finished', now);
+      }
+    }
+    return {resumed, ended};
+  }
+
+  /** Give the fake players their cue without a dispatch (a seat changed hands: `/dev as`). */
+  nudge(tableId: number): void {
+    const gameId = this.byTable.get(tableId);
+    if (gameId !== undefined) this.o.onAfterDispatch?.(gameId);
+  }
+
+  /** Seats with something to do now (the fake players' cue). */
+  waiting(gameId: number): number[] {
+    const live = this.live.get(gameId);
+    if (!live) return [];
+    const seats: number[] = [];
+    for (let seat = 1; seat <= live.game.player_count; seat++) {
+      if (live.def.module.prompts(live.state, seat).length > 0) seats.push(seat);
+    }
+    return seats;
+  }
+
+  /** Whether the game has its own fake-player policy (`autoplay`). */
+  hasAutoplay(gameId: number): boolean {
+    return Boolean(this.live.get(gameId)?.def.module.autoplay);
+  }
+
+  /** The table a game is played at, and the step it is at now. */
+  where(gameId: number): {tableId: number; step: number} | undefined {
+    const live = this.live.get(gameId);
+    if (!live) return undefined;
+    return {tableId: live.game.table_id, step: this.o.store.tables.get(live.game.table_id)!.step};
+  }
+
+  /**
+   * A fake player's move (dev): the game's `autoplay`, else a random option of a random open prompt, drawn from the
+   * game's seed so a dev game replays — dispatched like any seat's move.
+   */
+  autoplay(
+    gameId: number,
+    seat: number,
+    attempt: number,
+    now: number,
+  ): 'acted' | 'idle' | 'rejected' | 'stale' {
+    const live = this.live.get(gameId);
+    if (!live) return 'stale';
+    const {module} = live.def;
+    const rng = deriveRng(live.game.seed, `fake:${seat}:${live.seq}:${attempt}`);
+    let action: unknown;
+    if (module.autoplay) {
+      action = module.autoplay(live.state, seat, rng);
+    } else {
+      const prompts = module.prompts(live.state, seat).filter((p) => p.options.length > 0);
+      if (prompts.length > 0) action = rng.pick(rng.pick(prompts).options).action;
+    }
+    if (action === undefined) return 'idle';
+    const result = this.dispatch(gameId, {seat}, action, {now});
+    if (result.ok) return 'acted';
+    return result.reason === 'rejected' ? 'rejected' : 'stale';
+  }
+
+  /** Every seat's board as text, fake players' included: the console's `:views`. */
+  boards(tableId: number, lang: Lang): Array<{seat: number; text: string}> {
+    const live = this.liveAt(tableId);
+    if (!live) return [];
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    return ctx.seats.map((s) => ({
+      seat: s.seat_no,
+      text: live.def.ui.board(
+        live.def.module.view(live.state, {seat: s.seat_no}),
+        renderContext(ctx, lang, s.seat_no),
+      ).text,
+    }));
+  }
+
+  /** Stop every timer (shutdown, or the console's simulated restart). The games stay in the database. */
+  stop(): void {
+    for (const id of [...this.live.keys()]) this.disarm(id);
+    this.live.clear();
+    this.byTable.clear();
+  }
+
+  // --- internals -------------------------------------------------------------------------------------------------
+
+  private liveAt(tableId: number): LiveGame | undefined {
+    const gameId = this.byTable.get(tableId);
+    return gameId === undefined ? undefined : this.live.get(gameId);
+  }
+
+  /** The user's game and seat, if they are playing one — at the table `code` names, when given. */
+  private seatOf(
+    user: UserRow,
+    code?: string,
+  ): {live: LiveGame; seat: number; step: number} | undefined {
+    if (user.active_table_id === null) return undefined;
+    const live = this.liveAt(user.active_table_id);
+    if (!live) return undefined;
+    const table = this.o.store.tables.get(user.active_table_id);
+    if (!table || (code !== undefined && table.code !== code)) return undefined;
+    const seat = this.o.store.seats.ofUser(table.id, user.telegram_id);
+    if (!seat || seat.status === 'left') return undefined;
+    return {live, seat: seat.seat_no, step: table.step};
+  }
+
+  private rebuild(def: GameDef, game: GameRow): {state: unknown; seq: number} {
+    const {module} = def;
+    let state =
+      game.snapshot_json === null ? module.initial() : (JSON.parse(game.snapshot_json) as unknown);
+    let seq = game.snapshot_json === null ? 0 : game.snapshot_seq;
+    for (const row of this.o.store.games.events(game.id, seq)) {
+      state = module.evolve(state, JSON.parse(row.payload_json) as GameEvent);
+      seq = row.seq;
+    }
+    return {state, seq};
+  }
+
+  /** A game recovery can't load: ended in the database, its prompts closed, its players told. */
+  private endUnloaded(game: GameRow, reason: string, now: number): void {
+    const {store} = this.o;
+    store.transaction(() => {
+      store.games.abort(game.id, reason, now);
+      store.tables.bumpStep(game.table_id, now);
+      store.tables.setStatus(game.table_id, 'finished', now);
+    });
+    const ctx = tableContext(store, game.table_id, this.o.defaultLang);
+    for (const a of ctx.audience) {
+      const copy = tableCopy(a.lang);
+      for (const row of store.ui.liveOfTable(game.table_id, a.chatId)) {
+        if (row.kind === 'prompt') {
+          this.o.outbox.retire(this.slot(ctx, a, 'prompt', row.prompt_key ?? ''), {
+            text: copy.promptClosed(),
+          });
+        }
+      }
+      this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
+    }
+    this.o.log(`[game] ${ctx.table.code} g${game.id} ended at boot: ${reason}`);
+    this.o.onGameEnded?.({tableId: game.table_id, gameId: game.id, aborted: reason});
+  }
+
+  private append(
+    gameId: number,
+    def: GameDef,
+    events: readonly GameEvent[],
+    fromSeq: number,
+    actor: string,
+    now: number,
+  ): void {
+    this.o.store.games.append(
+      gameId,
+      events.map((e, i) => ({
+        seq: fromSeq + i + 1,
+        ts: now,
+        actor,
+        type: e.type,
+        payloadJson: JSON.stringify(e),
+        secret: def.module.secret?.(e) ?? false,
+      })),
+    );
+  }
+
+  private finishInStore(live: LiveGame, state: unknown, outcome: Outcome, now: number): void {
+    const {store} = this.o;
+    store.games.finish(live.game.id, JSON.stringify(outcome), now);
+    const stats = new Map((live.def.module.stats?.(state) ?? []).map((s) => [s.seat, s.stats]));
+    store.games.completePlayers(
+      live.game.id,
+      outcome.results.map((r) => ({...r, stats: stats.get(r.seat)})),
+      now,
+    );
+    store.tables.setStatus(live.game.table_id, 'finished', now);
+  }
+
+  private drop(gameId: number): void {
+    this.disarm(gameId);
+    const live = this.live.get(gameId);
+    this.live.delete(gameId);
+    if (live && this.byTable.get(live.game.table_id) === gameId)
+      this.byTable.delete(live.game.table_id);
+  }
+
+  /** One timer per open deadline (03 §7), each carrying the step it was set at: a late one is harmlessly stale. */
+  private arm(live: LiveGame): void {
+    this.disarm(live.game.id);
+    const deadlines = live.def.module.deadlines?.(live.state) ?? [];
+    if (deadlines.length === 0) return;
+    const step = this.o.store.tables.get(live.game.table_id)!.step;
+    const now = this.o.scheduler.now();
+    const gameId = live.game.id;
+    this.timers.set(
+      gameId,
+      deadlines.map((d) =>
+        this.o.scheduler.setTimeout(() => {
+          try {
+            const result = this.dispatch(gameId, 'system', d.action, {
+              now: this.o.scheduler.now(),
+              step,
+            });
+            if (!result.ok) this.o.log(`[game] g${gameId} deadline ${d.key}: ${result.reason}`);
+          } catch (err) {
+            this.o.log(`[game] g${gameId} deadline ${d.key} failed: ${errorText(err)}`);
+          }
+        }, d.at - now),
+      ),
+    );
+  }
+
+  private disarm(gameId: number): void {
+    for (const handle of this.timers.get(gameId) ?? []) this.o.scheduler.clearTimeout(handle);
+    this.timers.delete(gameId);
+  }
+
+  private slot(ctx: TableContext, a: Audience, kind: UiKind, key?: string): Slot {
+    return {chatId: a.chatId, tableId: ctx.table.id, kind, ...(key === undefined ? {} : {key})};
+  }
+
+  private track(live: LiveGame, a: Audience, step: number): Track {
+    return {gameId: live.game.id, seat: a.seat, step};
+  }
+
+  private rc(ctx: TableContext, a: Audience): RenderContext {
+    return renderContext(ctx, a.lang, a.seat);
+  }
+
+  /** The pinned board: the game's, silent; the host's also carries 🏁 while the game runs. */
+  private board(
+    live: LiveGame,
+    ctx: TableContext,
+    a: Audience,
+    opts: {recovered?: boolean; ended?: boolean},
+  ): UiMessage {
+    const copy = tableCopy(a.lang);
+    const view = live.def.module.view(live.state, {seat: a.seat});
+    const board = withoutButtons(live.def.ui.board(view, this.rc(ctx, a)));
+    const text = opts.recovered ? `${board.text}\n${copy.recovered()}` : board.text;
+    const playing = !opts.ended && this.live.has(live.game.id);
+    return {
+      ...board,
+      text,
+      silent: true,
+      ...(a.host && playing
+        ? {
+            buttons: [
+              [
+                {
+                  label: copy.endGameButton(),
+                  data: encodeCallback({
+                    ns: 'h',
+                    code: ctx.table.code,
+                    step: ctx.table.step,
+                    arg: 'end',
+                  }),
+                },
+              ],
+            ],
+          }
+        : {}),
+    };
+  }
+
+  /** The role card: spoilered and protected by the game's UI, plus the 👁 button when it can show a popup (S5). */
+  private roleCard(live: LiveGame, ctx: TableContext, a: Audience): UiMessage {
+    const {ui, module} = live.def;
+    const card = ui.roleCard!(module.view(live.state, {seat: a.seat}), this.rc(ctx, a));
+    const peek = ui.peek
+      ? [
+          [
+            {
+              label: tableCopy(a.lang).peekButton(),
+              data: encodeCallback({
+                ns: 'pk',
+                code: ctx.table.code,
+                step: live.game.start_step,
+                arg: '',
+              }),
+            },
+          ],
+        ]
+      : [];
+    return {
+      ...withoutButtons(card),
+      protect: true,
+      silent: true,
+      ...(peek.length ? {buttons: peek} : {}),
+    };
+  }
+
+  private prompt(
+    live: LiveGame,
+    ctx: TableContext,
+    a: Audience,
+    p: Prompt<unknown>,
+    view: unknown,
+  ): UiMessage {
+    assertNamespace(p);
+    return bindOptions(live.def.ui.prompt(p, view, this.rc(ctx, a)), {
+      ns: p.ns,
+      code: ctx.table.code,
+      step: ctx.table.step,
+    });
+  }
+
+  /**
+   * The effects of one dispatch (or a start), per seat, from its views before and after (03 §4): the board, the
+   * prompts that closed (edited into their outcome), what happened (announcements, then the review at the end), and
+   * the prompts that opened — new ones as new messages (they buzz), changed ones edited in place. A phase change
+   * renews every prompt: the old buttons carry the old step.
+   */
+  private render(
+    live: LiveGame,
+    before: {state: unknown; phase: string} | undefined,
+    ctx: TableContext,
+    opts: {start?: boolean; ended?: boolean},
+  ): void {
+    const {module, ui} = live.def;
+    const phaseChanged = !before || before.phase !== live.phase;
+    for (const a of ctx.audience) {
+      const copy = tableCopy(a.lang);
+      const rc = this.rc(ctx, a);
+      const track = this.track(live, a, ctx.table.step);
+      const after = module.view(live.state, {seat: a.seat});
+      const prior = before ? module.view(before.state, {seat: a.seat}) : undefined;
+      if (opts.start && ui.roleCard) {
+        this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+          track,
+          fresh: true,
+        });
+      }
+      this.o.outbox.show(
+        this.slot(ctx, a, 'board'),
+        this.board(live, ctx, a, {ended: opts.ended}),
+        {
+          track,
+          fresh: opts.start ?? false,
+          pin: opts.start ?? false,
+        },
+      );
+      const open = opts.ended ? [] : module.prompts(live.state, a.seat);
+      const closed = before && prior !== undefined ? module.prompts(before.state, a.seat) : [];
+      for (const p of closed) {
+        if (!phaseChanged && open.some((q) => q.key === p.key)) continue;
+        this.o.outbox.retire(
+          this.slot(ctx, a, 'prompt', p.key),
+          ui.retired?.(p, after, rc) ?? closedPrompt(ui.prompt(p, prior, rc), copy),
+        );
+      }
+      if (prior !== undefined) {
+        for (const message of ui.announce(prior, after, rc)) this.o.outbox.send(a.chatId, message);
+      }
+      if (opts.ended && module.outcome(live.state)) {
+        // S2: the omniscient view only now that the game has an outcome.
+        for (const message of ui.summary(module.view(live.state, 'omniscient'), rc)) {
+          this.o.outbox.send(a.chatId, message);
+        }
+      }
+      for (const p of open) {
+        const isNew = phaseChanged || !closed.some((q) => q.key === p.key);
+        this.o.outbox.show(
+          this.slot(ctx, a, 'prompt', p.key),
+          this.prompt(live, ctx, a, p, after),
+          {
+            track,
+            fresh: isNew,
+          },
+        );
+      }
+    }
+  }
+}
