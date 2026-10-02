@@ -1,0 +1,244 @@
+import type {ZodType} from 'zod';
+import type {Rng} from './rng.js';
+import type {Lang, Mode, Seat} from './types.js';
+import type {RenderContext, UiMessage} from './ui.js';
+
+/**
+ * The game-module contract (03 §3): every game is a pure **decider** — `decide` checks every rule and answers with
+ * events, `evolve` folds an event into the state, and replaying the event log through `evolve` rebuilds the state
+ * exactly. No Telegram, no database, no clock, no `Math.random()`: time arrives in the command, randomness through
+ * an {@link Rng}. A game's rules are table-testable, and the runtime can recover any game from its log.
+ *
+ * **State and events are plain JSON** (objects, arrays, strings, finite numbers, booleans, null; never `undefined`,
+ * a `Map` or a `Date`): events are stored as JSON and the state is snapshotted as JSON (`assertPlainJson` in the
+ * test kit checks it).
+ */
+
+/** Who issues a command: a seat, the table's host (as host), or the system (a deadline). */
+export type Actor = {seat: Seat} | 'host' | 'system';
+
+export interface Command<A> {
+  actor: Actor;
+  /** When it happened (epoch ms). The only clock an engine ever reads. */
+  now: number;
+  action: A;
+}
+
+/** `decide`'s "no": the reason (a code the game's UI turns into words) and whether the reason itself is a secret. */
+export interface Rejection {
+  rejected: string;
+  params?: Record<string, string | number>;
+  /** The reason reveals something (Avalon: "good can only play Success"): it is never written to a log (S6). */
+  secret?: boolean;
+}
+
+export function reject(
+  reason: string,
+  params?: Record<string, string | number>,
+  secret?: boolean,
+): Rejection {
+  return {rejected: reason, ...(params ? {params} : {}), ...(secret ? {secret} : {})};
+}
+
+export function isRejection(value: unknown): value is Rejection {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    typeof (value as Rejection).rejected === 'string'
+  );
+}
+
+/** Every event names its type; the rest of its fields are the game's. */
+export interface GameEvent {
+  type: string;
+}
+
+/** An event as the log holds it. */
+export interface StoredEvent<E> {
+  seq: number;
+  event: E;
+}
+
+/**
+ * One choice a prompt offers: `arg` is its short code in the callback data (`v:4821:37:y` → `y`). A press never
+ * carries the action itself: the runtime finds the option in the seat's **current** prompts, so a forged or stale
+ * button can only ever pick something the game offers right now — and `decide` still checks it.
+ */
+export interface PromptOption<A> {
+  arg: string;
+  action: A;
+}
+
+/**
+ * What one seat may do now (03 §4). `key` names the kind (`vote`, `team`, `quest`, `night`…): at most one live
+ * prompt per key per seat. `ns` is its callback namespace — short, lower-case, and not one the bot reserves for
+ * itself (the runtime refuses those).
+ */
+export interface Prompt<A> {
+  key: string;
+  ns: string;
+  options: ReadonlyArray<PromptOption<A>>;
+  /** What the UI needs to draw the prompt, and its retired form later: the round it belongs to, … */
+  context?: Readonly<Record<string, string | number>>;
+}
+
+/** A deadline (03 §7): at `at`, the runtime dispatches `action` as the system, checked against the step it was set in. */
+export interface Deadline<A> {
+  key: string;
+  at: number;
+  action: A;
+}
+
+/** One seat's result, written to `game_players` when the game ends. */
+export interface SeatResult {
+  seat: Seat;
+  won: boolean;
+  role?: string;
+  team?: string;
+  survived?: boolean;
+}
+
+/** How a game ended: the winning seats, a reason code (`assassin_missed`, `most_points`…) and every seat's result. */
+export interface Outcome {
+  winners: Seat[];
+  reason: string;
+  results: SeatResult[];
+}
+
+/** Who a view is for: one seat, everyone (the public board), or everything — which exists only once the game is over (S2). */
+export type Viewer = {seat: Seat} | 'public' | 'omniscient';
+
+/** A settings problem the host is shown instead of a silent fix ("派西維爾需要梅林"). */
+export interface Issue {
+  code: string;
+  params?: Record<string, string | number>;
+}
+
+/** One line of the host's ⚙️ menu: a setting and the values a tap cycles through. */
+export interface SettingField {
+  key: string;
+  values: ReadonlyArray<string | number | boolean>;
+}
+
+export interface SettingsSpec<S> {
+  /** Parses stored or edited settings; values a newer schema doesn't know fall back to defaults. */
+  schema: ZodType<S>;
+  defaults(players: number, mode: Mode): S;
+  /** Every problem with this combination for this many players; empty = the game can start. */
+  validate(settings: S, players: number): Issue[];
+  /** The menu, in order. */
+  fields: readonly SettingField[];
+}
+
+export interface SetupInput<S> {
+  /** Seats 1…players. */
+  players: number;
+  settings: S;
+  mode: Mode;
+  rng: Rng;
+  now: number;
+}
+
+export interface GameModule<State, Action, Event extends GameEvent, Settings, View> {
+  /** `avalon`, `werewolf`, `spy` (`toy` in dev). */
+  readonly id: string;
+  /** Stored with each game; bumped when a rules change means an older log can't be replayed (03 §6). */
+  readonly rulesVersion: number;
+  readonly players: {min: number; max: number};
+  /** What `/new` and `/rules` accept: `阿瓦隆`, `avalon`, … */
+  readonly aliases: readonly string[];
+  /** Registered only outside prod: real players never see it (the toy game). */
+  readonly devOnly?: boolean;
+  readonly settings: SettingsSpec<Settings>;
+
+  initial(): State;
+  /** The opening events: roles dealt, first leader… */
+  setup(input: SetupInput<Settings>): Event[];
+  /** **Every** rule check lives here. An empty list = accepted, nothing changed (e.g. the same vote twice). */
+  decide(state: State, command: Command<Action>, rng: Rng): Event[] | Rejection;
+  /** A pure fold. */
+  evolve(state: State, event: Event): State;
+  /**
+   * The current phase. When it changes, the table's step advances — every older button becomes stale — and a
+   * snapshot is written (03 §6, §8).
+   */
+  phase(state: State): string;
+  /** What `viewer` may know (S1). `omniscient` only once `outcome` is defined (S2; the runtime enforces it too). */
+  view(state: State, viewer: Viewer): View;
+  /** What this seat may do now. */
+  prompts(state: State, seat: Seat): Prompt<Action>[];
+  /** Defined once the game is over. */
+  outcome(state: State): Outcome | undefined;
+  /** Open deadlines and the action that closes each. */
+  deadlines?(state: State): Deadline<Action>[];
+  /** Typed input from a seat (`1 3 4` as a team), or undefined when the text isn't for the game. */
+  parseText?(state: State, seat: Seat, text: string): Action | undefined;
+  /** A fake player's move (dev); without it, fake players pick a random option of a random open prompt. */
+  autoplay?(state: State, seat: Seat, rng: Rng): Action | undefined;
+  /** Whether an event's payload is secret: masked in logs, hidden from history (08 §2 `secret`). */
+  secret?(event: Event): boolean;
+  /**
+   * The one exception to the append-only log (D10, 08 §1): when `appended` is about to be stored, the earlier events
+   * whose payloads must be rewritten (Avalon erases quest-card values when the quest resolves). Called inside the
+   * commit; `history()` reads the stored log.
+   */
+  scrub?(
+    appended: readonly Event[],
+    history: () => ReadonlyArray<StoredEvent<Event>>,
+  ): Array<StoredEvent<Event>>;
+  /** Per-seat numbers for statistics, from the final state (08 §4). */
+  stats?(state: State): Array<{seat: Seat; stats: Record<string, number>}>;
+}
+
+/**
+ * A game's UI half (03 §3): views in, transport-neutral messages out. It never sees the state or an event — only
+ * views — so it can't leak what a seat may not know (S1, S3).
+ */
+export interface GameUi<View, Action> {
+  /** `阿瓦隆` / `Avalon`. */
+  name(lang: Lang): string;
+  /** The emoji in titles: 🏰, 🐺, 🕵️ (🧪 for the toy game). */
+  readonly icon: string;
+  /** The pinned board for one seat (or the public one): silent, edited in place. */
+  board(view: View, ctx: RenderContext): UiMessage;
+  /** A live prompt: text and buttons (`{option: arg}`). */
+  prompt(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage;
+  /** A prompt once it closed, edited in place without buttons ("🗳️ 你投了：✅ 贊成"). Default: its text, marked ⌛. */
+  retired?(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage;
+  /**
+   * What this seat is told about what just happened, from the difference between its view before and after one
+   * dispatch: results, reveals, game over (S3).
+   */
+  announce(before: View, after: View, ctx: RenderContext): UiMessage[];
+  /** Sent once at the start (spoilered, `protect_content`); the runtime adds the 👁 button. */
+  roleCard?(view: View, ctx: RenderContext): UiMessage;
+  /** The 👁 popup: the role again, ≤ 200 characters. */
+  peek?(view: View, ctx: RenderContext): string;
+  /** The post-game review (復盤), from the omniscient view. */
+  summary(view: View, ctx: RenderContext): UiMessage[];
+  /** `/rules <game>`. */
+  rules(lang: Lang): string;
+  settingLabel(key: string, lang: Lang): string;
+  settingValue(key: string, value: unknown, lang: Lang): string;
+  issue(issue: Issue, lang: Lang): string;
+  /** A rejection as a popup (≤ 200 characters). */
+  rejection(rejection: Rejection, lang: Lang): string;
+  /** The short toast after an accepted press ("已投票 ✅"). Default: ✅. */
+  ack?(action: Action, lang: Lang): string;
+}
+
+/**
+ * A game as the registry holds it: its rules and its UI. The `any` defaults are what let one list hold games of
+ * different types; each game is fully typed inside its own package.
+ */
+export interface GameDef<
+  State = any,
+  Action = any,
+  Event extends GameEvent = any,
+  Settings = any,
+  View = any,
+> {
+  module: GameModule<State, Action, Event, Settings, View>;
+  ui: GameUi<View, Action>;
+}

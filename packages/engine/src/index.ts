@@ -1,0 +1,43 @@
+/**
+ * `@boardless/engine` — what every game shares (03 §3): the GameModule / GameUi contracts, the seeded RNG, the
+ * message and seat helpers, and the registry. Games depend on this package only; the bot depends on it and on the
+ * games. The test kit is `@boardless/engine/testkit`; the dev-only toy game is `@boardless/engine/toy`.
+ */
+export {
+  isRejection,
+  reject,
+  type Actor,
+  type Command,
+  type Deadline,
+  type GameDef,
+  type GameEvent,
+  type GameModule,
+  type GameUi,
+  type Issue,
+  type Outcome,
+  type Prompt,
+  type PromptOption,
+  type Rejection,
+  type SeatResult,
+  type SettingField,
+  type SettingsSpec,
+  type SetupInput,
+  type StoredEvent,
+  type Viewer,
+} from './contract.js';
+export {createRegistry, GameRegistry} from './registry.js';
+export {createRng, deriveRng, type Rng} from './rng.js';
+export {parseSeatList, type SeatListResult} from './seats.js';
+export {MODES, type Lang, type Mode, type Seat} from './types.js';
+export {
+  pick,
+  seatLabel,
+  seatStatusMark,
+  TextBuilder,
+  type ButtonStyle,
+  type RenderContext,
+  type SeatInfo,
+  type TextRange,
+  type UiButton,
+  type UiMessage,
+} from './ui.js';

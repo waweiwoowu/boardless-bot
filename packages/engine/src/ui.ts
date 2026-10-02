@@ -1,0 +1,112 @@
+import type {Lang, Mode, Seat} from './types.js';
+
+/** A span of a message's text, in UTF-16 code units — how Telegram measures entity offsets (and `String.length`). */
+export interface TextRange {
+  offset: number;
+  length: number;
+}
+
+/** A button colour (Bot API 9.4): green, red or blue. Every coloured button also says what it does in words. */
+export type ButtonStyle = 'success' | 'danger' | 'primary';
+
+/**
+ * One button. A game's UI uses `option` (one of the options of the prompt it is drawing; the runtime turns it into
+ * step-checked callback data) or `disabled` (shown, but does nothing: Bot API 10.3). The bot's own messages also use
+ * `data` (raw callback data), `copyText` and `url`.
+ */
+export type UiButton = {label: string; style?: ButtonStyle} & (
+  {option: string} | {data: string} | {copyText: string} | {url: string} | {disabled: true}
+);
+
+/**
+ * A message as the bot means it, before any transport touches it (03 §3): Telegram renders it, the console prints it,
+ * the tests compare it. Plain text — no Markdown, no parse mode, so a nickname never needs escaping.
+ */
+export interface UiMessage {
+  text: string;
+  /** Spans blurred until tapped (role names, words): Telegram spoiler entities, no parse mode needed. */
+  spoilers?: TextRange[];
+  /** Rows of buttons under the message. */
+  buttons?: UiButton[][];
+  /** No notification sound: only your turn, results and game over buzz a phone (02 §6). */
+  silent?: boolean;
+  /** Can't be forwarded or saved (`protect_content`): role cards and words (S5). */
+  protect?: boolean;
+}
+
+/**
+ * Builds a message's text and its spoiler spans together, so the offsets can't drift from the text:
+ * `new TextBuilder().add('你的身分：').spoiler('梅林').build({protect: true})`.
+ */
+export class TextBuilder {
+  private text = '';
+  private readonly spoilers: TextRange[] = [];
+
+  add(text: string): this {
+    this.text += text;
+    return this;
+  }
+
+  /** A line of text followed by a newline (just the newline without an argument). */
+  line(text = ''): this {
+    this.text += `${text}\n`;
+    return this;
+  }
+
+  spoiler(text: string): this {
+    if (text.length > 0) this.spoilers.push({offset: this.text.length, length: text.length});
+    this.text += text;
+    return this;
+  }
+
+  build(extra: Omit<UiMessage, 'text' | 'spoilers'> = {}): UiMessage {
+    // A trailing newline is never meaningful in a chat message.
+    const text = this.text.replace(/\n+$/, '');
+    const spoilers = this.spoilers
+      .filter((s) => s.offset < text.length)
+      .map((s) => ({offset: s.offset, length: Math.min(s.length, text.length - s.offset)}));
+    return {text, ...(spoilers.length ? {spoilers} : {}), ...extra};
+  }
+}
+
+/** `pick(lang)('繁中', 'English')`: the copy pattern of every game's UI (03 §11). */
+export const pick =
+  (lang: Lang) =>
+  (zh: string, en: string): string =>
+    lang === 'en' ? en : zh;
+
+/** A seat as the UI shows it: who sits there and in what state (04 §9: 🚪 left, 📵 unreachable). */
+export interface SeatInfo {
+  seat: Seat;
+  name: string;
+  host: boolean;
+  /** A dev-only fake player (no Telegram user behind it). */
+  fake: boolean;
+  status: 'active' | 'left' | 'unreachable';
+}
+
+/** Everything a game's UI may know besides the view: the table it is drawn for, and who is looking. */
+export interface RenderContext {
+  lang: Lang;
+  /** The table code (桌號). */
+  code: string;
+  mode: Mode;
+  seats: readonly SeatInfo[];
+  /** The seat this message is for; unset for a public rendering. */
+  me?: Seat;
+}
+
+/** "3 號 小王" / "#3 Amy": seat first, then the name — numbers are what people say out loud (04 §13). */
+export function seatLabel(seat: Seat, ctx: Pick<RenderContext, 'lang' | 'seats'>): string {
+  const name = ctx.seats.find((s) => s.seat === seat)?.name;
+  const number = ctx.lang === 'en' ? `#${seat}` : `${seat} 號`;
+  return name ? `${number} ${name}` : number;
+}
+
+/** A seat's status marker for boards and lists: 🚪 left, 📵 unreachable, nothing when active. */
+export function seatStatusMark(info: SeatInfo | undefined): string {
+  if (!info) return '';
+  if (info.status === 'left') return ' 🚪';
+  if (info.status === 'unreachable') return ' 📵';
+  return '';
+}

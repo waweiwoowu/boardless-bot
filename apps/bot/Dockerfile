@@ -15,10 +15,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 make g+
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
-# Manifests first, for layer caching on dependency-only changes. Each workspace package (P1 on) adds its
-# package.json here.
+# Manifests first, for layer caching on dependency-only changes. Each workspace package adds its package.json here
+# (the dev-only apps/console is not part of the image).
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
 COPY apps/bot/package.json apps/bot/
+COPY packages/engine/package.json packages/engine/
 
 # ---- builder: every dependency + the tsc build (packages -> apps) -----------
 FROM base AS builder
@@ -43,6 +44,8 @@ WORKDIR /app
 
 COPY --from=prod-deps --chown=node:node /app /app
 COPY --from=builder --chown=node:node /app/apps/bot/dist apps/bot/dist
+# The bot imports the workspace packages built (their package.json `exports` point at dist/).
+COPY --from=builder --chown=node:node /app/packages/engine/dist packages/engine/dist
 
 # The database volume mounts at /data. Create it owned by `node` in the image so a fresh named volume inherits that
 # ownership; otherwise Docker mounts /data as root and the non-root process can't create the database

@@ -1,0 +1,39 @@
+{
+  "name": "@boardless/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The game framework: the GameModule and GameUi contracts, the seeded RNG, UI and seat helpers, the test kit, and the dev-only toy game.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testkit": {
+      "types": "./dist/testkit/index.d.ts",
+      "default": "./dist/testkit/index.js"
+    },
+    "./toy": {
+      "types": "./dist/toy/index.d.ts",
+      "default": "./dist/toy/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "fast-check": "^4.10.2",
+    "vite": "^8.3.2",
+    "vitest": "^5.0.3"
+  }
+}
