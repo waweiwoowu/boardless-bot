@@ -29,6 +29,9 @@ importers:
       '@boardless/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@boardless/game-avalon':
+        specifier: workspace:*
+        version: link:../../packages/game-avalon
       '@grammyjs/auto-retry':
         specifier: ^2.0.2
         version: 2.0.2(grammy@1.46.0)
