@@ -1,0 +1,46 @@
+# packages/game-avalon — AGENTS.md
+
+`@boardless/game-avalon`: 阿瓦隆 (The Resistance: Avalon), the first real game (P2). Read the root
+[`AGENTS.md`](../../AGENTS.md) and the contract in [`packages/engine/AGENTS.md`](../engine/AGENTS.md) first. Design:
+[05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md).
+
+```
+src/roles.ts      the roles, good/evil per count, team sizes, the two-Fail quest, who knows what (05 §2–§3)
+src/settings.ts   the table's settings (zod), the presets, 基本版 and 自訂 compositions, validation, the ⚙️ menu
+src/rules.ts      the decider: state, events, decide/evolve, phase, views, prompts, outcome, typed input,
+                  autoplay (fake players), secret, scrub (D10), stats
+src/copy.ts       role and team names, settings words, refusals, /rules, the eyes-closed script
+src/ui.ts         the screens: board, prompts and their retired form, announcements, role card, 👁, review, record
+```
+
+It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
+before the bot or the console sees it.
+
+## Invariants
+
+- **Quest cards are never attributed (D10, S8).** A card's value is in the state only until its quest resolves;
+  `QuestResolved` keeps the number of Fails, the state drops the cards, and `scrub` erases every value from the stored
+  log in the same commit. No view holds a card — not the member's own, not the omniscient one — and nothing the member
+  sees afterwards (the retired prompt, the toast) says which card it was. **A card is final on the tap**: only an evil
+  player could ever change one, so a second card event from a seat would mark it evil.
+- **The same quest prompt for every member (S4).** Good and evil members get identical buttons and text; a good
+  player's Fail is refused by `decide` with a `secret` rejection (a popup; the runner logs it without the seat).
+- **The board is public (S4).** It shows the quests, the sizes, the leader, the team and who has voted or played —
+  never how, and never anything a role knows. What a role knows (Merlin's evil players, Percival's candidates, an evil
+  role's partners) is on the spoilered role card and the 👁 popup only, whose visible lines are the same for every role.
+- **The leader's draft and the Assassin's pick are theirs alone** until confirmed; votes are secret until the last is
+  in; the omniscient view exists only once the game is over (S2), and then every view shows every role.
+- **Phases move the step** (`team:R-A`, `vote:R-A`, `quest:R`, `assassin`, `over`): picking seats, voting and playing
+  cards don't, so nobody's buttons go stale mid-phase.
+- **Rules live in `decide` only.** The prompts are the allow-list a press is looked up in; the UI never decides
+  legality (the 🗡️ confirm shows once a target is picked, but `decide` refuses `assassinate` without one).
+
+## Tests
+
+`test/rules.test.ts` is 05 §11's matrix (tables, presets, knowledge per role, vote math, five rejections and the
+auto-approve variant, the two-Fail rule, assassination, typed input, autoplay, scrub, stats);
+`test/properties.test.ts` plays hundreds of random games with fast-check — termination, exact replay of the
+**erased** log, determinism, and secrecy: a flipped vote, a flipped quest card (hidden from everyone, the player too),
+the draft, the Assassin's pick, and roles swapped between seats a viewer can't tell apart; `test/ui.test.ts` checks
+that the board and the role card look the same for every role, popups fit in 200 characters, and English has no
+Chinese left in it.
