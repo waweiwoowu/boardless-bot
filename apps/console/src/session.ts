@@ -54,6 +54,7 @@ export const HELP = [
   '  :new <game> [n]       the current player opens a table, players 2…n join it',
   '  :join <code> [n]      the next n players who are not seated join the table (default 1)',
   '  :tap <n> | <msg>.<n>  tap button n of your newest message with buttons (or of message #msg)',
+  '  :tap <label>          tap the newest button whose label contains the text (spaces allowed)',
   '  :auto [on|off]        everyone but you plays their turns automatically',
   '  :views                every seat’s board at your table, fake players’ too',
   '  :chat [n|name]        the last messages of a chat (yours by default)',
@@ -224,7 +225,8 @@ export class ConsoleSession {
         return this.join(code, Number(count ?? 1));
       }
       case ':tap':
-        return this.tap(args[0]);
+        // A label may have spaces in it (`:tap 2 阿華`): everything after the command is the reference.
+        return this.tap(text.slice(cmd.length).trim() || undefined);
       case ':auto':
         this.auto = args[0] === undefined ? !this.auto : args[0] === 'on';
         this.o.print(`auto ${this.auto ? 'on: everyone but you plays their turns' : 'off'}`);

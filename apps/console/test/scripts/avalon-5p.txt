@@ -1,0 +1,135 @@
+# 阿瓦隆 with five people around one table (Amy and Ken on English phones). The roles the fixed seed deals:
+# 1 Morgana, 2 Merlin, 3 Servant, 4 Percival, 5 Assassin; 3 leads first. On the way: the lobby's roles line, the
+# role cards with what each role knows, a team picked by taps and one typed (with a typo first), votes by button and
+# by typing, a changed vote, the identical quest prompt and a good player's refused Fail, two rejections in a row,
+# /role, /history, the bot restarting mid-vote, then three successes, the Assassin changing their mind, the miss,
+# the review with the vote track, and 📜 on the post-game card.
+/new 阿瓦隆
+:join 1000 4
+:tap 開始
+# Round 1: 3 小王 leads and taps two seats.
+:as 3
+:tap 1 小明
+:tap 4 Amy
+:tap 確認
+:as 1
+:tap 贊成
+:as 2
+:tap 反對
+:as 3
+贊成
+:as 4
+:tap Reject
+:tap Approve
+:as 5
+:tap Reject
+# The quest: the same two buttons for both members. Amy is good, so her Fail is refused.
+:as 4
+:tap Fail
+:tap Success
+:as 1
+:tap 失敗
+# Round 2: Amy leads and types the team, a typo first. From here, an edit prints its first line only.
+:edits off
+:as 4
+2 3 9
+2 3 4
+:tap Confirm
+:as 1
+n
+:as 2
+y
+:as 3
+:tap 反對
+:as 5
+:tap Reject
+:as 4
+:tap Approve
+# Rejected: Ken leads, and the bot restarts in the middle of the vote.
+:as 5
+1 5 4
+:tap Confirm
+:as 1
+:tap 贊成
+:as 2
+:tap 反對
+:edits on
+:restart
+:edits off
+:as 3
+:tap 反對
+:as 4
+:tap Reject
+:as 5
+:tap Approve
+# Rejected twice: 1 小明 leads. Mid-vote, 3 looks at the vote track and 2 at the role card again.
+:as 1
+1 2 3
+:tap 確認
+:as 3
+/history
+:as 2
+/role
+:as 1
+:tap 贊成
+:as 2
+:tap 贊成
+:as 3
+:tap 贊成
+:as 4
+:tap Approve
+:as 5
+:tap Approve
+:as 1
+:tap 成功
+:as 2
+:tap 成功
+:as 3
+:tap 成功
+# Round 3: 2 阿華 leads.
+:as 2
+2 3
+:tap 確認
+:as 1
+:tap 贊成
+:as 2
+:tap 贊成
+:as 3
+:tap 贊成
+:as 4
+:tap Approve
+:as 5
+:tap Approve
+:as 2
+:tap 成功
+:as 3
+:tap 成功
+# Round 4: 3 小王 leads; the third success calls the Assassin.
+:as 3
+2 3 4
+:tap 確認
+:as 1
+:tap 贊成
+:as 2
+:tap 贊成
+:as 3
+:tap 贊成
+:as 4
+:tap Approve
+:as 5
+:tap Approve
+:as 2
+:tap 成功
+:as 3
+:tap 成功
+:as 4
+:tap Success
+# Ken, the Assassin, picks 2, changes to 4, and names 4: not Merlin. Every edit in full again.
+:edits on
+:as 5
+:tap 2 阿華
+:tap 4 Amy
+:tap Name
+# After the game: the vote track again from the post-game card.
+:as 3
+:tap 本局紀錄
