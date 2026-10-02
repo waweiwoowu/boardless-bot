@@ -127,6 +127,7 @@ export const MIGRATIONS: readonly Migration[] = [
           seat_no    INTEGER NOT NULL,
           user_id    INTEGER REFERENCES users (telegram_id), -- NULL for a fake player
           kind       TEXT NOT NULL,                -- human | fake
+          fake_name  TEXT,                         -- a fake player's name (it has no user)
           game_type  TEXT NOT NULL,                -- copied from games, for per-user stats
           role       TEXT,
           team       TEXT,

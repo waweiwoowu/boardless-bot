@@ -645,7 +645,7 @@ export class TableService {
     const names = (outcome.winners ?? []).map((seat) => {
       const player = players.find((p) => p.seat_no === seat);
       const user = player?.user_id ? this.o.store.users.get(player.user_id) : undefined;
-      return copy.seat(seat, user ? displayName(user) : copy.seatNo(seat));
+      return copy.seat(seat, user ? displayName(user) : (player?.fake_name ?? '🤖'));
     });
     return names.length
       ? copy.lastWinners(names.join(lang === 'en' ? ', ' : '、'))

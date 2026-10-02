@@ -381,6 +381,10 @@ describe('fake players and /dev (dev only)', () => {
     expect(w.texts(owner).some((t) => t.startsWith('🏆 遊戲結束'))).toBe(true);
     const gameId = w.store.games.latestOfTable(w.tableOf(owner)!.id)!.id;
     expect(w.store.games.players(gameId).filter((p) => p.kind === 'fake')).toHaveLength(4);
+    // The post-game card names every winner, fake players by their name (never "2 號 2 號").
+    const card = w.last(owner);
+    expect(card).toMatch(/\n上一局：🏆 /);
+    expect(card).not.toMatch(/(\d+) 號 \1 號/);
   });
 
   it('/dev as swaps the owner into a fake player’s seat mid-game', async () => {

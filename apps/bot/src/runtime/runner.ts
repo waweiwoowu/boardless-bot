@@ -159,7 +159,12 @@ export class GameRunner {
       store.games.addPlayers(
         created.id,
         module.id,
-        seats.map((s) => ({seat: s.seat_no, userId: s.user_id, kind: s.kind})),
+        seats.map((s) => ({
+          seat: s.seat_no,
+          userId: s.user_id,
+          kind: s.kind,
+          fakeName: s.fake_name,
+        })),
       );
       this.append(created.id, def, events, 0, 'system', now);
       store.games.snapshot(created.id, events.length, JSON.stringify(state));

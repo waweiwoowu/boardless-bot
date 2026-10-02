@@ -41,6 +41,7 @@ export interface GamePlayerRow {
   seat_no: number;
   user_id: number | null;
   kind: SeatKind;
+  fake_name: string | null;
   game_type: string;
   role: string | null;
   team: string | null;
@@ -169,12 +170,20 @@ export class GameRepo {
   addPlayers(
     gameId: number,
     gameType: string,
-    seats: ReadonlyArray<{seat: number; userId: number | null; kind: SeatKind}>,
+    seats: ReadonlyArray<{
+      seat: number;
+      userId: number | null;
+      kind: SeatKind;
+      fakeName?: string | null;
+    }>,
   ): void {
     const insert = this.db.prepare(
-      'INSERT INTO game_players (game_id, seat_no, user_id, kind, game_type) VALUES (?, ?, ?, ?, ?)',
+      `INSERT INTO game_players (game_id, seat_no, user_id, kind, fake_name, game_type)
+       VALUES (?, ?, ?, ?, ?, ?)`,
     );
-    for (const s of seats) insert.run(gameId, s.seat, s.userId, s.kind, gameType);
+    for (const s of seats) {
+      insert.run(gameId, s.seat, s.userId, s.kind, s.fakeName ?? null, gameType);
+    }
   }
 
   /** Each seat's role, team, result and statistics, once the game is over (08 §4). */
@@ -207,14 +216,16 @@ export class GameRepo {
   swapPlayers(gameId: number, a: number, b: number): void {
     const [pa, pb] = [a, b].map((seat) =>
       this.db
-        .prepare('SELECT user_id, kind FROM game_players WHERE game_id = ? AND seat_no = ?')
+        .prepare(
+          'SELECT user_id, kind, fake_name FROM game_players WHERE game_id = ? AND seat_no = ?',
+        )
         .get(gameId, seat),
-    ) as Array<{user_id: number | null; kind: SeatKind} | undefined>;
+    ) as Array<{user_id: number | null; kind: SeatKind; fake_name: string | null} | undefined>;
     if (!pa || !pb) throw new Error(`swapPlayers: game ${gameId} has no seat ${pa ? b : a}`);
     const put = this.db.prepare(
-      'UPDATE game_players SET user_id = ?, kind = ? WHERE game_id = ? AND seat_no = ?',
+      'UPDATE game_players SET user_id = ?, kind = ?, fake_name = ? WHERE game_id = ? AND seat_no = ?',
     );
-    put.run(pb.user_id, pb.kind, gameId, a);
-    put.run(pa.user_id, pa.kind, gameId, b);
+    put.run(pb.user_id, pb.kind, pb.fake_name, gameId, a);
+    put.run(pa.user_id, pa.kind, pa.fake_name, gameId, b);
   }
 }
