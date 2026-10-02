@@ -11,8 +11,8 @@ export interface Migration {
 
 /**
  * The schema, oldest first (08 §2). Migrations are **additive**: one that has shipped is never edited — a change is
- * a new migration — and a database is never reset to fit the code. P1 adds the tables, seats, games, event log and
- * UI bookkeeping as v2.
+ * a new migration — and a database is never reset to fit the code. v1 came with P0 (users, audit), v2 with P1
+ * (tables, seats, games, the event log, game players, UI messages).
  */
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -44,6 +44,120 @@ export const MIGRATIONS: readonly Migration[] = [
           detail      TEXT
         );
         CREATE INDEX audit_ts ON audit (ts);
+      `),
+  },
+  {
+    version: 2,
+    name: 'tables, seats, games, the event log and ui messages',
+    up: (db) =>
+      db.exec(`
+        -- A lobby plus the games played at it (04). One active table per user: users.active_table_id below.
+        CREATE TABLE tables (
+          id            INTEGER PRIMARY KEY,
+          code          TEXT NOT NULL,              -- 4 digits (TABLE_CODE_DIGITS), unique while not closed
+          game_type     TEXT NOT NULL,              -- the game's registry id: avalon, werewolf, spy (toy in dev)
+          mode          TEXT NOT NULL,              -- in_person | online
+          host_user_id  INTEGER NOT NULL REFERENCES users (telegram_id),
+          settings_json TEXT NOT NULL,              -- the game's settings, parsed by its schema
+          status        TEXT NOT NULL,              -- lobby | playing | finished | closed
+          step          INTEGER NOT NULL DEFAULT 1, -- every button carries it; only ever grows (03 §8)
+          locked        INTEGER NOT NULL DEFAULT 0, -- the host's 🔒: no new joins
+          created_at    INTEGER NOT NULL,
+          updated_at    INTEGER NOT NULL,           -- the last activity: idle tables close, idle games end
+          closed_at     INTEGER
+        );
+        CREATE UNIQUE INDEX tables_open_code ON tables (code) WHERE status <> 'closed';
+        CREATE INDEX tables_status ON tables (status, updated_at);
+
+        -- Who sits where. In a lobby a seat that empties is deleted and the rest renumbered 1…N; during a game the
+        -- numbers are frozen and a seat is marked left or unreachable instead.
+        CREATE TABLE seats (
+          table_id  INTEGER NOT NULL REFERENCES tables (id),
+          seat_no   INTEGER NOT NULL,              -- 1…N, clockwise in person (04 §5)
+          user_id   INTEGER REFERENCES users (telegram_id), -- NULL for a fake player (dev only)
+          kind      TEXT NOT NULL,                 -- human | fake
+          fake_name TEXT,
+          status    TEXT NOT NULL,                 -- active | left | unreachable
+          joined_at INTEGER NOT NULL,
+          left_at   INTEGER,
+          PRIMARY KEY (table_id, seat_no)
+        ) WITHOUT ROWID;
+        CREATE INDEX seats_user ON seats (user_id);
+
+        -- Set and cleared in the same transaction as the seat, so any message maps to exactly one table (03 §9).
+        ALTER TABLE users ADD COLUMN active_table_id INTEGER REFERENCES tables (id);
+
+        -- One play-through at a table; a table plays many (rematches).
+        CREATE TABLE games (
+          id            INTEGER PRIMARY KEY,
+          table_id      INTEGER NOT NULL REFERENCES tables (id),
+          game_type     TEXT NOT NULL,
+          rules_version INTEGER NOT NULL,           -- an unknown version is ended at boot, never guessed (03 §6)
+          seed          TEXT NOT NULL,              -- SECRET (S7): never in a view, a message or a log line
+          settings_json TEXT NOT NULL,              -- frozen at the start
+          mode          TEXT NOT NULL,
+          player_count  INTEGER NOT NULL,
+          start_step    INTEGER NOT NULL,           -- the table's step at the start: older buttons are another game's
+          status        TEXT NOT NULL,              -- playing | finished | aborted
+          outcome_json  TEXT,                       -- winners and reason, once finished
+          abort_reason  TEXT,                       -- host_ended | idle | rules_changed | replay_failed | ...
+          snapshot_json TEXT,                       -- the state at the last phase change (recovery replays the rest)
+          snapshot_seq  INTEGER NOT NULL DEFAULT 0,
+          started_at    INTEGER NOT NULL,
+          ended_at      INTEGER
+        );
+        CREATE INDEX games_table ON games (table_id, id);
+        CREATE INDEX games_status ON games (status);
+
+        -- The source of truth (08 §1): append-only, except the one documented erasure (D10, the module's scrub).
+        CREATE TABLE game_events (
+          game_id      INTEGER NOT NULL REFERENCES games (id),
+          seq          INTEGER NOT NULL,
+          ts           INTEGER NOT NULL,
+          actor        TEXT NOT NULL,               -- seat:N | host | system
+          type         TEXT NOT NULL,
+          payload_json TEXT NOT NULL,
+          secret       INTEGER NOT NULL DEFAULT 0,  -- masked in logs, hidden from history
+          PRIMARY KEY (game_id, seq)
+        ) WITHOUT ROWID;
+
+        -- Who played which seat; completed at the end (role, team, result, stats) so statistics are cheap queries.
+        CREATE TABLE game_players (
+          game_id    INTEGER NOT NULL REFERENCES games (id),
+          seat_no    INTEGER NOT NULL,
+          user_id    INTEGER REFERENCES users (telegram_id), -- NULL for a fake player
+          kind       TEXT NOT NULL,                -- human | fake
+          fake_name  TEXT,                         -- a fake player's name (it has no user)
+          game_type  TEXT NOT NULL,                -- copied from games, for per-user stats
+          role       TEXT,
+          team       TEXT,
+          won        INTEGER,                      -- NULL until the end (and for an aborted game)
+          survived   INTEGER,
+          stats_json TEXT,
+          ended_at   INTEGER,
+          PRIMARY KEY (game_id, seat_no)
+        ) WITHOUT ROWID;
+        CREATE INDEX game_players_user ON game_players (user_id, game_type, ended_at);
+
+        -- The bot's own messages that it edits later: lobby cards, boards, role cards, prompts. Edits, retirements
+        -- and pins survive a restart through this table (03 §8).
+        CREATE TABLE ui_messages (
+          chat_id    INTEGER NOT NULL,
+          message_id INTEGER NOT NULL,
+          table_id   INTEGER NOT NULL REFERENCES tables (id),
+          game_id    INTEGER REFERENCES games (id),
+          seat_no    INTEGER,                      -- whose view it shows
+          kind       TEXT NOT NULL,                -- lobby | board | role | prompt
+          prompt_key TEXT,                         -- a prompt's key: one live prompt per key per chat
+          step       INTEGER,                      -- the step a prompt was issued at
+          status     TEXT NOT NULL,                -- live | retired
+          pinned     INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY (chat_id, message_id)
+        ) WITHOUT ROWID;
+        CREATE INDEX ui_messages_live ON ui_messages (table_id, chat_id) WHERE status = 'live';
+        CREATE INDEX ui_messages_pinned ON ui_messages (table_id) WHERE pinned = 1;
       `),
   },
 ];

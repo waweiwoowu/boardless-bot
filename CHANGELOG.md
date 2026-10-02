@@ -62,3 +62,56 @@ cycle's `-alpha`/`-beta`/`-rc` tags, until `release v0.1.0` closes this section.
   default, so env loading passes `override: false` explicitly; and better-sqlite3 13 compiles its native addon at
   install (Visual Studio Build Tools on Windows; the image installs `python3 make g++`). zod 4.6 passed the same trial
   (schemas, defaults, refinements and inference under TypeScript 7) and is added with its first use in P1.
+- **Tables (P1).** `/new` opens a table (a game picker without a name; `/new 多數決`, `/create`, `/open` and the text
+  開桌 work too) with a random 4-digit code. Friends join with `/join 4821`, by sending just the code, or through the
+  invite link `t.me/<bot>?start=join_4821` (📋 copy and 📤 share on the lobby card). A player sits at one table at a
+  time.
+- **The live lobby card**, pinned in every seat's chat and edited on every change: the seats (🏠 the host, （你）
+  you), the settings, and anything that keeps the game from starting. The host's card carries ⚙️ settings (a tap
+  cycles one; switching 面對面/線上 resets them to that mode's defaults), 🔀 seats (tap the players in clockwise order,
+  or 🎲 random), 👥 players (remove one, make one host), 🔒 lock, ▶️ start and 🏁 close; everyone else's has 🚪 leave.
+  The host hears of every join and leave. Also `/table` (the card or the board again, at the bottom), `/leave` (asks
+  first during a game), `/name`, `/rules`, and the host's typed fallbacks `/go`, `/end`, `/kick <seat>`.
+- **Games run on the framework every game will share:** a pinned board per seat, edited in place and silent; a
+  spoilered, forward-protected role card with a 👁 button that shows it again as a popup; prompts that buzz when it is
+  your turn, can be answered by button or by typing, and are edited into what you did when their phase ends; results
+  as they happen, a review (復盤) at the end, and a post-game card to play again with the same seats and settings.
+  Every button carries a step token: a stale or forged press gets "這個按鈕已過期", never an action. The host can end a
+  game early (🏁 on the board, after a confirmation). An online table's seats are shuffled at the start; in person the
+  host's clockwise order stands.
+- **A restart loses nothing.** Every action is committed to the game's event log before anything is sent; at boot,
+  open games are rebuilt from their latest snapshot and log, their timers re-armed, and every board marked
+  "🔄 已恢復". A game whose rules changed in the deploy is ended with a notice instead of guessed at.
+- **The outbox** sends every message: in order per chat, paced under Telegram's limits (`OUTBOX_MAX_CALLS_PER_SEC`),
+  with queued board edits coalesced. A player who blocked the bot is marked 📵 and the host told; they are back as
+  soon as they write. Idle tables close after `TABLE_IDLE_CLOSE_MINUTES`, abandoned games end after
+  `GAME_IDLE_ABORT_HOURS`, with a notice.
+- **多數決 (Majority), a dev-only toy game** that exercises all of the above before Avalon exists (decision Q9): each
+  round everyone secretly picks 1 or 2, the majority scores, a tie goes to a lucky number only the oracle knows. It is
+  never offered in prod.
+- **Dev tools for the owner on the test bot:** `/dev fake <n>` seats fake players who play random legal moves,
+  `/dev as <seat>` takes a fake player's seat. Built only outside prod, and `DEV_FAKE_PLAYERS=true` is refused in prod.
+- **The console** (`pnpm console`, `scripts\console.bat`): ten simulated players over the bot's own core in one
+  terminal, with `:as`, `:tap`, `:new`, `:join`, `:auto`, `:views`, `:wait` and `:restart`. A piped script runs with
+  fixed seeds and codes, so its output is a golden transcript: the console's tests replay two of them byte for byte.
+- **`packages/engine`:** the contract every game implements — its rules as a pure decider (`decide`, `evolve`,
+  `view`, `prompts`, `phase`, `deadlines`, `outcome`) and a UI half that only ever sees views — plus a seeded RNG
+  (xoshiro128**), typed seat-list parsing and a test kit; property tests (fast-check 4.10) check that random games
+  end, replay exactly and keep every seat's secret. zod 4.6 parses game settings.
+- **Schema v2:** tables, seats, games, the append-only event log, game players (results and per-game stats), the
+  bot's tracked messages (so edits and pins survive a restart), and each user's active table. A P0 database migrates
+  in place.
+- **Configuration:** `TABLE_CODE_DIGITS`, `TABLE_IDLE_CLOSE_MINUTES`, `GAME_IDLE_ABORT_HOURS`, `DEV_FAKE_PLAYERS`,
+  `OUTBOX_MAX_CALLS_PER_SEC`, in both templates; `pnpm env:check` flags an env file that predates them. `/health`
+  also reports the open tables, the games in play and the outbox.
+
+### Changed
+
+- **`/start` and `/help` list the table commands** instead of "coming soon", and the command menu adds `/new`,
+  `/join`, `/table`, `/leave`, `/name` and `/rules`. The owner's chat menu also lists `/dev` where the dev tools run,
+  and is set on the owner's first message, so a fresh test bot no longer needs a restart for it.
+- Plain text the bot can't read points to `/help` or to joining by a code; a bare code joins that table.
+- **Every message now goes out through the outbox** (P0 answered directly from the handlers), and a button press is
+  answered at once from the synchronous result.
+- **Logs keep game secrets out:** a game button's choice (`v:4821:37:*`) and text typed at a playing table are
+  masked, and a dispatch logs event types, never payloads.

@@ -26,10 +26,20 @@ export type FakeAnswer =
 
 export const ok = (result: unknown = true): FakeAnswer => ({ok: true, result});
 
+let lastMessageId = 0;
+
+/** A sent message as Telegram returns it, with a new message id each time (tracked messages need distinct ids). */
+export function sentMessage(call: ApiCall): FakeAnswer {
+  return ok({
+    message_id: ++lastMessageId,
+    date: 0,
+    chat: {id: call.payload.chat_id, type: 'private'},
+    text: call.payload.text,
+  });
+}
+
 function defaultAnswer(call: ApiCall): FakeAnswer {
-  if (call.method === 'sendMessage') {
-    return ok({message_id: 1, date: 0, chat: {id: call.payload.chat_id, type: 'private'}});
-  }
+  if (call.method === 'sendMessage') return sentMessage(call);
   return ok(true);
 }
 
@@ -51,19 +61,24 @@ export function offlineBot(answer: (call: ApiCall) => FakeAnswer = defaultAnswer
   return Object.assign(bot, {calls});
 }
 
+/** A sent message's payload, without `link_preview_options` (the transport turns previews off on every send). */
+export interface SentPayload {
+  chat_id: number;
+  text: string;
+  reply_markup?: {inline_keyboard: Array<Array<Record<string, unknown>>>};
+  disable_notification?: boolean;
+  protect_content?: boolean;
+  entities?: unknown[];
+}
+
 /** The messages the bot sent, in order. */
-export function sentMessages(calls: readonly ApiCall[]) {
+export function sentMessages(calls: readonly ApiCall[]): SentPayload[] {
   return calls
     .filter((c) => c.method === 'sendMessage')
-    .map(
-      (c) =>
-        c.payload as {
-          chat_id: number;
-          text: string;
-          reply_markup?: {inline_keyboard: unknown[][]};
-          disable_notification?: boolean;
-        },
-    );
+    .map((c) => {
+      const {link_preview_options: _previews, ...rest} = c.payload;
+      return rest as unknown as SentPayload;
+    });
 }
 
 /** A Chinese-speaking player, the default sender. */

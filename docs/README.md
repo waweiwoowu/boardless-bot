@@ -15,13 +15,16 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Set up the test bot and run Boardless on my PC | [development.md](development.md) |
 | Deploy to the Docker container, check it, roll back | [deployment.md](deployment.md) |
 | Know every environment variable and its default | [configuration.md](configuration.md) |
+| Play a test table alone (fake players), or simulate ten players in the console | [development.md](development.md#playing-a-test-table) |
 | Run the tests, or understand CI | [development.md](development.md#tests) |
 
 ## Where the project is
 
-**P0 (foundations) is done:** the bot boots, answers `/start` and `/help` in 繁體中文 and English, keeps an
-invite-only test bot with the owner's `/whitelist`, stores its users in SQLite, and runs in Docker with `/health`.
-There are no games yet: P1 builds tables and the game framework, P2 the Avalon MVP.
+**P0 (foundations) is done, and P1 (tables and the game framework) is built:** players open a table with `/new`,
+friends join with the code or an invite link, the host arranges seats and settings on the live lobby card and starts;
+every seat gets its role card, a pinned board and its prompts, a restart resumes games in flight, and the owner can
+fill seats with fake players or simulate ten players at once in the console. The only game so far is a dev-only toy
+(多數決) that exercises all of it; **P2 brings Avalon**, the first real game.
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases
@@ -37,6 +40,6 @@ listed here, newest first. Per-change detail is in [`../CHANGELOG.md`](../CHANGE
 ## The one thing to internalise
 
 **A secret reaches a chat only through what that seat may see.** Roles, quest cards, night actions and words live in
-each player's private chat and nowhere else; from P1 every message is rendered from a per-seat view, never from the
-raw game state. Around that: identity is the Telegram user id, never a typed name, and a bot token never leaves its
-git-ignored `.env` file.
+each player's private chat and nowhere else; every message is rendered from a per-seat view, never from the raw game
+state, and what sits on a pinned board is public — a seat's own secret is on its spoilered role card. Around that:
+identity is the Telegram user id, never a typed name, and a bot token never leaves its git-ignored `.env` file.

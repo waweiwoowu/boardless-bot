@@ -1,0 +1,224 @@
+import type {Lang, Mode} from '@boardless/engine';
+
+const pick =
+  (lang: Lang) =>
+  (zh: string, en: string): string =>
+    lang === 'en' ? en : zh;
+
+/**
+ * The tables' and the game framework's own copy (04): the lobby card and its menus, joining and leaving, host
+ * actions, and what the runtime says around a game. Plain text, seat first then the name (04 §13). The bot-level
+ * strings (/start, /help, menus, the invite gate) stay in `telegram/i18n.ts`; each game's copy is in its package.
+ */
+export function tableCopy(lang: Lang) {
+  const t = pick(lang);
+  const seatNo = (seat: number): string => t(`${seat} 號`, `#${seat}`);
+  return {
+    seatNo,
+    /** "3 號 小王" / "#3 Amy". */
+    seat: (seat: number, name: string) => `${seatNo(seat)} ${name}`,
+    mode: (mode: Mode) => (mode === 'online' ? t('線上', 'online') : t('面對面', 'in person')),
+
+    // --- the lobby card (04 §4) --------------------------------------------------------------------------------
+    title: (icon: string, game: string, code: string) =>
+      `${icon} ${game}｜${t('桌號', 'table')} ${code}`,
+    hostAndMode: (host: string, mode: Mode) =>
+      t(`房主：${host}　模式：`, `Host: ${host} · mode: `) +
+      (mode === 'online' ? t('線上', 'online') : t('面對面', 'in person')),
+    players: (count: number, min: number, max: number) =>
+      t(`玩家 ${count} 人（需要 ${min}–${max} 人）`, `Players: ${count} (needs ${min}–${max})`),
+    you: () => t('（你）', ' (you)'),
+    settingsLine: (parts: string[]) => t('設定：', 'Settings: ') + parts.join(t('｜', ' · ')),
+    setting: (label: string, value: string) => t(`${label} ${value}`, `${label}: ${value}`),
+    /** A line of the host's ⚙️ menu: tapping it moves to the next value. */
+    settingButton: (label: string, value: string) => t(`${label}：${value}`, `${label}: ${value}`),
+    issue: (text: string) => `⚠️ ${text}`,
+    locked: () => t('🔒 已鎖桌：不接受新玩家', '🔒 Locked: no new players'),
+    lastGame: (result: string) => t(`上一局：${result}`, `Last game: ${result}`),
+    lastWinners: (names: string) => `🏆 ${names}`,
+    lastAborted: () => t('提前結束', 'ended early'),
+    waiting: (seat: number) =>
+      t(`你是 ${seat} 號。等待房主開始…`, `You are seat #${seat}. Waiting for the host to start…`),
+    finishedWaiting: () =>
+      t(
+        '等房主決定：再來一局，或結束牌桌。',
+        'Waiting for the host: another game, or close the table.',
+      ),
+    invite: (code: string) =>
+      t(
+        `邀請朋友：輸入 /join ${code}，或把邀請連結傳給他們。`,
+        `Invite friends: they send /join ${code}, or open the invite link.`,
+      ),
+    shareText: (game: string, code: string) =>
+      t(`一起來玩「${game}」！桌號 ${code}`, `Join my ${game} table! Code ${code}`),
+
+    // lobby buttons
+    settingsButton: () => t('⚙️ 設定', '⚙️ Settings'),
+    seatsButton: () => t('🔀 座位', '🔀 Seats'),
+    playersButton: () => t('👥 玩家', '👥 Players'),
+    startButton: (count: number) => t(`▶️ 開始遊戲（${count} 人）`, `▶️ Start (${count} players)`),
+    againButton: (count: number) => t(`🔁 再來一局（${count} 人）`, `🔁 Play again (${count})`),
+    copyInviteButton: () => t('📋 複製邀請連結', '📋 Copy invite link'),
+    shareButton: () => t('📤 分享', '📤 Share'),
+    lockButton: () => t('🔒 鎖桌', '🔒 Lock'),
+    unlockButton: () => t('🔓 解鎖', '🔓 Unlock'),
+    closeButton: () => t('🏁 結束牌桌', '🏁 Close table'),
+    leaveButton: () => t('🚪 離開', '🚪 Leave'),
+    backButton: () => t('⬅️ 返回', '⬅️ Back'),
+    randomButton: () => t('🎲 隨機', '🎲 Random'),
+    resetButton: () => t('↩️ 重來', '↩️ Start over'),
+    makeHostButton: () => t('👑 設為房主', '👑 Make host'),
+    kickButton: () => t('👢 請離開', '👢 Remove'),
+
+    // the host's menus, drawn on the host's own lobby card
+    settingsMenu: () => t('⚙️ 點一下切換設定：', '⚙️ Tap a setting to change it:'),
+    modeSetting: (mode: Mode) =>
+      t('模式：', 'Mode: ') + (mode === 'online' ? t('線上', 'online') : t('面對面', 'in person')),
+    modeNote: () =>
+      t(
+        '（切換模式會套用該模式的預設設定）',
+        '(switching the mode resets the settings to its defaults)',
+      ),
+    seatsMenu: () =>
+      t(
+        '🔀 依順時針方向，從任何一人開始，依序點選每一位玩家：',
+        '🔀 Tap every player in clockwise order, starting from anyone:',
+      ),
+    seatsSoFar: (names: string) => t(`已點：${names}`, `So far: ${names}`),
+    playersMenu: () => t('👥 選一位玩家：', '👥 Choose a player:'),
+    playerMenu: (label: string) => t(`${label}：`, `${label}:`),
+
+    // --- start, rematch, end ---------------------------------------------------------------------------------
+    gameStarted: () =>
+      t(
+        '🎲 遊戲開始！看板釘選在聊天室最上方。',
+        '🎲 The game is on! The board is pinned at the top of the chat.',
+      ),
+    cantStartCount: (count: number, min: number, max: number) =>
+      t(
+        `還不能開始：需要 ${min}–${max} 人，現在 ${count} 人`,
+        `Can't start yet: needs ${min}–${max} players, ${count} now`,
+      ),
+    cantStartIssue: (issue: string) => t(`還不能開始：${issue}`, `Can't start yet: ${issue}`),
+    hostOnly: () => t('只有房主可以這樣做', 'Only the host can do that'),
+    notInLobby: () => t('遊戲中不能這樣做', 'Not while a game is on'),
+    confirmEndGame: () => t('確定要結束本局嗎？', 'End this game now?'),
+    confirmEndButton: () => t('🏁 確定結束', '🏁 End it'),
+    confirmCloseTable: () =>
+      t('確定要結束牌桌嗎？所有人都會離開。', 'Close the table? Everyone leaves it.'),
+    confirmCloseButton: () => t('🏁 確定結束牌桌', '🏁 Close it'),
+    confirmLeave: () =>
+      t(
+        '確定要離開嗎？本局會無法正常進行。',
+        'Leave now? The game will not be able to go on normally.',
+      ),
+    confirmLeaveButton: () => t('🚪 確定離開', '🚪 Leave'),
+    cancelButton: () => t('取消', 'Cancel'),
+    cancelled: () => t('已取消。', 'Cancelled.'),
+    done: () => t('好的。', 'Done.'),
+
+    // --- joining, leaving, closing ---------------------------------------------------------------------------
+    joinedNotice: (name: string, count: number) =>
+      t(`➕ ${name} 加入了（${count} 人）`, `➕ ${name} joined (${count} players)`),
+    leftNotice: (name: string, count: number) =>
+      t(`➖ ${name} 離開了（${count} 人）`, `➖ ${name} left (${count} players)`),
+    youLeft: (code: string) => t(`👋 你已離開牌桌 ${code}。`, `👋 You left table ${code}.`),
+    youWereRemoved: (code: string) =>
+      t(`👢 房主請你離開了牌桌 ${code}。`, `👢 The host removed you from table ${code}.`),
+    tableClosed: (code: string) =>
+      t(`🏁 牌桌 ${code} 已結束，謝謝遊玩！`, `🏁 Table ${code} is closed. Thanks for playing!`),
+    tableIdleClosed: (code: string) =>
+      t(
+        `⌛ 牌桌 ${code} 閒置太久，已自動結束。`,
+        `⌛ Table ${code} sat idle too long and was closed.`,
+      ),
+    youAreHost: (code: string) =>
+      t(`👑 你現在是牌桌 ${code} 的房主。`, `👑 You are now the host of table ${code}.`),
+    seatLeftGame: (label: string) => t(`🚪 ${label} 離開了本局。`, `🚪 ${label} left the game.`),
+    seatLeftHostHint: () =>
+      t(
+        '可以等他回來，或按看板上的 🏁 結束本局。',
+        'You can wait, or end the game with 🏁 on the board.',
+      ),
+    seatUnreachable: (label: string) =>
+      t(
+        `📵 ${label} 收不到訊息（可能封鎖了機器人）。可以等待，或按看板上的 🏁 結束本局。`,
+        `📵 ${label} can't be reached (blocked the bot?). Wait, or end the game with 🏁 on the board.`,
+      ),
+
+    // --- answers to commands ----------------------------------------------------------------------------------
+    notSeated: () =>
+      t(
+        '你目前不在任何牌桌。用 /new 開新牌桌，或用 /join 桌號 加入朋友的牌桌。',
+        "You're not at a table. Open one with /new, or join a friend's with /join <code>.",
+      ),
+    alreadySeated: (code: string) =>
+      t(
+        `你已經在牌桌 ${code} 了（/table 查看，/leave 離開）。`,
+        `You're already at table ${code} (/table shows it, /leave leaves it).`,
+      ),
+    tableNotFound: (code: string) =>
+      t(`找不到桌號 ${code}，可能已經結束了。`, `No table ${code}; it may have closed.`),
+    tableLocked: (code: string) =>
+      t(`牌桌 ${code} 已鎖定，不接受新玩家。`, `Table ${code} is locked: no new players.`),
+    tablePlaying: (code: string) =>
+      t(
+        `牌桌 ${code} 正在遊戲中，等這局結束再加入吧。`,
+        `Table ${code} is mid-game; join when it ends.`,
+      ),
+    tableFull: (code: string, max: number) =>
+      t(`牌桌 ${code} 已滿（最多 ${max} 人）。`, `Table ${code} is full (${max} players max).`),
+    joinUsage: () =>
+      t(
+        '用法：/join 桌號（例：/join 4821），或直接輸入桌號。',
+        'Usage: /join <code> (e.g. /join 4821), or just send the code.',
+      ),
+    kickUsage: () => t('用法：/kick 座號（例：/kick 3）', 'Usage: /kick <seat> (e.g. /kick 3)'),
+    noSuchSeat: (seat: number) => t(`沒有 ${seat} 號。`, `There is no seat #${seat}.`),
+    kickSelf: () => t('要離開請用 /leave。', 'To leave yourself, use /leave.'),
+    unknownGame: (name: string) =>
+      t(`我不認識「${name}」這個遊戲。`, `I don't know a game called "${name}".`),
+    noGames: () => t('目前還沒有開放的遊戲，敬請期待！', 'No games are open yet. Coming soon!'),
+    pickGame: () => t('要玩哪個遊戲？', 'Which game?'),
+    nameSet: (name: string) =>
+      t(`✅ 你在牌桌上的名字是「${name}」。`, `✅ At tables you are now "${name}".`),
+    nameUsage: (current: string) =>
+      t(
+        `你現在的名字是「${current}」。\n用法：/name 暱稱（最多 16 個字），例如 /name 小明`,
+        `You are "${current}".\nUsage: /name <nickname> (up to 16 characters), e.g. /name Amy`,
+      ),
+    nameInvalid: () =>
+      t('暱稱要 1–16 個字，不能有換行。', 'A nickname is 1–16 characters, on one line.'),
+    rulesList: (games: string[]) =>
+      t('📖 可以玩的遊戲：\n', '📖 Games you can play:\n') +
+      games.join('\n') +
+      t('\n\n看規則：/rules 遊戲名稱', '\n\nRules: /rules <game>'),
+    tableSettings: (line: string) => t(`\n\n這桌的設定 —— ${line}`, `\n\nThis table — ${line}`),
+
+    // --- the runtime ------------------------------------------------------------------------------------------
+    promptClosed: () => t('⌛ 已結束', '⌛ Closed'),
+    peekButton: () => t('👁 再看一次', '👁 Show again'),
+    endGameButton: () => t('🏁 結束本局', '🏁 End game'),
+    recovered: () =>
+      t('🔄 已恢復：機器人剛剛重新啟動，可以繼續玩了。', '🔄 Back: the bot restarted; carry on.'),
+    gameEnded: (reason: string) => {
+      switch (reason) {
+        case 'host_ended':
+          return t('🏁 房主結束了本局。', '🏁 The host ended this game.');
+        case 'idle':
+          return t(
+            '⌛ 本局閒置太久，已自動結束。',
+            '⌛ This game sat idle too long and was ended.',
+          );
+        case 'everyone_left':
+          return t('🚪 大家都離開了，本局結束。', '🚪 Everyone left; the game is over.');
+        default:
+          return t('⚙️ 系統更新，本局提前結束。', '⚙️ The bot was updated; this game ended early.');
+      }
+    },
+    gameEndedBoard: () => t('🏁 本局提前結束', '🏁 Ended early'),
+    gameMissing: () => t('這局遊戲已經結束了。', 'That game is over.'),
+  };
+}
+
+export type TableCopy = ReturnType<typeof tableCopy>;

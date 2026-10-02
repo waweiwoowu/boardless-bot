@@ -42,6 +42,29 @@ describe('command menus', () => {
     expect(en.ownerMenu().map((c) => c.command)).toEqual(zh.ownerMenu().map((c) => c.command));
   });
 
+  it('list the P1 commands; the owner also gets /whitelist, and /dev only where the dev tools run', () => {
+    const m = messages('zh');
+    expect(m.menu().map((c) => c.command)).toEqual([
+      'start',
+      'new',
+      'join',
+      'table',
+      'leave',
+      'name',
+      'rules',
+      'help',
+    ]);
+    expect(m.ownerMenu().map((c) => c.command)).not.toContain('dev');
+    expect(
+      m
+        .ownerMenu(true)
+        .map((c) => c.command)
+        .slice(-2),
+    ).toEqual(['whitelist', 'dev']);
+    valid(m.ownerMenu(true));
+    valid(messages('en').ownerMenu(true));
+  });
+
   it("give the owner everyone's commands plus their own", () => {
     const m = messages('zh');
     expect(m.ownerMenu().slice(0, m.menu().length)).toEqual(m.menu());
@@ -67,6 +90,8 @@ describe('copy', () => {
       m.help(),
       m.unknownCommand(),
       m.textFallback(),
+      m.textAtTable(),
+      m.devUsage(),
       m.nonText(),
       m.buttonExpired(),
       m.inviteOnly(100),
@@ -86,7 +111,7 @@ describe('copy', () => {
       m.botShortDescription(),
       m.testBotDescriptionPrefix(),
       m.testBotShortDescriptionPrefix(),
-      ...m.ownerMenu().map((c) => c.description),
+      ...m.ownerMenu(true).map((c) => c.description),
     ];
     for (const text of samples(en)) expect(text).not.toMatch(cjk);
     for (const text of samples(zh)) expect(text).toMatch(cjk);

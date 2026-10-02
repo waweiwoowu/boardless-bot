@@ -1,21 +1,17 @@
 import {autoRetry} from '@grammyjs/auto-retry';
-import {InlineKeyboard, type Api, type Bot, type Context} from 'grammy';
-import {inviteOnlyReply, isBlocked, isOwner, needsApproval, whitelistCommand} from '../access.js';
+import type {Api, Bot, Context} from 'grammy';
+import {inviteOnlyReply, isBlocked, isOwner, needsApproval} from '../access.js';
+import type {BoardlessApp} from '../app.js';
+import type {Caller} from '../caller.js';
 import {LANGS, type BotConfig, type Lang} from '../config.js';
-import {errorText, log as processLog, type Log} from '../log.js';
+import {log as processLog, type Log} from '../log.js';
 import type {Metrics} from '../metrics.js';
-import type {Reply, ReplyButton} from '../reply.js';
 import type {Store} from '../store/database.js';
-import type {UserRow} from '../store/users.js';
+import {decodeCallback, RESERVED_NS} from '../transport/callback.js';
+import type {Outbox} from '../transport/outbox.js';
 import {langFor, messages} from './i18n.js';
-import {splitMessageText} from './message-limit.js';
 
-/** Who sent an update, worked out once by the middleware for every handler after it. */
-export interface Caller {
-  user: UserRow;
-  lang: Lang;
-  owner: boolean;
-}
+export type {Caller} from '../caller.js';
 
 /** grammY's context plus the caller, which is set for every message and button press that gets past the gates. */
 export type BotContext = Context & {caller?: Caller};
@@ -24,9 +20,16 @@ export interface BotDeps {
   config: BotConfig;
   store: Store;
   metrics: Metrics;
+  app: BoardlessApp;
+  outbox: Outbox;
   /** The process logger by default; tests pass a recorder. */
   log?: Log;
   now?: () => number;
+  /**
+   * The owner wrote for the first time: their chat menu can be set now (it failed with "chat not found" at boot if
+   * the owner had never started the bot).
+   */
+  onOwnerFirstContact?: () => void;
 }
 
 function callerOf(ctx: BotContext): Caller {
@@ -34,56 +37,35 @@ function callerOf(ctx: BotContext): Caller {
   return ctx.caller;
 }
 
-function argsOf(ctx: Context): string[] {
-  const match = typeof ctx.match === 'string' ? ctx.match : '';
-  return match.trim().split(/\s+/).filter(Boolean);
-}
-
 /** A message as one log line: newlines collapsed, cut at 200 characters. */
 function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 200);
 }
 
-function keyboard(rows: ReplyButton[][]): InlineKeyboard {
-  const kb = new InlineKeyboard();
-  rows.forEach((row, i) => {
-    if (i > 0) kb.row();
-    for (const b of row) {
-      if ('copyText' in b) kb.copyText(b.label, b.copyText);
-      else kb.url(b.label, b.url);
-    }
-  });
-  return kb;
-}
-
 /**
- * Send a {@link Reply} to a chat: plain text split past Telegram's 4096-character limit, the buttons under the last
- * part, and only the first part allowed to buzz (none of them when the reply is silent).
+ * A button press as the log shows it. A game prompt's argument is the choice itself (a vote, a quest card) and the
+ * owner plays too, so it is masked: `v:4821:37:*` (S6). The bot's own buttons are logged whole.
  */
-export async function sendReply(api: Api, chatId: number, reply: Reply): Promise<void> {
-  const parts = splitMessageText(reply.text);
-  const markup = reply.buttons?.length ? keyboard(reply.buttons) : undefined;
-  for (const [i, part] of parts.entries()) {
-    const last = i === parts.length - 1;
-    await api.sendMessage(chatId, part, {
-      ...(last && markup ? {reply_markup: markup} : {}),
-      ...(reply.silent || i > 0 ? {disable_notification: true} : {}),
-    });
-  }
+export function maskedTap(data: string): string {
+  const cb = decodeCallback(data);
+  if (!cb || RESERVED_NS.includes(cb.ns)) return oneLine(data);
+  return `${cb.ns}:${cb.code}:${cb.step}:*`;
 }
 
 /**
- * The whole grammY surface (01 §4.3). The middleware, in order:
+ * The whole grammY surface (01 §4.3), a thin shell over the grammY-free {@link BoardlessApp}. The middleware, in
+ * order:
  * 1. **Reach:** an update needs a sender who isn't on the deny-list, in a private chat (D1). Anything else is dropped
  *    without a reply: channel posts, blocked ids, a group the bot was added to while "Allow Groups" was still on.
- * 2. **One log line** per message or button press — the first thing to check when "the bot didn't react".
+ * 2. **One log line** per message or button press — the first thing to check when "the bot didn't react". What a
+ *    player types at a playing table, and a game button's choice, are masked (S6).
  * 3. **The caller:** the user is recorded (first contact creates the row), their language picked, and the
  *    invite-only gate applied (`WHITELIST_ENABLED`).
- * Then thin handlers. No handler awaits slow work: grammY handles updates one at a time (01 L3), which from P1 is
- * what serializes every game action without locks.
+ * Then the app. Nothing awaits slow work: the app dispatches synchronously and the outbox sends afterwards, so
+ * grammY's one-update-at-a-time loop serializes every game action without locks (03 §9).
  */
 export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
-  const {config, store, metrics} = deps;
+  const {config, store, metrics, app, outbox} = deps;
   const log = deps.log ?? processLog;
   const now = deps.now ?? Date.now;
 
@@ -103,9 +85,19 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
     const id = ctx.from!.id;
     const text = ctx.message?.text;
     const tapped = ctx.callbackQuery?.data;
-    if (text !== undefined) log(`[bot] ${id} -> ${oneLine(text)}`);
-    else if (tapped !== undefined) log(`[bot] ${id} tapped ${tapped}`);
-    else if (ctx.message) log(`[bot] ${id} -> (non-text message)`);
+    if (text !== undefined) {
+      const playing =
+        !text.startsWith('/') &&
+        (() => {
+          const tableId = store.users.get(id)?.active_table_id;
+          return tableId != null && store.tables.get(tableId)?.status === 'playing';
+        })();
+      log(`[bot] ${id} -> ${playing ? '(text at a playing table)' : oneLine(text)}`);
+    } else if (tapped !== undefined) {
+      log(`[bot] ${id} tapped ${maskedTap(tapped)}`);
+    } else if (ctx.message) {
+      log(`[bot] ${id} -> (non-text message)`);
+    }
     await next();
   });
 
@@ -120,58 +112,25 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
       },
       now(),
     );
-    if (created) log(`[bot] first contact from ${from.id}`);
+    const owner = isOwner(config, from.id);
+    if (created) {
+      log(`[bot] first contact from ${from.id}`);
+      if (owner) deps.onOwnerFirstContact?.();
+    }
     const lang = langFor(user.lang, user.language_code, config.defaultLang);
-    ctx.caller = {user, lang, owner: isOwner(config, from.id)};
+    ctx.caller = {user, lang, owner};
     if (needsApproval(config, user)) {
       if (ctx.callbackQuery) {
         await ctx.answerCallbackQuery({text: messages(lang).inviteOnlyPopup(), show_alert: true});
       } else {
-        await sendReply(ctx.api, from.id, inviteOnlyReply(from.id, lang));
+        outbox.send(from.id, inviteOnlyReply(from.id, lang));
       }
       return;
     }
     await next();
   });
 
-  const reply = (ctx: BotContext, r: Reply): Promise<void> => sendReply(ctx.api, ctx.chat!.id, r);
-  const m = (ctx: BotContext) => messages(callerOf(ctx).lang);
-
-  // `/start <payload>` arrives from a deep link; P1 makes `start=join_4821` join that table.
-  bot.command('start', async (ctx) => {
-    const payload = typeof ctx.match === 'string' ? ctx.match.trim() : '';
-    if (payload) log(`[bot] ${ctx.from!.id} started with payload "${oneLine(payload)}"`);
-    await reply(ctx, {text: m(ctx).welcome()});
-  });
-
-  bot.command('help', (ctx) => reply(ctx, {text: m(ctx).help()}));
-
-  // The owner's. Anyone else gets exactly the unknown-command reply, so the command can't be discovered (01 §4.6).
-  bot.command('whitelist', async (ctx) => {
-    const caller = callerOf(ctx);
-    if (!caller.owner) return reply(ctx, {text: m(ctx).unknownCommand()});
-    const outcome = whitelistCommand(
-      {config, store},
-      ctx.from!.id,
-      argsOf(ctx),
-      caller.lang,
-      now(),
-    );
-    await reply(ctx, outcome.reply);
-    if (outcome.notify) {
-      const {telegramId, reply: note} = outcome.notify;
-      await sendReply(ctx.api, telegramId, note).catch((err: unknown) =>
-        log(`[bot] could not tell ${telegramId} they were approved: ${errorText(err)}`),
-      );
-    }
-  });
-
-  // Anything else typed: an unknown command, or text the bot can't act on yet (P1 reads table codes and seats).
-  bot.on('message:text', (ctx) =>
-    reply(ctx, {
-      text: ctx.message.text.startsWith('/') ? m(ctx).unknownCommand() : m(ctx).textFallback(),
-    }),
-  );
+  bot.on('message:text', (ctx) => app.text(callerOf(ctx), ctx.message.text));
 
   // A sticker, photo or voice note used to look like a dead bot when it got no answer at all. Only what a user sends
   // on purpose is matched: service messages (pins, auto-delete timers…) stay unanswered.
@@ -185,12 +144,20 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
       'message:story',
       'message:checklist',
     ],
-    (ctx) => reply(ctx, {text: m(ctx).nonText()}),
+    (ctx) => app.nonText(callerOf(ctx)),
   );
 
-  // No button sends a callback yet, so any press is a leftover: stop the client's spinner with a popup, never an
-  // action. From P1, step tokens refuse stale presses the same way (03 §8).
-  bot.on('callback_query:data', (ctx) => ctx.answerCallbackQuery({text: m(ctx).buttonExpired()}));
+  // Every press is answered at once from the synchronous result (03 §4): a toast, a popup, or "expired".
+  bot.on('callback_query:data', async (ctx) => {
+    const answer = app.press(
+      callerOf(ctx),
+      ctx.callbackQuery.data,
+      ctx.callbackQuery.message?.message_id,
+    );
+    await ctx.answerCallbackQuery(
+      answer.text ? {text: answer.text, ...(answer.alert ? {show_alert: true} : {})} : {},
+    );
+  });
 
   bot.catch((err) => {
     metrics.handlerError();
@@ -212,21 +179,33 @@ function byLanguage(defaultLang: Lang): Array<{lang: Lang; other: {language_code
 
 /**
  * The command menus (04 §2): `DEFAULT_LANG` (繁體中文) for every client, English for English ones, and the owner's
- * chat also lists the owner's commands. A chat scope outranks the language defaults, so the owner's needs both
- * languages of its own. It fails with "chat not found" until the owner has started the bot; the defaults are set
- * first either way.
+ * chat also lists the owner's commands (see {@link registerOwnerMenu}).
  */
 export async function registerCommandMenu(
   api: Api,
   config: Pick<BotConfig, 'ownerTelegramId' | 'defaultLang'>,
+  opts: {dev?: boolean} = {},
 ): Promise<void> {
   for (const {lang, other} of byLanguage(config.defaultLang)) {
     await api.setMyCommands(messages(lang).menu(), other);
   }
+  await registerOwnerMenu(api, config, opts);
+}
+
+/**
+ * The owner's own chat menu: everyone's commands plus `/whitelist` (and `/dev` where the dev tools run). A chat
+ * scope outranks the language defaults, so it needs both languages of its own. It fails with "chat not found" until
+ * the owner has started the bot — so it is set again on the owner's first contact.
+ */
+export async function registerOwnerMenu(
+  api: Api,
+  config: Pick<BotConfig, 'ownerTelegramId' | 'defaultLang'>,
+  opts: {dev?: boolean} = {},
+): Promise<void> {
   if (config.ownerTelegramId === undefined) return;
   const scope = {type: 'chat' as const, chat_id: config.ownerTelegramId};
   for (const {lang, other} of byLanguage(config.defaultLang)) {
-    await api.setMyCommands(messages(lang).ownerMenu(), {scope, ...other});
+    await api.setMyCommands(messages(lang).ownerMenu(opts.dev ?? false), {scope, ...other});
   }
 }
 
@@ -293,7 +272,7 @@ export function countApiCalls(api: Api, metrics: Metrics, now: () => number = Da
  * plugin's defaults:
  * - Network errors are rethrown, not retried. The plugin would retry them without limit, with a backoff that doubles
  *   up to an hour, and that includes long polling: after an outage the bot could stay deaf for up to an hour, where
- *   grammY's own loop retries every 3 s.
+ *   grammY's own loop retries every 3 s. (The outbox retries its own sends a few times.)
  * - `sendChatAction` is never retried: "typing…" is only worth showing now.
  */
 export function installAutoRetry(api: Api): void {

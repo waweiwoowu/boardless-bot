@@ -47,11 +47,15 @@ starting boardless 0.1.0 (env=dev, TZ=Asia/Taipei, lang=zh)
   data     : C:\…\boardless-bot\data
   health   : 127.0.0.1:8090/health
   telegram : token set; owner 123456789, 0 blocked, whitelist on
-database C:\…\boardless-bot\data\boardless.db: schema v0 -> v1 (v1 users and audit)
+  tables   : 4-digit codes, idle close 120 min, idle game end 12 h, outbox 25/s
+games: toy; dev tools on (fake players, /dev)
+database C:\…\boardless-bot\data\boardless.db: schema v1 -> v2 (v2 tables, seats, games, the event log and ui messages)
 /health listening on 127.0.0.1:8090
 telegram @BoardlessTestBot starting long polling
 telegram long polling started
 ```
+
+After a restart with a game in progress, a `recovery: 1 game(s) resumed, 0 ended` line follows.
 
 **Any launcher works:** the bot loads `.env` from the repo root and resolves `./data` against it, whatever folder it
 starts in, so `scripts\dev.bat`, `pnpm dev` and `pnpm --filter bot dev` all boot the same dev stack. Saving a source
@@ -59,13 +63,69 @@ file restarts the bot (`tsx watch`); **after editing `.env`, restart it yourself
 
 Without a token the bot still boots and serves `/health` (503, `telegram: "disabled"`): handy to check a build.
 
+## Playing a test table
+
+The dev bot offers one game, **多數決** (Majority), a dev-only toy that exercises the whole framework (it never
+appears in prod): everyone secretly picks 1 or 2 each round, the majority scores, a tie goes to a lucky number only
+the oracle knows.
+
+1. In the test bot's chat: `/new` → 🧪 多數決 (or `/new toy`). The lobby card is pinned, with your host buttons.
+2. Friends join with `/join <code>`, by sending just the code, or through the invite link (📋 / 📤 on the card).
+3. Alone? **`/dev fake 4`** seats four fake players who pick at random as soon as a round opens (owner only, dev
+   tools on). **`/dev as 3`** swaps you into fake player #3's seat, to see the game from there.
+4. ⚙️ settings (rounds, the oracle, a vote timer; the mode), 🔀 seats (tap players in clockwise order), 👥 players
+   (remove, make host), 🔒 lock, then ▶️ 開始遊戲.
+5. Each seat gets a spoilered role card (👁 shows it again as a popup), a pinned board and the round's prompt; pick
+   by button or by typing `1` / `2`. `/table` sends the board and buttons again; `/leave` asks first during a game.
+6. Stop the bot mid-game (Ctrl+C) and start it again: the game resumes, every board marked "🔄 已恢復".
+
+`/dev` with no argument prints its usage. The dev tools exist only outside prod (`DEV_FAKE_PLAYERS`, on by default in
+dev); for anyone but the owner `/dev` answers like an unknown command.
+
+## The console
+
+A dev-only simulator of the bot in your terminal: **ten simulated players** (小明, 阿華, 小王, Amy, Ken, …; player 1 is
+the owner) over the bot's own core, with an in-memory database and no Telegram at all — so it runs beside the dev bot.
+
+```powershell
+pnpm console                     # or scripts\console.bat (builds the packages first)
+```
+
+Typed lines are what the current player sends (`/new toy`, `1000`, `1`, `/dev fake 4`); `:` lines are meta-commands:
+
+| Command | Does |
+|---|---|
+| `:as <n\|name>` | act as another player |
+| `:new <game> [n]` | the current player opens a table, players 2…n join it |
+| `:join <code> [n]` | the next n players who aren't seated join |
+| `:tap <label\|n\|msg.n>` | press a button: by its label (`:tap 開始`), its number on your newest message, or on message #msg |
+| `:auto [on\|off]` | everyone but you plays their turns |
+| `:views` | every seat's board at your table, fake players' too |
+| `:chat [n\|name]` | the last messages of a chat |
+| `:wait <seconds>` | let time pass (deadlines fire) |
+| `:sweep` | run the idle sweep |
+| `:restart` | the bot restarts: open games are recovered from the database |
+| `:edits [on\|off]` · `:help` · `:quit` | |
+
+Every message, edit and pin each player gets is printed as it arrives, spoilers marked `‖like this‖`, 🔕 silent, 🔒
+protected. **A piped script runs unattended** with fixed seeds, table codes and clock, so the same script always
+prints the same transcript: `pnpm console < apps\console\test\scripts\toy-3p.txt`. That is how the **golden
+transcripts** work (`apps/console/test/golden/`): the console's tests replay every script and compare the output byte
+for byte. After an intended change to what players see, rewrite them and review the diff like code:
+
+```powershell
+$env:UPDATE_GOLDEN = '1'; pnpm --filter console test; Remove-Item Env:UPDATE_GOLDEN
+git diff apps/console/test/golden
+```
+
 ## Everyday commands
 
 Run from the repo root. `pnpm --filter` matches the **package name** (`bot`), not the directory.
 
 ```powershell
 pnpm dev                     # the bot in watch mode (what dev.bat runs)
-pnpm build                   # tsc build, packages → apps
+pnpm console                 # the multi-seat simulator
+pnpm build                   # tsc build, packages → apps (the apps import the packages built: build first)
 pnpm typecheck               # tsc across the workspace, tests included
 pnpm -r test                 # every package's vitest suite
 pnpm --filter bot exec vitest run test/bot.test.ts   # one test file
@@ -82,14 +142,22 @@ it, and git stores LF anyway (`.gitattributes`). `.bat` files are the exception:
 
 ## Tests
 
-`apps/bot/test/` runs with vitest, with no network and no token:
+Every package's tests run with vitest, with no network and no token (`pnpm build` first: the apps import the
+packages built).
 
-| Suite | Covers |
+| Package · suite | Covers |
 |---|---|
-| `config`, `env` | every env key, the fail-loud cases, root-relative paths, `.env` loading that never overrides |
-| `store` | the `user_version` migration runner (new, current, partial, failed, newer, foreign databases), users, audit |
-| `bot`, `bot-setup` | the offline bot: `/start` and `/help` in both languages, fallbacks, the deny-list, groups, the invite gate, `/whitelist`; menus, the profile sync, auto-retry, the API call counter |
-| `health`, `access`, `i18n`, `message-limit` | `/health` states, access rules, language choice and copy limits, message splitting |
+| engine · `toy`, `testkit`, `rng`, `helpers` | the toy game's rules table; **properties** with fast-check over hundreds of seeds — every random game ends, a replayed log rebuilds the same state, the same seed plays the same game, and no viewer can tell another seat's secret; the pinned RNG; seat-list parsing; the registry |
+| bot · `runtime` | a game end to end with exact chat contents; stale presses; the step token and snapshots; deadlines; **recovery** after a restart (same state, 🔄 boards, nothing sent twice); fake players and `/dev`; the D10 erasure hook |
+| bot · `tables` | `/new`, joins (command, bare code, deep link), the lobby card, leaving, host powers, starting, idle sweeps, `/name`, `/rules`, 403 → 📵 |
+| bot · `transport` | the callback codec (≤ 64 bytes, forged data refused) and the outbox (FIFO, coalescing, retire/sweep, pins, 403, 400s, network retries, pacing) |
+| bot · `bot`, `bot-setup` | the offline bot over the full core: `/start`, `/help`, fallbacks, the deny-list, groups, the invite gate, `/whitelist`, a table played through Telegram, log masking, `TelegramTransport`; menus, the profile sync, auto-retry, the API call counter |
+| bot · `config`, `env`, `store`, `store-tables`, `health`, `access`, `i18n`, `copy`, `message-limit` | every env key and its fail-loud cases, `.env` loading, the migration runner and every repository, `/health`, access rules, copy limits and translations, message splitting |
+| console · `golden`, `session` | the golden transcripts, the meta-commands, the dev guard |
+
+**The world** (`apps/bot/test/helpers/world.ts`) is the whole core over an in-memory database, the memory transport
+and a hand-driven clock: `await w.say(ming, '/new toy')`, `await w.tap(hua, '開始')`, `w.texts(wang)`,
+`w.pinned(ming)`. A second world on the same store and transport is the bot after a restart.
 
 **The offline bot** (`apps/bot/test/helpers/offline-bot.ts`) is a real grammY `Bot` whose API calls are answered and
 recorded in-process: build updates with `textUpdate('/start')`, `callbackUpdate(…)`, `messageUpdate({…})`, feed them
@@ -113,9 +181,11 @@ CI needs no secrets: no bot token, no LLM, no registry.
 ## The database (dev)
 
 The dev database is `.\data\boardless.db` (SQLite, WAL), separate from production's `/data` volume. Its schema is
-versioned (`PRAGMA user_version`) and only ever moves forward through the migrations in
-`apps/bot/src/store/migrations.ts`; the boot log says which ran. The bot **refuses to start** on a database written
-by a newer build, or one with tables but no version (another app's file), rather than touch it.
+versioned (`PRAGMA user_version`: v1 users and audit, v2 tables, seats, games, the event log, game players and the
+bot's tracked messages) and only ever moves forward through the migrations in `apps/bot/src/store/migrations.ts`; the
+boot log says which ran. The bot **refuses to start** on a database written by a newer build, or one with tables but
+no version (another app's file), rather than touch it — so going back to an older branch after a newer one migrated
+the dev database needs a `pnpm db:reset`.
 
 To start over in dev:
 
@@ -126,7 +196,10 @@ pnpm db:reset                # delete them (stop the bot first); refuses unless 
 
 ## Layout
 
-- `apps/bot` — the one running process: boot, the grammY adapter (`telegram/`), the store (`store/`), access rules,
-  `/health`. Its invariants: [`apps/bot/AGENTS.md`](../apps/bot/AGENTS.md).
-- `packages/*` — the game engine and the games, from P1.
-- `scripts/` — `dev.bat`, `docker-up.bat`, `image-tag.mjs`, `env-check.mjs`, `db-reset.ts`.
+- `apps/bot` — the one running process: boot, the app router, tables, the game runtime, the outbox, the grammY adapter
+  (`telegram/`), the store (`store/`), the dev tools, `/health`. Its invariants:
+  [`apps/bot/AGENTS.md`](../apps/bot/AGENTS.md).
+- `apps/console` — the dev-only simulator ([`apps/console/AGENTS.md`](../apps/console/AGENTS.md)).
+- `packages/engine` — the game contract, the RNG, the test kit and the toy game
+  ([`packages/engine/AGENTS.md`](../packages/engine/AGENTS.md)); the games join as `packages/game-*` from P2.
+- `scripts/` — `dev.bat`, `console.bat`, `docker-up.bat`, `image-tag.mjs`, `env-check.mjs`, `db-reset.ts`.

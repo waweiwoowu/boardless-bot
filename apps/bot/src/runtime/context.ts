@@ -1,0 +1,69 @@
+import type {Lang, RenderContext, SeatInfo} from '@boardless/engine';
+import type {Store} from '../store/database.js';
+import type {SeatRow} from '../store/seats.js';
+import type {TableRow} from '../store/tables.js';
+import {displayName, type UserRow} from '../store/users.js';
+import {langFor} from '../telegram/i18n.js';
+
+/** A seat that can be sent messages: a human, seated and reachable. Its chat is the user's private chat. */
+export interface Audience {
+  seat: number;
+  chatId: number;
+  lang: Lang;
+  host: boolean;
+}
+
+/** One table as the renderers need it, read fresh from the store. */
+export interface TableContext {
+  table: TableRow;
+  seats: SeatRow[];
+  /** Names and states for every seat (the UI's {@link SeatInfo}). */
+  infos: SeatInfo[];
+  /** The seats that get messages. */
+  audience: Audience[];
+}
+
+/** A fake player's display name, or a human's (their `/name`, else their Telegram first name). */
+export function seatName(seat: SeatRow, user: UserRow | undefined): string {
+  if (seat.kind === 'fake') return seat.fake_name ?? `🤖 ${seat.seat_no}`;
+  return user ? displayName(user) : String(seat.user_id);
+}
+
+export function tableContext(store: Store, tableId: number, defaultLang: Lang): TableContext {
+  const table = store.tables.get(tableId);
+  if (!table) throw new Error(`no table ${tableId}`);
+  const seats = store.seats.list(tableId);
+  const infos: SeatInfo[] = [];
+  const audience: Audience[] = [];
+  for (const seat of seats) {
+    const user = seat.user_id === null ? undefined : store.users.get(seat.user_id);
+    const host = seat.user_id !== null && seat.user_id === table.host_user_id;
+    infos.push({
+      seat: seat.seat_no,
+      name: seatName(seat, user),
+      host,
+      fake: seat.kind === 'fake',
+      status: seat.status,
+    });
+    if (seat.kind === 'human' && seat.status === 'active' && user) {
+      audience.push({
+        seat: seat.seat_no,
+        chatId: user.telegram_id,
+        lang: langFor(user.lang, user.language_code, defaultLang),
+        host,
+      });
+    }
+  }
+  return {table, seats, infos, audience};
+}
+
+/** The render context for one reader (or for everyone: no `me`). */
+export function renderContext(ctx: TableContext, lang: Lang, me?: number): RenderContext {
+  return {
+    lang,
+    code: ctx.table.code,
+    mode: ctx.table.mode,
+    seats: ctx.infos,
+    ...(me === undefined ? {} : {me}),
+  };
+}

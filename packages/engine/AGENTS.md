@@ -1,0 +1,72 @@
+# packages/engine — AGENTS.md
+
+`@boardless/engine`: what every game shares. Read the root [`AGENTS.md`](../../AGENTS.md) first. Design:
+[03 §3–§6](../../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md).
+
+```
+src/contract.ts   GameModule (the rules) and GameUi (the screens), Command, Prompt, Deadline, Outcome, Viewer…
+src/rng.ts        createRng / deriveRng: xoshiro128** seeded by cyrb128 — pinned by a test
+src/ui.ts         UiMessage, UiButton, TextBuilder (spoiler spans), pick(), seatLabel(), SeatInfo, RenderContext
+src/seats.ts      parseSeatList: typed seat numbers (`1 3 4`, `1、3、4`, `１３４`, `134`)
+src/registry.ts   GameRegistry: games by id and alias; refuses a dev-only game in prod
+src/testkit/      @boardless/engine/testkit: playRandom, replay, assertHidden, assertPlainJson, deepEqual
+src/toy/          @boardless/engine/toy: 多數決, the dev-only toy game (decision Q9)
+```
+
+Games depend on this package only; `apps/bot` depends on it and on the games. It is imported **built** (`dist/`, its
+`package.json` `exports`): `pnpm build` after a change, before the bot's tests see it.
+
+## The contract (a game is a decider)
+
+- **`decide(state, command, rng)` holds every rule** and answers with events or a `Rejection`; an empty list means
+  "accepted, nothing changed". **`evolve(state, event)` is a pure fold**: replaying the log through it rebuilds the
+  state exactly — that is how the bot recovers after a restart.
+- **Pure:** no I/O, no `Date.now()` (time is `command.now`), no `Math.random()` (the `rng` argument, derived from the
+  game's secret seed and the event count, so a replay draws the same numbers).
+- **State and events are plain JSON**: objects, arrays, strings, finite numbers, booleans, `null` — never
+  `undefined`, a `Map`, a `Set` or a `Date`. Events are stored as JSON and the state snapshotted as JSON;
+  `assertPlainJson` (the test kit runs it on every event and state) catches the rest.
+- **`phase(state)`:** when it changes, the table's step advances (every older button is stale) and a snapshot is
+  written. Pick a key that changes exactly when every open prompt should be renewed (`round:2`, `vote:3-1`).
+- **`prompts(state, seat)`:** what the seat may do now. `key` = the kind (one live prompt per key per seat); `ns` = the
+  callback namespace (short, lower-case; `h`, `pk` and `n` are the bot's own); each option's `arg` is what the button
+  carries. A press is looked up in the seat's **current** options, so options are also the allow-list of what a
+  button can do; `decide` still checks it. `context` carries what the UI needs to draw the prompt's retirement.
+- **`view(state, viewer)`:** what a seat, the public or (only once the game has an outcome, S2) the omniscient viewer
+  may know. Throw on an early omniscient request.
+- Optional: `deadlines` (each `{key, at, action}`, dispatched as the system), `parseText` (typed input),
+  `autoplay` (a fake player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks
+  logs and history), `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.
+
+## The UI half
+
+- **It only ever sees views** (S1, S3): `board`, `prompt`, `retired`, `announce(before, after)` — what changed for
+  this seat between two of its views — `roleCard`, `peek` (≤ 200 characters), `summary` (from the omniscient view),
+  `rules`, the settings' labels and values, `issue`, `rejection`, `ack`.
+- **The board is public.** Anything only this seat knows goes on the spoilered, protected role card — never on the
+  board, whose layout must not differ by role (S4). The toy game's first version showed the oracle the lucky number
+  on its board; the console's golden transcript caught it.
+- Buttons: `{option: arg}` for a prompt's options (the runtime binds them to step-checked callback data); the
+  `disabled`, `copyText` and `url` buttons pass through. Every coloured button also says what it does in words.
+- Copy: zh-TW and en through `pick(lang)`, plain text, seat first then the name (`seatLabel`).
+
+## The test kit (`@boardless/engine/testkit`)
+
+`playRandom(game, {players, seed, settings?, timeouts?, onEvent?})` plays a whole game with random legal moves (the
+game's `autoplay`, else random options; deadlines pass now and then) and throws when it gets stuck or doesn't end.
+`replay` folds a log; `assertHidden(game, state, other, viewers)` checks that two states differing only in a secret
+look the same to every listed viewer (views and prompts). Property tests drive it with fast-check: termination,
+determinism (same seed → same events) and secrecy, over many seeds and player counts.
+
+## The toy game (`@boardless/engine/toy`)
+
+多數決, the dev-only game P1 plays the framework with (Q9): each round everyone secretly picks 1 or 2 (changeable until
+the last pick), the majority scores, a tie goes to a lucky number only the oracle knows. `devOnly: true` — the registry
+refuses it in prod and the bot registers it only outside prod. Keep it small: it exists to exercise the framework.
+
+## Gotchas
+
+- **The RNG is pinned** (`rng.test.ts`): changing the generator changes what every recorded seed plays. Recovery
+  doesn't depend on it (events carry the draws), but bug reports replayed from a seed do.
+- zod schemas parse **stored** settings: give every field a `.catch(default)` so a value from another build falls back
+  instead of breaking a table.

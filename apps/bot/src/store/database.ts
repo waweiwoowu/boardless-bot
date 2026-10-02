@@ -1,6 +1,10 @@
 import Database from 'better-sqlite3';
 import {AuditRepo} from './audit.js';
+import {GameRepo} from './games.js';
 import {migrate, type MigrationResult} from './migrations.js';
+import {SeatRepo} from './seats.js';
+import {TableRepo} from './tables.js';
+import {UiMessageRepo} from './ui-messages.js';
 import {UserRepo} from './users.js';
 
 /** The database file in `DATA_DIR`: one SQLite file for everything (08 §1a). */
@@ -13,14 +17,23 @@ export interface Store {
   readonly schema: MigrationResult;
   readonly users: UserRepo;
   readonly audit: AuditRepo;
+  readonly tables: TableRepo;
+  readonly seats: SeatRepo;
+  readonly games: GameRepo;
+  readonly ui: UiMessageRepo;
+  /**
+   * Run `fn` in one transaction: all of its writes, or none (a nested call joins the outer one). Synchronous, like
+   * every call here — which is what keeps dispatch lock-free (03 §9).
+   */
+  transaction<T>(fn: () => T): T;
   close(): void;
 }
 
 /**
  * Open (or create) the database at `path` and bring its schema up to date. WAL keeps reads cheap beside the one
  * writer; foreign keys are on; a short busy timeout covers a script or a backup touching the file at the same
- * moment. better-sqlite3 is synchronous, which is what keeps dispatch lock-free from P1 (03 §9). `:memory:` works
- * for tests.
+ * moment. better-sqlite3 is synchronous, which is what keeps dispatch lock-free (03 §9). `:memory:` works for
+ * tests.
  */
 export function openStore(path: string): Store {
   const db = new Database(path);
@@ -34,6 +47,11 @@ export function openStore(path: string): Store {
       schema,
       users: new UserRepo(db),
       audit: new AuditRepo(db),
+      tables: new TableRepo(db),
+      seats: new SeatRepo(db),
+      games: new GameRepo(db),
+      ui: new UiMessageRepo(db),
+      transaction: <T>(fn: () => T): T => db.transaction(fn)(),
       close: () => db.close(),
     };
   } catch (err) {

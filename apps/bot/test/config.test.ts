@@ -28,6 +28,11 @@ const KEYS = [
   'TELEGRAM_BOT_TOKEN',
   'TZ',
   'WHITELIST_ENABLED',
+  'TABLE_CODE_DIGITS',
+  'TABLE_IDLE_CLOSE_MINUTES',
+  'GAME_IDLE_ABORT_HOURS',
+  'DEV_FAKE_PLAYERS',
+  'OUTBOX_MAX_CALLS_PER_SEC',
 ];
 
 let saved: Record<string, string | undefined>;
@@ -216,5 +221,61 @@ describe('loadConfig — process settings', () => {
     expect(loadConfig().defaultLang).toBe('en');
     process.env.DEFAULT_LANG = 'ja';
     expect(() => loadConfig()).toThrow(/Invalid DEFAULT_LANG: expected one of zh \| en/);
+  });
+});
+
+describe('loadConfig — tables and games (P1)', () => {
+  it('defaults: 4-digit codes, idle tables close after 120 min, idle games end after 12 h, 25 calls/s', () => {
+    const c = loadConfig();
+    expect(c.tableCodeDigits).toBe(4);
+    expect(c.tableIdleCloseMinutes).toBe(120);
+    expect(c.gameIdleAbortHours).toBe(12);
+    expect(c.outboxMaxCallsPerSec).toBe(25);
+  });
+
+  it('takes values in range, and refuses the rest instead of guessing', () => {
+    process.env.TABLE_CODE_DIGITS = '5';
+    process.env.TABLE_IDLE_CLOSE_MINUTES = '30';
+    process.env.GAME_IDLE_ABORT_HOURS = '24';
+    process.env.OUTBOX_MAX_CALLS_PER_SEC = '10';
+    expect(loadConfig()).toMatchObject({
+      tableCodeDigits: 5,
+      tableIdleCloseMinutes: 30,
+      gameIdleAbortHours: 24,
+      outboxMaxCallsPerSec: 10,
+    });
+    const bad: Array<[string, string]> = [
+      ['TABLE_CODE_DIGITS', '3'],
+      ['TABLE_CODE_DIGITS', '7'],
+      ['TABLE_IDLE_CLOSE_MINUTES', '4'],
+      ['GAME_IDLE_ABORT_HOURS', '0'],
+      ['GAME_IDLE_ABORT_HOURS', '12h'],
+      ['OUTBOX_MAX_CALLS_PER_SEC', '31'],
+    ];
+    for (const [key, value] of bad) {
+      const saved = process.env[key];
+      process.env[key] = value;
+      expect(() => loadConfig(), `${key}=${value}`).toThrow(new RegExp(`Invalid ${key}`));
+      process.env[key] = saved;
+    }
+  });
+
+  it('turns the dev tools on in dev and off elsewhere by default', () => {
+    expect(loadConfig().devFakePlayers).toBe(true);
+    process.env.APP_ENV = 'staging';
+    expect(loadConfig().devFakePlayers).toBe(false);
+    process.env.DEV_FAKE_PLAYERS = 'true';
+    expect(loadConfig().devFakePlayers).toBe(true);
+    process.env.APP_ENV = 'prod';
+    process.env.DEV_FAKE_PLAYERS = '';
+    expect(loadConfig().devFakePlayers).toBe(false);
+  });
+
+  it('refuses DEV_FAKE_PLAYERS=true in prod: the dev tools never run there (01 L16)', () => {
+    process.env.APP_ENV = 'prod';
+    process.env.DEV_FAKE_PLAYERS = 'true';
+    expect(() => loadConfig()).toThrow(/Invalid DEV_FAKE_PLAYERS=true for APP_ENV=prod/);
+    process.env.DEV_FAKE_PLAYERS = 'ture';
+    expect(() => loadConfig()).toThrow(/Invalid DEV_FAKE_PLAYERS/);
   });
 });

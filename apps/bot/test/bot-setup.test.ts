@@ -7,6 +7,7 @@ import {
   installAutoRetry,
   registerBotProfile,
   registerCommandMenu,
+  registerOwnerMenu,
 } from '../src/telegram/bot.js';
 import {messages} from '../src/telegram/i18n.js';
 import {offlineBot, ok, type ApiCall, type FakeAnswer} from './helpers/offline-bot.js';
@@ -47,6 +48,21 @@ describe('registerCommandMenu', () => {
     for (const menu of menus(bot.calls).slice(0, 2)) {
       expect(menu.commands.map((c) => c.command)).not.toContain('whitelist');
     }
+  });
+
+  it("lists /dev in the owner's menu where the dev tools run, and sets it alone on first contact", async () => {
+    const bot = offlineBot();
+    await registerCommandMenu(bot.api, {ownerTelegramId: 999, defaultLang: 'zh'}, {dev: true});
+    expect(menus(bot.calls)[2]?.commands.map((c) => c.command)).toContain('dev');
+    const again = offlineBot();
+    await registerOwnerMenu(again.api, {ownerTelegramId: 999, defaultLang: 'zh'}, {dev: true});
+    expect(menus(again.calls).map((m) => m.scope)).toEqual([
+      {type: 'chat', chat_id: 999},
+      {type: 'chat', chat_id: 999},
+    ]);
+    const none = offlineBot();
+    await registerOwnerMenu(none.api, {ownerTelegramId: undefined, defaultLang: 'zh'});
+    expect(none.calls).toEqual([]);
   });
 
   it('makes DEFAULT_LANG the menu for every client', async () => {

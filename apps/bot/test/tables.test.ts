@@ -1,0 +1,500 @@
+import {describe, expect, it} from 'vitest';
+import {decodeCallback} from '../src/transport/callback.js';
+import {lobby, PEOPLE, world} from './helpers/world.js';
+
+const {ming, hua, wang, amy, ken, owner} = PEOPLE;
+
+describe('/new', () => {
+  it('offers a game picker, then opens a lobby with the caller as host, its card pinned', async () => {
+    const w = world({codes: ['4821']});
+    await w.say(ming, '/new');
+    expect(w.last(ming)).toBe('要玩哪個遊戲？');
+    await w.tap(ming, '多數決');
+    expect(w.tableOf(ming)).toMatchObject({
+      code: '4821',
+      game_type: 'toy',
+      status: 'lobby',
+      mode: 'in_person',
+      host_user_id: ming.id,
+      step: 1,
+    });
+    // The picker is settled into the choice; the lobby card is pinned.
+    expect(w.texts(ming)[0]).toBe('🧪 多數決（測試）');
+    expect(w.pinned(ming)).toEqual([expect.stringMatching(/^🧪 多數決（測試）｜桌號 4821\n/)]);
+    expect(w.store.audit.recent()[0]).toMatchObject({action: 'table_created', detail: '4821 toy'});
+  });
+
+  it('takes the game by name or alias (and 開桌), and says so for a name it does not know', async () => {
+    const w = world();
+    await w.say(ming, '/new 多數決');
+    expect(w.tableOf(ming)?.game_type).toBe('toy');
+    await w.say(hua, '/new avalon');
+    expect(w.texts(hua)).toEqual(['我不認識「avalon」這個遊戲。', '要玩哪個遊戲？']);
+    await w.say(wang, '開桌');
+    expect(w.last(wang)).toBe('要玩哪個遊戲？');
+    await w.say(amy, '/create majority');
+    expect(w.tableOf(amy)?.game_type).toBe('toy');
+  });
+
+  it('keeps a player at one table (Q12)', async () => {
+    const w = world({codes: ['4821']});
+    await w.say(ming, '/new toy');
+    await w.say(ming, '/new toy');
+    expect(w.last(ming)).toBe('你已經在牌桌 4821 了（/table 查看，/leave 離開）。');
+  });
+
+  it('says so when no game is open yet (prod in P1)', async () => {
+    const w = world({games: []});
+    await w.say(ming, '/new');
+    await w.say(ming, '/rules');
+    expect(w.texts(ming)).toEqual([
+      '目前還沒有開放的遊戲，敬請期待！',
+      '目前還沒有開放的遊戲，敬請期待！',
+    ]);
+  });
+});
+
+describe('joining', () => {
+  it('joins by /join, a bare code or a deep link; every card is updated and the host told', async () => {
+    const w = world({codes: ['4821']});
+    await w.say(ming, '/new toy');
+    await w.say(hua, '/join 4821');
+    await w.say(wang, '4821');
+    await w.say(amy, '/start join_4821');
+    const t = w.tableOf(ming)!;
+    expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([
+      ming.id,
+      hua.id,
+      wang.id,
+      amy.id,
+    ]);
+    for (const p of [hua, wang, amy]) expect(w.tableOf(p)?.id).toBe(t.id);
+    // The host hears of each join; the joiners each got their own pinned card.
+    expect(w.texts(ming).filter((x) => x.startsWith('➕'))).toEqual([
+      '➕ 阿華 加入了（2 人）',
+      '➕ 小王 加入了（3 人）',
+      '➕ Amy 加入了（4 人）',
+    ]);
+    expect(w.pinned(amy)[0]).toContain(' #4 Amy (you)');
+    // Every card is the same table: the host's shows all four too.
+    expect(w.pinned(ming)[0]).toContain(' 4 號 Amy');
+    expect(t.step).toBe(4); // one step per seat change
+  });
+
+  it('refuses a code that is unknown, locked, mid-game or full', async () => {
+    const w = world({codes: ['4821']});
+    await w.say(ming, '/join 9999');
+    expect(w.last(ming)).toBe('找不到桌號 9999，可能已經結束了。');
+    await w.say(ming, '/new toy');
+    await w.tap(ming, '鎖桌');
+    await w.say(hua, '4821');
+    expect(w.last(hua)).toBe('牌桌 4821 已鎖定，不接受新玩家。');
+    await w.tap(ming, '解鎖');
+    await w.say(hua, '4821');
+    await w.say(owner, '/dev fake 8');
+    expect(w.store.seats.list(w.tableOf(ming)!.id)).toHaveLength(2);
+    await w.say(ming, '/go'); // 2 players, the oracle needs 3
+    expect(w.last(ming)).toBe('還不能開始：先知需要至少 3 位玩家');
+    await w.say(wang, '/join 4821');
+    await w.say(ming, '/go');
+    await w.say(amy, '/join 4821');
+    expect(w.last(amy)).toBe('Table 4821 is mid-game; join when it ends.');
+    await w.say(amy, '/join');
+    expect(w.last(amy)).toBe('Usage: /join <code> (e.g. /join 4821), or just send the code.');
+  });
+
+  it('refuses a full table', async () => {
+    const w = world({codes: ['4821'], config: {ownerTelegramId: ming.id}});
+    await w.say(ming, '/new toy');
+    await w.say(ming, '/dev fake 9');
+    await w.say(hua, '4821');
+    expect(w.last(hua)).toBe('牌桌 4821 已滿（最多 10 人）。');
+  });
+
+  it('shows your own table again when you join it twice, and refuses a second table', async () => {
+    const w = world({codes: ['4821', '1234']});
+    await w.say(ming, '/new toy');
+    await w.say(hua, '/new toy');
+    await w.say(ming, '/join 4821');
+    expect(w.pinned(ming)).toHaveLength(1);
+    await w.say(ming, '/join 1234');
+    expect(w.last(ming)).toBe('你已經在牌桌 4821 了（/table 查看，/leave 離開）。');
+  });
+
+  it('reads a bare code only as a join: other text gets a pointer to /help', async () => {
+    const w = world();
+    await w.say(ming, 'hello');
+    await w.say(ming, '12345');
+    expect(w.texts(ming)).toEqual([
+      '看不懂這句話喔。輸入 /help 看能做什麼，或直接輸入桌號加入牌桌。',
+      '看不懂這句話喔。輸入 /help 看能做什麼，或直接輸入桌號加入牌桌。',
+    ]);
+  });
+});
+
+describe('the lobby card (04 §4)', () => {
+  it('lists the seats and settings; the host gets the host’s buttons, the others 🚪', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua, amy]);
+    w.tables.setBotUsername('BoardlessTestBot');
+    await w.say(ming, '/table');
+    const host = w.transport.pinned(ming.id)[0]!;
+    expect(host.message.text).toBe(
+      [
+        '🧪 多數決（測試）｜桌號 4821',
+        '房主：小明　模式：面對面',
+        '玩家 3 人（需要 2–10 人）',
+        ' 1 號 小明 🏠（你）',
+        ' 2 號 阿華',
+        ' 3 號 Amy',
+        '設定：輪數 3 輪｜先知 開｜投票時限 無',
+        '邀請朋友：輸入 /join 4821，或把邀請連結傳給他們。',
+      ].join('\n'),
+    );
+    expect(w.buttonsOf(host).map((b) => b.label)).toEqual([
+      '⚙️ 設定',
+      '🔀 座位',
+      '👥 玩家',
+      '▶️ 開始遊戲（3 人）',
+      '📋 複製邀請連結',
+      '📤 分享',
+      '🔒 鎖桌',
+      '🏁 結束牌桌',
+    ]);
+    expect(w.buttonsOf(host)).toContainEqual({
+      label: '📋 複製邀請連結',
+      copyText: 'https://t.me/BoardlessTestBot?start=join_4821',
+    });
+    const guest = w.transport.pinned(amy.id)[0]!;
+    expect(guest.message.text).toContain('Players: 3 (needs 2–10)');
+    expect(guest.message.text).toContain(' #3 Amy (you)');
+    expect(guest.message.text).toContain('You are seat #3. Waiting for the host to start…');
+    // Before the bot knows its name (getMe) there is no link; afterwards everyone gets it.
+    expect(w.buttonsOf(guest).map((b) => b.label)).toEqual([
+      '📋 Copy invite link',
+      '📤 Share',
+      '🚪 Leave',
+    ]);
+  });
+
+  it('edits every card on every change, and the step only moves on seat changes', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua]);
+    const card = w.transport.pinned(hua.id)[0]!;
+    const before = w.tableOf(ming)!.step;
+    await w.tap(ming, '設定');
+    await w.tap(ming, '輪數');
+    expect(w.tableOf(ming)!.step).toBe(before);
+    expect(w.transport.get(hua.id, card.id)?.message.text).toContain('輪數 5 輪');
+  });
+});
+
+describe('leaving', () => {
+  it('frees the seat and closes the gap; the host is told', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua, wang]);
+    await w.say(hua, '/leave');
+    expect(w.last(hua)).toBe('👋 你已離開牌桌 4821。');
+    expect(w.tableOf(hua)).toBeUndefined();
+    expect(w.pinned(hua)).toEqual([]);
+    const t = w.tableOf(ming)!;
+    expect(w.store.seats.list(t.id).map((s) => [s.seat_no, s.user_id])).toEqual([
+      [1, ming.id],
+      [2, wang.id],
+    ]);
+    expect(w.last(ming)).toBe('➖ 阿華 離開了（2 人）');
+    expect(w.pinned(wang)[0]).toContain(' 2 號 小王（你）');
+    // Free to sit elsewhere now.
+    await w.say(hua, '/new toy');
+    expect(w.tableOf(hua)?.id).not.toBe(t.id);
+  });
+
+  it('passes the host role to the lowest seat when the host leaves, and closes an empty table', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua, wang]);
+    await w.say(ming, '/leave');
+    const t = w.tableOf(hua)!;
+    expect(t.host_user_id).toBe(hua.id);
+    expect(w.texts(hua)).toContain('👑 你現在是牌桌 4821 的房主。');
+    expect(w.store.audit.recent()[0]).toMatchObject({
+      action: 'host_transfer',
+      detail: `4821 ${hua.id}`,
+    });
+    await w.say(hua, '/leave');
+    await w.say(wang, '/leave');
+    expect(w.store.tables.get(t.id)?.status).toBe('closed');
+  });
+
+  it('asks first during a game, then marks the seat 🚪 and tells everyone', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua, wang]);
+    await w.say(ming, '/go');
+    await w.say(wang, '/leave');
+    expect(w.last(wang)).toBe('確定要離開嗎？本局會無法正常進行。');
+    await w.tap(wang, '確定離開');
+    expect(w.texts(wang)).toContain('👋 你已離開牌桌 4821。');
+    expect(w.tableOf(wang)).toBeUndefined();
+    const t = w.tableOf(ming)!;
+    expect(w.store.seats.get(t.id, 3)).toMatchObject({status: 'left'});
+    expect(w.texts(ming)).toContain(
+      '🚪 3 號 小王 離開了本局。\n可以等他回來，或按看板上的 🏁 結束本局。',
+    );
+    expect(w.texts(hua)).toContain('🚪 3 號 小王 離開了本局。');
+    expect(w.pinned(ming)[0]).toContain('3 號 小王 🚪');
+    // The leaver's board and prompt are no longer live in their chat.
+    expect(w.store.ui.liveOfTable(t.id, wang.id)).toEqual([]);
+    // The others' prompts stay live: a leave is not a new step.
+    expect(await w.tap(hua, '1')).toEqual({text: '✅ 已投票'});
+  });
+
+  it('a "cancel" leaves things as they were', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua, wang]);
+    await w.say(ming, '/go');
+    await w.say(wang, '/leave');
+    await w.tap(wang, '取消');
+    expect(w.last(wang)).toBe('已取消。');
+    expect(w.tableOf(wang)).toBeDefined();
+  });
+});
+
+describe('host powers', () => {
+  it('only the host may press the host’s buttons; anyone else gets a popup', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua]);
+    const {data} = w.find(ming, '開始遊戲');
+    expect(await w.pressData(hua, data)).toEqual({text: '只有房主可以這樣做', alert: true});
+    await w.say(hua, '/go');
+    expect(w.last(hua)).toBe('只有房主可以這樣做');
+  });
+
+  it('cycles a setting; switching the mode resets the settings to that mode’s defaults', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua, wang]);
+    await w.tap(ming, '設定');
+    await w.tap(ming, '投票時限');
+    expect(JSON.parse(w.tableOf(ming)!.settings_json)).toMatchObject({voteSeconds: 30});
+    await w.tap(ming, '模式');
+    expect(w.tableOf(ming)).toMatchObject({mode: 'online'});
+    expect(JSON.parse(w.tableOf(ming)!.settings_json)).toEqual({
+      rounds: 3,
+      oracle: true,
+      voteSeconds: 60,
+    });
+    expect(w.pinned(hua)[0]).toContain('房主：小明　模式：線上');
+  });
+
+  it('arranges the seats in the order the host taps them (04 §5)', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua, wang]);
+    await w.tap(ming, '座位');
+    await w.tap(ming, '3 號 小王');
+    await w.tap(ming, '1 號 小明');
+    expect(w.pinned(ming)[0]).toContain('已點：3 號 小王 → 1 號 小明');
+    await w.tap(ming, '2 號 阿華');
+    const t = w.tableOf(ming)!;
+    expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([wang.id, ming.id, hua.id]);
+    expect(w.pinned(ming)[0]).toContain(' 2 號 小明 🏠（你）');
+    await w.tap(ming, '座位');
+    await w.tap(ming, '隨機');
+    expect(w.store.seats.list(t.id)).toHaveLength(3);
+  });
+
+  it('removes a player, who is told; audited', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua, wang]);
+    await w.tap(ming, '玩家');
+    await w.tap(ming, '2 號 阿華');
+    await w.tap(ming, '請離開');
+    expect(w.last(hua)).toBe('👢 房主請你離開了牌桌 4821。');
+    expect(w.tableOf(hua)).toBeUndefined();
+    expect(w.store.audit.recent()[0]).toMatchObject({action: 'kick'});
+    await w.say(ming, '/kick 9');
+    expect(w.last(ming)).toBe('沒有 9 號。');
+    await w.say(ming, '/kick 1');
+    expect(w.last(ming)).toBe('要離開請用 /leave。');
+  });
+
+  it('hands the host role over', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua]);
+    await w.tap(ming, '玩家');
+    await w.tap(ming, '2 號 阿華');
+    await w.tap(ming, '設為房主');
+    expect(w.tableOf(ming)?.host_user_id).toBe(hua.id);
+    expect(w.texts(hua)).toContain('👑 你現在是牌桌 4821 的房主。');
+    expect(w.buttonsOf(w.transport.pinned(hua.id)[0]!).map((b) => b.label)).toContain(
+      '▶️ 開始遊戲（2 人）',
+    );
+    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label)).toContain('🚪 離開');
+  });
+
+  it('closes the table after a confirmation: every seat freed, cards closed and unpinned', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua]);
+    const t = w.tableOf(ming)!;
+    await w.tap(ming, '結束牌桌');
+    expect(w.last(ming)).toBe('確定要結束牌桌嗎？所有人都會離開。');
+    await w.tap(ming, '確定結束牌桌');
+    expect(w.store.tables.get(t.id)?.status).toBe('closed');
+    for (const p of [ming, hua]) {
+      expect(w.tableOf(p)).toBeUndefined();
+      expect(w.pinned(p)).toEqual([]);
+      expect(w.last(p)).toBe('🏁 牌桌 4821 已結束，謝謝遊玩！');
+    }
+    expect(w.store.audit.recent()[0]).toMatchObject({
+      action: 'table_closed',
+      detail: '4821 host_closed',
+    });
+    // The code is free again.
+    expect(w.store.tables.openByCode('4821')).toBeUndefined();
+  });
+
+  it('treats a stale or forged table button as expired', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua]);
+    const {data} = w.find(ming, '開始遊戲');
+    await w.say(wang, '/join 4821'); // a seat change: the step moves on
+    expect(await w.pressData(ming, data)).toEqual({text: '這個按鈕已過期'});
+    const cb = decodeCallback(data)!;
+    expect(await w.pressData(ming, `h:9999:${cb.step}:go`)).toEqual({text: '這個按鈕已過期'});
+    expect(await w.pressData(ming, 'garbage')).toEqual({text: '這個按鈕已過期'});
+    expect(w.tableOf(ming)?.status).toBe('lobby');
+  });
+});
+
+describe('starting a game', () => {
+  it('needs enough players and settings that work', async () => {
+    const w = world({codes: ['4821']});
+    await w.say(ming, '/new toy');
+    expect(await w.tap(ming, '開始遊戲')).toEqual({
+      text: '還不能開始：需要 2–10 人，現在 1 人',
+      alert: true,
+    });
+    await w.say(hua, '4821');
+    expect(w.pinned(ming)[0]).toContain('⚠️ 先知需要至少 3 位玩家');
+    expect(await w.tap(ming, '開始遊戲')).toEqual({
+      text: '還不能開始：先知需要至少 3 位玩家',
+      alert: true,
+    });
+    await w.tap(ming, '設定');
+    await w.tap(ming, '先知');
+    expect(await w.tap(ming, '返回')).toEqual({});
+    expect(await w.tap(ming, '開始遊戲')).toEqual({});
+    expect(w.tableOf(ming)?.status).toBe('playing');
+  });
+
+  it('retires every lobby card and shuffles an online table’s seats', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua, wang]);
+    await w.tap(ming, '設定');
+    await w.tap(ming, '模式');
+    await w.tap(ming, '返回');
+    await w.tap(ming, '開始遊戲');
+    const t = w.tableOf(ming)!;
+    // The test world "shuffles" by reversing.
+    expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([wang.id, hua.id, ming.id]);
+    for (const p of [ming, hua, wang]) {
+      expect(w.store.ui.live(p.id, t.id, 'lobby')).toBeUndefined();
+      expect(w.texts(p)).toContain('🎲 遊戲開始！看板釘選在聊天室最上方。');
+    }
+  });
+});
+
+describe('the idle sweep', () => {
+  it('closes a lobby idle for TABLE_IDLE_CLOSE_MINUTES, with a notice', async () => {
+    const w = world({codes: ['4821'], config: {tableIdleCloseMinutes: 120}});
+    await lobby(w, [ming, hua]);
+    w.scheduler.advance(119 * 60_000);
+    expect(w.tables.sweep()).toEqual({closed: 0});
+    w.scheduler.advance(2 * 60_000);
+    expect(w.tables.sweep()).toEqual({closed: 1});
+    await w.settle();
+    expect(w.last(hua)).toBe('⌛ 牌桌 4821 閒置太久，已自動結束。');
+    expect(w.tableOf(hua)).toBeUndefined();
+  });
+
+  it('ends a game idle for GAME_IDLE_ABORT_HOURS and closes its table', async () => {
+    const w = world({codes: ['4821'], config: {gameIdleAbortHours: 12}});
+    await lobby(w, [ming, hua, wang]);
+    await w.say(ming, '/go');
+    const t = w.tableOf(ming)!;
+    const gameId = w.runner.gameOf(t.id)!;
+    w.scheduler.advance(12 * 3_600_000 + 1);
+    w.tables.sweep();
+    await w.settle();
+    expect(w.store.games.get(gameId)).toMatchObject({
+      status: 'aborted',
+      abort_reason: 'table_closed',
+    });
+    expect(w.store.tables.get(t.id)?.status).toBe('closed');
+    expect(w.runner.gameOf(t.id)).toBeUndefined();
+    expect(w.last(ming)).toBe('⌛ 牌桌 4821 閒置太久，已自動結束。');
+  });
+});
+
+describe('/name, /table and /rules', () => {
+  it('sets a nickname shown at the table, and refuses a bad one', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua]);
+    await w.say(hua, '/name 華仔');
+    expect(w.last(hua)).toBe('✅ 你在牌桌上的名字是「華仔」。');
+    expect(w.pinned(ming)[0]).toContain(' 2 號 華仔');
+    await w.say(hua, '/name');
+    expect(w.last(hua)).toBe(
+      '你現在的名字是「華仔」。\n用法：/name 暱稱（最多 16 個字），例如 /name 小明',
+    );
+    await w.say(hua, `/name ${'長'.repeat(17)}`);
+    expect(w.last(hua)).toBe('暱稱要 1–16 個字，不能有換行。');
+  });
+
+  it('/table sends the card again at the bottom, or says you are not at one', async () => {
+    const w = world({codes: ['4821']});
+    await w.say(hua, '/table');
+    expect(w.last(hua)).toBe(
+      '你目前不在任何牌桌。用 /new 開新牌桌，或用 /join 桌號 加入朋友的牌桌。',
+    );
+    await lobby(w, [ming, hua]);
+    const first = w.transport.pinned(ming.id)[0]!;
+    await w.say(ming, '/table');
+    expect(w.transport.get(ming.id, first.id)?.deleted).toBe(true);
+    expect(w.transport.last(ming.id)).toMatchObject({pinned: true});
+  });
+
+  it('/rules lists the games, shows one, and adds the table’s settings when seated', async () => {
+    const w = world({codes: ['4821']});
+    await w.say(amy, '/rules');
+    expect(w.last(amy)).toBe(
+      '📖 Games you can play:\n🧪 Majority (test)：/rules 多數決\n\nRules: /rules <game>',
+    );
+    await w.say(amy, '/rules majority');
+    expect(w.last(amy)).toMatch(/^🧪 Majority \(for testing\)/);
+    await lobby(w, [ming, hua]);
+    await w.say(hua, '/rules');
+    expect(w.last(hua)).toMatch(
+      /^🧪 多數決（測試用）[\s\S]*\n\n這桌的設定 —— 設定：輪數 3 輪｜先知 開｜投票時限 無$/,
+    );
+    await w.say(hua, '/rules chess');
+    expect(w.texts(hua).at(-2)).toBe('我不認識「chess」這個遊戲。');
+  });
+});
+
+describe('unreachable players (04 §9)', () => {
+  it('marks a seat 📵 on a 403 and tells the host; it is active again when they write', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua, ken]);
+    await w.say(ming, '/go');
+    const t = w.tableOf(ming)!;
+    w.transport.fail = ({chatId}) => (chatId === ken.id ? 'blocked' : undefined);
+    await w.tap(ming, '1'); // the boards change: Ken's edit gets the 403
+    expect(w.store.seats.get(t.id, 3)?.status).toBe('unreachable');
+    expect(w.store.users.get(ken.id)?.unreachable_at).not.toBeNull();
+    expect(w.texts(ming)).toContain(
+      '📵 3 號 Ken 收不到訊息（可能封鎖了機器人）。可以等待，或按看板上的 🏁 結束本局。',
+    );
+    w.transport.fail = undefined;
+    await w.say(ken, '/table');
+    expect(w.store.seats.get(t.id, 3)?.status).toBe('active');
+    expect(w.pinned(ken)[0]).toContain('#3 Ken (you)');
+  });
+});

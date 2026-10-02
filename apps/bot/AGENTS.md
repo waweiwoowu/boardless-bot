@@ -1,78 +1,124 @@
 # apps/bot — AGENTS.md
 
-The one running process. Read the root [`AGENTS.md`](../../AGENTS.md) first. Design:
+The one running process. Read the root [`AGENTS.md`](../../AGENTS.md) first; the game contract it runs is in
+[`packages/engine/AGENTS.md`](../../packages/engine/AGENTS.md). Design:
 [`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/)
-(03 is the architecture).
+(03 is the architecture, 04 the tables and chat UX).
 
-## Layer map (after P0)
+## Layer map (after P1)
 
 ```
-index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile) → long polling
+index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile)
+           → the outbox's transport → recovery of open games → the idle sweep → long polling
   │
-  ├─ core.ts       buildCore(config) → {config, store, metrics}: everything that is not grammY
-  │                  └─ store/   openStore(): WAL, migrations.ts (user_version), users.ts, audit.ts
-  ├─ telegram/     the ONLY folder that imports grammY
-  │    bot.ts        wireBot (middleware → handlers), sendReply, menus, profile, countApiCalls, installAutoRetry
-  │    i18n.ts       messages(lang), langFor(), menus — grammY-free, re-exported by lib.ts
-  │    message-limit.ts
-  ├─ access.ts     owner / deny-list / invite gate, the owner's /whitelist — grammY-free
-  ├─ health.ts     /health (health-check.ts is the Docker probe)
+  ├─ core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, app, metrics}: no grammY
+  ├─ app.ts         BoardlessApp: the router — commands, typed input, buttons (the console drives it too)
+  ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep
+  │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
+  ├─ runtime/       GameRunner: start, dispatch, effects, deadlines, recovery, the dev hooks
+  │    context.ts     a table's seats, names and audience                scheduler.ts  real / manual clock
+  ├─ transport/     Outbox (the only way out), callback.ts (codec), transport.ts (interface), memory.ts
+  ├─ telegram/      the ONLY folder that imports grammY
+  │    bot.ts         middleware (reach, log, caller + gate) → app; menus, profile, countApiCalls, installAutoRetry
+  │    transport.ts   TelegramTransport: UiMessage → sendMessage / editMessageText, errors → outbox kinds
+  │    i18n.ts        the bot-level copy, langFor(), menus — grammY-free     message-limit.ts
+  ├─ dev/           DevTools: fake players, /dev as — built only outside prod
+  ├─ store/         SQLite: migrations (v2), users, audit, tables, seats, games (+ events, players), ui-messages
+  ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
+  ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
+  ├─ health.ts      /health (health-check.ts is the Docker probe)
   └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts, reply.ts
-lib.ts = the grammY-free barrel, the `bot/lib` subpath the console (P1) imports.
+lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 ```
-
-P1 adds `tables/` (TableService), `runtime/` (GameRunner, dispatch, recovery, timers), `transport/` (Transport,
-Outbox, PromptRegistry) and `dev/` (fake players, built only outside prod), per
-[03 §2](../../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md).
 
 ## Config and env loading
 
-- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/db-reset.ts`, the console from
-  P1), before `loadConfig()`. It finds the workspace root from its own location and loads `<root>/.env` (or
-  `ENV_FILE`), never overriding a variable that is already set (`override: false` is explicit: dotenv ≥ 18 would
-  otherwise take its default from a `DOTENV_OVERRIDE` in the shell).
+- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/db-reset.ts`, the console),
+  before `loadConfig()`. It finds the workspace root from its own location and loads `<root>/.env` (or `ENV_FILE`),
+  never overriding a variable that is already set (`override: false` is explicit: dotenv ≥ 18 would otherwise take
+  its default from a `DOTENV_OVERRIDE` in the shell).
 - **`config.ts` stays side-effect free** — it reads `process.env` and nothing else. Never add `import 'dotenv/config'`
   (or any file loading) to a module the tests import: it would pour the developer's `.env`, with the live token,
   into every test run.
 - **Fail loud, never guess:** every helper throws on a value it can't read (`APP_ENV=production`,
-  `WHITELIST_ENABLED=ture`, `HEALTH_PORT=80x`, an unknown `TZ`, a non-numeric id). Unlike the reference's, `boolEnv`
-  refuses a typo: a mistyped `WHITELIST_ENABLED` must not open an invite-only bot.
+  `WHITELIST_ENABLED=ture`, `HEALTH_PORT=80x`, an unknown `TZ`, a non-numeric id, `TABLE_CODE_DIGITS=3`). Unlike the
+  reference's, `boolEnv` refuses a typo: a mistyped `WHITELIST_ENABLED` must not open an invite-only bot.
+  `DEV_FAKE_PLAYERS=true` with `APP_ENV=prod` is refused too.
 - `loadConfig({root, platform})` resolves a relative `DATA_DIR` against the root, never the cwd; both options exist
   for tests. A dev `DATA_DIR=/data` on Windows is refused (it means `C:\data`).
 - **Keys land with the phase that reads them** (03 §12): nothing in `BotConfig` is a setting that does nothing yet.
   Add a key with its parsing, a test, `docs/configuration.md`, and both `*.example` files (`pnpm env:check`
   compares them by name).
 
-## Store (SQLite)
+## The runtime (`runtime/runner.ts`)
 
-- **All SQL lives in `store/`** (08 §1a), so a later database change stays in one folder. The rest of the bot calls
-  repositories.
-- **Migrations are additive and append-only** (`store/migrations.ts`): one per `user_version`, 1, 2, 3… with no gaps,
-  each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
-  P1's tables arrive as v2.
-- `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a
-  database with tables but no version (a wrong `DATA_DIR`). `openStore()` closes the file when it refuses, so the
-  operator can move it at once. Never "fix" a prod database by resetting it.
-- better-sqlite3 is **synchronous**, which is what makes P1's dispatch lock-free (03 §9). Don't wrap repositories in
-  promises.
-- Repositories take `now` as an argument (no `Date.now()` inside), so tests are deterministic. Tests use
-  `openStore(':memory:')` or a temp file.
-- `users.language_code` keeps the client's last known language: from P1 most messages go out **outside** an update
-  (fan-out to every seat), and `langFor(user.lang, user.language_code, DEFAULT_LANG)` must still pick the right one.
+- **`dispatch()` is synchronous from the step check to the commit** (03 §4, §9): the game's `decide`, the events
+  appended and — at a phase change — the step bumped and a snapshot written, all in one transaction; then `evolve`,
+  then the effects. Nothing in it awaits. Timers and fake players re-enter through the same `dispatch` with the step
+  they were set at, so a late one is harmlessly stale.
+- **Effects are computed from views only**, per seat: the board (silent, edited in place), the prompts that closed
+  (edited into their outcome by the game's `retired`), the announcements (`announce(before, after)`), the review at the
+  end (the omniscient view, asked for only once the game has an outcome), then the prompts that opened. A phase change
+  renews every prompt; within a phase a prompt is edited in place.
+- **A press never carries its action:** `press()` checks the presser's table code and step, then looks the `arg` up
+  in the seat's **current** prompts. Typed input goes through the game's `parseText`.
+- **Recovery** (`recover()`, at boot): every game still `playing` is rebuilt from its snapshot plus the events after
+  it, its deadlines re-armed, and every chat resynced (role card if missing, board edited with "🔄 已恢復", exactly the
+  prompts the seat has now). A game whose module is missing or whose `rules_version` changed is ended
+  (`rules_changed`, `game_unavailable`, `replay_failed`), never guessed at.
+- The runner never changes a table's lobby state: it sets `playing` at the start and `finished` at the end, and calls
+  the table service's `onGameEnded` hook.
 
-## Telegram (`telegram/bot.ts`)
+## The outbox (`transport/outbox.ts`)
+
+- **The only way a message leaves the bot.** Callers enqueue synchronously and return; delivery is asynchronous: one
+  FIFO per chat, calls paced globally (`OUTBOX_MAX_CALLS_PER_SEC`), up to 8 chats in flight.
+- **Slots:** a chat's lobby card, board, role card, and one prompt per key are tracked in `ui_messages` (one live row
+  per slot). `show` edits the live message (or sends a fresh one, optionally pinned, deleting or unpinning the old);
+  `retire` edits it into its outcome without buttons; `sweep` retires a table's every live message in a chat.
+- **Coalescing:** an edit still waiting in the queue is replaced by a newer one for the same slot; an edit that changes
+  nothing is skipped.
+- **Errors by kind:** 403 → the chat's queue is dropped and `onBlocked` marks the seat 📵 (the host is told); "message
+  to edit not found" → a fresh message; "not modified" → fine; a network error → retried 4 times with backoff; anything
+  else → one log line, dropped.
+
+## Tables (`tables/service.ts`)
+
+- **One active table per user:** `users.active_table_id` is set and cleared in the same transaction as the seat.
+- **The step:** a lobby's step moves on every **seat** change (join, leave, kick, arrangement, fake players), so a
+  stale "▶️ 開始遊戲（5 人）" can't start with six; menu navigation and settings don't move it. During a game only the
+  runner moves it — a seat leaving mid-game is marked 🚪 and the step stays.
+- **Lobby seats are 1…N without gaps** (`seats.remove` renumbers); during a game they are frozen; seats that left are
+  removed when the game ends.
+- **The host's menus** (⚙️ settings, 🔀 clockwise seats, 👥 players → kick / host transfer) are drawn on the host's own
+  lobby card; the menu state is in memory (a restart shows the main card). Changing the mode resets the settings to
+  that mode's defaults.
+- **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
+  may move on while the player reads the question.
+- Kicks, host transfers, table creation and closing are audited.
+
+## Dev tools (`dev/tools.ts`)
+
+Fake players and `/dev as <seat>` for the owner. **Two independent guards keep them out of prod**: `buildCore`
+builds `DevTools` only when `APP_ENV !== 'prod'` and `DEV_FAKE_PLAYERS` is on, and `loadConfig` refuses
+`DEV_FAKE_PLAYERS=true` in prod. Without them, `/dev` answers like an unknown command. A fake seat moves after a short
+delay through the same `dispatch`, using the game's `autoplay` (once per phase for a game without one).
+
+## Telegram (`telegram/`)
 
 - **Middleware order:** (1) reach — a sender, not on the deny-list, in a **private** chat; everything else is dropped
-  without a reply; (2) one log line per message or press ("no `tapped` line = the update never arrived"); (3) the
-  caller — `users.seen()`, the language, the invite gate. Handlers come after, and read `ctx.caller`.
-- **Never await slow work in a handler.** grammY processes updates one at a time; from P1 that is what serializes
-  every game action. Network sends go through the outbox (P1).
-- **Owner commands answer like an unknown command** for anyone else (`/whitelist` now, `/admin` in P3).
-- **`sendReply`** is the one send path for a `Reply`: plain text (no parse mode), split past 4096 characters, buttons
-  under the last part, only the first part may buzz.
-- **Menus and the profile are set at boot, per token** (`registerCommandMenu`, `registerBotProfile`). The profile
-  (name, description, short description from 09 §3) is **compared before it is set**: the setters are rate-limited
-  and `tsx watch` restarts the bot on every save. Dev and staging get the 🧪 texts.
+  without a reply; (2) one log line per message or press ("no `tapped` line = the update never arrived"), with a game
+  button's choice and text typed at a playing table masked; (3) the caller — `users.seen()`, the language, the invite
+  gate. Then the app (`app.text`, `app.press`, `app.nonText`).
+- **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's
+  answer (`answerCallbackQuery`) is the one call a handler makes itself.
+- **Owner commands answer like an unknown command** for anyone else (`/whitelist`, `/dev`; `/admin` in P3).
+- **`TelegramTransport`:** plain text (no parse mode), spoilers as entities, `protect_content`, silent sends, link
+  previews off, buttons as raw inline keyboards (`style`, `disabled`, `copy_text`); an edit without buttons sends an
+  empty keyboard, which removes them. A long text is split; a message with spoilers is kept whole.
+- **Menus and the profile are set at boot, per token** (`registerCommandMenu`, `registerBotProfile`), and the owner's
+  menu again on the owner's first contact (`registerOwnerMenu`; it fails with "chat not found" before that). The
+  profile is **compared before it is set**: the setters are rate-limited and `tsx watch` restarts the bot on every save.
 - **`countApiCalls` before `installAutoRetry`:** a transformer installed later wraps the earlier ones, so the counter
   sits under auto-retry and sees every attempt (429s included). Auto-retry keeps the reference's config:
   `rethrowHttpErrors: true` (else a network outage leaves long polling deaf for up to an hour), and
@@ -80,28 +126,53 @@ Outbox, PromptRegistry) and `dev/` (fake players, built only outside prod), per
 - **Fatal Telegram errors end the process** with one `FATAL:` line and exit code 1: getMe failing (a revoked token,
   no network) and polling stopping (401, or 409 = another poller on the token). Docker's restart policy retries.
 
+## Store (SQLite)
+
+- **All SQL lives in `store/`** (08 §1a), so a later database change stays in one folder. The rest of the bot calls
+  repositories; `store.transaction(fn)` groups writes.
+- **Migrations are additive and append-only** (`store/migrations.ts`): one per `user_version`, 1, 2, 3… with no gaps,
+  each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
+  v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`.
+- **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
+  (D10), inside the commit that resolves the secret.
+- `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a
+  database with tables but no version (a wrong `DATA_DIR`). `openStore()` closes the file when it refuses, so the
+  operator can move it at once. Never "fix" a prod database by resetting it.
+- better-sqlite3 is **synchronous**, which is what makes dispatch lock-free (03 §9). Don't wrap repositories in
+  promises.
+- Repositories take `now` as an argument (no `Date.now()` inside), so tests are deterministic. Tests use
+  `openStore(':memory:')` or a temp file.
+- `users.language_code` keeps the client's last known language: most messages go out **outside** an update (fan-out
+  to every seat), and `langFor(user.lang, user.language_code, DEFAULT_LANG)` must still pick the right one.
+
 ## /health
 
 200 only while long polling is alive (`telegram: polling` and a successful `getUpdates` within 90 s), else 503 with
-`status: degraded`. The body names the build (`version`, `revision`), `appEnv`, the bot, `db.schemaVersion` and the
-metrics. Without a token it is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a
-dev host it listens on `127.0.0.1` only.
+`status: degraded`. The body names the build (`version`, `revision`), `appEnv`, the bot, `db.schemaVersion`, the open
+tables and games, the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`) and the metrics. Without a token it
+is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a dev host it listens on
+`127.0.0.1` only.
 
 ## Tests
 
+- **The world** ([`test/helpers/world.ts`](test/helpers/world.ts)): the whole core over an in-memory database, the
+  memory transport and a `ManualScheduler`, with fixed seeds and codes and an outbox that delivers at once. `say`,
+  `tap` (by button label), `pressData`, `settle`, `texts`, `pinned`: a test reads like a player's chat. A second world
+  on the same store and transport is the bot after a restart.
 - **The offline bot** ([`test/helpers/offline-bot.ts`](test/helpers/offline-bot.ts), ported from the reference):
   `new Bot('TEST:TOKEN', {botInfo})` skips getMe, a transformer answers and records every API call, and
-  `bot.handleUpdate()` drives the handlers. No network, no token.
-- A hand-built command update needs its **`bot_command` entity** (`textUpdate` adds it), or `bot.command()` never
-  matches.
+  `bot.handleUpdate()` drives the handlers. `bot.test.ts` wires it to the full core and the Telegram transport.
+- A hand-built command update needs its **`bot_command` entity** (`textUpdate` adds it).
 - `bot.handleUpdate()` **rethrows** a handler error as a `BotError`; long polling hands it to `bot.catch`. A test of
   that path calls `bot.errorHandler(err)` itself.
-- Inject `log` and `now` into `wireBot` instead of spying on stdout or the clock.
+- Inject `log`, `now` and the scheduler instead of spying on stdout or the clock.
 
 ## Gotchas
 
 - **better-sqlite3 13 compiles its native addon at install** (node-gyp): Windows needs the Visual Studio Build Tools
   (C++) and Python; the image's `base` stage installs `python3 make g++`.
-- **The runner image holds only `node_modules` (prod) and `dist/`.** Anything new the process reads from disk at
-  runtime needs its own `COPY` in the [`Dockerfile`](Dockerfile); CI boots the image to catch a miss at boot.
+- **The runner image holds only `node_modules` (prod) and the `dist/` folders** (the bot's and each package's).
+  Anything new the process reads from disk at runtime needs its own `COPY` in the [`Dockerfile`](Dockerfile), and a
+  new workspace package its `package.json` in the `base` stage; CI boots the image to catch a miss.
 - `reply.ts` is types only; `lib.ts` must stay grammY-free (the console imports it).
+- The bot imports `@boardless/engine` **built**: after changing the engine, `pnpm build` before the bot's tests.

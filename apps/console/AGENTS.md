@@ -1,0 +1,34 @@
+# apps/console — AGENTS.md
+
+A **dev-only** multi-seat simulator over the bot's core. Read the root [`AGENTS.md`](../../AGENTS.md) first; how to use
+it is in [`docs/development.md`](../../docs/development.md#the-console).
+
+## What it is / isn't
+
+- It drives the bot's own grammY-free core through the `bot/lib` barrel — the same app router, tables, runtime and
+  outbox — with the memory transport for chats, an in-memory database and a `ManualScheduler` clock that only moves
+  with `:wait`. Ten simulated players (player 1 is the owner, so `/dev` works); Amy, Ken and Lulu use English clients.
+- It is **not shipped**: no `build` script (`pnpm build` skips it), excluded from the Docker build context; `typecheck`
+  and `test` include it. It never talks to Telegram, so it can run while the dev bot runs.
+
+## Invariants
+
+- **Dev-only guard:** `assertDevStack` refuses to start unless `APP_ENV=dev`. Never relax it: the console turns the
+  dev tools on and seats simulated players.
+- **Don't re-implement the bot:** a typed line goes to `app.text`, a tap to `app.press`, `:restart` builds a new core
+  on the same store and transport and calls `runner.recover` — exactly what a real restart does. A behaviour that
+  differs between the console and Telegram is a bug in one of them.
+- **Scripted runs are deterministic:** fixed seeds (`console-1`, …), table codes (1000, 1001, …), the clock
+  (2026-10-02 12:00 Taipei) and an outbox that delivers at once in a fixed order. Nothing printed may depend on
+  wall-clock time or randomness, or the golden transcripts flake.
+
+## Golden transcripts
+
+`test/scripts/*.txt` play through `runScript` and must match `test/golden/*.out` byte for byte: every message, edit,
+pin and log line every player got. After an intended change: `UPDATE_GOLDEN=1 pnpm --filter console test`, then
+review the diff like code. A missing golden file is written on a local run, and fails in CI.
+
+## Gotchas
+
+- `.bat` files must be **CRLF** (`scripts\console.bat`); `.gitattributes` enforces it.
+- No `tsx watch`: a restart would drop the session.

@@ -1,64 +1,89 @@
+import type {GameDef} from '@boardless/engine';
+import {toyGame} from '@boardless/engine/toy';
+import {GrammyError, HttpError} from 'grammy';
 import type {User} from 'grammy/types';
 import {afterEach, describe, expect, it} from 'vitest';
 import type {BotConfig} from '../src/config.js';
-import {Metrics} from '../src/metrics.js';
-import {openStore, type Store} from '../src/store/database.js';
-import {sendReply, wireBot} from '../src/telegram/bot.js';
+import {buildCore, type Core} from '../src/core.js';
+import {ManualScheduler} from '../src/runtime/scheduler.js';
+import {maskedTap, wireBot} from '../src/telegram/bot.js';
 import {messages} from '../src/telegram/i18n.js';
 import {TELEGRAM_TEXT_LIMIT} from '../src/telegram/message-limit.js';
+import {inlineKeyboard, telegramErrorKind, TelegramTransport} from '../src/telegram/transport.js';
+import {TransportError} from '../src/transport/transport.js';
+import {testConfig} from './helpers/config.js';
 import {
   AMY,
   callbackUpdate,
   messageUpdate,
   offlineBot,
+  sentMessage,
   sentMessages,
   textUpdate,
   type ApiCall,
   type FakeAnswer,
 } from './helpers/offline-bot.js';
+import {T0} from './helpers/world.js';
 
 const zh = messages('zh');
 const en = messages('en');
 
 const OWNER: User = {id: 999, is_bot: false, first_name: 'Owner', language_code: 'zh-hant'};
 const BOB: User = {id: 200, is_bot: false, first_name: 'Bob', language_code: 'en-US'};
+const KEN: User = {id: 300, is_bot: false, first_name: 'Ken', language_code: 'zh-tw'};
 
-const stores: Store[] = [];
+const cores: Core[] = [];
 afterEach(() => {
-  for (const s of stores.splice(0)) s.close();
+  for (const c of cores.splice(0)) c.store.close();
 });
 
-/** A wired offline bot over an in-memory database, with its log lines and a hand-driven clock. */
+/**
+ * The bot as it runs — the whole core, the Telegram transport, grammY's middleware and handlers — over an offline
+ * Bot API and a hand-driven clock. `send` hands grammY an update and waits until every message has gone out.
+ */
 function setup(overrides: Partial<BotConfig> = {}, answer?: (call: ApiCall) => FakeAnswer) {
-  const config: BotConfig = {
-    appEnv: 'dev',
-    telegramBotToken: 'TEST:TOKEN',
-    ownerTelegramId: OWNER.id,
-    blockedTelegramIds: [],
-    whitelistEnabled: false,
-    dataDir: '/unused',
-    healthPort: 0,
-    tz: 'Asia/Taipei',
-    defaultLang: 'zh',
-    ...overrides,
-  };
-  const store = openStore(':memory:');
-  stores.push(store);
-  const metrics = new Metrics();
+  const config = testConfig({ownerTelegramId: OWNER.id, ...overrides});
   const logs: string[] = [];
+  const scheduler = new ManualScheduler(T0);
+  const core = buildCore(config, {
+    dbPath: ':memory:',
+    log: (line) => logs.push(line),
+    scheduler,
+    seed: () => 'seed',
+    code: () => '4821',
+    fakeDelay: () => 0,
+    games: [toyGame as GameDef],
+  });
+  cores.push(core);
   const bot = offlineBot(answer);
-  let clock = Date.UTC(2026, 9, 2, 4, 0); // 2026-10-02 12:00 in Taipei
-  wireBot(bot, {config, store, metrics, log: (line) => logs.push(line), now: () => clock});
+  core.outbox.attach(new TelegramTransport(bot.api));
+  const ownerFirstContacts: number[] = [];
+  wireBot(bot, {
+    ...core,
+    log: (line) => logs.push(line),
+    now: () => scheduler.now(),
+    onOwnerFirstContact: () => ownerFirstContacts.push(scheduler.now()),
+  });
+  const settle = async () => {
+    for (;;) {
+      await core.outbox.drain();
+      if (scheduler.runDue() === 0) return core.outbox.drain();
+    }
+  };
   return {
     bot,
-    store,
-    metrics,
+    core,
+    store: core.store,
+    metrics: core.metrics,
     logs,
-    send: (update: Parameters<typeof bot.handleUpdate>[0]) => bot.handleUpdate(update),
-    sent: () => sentMessages(bot.calls),
-    tick: (ms: number) => {
-      clock += ms;
+    ownerFirstContacts,
+    send: async (update: Parameters<typeof bot.handleUpdate>[0]) => {
+      await bot.handleUpdate(update);
+      await settle();
     },
+    sent: () => sentMessages(bot.calls),
+    calls: (method: string) => bot.calls.filter((c) => c.method === method).map((c) => c.payload),
+    tick: (ms: number) => scheduler.advance(ms),
   };
 }
 
@@ -67,6 +92,7 @@ describe('/start and /help', () => {
     const t = setup();
     await t.send(textUpdate('/start'));
     expect(t.sent()).toEqual([{chat_id: AMY.id, text: zh.welcome()}]);
+    expect(zh.welcome()).toContain('/new 開新牌桌');
   });
 
   it('answers /start in English for an English client', async () => {
@@ -87,27 +113,37 @@ describe('/start and /help', () => {
     expect(z.sent().map((s) => s.text)).toEqual([zh.welcome()]);
   });
 
-  it('treats a deep link like /start and logs its payload (P1 joins the table it names)', async () => {
+  it('logs a deep link’s payload; `join_<code>` joins that table (04 §3)', async () => {
     const t = setup();
-    await t.send(textUpdate('/start join_4821'));
+    await t.send(textUpdate('/start ref_abc'));
     expect(t.sent().map((s) => s.text)).toEqual([zh.welcome()]);
-    expect(t.logs).toContain(`[bot] ${AMY.id} started with payload "join_4821"`);
+    expect(t.logs).toContain(`[bot] ${AMY.id} started with payload "ref_abc"`);
+    await t.send(textUpdate('/start join_4821'));
+    expect(t.sent().at(-1)?.text).toBe('找不到桌號 4821，可能已經結束了。');
   });
 
-  it('answers /help', async () => {
+  it('answers /help with every command', async () => {
     const t = setup();
     await t.send(textUpdate('/help'));
     await t.send(textUpdate('/help', BOB));
     expect(t.sent().map((s) => s.text)).toEqual([zh.help(), en.help()]);
+    for (const command of ['/new', '/join', '/table', '/leave', '/name', '/rules']) {
+      expect(zh.help()).toContain(command);
+    }
   });
 });
 
 describe('everything else a player sends', () => {
-  it('answers an unknown command, and plain text, with a pointer to /help', async () => {
+  it('answers an unknown command and plain text with a pointer to /help; a bare code joins', async () => {
     const t = setup();
     await t.send(textUpdate('/frobnicate'));
+    await t.send(textUpdate('hello'));
     await t.send(textUpdate('4821'));
-    expect(t.sent().map((s) => s.text)).toEqual([zh.unknownCommand(), zh.textFallback()]);
+    expect(t.sent().map((s) => s.text)).toEqual([
+      zh.unknownCommand(),
+      zh.textFallback(),
+      '找不到桌號 4821，可能已經結束了。',
+    ]);
   });
 
   it('answers a sticker or a photo instead of looking dead', async () => {
@@ -130,22 +166,42 @@ describe('everything else a player sends', () => {
     expect(t.sent()).toEqual([]);
   });
 
-  it('answers a leftover button press with a popup, never an action', async () => {
+  it('answers a leftover or forged button press with a popup, never an action', async () => {
     const t = setup();
-    await t.send(callbackUpdate('v:4821:12:y'));
-    expect(t.bot.calls).toEqual([
-      {
-        method: 'answerCallbackQuery',
-        payload: expect.objectContaining({text: zh.buttonExpired()}) as unknown,
-      },
+    await t.send(callbackUpdate('v:4821:12:1'));
+    await t.send(callbackUpdate('cfm:abc:ok'));
+    expect(t.bot.calls.map((c) => [c.method, c.payload.text])).toEqual([
+      ['answerCallbackQuery', zh.buttonExpired()],
+      ['answerCallbackQuery', zh.buttonExpired()],
     ]);
-    expect(t.logs).toContain(`[bot] ${AMY.id} tapped v:4821:12:y`);
   });
 
   it('logs one line per message, newlines collapsed', async () => {
     const t = setup();
     await t.send(textUpdate('hello\nthere'));
     expect(t.logs).toContain(`[bot] ${AMY.id} -> hello there`);
+  });
+});
+
+describe('secrets stay out of the log (S6)', () => {
+  it('masks a game button’s choice, and keeps the bot’s own buttons readable', () => {
+    expect(maskedTap('v:4821:37:1')).toBe('v:4821:37:*');
+    expect(maskedTap('q:4821:41:f')).toBe('q:4821:41:*');
+    expect(maskedTap('h:4821:3:go')).toBe('h:4821:3:go');
+    expect(maskedTap('pk:4821:52:')).toBe('pk:4821:52:');
+    expect(maskedTap('cfm:abc:ok')).toBe('cfm:abc:ok');
+  });
+
+  it('masks what a player types at a playing table (a typed vote is a secret too)', async () => {
+    const t = setup();
+    await t.send(textUpdate('/new toy'));
+    await t.send(textUpdate('4821', BOB));
+    await t.send(textUpdate('4821', KEN));
+    await t.send(textUpdate('/go'));
+    await t.send(textUpdate('2', BOB));
+    expect(t.logs).toContain(`[bot] ${BOB.id} -> (text at a playing table)`);
+    expect(t.logs).not.toContain(`[bot] ${BOB.id} -> 2`);
+    expect(t.logs).toContain(`[game] 4821 g1 seat:2 -> Voted`);
   });
 });
 
@@ -207,6 +263,15 @@ describe('users', () => {
     expect(user.language_code).toBe('zh-hant');
     expect(user.last_seen_at).toBe(user.created_at + 60_000);
     expect(t.logs.filter((l) => l.includes('first contact'))).toHaveLength(1);
+  });
+
+  it('sets the owner’s chat menu on the owner’s first contact (it could not be set before)', async () => {
+    const t = setup();
+    await t.send(textUpdate('/start'));
+    expect(t.ownerFirstContacts).toEqual([]);
+    await t.send(textUpdate('/start', OWNER));
+    await t.send(textUpdate('/help', OWNER));
+    expect(t.ownerFirstContacts).toHaveLength(1);
   });
 });
 
@@ -304,17 +369,12 @@ describe("the owner's /whitelist", () => {
             error_code: 403,
             description: "Forbidden: bot can't initiate conversation with a user",
           }
-        : {
-            ok: true,
-            result: {message_id: 1, date: 0, chat: {id: call.payload.chat_id, type: 'private'}},
-          },
+        : sentMessage(call),
     );
     await t.send(textUpdate('/whitelist 555', OWNER));
     expect(t.sent()[0]).toEqual({chat_id: OWNER.id, text: zh.whitelistAdded('555')});
     expect(t.store.users.get(555)?.whitelisted_at).not.toBeNull();
-    expect(t.logs.some((l) => l.startsWith('[bot] could not tell 555 they were approved'))).toBe(
-      true,
-    );
+    expect(t.logs.some((l) => l.startsWith('[outbox] 555 send failed (blocked)'))).toBe(true);
   });
 
   it('shows the usage for anything it does not understand', async () => {
@@ -325,24 +385,74 @@ describe("the owner's /whitelist", () => {
   });
 });
 
+describe('a table through Telegram', () => {
+  it('opens, fills, starts and plays: cards pinned, buttons carry step tokens, presses answered at once', async () => {
+    const t = setup();
+    await t.send(textUpdate('/new toy'));
+    const [card] = t.sent();
+    expect(card?.text).toMatch(/^🧪 多數決（測試）｜桌號 4821\n/);
+    expect(t.calls('pinChatMessage')).toEqual([
+      expect.objectContaining({chat_id: AMY.id, disable_notification: true}),
+    ]);
+    await t.send(textUpdate('/join 4821', BOB));
+    await t.send(textUpdate('4821', KEN));
+    // The host's ▶️ (on the host's latest card) carries `h:<code>:<step>:go`.
+    type Keyboard = {inline_keyboard: Array<Array<{text: string; callback_data?: string}>>};
+    const start = [...t.calls('sendMessage'), ...t.calls('editMessageText')]
+      .filter((p) => p.chat_id === AMY.id)
+      .flatMap((p) => (p.reply_markup as Keyboard | undefined)?.inline_keyboard.flat() ?? [])
+      .filter((b) => b.text.startsWith('▶️'))
+      .at(-1)!;
+    expect(start.callback_data).toMatch(/^h:4821:\d+:go$/);
+    expect(start.text).toBe('▶️ 開始遊戲（3 人）');
+    await t.send(callbackUpdate(start.callback_data!));
+    expect(t.store.tables.openByCode('4821')?.status).toBe('playing');
+    // Role cards are protected and spoilered; the vote prompt's buttons are step-checked game options.
+    const role = t.sent().find((s) => s.chat_id === BOB.id && s.text.startsWith('🎭'))!;
+    expect(role).toMatchObject({protect_content: true, disable_notification: true});
+    expect(role.entities).toEqual([expect.objectContaining({type: 'spoiler'})]);
+    const prompt = t
+      .sent()
+      .filter((s) => s.chat_id === BOB.id)
+      .at(-1)!;
+    const [one] = prompt.reply_markup!.inline_keyboard[0]!;
+    expect(one).toMatchObject({
+      text: '1',
+      callback_data: expect.stringMatching(/^v:4821:\d+:1$/) as unknown,
+    });
+    const answered = t.calls('answerCallbackQuery').length;
+    await t.send(callbackUpdate(String(one!.callback_data), BOB));
+    expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
+      expect.objectContaining({text: '✅ Picked'}),
+    ]);
+    expect(t.logs).toContain(
+      `[bot] ${BOB.id} tapped ${String(one!.callback_data).replace(/:1$/, ':*')}`,
+    );
+  });
+});
+
 describe('handler errors', () => {
   it('are counted and logged by bot.catch, and the bot carries on', async () => {
     const t = setup();
     t.store.close(); // every database call now throws
     // handleUpdate rethrows; long polling hands the error to bot.catch's handler and moves on, as here.
-    await t.send(textUpdate('/start')).catch((err: unknown) => t.bot.errorHandler(err as never));
+    await t.bot
+      .handleUpdate(textUpdate('/start'))
+      .catch((err: unknown) => t.bot.errorHandler(err as never));
     expect(t.metrics.snapshot().handlerErrors).toBe(1);
     expect(t.logs.some((l) => l.startsWith('[bot] handler error') && l.includes('not open'))).toBe(
       true,
     );
+    cores.splice(0); // already closed
   });
 });
 
-describe('sendReply', () => {
-  it('splits a reply past 4096 characters: only the first part buzzes, the buttons sit under the last', async () => {
+describe('TelegramTransport', () => {
+  it('splits a text past 4096 characters: only the first part buzzes, the buttons sit under the last', async () => {
     const bot = offlineBot();
+    const transport = new TelegramTransport(bot.api);
     const paragraph = 'x'.repeat(3000);
-    await sendReply(bot.api, 7, {
+    await transport.send(7, {
       text: `${paragraph}\n\n${paragraph}`,
       buttons: [[{label: 'copy', copyText: '7'}], [{label: 'site', url: 'https://example.com'}]],
     });
@@ -361,13 +471,86 @@ describe('sendReply', () => {
         ],
       },
     });
+    expect(bot.calls[0]?.payload.link_preview_options).toEqual({is_disabled: true});
   });
 
-  it('sends a silent reply without a notification', async () => {
+  it('sends spoilers as entities, protected and silent when asked, and returns the message id', async () => {
     const bot = offlineBot();
-    await sendReply(bot.api, 7, {text: 'quiet', silent: true});
+    const id = await new TelegramTransport(bot.api).send(7, {
+      text: 'role: Merlin',
+      spoilers: [{offset: 6, length: 6}],
+      silent: true,
+      protect: true,
+    });
+    expect(id).toBeGreaterThan(0);
     expect(sentMessages(bot.calls)).toEqual([
-      {chat_id: 7, text: 'quiet', disable_notification: true},
+      {
+        chat_id: 7,
+        text: 'role: Merlin',
+        entities: [{type: 'spoiler', offset: 6, length: 6}],
+        disable_notification: true,
+        protect_content: true,
+      },
     ]);
+  });
+
+  it('renders coloured, disabled and callback buttons, and edits with no buttons as an empty keyboard', async () => {
+    expect(
+      inlineKeyboard([
+        [
+          {label: '✅', data: 'v:1:2:y', style: 'success'},
+          {label: '❌', data: 'v:1:2:n', style: 'danger'},
+        ],
+        [{label: 'not you', disabled: true}],
+      ]),
+    ).toEqual({
+      inline_keyboard: [
+        [
+          {text: '✅', style: 'success', callback_data: 'v:1:2:y'},
+          {text: '❌', style: 'danger', callback_data: 'v:1:2:n'},
+        ],
+        [{text: 'not you', disabled: {}}],
+      ],
+    });
+    expect(() => inlineKeyboard([[{label: 'x', option: '1'}]])).toThrow(/unbound option/);
+    const bot = offlineBot();
+    await new TelegramTransport(bot.api).edit(7, 3, {text: 'done'});
+    expect(bot.calls[0]).toEqual({
+      method: 'editMessageText',
+      payload: {
+        chat_id: 7,
+        message_id: 3,
+        text: 'done',
+        reply_markup: {inline_keyboard: []},
+        link_preview_options: {is_disabled: true},
+      },
+    });
+  });
+
+  it('turns Bot API errors into what the outbox acts on', async () => {
+    const error = (code: number, description: string) =>
+      new GrammyError('call failed', {ok: false, error_code: code, description}, 'sendMessage', {});
+    expect(telegramErrorKind(error(403, 'Forbidden: bot was blocked by the user'))).toBe('blocked');
+    expect(telegramErrorKind(error(400, 'Bad Request: message is not modified: …'))).toBe(
+      'not_modified',
+    );
+    expect(telegramErrorKind(error(400, 'Bad Request: message to edit not found'))).toBe(
+      'not_found',
+    );
+    expect(telegramErrorKind(error(400, "Bad Request: message can't be edited"))).toBe('not_found');
+    expect(telegramErrorKind(error(400, 'Bad Request: chat not found'))).toBe('blocked');
+    expect(telegramErrorKind(error(429, 'Too Many Requests: retry after 40'))).toBe('rate_limited');
+    expect(telegramErrorKind(error(400, "Bad Request: can't parse entities"))).toBe('failed');
+    expect(
+      telegramErrorKind(new HttpError('Network request failed', new Error('ECONNRESET'))),
+    ).toBe('network');
+    const bot = offlineBot(() => ({
+      ok: false,
+      error_code: 403,
+      description: 'Forbidden: user is deactivated',
+    }));
+    await expect(new TelegramTransport(bot.api).send(7, {text: 'x'})).rejects.toEqual(
+      expect.objectContaining({kind: 'blocked'}) as TransportError,
+    );
   });
 });
