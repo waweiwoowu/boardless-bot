@@ -635,6 +635,33 @@ export class GameRunner {
     return this.sendAgain(live, this.awaited(live.game.id));
   }
 
+  /**
+   * Table talk during a game (04 §8): who hears this seat's typed text now, on which channel, and the channel's label
+   * in each reader's language — the game's `talk`, else everyone else on `table`. Null: the seat can't talk now;
+   * undefined: no game at this table.
+   */
+  talk(
+    tableId: number,
+    seat: number,
+  ): {to: number[]; label: (lang: Lang) => string} | null | undefined {
+    const live = this.liveAt(tableId);
+    if (!live) return undefined;
+    const {module, ui} = live.def;
+    const route = module.talk
+      ? module.talk(live.state, seat)
+      : {
+          channel: 'table',
+          to: Array.from({length: live.game.player_count}, (_, i) => i + 1).filter(
+            (s) => s !== seat,
+          ),
+        };
+    if (!route) return null;
+    return {
+      to: route.to,
+      label: (lang) => ui.channel?.(route.channel, lang) ?? tableCopy(lang).channelTable(),
+    };
+  }
+
   /** What the host's ⏭️ would do now, for its confirmation (the host's own view: nothing it may not know). */
   skipText(tableId: number, chatId: number, lang: Lang): string | undefined {
     const live = this.liveAt(tableId);

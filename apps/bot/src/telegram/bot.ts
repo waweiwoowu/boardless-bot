@@ -101,13 +101,17 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
     const text = ctx.message?.text;
     const tapped = ctx.callbackQuery?.data;
     if (text !== undefined) {
-      const playing =
-        !text.startsWith('/') &&
-        (() => {
-          const tableId = store.users.get(id)?.active_table_id;
-          return tableId != null && store.tables.get(tableId)?.status === 'playing';
-        })();
-      log(`[bot] ${id} -> ${playing ? '(text at a playing table)' : oneLine(text)}`);
+      // What a player types at a playing table may be a move or table talk, and at an online table it is talk
+      // relayed to the others (Avalon's evil channel included): masked (S6).
+      const tableId = text.startsWith('/') ? null : store.users.get(id)?.active_table_id;
+      const table = tableId == null ? undefined : store.tables.get(tableId);
+      const masked =
+        table?.status === 'playing'
+          ? '(text at a playing table)'
+          : table && table.status !== 'closed' && table.mode === 'online'
+            ? '(text at an online table)'
+            : undefined;
+      log(`[bot] ${id} -> ${masked ?? oneLine(text)}`);
     } else if (tapped !== undefined) {
       log(`[bot] ${id} tapped ${maskedTap(tapped)}`);
     } else if (ctx.message) {

@@ -46,6 +46,9 @@ before the bot or the console sees it.
   and playing cards don't, so nobody's buttons go stale mid-phase.
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, so a menu still on screen
   after a deploy keeps pointing at the same fields.
+- **The evil channel (P3, 05 §8):** at an online table, during the assassination an evil player's typed text reaches
+  the evil team only (Oberon included: it has just shown itself), labelled 😈; good players still talk to everyone.
+  The assassination's call tells evil players so, under its spoiler.
 - **Deadlines and defaults (P3, 05 §4):** with `timers` on (the online default) every stage has a deadline counted
   from its start (`at` on the events that open a stage; a log from before P3 has none, and no deadline). At the
   deadline (`timeout`), at the host's ⏭️ or for seats that left (`skip`), whoever the stage awaits gets the default:

@@ -114,6 +114,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 ## Tables (`tables/service.ts`)
 
 - **One active table per user:** `users.active_table_id` is set and cleared in the same transaction as the seat.
+- **Table talk** (`relay`, 04 §8): at an **online** table, plain text the game didn't read (the router asks
+  `runner.typed` first) goes to the other seats as "💬 3 號 小王：……", silent, in each reader's language; during a game
+  the runner's `talk` routes it (the game's `talk`: Avalon's evil team only hears itself during the assassination,
+  labelled by `GameUi.channel`). One message per player per second (a send per seat each), cut at 500 characters,
+  never stored, never logged (the middleware masks it). In person the router answers with its usual pointer.
 - **The step:** a lobby's step moves on every **seat** change (join, leave, kick, arrangement, fake players), so a
   stale "▶️ 開始遊戲（5 人）" can't start with six; menu navigation and settings don't move it. During a game only the
   runner moves it — a seat leaving mid-game is marked 🚪 and the step stays.

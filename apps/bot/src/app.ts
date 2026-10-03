@@ -68,6 +68,8 @@ export class BoardlessApp {
       if (text.normalize('NFKC').trim() === '開桌') return tables.newTable(caller);
       return this.reply(caller, messages(caller.lang).textFallback());
     }
+    // At an online table, the rest is table talk (04 §8); in person, people talk out loud.
+    if (tables.relay(caller, text)) return;
     this.reply(caller, messages(caller.lang).textAtTable());
   }
 

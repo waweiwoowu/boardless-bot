@@ -491,6 +491,50 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     expect(w.logs.filter((l) => l.includes('DefaultsApplied'))).toHaveLength(2);
   });
 
+  it('relays table talk, and opens the evil channel during the assassination (04 §8, 05 §8)', async () => {
+    const {w, gameId} = await online();
+    const bySeat = [ken, amy, wang, hua, ming];
+    await w.say(hua, '我覺得 1 號怪怪的');
+    // Each reader gets the line in their own language.
+    expect(w.last(ken)).toBe('💬 #4 阿華: 我覺得 1 號怪怪的');
+    expect(w.last(ming)).toBe('💬 4 號 阿華：我覺得 1 號怪怪的');
+    // Three successful quests, every member playing Success.
+    const teams = [
+      [1, 2],
+      [1, 2, 3],
+      [1, 2],
+    ];
+    for (const [i, team] of teams.entries()) {
+      const leader = bySeat[i]!;
+      await w.say(leader, team.join(' '));
+      await w.tap(leader, leader.lang === 'en' ? 'Confirm' : '確認隊伍');
+      for (const p of bySeat) await w.tap(p, p.lang === 'en' ? 'Approve' : '贊成');
+      for (const seat of team) {
+        const p = bySeat[seat - 1]!;
+        await w.tap(p, p.lang === 'en' ? 'Success' : '成功');
+      }
+    }
+    expect(w.store.games.events(gameId).map((e) => e.type)).toContain('AssassinationStarted');
+    const roles = dealtRoles(w, gameId);
+    const evilSeats = roles.flatMap((r, i) => (evil(r) ? [i + 1] : []));
+    const goodSeats = roles.flatMap((r, i) => (evil(r) ? [] : [i + 1]));
+    const [first, second] = evilSeats.map((s) => bySeat[s - 1]!);
+    const counts = () => bySeat.map((p) => w.transport.messages(p.id).length);
+    // An evil player's words reach the evil team only.
+    const before = counts();
+    await w.say(first!, 'Merlin feels like the quiet one');
+    const after = counts();
+    for (const seat of goodSeats) expect(after[seat - 1]).toBe(before[seat - 1]);
+    expect(w.last(second!)).toMatch(
+      /^😈 (邪惡方|Evil) #?\d+( 號)? \S+[：:] ?Merlin feels like the quiet one$/,
+    );
+    // A good player still talks to everyone.
+    w.scheduler.advance(1000);
+    const good = bySeat[goodSeats[0]! - 1]!;
+    await w.say(good, 'not me');
+    expect(w.last(first!)).toMatch(/^💬 .+[：:] ?not me$/);
+  });
+
   it('a deadline survives a restart: re-armed at boot from when the stage began', async () => {
     const {w, gameId} = await online();
     await tick(w, 90_000); // past halfway: no second reminder after the restart

@@ -766,7 +766,14 @@ function assassinationCall(after: AvalonView, ctx: RenderContext): UiMessage {
       ) +
       (after.myRole === 'assassin'
         ? t('和夥伴討論後，由你決定誰是梅林。', 'Talk it over; you decide who is Merlin.')
-        : t('和刺客討論誰是梅林。', 'Help the Assassin find Merlin.'));
+        : t('和刺客討論誰是梅林。', 'Help the Assassin find Merlin.')) +
+      // Online, what an evil player types now reaches the evil team only (04 §8).
+      (ctx.mode === 'online'
+        ? t(
+            '現在在這裡打字，只有邪惡方看得到。',
+            ' What you type here now reaches the evil team only.',
+          )
+        : '');
   } else {
     secret = t('你是正義方：等刺客做決定。', 'You are good: wait for the Assassin.');
   }
@@ -1221,6 +1228,7 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
   issue: issueText,
   rejection: rejectionText,
   skipText,
+  channel: (channel, lang) => (channel === 'evil' ? pick(lang)('😈 邪惡方', '😈 Evil') : '💬'),
   ack: (action, lang) => {
     const t = pick(lang);
     switch (action.type) {

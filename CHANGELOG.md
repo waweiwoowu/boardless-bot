@@ -148,6 +148,10 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   at once, and the leave notice says so (before, the game waited for the host to end it).
 - **👑 接手房主:** when the host has sent the bot nothing for 10 minutes, everyone else's lobby card or board offers to
   take over (`/table` draws it); the move is audited and the table told.
+- **Table talk at an online table:** what a seated player types that the game doesn't read goes to the others
+  ("💬 3 號 小王：……", silent, in each reader's language; one message a second at most; never stored or logged — the
+  log line is masked). During Avalon's assassination the evil team talks only among itself ("😈 邪惡方 …"), Oberon
+  included. The lobby card and the game's start say so.
 
 ### Changed
 

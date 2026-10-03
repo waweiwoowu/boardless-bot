@@ -43,6 +43,8 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   `awaited` says whom the game waits for (public), for 🔔, reminders and ⏭️ — needed where a seat that acted may still
   change its mind (an Avalon vote). Put the time a stage began **in its events** (Avalon's `at`): `decide` reads the
   clock only from the command. The UI's `skipText` words ⏭️ for the host's confirmation, from the host's view.
+- **Table talk (P3):** `talk(state, seat)` says who hears a seat's typed text at an online table now, and on which
+  channel (null: nobody); `GameUi.channel` labels a channel ("😈 邪惡方"). Default: everyone else, 💬.
 - Optional: `parseText` (typed input: an action,
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),

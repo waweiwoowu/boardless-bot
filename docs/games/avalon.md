@@ -154,7 +154,15 @@ The host's board carries 🏁 to end a game early (after a confirmation).
 - **A stale button** (from an earlier round, or another game) answers "這個按鈕已過期"; `/table` sends the board and your
   open prompt again.
 
+## Online: talking
+
+At an **online** table (⚙️ 模式：線上) anything a player types that isn't for the game — not a team, a vote or a
+target — goes to everyone else at the table as "💬 3 號 小王：……" (silent; at most one message a second each; never
+stored). During the **assassination**, what an evil player types reaches only the evil team ("😈 邪惡方 …"), so they
+can agree on Merlin; good players still talk to everyone. A voice call is better still. In person, nothing is
+relayed: people talk out loud.
+
 ## Not yet (P3)
 
-The table chat relay and the evil channel, and `/stats` — the numbers each game records already
+`/stats` — the numbers each game records already
 ([08 §4](../../.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)).

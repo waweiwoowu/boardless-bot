@@ -862,6 +862,20 @@ describe('deadlines and defaults (05 §4, §11)', () => {
   });
 });
 
+describe('table talk (04 §8)', () => {
+  it('reaches everyone else — but evil talks among itself, Oberon included, during the assassination', () => {
+    let s = dealt(SEVEN, {leader: 1});
+    expect(avalonRules.talk!(s, 5)).toEqual({channel: 'table', to: [1, 2, 3, 4, 6, 7]});
+    s = round(round(round(s, [1, 2]), [1, 2, 3]), [1, 2, 3]);
+    expect(s.stage).toBe('assassin');
+    // 5 Assassin, 6 Morgana, 7 Oberon: the evil team, which has just shown itself.
+    expect(avalonRules.talk!(s, 5)).toEqual({channel: 'evil', to: [6, 7]});
+    expect(avalonRules.talk!(s, 7)).toEqual({channel: 'evil', to: [5, 6]});
+    expect(avalonRules.talk!(s, 1)).toEqual({channel: 'table', to: [2, 3, 4, 5, 6, 7]});
+    expect(avalonRules.talk!(s, 9)).toBeNull();
+  });
+});
+
 describe('the assassination', () => {
   /** Five players, three successful quests: the Assassin (seat 2) to choose. */
   function assassinTime(): AvalonState {

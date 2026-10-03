@@ -1045,6 +1045,18 @@ function skip(state: AvalonState): AvalonAction | undefined {
 }
 
 /**
+ * Table talk at an online table (04 §8): everyone hears everyone — except during the assassination, when the evil
+ * team (Oberon included: it has just shown itself, 05 §8) talks among itself about who Merlin is.
+ */
+function talk(state: AvalonState, seat: Seat): {channel: string; to: Seat[]} | null {
+  if (!isSeat(state, seat)) return null;
+  if (state.stage === 'assassin' && isEvil(state.roles[seat - 1]!)) {
+    return {channel: 'evil', to: evilSeats(state.roles).filter((s) => s !== seat)};
+  }
+  return {channel: 'table', to: seatsOf(state.players).filter((s) => s !== seat)};
+}
+
+/**
  * Typed approvals and rejections (04 §1: buttons first, typing works), in both languages: the English buttons'
  * own words too ("Approve" did nothing in P2's live run). Compared after NFKC, trimming a trailing "!" or ".", and
  * lower-casing.
@@ -1266,6 +1278,7 @@ export const avalonRules: GameModule<
   deadlines,
   skip,
   awaited,
+  talk,
   parseText,
   autoplay,
   secret: (event) =>

@@ -401,7 +401,11 @@ describe('starting a game', () => {
     expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([wang.id, hua.id, ming.id]);
     for (const p of [ming, hua, wang]) {
       expect(w.store.ui.live(p.id, t.id, 'lobby')).toBeUndefined();
-      expect(w.texts(p)).toContain(tableCopy('zh').gameStarted());
+      // Online, the start also says that typing here is table talk.
+      expect(w.texts(p)).toContain(tableCopy('zh').gameStarted(true));
+      expect(tableCopy('zh').gameStarted(true)).toMatch(
+        /\n💬 線上牌桌：在這裡打的字會轉給同桌的人/,
+      );
     }
   });
 });

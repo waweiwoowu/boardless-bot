@@ -110,11 +110,23 @@ export function tableCopy(lang: Lang) {
     groupMenu: (label: string) => t(`${label}：點一下切換`, `${label}: tap one to change it`),
 
     // --- start, rematch, end ---------------------------------------------------------------------------------
-    gameStarted: () =>
+    gameStarted: (online = false) =>
       t(
         '🎲 遊戲開始！看板釘選在聊天室最上方。\n💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。',
         '🎲 The game is on! The board is pinned at the top of the chat.\n💡 If typing pushes things apart, /table lines them up again.',
+      ) + (online ? `\n${tableCopy(lang).onlineTalk()}` : ''),
+    /** At an online table (04 §8): typing here is table talk. */
+    onlineTalk: () =>
+      t(
+        '💬 線上牌桌：在這裡打的字會轉給同桌的人（能開語音更好）。',
+        '💬 Online table: what you type here goes to the others (a voice call is even better).',
       ),
+    channelTable: () => '💬',
+    /** A relayed message: "💬 3 號 小王：……". */
+    talkLine: (label: string, who: string, text: string) =>
+      t(`${label} ${who}：${text}`, `${label} ${who}: ${text}`),
+    talkTooFast: () => t('💬 慢一點：每秒最多轉傳一則。', '💬 Slow down: one message a second.'),
+    cantTalkNow: () => t('💬 現在不能聊天。', "💬 You can't talk right now."),
     /**
      * Under a reply to something typed during a game (a typed vote, `/history`): the reply lands between the sections
      * and the prompt, and `/table` sends the board, the sections and the buttons again at the bottom.

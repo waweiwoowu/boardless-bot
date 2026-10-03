@@ -209,6 +209,19 @@ describe('secrets stay out of the log (S6)', () => {
     expect(t.logs).not.toContain(`[bot] ${BOB.id} -> 2`);
     expect(t.logs).toContain(`[game] 4821 g1 seat:2 -> Voted`);
   });
+
+  it('masks table talk at an online table, in the lobby too (it is relayed, never logged)', async () => {
+    const t = setup();
+    await t.send(textUpdate('/new toy'));
+    const table = t.store.tables.openByCode('4821')!;
+    t.store.tables.setMode(table.id, 'online', T0);
+    await t.send(textUpdate('4821', BOB));
+    await t.send(textUpdate('see you all soon', BOB));
+    expect(t.logs).toContain(`[bot] ${BOB.id} -> (text at an online table)`);
+    expect(t.logs.some((l) => l.includes('see you all soon'))).toBe(false);
+    // The host got it, relayed.
+    expect(t.sent().at(-1)).toMatchObject({chat_id: AMY.id, text: '💬 2 號 Bob：see you all soon'});
+  });
 });
 
 describe('who reaches the bot', () => {

@@ -104,6 +104,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
   ];
   if (table.locked) lines.push(copy.locked());
   if (table.public) lines.push(copy.publicTable());
+  if (table.mode === 'online') lines.push(copy.onlineTalk());
   if (input.lastGame) lines.push(copy.lastGame(input.lastGame));
   if (host) lines.push(copy.invite(table.code));
   else if (me !== undefined)

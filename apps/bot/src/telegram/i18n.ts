@@ -114,7 +114,7 @@ export function messages(lang: Lang) {
         '看不懂這句話喔。輸入 /help 看能做什麼，或直接輸入桌號加入牌桌。',
         "I didn't get that. Send /help to see what I can do, or send a table code to join.",
       ),
-    /** Plain text at a table that the game doesn't read (P3 adds the table's chat relay). */
+    /** Plain text at an in-person table that the game doesn't read (at an online table it is relayed: table talk). */
     textAtTable: () =>
       t(
         '請用按鈕操作喔（/table 會把看板和按鈕再傳一次）。',

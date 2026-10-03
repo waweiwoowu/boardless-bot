@@ -207,6 +207,13 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
    * used (`12` at a ten-seat table), or undefined when the text isn't for the game.
    */
   parseText?(state: State, seat: Seat, text: string): Action | Rejection | undefined;
+  /**
+   * Table talk at an online table (04 §8): who hears what this seat types now, and on which channel (the UI labels
+   * it); null = nobody (the seat can't talk now). Default: everyone else, on `table`. Avalon's evil players talk only
+   * to each other during the assassination. The routing may follow secrets — it is acted on, never shown — but a
+   * receiver learns the sender is on that channel.
+   */
+  talk?(state: State, seat: Seat): {channel: string; to: Seat[]} | null;
   /** A fake player's move (dev); without it, fake players pick a random option of a random open prompt. */
   autoplay?(state: State, seat: Seat, rng: Rng): Action | undefined;
   /** Whether an event's payload is secret: masked in logs, hidden from history (08 §2 `secret`). */
@@ -291,6 +298,8 @@ export interface GameUi<View, Action, Settings = unknown> {
    * anything the host may not know (during Avalon's assassination, not who the Assassin is).
    */
   skipText?(view: View, ctx: RenderContext): string;
+  /** A relayed message's label on one of the game's `talk` channels ("😈 邪惡方"). Default: 💬. */
+  channel?(channel: string, lang: Lang): string;
 }
 
 /** One status section: its key (one message per key per chat) and what it shows now. */
