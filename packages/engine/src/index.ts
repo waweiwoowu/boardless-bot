@@ -19,6 +19,7 @@ export {
   type PromptOption,
   type Rejection,
   type SeatResult,
+  type Section,
   type SettingField,
   type SettingsSpec,
   type SetupInput,

@@ -36,9 +36,11 @@ describe('the board is public (S4)', () => {
     expect(text).toBe(
       [
         '🏰 阿瓦隆｜桌號 4821',
+        '',
         '任務：⏳ ⬜ ⬜ ⬜ ⬜',
         '各輪人數：2・3・3・4*・4（* 需 2 張失敗）',
         '第 1 輪・第 1 次提案',
+        '',
         ' 1 號 小明 🏠（你）　⚔️ ⏳',
         ' 2 號 阿華　⚔️ ✅',
         ' 3 號 小王　👑 ⏳',
@@ -46,6 +48,7 @@ describe('the board is public (S4)', () => {
         ' 5 號 Ken　⏳',
         ' 6 號 小美　⏳',
         ' 7 號 大雄　⏳',
+        '',
         '🗳️ 投票中 1/7',
       ].join('\n'),
     );
@@ -154,29 +157,37 @@ describe('prompts', () => {
     const good = avalonUi.prompt(promptOf(s, 1), view(s, 1), ctxFor(5, 'zh', 1));
     const evil = avalonUi.prompt(promptOf(s, 2), view(s, 2), ctxFor(5, 'zh', 2));
     expect(good).toEqual(evil);
-    const p = promptOf(s, 1);
-    const after = play(
-      play(s, {seat: 1}, {type: 'card', card: 'success'}).state,
-      {seat: 2},
-      {
-        type: 'card',
-        card: 'fail',
-      },
-    ).state;
-    expect(avalonUi.retired!(p, view(after, 1), ctxFor(5, 'zh', 1))).toEqual(
-      avalonUi.retired!(p, view(after, 2), ctxFor(5, 'zh', 2)),
-    );
-    expect(avalonUi.retired!(p, view(after, 1), ctxFor(5, 'zh', 1)).text).toBe(
-      '⚔️ 第 1 輪任務：你已出牌。',
-    );
+    // The card is in: the same words without buttons whichever card it was (D10, S4), until the quest resolves.
+    const done = (st: AvalonState, seat: number) =>
+      avalonUi.prompt(promptOf(st, seat), view(st, seat), ctxFor(5, 'zh', seat));
+    const success = play(s, {seat: 2}, {type: 'card', card: 'success'}).state;
+    const fail = play(s, {seat: 2}, {type: 'card', card: 'fail'}).state;
+    expect(done(fail, 2)).toEqual(done(success, 2));
+    expect(done(fail, 2)).toEqual({
+      text: '⚔️ 第 1 輪任務\n\n隊員：1 號 小明、2 號 阿華\n\n🃏 你已出牌，等其他隊員…（1/2）',
+    });
+    // Then it is deleted: the quest section shows the result.
+    expect(avalonUi.retired!(promptOf(s, 1), view(quest(s, [2]).state, 1), ctxFor(5))).toBeNull();
   });
 
-  it('shows the voter’s own vote until the reveal, then words the result', () => {
+  it('shows the voter’s own vote until the reveal; then the prompt is deleted', () => {
     let s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
     s = play(s, {seat: 3}, {type: 'vote', approve: false}).state;
     const p = promptOf(s, 3);
     const m = avalonUi.prompt(p, view(s, 3), ctxFor(5, 'zh', 3));
-    expect(m.text).toContain('你投了：❌ 反對（大家投完前都可以改）');
+    expect(m.text).toBe(
+      [
+        '🗳️ 第 1 輪・第 1 次提案',
+        '',
+        '👑 隊長：1 號 小明',
+        '⚔️ 提名：1 號 小明、2 號 阿華',
+        '',
+        '贊成這支隊伍出任務嗎？',
+        '（也可以輸入「贊成」或「反對」）',
+        '',
+        '你投了：❌ 反對（大家投完前都可以改）',
+      ].join('\n'),
+    );
     expect(m.buttons).toEqual([
       [
         {label: '✅ 贊成', option: 'y', style: 'success'},
@@ -184,9 +195,103 @@ describe('prompts', () => {
       ],
     ]);
     s = voteAll(s, [true, true, false, true, true]).state;
-    expect(avalonUi.retired!(p, view(s, 3), ctxFor(5, 'zh', 3)).text).toBe(
-      '🗳️ 第 1 輪・第 1 次提案：你投了 ❌ 反對（通過）',
+    expect(avalonUi.retired!(p, view(s, 3), ctxFor(5, 'zh', 3))).toBeNull();
+  });
+
+  it('keeps a locked vote on screen, without buttons, until the reveal', () => {
+    let s = propose(dealt(FIVE, {leader: 1, settings: {voteChanges: 'locked'}}), [1, 2]);
+    s = play(s, {seat: 3}, {type: 'vote', approve: true}).state;
+    const m = avalonUi.prompt(promptOf(s, 3), view(s, 3), ctxFor(5, 'en', 3));
+    expect(m.buttons).toBeUndefined();
+    expect(m.text).toMatch(/\n\nYour vote: ✅ Approve \(final\); waiting for the others…$/);
+  });
+});
+
+describe('the sections: the last vote and the last quest, each edited in place', () => {
+  const sectionsOf = (s: AvalonState, seat: number, players = 5) =>
+    Object.fromEntries(
+      avalonUi.sections!(view(s, seat), ctxFor(players, 'zh', seat)).map((x) => [x.key, x.message]),
     );
+
+  it('show a vote seat by seat once it is revealed, and who leads next while it is true', () => {
+    const s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    expect(sectionsOf(s, 3)).toEqual({vote: null, quest: null});
+    const after = voteAll(s, [true, false, false, true, false]).state;
+    expect(sectionsOf(after, 3).vote).toEqual({
+      text: [
+        '🗳️ 第 1 輪・第 1 次提案：否決（2 贊成／3 反對）',
+        '',
+        '👑 隊長：1 號 小明',
+        '⚔️ 提名：1 號 小明、2 號 阿華',
+        '',
+        '✅ 1 小明　4 Amy',
+        '❌ 2 阿華　3 小王　5 Ken',
+        '',
+        '→ 本輪否決 1/5；下一任隊長：2 號 阿華',
+      ].join('\n'),
+      silent: true,
+    });
+    // The next team, proposed: the section keeps the last result until the next reveal replaces it.
+    const next = propose(after, [2, 3]);
+    expect(sectionsOf(next, 3).vote).toEqual(sectionsOf(after, 3).vote);
+    const approved = voteAll(next, Array(5).fill(true)).state;
+    expect(sectionsOf(approved, 3).vote!.text).toMatch(
+      /^🗳️ 第 1 輪・第 2 次提案：通過（5 贊成／0 反對）\n[\s\S]*\n\n→ 2、3 號出任務$/,
+    );
+  });
+
+  it('show a quest by its count of Fails only, and the next round’s leader while that team is open', () => {
+    let s = dealt(FIVE, {leader: 1});
+    s = round(s, [1, 2], [2]);
+    expect(sectionsOf(s, 3).quest!.text).toBe(
+      [
+        '⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）',
+        '',
+        '隊員：1 號 小明、2 號 阿華',
+        '任務：❌ ⏳ ⬜ ⬜ ⬜',
+        '',
+        '→ 第 2 輪（3 人），隊長：2 號 阿華',
+      ].join('\n'),
+    );
+    const rejected = voteAll(propose(s, [1, 2, 3]), Array(5).fill(false)).state;
+    expect(sectionsOf(rejected, 3).quest!.text).not.toContain('→');
+  });
+
+  it('word the two-Fail rule', () => {
+    let s = dealt(SEVEN, {leader: 1});
+    s = round(s, [1, 2]);
+    s = round(s, [1, 2, 3]);
+    s = round(s, [5, 6, 7], [5]);
+    const after = quest(voteAll(propose(s, [1, 2, 5, 6]), Array(7).fill(true)).state, [5]).state;
+    expect(sectionsOf(after, 3, 7).quest!.text).toBe(
+      [
+        '⚔️ 第 4 輪任務：成功 ✅（1 張失敗；這一輪要 2 張失敗才算失敗）',
+        '',
+        '隊員：1 號 小明、2 號 阿華、5 號 Ken、6 號 小美',
+        '任務：✅ ✅ ❌ ✅ ⬜',
+      ].join('\n'),
+    );
+  });
+
+  it('look the same for every role (S4)', () => {
+    let s = dealt(TEN, {leader: 3});
+    s = round(s, [1, 7, 8], [7]);
+    s = voteAll(propose(s, [1, 2, 3, 4]), [
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+    ]).state;
+    const all = TEN.map((_, i) =>
+      JSON.stringify(avalonUi.sections!(view(s, i + 1), ctxFor(10, 'zh', i + 1))),
+    );
+    expect(new Set(all).size).toBe(1);
   });
 });
 
@@ -201,32 +306,12 @@ describe('announcements (S3)', () => {
     expect(other).toHaveLength(1);
   });
 
-  it('reveal a vote seat by seat, and say who leads next', () => {
+  it('leave the votes and the quests to the sections', () => {
     const s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
-    const after = voteAll(s, [true, false, false, true, false]).state;
-    const [m] = avalonUi.announce(view(s, 3), view(after, 3), ctxFor(5, 'zh', 3));
-    expect(m!.text).toBe(
-      [
-        '🗳️ 第 1 輪・第 1 次提案：否決（2 贊成／3 反對）',
-        '👑 1 號 小明 提名：1 號 小明、2 號 阿華',
-        '✅ 1 小明　4 Amy',
-        '❌ 2 阿華　3 小王　5 Ken',
-        '→ 本輪否決 1/5；下一任隊長：2 號 阿華',
-      ].join('\n'),
-    );
-  });
-
-  it('report a quest by its count of Fails only, with the two-Fail rule', () => {
-    let s = dealt(SEVEN, {leader: 1});
-    s = round(s, [1, 2]);
-    s = round(s, [1, 2, 3]);
-    s = round(s, [5, 6, 7], [5]);
-    const before = voteAll(propose(s, [1, 2, 5, 6]), Array(7).fill(true)).state;
-    const after = quest(before, [5]).state;
-    const texts = avalonUi.announce(view(before, 3), view(after, 3), ctxFor(7, 'zh', 3));
-    expect(texts[0]!.text).toBe(
-      '⚔️ 第 4 輪任務：成功 ✅（1 張失敗；這一輪要 2 張失敗才算失敗）\n任務：✅ ✅ ❌ ✅ ⬜',
-    );
+    const approved = voteAll(s, Array(5).fill(true)).state;
+    expect(avalonUi.announce(view(s, 3), view(approved, 3), ctxFor(5, 'zh', 3))).toEqual([]);
+    const resolved = quest(approved, [2]).state;
+    expect(avalonUi.announce(view(approved, 3), view(resolved, 3), ctxFor(5, 'zh', 3))).toEqual([]);
   });
 
   it('call the Assassin with the same visible text for everyone', () => {
@@ -252,9 +337,13 @@ describe('the record (05 §9)', () => {
     expect(during!.text).toBe(
       [
         '📜 投票紀錄｜阿瓦隆 4821',
-        '第 1 輪（2 人）',
-        ' 1-1 👑1 → 1,2　✅ 4 5　❌ 1 2 3　否決',
-        ' 1-2 👑2 → 2,3　✅ 1 2 3 4 5　❌ -　通過 → ⚔️ 失敗（1 失敗）',
+        '',
+        '第 1 輪（2 人）　⚔️ 失敗（1 失敗）',
+        ' 1-1 👑1 → 1,2　否決',
+        '    ✅ 4 5　❌ 1 2 3',
+        ' 1-2 👑2 → 2,3　通過',
+        '    ✅ 1 2 3 4 5　❌ -',
+        '',
         '否決：第 1 輪 1 次',
       ].join('\n'),
     );
@@ -263,7 +352,10 @@ describe('the record (05 §9)', () => {
     s = round(s, [2, 3, 5], [2]);
     const [, track] = avalonUi.summary(avalonRules.view(s, 'omniscient'), ctxFor(5));
     expect(track!.text).toContain('😈 邪惡方：2 刺客、5 莫甘娜');
-    expect(track!.text).toContain(' 1-1 👑1 → 1,2😈　✅ 4 5😈　❌ 1 2😈 3　否決');
+    expect(track!.text).toContain(' 1-1 👑1 → 1,2😈　否決\n    ✅ 4 5😈　❌ 1 2😈 3\n');
+    expect(track!.text).toMatch(
+      /^📜 投票紀錄｜阿瓦隆 4821\n\n正義方：.*\n😈 邪惡方：.*\n\n第 1 輪/,
+    );
   });
 });
 

@@ -21,6 +21,10 @@ type AnyModule = GameModule<any, any, any, any, any>;
 
 const moduleOf = (game: AnyModule | GameDef): AnyModule => ('module' in game ? game.module : game);
 
+/** A seat's prompts that offer something: one without options is a finished part, shown until the phase ends. */
+const open = (module: AnyModule, state: unknown, seat: Seat) =>
+  module.prompts(state, seat).filter((p) => p.options.length > 0);
+
 /** 2026-10-02 12:00 in Taipei: the default start of a test game's clock. */
 export const TEST_EPOCH = Date.UTC(2026, 9, 2, 4, 0);
 
@@ -111,7 +115,7 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
     if (outcome) return {state, events, commands, rejections, outcome};
     const seats: Seat[] = [];
     for (let seat = 1; seat <= opts.players; seat++) {
-      if (module.prompts(state, seat).length > 0) seats.push(seat);
+      if (open(module, state, seat).length > 0) seats.push(seat);
     }
     const deadlines = [...(module.deadlines?.(state) ?? [])].sort((a, b) => a.at - b.at);
     let command: Command<unknown>;
@@ -123,7 +127,7 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
       const seat = rng.pick(seats);
       const action =
         module.autoplay?.(state, seat, rng) ??
-        rng.pick(rng.pick(module.prompts(state, seat)).options).action;
+        rng.pick(rng.pick(open(module, state, seat)).options).action;
       command = {actor: {seat}, now, action};
     } else {
       throw new Error(`stuck after ${commands} commands: no seat can act and no deadline is open`);

@@ -578,12 +578,19 @@ function prompts(state: AvalonState, seat: Seat): Prompt<AvalonAction>[] {
           context,
         },
       ];
-    case 'vote':
-      if (state.settings.voteChanges === 'locked' && state.votes[seat - 1] !== null) return [];
-      return [{key: 'vote', ns: 'v', options: VOTE_OPTIONS, context}];
-    case 'quest':
-      if (!teamOf(state).includes(seat) || state.played.includes(seat)) return [];
-      return [{key: 'quest', ns: 'q', options: QUEST_OPTIONS, context: {round: state.round}}];
+    // A part done stays on screen without buttons until the phase ends (a locked vote, a card in), then the prompt
+    // is deleted: the sections show the outcome.
+    case 'vote': {
+      const locked = state.settings.voteChanges === 'locked' && state.votes[seat - 1] !== null;
+      return [{key: 'vote', ns: 'v', options: locked ? [] : VOTE_OPTIONS, context}];
+    }
+    case 'quest': {
+      if (!teamOf(state).includes(seat)) return [];
+      const done = state.played.includes(seat);
+      return [
+        {key: 'quest', ns: 'q', options: done ? [] : QUEST_OPTIONS, context: {round: state.round}},
+      ];
+    }
     case 'assassin': {
       if (state.roles[seat - 1] !== 'assassin') return [];
       const targets = seatsOf(state.players).filter((s) => !isEvil(state.roles[s - 1]!));

@@ -199,6 +199,37 @@ describe('Outbox', () => {
     expect(t.transport.calls.filter((c) => c.method === 'edit')).toHaveLength(1);
   });
 
+  it('removes a prompt: deleted, no longer live, and the next one starts afresh', async () => {
+    const t = setup();
+    const quest = t.slot(100, 'prompt', 'quest');
+    t.outbox.show(quest, {text: 'play'}, {track: t.track});
+    await t.outbox.drain();
+    const first = t.transport.last(100)!;
+    t.outbox.remove(quest);
+    t.outbox.show(quest, {text: 'play again'}, {track: t.track});
+    await t.outbox.drain();
+    expect(t.transport.get(100, first.id)?.deleted).toBe(true);
+    expect(texts(t.transport, 100)).toEqual(['play again']);
+    t.outbox.remove(quest);
+    t.outbox.remove(quest); // nothing live: nothing to do
+    await t.outbox.drain();
+    expect(t.transport.calls.map((c) => c.method)).toEqual(['send', 'delete', 'send', 'delete']);
+    expect(t.store.ui.live(100, t.table.id, 'prompt', 'quest')).toBeUndefined();
+  });
+
+  it('retires one kind as it is: a game’s sections stay, and the next show starts a new one', async () => {
+    const t = setup();
+    const vote = t.slot(100, 'section', 'vote');
+    t.outbox.show(vote, {text: 'vote 1'}, {track: t.track});
+    t.outbox.show(t.slot(100, 'board'), {text: 'board'}, {track: t.track});
+    t.outbox.retireKind(100, t.table.id, 'section');
+    t.outbox.show(vote, {text: 'vote 2'}, {track: t.track});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['vote 1', 'board', 'vote 2']);
+    expect(t.transport.calls.map((c) => c.method)).toEqual(['send', 'send', 'send']);
+    expect(t.store.ui.live(100, t.table.id, 'board')).toBeDefined();
+  });
+
   it('sweeps a table out of a chat: lobby and prompts edited, the board left as it was, all unpinned', async () => {
     const t = setup();
     t.outbox.show(t.slot(100, 'lobby'), {text: 'lobby'}, {track: t.track, pin: true});

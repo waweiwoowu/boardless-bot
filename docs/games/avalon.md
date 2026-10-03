@@ -29,19 +29,25 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
    `134` at up to nine seats — then **✅ 確認隊伍**. Everyone else's board says "⏳ 隊長 … 正在選人…".
 6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or type it: 贊成 / 反對, approve / reject, y / n. A vote can be changed until the
-   last one is in (unless the table locked votes). Then the result goes to everyone, seat by seat:
+   last one is in (unless the table locked votes). Then the vote prompt goes, and everyone's **vote section** shows
+   the result, seat by seat — one message, edited in place with each new vote (`/history` has the earlier ones):
    ```
    🗳️ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
-   👑 3 號 小王 提名：1 號 小明、4 號 Amy
+
+   👑 隊長：3 號 小王
+   ⚔️ 提名：1 號 小明、4 號 Amy
+
    ✅ 1 小明　3 小王　4 Amy
    ❌ 2 阿華　5 Ken
+
    → 1、4 號出任務
    ```
    A tie rejects. A rejected team passes the lead clockwise; the board counts the round's rejections (●●○○○) and
    warns on the fifth proposal.
 7. **The quest:** every member gets **the same two buttons**, ✅ 成功 / ❌ 失敗. A good player who taps ❌ gets a popup
    ("你是正義方，只能出成功") and taps again. A card is final once tapped, and the prompt then says only "你已出牌" —
-   never which card. The result shows the number of Fails, nothing else.
+   never which card — until the quest resolves and the prompt goes. The **quest section** (one message, edited in
+   place each quest) shows the number of Fails, the team and the track, nothing else.
 8. **Three successes:** the evil players see the whole evil team (Oberon included) under a spoiler, and the Assassin
    gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
 9. **The end:** the winner, every role on the final board, the review (復盤), the vote track, and a post-game card
@@ -105,6 +111,9 @@ The host's board carries 🏁 to end a game early (after a confirmation).
 - **The bot restarted**: nothing is lost — every board says "🔄 已恢復" and the game carries on; a button pressed during
   the downtime still works if its phase hasn't moved on (it counts, though Telegram may no longer let the bot show its
   little ✅ toast).
+- **A short chat:** results don't arrive as new messages and finished prompts are deleted, so during a game the chat
+  ends with the role card, the vote and quest sections and whatever you have to do now; `/table` brings the board and
+  the sections back to the bottom. Results don't buzz — your next prompt does.
 - **The language** follows each phone's Telegram language (繁體中文 for Chinese, English for English); anyone can
   switch with `/lang` (繁體中文, English, or back to Telegram's). A role card already sent stays as it was: `/role`
   sends it again in the new language.

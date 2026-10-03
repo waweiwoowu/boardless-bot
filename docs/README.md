@@ -30,7 +30,7 @@ flight, and the owner can fill seats with fake players or simulate ten players a
 tell each role what it knows, team picks by tap or typed seat numbers, votes revealed seat by seat, identical quest
 prompts with Fail cards never attributed, the assassination, the review and the vote track (`/history`). It is built
 and tested, and has been played live on the test bot (5 to 10 players, across a restart); `/lang` switches a player between 繁體中文
-and English; next come clearer text for players, then one in-person game with friends — the `v0.1.0-alpha.1` test. [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks
+and English, and the results show in a vote and a quest message edited in place; next comes one in-person game with friends — the `v0.1.0-alpha.1` test. [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks
 every phase.
 
 ## Releases

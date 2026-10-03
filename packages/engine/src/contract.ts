@@ -73,7 +73,8 @@ export interface PromptOption<A> {
 /**
  * What one seat may do now (03 §4). `key` names the kind (`vote`, `team`, `quest`, `night`…): at most one live
  * prompt per key per seat. `ns` is its callback namespace — short, lower-case, and not one the bot reserves for
- * itself (the runtime refuses those).
+ * itself (the runtime refuses those). A prompt **without options** is the seat's part, done: it stays on screen
+ * without buttons until the phase ends (Avalon's "你已出牌"), and nobody waits on it.
  */
 export interface Prompt<A> {
   key: string;
@@ -212,8 +213,18 @@ export interface GameUi<View, Action, Settings = unknown> {
   board(view: View, ctx: RenderContext): UiMessage;
   /** A live prompt: text and buttons (`{option: arg}`). */
   prompt(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage;
-  /** A prompt once it closed, edited in place without buttons ("🗳️ 你投了：✅ 贊成"). Default: its text, marked ⌛. */
-  retired?(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage;
+  /**
+   * A prompt once it closed, edited in place without buttons ("🗳️ 你投了：✅ 贊成"); null deletes it instead, when the
+   * game's sections already show the outcome (Avalon). Default: its text, marked ⌛.
+   */
+  retired?(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage | null;
+  /**
+   * The game's status sections under the board (Avalon's last vote and last quest): one message per `key` per chat,
+   * **edited in place** as the game moves instead of a new message per result, and drawn from the seat's view like
+   * the board, so the runtime can redraw them (a restart, `/lang`, `/table`). `null`: nothing to show yet. Silent,
+   * without buttons, and public like the board (S4). They stay as they are when the game ends.
+   */
+  sections?(view: View, ctx: RenderContext): Section[];
   /**
    * What this seat is told about what just happened, from the difference between its view before and after one
    * dispatch: results, reveals, game over (S3). At the start, `before` is the view of `initial()`: what the opening
@@ -245,6 +256,12 @@ export interface GameUi<View, Action, Settings = unknown> {
   rejection(rejection: Rejection, lang: Lang): string;
   /** The short toast after an accepted press ("已投票 ✅"). Default: ✅. */
   ack?(action: Action, lang: Lang): string;
+}
+
+/** One status section: its key (one message per key per chat) and what it shows now. */
+export interface Section {
+  key: string;
+  message: UiMessage | null;
 }
 
 /**

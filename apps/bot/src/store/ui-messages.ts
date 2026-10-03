@@ -1,7 +1,10 @@
 import type Database from 'better-sqlite3';
 
-/** What a tracked message is: the lobby card, the pinned board, the role card, or a prompt (03 §8). */
-export type UiKind = 'lobby' | 'board' | 'role' | 'prompt';
+/**
+ * What a tracked message is: the lobby card, the pinned board, the role card, a prompt, or one of a game's status
+ * sections (03 §8). A prompt's or a section's key is in `prompt_key`.
+ */
+export type UiKind = 'lobby' | 'board' | 'role' | 'prompt' | 'section';
 
 /** A `ui_messages` row: one of the bot's messages that it edits later. */
 export interface UiMessageRow {
@@ -26,7 +29,7 @@ export interface NewUiMessage {
   gameId: number | null;
   seat: number | null;
   kind: UiKind;
-  /** A prompt's key; null for the other kinds. */
+  /** A prompt's or a section's key; null for the other kinds. */
   key: string | null;
   step: number | null;
   pinned: boolean;
@@ -40,7 +43,7 @@ export interface NewUiMessage {
 export class UiMessageRepo {
   constructor(private readonly db: Database.Database) {}
 
-  /** The live message of one slot: a chat's lobby card, board or role card at a table, or its prompt of `key`. */
+  /** The live message of one slot: a chat's lobby card, board or role card at a table, or its prompt or section of `key`. */
   live(
     chatId: number,
     tableId: number,

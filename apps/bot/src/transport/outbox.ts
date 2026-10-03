@@ -4,12 +4,12 @@ import type {UiKind, UiMessageRepo, UiMessageRow} from '../store/ui-messages.js'
 import {withoutButtons} from './callback.js';
 import {errorKind, type Transport, type TransportErrorKind} from './transport.js';
 
-/** A tracked message: a chat's lobby card, board or role card at a table, or its prompt of one key (03 §8). */
+/** A tracked message: a chat's lobby card, board or role card at a table, or its prompt or section of one key (03 §8). */
 export interface Slot {
   chatId: number;
   tableId: number;
   kind: UiKind;
-  /** A prompt's key; omitted for the other kinds. */
+  /** A prompt's or a section's key; omitted for the other kinds. */
   key?: string;
 }
 
@@ -40,7 +40,16 @@ type Op =
   | {type: 'edit'; chatId: number; messageId: number; message: UiMessage}
   | {type: 'show'; chatId: number; slot: Slot; message: UiMessage; opts: Required<ShowOptions>}
   | {type: 'retire'; chatId: number; slot: Slot; message: UiMessage | null}
-  | {type: 'sweep'; chatId: number; tableId: number; texts: SweepTexts; unpin: boolean};
+  | {type: 'remove'; chatId: number; slot: Slot}
+  | {
+      type: 'sweep';
+      chatId: number;
+      tableId: number;
+      texts: SweepTexts;
+      unpin: boolean;
+      /** Only the live messages of this kind (a game's sections when it ends); all of them without it. */
+      kind?: UiKind;
+    };
 
 export interface OutboxOptions {
   /** The registry of tracked messages (`ui_messages`). */
@@ -154,9 +163,22 @@ export class Outbox {
     this.enqueue({type: 'retire', chatId: slot.chatId, slot, message});
   }
 
+  /** Delete a slot's live message and retire it (a closed prompt whose outcome the game's sections show). */
+  remove(slot: Slot): void {
+    this.enqueue({type: 'remove', chatId: slot.chatId, slot});
+  }
+
   /** Retire every live message of a table in one chat (the table closed, or this seat left it), unpinning them. */
   sweep(chatId: number, tableId: number, texts: SweepTexts): void {
     this.enqueue({type: 'sweep', chatId, tableId, texts, unpin: true});
+  }
+
+  /**
+   * Retire a chat's live messages of one kind at a table, leaving them as they are: a game's sections when it ends,
+   * so the next game's start new ones at the bottom instead of editing these.
+   */
+  retireKind(chatId: number, tableId: number, kind: UiKind): void {
+    this.enqueue({type: 'sweep', chatId, tableId, texts: {}, unpin: false, kind});
   }
 
   /** Resolves once every queue is empty and nothing is in flight. */
@@ -304,6 +326,8 @@ export class Outbox {
         return this.executeShow(op);
       case 'retire':
         return this.executeRetire(op.slot, op.message);
+      case 'remove':
+        return this.executeRemove(op.slot);
       case 'sweep':
         return this.executeSweep(op);
     }
@@ -379,8 +403,18 @@ export class Outbox {
     await this.retireRow(live, message);
   }
 
+  private async executeRemove(slot: Slot): Promise<void> {
+    const live = this.opts.ui.live(slot.chatId, slot.tableId, slot.kind, slot.key ?? null);
+    if (!live) return;
+    this.opts.ui.retire(live.chat_id, live.message_id, this.now());
+    this.shown.delete(slotKey(slot));
+    await this.quietly('delete', slot.chatId, (t) => t.delete(live.chat_id, live.message_id));
+    if (live.pinned) this.opts.ui.setPinned(live.chat_id, live.message_id, false, this.now());
+  }
+
   private async executeSweep(op: Extract<Op, {type: 'sweep'}>): Promise<void> {
     for (const row of this.opts.ui.liveOfTable(op.tableId, op.chatId)) {
+      if (op.kind !== undefined && row.kind !== op.kind) continue;
       await this.retireRow(row, op.texts[row.kind] ?? null);
     }
     if (!op.unpin) return;
@@ -405,8 +439,16 @@ export class Outbox {
 
 /** Whether an op changes what `slot` shows. */
 function touches(op: Op, slot: Slot): boolean {
-  if (op.type === 'show' || op.type === 'retire') return slotKey(op.slot) === slotKey(slot);
-  if (op.type === 'sweep') return op.chatId === slot.chatId && op.tableId === slot.tableId;
+  if (op.type === 'show' || op.type === 'retire' || op.type === 'remove') {
+    return slotKey(op.slot) === slotKey(slot);
+  }
+  if (op.type === 'sweep') {
+    return (
+      op.chatId === slot.chatId &&
+      op.tableId === slot.tableId &&
+      (op.kind === undefined || op.kind === slot.kind)
+    );
+  }
   return false;
 }
 
@@ -417,8 +459,9 @@ function describe(op: Op): string {
       return op.type;
     case 'show':
     case 'retire':
+    case 'remove':
       return `${op.type} ${op.slot.kind}${op.slot.key ? `:${op.slot.key}` : ''}`;
     case 'sweep':
-      return `sweep table ${op.tableId}`;
+      return `sweep table ${op.tableId}${op.kind ? ` (${op.kind})` : ''}`;
   }
 }
