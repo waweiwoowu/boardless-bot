@@ -5,7 +5,7 @@ The one running process. Read the root [`AGENTS.md`](../../AGENTS.md) first; the
 [`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/)
 (03 is the architecture, 04 the tables and chat UX).
 
-## Layer map (after P2)
+## Layer map (after P3)
 
 ```
 index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile)

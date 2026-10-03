@@ -23,9 +23,12 @@ toy game, fake players and the multi-seat console; P1 passed its live run on the
 built** (2026-10-03, on `feat/p2-avalon`): the first real game, offered in every profile, with role knowledge, team
 picks by tap or typed seat numbers, votes, quests whose cards are never attributed, the assassination, `/role`,
 `/history` and the review; merged (PR #5) and played live on the test bot (5 to 10 players, a restart mid-game).
-`/lang` switches a player's language; results show in sections edited in place. Next: the friends' in-person test. Nothing is released
-yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` =
-Avalon). The plan and its progress:
+`/lang` switches a player's language; results show in sections edited in place; `v0.1.0-alpha.1` is tagged for the
+friends' in-person test. **P3, Avalon complete, is built** (2026-10-03, on `feat/p3-avalon-complete`): the Lady of
+the Lake, deadlines with a reminder and announced defaults, the host's 🔔 and ⏭️, leaving and a quiet host, table talk
+at online tables (Avalon's evil channel), `/stats` and `/top`, nightly backups and the owner's `/admin`; its live
+checks are next. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
+pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
 ## Hard rules
@@ -56,10 +59,11 @@ packages/game-*    werewolf, spy: one package per game, the same shape          
 packages/wordgen   誰是臥底 word pairs: static list + optional LLM pool                               — P6
 ```
 
-**What exists after P2:** `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
-`tables/` (TableService and the lobby card), `runtime/` (GameRunner: dispatch, effects, deadlines, recovery, the
-record), `transport/` (the Outbox, the callback codec, the Transport interface), `telegram/` (the thin grammY shell
-and its transport), `dev/` (fake players, `/dev as`) and `store/` (schema v3). `packages/engine` holds the
+**What exists after P3:** `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
+`tables/` (TableService and the lobby card, table talk), `runtime/` (GameRunner: dispatch, effects, deadlines and
+reminders, recovery, the record), `transport/` (the Outbox, the callback codec, the Transport interface),
+`telegram/` (the thin grammY shell and its transport), `stats/` (`/stats`, `/top`, the rebuild), `admin.ts` and
+`backup.ts` (the owner's `/admin`, nightly backups), `dev/` (fake players, `/dev as`) and `store/` (schema v3). `packages/engine` holds the
 contracts every game implements; `packages/game-avalon` is the first game on it; `apps/console` drives the same core
 from a terminal. The layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract in
 [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md), Avalon's invariants in

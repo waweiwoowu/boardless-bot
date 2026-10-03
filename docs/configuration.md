@@ -63,7 +63,7 @@ name**, never values: a key the template has but the file lacks fails the check.
 | Variable | Default | Meaning |
 |---|---|---|
 | `TELEGRAM_BOT_TOKEN` | — | The bot's token: the **test bot** in `.env`, `@BoardlessBot` in `.env.production`. One token allows one polling process. Unset ⇒ no Telegram: only `/health` answers (how CI boots the image). |
-| `OWNER_TELEGRAM_ID` | — | The owner's Telegram user id: the owner commands (`/whitelist`, `/admin` from P3), never behind the invite gate. Unset ⇒ nobody has them (logged as a warning). |
+| `OWNER_TELEGRAM_ID` | — | The owner's Telegram user id: the owner commands (`/whitelist`, `/admin`), never behind the invite gate. Unset ⇒ nobody has them (logged as a warning). |
 | `WHITELIST_ENABLED` | `false` | **Invite-only gate.** `true` ⇒ everyone but the owner must be approved with `/whitelist <id>` before the bot does anything for them; a stranger is told their id, with a copy button. Approvals live in the database. The dev template sets it `true`. |
 | `TELEGRAM_BLOCKED_TELEGRAM_IDS` | _(empty)_ | Emergency **deny-list** (comma/space-separated ids): their updates are dropped without a reply. |
 

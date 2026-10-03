@@ -30,13 +30,19 @@ flight, and the owner can fill seats with fake players or simulate ten players a
 tell each role what it knows, team picks by tap or typed seat numbers, votes revealed seat by seat, identical quest
 prompts with Fail cards never attributed, the assassination, the review and the vote track (`/history`). It is built
 and tested, and has been played live on the test bot (5 to 10 players, across a restart); `/lang` switches a player between 繁體中文
-and English, and the results show in a vote and a quest message edited in place; next comes one in-person game with friends — the `v0.1.0-alpha.1` test. [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks
-every phase.
+and English, and the results show in a vote and a quest message edited in place; `v0.1.0-alpha.1` is tagged for one
+in-person game with friends.
+
+**P3 completes Avalon** (built, its live checks next): the Lady of the Lake; deadlines on every stage — on by default
+online — with a reminder halfway and the defaults said aloud; the host's 🔔 and ⏭️; a game that goes on when someone
+leaves, and a quiet host who can be replaced; table talk at online tables (the evil team's own channel during the
+assassination); `/stats` and `/top`; nightly backups and the owner's `/admin` ([deployment](deployment.md)).
+[The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases
 
-Nothing has been released yet. **`v0.1.0` is the whole plan** (P0–P7); on the way, each phase from P2 is tagged as
-a pre-release for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon), `v0.1.0-alpha.2` after P3,
+No release yet. **`v0.1.0` is the whole plan** (P0–P7); on the way, each phase from P2 is tagged as a pre-release
+for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `v0.1.0-alpha.2` after P3,
 `v0.1.0-alpha.3` after P4, and so on. Release notes will be listed here, newest first. Per-change detail is in
 [`../CHANGELOG.md`](../CHANGELOG.md).
 
