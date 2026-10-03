@@ -36,8 +36,16 @@ before the bot or the console sees it.
   prompt, once the card is in, stays without buttons — the same for every member, whichever card — until then.
 - **The leader's draft and the Assassin's pick are theirs alone** until confirmed; votes are secret until the last is
   in; the omniscient view exists only once the game is over (S2), and then every view shows every role.
-- **Phases move the step** (`team:R-A`, `vote:R-A`, `quest:R`, `assassin`, `over`): picking seats, voting and playing
-  cards don't, so nobody's buttons go stale mid-phase.
+- **The Lady of the Lake (P3):** who holds her, who has held her and who examined whom are public; the holder's pick
+  is theirs alone until confirmed, and **what she showed is in the holder's view only** (their spoilered, protected
+  result message and their role card, which the runtime edits in place) until the game is over. The result is never
+  in an event: `LadyExamined` names the two seats, and the view derives the loyalty from the roles. Her prompt's
+  namespace is `ld` (`l` is the bot's `/lang` picker). A state saved before P3 has no `lady` field: it plays as a
+  table without her.
+- **Phases move the step** (`team:R-A`, `vote:R-A`, `quest:R`, `lady:R`, `assassin`, `over`): picking seats, voting
+  and playing cards don't, so nobody's buttons go stale mid-phase.
+- **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, so a menu still on screen
+  after a deploy keeps pointing at the same fields.
 - **Rules live in `decide` only.** The prompts are the allow-list a press is looked up in; the UI never decides
   legality (the 🗡️ confirm shows once a target is picked, but `decide` refuses `assassinate` without one).
 

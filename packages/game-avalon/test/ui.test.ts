@@ -363,6 +363,119 @@ describe('the record (05 §9)', () => {
   });
 });
 
+describe('the Lady of the Lake', () => {
+  /** Seven players with the Lady, seat 1 leading first (seat 7 holds her), two quests played. */
+  const atLady = () =>
+    round(round(dealt(SEVEN, {leader: 1, settings: {lady: true}}), [1, 2]), [1, 2, 3]);
+  const examined = () =>
+    play(
+      play(atLady(), {seat: 7}, {type: 'ladyPick', seat: 5}).state,
+      {seat: 7},
+      {type: 'ladyExamine'},
+    );
+
+  it('is on every board — her holder, who has held her — the same for every role (S4)', () => {
+    const s = atLady();
+    const boards = SEVEN.map((_, i) =>
+      avalonUi.board(view(s, i + 1), ctxFor(7, 'zh', i + 1)).text.replace('（你）', ''),
+    );
+    expect(new Set(boards).size).toBe(1);
+    expect(boards[0]).toContain('\n🌊 湖中女神：7 號 大雄\n');
+    expect(boards[0]).toContain(' 7 號 大雄　🌊');
+    expect(boards[0]).toMatch(/🌊 湖中女神：7 號 大雄 正在選一位查驗…$/);
+    const after = examined().state;
+    expect(avalonUi.board(view(after, 1), ctxFor(7)).text).toContain(
+      '\n🌊 湖中女神：5 號 Ken｜拿過：7、5 號\n',
+    );
+  });
+
+  it('gives the holder a prompt of the seats she may examine, then the confirm', () => {
+    let s = atLady();
+    const m = avalonUi.prompt(promptOf(s, 7), view(s, 7), ctxFor(7, 'zh', 7));
+    expect(m.text).toMatch(/^🌊 湖中女神：第 2 輪任務後，由你查驗一位玩家/);
+    expect(m.buttons!.flat().map((b) => b.label)).toEqual([
+      '1 小明',
+      '2 阿華',
+      '3 小王',
+      '4 Amy',
+      '5 Ken',
+      '6 小美',
+    ]);
+    s = play(s, {seat: 7}, {type: 'ladyPick', seat: 5}).state;
+    const picked = avalonUi.prompt(promptOf(s, 7), view(s, 7), ctxFor(7, 'zh', 7));
+    expect(picked.buttons!.flat().map((b) => b.label)).toContain('🌊 確定查驗 5 號 Ken');
+    expect(avalonUi.ack!({type: 'ladyExamine'}, 'zh')).toBe('🌊 已查驗');
+  });
+
+  it('shows the holder alone what she saw: spoilered and protected, and on her role card and 👁', () => {
+    const before = atLady();
+    const after = examined().state;
+    const result = avalonUi.announce(view(before, 7), view(after, 7), ctxFor(7, 'zh', 7));
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({protect: true, silent: true});
+    expect(visible(result[0]!)).not.toContain('邪惡方');
+    expect(result[0]!.text).toContain('5 號 Ken：邪惡方');
+    // Nobody else is told anything new: the quest section says who examined whom.
+    for (let seat = 1; seat <= 6; seat++) {
+      expect(
+        avalonUi.announce(view(before, seat), view(after, seat), ctxFor(7, 'zh', seat)),
+      ).toEqual([]);
+    }
+    const card = avalonUi.roleCard!(view(after, 7), ctxFor(7, 'zh', 7));
+    expect(card.text).toContain('🌊 湖中女神：5 號 Ken：邪惡方');
+    expect(visible(card)).not.toContain('湖中女神：5 號');
+    expect(avalonUi.peek!(view(after, 7), ctxFor(7, 'zh', 7))).toContain('湖中女神：5 號邪惡');
+    expect(avalonUi.peek!(view(after, 7), ctxFor(7, 'en', 7))).toContain('Lady: #5 evil');
+  });
+
+  it('puts the use in the quest section and on the record; the review tells every result', () => {
+    const after = examined().state;
+    const quest = avalonUi.sections!(view(after, 1), ctxFor(7))[0]!.message!;
+    expect(quest.text).toContain('\n\n🌊 7 號 大雄 查驗了 5 號 Ken，湖中女神交給 5 號 Ken');
+    const during = avalonUi.sections!(view(atLady(), 1), ctxFor(7))[0]!.message!;
+    expect(during.text).toMatch(/→ 🌊 湖中女神：7 號 大雄 正在選一位查驗…$/);
+    // Under round 2, the round she was used after (round 3 has no proposal yet).
+    expect(avalonUi.history!(view(after, 1), ctxFor(7))[0]!.text).toMatch(/❌ -\n 🌊 7 → 5$/);
+    let s = after;
+    s = round(s, [3, 4, 5], [5]);
+    const use = (state: AvalonState, holder: number, target: number) =>
+      play(
+        play(state, {seat: holder}, {type: 'ladyPick', seat: target}).state,
+        {seat: holder},
+        {
+          type: 'ladyExamine',
+        },
+      ).state;
+    s = use(s, 5, 1);
+    s = use(round(s, [4, 5, 6, 7], [5, 6]), 1, 2);
+    s = round(s, [5, 6, 7, 1], [5]); // the third failed quest
+    const [review] = avalonUi.summary(avalonRules.view(s, 'omniscient'), ctxFor(7));
+    expect(review!.text).toContain(
+      '🌊 湖中女神：7 號 → 5 號（邪惡方）、5 號 → 1 號（正義方）、1 號 → 2 號（正義方）',
+    );
+    // Seat 7 is Oberon, seat 5 the Assassin: both evil, as the record shows after the game.
+    expect(avalonUi.history!(avalonRules.view(s, 'omniscient'), ctxFor(7))[0]!.text).toContain(
+      '\n 🌊 7😈 → 5😈\n',
+    );
+  });
+
+  it('is announced at the start with the first leader, and said on the lobby card', () => {
+    const s = dealt(SEVEN, {leader: 1, settings: {lady: true}});
+    const [first] = avalonUi.announce(
+      avalonRules.view(avalonRules.initial(), {seat: 2}),
+      view(s, 2),
+      ctxFor(7, 'zh', 2),
+    );
+    expect(first!.text).toBe('🎲 首任隊長：1 號 小明\n🌊 湖中女神：7 號 大雄');
+    expect(lobbyLines({...DEFAULT_SETTINGS, lady: true}, 7, 'zh')).toContain(
+      '🌊 湖中女神：第 2、3、4 輪任務後使用',
+    );
+    expect(lobbyLines({...DEFAULT_SETTINGS, lady: true}, 5, 'en')).toContain(
+      '🌊 Lady of the Lake: used after quests 2, 3 and 4 (suggested from 7 players)',
+    );
+  });
+});
+
 describe('the copy', () => {
   it('describes the lobby: roles at this count, sizes, and a pointless pick', () => {
     expect(lobbyLines(DEFAULT_SETTINGS, 3, 'zh')).toEqual([
@@ -406,6 +519,10 @@ describe('the copy', () => {
       'target_evil',
       'no_target',
       'one_target',
+      'not_holder',
+      'lady_self',
+      'lady_held',
+      'no_pick',
       'anything else',
     ];
     for (const code of codes) {

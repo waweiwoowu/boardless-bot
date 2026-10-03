@@ -23,6 +23,8 @@ export interface AvalonSettings {
   firstLeader: 'random' | 'seat1';
   /** A vote can change until the last one is in, or is final on the tap. */
   voteChanges: 'until_last' | 'locked';
+  /** The Lady of the Lake (05 §1): used after quests 2–4. Off by default; suggested from 7 players. */
+  lady: boolean;
 }
 
 export const DEFAULT_SETTINGS: AvalonSettings = {
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: AvalonSettings = {
   fifthRejection: 'evil_wins',
   firstLeader: 'random',
   voteChanges: 'until_last',
+  lady: false,
 };
 
 // `.catch` makes a value an older or newer build stored (or a hand-edited one) fall back to its default instead of
@@ -51,6 +54,7 @@ export const settingsSchema = z.object({
   fifthRejection: z.enum(['evil_wins', 'auto_approve']).catch(DEFAULT_SETTINGS.fifthRejection),
   firstLeader: z.enum(['random', 'seat1']).catch(DEFAULT_SETTINGS.firstLeader),
   voteChanges: z.enum(['until_last', 'locked']).catch(DEFAULT_SETTINGS.voteChanges),
+  lady: z.boolean().catch(DEFAULT_SETTINGS.lady),
 });
 
 /** The standard setups (05 §2): Merlin, Percival and Morgana always; Oberon, a Minion, Mordred as the count grows. */
@@ -149,7 +153,11 @@ function validate(settings: AvalonSettings, players: number, mode: Mode): Issue[
 
 const custom = (s: AvalonSettings): boolean => s.roles === 'custom';
 
-/** The host's ⚙️ menu, in order: a tap moves a setting to its next value. The role toggles show under 自訂 only. */
+/**
+ * The host's ⚙️ menu, in order: a tap moves a setting to its next value. The role toggles show under 自訂 only. A
+ * button carries its field's index, so a new field goes at the end: a menu still on screen after a deploy keeps
+ * pointing at the same fields.
+ */
 const fields: SettingField<AvalonSettings>[] = [
   {key: 'roles', values: ['preset', 'basic', 'custom']},
   // 自訂's toggles: a submenu of their own ("🎭 選擇角色"), apart from the table's other settings.
@@ -162,6 +170,7 @@ const fields: SettingField<AvalonSettings>[] = [
   {key: 'fifthRejection', values: ['evil_wins', 'auto_approve']},
   {key: 'firstLeader', values: ['random', 'seat1']},
   {key: 'voteChanges', values: ['until_last', 'locked']},
+  {key: 'lady', values: [false, true]},
 ];
 
 export const avalonSettings: SettingsSpec<AvalonSettings> = {

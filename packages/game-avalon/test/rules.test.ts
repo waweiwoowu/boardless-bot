@@ -156,6 +156,7 @@ describe('settings', () => {
       'fifthRejection',
       'firstLeader',
       'voteChanges',
+      'lady',
     ]);
     expect(shown(settings({roles: 'custom'}))).toEqual([
       'roles',
@@ -168,6 +169,7 @@ describe('settings', () => {
       'fifthRejection',
       'firstLeader',
       'voteChanges',
+      'lady',
     ]);
   });
 });
@@ -511,6 +513,159 @@ describe('quests', () => {
       winner: 'good',
       reason: 'three_successes',
     });
+  });
+});
+
+describe('the Lady of the Lake (05 §1, §11)', () => {
+  const lady = {lady: true} as const;
+  /** Seven players with the Lady (seat 1 leads first, so seat 7 holds her), two quests played. */
+  const afterTwo = (): AvalonState => {
+    let s = dealt(SEVEN, {leader: 1, settings: lady});
+    s = round(s, [1, 2]);
+    return round(s, [1, 2, 3]);
+  };
+
+  it('starts with the first leader’s right-hand neighbour (seat − 1, wrapping), and only when switched on', () => {
+    const setup = (leader: 'seat1' | 'random', on: boolean, seed = 'x') =>
+      avalonRules.setup({
+        players: 7,
+        settings: settings({firstLeader: leader, lady: on}),
+        mode: 'in_person',
+        rng: createRng(seed),
+        now: T0,
+      });
+    expect(setup('seat1', true).at(-1)).toEqual({type: 'LadyGiven', seat: 7});
+    for (const seed of ['a', 'b', 'c', 'd']) {
+      const events = setup('random', true, seed);
+      const leader = (events[1] as Extract<AvalonEvent, {type: 'TeamBuilding'}>).leader;
+      expect(events.at(-1)).toEqual({type: 'LadyGiven', seat: leader === 1 ? 7 : leader - 1});
+    }
+    expect(setup('seat1', false).some((e) => e.type === 'LadyGiven')).toBe(false);
+    expect(avalonRules.view(dealt(SEVEN, {leader: 4, settings: lady}), 'public').lady).toEqual({
+      holder: 3,
+      holders: [3],
+      uses: [],
+      pick: null,
+      findings: [],
+    });
+  });
+
+  it('is used after quests 2, 3 and 4 only, by her holder alone', () => {
+    let s = dealt(SEVEN, {leader: 1, settings: lady});
+    s = round(s, [1, 2]);
+    expect(s.stage).toBe('team'); // not after quest 1
+    s = round(s, [1, 2, 3]);
+    expect(s.stage).toBe('lady');
+    expect(avalonRules.phase(s)).toBe('lady:2');
+    for (let seat = 1; seat <= 6; seat++) expect(avalonRules.prompts(s, seat)).toEqual([]);
+    const [p] = avalonRules.prompts(s, 7);
+    expect(p).toMatchObject({key: 'lady', ns: 'ld', context: {round: 2}});
+    // Everyone but herself (nobody else has held her yet), then the confirm.
+    expect(p!.options.map((o) => o.arg)).toEqual(['1', '2', '3', '4', '5', '6', 'ok']);
+    expect(decide(s, {seat: 1}, {type: 'ladyPick', seat: 2})).toEqual({rejected: 'not_holder'});
+    expect(decide(s, {seat: 7}, {type: 'ladyPick', seat: 7})).toEqual({rejected: 'lady_self'});
+    expect(decide(s, {seat: 7}, {type: 'ladyExamine'})).toEqual({rejected: 'no_pick'});
+    expect(decide(s, {seat: 7}, {type: 'propose'})).toEqual({rejected: 'wrong_stage'});
+  });
+
+  it('shows the holder alone what she saw, passes to the player examined, who can’t be examined again', () => {
+    let s = afterTwo();
+    s = play(s, {seat: 7}, {type: 'ladyPick', seat: 5}).state;
+    // The pick is the holder's own until confirmed.
+    expect(avalonRules.view(s, {seat: 7}).lady?.pick).toBe(5);
+    expect(avalonRules.view(s, {seat: 5}).lady?.pick).toBeNull();
+    const r = play(s, {seat: 7}, {type: 'ladyExamine'});
+    expect(r.events).toEqual([
+      {type: 'LadyExamined', round: 2, holder: 7, target: 5},
+      {type: 'TeamBuilding', round: 3, attempt: 1, leader: 3},
+    ]);
+    s = r.state;
+    // What she saw is in the holder's view only — and in no event (the log never holds it).
+    expect(avalonRules.view(s, {seat: 7}).lady?.findings).toEqual([
+      {round: 2, holder: 7, target: 5, team: 'evil'},
+    ]);
+    for (const viewer of ['public', {seat: 5}, {seat: 1}] as Viewer[]) {
+      expect(avalonRules.view(s, viewer).lady).toEqual({
+        holder: 5,
+        holders: [7, 5],
+        uses: [{round: 2, holder: 7, target: 5}],
+        pick: null,
+        findings: [],
+      });
+    }
+    expect(JSON.stringify(r.events)).not.toMatch(/evil|good/);
+    // After quest 3 the new holder can examine neither the old one nor herself.
+    s = round(s, [3, 4, 5], [5]);
+    expect(s.stage).toBe('lady');
+    expect(avalonRules.prompts(s, 5)[0]!.options.map((o) => o.arg)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '6',
+      'ok',
+    ]);
+    expect(decide(s, {seat: 5}, {type: 'ladyPick', seat: 7})).toEqual({
+      rejected: 'lady_held',
+      params: {seat: 7},
+    });
+  });
+
+  it('is not used after the quest that decides the game', () => {
+    let s = afterTwo();
+    s = play(s, {seat: 7}, {type: 'ladyPick', seat: 1}).state;
+    s = play(s, {seat: 7}, {type: 'ladyExamine'}).state;
+    // Quest 3 is the third success: straight to the Assassin.
+    s = round(s, [1, 2, 3]);
+    expect(s.stage).toBe('assassin');
+    expect(s.lady?.uses).toHaveLength(1);
+  });
+
+  it('reads the holder’s typed seat, and a fake holder picks someone eligible, then confirms', () => {
+    const s = afterTwo();
+    expect(avalonRules.parseText!(s, 7, '5')).toEqual({type: 'ladyPick', seat: 5});
+    expect(avalonRules.parseText!(s, 7, '5 6')).toEqual({rejected: 'one_target'});
+    expect(avalonRules.parseText!(s, 2, '5')).toBeUndefined();
+    const rng = createRng('lady');
+    const first = avalonRules.autoplay!(s, 7, rng);
+    expect(first).toMatchObject({type: 'ladyPick'});
+    expect([1, 2, 3, 4, 5, 6]).toContain((first as {seat: number}).seat);
+    const picked = play(s, {seat: 7}, first!).state;
+    expect(avalonRules.autoplay!(picked, 7, rng)).toEqual({type: 'ladyExamine'});
+    expect(avalonRules.autoplay!(picked, 1, rng)).toBeUndefined();
+  });
+
+  it('reveals every result once the game is over, and counts them in the stats', () => {
+    let s = afterTwo();
+    s = play(s, {seat: 7}, {type: 'ladyPick', seat: 5}).state;
+    s = play(s, {seat: 7}, {type: 'ladyExamine'}).state;
+    s = round(s, [3, 4, 5], [5]);
+    s = play(s, {seat: 5}, {type: 'ladyPick', seat: 1}).state;
+    s = play(s, {seat: 5}, {type: 'ladyExamine'}).state;
+    s = round(s, [4, 5, 6, 7], [5, 6]); // quest 4 fails (two Fails)
+    s = play(s, {seat: 1}, {type: 'ladyPick', seat: 2}).state;
+    s = play(s, {seat: 1}, {type: 'ladyExamine'}).state;
+    s = round(s, [5, 6, 7, 1], [5]); // a third Fail: evil wins
+    expect(s.stage).toBe('over');
+    const all = [
+      {round: 2, holder: 7, target: 5, team: 'evil'},
+      {round: 3, holder: 5, target: 1, team: 'good'},
+      {round: 4, holder: 1, target: 2, team: 'good'},
+    ];
+    expect(avalonRules.view(s, 'omniscient').lady?.findings).toEqual(all);
+    expect(avalonRules.view(s, {seat: 3}).lady?.findings).toEqual(all);
+    const stats = new Map(avalonRules.stats!(s).map((x) => [x.seat, x.stats]));
+    expect(stats.get(7)).toMatchObject({ladyChecks: 1, ladyFoundEvil: 1});
+    expect(stats.get(5)).toMatchObject({ladyChecks: 1, ladyFoundEvil: 0});
+    expect(stats.get(3)).not.toHaveProperty('ladyChecks');
+  });
+
+  it('plays a state saved before the Lady existed (P2), as a table without her', () => {
+    const {lady: _none, ...old} = round(dealt(FIVE, {leader: 1}), [1, 2]);
+    const s = old as AvalonState;
+    expect(avalonRules.view(s, 'public').lady).toBeNull();
+    const next = round(round(s, [1, 2, 3]), [1, 2]);
+    expect(next.stage).toBe('assassin');
   });
 });
 

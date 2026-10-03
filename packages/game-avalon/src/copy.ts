@@ -76,6 +76,14 @@ export function lobbyLines(settings: AvalonSettings, players: number, lang: Lang
       sizesLine(count, lang) +
       (two ? t('（* 需 2 張失敗）', ' (* needs 2 Fails)') : ''),
   );
+  if (settings.lady) {
+    lines.push(
+      t(
+        '🌊 湖中女神：第 2、3、4 輪任務後使用',
+        '🌊 Lady of the Lake: used after quests 2, 3 and 4',
+      ) + (count < 7 ? t('（建議 7 人以上）', ' (suggested from 7 players)') : ''),
+    );
+  }
   if (settings.roles === 'custom') {
     // Allowed, but worth saying (05 §3).
     if (settings.morgana && !settings.percival) {
@@ -119,6 +127,8 @@ export function settingLabel(key: string, lang: Lang): string {
       return t('首任隊長', 'First leader');
     case 'voteChanges':
       return t('改票', 'Changing a vote');
+    case 'lady':
+      return t('🌊 湖中女神', '🌊 Lady of the Lake');
     default:
       return key;
   }
@@ -149,6 +159,8 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
       return value === 'seat1' ? t('1 號', 'seat #1') : t('隨機', 'random');
     case 'voteChanges':
       return value === 'locked' ? t('不能改', 'locked') : t('公布前可改', 'until the reveal');
+    case 'lady':
+      return value ? t('開', 'on') : t('關', 'off');
     default:
       return String(value);
   }
@@ -224,6 +236,17 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
       return t('先選一位要刺殺的玩家', 'Pick who to name first');
     case 'one_target':
       return t('只能選一位：輸入一個座號', 'Name one player: type one seat number');
+    case 'not_holder':
+      return t('只有湖中女神的持有者可以查驗', 'Only the Lady’s holder examines');
+    case 'lady_self':
+      return t('不能查驗自己', "You can't examine yourself");
+    case 'lady_held':
+      return t(
+        `${p.seat} 號拿過湖中女神，不能被查驗`,
+        `#${p.seat} has held the Lady and can't be examined`,
+      );
+    case 'no_pick':
+      return t('先選一位要查驗的玩家', 'Pick who to examine first');
     default:
       return t('現在不能這樣做', "You can't do that now");
   }
@@ -242,6 +265,7 @@ export function rulesText(lang: Lang): string {
       '• 通過：隊員祕密出牌。正義方只能出成功，邪惡方可以出成功或失敗。只要 1 張失敗，任務就失敗——7 人以上的第 4 輪要 2 張失敗。\n' +
       '• 只公布失敗張數；是誰出的失敗，永遠不會公開，遊戲結束後也不會。\n\n' +
       '結局：3 個任務失敗，邪惡方獲勝。3 個任務成功，刺客還有一次機會：猜中梅林，邪惡方獲勝；猜錯，正義方獲勝。\n\n' +
+      '湖中女神（房主可在設定開啟）：開局交給首任隊長右手邊的人。第 2、3、4 輪任務後，持有者祕密查看一位玩家是正義方還是邪惡方，再把湖中女神交給他；拿過的人不能被查驗。查到什麼只有持有者知道，要不要說、說真話還是假話都可以。\n\n' +
       '角色：\n' +
       '• 梅林：知道邪惡方是誰（莫德雷德除外），但不能被刺客認出來。\n' +
       '• 派西維爾：知道誰是梅林——如果莫甘娜在場，會看到兩位候選人。\n' +
@@ -265,6 +289,10 @@ export function rulesText(lang: Lang): string {
       '• Only the number of Fails is shown. Who played them is never revealed, not even after the game.\n\n' +
       'The end: three failed quests and evil wins. Three successful quests, and the Assassin gets one guess: ' +
       'name Merlin and evil wins; miss and good wins.\n\n' +
+      'The Lady of the Lake (the host can switch her on): she starts with the player to the first leader’s right. ' +
+      'After quests 2, 3 and 4 her holder secretly sees whether one player is good or evil, then hands her to that ' +
+      'player; nobody who has held her can be examined. Only the holder knows the result, and may tell it — truly ' +
+      'or not.\n\n' +
       'Roles:\n' +
       '• Merlin knows the evil players (except Mordred), and must not be found by the Assassin.\n' +
       '• Percival knows Merlin; with Morgana in play, Percival sees two candidates.\n' +

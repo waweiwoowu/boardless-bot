@@ -49,7 +49,8 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 
 - **It only ever sees views** (S1, S3): `board`, `prompt`, `retired`, `announce(before, after)` — what changed for
   this seat between two of its views; at the start `before` is the view of `initial()`, so the opening is announced
-  too — `roleCard`, `peek` (≤ 200 characters), `summary` (from the omniscient view), `history` (the record: the seat's
+  too — `roleCard` (edited in place by the runtime when what it says changes mid-game: Avalon's Lady of the Lake),
+  `peek` (≤ 200 characters), `summary` (from the omniscient view), `history` (the record: the seat's
   view during the game, the omniscient one after it), `rules`, the settings' labels and values, `lobby` (what the
   settings come to at this many players — public, never anything dealt), `issue`, `rejection`, `ack`.
 - **`sections(view)`** (optional): status messages under the board, one per key per chat — Avalon's last vote and

@@ -372,7 +372,7 @@ describe('/role and /history', () => {
     await w.say(hua, '/rules');
     expect(w.last(hua)).toMatch(/^🏰 阿瓦隆（5–10 人）\n/);
     expect(w.last(hua)).toContain(
-      '\n\n這桌的設定 —— 設定：角色 標準｜身分資訊 機器人告知｜第 5 次否決 邪惡方勝｜首任隊長 隨機｜改票 公布前可改\n' +
+      '\n\n這桌的設定 —— 設定：角色 標準｜身分資訊 機器人告知｜第 5 次否決 邪惡方勝｜首任隊長 隨機｜改票 公布前可改｜🌊 湖中女神 關\n' +
         '角色（5 人）：梅林、派西維爾、忠臣｜刺客、莫甘娜\n各輪任務人數：2・3・2・3・3',
     );
   });
@@ -430,6 +430,73 @@ describe('a restart mid-quest (03 §6)', () => {
     expect(again.texts(wang)).toContain(
       `⚔️ 第 1 輪任務：成功 ✅（0 張失敗）\n\n隊員：${seatsText(good, other)}\n任務：✅ ⏳ ⬜ ⬜ ⬜\n\n→ 第 2 輪（3 人），隊長：2 號 阿華`,
     );
+  });
+});
+
+/**
+ * The owner does what each of their prompts asks until the game is over: leads with the first seats (typed), votes
+ * ✅, plays Success, examines the first seat the Lady offers, names the first target as the Assassin.
+ */
+async function playThrough(w: World, gameId: number): Promise<void> {
+  for (let i = 0; i < 300 && w.store.games.get(gameId)!.status === 'playing'; i++) {
+    const prompt = [...w.transport.messages(owner.id)]
+      .reverse()
+      .find((m) => w.buttonsOf(m).some((b) => 'data' in b && !/^(h|pk):/.test(b.data)));
+    if (!prompt) throw new Error('the owner has nothing to do, and the game is still on');
+    const buttons = w.buttonsOf(prompt).filter((b) => 'data' in b) as Array<{
+      label: string;
+      data: string;
+    }>;
+    const ns = decodeCallback(buttons[0]!.data)!.ns;
+    const press = async (b: {data: string}) => {
+      w.app.press(w.caller(owner), b.data, prompt.id);
+      await w.settle();
+    };
+    if (ns === 't') {
+      const need = Number(/選 (\d+) 人/.exec(prompt.message.text)![1]);
+      await w.say(owner, Array.from({length: need}, (_, k) => k + 1).join(' '));
+      await w.tap(owner, '確認隊伍');
+    } else if (ns === 'v' || ns === 'q') await press(buttons[0]!);
+    else if (ns === 'ld') {
+      await press(buttons[0]!);
+      await w.tap(owner, '確定查驗');
+    } else if (ns === 'a') {
+      await press(buttons[0]!);
+      await w.tap(owner, '確定刺殺');
+    }
+  }
+}
+
+describe('the Lady of the Lake at a table', () => {
+  it('shows her holder alone what she saw, protected, and edits the role card in place', async () => {
+    const w = world({codes: ['4821'], games});
+    await w.say(owner, '/new 阿瓦隆');
+    await w.say(owner, '/dev fake 6');
+    await w.say(owner, '/dev as 7'); // seat 7: the first leader's right when seat 1 leads
+    await w.tap(owner, '設定');
+    await w.tap(owner, '首任隊長'); // random → seat 1
+    await w.tap(owner, '湖中女神'); // off → on
+    expect(w.pinned(owner)[0]).toContain('🌊 湖中女神：第 2、3、4 輪任務後使用');
+    await w.tap(owner, '返回');
+    await w.say(owner, '/go');
+    const table = w.tableOf(owner)!;
+    const gameId = w.runner.gameOf(table.id)!;
+    // Seat 1's fake is the one the owner swapped seats with.
+    expect(w.texts(owner)).toContain('🎲 首任隊長：1 號 🤖 Lulu\n🌊 湖中女神：7 號 Owner');
+    const card = w.store.ui.live(owner.id, table.id, 'role')!;
+    await playThrough(w, gameId);
+    expect(w.store.games.get(gameId)!.status).toBe('finished');
+    const events = w.store.games.events(gameId).map((e) => e.type);
+    expect(events).toContain('LadyExamined');
+    // The result, to the owner alone: spoilered and protected. The role card says it too, edited in place.
+    const result = w.transport.messages(owner.id).find((m) => m.message.text.includes('查驗結果'))!;
+    expect(result.message).toMatchObject({protect: true, spoilers: [expect.anything()]});
+    const edited = w.transport.get(owner.id, card.message_id)!;
+    expect(edited.message.text).toMatch(/\n🌊 湖中女神：\d+ 號 .+：(正義方|邪惡方)\n/);
+    expect(edited.message.protect).toBe(true);
+    expect(edited.edits).toBe(1);
+    // Nobody's log line carries what she showed.
+    expect(w.logs.some((l) => /LadyExamined/.test(l) && /good|evil/.test(l))).toBe(false);
   });
 });
 

@@ -954,6 +954,13 @@ export class GameRunner {
           track,
           fresh: true,
         });
+      } else if (ui.roleCard && prior !== undefined && !opts.ended) {
+        // What a seat knows can grow (Avalon's Lady of the Lake): its card is edited in place, still protected.
+        // Not at the end, where every secret comes out anyway.
+        const card = (view: unknown) => JSON.stringify(ui.roleCard!(view, rc));
+        if (card(prior) !== card(after)) {
+          this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {track});
+        }
       }
       this.o.outbox.show(
         this.slot(ctx, a, 'board'),

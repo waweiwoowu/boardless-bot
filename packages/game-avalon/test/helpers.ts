@@ -1,6 +1,6 @@
 import {createRng, isRejection, type Actor, type RenderContext} from '@boardless/engine';
 import {TEST_EPOCH} from '@boardless/engine/testkit';
-import {avalonRules} from '../src/rules.js';
+import {avalonRules, rightOf} from '../src/rules.js';
 import type {AvalonAction, AvalonEvent, AvalonState} from '../src/rules.js';
 import type {RoleId} from '../src/roles.js';
 import {DEFAULT_SETTINGS, type AvalonSettings} from '../src/settings.js';
@@ -13,9 +13,14 @@ export function dealt(
   opts: {leader?: number; settings?: Partial<AvalonSettings>} = {},
 ): AvalonState {
   const settings: AvalonSettings = {...DEFAULT_SETTINGS, ...opts.settings};
+  const leader = opts.leader ?? 1;
   const events: AvalonEvent[] = [
     {type: 'Dealt', players: roles.length, settings, roles},
-    {type: 'TeamBuilding', round: 1, attempt: 1, leader: opts.leader ?? 1},
+    {type: 'TeamBuilding', round: 1, attempt: 1, leader},
+    // As setup does: the Lady starts at the first leader's right.
+    ...(settings.lady
+      ? [{type: 'LadyGiven', seat: rightOf(leader, roles.length)} satisfies AvalonEvent]
+      : []),
   ];
   return events.reduce(avalonRules.evolve, avalonRules.initial());
 }

@@ -239,7 +239,11 @@ export interface GameUi<View, Action, Settings = unknown> {
    * says (Avalon's first leader).
    */
   announce(before: View, after: View, ctx: RenderContext): UiMessage[];
-  /** Sent once at the start (spoilered, `protect_content`); the runtime adds the 👁 button. */
+  /**
+   * Sent at the start (spoilered, `protect_content`); the runtime adds the 👁 button. When what it says changes during
+   * the game (Avalon's Lady of the Lake), the runtime edits it in place — but not at the end, where every secret
+   * comes out anyway.
+   */
   roleCard?(view: View, ctx: RenderContext): UiMessage;
   /** The 👁 popup: the role again, ≤ 200 characters. */
   peek?(view: View, ctx: RenderContext): string;

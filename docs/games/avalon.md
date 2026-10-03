@@ -49,9 +49,15 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    ("你是正義方，只能出成功") and taps again. A card is final once tapped, and the prompt then says only "你已出牌" —
    never which card — until the quest resolves and the prompt goes. The **quest section** (one message, edited in
    place each quest) shows the number of Fails, the team and the track, nothing else.
-8. **Three successes:** the evil players see the whole evil team (Oberon included) under a spoiler, and the Assassin
+8. **The Lady of the Lake (🌊, if the host switched her on):** she starts with the player to the first leader's right
+   ("🌊 湖中女神：…" under the first leader, and on the board). After quests 2, 3 and 4 — unless that quest decided the
+   game — her holder gets a prompt with every seat that has never held her: tap one, then **🌊 確定查驗**. The result
+   comes to the holder alone, spoilered and forward-protected ("5 號 Ken：邪惡方"), and goes on their role card (`/role`,
+   👁); everyone else's quest section says only "🌊 3 號 小王 查驗了 5 號 Ken，湖中女神交給 5 號 Ken". The holder may tell
+   it, truly or not. The review shows every result.
+9. **Three successes:** the evil players see the whole evil team (Oberon included) under a spoiler, and the Assassin
    gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
-9. **The end:** the winner, every role on the final board, the review (復盤), the vote track, and a post-game card
+10. **The end:** the winner, every role on the final board, the review (復盤), the vote track, and a post-game card
    with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone).
 
 ## Settings (⚙️)
@@ -64,6 +70,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 | 第 5 次否決 (5th rejection) | 邪惡方勝 (official) · 自動通過 (the round's fifth team goes without a vote) | 邪惡方勝 |
 | 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
 | 改票 (changing a vote) | 公布前可改 (until the last vote) · 不能改 (final on the tap) | 公布前可改 |
+| 🌊 湖中女神 (Lady of the Lake) | 關 · 開 — used after quests 2–4; suggested from 7 players | 關 |
 
 The standard setups:
 
@@ -87,6 +94,9 @@ A custom pick that can't be dealt is explained on the lobby card and blocks ▶�
 | 亞瑟的忠臣 Loyal Servant | nothing |
 | 刺客 · 莫甘娜 · 莫德雷德 · 爪牙 | the fellow evil players, except Oberon |
 | 奧伯倫 Oberon | nothing — and the others don't see Oberon; Merlin does |
+
+With the Lady of the Lake, each holder also learns one player's loyalty (good or evil — Mordred and Oberon show as
+evil), and only they see it until the end.
 
 ## Anti-peek, around one table
 
@@ -127,6 +137,6 @@ The host's board carries 🏁 to end a game early (after a confirmation).
 
 ## Not yet (P3)
 
-Lady of the Lake, online timers (deadlines with reminders, the host's 🔔 nudge and ⏭️ skip — the way to move a game on
-without someone), the table chat relay and the evil channel, and `/stats` — the numbers each game records already
+Online timers (deadlines with reminders, the host's 🔔 nudge and ⏭️ skip — the way to move a game on without someone),
+the table chat relay and the evil channel, and `/stats` — the numbers each game records already
 ([08 §4](../../.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)).

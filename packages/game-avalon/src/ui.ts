@@ -27,7 +27,14 @@ import {
   teamName,
 } from './copy.js';
 import {TEAM_OF, type RoleId, type Team} from './roles.js';
-import type {AvalonAction, AvalonView, EndReason, Proposal, QuestResult} from './rules.js';
+import type {
+  AvalonAction,
+  AvalonView,
+  EndReason,
+  LadyFinding,
+  Proposal,
+  QuestResult,
+} from './rules.js';
 import type {AvalonSettings} from './settings.js';
 
 /**
@@ -97,6 +104,31 @@ function twoFailNote(lang: Lang): string {
   );
 }
 
+/** "🌊 湖中女神：3 號 小王｜拿過：5、3 號": who holds her, and who can't be examined any more. */
+function ladyLine(holder: Seat, holders: readonly Seat[], ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  return (
+    t(`🌊 湖中女神：${seatLabel(holder, ctx)}`, `🌊 Lady of the Lake: ${seatLabel(holder, ctx)}`) +
+    (holders.length > 1
+      ? t(`｜拿過：${numbers(holders, 'zh')}`, ` | has held her: ${numbers(holders, 'en')}`)
+      : '')
+  );
+}
+
+/** "🌊 3 號 小王 查驗了 5 號 Ken，湖中女神交給 5 號 Ken": a use, as everyone may know it. */
+function ladyUseLine(use: {holder: Seat; target: Seat}, ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  return t(
+    `🌊 ${seatLabel(use.holder, ctx)} 查驗了 ${seatLabel(use.target, ctx)}，湖中女神交給 ${seatLabel(use.target, ctx)}`,
+    `🌊 ${seatLabel(use.holder, ctx)} examined ${seatLabel(use.target, ctx)}, who takes the Lady`,
+  );
+}
+
+/** "5 號 Ken：邪惡方": what the holder saw. */
+function findingText(f: LadyFinding, ctx: RenderContext): string {
+  return `${seatLabel(f.target, ctx)}${pick(ctx.lang)('：', ': ')}${teamName(f.team, ctx.lang)}`;
+}
+
 function endText(reason: EndReason | null, lang: Lang): string {
   const t = pick(lang);
   switch (reason) {
@@ -130,6 +162,7 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
       sizesLine(view.players, ctx.lang) +
       (view.twoFails ? t('（* 需 2 張失敗）', ' (* needs 2 Fails)') : ''),
   );
+  if (view.lady) b.line(ladyLine(view.lady.holder, view.lady.holders, ctx));
   if (playing(view)) {
     b.line(
       t(
@@ -157,6 +190,7 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
       marks.push(shortRoleName(role, ctx.lang) + (view.winner === TEAM_OF[role] ? ' 🏆' : ''));
     } else {
       if (playing(view) && s === view.leader) marks.push('👑');
+      if (view.lady?.holder === s) marks.push('🌊');
       if (view.team.includes(s)) marks.push('⚔️');
       if (view.stage === 'vote') marks.push(view.voted.includes(s) ? '✅' : '⏳');
       if (view.stage === 'quest' && view.team.includes(s)) {
@@ -190,6 +224,16 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
           `⚔️ On the quest: ${view.played.length}/${view.team.length} cards in`,
         ),
       );
+      break;
+    case 'lady':
+      if (view.lady) {
+        b.line(
+          t(
+            `🌊 湖中女神：${seatLabel(view.lady.holder, ctx)} 正在選一位查驗…`,
+            `🌊 The Lady of the Lake: ${seatLabel(view.lady.holder, ctx)} is choosing whom to examine…`,
+          ),
+        );
+      }
       break;
     case 'assassin':
       b.line(
@@ -423,6 +467,52 @@ function assassinPrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderCo
   });
 }
 
+/** The Lady's holder picks someone who never held her, then confirms (like the Assassin). */
+function ladyPrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): UiMessage {
+  const t = pick(ctx.lang);
+  const targets = p.options.flatMap((o) => (o.action.type === 'ladyPick' ? [o.action.seat] : []));
+  const chosen = view.lady?.pick ?? null;
+  const b = new TextBuilder()
+    .line(
+      t(
+        `🌊 湖中女神：第 ${view.round} 輪任務後，由你查驗一位玩家`,
+        `🌊 The Lady of the Lake: after quest ${view.round}, you examine one player`,
+      ),
+    )
+    .line()
+    .line(
+      t(
+        '你會祕密看到他是正義方還是邪惡方，然後湖中女神交給他。拿過湖中女神的人不能被查驗。（也可以輸入座號）',
+        'You alone see whether they are good or evil; then they take the Lady. Nobody who has held her can be examined. (Or type the seat number.)',
+      ),
+    )
+    .line()
+    .line(
+      chosen !== null
+        ? t(`已選：${seatLabel(chosen, ctx)}`, `Picked: ${seatLabel(chosen, ctx)}`)
+        : t('已選：還沒有', 'Picked: nobody yet'),
+    );
+  return b.build({
+    buttons: [
+      ...seatRows(targets, ctx, (s) => s === chosen),
+      ...(chosen !== null
+        ? [
+            [
+              {
+                label: t(
+                  `🌊 確定查驗 ${seatLabel(chosen, ctx)}`,
+                  `🌊 Examine ${seatLabel(chosen, ctx)}`,
+                ),
+                option: 'ok',
+                style: 'primary' as const,
+              },
+            ],
+          ]
+        : []),
+    ],
+  });
+}
+
 function prompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): UiMessage {
   switch (p.key) {
     case 'team':
@@ -431,6 +521,8 @@ function prompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): 
       return votePrompt(p, view, ctx);
     case 'quest':
       return questPrompt(p, view, ctx);
+    case 'lady':
+      return ladyPrompt(p, view, ctx);
     default:
       return assassinPrompt(p, view, ctx);
   }
@@ -535,6 +627,18 @@ function questResult(q: QuestResult, view: AvalonView, ctx: RenderContext): UiMe
     .line()
     .line(t(`隊員：${names(q.team, ctx)}`, `Team: ${names(q.team, ctx)}`))
     .line(t('任務：', 'Quests: ') + track(view));
+  // The Lady after this quest: who examined whom (public), or that she is being used now.
+  const use = view.lady?.uses.find((u) => u.round === q.round);
+  if (use) {
+    b.line().line(ladyUseLine(use, ctx));
+  } else if (view.stage === 'lady' && view.round === q.round && view.lady) {
+    b.line().line(
+      t(
+        `→ 🌊 湖中女神：${seatLabel(view.lady.holder, ctx)} 正在選一位查驗…`,
+        `→ 🌊 The Lady of the Lake: ${seatLabel(view.lady.holder, ctx)} is choosing whom to examine…`,
+      ),
+    );
+  }
   if (playing(view) && view.round === q.round + 1 && view.attempt === 1) {
     b.line().line(
       t(
@@ -562,7 +666,6 @@ function sections(view: AvalonView, ctx: RenderContext): Section[] {
 }
 
 /**
- * Three successes:/**
  * Three successes: the evil team shows itself to its own (Oberon included, 05 §8) and the Assassin chooses. The
  * visible text is the same for everyone; what differs by role is under the spoiler.
  */
@@ -597,17 +700,41 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
   const t = pick(ctx.lang);
   const out: UiMessage[] = [];
   if (before.round === 0 && after.round >= 1) {
+    const first = t(
+      `🎲 首任隊長：${seatLabel(after.leader, ctx)}`,
+      `🎲 The first leader: ${seatLabel(after.leader, ctx)}`,
+    );
     out.push({
-      text: t(
-        `🎲 首任隊長：${seatLabel(after.leader, ctx)}`,
-        `🎲 The first leader: ${seatLabel(after.leader, ctx)}`,
-      ),
+      text: after.lady ? `${first}\n${ladyLine(after.lady.holder, [], ctx)}` : first,
       silent: true,
     });
     const host = ctx.seats.find((s) => s.host)?.seat;
     if (after.knowledge === 'script' && host !== undefined && host === ctx.me) {
       out.push({text: scriptText(after.inPlay, ctx.lang), silent: true});
     }
+  }
+  // What the Lady showed: to the holder alone, spoilered and protected like the role card (S5). Everyone else
+  // learns who examined whom from the quest section.
+  const seen = after.lady?.findings ?? [];
+  if (after.stage !== 'over' && seen.length > (before.lady?.findings.length ?? 0)) {
+    out.push(
+      new TextBuilder()
+        .line(
+          t(
+            '🌊 湖中女神的查驗結果（點一下顯示）：',
+            '🌊 What the Lady showed you (tap to reveal):',
+          ),
+        )
+        .spoiler(findingText(seen.at(-1)!, ctx))
+        .line()
+        .line(
+          t(
+            '只有你看得到；要不要說、怎麼說都由你。/role 可以再看一次。',
+            'Only you see this; tell it or not, as you like. /role shows it again.',
+          ),
+        )
+        .build({protect: true, silent: true}),
+    );
   }
   // Votes and quests are not announced: their results are the sections, edited in place.
   if (before.stage !== 'assassin' && after.stage === 'assassin') {
@@ -701,11 +828,18 @@ function knowledgeLines(view: AvalonView, ctx: RenderContext): string[] {
   }
 }
 
-/** The spoilered text of the role card: the role and team, then (bot mode) what the role knows. */
+/**
+ * The spoilered text of the role card: the role and team, then (bot mode) what the role knows, then what the Lady
+ * showed this seat — the card is edited when that grows, so `/role` and 👁 keep it.
+ */
 function roleText(view: AvalonView, ctx: RenderContext): string {
   if (view.myRole === null || view.myTeam === null) return '';
-  const head = `${roleName(view.myRole, ctx.lang)}${pick(ctx.lang)('・', ' · ')}${teamName(view.myTeam, ctx.lang)}`;
-  return view.knowledge === 'bot' ? [head, ...knowledgeLines(view, ctx)].join('\n') : head;
+  const t = pick(ctx.lang);
+  const head = `${roleName(view.myRole, ctx.lang)}${t('・', ' · ')}${teamName(view.myTeam, ctx.lang)}`;
+  const lady = (view.lady?.findings ?? []).map(
+    (f) => t('🌊 湖中女神：', '🌊 Lady of the Lake: ') + findingText(f, ctx),
+  );
+  return [head, ...(view.knowledge === 'bot' ? knowledgeLines(view, ctx) : []), ...lady].join('\n');
 }
 
 /** The visible lines are the same for every role (S4): only the spoilered span differs. */
@@ -757,6 +891,15 @@ function peek(view: AvalonView, ctx: RenderContext): string {
         t(`夥伴：${numbers(view.seenEvil, 'zh')}`, `partners: ${numbers(view.seenEvil, 'en')}`),
       );
     }
+  }
+  // What the Lady showed this seat (at most three uses: it still fits 200 characters).
+  for (const f of view.lady?.findings ?? []) {
+    parts.push(
+      t(
+        `湖中女神：${f.target} 號${f.team === 'evil' ? '邪惡' : '正義'}`,
+        `Lady: #${f.target} ${f.team}`,
+      ),
+    );
   }
   return parts.join(ctx.lang === 'en' ? ' | ' : '｜');
 }
@@ -834,6 +977,9 @@ function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
     if (ps.length === 0) continue;
     lines.push(roundHeading(round, view, ctx.lang));
     for (const p of ps) lines.push(...trackLines(p, evil, ctx.lang));
+    // The Lady after this round's quest: who examined whom (public; 😈 marks evil once the game is over).
+    const use = view.lady?.uses.find((u) => u.round === round);
+    if (use) lines.push(` 🌊 ${use.holder}${evil(use.holder)} → ${use.target}${evil(use.target)}`);
     lines.push('');
   }
   const rejected = [1, 2, 3, 4, 5]
@@ -876,6 +1022,20 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
     '',
     t('任務：', 'Quests: ') + track(view),
   ];
+  const found = view.lady?.findings ?? [];
+  if (found.length > 0) {
+    lines.push(
+      t('🌊 湖中女神：', '🌊 Lady of the Lake: ') +
+        found
+          .map((f) =>
+            t(
+              `${f.holder} 號 → ${f.target} 號（${teamName(f.team, 'zh')}）`,
+              `#${f.holder} → #${f.target} (${teamName(f.team, 'en')})`,
+            ),
+          )
+          .join(sep(ctx.lang)),
+    );
+  }
   const a = view.assassination;
   if (a) {
     const role = roles[a.target - 1];
@@ -924,6 +1084,8 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
       case 'card':
         // The same for both cards (D10, S4).
         return t('🃏 已出牌', '🃏 Card played');
+      case 'ladyExamine':
+        return t('🌊 已查驗', '🌊 Examined');
       case 'assassinate':
         return t('🗡️ 已出手', '🗡️ Done');
       default:

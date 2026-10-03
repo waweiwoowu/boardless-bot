@@ -58,7 +58,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   appended and — at a phase change — the step bumped and a snapshot written, all in one transaction; then `evolve`,
   then the effects. Nothing in it awaits. Timers and fake players re-enter through the same `dispatch` with the step
   they were set at, so a late one is harmlessly stale.
-- **Effects are computed from views only**, per seat: the board (silent, edited in place), the prompts that closed
+- **Effects are computed from views only**, per seat: the board (silent, edited in place), the role card (edited
+  in place when the game's `roleCard` of the view before and after differ — Avalon's Lady result — but not at the
+  end), the prompts that closed
   (edited into their outcome by the game's `retired`, or **deleted** when it returns null), the game's **sections**
   (`GameUi.sections`: silent, edited in place, sent the first time one has something to show), the announcements
   (`announce(before, after)`), the review at the end (the omniscient view, asked for only once the game has an

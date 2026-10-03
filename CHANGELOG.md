@@ -129,6 +129,12 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   Fail) and guess as the Assassin.
 - Two more golden transcripts: a whole five-player Avalon game and ten seats with fake players. The console's
   `:tap` takes a label with spaces (`:tap 2 阿華`).
+- **The Lady of the Lake (🌊 湖中女神, P3)**, a table setting (off by default; suggested from 7 players). She starts
+  with the player to the first leader's right; after quests 2, 3 and 4 (unless that quest decided the game) her
+  holder picks someone who never held her and confirms. What she showed — good or evil — goes to the holder alone,
+  spoilered and forward-protected, and onto their role card (edited in place, so `/role` and 👁 have it); everyone
+  else's quest section says who examined whom, and the board shows the holder and who has held her. The review
+  reveals every result; the record lists each use; stats count each holder's uses and the evil players found.
 
 ### Changed
 

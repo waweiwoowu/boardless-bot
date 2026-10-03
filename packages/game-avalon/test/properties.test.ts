@@ -23,6 +23,7 @@ const settingsArb: fc.Arbitrary<AvalonSettings> = fc.record({
   fifthRejection: fc.constantFrom<AvalonSettings['fifthRejection']>('evil_wins', 'auto_approve'),
   firstLeader: fc.constantFrom<AvalonSettings['firstLeader']>('random', 'seat1'),
   voteChanges: fc.constantFrom<AvalonSettings['voteChanges']>('until_last', 'locked'),
+  lady: fc.boolean(),
 });
 
 /** A count and settings the game accepts: a custom pick that doesn't fit falls back to the preset. */
@@ -169,6 +170,16 @@ describe('secrecy', () => {
             const other = state.draft.length > 0 ? [] : [state.leader];
             assertHidden(avalonGame, state, {...state, draft: other}, except(state.leader));
           }
+          // So is the Lady's holder's pick before confirming.
+          if (state.stage === 'lady' && state.lady) {
+            const lady = state.lady;
+            assertHidden(
+              avalonGame,
+              state,
+              {...state, lady: {...lady, pick: lady.pick === null ? 1 : null}},
+              except(lady.holder),
+            );
+          }
           if (state.stage === 'assassin') {
             const assassin = state.roles.indexOf('assassin') + 1;
             assertHidden(
@@ -190,6 +201,13 @@ describe('secrecy', () => {
               const ra = state.roles[a - 1]!;
               const rb = state.roles[b - 1]!;
               if (classOf(mine, ra, state.stage) !== classOf(mine, rb, state.stage)) continue;
+              // A seat the viewer examined with the Lady is known good or evil.
+              const examined = (state.lady?.uses ?? []).filter((u) => u.holder === me);
+              if (
+                examined.some((u) => u.target === a || u.target === b) &&
+                isEvil(ra) !== isEvil(rb)
+              )
+                continue;
               assertHidden(avalonGame, state, withRoles(state, a, b), [viewer]);
             }
           }

@@ -1,4 +1,5 @@
 import {
+  isRejection,
   parseSeatList,
   reject,
   type Command,
@@ -42,8 +43,8 @@ import {avalonSettings, composition, DEFAULT_SETTINGS, type AvalonSettings} from
 
 export type Card = 'success' | 'fail';
 
-/** Where the game is: picking a team, voting on it, on the quest, the Assassin's guess, or over. */
-export type Stage = 'setup' | 'team' | 'vote' | 'quest' | 'assassin' | 'over';
+/** Where the game is: picking a team, voting on it, on the quest, the Lady of the Lake, the Assassin's guess, or over. */
+export type Stage = 'setup' | 'team' | 'vote' | 'quest' | 'lady' | 'assassin' | 'over';
 
 export type EndReason =
   'three_fails' | 'five_rejections' | 'merlin_assassinated' | 'assassin_missed' | 'three_successes';
@@ -78,6 +79,32 @@ export interface Assassination {
   hit: boolean;
 }
 
+/**
+ * The Lady of the Lake (05 §1): she starts at the first leader's right; after quests 2, 3 and 4 her holder secretly
+ * sees one player's loyalty, and that player takes her. Nobody who has held her can be examined.
+ */
+export interface Lady {
+  holder: Seat;
+  /** Everyone who has held her, the holder included: they can't be examined. */
+  holders: Seat[];
+  /** The holder's pick before confirming: seen by the holder only. */
+  pick: Seat | null;
+  /** Her uses so far. Who looked at whom is public; what they saw is the holder's alone (until the end). */
+  uses: LadyUse[];
+}
+
+export interface LadyUse {
+  /** The quest she was used after. */
+  round: number;
+  holder: Seat;
+  target: Seat;
+}
+
+/** What a viewer knows of the Lady's results: the holder their own, everyone all of them once the game is over. */
+export interface LadyFinding extends LadyUse {
+  team: Team;
+}
+
 export interface AvalonState {
   players: number;
   settings: AvalonSettings;
@@ -105,6 +132,8 @@ export interface AvalonState {
   assassination: Assassination | null;
   winner: Team | null;
   reason: EndReason | null;
+  /** The Lady of the Lake; null when the table plays without her. Absent from a state an older build saved (P2). */
+  lady?: Lady | null;
 }
 
 export type AvalonAction =
@@ -113,6 +142,8 @@ export type AvalonAction =
   | {type: 'propose'}
   | {type: 'vote'; approve: boolean}
   | {type: 'card'; card: Card}
+  | {type: 'ladyPick'; seat: Seat}
+  | {type: 'ladyExamine'}
   | {type: 'target'; seat: Seat}
   | {type: 'assassinate'};
 
@@ -133,6 +164,11 @@ export type AvalonEvent =
   /** `card` is erased to null when the quest resolves (`scrub`). */
   | {type: 'QuestCardPlayed'; seat: Seat; card: Card | null}
   | {type: 'QuestResolved'; round: number; team: Seat[]; fails: number; success: boolean}
+  /** The Lady goes to the first leader's right (setup), then to each player she examines. */
+  | {type: 'LadyGiven'; seat: Seat}
+  | {type: 'LadyStarted'; round: number}
+  | {type: 'LadyPicked'; seat: Seat}
+  | {type: 'LadyExamined'; round: number; holder: Seat; target: Seat}
   | {type: 'AssassinationStarted'}
   | {type: 'TargetChanged'; seat: Seat}
   | {type: 'AssassinationResolved'; assassin: Seat; target: Seat; hit: boolean}
@@ -181,6 +217,18 @@ export interface AvalonView {
   draft: Seat[] | null;
   /** The Assassin's pick before confirming (the Assassin only). */
   target: Seat | null;
+  /** The Lady of the Lake, when the table plays with her: public but for the pick and the findings. */
+  lady: LadyView | null;
+}
+
+export interface LadyView {
+  holder: Seat;
+  holders: Seat[];
+  uses: LadyUse[];
+  /** The holder's pick before confirming (the holder only). */
+  pick: Seat | null;
+  /** What this viewer saw as a holder; every result once the game is over (S2). */
+  findings: LadyFinding[];
 }
 
 const seatsOf = (players: number): Seat[] => Array.from({length: players}, (_, i) => i + 1);
@@ -209,7 +257,21 @@ function initial(): AvalonState {
     assassination: null,
     winner: null,
     reason: null,
+    lady: null,
   };
+}
+
+/** The seat to `seat`'s right: seats are numbered clockwise (04 §5), so the one before it, wrapping. */
+export function rightOf(seat: Seat, players: number): Seat {
+  return ((seat - 2 + players) % players) + 1;
+}
+
+/** The quests after which the Lady is used (05 §1): 2, 3 and 4, when the game goes on. */
+const LADY_ROUNDS: readonly number[] = [2, 3, 4];
+
+/** Who the Lady's holder may examine: anyone who never held her (the holder included). */
+function ladyTargets(state: AvalonState, lady: Lady): Seat[] {
+  return seatsOf(state.players).filter((s) => !lady.holders.includes(s));
 }
 
 /** The proposal being voted on or played: the last one, once the leader has confirmed it. */
@@ -223,7 +285,10 @@ function teamOf(state: AvalonState): Seat[] {
   return state.stage === 'vote' || state.stage === 'quest' ? (current(state)?.team ?? []) : [];
 }
 
-/** What follows a quest's result: three of a kind ends it (or calls the Assassin), else the next round. */
+/**
+ * What follows a quest's result: three of a kind ends it (or calls the Assassin); else, after quests 2–4, the Lady
+ * of the Lake when the table plays with her; else the next round.
+ */
 function afterQuest(state: AvalonState, quests: readonly QuestResult[]): AvalonEvent[] {
   const successes = quests.filter((q) => q.success).length;
   const failures = quests.length - successes;
@@ -234,14 +299,20 @@ function afterQuest(state: AvalonState, quests: readonly QuestResult[]): AvalonE
       ? [{type: 'AssassinationStarted'}]
       : [{type: 'GameOver', winner: 'good', reason: 'three_successes'}];
   }
-  return [
-    {
-      type: 'TeamBuilding',
-      round: state.round + 1,
-      attempt: 1,
-      leader: nextLeader(state.leader, state.players),
-    },
-  ];
+  if (state.lady && LADY_ROUNDS.includes(state.round)) {
+    return [{type: 'LadyStarted', round: state.round}];
+  }
+  return [nextRound(state)];
+}
+
+/** The next round's first proposal: the lead passes clockwise. */
+function nextRound(state: AvalonState): AvalonEvent {
+  return {
+    type: 'TeamBuilding',
+    round: state.round + 1,
+    attempt: 1,
+    leader: nextLeader(state.leader, state.players),
+  };
 }
 
 /** The reveal once every vote is in: more than half must approve, a tie rejects (05 §1). */
@@ -276,6 +347,13 @@ function asAssassin(state: AvalonState, seat: Seat): Rejection | undefined {
   if (state.stage !== 'assassin') return reject('wrong_stage');
   if (state.roles[seat - 1] !== 'assassin') return reject('not_assassin');
   return undefined;
+}
+
+/** The Lady's holder, during her stage: the Lady, or why not. */
+function asHolder(state: AvalonState, seat: Seat): Lady | Rejection {
+  if (state.stage !== 'lady' || !state.lady) return reject('wrong_stage');
+  if (seat !== state.lady.holder) return reject('not_holder');
+  return state.lady;
 }
 
 function decide(
@@ -368,6 +446,26 @@ function decide(
         played,
         {type: 'QuestResolved', ...result},
         ...afterQuest(state, [...state.quests, result]),
+      ];
+    }
+    case 'ladyPick': {
+      const lady = asHolder(state, me);
+      if (isRejection(lady)) return lady;
+      if (!isSeat(state, action.seat)) {
+        return reject('seat_range', {seat: action.seat, players: state.players});
+      }
+      if (action.seat === me) return reject('lady_self');
+      if (lady.holders.includes(action.seat)) return reject('lady_held', {seat: action.seat});
+      if (lady.pick === action.seat) return [];
+      return [{type: 'LadyPicked', seat: action.seat}];
+    }
+    case 'ladyExamine': {
+      const lady = asHolder(state, me);
+      if (isRejection(lady)) return lady;
+      if (lady.pick === null) return reject('no_pick');
+      return [
+        {type: 'LadyExamined', round: state.round, holder: me, target: lady.pick},
+        nextRound(state),
       ];
     }
     case 'target': {
@@ -486,6 +584,26 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
           {round: event.round, team: event.team, fails: event.fails, success: event.success},
         ],
       };
+    case 'LadyGiven':
+      return {...state, lady: {holder: event.seat, holders: [event.seat], pick: null, uses: []}};
+    case 'LadyStarted':
+      return state.lady ? {...state, stage: 'lady', lady: {...state.lady, pick: null}} : state;
+    case 'LadyPicked':
+      return state.lady ? {...state, lady: {...state.lady, pick: event.seat}} : state;
+    case 'LadyExamined': {
+      if (!state.lady) return state;
+      const {holders, uses} = state.lady;
+      return {
+        ...state,
+        // She passes to the player she examined, who can't be examined from now on.
+        lady: {
+          holder: event.target,
+          holders: [...holders, event.target],
+          pick: null,
+          uses: [...uses, {round: event.round, holder: event.holder, target: event.target}],
+        },
+      };
+    }
     case 'AssassinationStarted':
       return {...state, stage: 'assassin', target: null};
     case 'TargetChanged':
@@ -544,6 +662,24 @@ function view(state: AvalonState, viewer: Viewer): AvalonView {
     draft: me !== null && state.stage === 'team' && me === state.leader ? state.draft : null,
     target:
       me !== null && state.stage === 'assassin' && myRole === 'assassin' ? state.target : null,
+    lady: ladyView(state, me, over),
+  };
+}
+
+/** The Lady as a viewer sees her: public but for the holder's pick, and the results only the holder saw (S1). */
+function ladyView(state: AvalonState, me: Seat | null, over: boolean): LadyView | null {
+  const lady = state.lady;
+  if (!lady) return null;
+  const finding = (use: LadyUse): LadyFinding => ({
+    ...use,
+    team: TEAM_OF[state.roles[use.target - 1]!],
+  });
+  return {
+    holder: lady.holder,
+    holders: lady.holders,
+    uses: lady.uses,
+    pick: me !== null && state.stage === 'lady' && me === lady.holder ? lady.pick : null,
+    findings: lady.uses.filter((u) => over || u.holder === me).map(finding),
   };
 }
 
@@ -589,6 +725,25 @@ function prompts(state: AvalonState, seat: Seat): Prompt<AvalonAction>[] {
       const done = state.played.includes(seat);
       return [
         {key: 'quest', ns: 'q', options: done ? [] : QUEST_OPTIONS, context: {round: state.round}},
+      ];
+    }
+    case 'lady': {
+      // `l` is the bot's own namespace (the /lang picker): the Lady's is `ld`.
+      const lady = state.lady;
+      if (!lady || seat !== lady.holder) return [];
+      return [
+        {
+          key: 'lady',
+          ns: 'ld',
+          options: [
+            ...ladyTargets(state, lady).map((s) => ({
+              arg: String(s),
+              action: {type: 'ladyPick', seat: s} as const,
+            })),
+            {arg: 'ok', action: {type: 'ladyExamine'}},
+          ],
+          context: {round: state.round},
+        },
       ];
     }
     case 'assassin': {
@@ -694,6 +849,13 @@ function parseText(
       if (REJECT.has(word)) return {type: 'vote', approve: false};
       return undefined;
     }
+    case 'lady': {
+      if (seat !== state.lady?.holder) return undefined;
+      const got = seats();
+      if (!got || 'rejected' in got) return got;
+      if (got.seats.length !== 1) return reject('one_target');
+      return {type: 'ladyPick', seat: got.seats[0]!};
+    }
     case 'assassin': {
       if (state.roles[seat - 1] !== 'assassin') return undefined;
       const got = seats();
@@ -729,6 +891,12 @@ function autoplay(state: AvalonState, seat: Seat, rng: Rng): AvalonAction | unde
       if (!teamOf(state).includes(seat) || state.played.includes(seat)) return undefined;
       const fail = isEvil(state.roles[seat - 1]!) && rng.int(100) < 60;
       return {type: 'card', card: fail ? 'fail' : 'success'};
+    }
+    case 'lady': {
+      const lady = state.lady;
+      if (!lady || seat !== lady.holder) return undefined;
+      if (lady.pick !== null) return {type: 'ladyExamine'};
+      return {type: 'ladyPick', seat: rng.pick(ladyTargets(state, lady))};
     }
     case 'assassin': {
       if (state.roles[seat - 1] !== 'assassin') return undefined;
@@ -772,6 +940,7 @@ function stats(state: AvalonState): Array<{seat: Seat; stats: Record<string, num
     const quests = state.quests.filter((q) => q.team.includes(seat));
     const a = state.assassination;
     const role = state.roles[seat - 1];
+    const looked = (state.lady?.uses ?? []).filter((u) => u.holder === seat);
     return {
       seat,
       stats: {
@@ -785,6 +954,10 @@ function stats(state: AvalonState): Array<{seat: Seat; stats: Record<string, num
         questsFailed: quests.filter((q) => !q.success).length,
         ...(role === 'assassin' && a ? {assassinations: 1, assassinHits: a.hit ? 1 : 0} : {}),
         ...(role === 'merlin' && a ? {merlinHunted: 1, merlinSurvived: a.hit ? 0 : 1} : {}),
+        // The Lady's uses, and how many found an evil player: her results are public once the game is over.
+        ...(looked.length > 0
+          ? {ladyChecks: looked.length, ladyFoundEvil: looked.filter((u) => evil(u.target)).length}
+          : {}),
       },
     };
   });
@@ -811,6 +984,10 @@ export const avalonRules: GameModule<
     return [
       {type: 'Dealt', players, settings, roles: rng.shuffle(roles)},
       {type: 'TeamBuilding', round: 1, attempt: 1, leader},
+      // The Lady starts at the first leader's right (05 §1).
+      ...(settings.lady
+        ? [{type: 'LadyGiven', seat: rightOf(leader, players)} satisfies AvalonEvent]
+        : []),
     ];
   },
   decide,
@@ -823,6 +1000,8 @@ export const avalonRules: GameModule<
         return `vote:${state.round}-${state.attempt}`;
       case 'quest':
         return `quest:${state.round}`;
+      case 'lady':
+        return `lady:${state.round}`;
       default:
         return state.stage;
     }
