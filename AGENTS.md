@@ -208,7 +208,7 @@ decisions. A new initiative gets a new folder. Current:
   sections and the prompts follow, drawn from the state then. Anything sent to a held chat goes through the runner's
   `release`; a game's opening announcement waits for it (P3's live checks: the role card got lost in five messages).
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
-  **sections** (Avalon's last vote and last quest) are edited in place, so their results don't buzz: the next prompt
+  **sections** (Avalon's last vote; its quests are on its board) are edited in place, so their results don't buzz: the next prompt
   does.
 - **A chat shouldn't grow by a message per result.** Status that changes goes in a slot edited in place (the board,
   a game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens

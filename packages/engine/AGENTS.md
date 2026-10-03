@@ -66,8 +66,8 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   `peek` (≤ 200 characters), `summary` (from the omniscient view), `history` (the record: the seat's
   view during the game, the omniscient one after it), `rules`, the settings' labels and values, `lobby` (what the
   settings come to at this many players — public, never anything dealt), `issue`, `rejection`, `ack`.
-- **`sections(view)`** (optional): status messages under the board, one per key per chat — Avalon's last vote and
-  last quest — **edited in place** instead of a new message per result, drawn from the view so the runtime can redraw
+- **`sections(view)`** (optional): status messages under the board, one per key per chat — Avalon's last vote (its
+  quests are on its board) — **edited in place** instead of a new message per result, drawn from the view so the runtime can redraw
   them; `null` = nothing to show yet. Public like the board (S4), silent, no buttons. **The list is the chat's order,
   top to bottom**: a section that first appears sends the later ones again below it, so put the one that changes most
   often last. **`retired` may return

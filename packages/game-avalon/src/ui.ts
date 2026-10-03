@@ -271,6 +271,12 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
     }
     b.line(marks.length > 0 ? `${who}　${marks.join(' ')}` : who);
   }
+  // Every quest so far, between the seats and what is happening now.
+  const log = questLog(view, ctx);
+  if (log.length > 0) {
+    b.line();
+    for (const line of log) b.line(line);
+  }
   if (view.stage !== 'setup') b.line();
   switch (view.stage) {
     case 'team':
@@ -678,78 +684,67 @@ function proposalResult(p: Proposal, view: AvalonView, ctx: RenderContext): UiMe
 /** "1 Fail", "2 Fails" (English only: the Chinese counts with 張). */
 const failsEn = (n: number): string => `${n} Fail${n === 1 ? '' : 's'}`;
 
+/** "❌ 第 1 輪任務：失敗（1 張失敗）": the first line of a quest's block, its result mark first like the track. */
 function questLine(q: QuestResult, lang: Lang, players: number): string {
   const t = pick(lang);
   const two = players >= 7 && q.round === 4;
   if (q.success) {
     return two && q.fails === 1
       ? t(
-          `⚔️ 第 ${q.round} 輪任務：成功 ✅（1 張失敗；這一輪要 2 張失敗才算失敗）`,
-          `⚔️ Quest ${q.round}: success ✅ (1 Fail; this quest needed two)`,
+          `✅ 第 ${q.round} 輪任務：成功（1 張失敗；這一輪要 2 張失敗才算失敗）`,
+          `✅ Quest ${q.round}: success (1 Fail; this quest needed two)`,
         )
       : t(
-          `⚔️ 第 ${q.round} 輪任務：成功 ✅（${q.fails} 張失敗）`,
-          `⚔️ Quest ${q.round}: success ✅ (${failsEn(q.fails)})`,
+          `✅ 第 ${q.round} 輪任務：成功（${q.fails} 張失敗）`,
+          `✅ Quest ${q.round}: success (${failsEn(q.fails)})`,
         );
   }
   return t(
-    `⚔️ 第 ${q.round} 輪任務：失敗 ❌（${q.fails} 張失敗）`,
-    `⚔️ Quest ${q.round}: failed ❌ (${failsEn(q.fails)})`,
+    `❌ 第 ${q.round} 輪任務：失敗（${q.fails} 張失敗）`,
+    `❌ Quest ${q.round}: failed (${failsEn(q.fails)})`,
   );
 }
 
+/** The quest log's detail lines sit under their quest's result. */
+const INDENT = '　';
+
 /**
- * The quest section: the last quest's result, its team and the track, edited in place when the next quest resolves;
- * "→ round N, led by …" only while the next round's first team is still the one being made or played.
+ * The quest log on the board (the owner's ask after P3's live checks, in place of a last-quest section): every quest
+ * so far, its result, who led it and who went — and under it a card the deadline played as Success and the Lady's
+ * use after it. Public facts only, the same for every role (S4): never who played which card.
  */
-function questResult(q: QuestResult, view: AvalonView, ctx: RenderContext): UiMessage {
+function questLog(view: AvalonView, ctx: RenderContext): string[] {
   const t = pick(ctx.lang);
-  const b = new TextBuilder()
-    .line(questLine(q, ctx.lang, view.players))
-    .line()
-    .line(t(`隊員：${names(q.team, ctx)}`, `Team: ${names(q.team, ctx)}`))
-    .line(t('任務：', 'Quests: ') + track(view));
-  const missed = lapseOf(view, 'quest', q.round);
-  if (missed) b.line(lapseLine(missed, view, ctx));
-  // The Lady after this quest: who examined whom (public), or that she is being used now.
-  const use = view.lady?.uses.find((u) => u.round === q.round);
-  const ladyLapse = lapseOf(view, 'lady', q.round);
-  if (use) {
-    b.line();
-    if (ladyLapse) b.line(lapseLine(ladyLapse, view, ctx));
-    if (use.target !== null) b.line(ladyUseLine({holder: use.holder, target: use.target}, ctx));
-  } else if (view.stage === 'lady' && view.round === q.round && view.lady) {
-    b.line().line(
-      t(
-        `→ 🌊 湖中女神：${seatLabel(view.lady.holder, ctx)} 正在選一位查驗…`,
-        `→ 🌊 The Lady of the Lake: ${seatLabel(view.lady.holder, ctx)} is choosing whom to examine…`,
-      ),
-    );
+  const lines: string[] = [];
+  for (const q of view.quests) {
+    lines.push(questLine(q, ctx.lang, view.players));
+    const leader = view.proposals.find((p) => p.round === q.round && p.approved)?.leader;
+    if (leader !== undefined) {
+      lines.push(
+        INDENT + t(`👑 隊長：${seatLabel(leader, ctx)}`, `👑 Leader: ${seatLabel(leader, ctx)}`),
+      );
+    }
+    lines.push(INDENT + t(`⚔️ 隊員：${names(q.team, ctx)}`, `⚔️ Team: ${names(q.team, ctx)}`));
+    const missed = lapseOf(view, 'quest', q.round);
+    if (missed) lines.push(INDENT + lapseLine(missed, view, ctx));
+    const ladyLapse = lapseOf(view, 'lady', q.round);
+    if (ladyLapse) lines.push(INDENT + lapseLine(ladyLapse, view, ctx));
+    const use = view.lady?.uses.find((u) => u.round === q.round);
+    if (use && use.target !== null) {
+      lines.push(INDENT + ladyUseLine({holder: use.holder, target: use.target}, ctx));
+    }
   }
-  if (playing(view) && view.round === q.round + 1 && view.attempt === 1) {
-    b.line().line(
-      t(
-        `→ 第 ${view.round} 輪（${sizeOf(view)} 人），隊長：${seatLabel(view.leader, ctx)}`,
-        `→ Round ${view.round} (${sizeOf(view)} players), led by ${seatLabel(view.leader, ctx)}`,
-      ),
-    );
-  }
-  return b.build({silent: true});
+  return lines;
 }
 
 /**
- * The status sections under the board (the owner's ask after the live checks: a result per message was too many
- * messages): the last quest, then the last vote — one message each, edited in place. The vote changes every
- * proposal and the quest once a round, so the vote is the lower one, nearest the prompt. Public facts only, the
- * same for every role (S4).
+ * The status section under the board: the last revealed proposal, edited in place (the owner's ask after the live
+ * checks: a result per message was too many messages). The last quest was a section too until P3's live checks; the
+ * board's quest log has every quest now. Public facts only, the same for every role (S4).
  */
 function sections(view: AvalonView, ctx: RenderContext): Section[] {
   const vote = view.proposals.filter((p) => p.approved !== null).at(-1);
-  const quest = view.quests.at(-1);
-  return [
-    {key: 'quest', message: quest ? questResult(quest, view, ctx) : null},
-    {key: 'vote', message: vote ? proposalResult(vote, view, ctx) : null},
-  ];
+  return [{key: 'vote', message: vote ? proposalResult(vote, view, ctx) : null}];
 }
 
 /**
@@ -802,7 +797,7 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
     }
   }
   // What the Lady showed: to the holder alone, spoilered and protected like the role card (S5). Everyone else
-  // learns who examined whom from the quest section.
+  // learns who examined whom from the board's quest log.
   const seen = after.lady?.findings ?? [];
   if (after.stage !== 'over' && seen.length > (before.lady?.findings.length ?? 0)) {
     out.push(

@@ -209,7 +209,7 @@ boardless[1 小明]> :tap 開始
   · [game] 1000 g1 seat:4 -> VoteCast
   · [game] 1000 g1 seat:5 -> VoteCast
   · [game] 1000 g1 seat:6 -> VoteCast
-boardless[1 小明]> # The role card alone first; ▶️ brings the board, the sections and the vote the fakes already opened.
+boardless[1 小明]> # The role card alone first; ▶️ brings the board, the vote section and the vote the fakes already opened.
 boardless[1 小明]> :tap 看好了
 [1 小明] ✏️ #3: 🎭 你的身分（點一下顯示）：
 [1 小明] 📨 #4 🔕
@@ -289,28 +289,7 @@ boardless[1 小明]> :wait 45
   │ 
   │ → 5、6 號出任務
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
-[1 小明] 📨 #8 🔕
-  │ ⚔️ 第 1 輪任務：成功 ✅（0 張失敗）
-  │ 
-  │ 隊員：5 號 🤖 小美、6 號 🤖 阿福
-  │ 任務：✅ ⏳ ⬜ ⬜ ⬜
-  │ 
-  │ → 第 2 輪（3 人），隊長：2 號 🤖 Pixel
-[1 小明] 📨 #9 🔕
-  │ 🗳️ 第 1 輪・第 1 次提案：通過（4 贊成／2 反對）
-  │ 
-  │ 👑 隊長：1 號 🤖 Lulu
-  │ ⚔️ 提名：5 號 🤖 小美、6 號 🤖 阿福
-  │ 
-  │ ✅ 2 🤖 Pixel　3 🤖 Nova　4 🤖 大雄　5 🤖 小美
-  │ ❌ 1 🤖 Lulu　6 🤖 阿福
-  │ ⏳ 沒投：7 小明
-  │ 
-  │ ⏰ 7 號沒投票（時間到）：算作不贊成
-  │ 
-  │ → 5、6 號出任務
-[1 小明] 🗑 #7
-[1 小明] 📨 #10
+[1 小明] 📨 #8
   │ 🗳️ 第 2 輪・第 1 次提案
   │ 
   │ 👑 隊長：2 號 🤖 Pixel
@@ -326,15 +305,14 @@ boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:7 -> VoteCast, VotesRevealed
   💬 toast: ✅ 已投票
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
-[1 小明] 🗑 #10
-[1 小明] ✏️ #9: 🗳️ 第 2 輪・第 1 次提案：通過（7 贊成／0 反對）
+[1 小明] 🗑 #8
+[1 小明] ✏️ #7: 🗳️ 第 2 輪・第 1 次提案：通過（7 贊成／0 反對）
   · [game] 1000 g1 seat:2 -> QuestCardPlayed
   · [game] 1000 g1 seat:3 -> QuestCardPlayed
   · [game] 1000 g1 seat:6 -> QuestCardPlayed, QuestResolved, LadyStarted
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
-[1 小明] ✏️ #8: ⚔️ 第 2 輪任務：失敗 ❌（2 張失敗）
-[1 小明] 📨 #11
+[1 小明] 📨 #9
   │ 🌊 湖中女神：第 2 輪任務後，由你查驗一位玩家
   │ 
   │ 你會祕密看到他是正義方還是邪惡方，然後湖中女神交給他。拿過湖中女神的人不能被查驗。（也可以輸入座號）
@@ -345,18 +323,18 @@ boardless[1 小明]> :tap 贊成
   │ [1 1 🤖 Lulu] [2 2 🤖 Pixel] [3 3 🤖 Nova]
   │ [4 4 🤖 大雄] [5 5 🤖 小美] [6 6 🤖 阿福]
 boardless[1 小明]> # After quest 2 the Lady is the owner's: examine seat 1, then confirm. The result comes to the owner alone, under a
-boardless[1 小明]> # spoiler and protected, and onto the role card (edited in place); everyone's quest section says who looked at whom.
+boardless[1 小明]> # spoiler and protected, and onto the role card (edited in place); everyone's board says who looked at whom,
+boardless[1 小明]> # under quest 2 in its quest log.
 boardless[1 小明]> :tap 1
   · [game] 1000 g1 seat:7 -> LadyPicked
-[1 小明] ✏️ #11: 🌊 湖中女神：第 2 輪任務後，由你查驗一位玩家
+[1 小明] ✏️ #9: 🌊 湖中女神：第 2 輪任務後，由你查驗一位玩家
 boardless[1 小明]> :tap 確定查驗
   · [game] 1000 g1 seat:7 -> LadyExamined, TeamBuilding
   💬 toast: 🌊 已查驗
 [1 小明] ✏️ #3: 🎭 你的身分（點一下顯示）：
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
-[1 小明] 🗑 #11
-[1 小明] ✏️ #8: ⚔️ 第 2 輪任務：失敗 ❌（2 張失敗）
-[1 小明] 📨 #12 🔕 🔒
+[1 小明] 🗑 #9
+[1 小明] 📨 #10 🔕 🔒
   │ 🌊 湖中女神的查驗結果（點一下顯示）：
   │ ‖1 號 🤖 Lulu：正義方‖
   │ 只有你看得到；要不要說、怎麼說都由你。/role 可以再看一次。
@@ -369,7 +347,7 @@ boardless[1 小明]> :tap 確定查驗
   · [game] 1000 g1 seat:5 -> VoteCast
   · [game] 1000 g1 seat:6 -> VoteCast
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
-[1 小明] 📨 #13
+[1 小明] 📨 #11
   │ 🗳️ 第 3 輪・第 1 次提案
   │ 
   │ 👑 隊長：3 號 🤖 Nova
@@ -385,8 +363,8 @@ boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:7 -> VoteCast, VotesRevealed
   💬 toast: ✅ 已投票
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
-[1 小明] 🗑 #13
-[1 小明] ✏️ #9: 🗳️ 第 3 輪・第 1 次提案：通過（7 贊成／0 反對）
+[1 小明] 🗑 #11
+[1 小明] ✏️ #7: 🗳️ 第 3 輪・第 1 次提案：通過（7 贊成／0 反對）
   · [game] 1000 g1 seat:1 -> QuestCardPlayed
   · [game] 1000 g1 seat:3 -> QuestCardPlayed
   · [game] 1000 g1 seat:5 -> QuestCardPlayed, QuestResolved, LadyStarted
@@ -402,8 +380,7 @@ boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:6 -> VoteCast
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
-[1 小明] ✏️ #8: ⚔️ 第 3 輪任務：失敗 ❌（1 張失敗）
-[1 小明] 📨 #14
+[1 小明] 📨 #12
   │ 🗳️ 第 4 輪・第 1 次提案
   │ 
   │ 👑 隊長：4 號 🤖 大雄
@@ -418,8 +395,8 @@ boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:7 -> VoteCast, VotesRevealed
   💬 toast: ✅ 已投票
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
-[1 小明] 🗑 #14
-[1 小明] ✏️ #9: 🗳️ 第 4 輪・第 1 次提案：通過（4 贊成／3 反對）
+[1 小明] 🗑 #12
+[1 小明] ✏️ #7: 🗳️ 第 4 輪・第 1 次提案：通過（4 贊成／3 反對）
   · [game] 1000 g1 seat:1 -> QuestCardPlayed
   · [game] 1000 g1 seat:2 -> QuestCardPlayed
   · [game] 1000 g1 seat:4 -> QuestCardPlayed
@@ -436,8 +413,7 @@ boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:6 -> VoteCast
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
-[1 小明] ✏️ #8: ⚔️ 第 4 輪任務：成功 ✅（0 張失敗）
-[1 小明] 📨 #15
+[1 小明] 📨 #13
   │ 🗳️ 第 5 輪・第 1 次提案
   │ 
   │ 👑 隊長：5 號 🤖 小美
@@ -452,9 +428,9 @@ boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:7 -> VoteCast, VotesRevealed
   💬 toast: ✅ 已投票
 [1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
-[1 小明] 🗑 #15
-[1 小明] ✏️ #9: 🗳️ 第 5 輪・第 1 次提案：通過（4 贊成／3 反對）
-[1 小明] 📨 #16
+[1 小明] 🗑 #13
+[1 小明] ✏️ #7: 🗳️ 第 5 輪・第 1 次提案：通過（4 贊成／3 反對）
+[1 小明] 📨 #14
   │ ⚔️ 第 5 輪任務
   │ 
   │ 隊員：3 號 🤖 Nova、4 號 🤖 大雄、5 號 🤖 小美、7 號 小明
@@ -492,16 +468,30 @@ boardless[1 小明]> :tap 成功
   │  6 號 🤖 阿福　梅林
   │  7 號 小明 🏠（你）　忠臣
   │ 
-  │ 😈 邪惡方獲勝！三個任務失敗。
-[1 小明] 🗑 #16
-[1 小明] ✏️ #8
-  │ ⚔️ 第 5 輪任務：失敗 ❌（1 張失敗）
+  │ ✅ 第 1 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：1 號 🤖 Lulu
+  │ 　⚔️ 隊員：5 號 🤖 小美、6 號 🤖 阿福
+  │ ❌ 第 2 輪任務：失敗（2 張失敗）
+  │ 　👑 隊長：2 號 🤖 Pixel
+  │ 　⚔️ 隊員：2 號 🤖 Pixel、3 號 🤖 Nova、6 號 🤖 阿福
+  │ 　🌊 7 號 小明 查驗了 1 號 🤖 Lulu，湖中女神交給 1 號 🤖 Lulu
+  │ ❌ 第 3 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：3 號 🤖 Nova
+  │ 　⚔️ 隊員：1 號 🤖 Lulu、3 號 🤖 Nova、5 號 🤖 小美
+  │ 　🌊 1 號 🤖 Lulu 查驗了 2 號 🤖 Pixel，湖中女神交給 2 號 🤖 Pixel
+  │ ✅ 第 4 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：4 號 🤖 大雄
+  │ 　⚔️ 隊員：1 號 🤖 Lulu、2 號 🤖 Pixel、4 號 🤖 大雄、6 號 🤖 阿福
+  │ 　🌊 2 號 🤖 Pixel 查驗了 3 號 🤖 Nova，湖中女神交給 3 號 🤖 Nova
+  │ ❌ 第 5 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：5 號 🤖 小美
+  │ 　⚔️ 隊員：3 號 🤖 Nova、4 號 🤖 大雄、5 號 🤖 小美、7 號 小明
   │ 
-  │ 隊員：3 號 🤖 Nova、4 號 🤖 大雄、5 號 🤖 小美、7 號 小明
-  │ 任務：✅ ❌ ❌ ✅ ❌
-[1 小明] 📨 #17
   │ 😈 邪惡方獲勝！三個任務失敗。
-[1 小明] 📨 #18 🔕
+[1 小明] 🗑 #14
+[1 小明] 📨 #15
+  │ 😈 邪惡方獲勝！三個任務失敗。
+[1 小明] 📨 #16 🔕
   │ 📜 復盤｜阿瓦隆 1000
   │ 😈 邪惡方獲勝！三個任務失敗。
   │ 
@@ -515,7 +505,7 @@ boardless[1 小明]> :tap 成功
   │ 🎯 最會看人：5 號 🤖 小美（5 票裡 3 票看對）
   │ 
   │ 誰出了失敗，永遠不會公開。
-[1 小明] 📨 #19 🔕
+[1 小明] 📨 #17 🔕
   │ 📜 投票紀錄｜阿瓦隆 1000
   │ 
   │ 正義方：1 忠臣、5 派西維爾、6 梅林、7 忠臣
@@ -543,7 +533,7 @@ boardless[1 小明]> :tap 成功
   │ 第 5 輪（4 人）　⚔️ 失敗（1 失敗）
   │  5-1 👑5 → 3😈,4😈,5,7　通過
   │     ✅ 1 3😈 6 7　❌ 2😈 4😈 5
-[1 小明] 📨 #20 🔕
+[1 小明] 📨 #18 🔕
   │ 🏰 阿瓦隆｜桌號 1000
   │ 房主：小明　模式：線上
   │ 玩家 7 人（需要 5–10 人）

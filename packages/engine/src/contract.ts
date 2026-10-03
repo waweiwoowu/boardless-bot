@@ -254,7 +254,7 @@ export interface GameUi<View, Action, Settings = unknown> {
    */
   retired?(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage | null;
   /**
-   * The game's status sections under the board (Avalon's last vote and last quest): one message per `key` per chat,
+   * The game's status sections under the board (Avalon's last vote): one message per `key` per chat,
    * **edited in place** as the game moves instead of a new message per result, and drawn from the seat's view like
    * the board, so the runtime can redraw them (a restart, `/lang`, `/table`). `null`: nothing to show yet. Silent,
    * without buttons, and public like the board (S4). They stay as they are when the game ends. **The order is the

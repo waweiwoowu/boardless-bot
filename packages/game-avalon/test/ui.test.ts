@@ -170,7 +170,7 @@ describe('prompts', () => {
     expect(done(fail, 2)).toEqual({
       text: '⚔️ 第 1 輪任務\n\n隊員：1 號 小明、2 號 阿華\n\n🃏 你已出牌，等其他隊員…（1/2）',
     });
-    // Then it is deleted: the quest section shows the result.
+    // Then it is deleted: the board's quest log shows the result.
     expect(avalonUi.retired!(promptOf(s, 1), view(quest(s, [2]).state, 1), ctxFor(5))).toBeNull();
   });
 
@@ -211,15 +211,21 @@ describe('prompts', () => {
   });
 });
 
-describe('the sections: the last vote and the last quest, each edited in place', () => {
+describe('the vote section (edited in place) and the quest log on the board', () => {
   const sectionsOf = (s: AvalonState, seat: number, players = 5) =>
     Object.fromEntries(
       avalonUi.sections!(view(s, seat), ctxFor(players, 'zh', seat)).map((x) => [x.key, x.message]),
     );
+  /** The board's quest log: its lines between the seats and the status line. */
+  const logOf = (st: AvalonState, seat: number, players = 5, lang: 'zh' | 'en' = 'zh') => {
+    const lines = avalonUi.board(view(st, seat), ctxFor(players, lang, seat)).text.split('\n');
+    const first = lines.findIndex((l) => /^(✅|❌) (第|Quest)/.test(l));
+    return first < 0 ? [] : lines.slice(first, lines.indexOf('', first));
+  };
 
   it('show a vote seat by seat once it is revealed, and who leads next while it is true', () => {
     const s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
-    expect(sectionsOf(s, 3)).toEqual({vote: null, quest: null});
+    expect(sectionsOf(s, 3)).toEqual({vote: null});
     const after = voteAll(s, [true, false, false, true, false]).state;
     expect(sectionsOf(after, 3).vote).toEqual({
       text: [
@@ -244,21 +250,39 @@ describe('the sections: the last vote and the last quest, each edited in place',
     );
   });
 
-  it('show a quest by its count of Fails only, and the next round’s leader while that team is open', () => {
+  it('list every quest on the board: its count of Fails only, who led it and who went', () => {
     let s = dealt(FIVE, {leader: 1});
+    expect(logOf(s, 3)).toEqual([]);
     s = round(s, [1, 2], [2]);
-    expect(sectionsOf(s, 3).quest!.text).toBe(
-      [
-        '⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）',
-        '',
-        '隊員：1 號 小明、2 號 阿華',
-        '任務：❌ ⏳ ⬜ ⬜ ⬜',
-        '',
-        '→ 第 2 輪（3 人），隊長：2 號 阿華',
-      ].join('\n'),
-    );
-    const rejected = voteAll(propose(s, [1, 2, 3]), Array(5).fill(false)).state;
-    expect(sectionsOf(rejected, 3).quest!.text).not.toContain('→');
+    expect(logOf(s, 3)).toEqual([
+      '❌ 第 1 輪任務：失敗（1 張失敗）',
+      '　👑 隊長：1 號 小明',
+      '　⚔️ 隊員：1 號 小明、2 號 阿華',
+    ]);
+    // Between the seats and what is happening now; no section of its own any more.
+    const board = avalonUi.board(view(s, 3), ctxFor(5, 'zh', 3)).text;
+    expect(board).toContain(' 5 號 Ken\n\n❌ 第 1 輪任務');
+    expect(board).toMatch(/⚔️ 隊員：1 號 小明、2 號 阿華\n\n⏳ 隊長 2 號 阿華 正在選 3 人…$/);
+    expect(Object.keys(sectionsOf(s, 3))).toEqual(['vote']);
+    // The second quest, led by the second leader of the round after a rejection: oldest first.
+    s = voteAll(propose(s, [1, 2, 3]), Array(5).fill(false)).state;
+    s = round(s, [3, 4, 5]);
+    expect(logOf(s, 3)).toEqual([
+      '❌ 第 1 輪任務：失敗（1 張失敗）',
+      '　👑 隊長：1 號 小明',
+      '　⚔️ 隊員：1 號 小明、2 號 阿華',
+      '✅ 第 2 輪任務：成功（0 張失敗）',
+      '　👑 隊長：3 號 小王',
+      '　⚔️ 隊員：3 號 小王、4 號 Amy、5 號 Ken',
+    ]);
+    expect(logOf(s, 3, 5, 'en')).toEqual([
+      '❌ Quest 1: failed (1 Fail)',
+      '　👑 Leader: #1 小明',
+      '　⚔️ Team: #1 小明, #2 阿華',
+      '✅ Quest 2: success (0 Fails)',
+      '　👑 Leader: #3 小王',
+      '　⚔️ Team: #3 小王, #4 Amy, #5 Ken',
+    ]);
   });
 
   it('word the two-Fail rule', () => {
@@ -267,14 +291,11 @@ describe('the sections: the last vote and the last quest, each edited in place',
     s = round(s, [1, 2, 3]);
     s = round(s, [5, 6, 7], [5]);
     const after = quest(voteAll(propose(s, [1, 2, 5, 6]), Array(7).fill(true)).state, [5]).state;
-    expect(sectionsOf(after, 3, 7).quest!.text).toBe(
-      [
-        '⚔️ 第 4 輪任務：成功 ✅（1 張失敗；這一輪要 2 張失敗才算失敗）',
-        '',
-        '隊員：1 號 小明、2 號 阿華、5 號 Ken、6 號 小美',
-        '任務：✅ ✅ ❌ ✅ ⬜',
-      ].join('\n'),
-    );
+    expect(logOf(after, 3, 7).slice(-3)).toEqual([
+      '✅ 第 4 輪任務：成功（1 張失敗；這一輪要 2 張失敗才算失敗）',
+      '　👑 隊長：4 號 Amy',
+      '　⚔️ 隊員：1 號 小明、2 號 阿華、5 號 Ken、6 號 小美',
+    ]);
   });
 
   it('look the same for every role (S4)', () => {
@@ -296,6 +317,9 @@ describe('the sections: the last vote and the last quest, each edited in place',
       JSON.stringify(avalonUi.sections!(view(s, i + 1), ctxFor(10, 'zh', i + 1))),
     );
     expect(new Set(all).size).toBe(1);
+    const logs = TEN.map((_, i) => JSON.stringify(logOf(s, i + 1, 10)));
+    expect(new Set(logs).size).toBe(1);
+    expect(JSON.parse(logs[0]!)).toHaveLength(3);
   });
 });
 
@@ -418,7 +442,7 @@ describe('the Lady of the Lake', () => {
     expect(result[0]).toMatchObject({protect: true, silent: true});
     expect(visible(result[0]!)).not.toContain('邪惡方');
     expect(result[0]!.text).toContain('5 號 Ken：邪惡方');
-    // Nobody else is told anything new: the quest section says who examined whom.
+    // Nobody else is told anything new: the board's quest log says who examined whom.
     for (let seat = 1; seat <= 6; seat++) {
       expect(
         avalonUi.announce(view(before, seat), view(after, seat), ctxFor(7, 'zh', seat)),
@@ -431,12 +455,14 @@ describe('the Lady of the Lake', () => {
     expect(avalonUi.peek!(view(after, 7), ctxFor(7, 'en', 7))).toContain('Lady: #5 evil');
   });
 
-  it('puts the use in the quest section and on the record; the review tells every result', () => {
+  it('puts the use under its quest on the board and on the record; the review tells every result', () => {
     const after = examined().state;
-    const quest = avalonUi.sections!(view(after, 1), ctxFor(7))[0]!.message!;
-    expect(quest.text).toContain('\n\n🌊 7 號 大雄 查驗了 5 號 Ken，湖中女神交給 5 號 Ken');
-    const during = avalonUi.sections!(view(atLady(), 1), ctxFor(7))[0]!.message!;
-    expect(during.text).toMatch(/→ 🌊 湖中女神：7 號 大雄 正在選一位查驗…$/);
+    const board = avalonUi.board(view(after, 1), ctxFor(7, 'zh', 1)).text;
+    expect(board).toMatch(
+      /\n　⚔️ 隊員：[^\n]+\n　🌊 7 號 大雄 查驗了 5 號 Ken，湖中女神交給 5 號 Ken\n\n/,
+    );
+    const during = avalonUi.board(view(atLady(), 1), ctxFor(7, 'zh', 1)).text;
+    expect(during).toMatch(/\n\n🌊 湖中女神：7 號 大雄 正在選一位查驗…$/);
     // Under round 2, the round she was used after (round 3 has no proposal yet).
     expect(avalonUi.history!(view(after, 1), ctxFor(7))[0]!.text).toMatch(/❌ -\n 🌊 7 → 5$/);
     let s = after;
@@ -496,7 +522,7 @@ describe('defaults (05 §4): told, never silent', () => {
     let s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
     s = play(s, {seat: 1}, {type: 'vote', approve: true}).state;
     s = lapse(s, 'host');
-    const vote = avalonUi.sections!(view(s, 3), ctxFor(5))[1]!.message!.text;
+    const vote = avalonUi.sections!(view(s, 3), ctxFor(5))[0]!.message!.text;
     expect(vote).toContain('\n\n⏭️ 2、3、4、5 號沒投票（房主略過）：算作不贊成\n\n');
     const filled = lapse(s); // the next leader's time runs out
     expect(avalonUi.prompt(promptOf(filled, 1), view(filled, 1), ctxFor(5)).text).toContain(
@@ -504,8 +530,8 @@ describe('defaults (05 §4): told, never silent', () => {
     );
     let q = voteAll(propose(dealt(FIVE, {leader: 1}), [1, 2]), Array(5).fill(true)).state;
     q = lapse(q);
-    expect(avalonUi.sections!(view(q, 3), ctxFor(5, 'en'))[0]!.message!.text).toContain(
-      '\n⏰ #1, #2 played no card (time ran out): counted as Success\n',
+    expect(avalonUi.board(view(q, 3), ctxFor(5, 'en', 3)).text).toContain(
+      '\n　⚔️ Team: #1 小明, #2 阿華\n　⏰ #1, #2 played no card (time ran out): counted as Success\n',
     );
     let a = round(round(round(dealt(FIVE, {leader: 1}), [1, 3]), [1, 3, 4]), [3, 4]);
     const ended = lapse(a);

@@ -245,8 +245,9 @@ describe('a table of Avalon', () => {
     ]);
     // No card value in the snapshot either (a key named "success" is a quest's result).
     expect(w.store.games.get(gameId)!.snapshot_json).not.toMatch(/[:[,]"(success|fail)"[,\]}]/);
-    expect(w.texts(wang)).toContain(
-      `⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）\n\n隊員：${seatsText(good, bad)}\n任務：❌ ⏳ ⬜ ⬜ ⬜\n\n→ 第 2 輪（3 人），隊長：2 號 阿華`,
+    // The board's quest log says it: the count of Fails, who led, who went — never who played which card.
+    expect(w.pinned(wang)[0]).toContain(
+      `\n\n❌ 第 1 輪任務：失敗（1 張失敗）\n　👑 隊長：1 號 小明\n　⚔️ 隊員：${seatsText(good, bad)}\n\n⏳ 隊長 2 號 阿華 正在選 3 人…`,
     );
     // The members' prompts are gone with the quest.
     expect(w.texts(g).some((t) => /你已出牌|Your card is in/.test(t))).toBe(false);
@@ -297,11 +298,12 @@ describe('a table of Avalon', () => {
   });
 });
 
-describe('the sections: the last vote and the last quest, edited in place', () => {
+describe('the vote section and the board’s quest log, edited in place', () => {
   it('keep the chat from growing: one message each, edited round after round; finished prompts deleted', async () => {
     const {w} = await started();
     const tableId = w.tableOf(ming)!.id;
     const section = (key: string) => w.store.ui.live(ming.id, tableId, 'section', key);
+    const board = w.store.ui.live(ming.id, tableId, 'board')!.message_id;
     // Round 1: 小明 leads 1 2; everyone approves; both play Success.
     await w.say(ming, '1 2');
     await w.tap(ming, '確認隊伍');
@@ -309,9 +311,9 @@ describe('the sections: the last vote and the last quest, edited in place', () =
     await w.tap(ming, '成功');
     await w.tap(hua, '成功');
     const vote = section('vote')!.message_id;
-    const quest = section('quest')!.message_id;
-    // The quest above, the vote below (nearest the prompt): the vote changes every proposal, the quest once a round.
-    expect(quest).toBeLessThan(vote);
+    // One section, the last vote; the quest goes on the board (since P3's live checks), which stays where it is.
+    expect(section('quest')).toBeUndefined();
+    expect(w.transport.get(ming.id, board)!.message.text).toContain('\n\n✅ 第 1 輪任務：成功');
     const size = w.transport.messages(ming.id).length;
     expect(w.transport.get(ming.id, vote)!.message.silent).toBe(true);
     // Nothing left of the round's prompts in the leader's chat (小明 led and played): the sections say it all.
@@ -324,14 +326,15 @@ describe('the sections: the last vote and the last quest, edited in place', () =
     await voteAll(w, [true, true, true, true, true]);
     for (const p of [ming, hua, wang]) await w.tap(p, '成功');
     expect(section('vote')!.message_id).toBe(vote);
-    expect(section('quest')!.message_id).toBe(quest);
     expect(w.transport.get(ming.id, vote)!.message.text).toMatch(/^🗳️ 第 2 輪・第 1 次提案：通過/);
-    expect(w.transport.get(ming.id, quest)!.message.text).toMatch(/^⚔️ 第 2 輪任務：成功 ✅/);
+    expect(w.transport.get(ming.id, board)!.message.text).toMatch(
+      /\n\n✅ 第 1 輪任務：成功（0 張失敗）\n[\s\S]*\n✅ 第 2 輪任務：成功（0 張失敗）\n　👑 隊長：2 號 阿華\n/,
+    );
     expect(w.transport.messages(ming.id)).toHaveLength(size);
-    // /table brings the board and the sections back to the bottom; the old copies are deleted.
+    // /table brings the board and the section back to the bottom; the old copies are deleted.
     await w.say(ming, '/table');
     const texts = w.texts(ming);
-    expect(texts.at(-2)).toMatch(/^⚔️ 第 2 輪任務：成功 ✅/);
+    expect(texts.at(-2)).toMatch(/^🏰 阿瓦隆｜桌號 4821\n[\s\S]*\n✅ 第 2 輪任務：成功/);
     expect(texts.at(-1)).toMatch(/^🗳️ 第 2 輪・第 1 次提案：通過/);
     expect(texts.filter((t) => t.startsWith('🗳️ 第 2 輪'))).toHaveLength(1);
     // /lang redraws them in the new language, in place.
@@ -427,8 +430,8 @@ describe('a restart mid-quest (03 §6)', () => {
       null,
       null,
     ]);
-    expect(again.texts(wang)).toContain(
-      `⚔️ 第 1 輪任務：成功 ✅（0 張失敗）\n\n隊員：${seatsText(good, other)}\n任務：✅ ⏳ ⬜ ⬜ ⬜\n\n→ 第 2 輪（3 人），隊長：2 號 阿華`,
+    expect(again.pinned(wang)[0]).toContain(
+      `\n\n✅ 第 1 輪任務：成功（0 張失敗）\n　👑 隊長：1 號 小明\n　⚔️ 隊員：${seatsText(good, other)}\n\n`,
     );
   });
 });

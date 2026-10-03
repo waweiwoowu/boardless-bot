@@ -1208,6 +1208,10 @@ boardless[1 小明]> :tap 失敗
   │  4 號 Amy　👑
   │  5 號 Ken
   │ 
+  │ ❌ 第 1 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：1 號 小明、4 號 Amy
+  │ 
   │ ⏳ 隊長 4 號 Amy 正在選 3 人…
   │ [1 🔔 提醒] [2 ⏭️ 略過]
   │ [3 🏁 結束本局]
@@ -1224,6 +1228,10 @@ boardless[1 小明]> :tap 失敗
   │  4 號 Amy　👑
   │  5 號 Ken
   │ 
+  │ ❌ 第 1 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：1 號 小明、4 號 Amy
+  │ 
   │ ⏳ 隊長 4 號 Amy 正在選 3 人…
 [3 小王] ✏️ #17
   │ 🏰 阿瓦隆｜桌號 1000
@@ -1237,6 +1245,10 @@ boardless[1 小明]> :tap 失敗
   │  3 號 小王（你）
   │  4 號 Amy　👑
   │  5 號 Ken
+  │ 
+  │ ❌ 第 1 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：1 號 小明、4 號 Amy
   │ 
   │ ⏳ 隊長 4 號 Amy 正在選 3 人…
 [4 Amy] ✏️ #18
@@ -1252,6 +1264,10 @@ boardless[1 小明]> :tap 失敗
   │  #4 Amy (you)　👑
   │  #5 Ken
   │ 
+  │ ❌ Quest 1: failed (1 Fail)
+  │ 　👑 Leader: #3 小王
+  │ 　⚔️ Team: #1 小明, #4 Amy
+  │ 
   │ ⏳ The leader, #4 Amy, is picking 3…
 [5 Ken] ✏️ #19
   │ 🏰 Avalon｜table 1000
@@ -1266,100 +1282,14 @@ boardless[1 小明]> :tap 失敗
   │  #4 Amy　👑
   │  #5 Ken (you)
   │ 
+  │ ❌ Quest 1: failed (1 Fail)
+  │ 　👑 Leader: #3 小王
+  │ 　⚔️ Team: #1 小明, #4 Amy
+  │ 
   │ ⏳ The leader, #4 Amy, is picking 3…
 [1 小明] 🗑 #32
-[2 阿華] 📨 #34 🔕
-  │ ⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）
-  │ 
-  │ 隊員：1 號 小明、4 號 Amy
-  │ 任務：❌ ⏳ ⬜ ⬜ ⬜
-  │ 
-  │ → 第 2 輪（3 人），隊長：4 號 Amy
-[3 小王] 📨 #35 🔕
-  │ ⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）
-  │ 
-  │ 隊員：1 號 小明、4 號 Amy
-  │ 任務：❌ ⏳ ⬜ ⬜ ⬜
-  │ 
-  │ → 第 2 輪（3 人），隊長：4 號 Amy
 [4 Amy] 🗑 #33
-[5 Ken] 📨 #36 🔕
-  │ ⚔️ Quest 1: failed ❌ (1 Fail)
-  │ 
-  │ Team: #1 小明, #4 Amy
-  │ Quests: ❌ ⏳ ⬜ ⬜ ⬜
-  │ 
-  │ → Round 2 (3 players), led by #4 Amy
-[1 小明] 📨 #37 🔕
-  │ ⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）
-  │ 
-  │ 隊員：1 號 小明、4 號 Amy
-  │ 任務：❌ ⏳ ⬜ ⬜ ⬜
-  │ 
-  │ → 第 2 輪（3 人），隊長：4 號 Amy
-[2 阿華] 📨 #38 🔕
-  │ 🗳️ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
-  │ 
-  │ 👑 隊長：3 號 小王
-  │ ⚔️ 提名：1 號 小明、4 號 Amy
-  │ 
-  │ ✅ 1 小明　3 小王　4 Amy
-  │ ❌ 2 阿華　5 Ken
-  │ 
-  │ → 1、4 號出任務
-[3 小王] 📨 #39 🔕
-  │ 🗳️ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
-  │ 
-  │ 👑 隊長：3 號 小王
-  │ ⚔️ 提名：1 號 小明、4 號 Amy
-  │ 
-  │ ✅ 1 小明　3 小王　4 Amy
-  │ ❌ 2 阿華　5 Ken
-  │ 
-  │ → 1、4 號出任務
-[4 Amy] 📨 #40 🔕
-  │ ⚔️ Quest 1: failed ❌ (1 Fail)
-  │ 
-  │ Team: #1 小明, #4 Amy
-  │ Quests: ❌ ⏳ ⬜ ⬜ ⬜
-  │ 
-  │ → Round 2 (3 players), led by #4 Amy
-[5 Ken] 📨 #41 🔕
-  │ 🗳️ Round 1 · proposal 1: approved (3–2)
-  │ 
-  │ 👑 Leader: #3 小王
-  │ ⚔️ Team: #1 小明, #4 Amy
-  │ 
-  │ ✅ 1 小明　3 小王　4 Amy
-  │ ❌ 2 阿華　5 Ken
-  │ 
-  │ → #1, #4 go on the quest
-[2 阿華] 🗑 #28
-[3 小王] 🗑 #29
-[5 Ken] 🗑 #31
-[1 小明] 📨 #42 🔕
-  │ 🗳️ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
-  │ 
-  │ 👑 隊長：3 號 小王
-  │ ⚔️ 提名：1 號 小明、4 號 Amy
-  │ 
-  │ ✅ 1 小明　3 小王　4 Amy
-  │ ❌ 2 阿華　5 Ken
-  │ 
-  │ → 1、4 號出任務
-[4 Amy] 📨 #43 🔕
-  │ 🗳️ Round 1 · proposal 1: approved (3–2)
-  │ 
-  │ 👑 Leader: #3 小王
-  │ ⚔️ Team: #1 小明, #4 Amy
-  │ 
-  │ ✅ 1 小明　3 小王　4 Amy
-  │ ❌ 2 阿華　5 Ken
-  │ 
-  │ → #1, #4 go on the quest
-[1 小明] 🗑 #27
-[4 Amy] 🗑 #30
-[4 Amy] 📨 #44
+[4 Amy] 📨 #34
   │ 👑 You lead round 2: pick 3 players for the quest
   │ 
   │ (Tap the seats, or type their numbers, e.g. 1 2 3.)
@@ -1374,13 +1304,13 @@ edits one line each
 boardless[1 小明]> :as 4
 now 4 Amy
 boardless[4 Amy]> 2 3 9
-[4 Amy] 📨 #45 🔕
+[4 Amy] 📨 #35 🔕
   │ There is no seat #9: this table has #1–#5
   │ 💡 Type /table to bring the board, the results and your buttons back to the bottom.
 boardless[4 Amy]> 2 3 4
   · [game] 1000 g1 seat:4 -> DraftChanged
-[4 Amy] ✏️ #44: 👑 You lead round 2: pick 3 players for the quest
-[4 Amy] 📨 #46 🔕
+[4 Amy] ✏️ #34: 👑 You lead round 2: pick 3 players for the quest
+[4 Amy] 📨 #36 🔕
   │ ✅ Picked #2, #3, #4: tap ✅ Confirm to send the team
   │ 💡 Type /table to bring the board, the results and your buttons back to the bottom.
 boardless[4 Amy]> :tap Confirm
@@ -1391,7 +1321,7 @@ boardless[4 Amy]> :tap Confirm
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 📨 #47
+[1 小明] 📨 #37
   │ 🗳️ 第 2 輪・第 1 次提案
   │ 
   │ 👑 隊長：4 號 Amy
@@ -1400,7 +1330,7 @@ boardless[4 Amy]> :tap Confirm
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[2 阿華] 📨 #48
+[2 阿華] 📨 #38
   │ 🗳️ 第 2 輪・第 1 次提案
   │ 
   │ 👑 隊長：4 號 Amy
@@ -1409,7 +1339,7 @@ boardless[4 Amy]> :tap Confirm
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[3 小王] 📨 #49
+[3 小王] 📨 #39
   │ 🗳️ 第 2 輪・第 1 次提案
   │ 
   │ 👑 隊長：4 號 Amy
@@ -1418,8 +1348,8 @@ boardless[4 Amy]> :tap Confirm
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[4 Amy] 🗑 #44
-[5 Ken] 📨 #50
+[4 Amy] 🗑 #34
+[5 Ken] 📨 #40
   │ 🗳️ Round 2 · proposal 1
   │ 
   │ 👑 Leader: #4 Amy
@@ -1428,7 +1358,7 @@ boardless[4 Amy]> :tap Confirm
   │ Send this team on the quest?
   │ (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
-[4 Amy] 📨 #51
+[4 Amy] 📨 #41
   │ 🗳️ Round 2 · proposal 1
   │ 
   │ 👑 Leader: #4 Amy
@@ -1446,8 +1376,8 @@ boardless[1 小明]> n
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] ✏️ #47: 🗳️ 第 2 輪・第 1 次提案
-[1 小明] 📨 #52 🔕
+[1 小明] ✏️ #37: 🗳️ 第 2 輪・第 1 次提案
+[1 小明] 📨 #42 🔕
   │ ✅ 已投票
   │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[1 小明]> :as 2
@@ -1459,8 +1389,8 @@ boardless[2 阿華]> y
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[2 阿華] ✏️ #48: 🗳️ 第 2 輪・第 1 次提案
-[2 阿華] 📨 #53 🔕
+[2 阿華] ✏️ #38: 🗳️ 第 2 輪・第 1 次提案
+[2 阿華] 📨 #43 🔕
   │ ✅ 已投票
   │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[2 阿華]> :as 3
@@ -1473,7 +1403,7 @@ boardless[3 小王]> :tap 反對
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[3 小王] ✏️ #49: 🗳️ 第 2 輪・第 1 次提案
+[3 小王] ✏️ #39: 🗳️ 第 2 輪・第 1 次提案
 boardless[3 小王]> :as 5
 now 5 Ken
 boardless[5 Ken]> :tap Reject
@@ -1484,7 +1414,7 @@ boardless[5 Ken]> :tap Reject
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[5 Ken] ✏️ #50: 🗳️ Round 2 · proposal 1
+[5 Ken] ✏️ #40: 🗳️ Round 2 · proposal 1
 boardless[5 Ken]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Approve
@@ -1495,22 +1425,17 @@ boardless[4 Amy]> :tap Approve
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 🗑 #47
-[2 阿華] 🗑 #48
-[3 小王] 🗑 #49
-[4 Amy] 🗑 #51
-[5 Ken] 🗑 #50
-[1 小明] ✏️ #37: ⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）
-[2 阿華] ✏️ #34: ⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）
-[3 小王] ✏️ #35: ⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）
-[4 Amy] ✏️ #40: ⚔️ Quest 1: failed ❌ (1 Fail)
-[5 Ken] ✏️ #36: ⚔️ Quest 1: failed ❌ (1 Fail)
-[1 小明] ✏️ #42: 🗳️ 第 2 輪・第 1 次提案：否決（2 贊成／3 反對）
-[2 阿華] ✏️ #38: 🗳️ 第 2 輪・第 1 次提案：否決（2 贊成／3 反對）
-[3 小王] ✏️ #39: 🗳️ 第 2 輪・第 1 次提案：否決（2 贊成／3 反對）
-[4 Amy] ✏️ #43: 🗳️ Round 2 · proposal 1: rejected (2–3)
-[5 Ken] ✏️ #41: 🗳️ Round 2 · proposal 1: rejected (2–3)
-[5 Ken] 📨 #54
+[1 小明] 🗑 #37
+[2 阿華] 🗑 #38
+[3 小王] 🗑 #39
+[4 Amy] 🗑 #41
+[5 Ken] 🗑 #40
+[1 小明] ✏️ #27: 🗳️ 第 2 輪・第 1 次提案：否決（2 贊成／3 反對）
+[2 阿華] ✏️ #28: 🗳️ 第 2 輪・第 1 次提案：否決（2 贊成／3 反對）
+[3 小王] ✏️ #29: 🗳️ 第 2 輪・第 1 次提案：否決（2 贊成／3 反對）
+[4 Amy] ✏️ #30: 🗳️ Round 2 · proposal 1: rejected (2–3)
+[5 Ken] ✏️ #31: 🗳️ Round 2 · proposal 1: rejected (2–3)
+[5 Ken] 📨 #44
   │ 👑 You lead round 2: pick 3 players for the quest
   │ 
   │ (Tap the seats, or type their numbers, e.g. 1 2 3.)
@@ -1524,8 +1449,8 @@ boardless[4 Amy]> :as 5
 now 5 Ken
 boardless[5 Ken]> 1 5 4
   · [game] 1000 g1 seat:5 -> DraftChanged
-[5 Ken] ✏️ #54: 👑 You lead round 2: pick 3 players for the quest
-[5 Ken] 📨 #55 🔕
+[5 Ken] ✏️ #44: 👑 You lead round 2: pick 3 players for the quest
+[5 Ken] 📨 #45 🔕
   │ ✅ Picked #1, #5, #4: tap ✅ Confirm to send the team
   │ 💡 Type /table to bring the board, the results and your buttons back to the bottom.
 boardless[5 Ken]> :tap Confirm
@@ -1536,7 +1461,7 @@ boardless[5 Ken]> :tap Confirm
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 📨 #56
+[1 小明] 📨 #46
   │ 🗳️ 第 2 輪・第 2 次提案
   │ 
   │ 👑 隊長：5 號 Ken
@@ -1545,7 +1470,7 @@ boardless[5 Ken]> :tap Confirm
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[2 阿華] 📨 #57
+[2 阿華] 📨 #47
   │ 🗳️ 第 2 輪・第 2 次提案
   │ 
   │ 👑 隊長：5 號 Ken
@@ -1554,7 +1479,7 @@ boardless[5 Ken]> :tap Confirm
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[3 小王] 📨 #58
+[3 小王] 📨 #48
   │ 🗳️ 第 2 輪・第 2 次提案
   │ 
   │ 👑 隊長：5 號 Ken
@@ -1563,7 +1488,7 @@ boardless[5 Ken]> :tap Confirm
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[4 Amy] 📨 #59
+[4 Amy] 📨 #49
   │ 🗳️ Round 2 · proposal 2
   │ 
   │ 👑 Leader: #5 Ken
@@ -1572,8 +1497,8 @@ boardless[5 Ken]> :tap Confirm
   │ Send this team on the quest?
   │ (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
-[5 Ken] 🗑 #54
-[5 Ken] 📨 #60
+[5 Ken] 🗑 #44
+[5 Ken] 📨 #50
   │ 🗳️ Round 2 · proposal 2
   │ 
   │ 👑 Leader: #5 Ken
@@ -1592,7 +1517,7 @@ boardless[1 小明]> :tap 贊成
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] ✏️ #56: 🗳️ 第 2 輪・第 2 次提案
+[1 小明] ✏️ #46: 🗳️ 第 2 輪・第 2 次提案
 boardless[1 小明]> :as 2
 now 2 阿華
 boardless[2 阿華]> :tap 反對
@@ -1603,7 +1528,7 @@ boardless[2 阿華]> :tap 反對
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[2 阿華] ✏️ #57: 🗳️ 第 2 輪・第 2 次提案
+[2 阿華] ✏️ #47: 🗳️ 第 2 輪・第 2 次提案
 boardless[2 阿華]> :edits on
 edits printed in full
 boardless[2 阿華]> :restart
@@ -1620,6 +1545,10 @@ boardless[2 阿華]> :restart
   │  3 號 小王　⏳
   │  4 號 Amy　⚔️ ⏳
   │  5 號 Ken　👑 ⚔️ ⏳
+  │ 
+  │ ❌ 第 1 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：1 號 小明、4 號 Amy
   │ 
   │ 🗳️ 投票中 2/5
   │ 🔄 已恢復：機器人剛剛重新啟動，可以繼續玩了。
@@ -1638,6 +1567,10 @@ boardless[2 阿華]> :restart
   │  4 號 Amy　⚔️ ⏳
   │  5 號 Ken　👑 ⚔️ ⏳
   │ 
+  │ ❌ 第 1 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：1 號 小明、4 號 Amy
+  │ 
   │ 🗳️ 投票中 2/5
   │ 🔄 已恢復：機器人剛剛重新啟動，可以繼續玩了。
 [3 小王] ✏️ #17
@@ -1652,6 +1585,10 @@ boardless[2 阿華]> :restart
   │  3 號 小王（你）　⏳
   │  4 號 Amy　⚔️ ⏳
   │  5 號 Ken　👑 ⚔️ ⏳
+  │ 
+  │ ❌ 第 1 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：1 號 小明、4 號 Amy
   │ 
   │ 🗳️ 投票中 2/5
   │ 🔄 已恢復：機器人剛剛重新啟動，可以繼續玩了。
@@ -1668,6 +1605,10 @@ boardless[2 阿華]> :restart
   │  #4 Amy (you)　⚔️ ⏳
   │  #5 Ken　👑 ⚔️ ⏳
   │ 
+  │ ❌ Quest 1: failed (1 Fail)
+  │ 　👑 Leader: #3 小王
+  │ 　⚔️ Team: #1 小明, #4 Amy
+  │ 
   │ 🗳️ Voting: 2/5
   │ 🔄 Back: the bot restarted; carry on.
 [5 Ken] ✏️ #19
@@ -1682,6 +1623,10 @@ boardless[2 阿華]> :restart
   │  #3 小王　⏳
   │  #4 Amy　⚔️ ⏳
   │  #5 Ken (you)　👑 ⚔️ ⏳
+  │ 
+  │ ❌ Quest 1: failed (1 Fail)
+  │ 　👑 Leader: #3 小王
+  │ 　⚔️ Team: #1 小明, #4 Amy
   │ 
   │ 🗳️ Voting: 2/5
   │ 🔄 Back: the bot restarted; carry on.
@@ -1698,7 +1643,7 @@ boardless[3 小王]> :tap 反對
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[3 小王] ✏️ #58: 🗳️ 第 2 輪・第 2 次提案
+[3 小王] ✏️ #48: 🗳️ 第 2 輪・第 2 次提案
 boardless[3 小王]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Reject
@@ -1709,7 +1654,7 @@ boardless[4 Amy]> :tap Reject
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[4 Amy] ✏️ #59: 🗳️ Round 2 · proposal 2
+[4 Amy] ✏️ #49: 🗳️ Round 2 · proposal 2
 boardless[4 Amy]> :as 5
 now 5 Ken
 boardless[5 Ken]> :tap Approve
@@ -1720,17 +1665,17 @@ boardless[5 Ken]> :tap Approve
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 🗑 #56
-[2 阿華] 🗑 #57
-[3 小王] 🗑 #58
-[4 Amy] 🗑 #59
-[5 Ken] 🗑 #60
-[1 小明] ✏️ #42: 🗳️ 第 2 輪・第 2 次提案：否決（2 贊成／3 反對）
-[2 阿華] ✏️ #38: 🗳️ 第 2 輪・第 2 次提案：否決（2 贊成／3 反對）
-[3 小王] ✏️ #39: 🗳️ 第 2 輪・第 2 次提案：否決（2 贊成／3 反對）
-[4 Amy] ✏️ #43: 🗳️ Round 2 · proposal 2: rejected (2–3)
-[5 Ken] ✏️ #41: 🗳️ Round 2 · proposal 2: rejected (2–3)
-[1 小明] 📨 #61
+[1 小明] 🗑 #46
+[2 阿華] 🗑 #47
+[3 小王] 🗑 #48
+[4 Amy] 🗑 #49
+[5 Ken] 🗑 #50
+[1 小明] ✏️ #27: 🗳️ 第 2 輪・第 2 次提案：否決（2 贊成／3 反對）
+[2 阿華] ✏️ #28: 🗳️ 第 2 輪・第 2 次提案：否決（2 贊成／3 反對）
+[3 小王] ✏️ #29: 🗳️ 第 2 輪・第 2 次提案：否決（2 贊成／3 反對）
+[4 Amy] ✏️ #30: 🗳️ Round 2 · proposal 2: rejected (2–3)
+[5 Ken] ✏️ #31: 🗳️ Round 2 · proposal 2: rejected (2–3)
+[1 小明] 📨 #51
   │ 👑 你是第 2 輪隊長：請選 3 人出任務
   │ 
   │ （點座位選人，或直接輸入座號，例如：1 2 3）
@@ -1744,8 +1689,8 @@ boardless[5 Ken]> :as 1
 now 1 小明
 boardless[1 小明]> 1 2 3
   · [game] 1000 g1 seat:1 -> DraftChanged
-[1 小明] ✏️ #61: 👑 你是第 2 輪隊長：請選 3 人出任務
-[1 小明] 📨 #62 🔕
+[1 小明] ✏️ #51: 👑 你是第 2 輪隊長：請選 3 人出任務
+[1 小明] 📨 #52 🔕
   │ ✅ 已選 1、2、3 號：按「✅ 確認隊伍」送出
   │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[1 小明]> :tap 確認
@@ -1756,8 +1701,8 @@ boardless[1 小明]> :tap 確認
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 🗑 #61
-[2 阿華] 📨 #63
+[1 小明] 🗑 #51
+[2 阿華] 📨 #53
   │ 🗳️ 第 2 輪・第 3 次提案
   │ 
   │ 👑 隊長：1 號 小明
@@ -1766,7 +1711,7 @@ boardless[1 小明]> :tap 確認
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[3 小王] 📨 #64
+[3 小王] 📨 #54
   │ 🗳️ 第 2 輪・第 3 次提案
   │ 
   │ 👑 隊長：1 號 小明
@@ -1775,7 +1720,7 @@ boardless[1 小明]> :tap 確認
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[4 Amy] 📨 #65
+[4 Amy] 📨 #55
   │ 🗳️ Round 2 · proposal 3
   │ 
   │ 👑 Leader: #1 小明
@@ -1784,7 +1729,7 @@ boardless[1 小明]> :tap 確認
   │ Send this team on the quest?
   │ (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
-[5 Ken] 📨 #66
+[5 Ken] 📨 #56
   │ 🗳️ Round 2 · proposal 3
   │ 
   │ 👑 Leader: #1 小明
@@ -1793,7 +1738,7 @@ boardless[1 小明]> :tap 確認
   │ Send this team on the quest?
   │ (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
-[1 小明] 📨 #67
+[1 小明] 📨 #57
   │ 🗳️ 第 2 輪・第 3 次提案
   │ 
   │ 👑 隊長：1 號 小明
@@ -1805,7 +1750,7 @@ boardless[1 小明]> :tap 確認
 boardless[1 小明]> :as 3
 now 3 小王
 boardless[3 小王]> /history
-[3 小王] 📨 #68 🔕
+[3 小王] 📨 #58 🔕
   │ 📜 投票紀錄｜阿瓦隆 1000
   │ 
   │ 第 1 輪（2 人）　⚔️ 失敗（1 失敗）
@@ -1825,7 +1770,7 @@ boardless[3 小王]> /history
 boardless[3 小王]> :as 2
 now 2 阿華
 boardless[2 阿華]> /role
-[2 阿華] 📨 #69 🔕 🔒
+[2 阿華] 📨 #59 🔕 🔒
   │ 🎭 你的身分（點一下顯示）：
   │ ‖梅林・正義方
   │ 邪惡方：1 號 小明、5 號 Ken
@@ -1845,7 +1790,7 @@ boardless[1 小明]> :tap 贊成
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] ✏️ #67: 🗳️ 第 2 輪・第 3 次提案
+[1 小明] ✏️ #57: 🗳️ 第 2 輪・第 3 次提案
 boardless[1 小明]> :as 2
 now 2 阿華
 boardless[2 阿華]> :tap 贊成
@@ -1856,7 +1801,7 @@ boardless[2 阿華]> :tap 贊成
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[2 阿華] ✏️ #63: 🗳️ 第 2 輪・第 3 次提案
+[2 阿華] ✏️ #53: 🗳️ 第 2 輪・第 3 次提案
 boardless[2 阿華]> :as 3
 now 3 小王
 boardless[3 小王]> :tap 贊成
@@ -1867,7 +1812,7 @@ boardless[3 小王]> :tap 贊成
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[3 小王] ✏️ #64: 🗳️ 第 2 輪・第 3 次提案
+[3 小王] ✏️ #54: 🗳️ 第 2 輪・第 3 次提案
 boardless[3 小王]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Approve
@@ -1878,7 +1823,7 @@ boardless[4 Amy]> :tap Approve
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[4 Amy] ✏️ #65: 🗳️ Round 2 · proposal 3
+[4 Amy] ✏️ #55: 🗳️ Round 2 · proposal 3
 boardless[4 Amy]> :as 5
 now 5 Ken
 boardless[5 Ken]> :tap Approve
@@ -1889,17 +1834,17 @@ boardless[5 Ken]> :tap Approve
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 🗑 #67
-[2 阿華] 🗑 #63
-[3 小王] 🗑 #64
-[4 Amy] 🗑 #65
-[5 Ken] 🗑 #66
-[1 小明] ✏️ #42: 🗳️ 第 2 輪・第 3 次提案：通過（5 贊成／0 反對）
-[2 阿華] ✏️ #38: 🗳️ 第 2 輪・第 3 次提案：通過（5 贊成／0 反對）
-[3 小王] ✏️ #39: 🗳️ 第 2 輪・第 3 次提案：通過（5 贊成／0 反對）
-[4 Amy] ✏️ #43: 🗳️ Round 2 · proposal 3: approved (5–0)
-[5 Ken] ✏️ #41: 🗳️ Round 2 · proposal 3: approved (5–0)
-[1 小明] 📨 #70
+[1 小明] 🗑 #57
+[2 阿華] 🗑 #53
+[3 小王] 🗑 #54
+[4 Amy] 🗑 #55
+[5 Ken] 🗑 #56
+[1 小明] ✏️ #27: 🗳️ 第 2 輪・第 3 次提案：通過（5 贊成／0 反對）
+[2 阿華] ✏️ #28: 🗳️ 第 2 輪・第 3 次提案：通過（5 贊成／0 反對）
+[3 小王] ✏️ #29: 🗳️ 第 2 輪・第 3 次提案：通過（5 贊成／0 反對）
+[4 Amy] ✏️ #30: 🗳️ Round 2 · proposal 3: approved (5–0)
+[5 Ken] ✏️ #31: 🗳️ Round 2 · proposal 3: approved (5–0)
+[1 小明] 📨 #60
   │ ⚔️ 第 2 輪任務
   │ 
   │ 隊員：1 號 小明、2 號 阿華、3 號 小王
@@ -1907,7 +1852,7 @@ boardless[5 Ken]> :tap Approve
   │ 請出牌：正義方只能出成功，邪惡方可以出成功或失敗。
   │ 出牌後不能改；只會公布失敗的張數，不會公布誰出的。
   │ [1 ✅ 成功] [2 ❌ 失敗]
-[2 阿華] 📨 #71
+[2 阿華] 📨 #61
   │ ⚔️ 第 2 輪任務
   │ 
   │ 隊員：1 號 小明、2 號 阿華、3 號 小王
@@ -1915,7 +1860,7 @@ boardless[5 Ken]> :tap Approve
   │ 請出牌：正義方只能出成功，邪惡方可以出成功或失敗。
   │ 出牌後不能改；只會公布失敗的張數，不會公布誰出的。
   │ [1 ✅ 成功] [2 ❌ 失敗]
-[3 小王] 📨 #72
+[3 小王] 📨 #62
   │ ⚔️ 第 2 輪任務
   │ 
   │ 隊員：1 號 小明、2 號 阿華、3 號 小王
@@ -1933,7 +1878,7 @@ boardless[1 小明]> :tap 成功
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] ✏️ #70: ⚔️ 第 2 輪任務
+[1 小明] ✏️ #60: ⚔️ 第 2 輪任務
 boardless[1 小明]> :as 2
 now 2 阿華
 boardless[2 阿華]> :tap 成功
@@ -1944,8 +1889,8 @@ boardless[2 阿華]> :tap 成功
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] ✏️ #70: ⚔️ 第 2 輪任務
-[2 阿華] ✏️ #71: ⚔️ 第 2 輪任務
+[1 小明] ✏️ #60: ⚔️ 第 2 輪任務
+[2 阿華] ✏️ #61: ⚔️ 第 2 輪任務
 boardless[2 阿華]> :as 3
 now 3 小王
 boardless[3 小王]> :tap 成功
@@ -1956,15 +1901,10 @@ boardless[3 小王]> :tap 成功
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 🗑 #70
-[2 阿華] 🗑 #71
-[3 小王] 🗑 #72
-[4 Amy] ✏️ #40: ⚔️ Quest 2: success ✅ (0 Fails)
-[5 Ken] ✏️ #36: ⚔️ Quest 2: success ✅ (0 Fails)
-[1 小明] ✏️ #37: ⚔️ 第 2 輪任務：成功 ✅（0 張失敗）
-[2 阿華] ✏️ #34: ⚔️ 第 2 輪任務：成功 ✅（0 張失敗）
-[3 小王] ✏️ #35: ⚔️ 第 2 輪任務：成功 ✅（0 張失敗）
-[2 阿華] 📨 #73
+[1 小明] 🗑 #60
+[2 阿華] 🗑 #61
+[3 小王] 🗑 #62
+[2 阿華] 📨 #63
   │ 👑 你是第 3 輪隊長：請選 2 人出任務
   │ 
   │ （點座位選人，或直接輸入座號，例如：1 2）
@@ -1978,8 +1918,8 @@ boardless[3 小王]> :as 2
 now 2 阿華
 boardless[2 阿華]> 2 3
   · [game] 1000 g1 seat:2 -> DraftChanged
-[2 阿華] ✏️ #73: 👑 你是第 3 輪隊長：請選 2 人出任務
-[2 阿華] 📨 #74 🔕
+[2 阿華] ✏️ #63: 👑 你是第 3 輪隊長：請選 2 人出任務
+[2 阿華] 📨 #64 🔕
   │ ✅ 已選 2、3 號：按「✅ 確認隊伍」送出
   │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[2 阿華]> :tap 確認
@@ -1990,7 +1930,7 @@ boardless[2 阿華]> :tap 確認
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 📨 #75
+[1 小明] 📨 #65
   │ 🗳️ 第 3 輪・第 1 次提案
   │ 
   │ 👑 隊長：2 號 阿華
@@ -1999,8 +1939,8 @@ boardless[2 阿華]> :tap 確認
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[2 阿華] 🗑 #73
-[3 小王] 📨 #76
+[2 阿華] 🗑 #63
+[3 小王] 📨 #66
   │ 🗳️ 第 3 輪・第 1 次提案
   │ 
   │ 👑 隊長：2 號 阿華
@@ -2009,7 +1949,7 @@ boardless[2 阿華]> :tap 確認
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[4 Amy] 📨 #77
+[4 Amy] 📨 #67
   │ 🗳️ Round 3 · proposal 1
   │ 
   │ 👑 Leader: #2 阿華
@@ -2018,7 +1958,7 @@ boardless[2 阿華]> :tap 確認
   │ Send this team on the quest?
   │ (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
-[5 Ken] 📨 #78
+[5 Ken] 📨 #68
   │ 🗳️ Round 3 · proposal 1
   │ 
   │ 👑 Leader: #2 阿華
@@ -2027,7 +1967,7 @@ boardless[2 阿華]> :tap 確認
   │ Send this team on the quest?
   │ (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
-[2 阿華] 📨 #79
+[2 阿華] 📨 #69
   │ 🗳️ 第 3 輪・第 1 次提案
   │ 
   │ 👑 隊長：2 號 阿華
@@ -2046,7 +1986,7 @@ boardless[1 小明]> :tap 贊成
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] ✏️ #75: 🗳️ 第 3 輪・第 1 次提案
+[1 小明] ✏️ #65: 🗳️ 第 3 輪・第 1 次提案
 boardless[1 小明]> :as 2
 now 2 阿華
 boardless[2 阿華]> :tap 贊成
@@ -2057,7 +1997,7 @@ boardless[2 阿華]> :tap 贊成
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[2 阿華] ✏️ #79: 🗳️ 第 3 輪・第 1 次提案
+[2 阿華] ✏️ #69: 🗳️ 第 3 輪・第 1 次提案
 boardless[2 阿華]> :as 3
 now 3 小王
 boardless[3 小王]> :tap 贊成
@@ -2068,7 +2008,7 @@ boardless[3 小王]> :tap 贊成
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[3 小王] ✏️ #76: 🗳️ 第 3 輪・第 1 次提案
+[3 小王] ✏️ #66: 🗳️ 第 3 輪・第 1 次提案
 boardless[3 小王]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Approve
@@ -2079,7 +2019,7 @@ boardless[4 Amy]> :tap Approve
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[4 Amy] ✏️ #77: 🗳️ Round 3 · proposal 1
+[4 Amy] ✏️ #67: 🗳️ Round 3 · proposal 1
 boardless[4 Amy]> :as 5
 now 5 Ken
 boardless[5 Ken]> :tap Approve
@@ -2090,17 +2030,17 @@ boardless[5 Ken]> :tap Approve
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 🗑 #75
-[2 阿華] 🗑 #79
-[3 小王] 🗑 #76
-[4 Amy] 🗑 #77
-[5 Ken] 🗑 #78
-[1 小明] ✏️ #42: 🗳️ 第 3 輪・第 1 次提案：通過（5 贊成／0 反對）
-[2 阿華] ✏️ #38: 🗳️ 第 3 輪・第 1 次提案：通過（5 贊成／0 反對）
-[3 小王] ✏️ #39: 🗳️ 第 3 輪・第 1 次提案：通過（5 贊成／0 反對）
-[4 Amy] ✏️ #43: 🗳️ Round 3 · proposal 1: approved (5–0)
-[5 Ken] ✏️ #41: 🗳️ Round 3 · proposal 1: approved (5–0)
-[2 阿華] 📨 #80
+[1 小明] 🗑 #65
+[2 阿華] 🗑 #69
+[3 小王] 🗑 #66
+[4 Amy] 🗑 #67
+[5 Ken] 🗑 #68
+[1 小明] ✏️ #27: 🗳️ 第 3 輪・第 1 次提案：通過（5 贊成／0 反對）
+[2 阿華] ✏️ #28: 🗳️ 第 3 輪・第 1 次提案：通過（5 贊成／0 反對）
+[3 小王] ✏️ #29: 🗳️ 第 3 輪・第 1 次提案：通過（5 贊成／0 反對）
+[4 Amy] ✏️ #30: 🗳️ Round 3 · proposal 1: approved (5–0)
+[5 Ken] ✏️ #31: 🗳️ Round 3 · proposal 1: approved (5–0)
+[2 阿華] 📨 #70
   │ ⚔️ 第 3 輪任務
   │ 
   │ 隊員：2 號 阿華、3 號 小王
@@ -2108,7 +2048,7 @@ boardless[5 Ken]> :tap Approve
   │ 請出牌：正義方只能出成功，邪惡方可以出成功或失敗。
   │ 出牌後不能改；只會公布失敗的張數，不會公布誰出的。
   │ [1 ✅ 成功] [2 ❌ 失敗]
-[3 小王] 📨 #81
+[3 小王] 📨 #71
   │ ⚔️ 第 3 輪任務
   │ 
   │ 隊員：2 號 阿華、3 號 小王
@@ -2126,7 +2066,7 @@ boardless[2 阿華]> :tap 成功
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[2 阿華] ✏️ #80: ⚔️ 第 3 輪任務
+[2 阿華] ✏️ #70: ⚔️ 第 3 輪任務
 boardless[2 阿華]> :as 3
 now 3 小王
 boardless[3 小王]> :tap 成功
@@ -2137,14 +2077,9 @@ boardless[3 小王]> :tap 成功
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] ✏️ #37: ⚔️ 第 3 輪任務：成功 ✅（0 張失敗）
-[2 阿華] 🗑 #80
-[3 小王] 🗑 #81
-[4 Amy] ✏️ #40: ⚔️ Quest 3: success ✅ (0 Fails)
-[5 Ken] ✏️ #36: ⚔️ Quest 3: success ✅ (0 Fails)
-[2 阿華] ✏️ #34: ⚔️ 第 3 輪任務：成功 ✅（0 張失敗）
-[3 小王] ✏️ #35: ⚔️ 第 3 輪任務：成功 ✅（0 張失敗）
-[3 小王] 📨 #82
+[2 阿華] 🗑 #70
+[3 小王] 🗑 #71
+[3 小王] 📨 #72
   │ 👑 你是第 4 輪隊長：請選 3 人出任務
   │ 
   │ （點座位選人，或直接輸入座號，例如：1 2 3）
@@ -2158,8 +2093,8 @@ boardless[3 小王]> :as 3
 now 3 小王
 boardless[3 小王]> 2 3 4
   · [game] 1000 g1 seat:3 -> DraftChanged
-[3 小王] ✏️ #82: 👑 你是第 4 輪隊長：請選 3 人出任務
-[3 小王] 📨 #83 🔕
+[3 小王] ✏️ #72: 👑 你是第 4 輪隊長：請選 3 人出任務
+[3 小王] 📨 #73 🔕
   │ ✅ 已選 2、3、4 號：按「✅ 確認隊伍」送出
   │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[3 小王]> :tap 確認
@@ -2170,7 +2105,7 @@ boardless[3 小王]> :tap 確認
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 📨 #84
+[1 小明] 📨 #74
   │ 🗳️ 第 4 輪・第 1 次提案
   │ 
   │ 👑 隊長：3 號 小王
@@ -2179,7 +2114,7 @@ boardless[3 小王]> :tap 確認
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[2 阿華] 📨 #85
+[2 阿華] 📨 #75
   │ 🗳️ 第 4 輪・第 1 次提案
   │ 
   │ 👑 隊長：3 號 小王
@@ -2188,8 +2123,8 @@ boardless[3 小王]> :tap 確認
   │ 贊成這支隊伍出任務嗎？
   │ （也可以輸入「贊成」或「反對」）
   │ [1 ✅ 贊成] [2 ❌ 反對]
-[3 小王] 🗑 #82
-[4 Amy] 📨 #86
+[3 小王] 🗑 #72
+[4 Amy] 📨 #76
   │ 🗳️ Round 4 · proposal 1
   │ 
   │ 👑 Leader: #3 小王
@@ -2198,7 +2133,7 @@ boardless[3 小王]> :tap 確認
   │ Send this team on the quest?
   │ (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
-[5 Ken] 📨 #87
+[5 Ken] 📨 #77
   │ 🗳️ Round 4 · proposal 1
   │ 
   │ 👑 Leader: #3 小王
@@ -2207,7 +2142,7 @@ boardless[3 小王]> :tap 確認
   │ Send this team on the quest?
   │ (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
-[3 小王] 📨 #88
+[3 小王] 📨 #78
   │ 🗳️ 第 4 輪・第 1 次提案
   │ 
   │ 👑 隊長：3 號 小王
@@ -2226,7 +2161,7 @@ boardless[1 小明]> :tap 贊成
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] ✏️ #84: 🗳️ 第 4 輪・第 1 次提案
+[1 小明] ✏️ #74: 🗳️ 第 4 輪・第 1 次提案
 boardless[1 小明]> :as 2
 now 2 阿華
 boardless[2 阿華]> :tap 贊成
@@ -2237,7 +2172,7 @@ boardless[2 阿華]> :tap 贊成
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[2 阿華] ✏️ #85: 🗳️ 第 4 輪・第 1 次提案
+[2 阿華] ✏️ #75: 🗳️ 第 4 輪・第 1 次提案
 boardless[2 阿華]> :as 3
 now 3 小王
 boardless[3 小王]> :tap 贊成
@@ -2248,7 +2183,7 @@ boardless[3 小王]> :tap 贊成
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[3 小王] ✏️ #88: 🗳️ 第 4 輪・第 1 次提案
+[3 小王] ✏️ #78: 🗳️ 第 4 輪・第 1 次提案
 boardless[3 小王]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Approve
@@ -2259,7 +2194,7 @@ boardless[4 Amy]> :tap Approve
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[4 Amy] ✏️ #86: 🗳️ Round 4 · proposal 1
+[4 Amy] ✏️ #76: 🗳️ Round 4 · proposal 1
 boardless[4 Amy]> :as 5
 now 5 Ken
 boardless[5 Ken]> :tap Approve
@@ -2270,17 +2205,17 @@ boardless[5 Ken]> :tap Approve
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] 🗑 #84
-[2 阿華] 🗑 #85
-[3 小王] 🗑 #88
-[4 Amy] 🗑 #86
-[5 Ken] 🗑 #87
-[1 小明] ✏️ #42: 🗳️ 第 4 輪・第 1 次提案：通過（5 贊成／0 反對）
-[2 阿華] ✏️ #38: 🗳️ 第 4 輪・第 1 次提案：通過（5 贊成／0 反對）
-[3 小王] ✏️ #39: 🗳️ 第 4 輪・第 1 次提案：通過（5 贊成／0 反對）
-[4 Amy] ✏️ #43: 🗳️ Round 4 · proposal 1: approved (5–0)
-[5 Ken] ✏️ #41: 🗳️ Round 4 · proposal 1: approved (5–0)
-[2 阿華] 📨 #89
+[1 小明] 🗑 #74
+[2 阿華] 🗑 #75
+[3 小王] 🗑 #78
+[4 Amy] 🗑 #76
+[5 Ken] 🗑 #77
+[1 小明] ✏️ #27: 🗳️ 第 4 輪・第 1 次提案：通過（5 贊成／0 反對）
+[2 阿華] ✏️ #28: 🗳️ 第 4 輪・第 1 次提案：通過（5 贊成／0 反對）
+[3 小王] ✏️ #29: 🗳️ 第 4 輪・第 1 次提案：通過（5 贊成／0 反對）
+[4 Amy] ✏️ #30: 🗳️ Round 4 · proposal 1: approved (5–0)
+[5 Ken] ✏️ #31: 🗳️ Round 4 · proposal 1: approved (5–0)
+[2 阿華] 📨 #79
   │ ⚔️ 第 4 輪任務
   │ 
   │ 隊員：2 號 阿華、3 號 小王、4 號 Amy
@@ -2288,7 +2223,7 @@ boardless[5 Ken]> :tap Approve
   │ 請出牌：正義方只能出成功，邪惡方可以出成功或失敗。
   │ 出牌後不能改；只會公布失敗的張數，不會公布誰出的。
   │ [1 ✅ 成功] [2 ❌ 失敗]
-[3 小王] 📨 #90
+[3 小王] 📨 #80
   │ ⚔️ 第 4 輪任務
   │ 
   │ 隊員：2 號 阿華、3 號 小王、4 號 Amy
@@ -2296,7 +2231,7 @@ boardless[5 Ken]> :tap Approve
   │ 請出牌：正義方只能出成功，邪惡方可以出成功或失敗。
   │ 出牌後不能改；只會公布失敗的張數，不會公布誰出的。
   │ [1 ✅ 成功] [2 ❌ 失敗]
-[4 Amy] 📨 #91
+[4 Amy] 📨 #81
   │ ⚔️ Quest 4
   │ 
   │ Team: #2 阿華, #3 小王, #4 Amy
@@ -2314,7 +2249,7 @@ boardless[2 阿華]> :tap 成功
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[2 阿華] ✏️ #89: ⚔️ 第 4 輪任務
+[2 阿華] ✏️ #79: ⚔️ 第 4 輪任務
 boardless[2 阿華]> :as 3
 now 3 小王
 boardless[3 小王]> :tap 成功
@@ -2325,8 +2260,8 @@ boardless[3 小王]> :tap 成功
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[2 阿華] ✏️ #89: ⚔️ 第 4 輪任務
-[3 小王] ✏️ #90: ⚔️ 第 4 輪任務
+[2 阿華] ✏️ #79: ⚔️ 第 4 輪任務
+[3 小王] ✏️ #80: ⚔️ 第 4 輪任務
 boardless[3 小王]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Success
@@ -2337,34 +2272,29 @@ boardless[4 Amy]> :tap Success
 [3 小王] ✏️ #17: 🏰 阿瓦隆｜桌號 1000
 [4 Amy] ✏️ #18: 🏰 Avalon｜table 1000
 [5 Ken] ✏️ #19: 🏰 Avalon｜table 1000
-[1 小明] ✏️ #37: ⚔️ 第 4 輪任務：成功 ✅（0 張失敗）
-[2 阿華] 🗑 #89
-[3 小王] 🗑 #90
-[4 Amy] 🗑 #91
-[5 Ken] ✏️ #36: ⚔️ Quest 4: success ✅ (0 Fails)
-[1 小明] 📨 #92
+[1 小明] 📨 #82
   │ 🗡️ 三個任務都成功了！最後一步：刺客要找出梅林。
   │ （點一下顯示）‖邪惡方全員：1 號 小明、5 號 Ken。和刺客討論誰是梅林。‖
-[5 Ken] 📨 #93
+[2 阿華] 🗑 #79
+[3 小王] 🗑 #80
+[4 Amy] 🗑 #81
+[5 Ken] 📨 #83
   │ 🗡️ Three quests succeeded! One last step: the Assassin tries to find Merlin.
   │ (tap to reveal) ‖The evil team: #1 小明, #5 Ken. Talk it over; you decide who is Merlin.‖
-[2 阿華] ✏️ #34: ⚔️ 第 4 輪任務：成功 ✅（0 張失敗）
-[3 小王] ✏️ #35: ⚔️ 第 4 輪任務：成功 ✅（0 張失敗）
-[4 Amy] ✏️ #40: ⚔️ Quest 4: success ✅ (0 Fails)
-[5 Ken] 📨 #94
+[5 Ken] 📨 #84
   │ 🗡️ Name Merlin: three quests succeeded, and this is evil's last chance!
   │ 
   │ Talk it over with your partners, then pick who you think is Merlin (or type the seat number).
   │ 
   │ Picked: nobody yet
   │ [1 2 阿華] [2 3 小王] [3 4 Amy]
-[2 阿華] 📨 #95
+[2 阿華] 📨 #85
   │ 🗡️ 三個任務都成功了！最後一步：刺客要找出梅林。
   │ （點一下顯示）‖你是正義方：等刺客做決定。‖
-[3 小王] 📨 #96
+[3 小王] 📨 #86
   │ 🗡️ 三個任務都成功了！最後一步：刺客要找出梅林。
   │ （點一下顯示）‖你是正義方：等刺客做決定。‖
-[4 Amy] 📨 #97
+[4 Amy] 📨 #87
   │ 🗡️ Three quests succeeded! One last step: the Assassin tries to find Merlin.
   │ (tap to reveal) ‖You are good: wait for the Assassin.‖
 boardless[4 Amy]> # Ken, the Assassin, picks 2, changes to 4, and names 4: not Merlin. Every edit in full again.
@@ -2374,7 +2304,7 @@ boardless[4 Amy]> :as 5
 now 5 Ken
 boardless[5 Ken]> :tap 2 阿華
   · [game] 1000 g1 seat:5 -> TargetChanged
-[5 Ken] ✏️ #94
+[5 Ken] ✏️ #84
   │ 🗡️ Name Merlin: three quests succeeded, and this is evil's last chance!
   │ 
   │ Talk it over with your partners, then pick who you think is Merlin (or type the seat number).
@@ -2384,7 +2314,7 @@ boardless[5 Ken]> :tap 2 阿華
   │ [4 🗡️ Name #2 阿華 as Merlin]
 boardless[5 Ken]> :tap 4 Amy
   · [game] 1000 g1 seat:5 -> TargetChanged
-[5 Ken] ✏️ #94
+[5 Ken] ✏️ #84
   │ 🗡️ Name Merlin: three quests succeeded, and this is evil's last chance!
   │ 
   │ Talk it over with your partners, then pick who you think is Merlin (or type the seat number).
@@ -2408,6 +2338,19 @@ boardless[5 Ken]> :tap Name
   │  4 號 Amy　派西維爾 🏆
   │  5 號 Ken　刺客
   │ 
+  │ ❌ 第 1 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：1 號 小明、4 號 Amy
+  │ ✅ 第 2 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：1 號 小明
+  │ 　⚔️ 隊員：1 號 小明、2 號 阿華、3 號 小王
+  │ ✅ 第 3 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：2 號 阿華
+  │ 　⚔️ 隊員：2 號 阿華、3 號 小王
+  │ ✅ 第 4 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：2 號 阿華、3 號 小王、4 號 Amy
+  │ 
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
 [2 阿華] ✏️ #16
   │ 🏰 阿瓦隆｜桌號 1000
@@ -2420,6 +2363,19 @@ boardless[5 Ken]> :tap Name
   │  3 號 小王　忠臣 🏆
   │  4 號 Amy　派西維爾 🏆
   │  5 號 Ken　刺客
+  │ 
+  │ ❌ 第 1 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：1 號 小明、4 號 Amy
+  │ ✅ 第 2 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：1 號 小明
+  │ 　⚔️ 隊員：1 號 小明、2 號 阿華、3 號 小王
+  │ ✅ 第 3 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：2 號 阿華
+  │ 　⚔️ 隊員：2 號 阿華、3 號 小王
+  │ ✅ 第 4 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：2 號 阿華、3 號 小王、4 號 Amy
   │ 
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
 [3 小王] ✏️ #17
@@ -2434,6 +2390,19 @@ boardless[5 Ken]> :tap Name
   │  4 號 Amy　派西維爾 🏆
   │  5 號 Ken　刺客
   │ 
+  │ ❌ 第 1 輪任務：失敗（1 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：1 號 小明、4 號 Amy
+  │ ✅ 第 2 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：1 號 小明
+  │ 　⚔️ 隊員：1 號 小明、2 號 阿華、3 號 小王
+  │ ✅ 第 3 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：2 號 阿華
+  │ 　⚔️ 隊員：2 號 阿華、3 號 小王
+  │ ✅ 第 4 輪任務：成功（0 張失敗）
+  │ 　👑 隊長：3 號 小王
+  │ 　⚔️ 隊員：2 號 阿華、3 號 小王、4 號 Amy
+  │ 
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
 [4 Amy] ✏️ #18
   │ 🏰 Avalon｜table 1000
@@ -2446,6 +2415,19 @@ boardless[5 Ken]> :tap Name
   │  #3 小王　Servant 🏆
   │  #4 Amy (you)　Percival 🏆
   │  #5 Ken　Assassin
+  │ 
+  │ ❌ Quest 1: failed (1 Fail)
+  │ 　👑 Leader: #3 小王
+  │ 　⚔️ Team: #1 小明, #4 Amy
+  │ ✅ Quest 2: success (0 Fails)
+  │ 　👑 Leader: #1 小明
+  │ 　⚔️ Team: #1 小明, #2 阿華, #3 小王
+  │ ✅ Quest 3: success (0 Fails)
+  │ 　👑 Leader: #2 阿華
+  │ 　⚔️ Team: #2 阿華, #3 小王
+  │ ✅ Quest 4: success (0 Fails)
+  │ 　👑 Leader: #3 小王
+  │ 　⚔️ Team: #2 阿華, #3 小王, #4 Amy
   │ 
   │ 🏆 Good wins! The Assassin missed Merlin.
 [5 Ken] ✏️ #19
@@ -2460,21 +2442,34 @@ boardless[5 Ken]> :tap Name
   │  #4 Amy　Percival 🏆
   │  #5 Ken (you)　Assassin
   │ 
+  │ ❌ Quest 1: failed (1 Fail)
+  │ 　👑 Leader: #3 小王
+  │ 　⚔️ Team: #1 小明, #4 Amy
+  │ ✅ Quest 2: success (0 Fails)
+  │ 　👑 Leader: #1 小明
+  │ 　⚔️ Team: #1 小明, #2 阿華, #3 小王
+  │ ✅ Quest 3: success (0 Fails)
+  │ 　👑 Leader: #2 阿華
+  │ 　⚔️ Team: #2 阿華, #3 小王
+  │ ✅ Quest 4: success (0 Fails)
+  │ 　👑 Leader: #3 小王
+  │ 　⚔️ Team: #2 阿華, #3 小王, #4 Amy
+  │ 
   │ 🏆 Good wins! The Assassin missed Merlin.
-[1 小明] 📨 #98
+[1 小明] 📨 #88
   │ 🗡️ 刺客 5 號 Ken 刺殺了 4 號 Amy：不是梅林。
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
-[2 阿華] 📨 #99
+[2 阿華] 📨 #89
   │ 🗡️ 刺客 5 號 Ken 刺殺了 4 號 Amy：不是梅林。
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
-[3 小王] 📨 #100
+[3 小王] 📨 #90
   │ 🗡️ 刺客 5 號 Ken 刺殺了 4 號 Amy：不是梅林。
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
-[4 Amy] 📨 #101
+[4 Amy] 📨 #91
   │ 🗡️ The Assassin, #5 Ken, named #4 Amy: not Merlin.
   │ 🏆 Good wins! The Assassin missed Merlin.
-[5 Ken] 🗑 #94
-[1 小明] 📨 #102 🔕
+[5 Ken] 🗑 #84
+[1 小明] 📨 #92 🔕
   │ 📜 復盤｜阿瓦隆 1000
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
   │ 
@@ -2489,7 +2484,7 @@ boardless[5 Ken]> :tap Name
   │ 🎯 最會看人：2 號 阿華（6 票裡 5 票看對）
   │ 
   │ 誰出了失敗，永遠不會公開。
-[2 阿華] 📨 #103 🔕
+[2 阿華] 📨 #93 🔕
   │ 📜 復盤｜阿瓦隆 1000
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
   │ 
@@ -2504,7 +2499,7 @@ boardless[5 Ken]> :tap Name
   │ 🎯 最會看人：2 號 阿華（6 票裡 5 票看對）
   │ 
   │ 誰出了失敗，永遠不會公開。
-[3 小王] 📨 #104 🔕
+[3 小王] 📨 #94 🔕
   │ 📜 復盤｜阿瓦隆 1000
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
   │ 
@@ -2519,7 +2514,7 @@ boardless[5 Ken]> :tap Name
   │ 🎯 最會看人：2 號 阿華（6 票裡 5 票看對）
   │ 
   │ 誰出了失敗，永遠不會公開。
-[4 Amy] 📨 #105 🔕
+[4 Amy] 📨 #95 🔕
   │ 📜 Review | Avalon 1000
   │ 🏆 Good wins! The Assassin missed Merlin.
   │ 
@@ -2534,10 +2529,10 @@ boardless[5 Ken]> :tap Name
   │ 🎯 Sharpest eye: #2 阿華 (5 of 6 votes right)
   │ 
   │ Who played the Fail cards is never revealed.
-[5 Ken] 📨 #106
+[5 Ken] 📨 #96
   │ 🗡️ The Assassin, #5 Ken, named #4 Amy: not Merlin.
   │ 🏆 Good wins! The Assassin missed Merlin.
-[1 小明] 📨 #107 🔕
+[1 小明] 📨 #97 🔕
   │ 📜 投票紀錄｜阿瓦隆 1000
   │ 
   │ 正義方：2 梅林、3 忠臣、4 派西維爾
@@ -2564,7 +2559,7 @@ boardless[5 Ken]> :tap Name
   │     ✅ 1😈 2 3 4 5😈　❌ -
   │ 
   │ 否決：第 2 輪 2 次
-[2 阿華] 📨 #108 🔕
+[2 阿華] 📨 #98 🔕
   │ 📜 投票紀錄｜阿瓦隆 1000
   │ 
   │ 正義方：2 梅林、3 忠臣、4 派西維爾
@@ -2591,7 +2586,7 @@ boardless[5 Ken]> :tap Name
   │     ✅ 1😈 2 3 4 5😈　❌ -
   │ 
   │ 否決：第 2 輪 2 次
-[3 小王] 📨 #109 🔕
+[3 小王] 📨 #99 🔕
   │ 📜 投票紀錄｜阿瓦隆 1000
   │ 
   │ 正義方：2 梅林、3 忠臣、4 派西維爾
@@ -2618,7 +2613,7 @@ boardless[5 Ken]> :tap Name
   │     ✅ 1😈 2 3 4 5😈　❌ -
   │ 
   │ 否決：第 2 輪 2 次
-[4 Amy] 📨 #110 🔕
+[4 Amy] 📨 #100 🔕
   │ 📜 Vote track | Avalon 1000
   │ 
   │ Good: 2 Merlin, 3 Servant, 4 Percival
@@ -2645,7 +2640,7 @@ boardless[5 Ken]> :tap Name
   │     ✅ 1😈 2 3 4 5😈  ❌ -
   │ 
   │ Rejections: round 2 ×2
-[5 Ken] 📨 #111 🔕
+[5 Ken] 📨 #101 🔕
   │ 📜 Review | Avalon 1000
   │ 🏆 Good wins! The Assassin missed Merlin.
   │ 
@@ -2660,7 +2655,7 @@ boardless[5 Ken]> :tap Name
   │ 🎯 Sharpest eye: #2 阿華 (5 of 6 votes right)
   │ 
   │ Who played the Fail cards is never revealed.
-[5 Ken] 📨 #112 🔕
+[5 Ken] 📨 #102 🔕
   │ 📜 Vote track | Avalon 1000
   │ 
   │ Good: 2 Merlin, 3 Servant, 4 Percival
@@ -2687,7 +2682,7 @@ boardless[5 Ken]> :tap Name
   │     ✅ 1😈 2 3 4 5😈  ❌ -
   │ 
   │ Rejections: round 2 ×2
-[1 小明] 📨 #113 🔕
+[1 小明] 📨 #103 🔕
   │ 🏰 阿瓦隆｜桌號 1000
   │ 房主：小明　模式：面對面
   │ 玩家 5 人（需要 5–10 人）
@@ -2705,7 +2700,7 @@ boardless[5 Ken]> :tap Name
   │ [4 🔁 再來一局（5 人）] [5 📜 本局紀錄]
   │ [6 📋 複製邀請連結 ⧉] [7 📤 分享 ↗]
   │ [8 📣 公開] [9 🔒 鎖桌] [10 🏁 結束牌桌]
-[2 阿華] 📨 #114 🔕
+[2 阿華] 📨 #104 🔕
   │ 🏰 阿瓦隆｜桌號 1000
   │ 房主：小明　模式：面對面
   │ 玩家 5 人（需要 5–10 人）
@@ -2721,7 +2716,7 @@ boardless[5 Ken]> :tap Name
   │ 等房主決定：再來一局，或結束牌桌。
   │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
   │ [3 📜 本局紀錄] [4 🚪 離開]
-[3 小王] 📨 #115 🔕
+[3 小王] 📨 #105 🔕
   │ 🏰 阿瓦隆｜桌號 1000
   │ 房主：小明　模式：面對面
   │ 玩家 5 人（需要 5–10 人）
@@ -2737,7 +2732,7 @@ boardless[5 Ken]> :tap Name
   │ 等房主決定：再來一局，或結束牌桌。
   │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
   │ [3 📜 本局紀錄] [4 🚪 離開]
-[4 Amy] 📨 #116 🔕
+[4 Amy] 📨 #106 🔕
   │ 🏰 Avalon｜table 1000
   │ Host: 小明 · mode: in person
   │ Players: 5 (needs 5–10)
@@ -2753,7 +2748,7 @@ boardless[5 Ken]> :tap Name
   │ Waiting for the host: another game, or close the table.
   │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
   │ [3 📜 Game record] [4 🚪 Leave]
-[5 Ken] 📨 #117 🔕
+[5 Ken] 📨 #107 🔕
   │ 🏰 Avalon｜table 1000
   │ Host: 小明 · mode: in person
   │ Players: 5 (needs 5–10)
@@ -2773,7 +2768,7 @@ boardless[5 Ken]> # After the game: the vote track again from the post-game card
 boardless[5 Ken]> :as 3
 now 3 小王
 boardless[3 小王]> :tap 本局紀錄
-[3 小王] 📨 #118 🔕
+[3 小王] 📨 #108 🔕
   │ 📜 投票紀錄｜阿瓦隆 1000
   │ 
   │ 正義方：2 梅林、3 忠臣、4 派西維爾

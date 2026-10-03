@@ -214,6 +214,9 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   come when the player presses it, or 20 seconds after the start, drawn from the game as it is then. 🔔, `/table`,
   `/lang` and a restart bring them too; the first stage's deadline counts from the end of those 20 seconds. Avalon's
   opening line "🎲 首任隊長：…" is gone: the board shows the leader (👑) and the Lady's holder.
+- **Avalon's board lists every quest.** Under the seats, each quest so far: "❌ 第 1 輪任務：失敗（1 張失敗）", who led
+  it (👑 隊長) and who went (⚔️ 隊員), with a card the deadline played and the Lady's use after it. The quest section,
+  which showed only the last quest, is gone: a game keeps the board and the last vote in the chat (P3's live checks).
 
 ### Fixed
 
