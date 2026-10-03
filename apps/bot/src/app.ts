@@ -82,7 +82,9 @@ export class BoardlessApp {
     const expired: Answer = {text: messages(caller.lang).buttonExpired()};
     const cb = decodeCallback(data);
     if (!cb) return expired;
-    if (cb.ns === 'h' || cb.ns === 'n') return this.o.tables.press(caller, cb, messageId);
+    if (cb.ns === 'h' || cb.ns === 'n' || cb.ns === 'j' || cb.ns === 'r') {
+      return this.o.tables.press(caller, cb, messageId);
+    }
     if (cb.ns === 'l') {
       const choice = LANG_WORDS[cb.arg];
       if (!choice) return expired;

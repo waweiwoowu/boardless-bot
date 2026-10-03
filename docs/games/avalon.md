@@ -100,7 +100,9 @@ A custom pick that can't be dealt is explained on the lobby card and blocks ▶�
 ## Commands at an Avalon table
 
 `/role` (the role card again) · `/history` (the vote track: public facts during the game, every role after it) ·
-`/table` (the board and your open prompt again) · `/rules` (the rules, with this table's settings) · `/leave`.
+`/table` (the board and your open prompt again) · `/rules` (the rules, with this table's settings; away from a table,
+a button per game) · `/leave`. Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
+buttons — the host makes a table public with 📣 公開 on the lobby card (tables are private by default).
 The host's board carries 🏁 to end a game early (after a confirmation).
 
 ## When something goes wrong

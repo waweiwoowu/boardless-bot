@@ -34,6 +34,11 @@ export function tableCopy(lang: Lang) {
     settingButton: (label: string, value: string) => t(`${label}：${value}`, `${label}: ${value}`),
     issue: (text: string) => `⚠️ ${text}`,
     locked: () => t('🔒 已鎖桌：不接受新玩家', '🔒 Locked: no new players'),
+    publicTable: () =>
+      t(
+        '📣 公開牌桌：別人只要輸入 /join 就看得到、點一下就能加入',
+        '📣 Public: anyone who sends /join sees this table and can join with a tap',
+      ),
     lastGame: (result: string) => t(`上一局：${result}`, `Last game: ${result}`),
     lastWinners: (names: string) => `🏆 ${names}`,
     lastAborted: () => t('提前結束', 'ended early'),
@@ -60,6 +65,8 @@ export function tableCopy(lang: Lang) {
     againButton: (count: number) => t(`🔁 再來一局（${count} 人）`, `🔁 Play again (${count})`),
     copyInviteButton: () => t('📋 複製邀請連結', '📋 Copy invite link'),
     shareButton: () => t('📤 分享', '📤 Share'),
+    publicButton: () => t('📣 公開', '📣 Public'),
+    privateButton: () => t('🙈 改私人', '🙈 Private'),
     lockButton: () => t('🔒 鎖桌', '🔒 Lock'),
     unlockButton: () => t('🔓 解鎖', '🔓 Unlock'),
     closeButton: () => t('🏁 結束牌桌', '🏁 Close table'),
@@ -194,6 +201,34 @@ export function tableCopy(lang: Lang) {
       t(`我不認識「${name}」這個遊戲。`, `I don't know a game called "${name}".`),
     noGames: () => t('目前還沒有開放的遊戲，敬請期待！', 'No games are open yet. Coming soon!'),
     pickGame: () => t('要玩哪個遊戲？', 'Which game?'),
+    rulesPick: () => t('📖 要看哪個遊戲的規則？', '📖 Which game’s rules?'),
+    publicTables: () =>
+      t(
+        '📣 公開的牌桌（點一下加入）：\n私人牌桌要輸入桌號：/join 4821，或直接傳桌號。',
+        '📣 Public tables (tap one to join):\nA private table needs its code: /join 4821, or just send the code.',
+      ),
+    noPublicTables: () =>
+      t(
+        '現在沒有公開的牌桌。\n私人牌桌要輸入桌號：/join 4821，或直接傳桌號；也可以 /new 自己開一桌。',
+        'No public tables right now.\nA private table needs its code: /join 4821, or just send the code; or /new opens one.',
+      ),
+    publicTableButton: (
+      icon: string,
+      game: string,
+      code: string,
+      host: string,
+      count: number,
+      max: number,
+    ) =>
+      t(
+        `${icon} ${game}｜桌號 ${code}｜${host}（${count}/${max} 人）`,
+        `${icon} ${game} | table ${code} | ${host} (${count}/${max})`,
+      ),
+    tableNotPublic: () =>
+      t(
+        '這桌已經改成私人牌桌了：要向房主拿桌號，再輸入 /join 桌號。',
+        'That table is private now: ask the host for its code, then send /join <code>.',
+      ),
     nameSet: (name: string) =>
       t(`✅ 你在牌桌上的名字是「${name}」。`, `✅ At tables you are now "${name}".`),
     nameUsage: (current: string) =>
@@ -203,10 +238,6 @@ export function tableCopy(lang: Lang) {
       ),
     nameInvalid: () =>
       t('暱稱要 1–16 個字，不能有換行。', 'A nickname is 1–16 characters, on one line.'),
-    rulesList: (games: string[]) =>
-      t('📖 可以玩的遊戲：\n', '📖 Games you can play:\n') +
-      games.join('\n') +
-      t('\n\n看規則：/rules 遊戲名稱', '\n\nRules: /rules <game>'),
     tableSettings: (line: string) => t(`\n\n這桌的設定 —— ${line}`, `\n\nThis table — ${line}`),
     noGameNow: () =>
       t(

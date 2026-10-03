@@ -190,7 +190,7 @@ CI needs no secrets: no bot token, no LLM, no registry.
 
 The dev database is `.\data\boardless.db` (SQLite, WAL), separate from production's `/data` volume. Its schema is
 versioned (`PRAGMA user_version`: v1 users and audit, v2 tables, seats, games, the event log, game players and the
-bot's tracked messages) and only ever moves forward through the migrations in `apps/bot/src/store/migrations.ts`; the
+bot's tracked messages, v3 public tables) and only ever moves forward through the migrations in `apps/bot/src/store/migrations.ts`; the
 boot log says which ran. The bot **refuses to start** on a database written by a newer build, or one with tables but
 no version (another app's file), rather than touch it — so going back to an older branch after a newer one migrated
 the dev database needs a `pnpm db:reset`.

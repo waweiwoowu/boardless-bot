@@ -62,6 +62,11 @@ The container restarts by itself (`restart: unless-stopped`), also after a fatal
 boot. **Never** delete the `boardless-data` volume to "fix" a schema problem: the bot refuses a database it can't
 safely migrate and says why; restore a backup instead (nightly backups arrive in P3).
 
+**A rollback can't cross a migration.** A build that adds one (schema v3: public tables) migrates the volume on its
+first boot; the image before it then refuses the newer database ("written by a newer build") and won't start. So
+after such a deploy, `docker-up.bat previous` is not a way back: fix forward, or restore the backup taken before the
+deploy. The boot line and `/health`'s `db.schemaVersion` say which schema the volume is at.
+
 ## Dev beside prod
 
 The dev bot (`scripts\dev.bat`, the test bot's token, `localhost:8090`) and the prod container (`@BoardlessBot`,

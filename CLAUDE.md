@@ -28,7 +28,7 @@ the image checked. Live (2026-10-03): 5-, 10-, 8- and 6-player games on `@Boardl
 with fake players, a restart mid-game, and the first prod deployment. Since then: typed English votes read, `/lang` (繁體中文 / English / follow Telegram, in `users.lang`; a whole game
 played in 繁體中文 through it), and clearer screens — blank lines, Avalon's vote and quest **sections** edited in place
 instead of a message per result, finished prompts deleted (checked live), and a `/table` hint wherever typing
-splits them.
+splits them; a `/rules` picker; public tables listed by `/join` without a code (schema v3).
 **Still open:** CI on PRs #5 and #3; the friends' in-person game and its playtest notes, and `v0.1.0-alpha.1` ([12 P2](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). No release exists yet:
 **`v0.1.0` is the whole plan** (P0–P7), and P2 ends with **`v0.1.0-alpha.1`**, the friends' test of Avalon.
 
@@ -200,8 +200,10 @@ prints the build tag.
 - **Datastore: SQLite** (better-sqlite3, WAL), one file in `DATA_DIR`, chosen over Postgres on purpose
   ([08 §1a](.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)). Schema versioned with
   `PRAGMA user_version` (v1 P0: `users`, `audit`; v2 P1: `tables`, `seats`, `games`, `game_events`, `game_players`,
-  `ui_messages`, `users.active_table_id`) and **additive migrations**. Dev and prod use separate databases; nightly
-  backups from P3. v2 is unreleased: if it changes before `main`, a dev database already at v2 needs `pnpm db:reset`.
+  `ui_messages`, `users.active_table_id`; v3 after P2's live checks: `tables.public`) and **additive migrations**.
+  Dev and prod use separate databases; nightly backups from P3. v2 is in prod (since the first deploy), so a schema
+  change is always a new migration; an image older than the database refuses to start, so a rollback across a
+  migration needs a backup.
 - **Library versions (the Q13 trial, P0):** the newest majors, with no fallback needed — TypeScript 7.0, vitest 5
   (+ vite 8 as its peer), better-sqlite3 13, dotenv 18, grammY 1.46 + auto-retry 2, Prettier 3.9, tsx 4.23, Node 24;
   since P1 also zod 4.6 (game settings) and fast-check 4.10 (property tests). better-sqlite3 13 **compiles from

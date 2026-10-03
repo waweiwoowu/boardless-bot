@@ -25,7 +25,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    transport.ts   TelegramTransport: UiMessage → sendMessage / editMessageText, errors → outbox kinds
   │    i18n.ts        the bot-level copy, langFor(), menus — grammY-free     message-limit.ts
   ├─ dev/           DevTools: fake players, /dev as — built only outside prod
-  ├─ store/         SQLite: migrations (v2), users, audit, tables, seats, games (+ events, players), ui-messages
+  ├─ store/         SQLite: migrations (v3), users, audit, tables, seats, games (+ events, players), ui-messages
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
   ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
   ├─ health.ts      /health (health-check.ts is the Docker probe)
@@ -116,6 +116,10 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
   may move on while the player reads the question. So is 📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at
   the table: a record doesn't go stale with the seats.
+- **Public tables:** private by default; the host's 📣 / 🙈 (`pub` / `priv`, audited, no step move) sets
+  `tables.public`. `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
+  eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that
+  table and still public. `/rules` alone, away from a table, is a picker (`r:0:0:<game>`) like `/new`'s.
 - **A settings group** (`SettingField.group`: Avalon's 自訂 roles) is one blue button on ⚙️ (`g<i>`, the group's
   first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️.
 - **The lobby card shows what the game makes of its settings** (`GameUi.lobby`: Avalon's roles and team sizes at the
@@ -162,7 +166,8 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
   repositories; `store.transaction(fn)` groups writes.
 - **Migrations are additive and append-only** (`store/migrations.ts`): one per `user_version`, 1, 2, 3… with no gaps,
   each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
-  v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`.
+  v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`;
+  v3 (after P2's live checks) `tables.public`.
 - **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
   (D10), inside the commit that resolves the secret.
 - `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a

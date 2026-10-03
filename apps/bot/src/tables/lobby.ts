@@ -101,6 +101,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     ...settingsIssues(game, settings, infos.length, table.mode, lang).map((i) => copy.issue(i)),
   ];
   if (table.locked) lines.push(copy.locked());
+  if (table.public) lines.push(copy.publicTable());
   if (input.lastGame) lines.push(copy.lastGame(input.lastGame));
   if (host) lines.push(copy.invite(table.code));
   else if (me !== undefined)
@@ -244,6 +245,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       ],
       ...(invite.length ? [invite] : []),
       [
+        table.public ? btn(copy.privateButton(), 'priv') : btn(copy.publicButton(), 'pub'),
         table.locked ? btn(copy.unlockButton(), 'unlock') : btn(copy.lockButton(), 'lock'),
         btn(copy.closeButton(), 'close'),
       ],

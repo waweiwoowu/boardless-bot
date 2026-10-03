@@ -100,8 +100,11 @@ describe('joining', () => {
     await w.say(ming, '/go');
     await w.say(amy, '/join 4821');
     expect(w.last(amy)).toBe('Table 4821 is mid-game; join when it ends.');
-    await w.say(amy, '/join');
+    await w.say(amy, '/join abc');
     expect(w.last(amy)).toBe('Usage: /join <code> (e.g. /join 4821), or just send the code.');
+    // Without a code: the public tables — none here (4821 is private, the default), and how to join a private one.
+    await w.say(amy, '/join');
+    expect(w.last(amy)).toBe(tableCopy('en').noPublicTables());
   });
 
   it('refuses a full table', async () => {
@@ -159,6 +162,7 @@ describe('the lobby card (04 §4)', () => {
       '▶️ 開始遊戲（3 人）',
       '📋 複製邀請連結',
       '📤 分享',
+      '📣 公開',
       '🔒 鎖桌',
       '🏁 結束牌桌',
     ]);
@@ -462,12 +466,16 @@ describe('/name, /table and /rules', () => {
     expect(w.transport.last(ming.id)).toMatchObject({pinned: true});
   });
 
-  it('/rules lists the games, shows one, and adds the table’s settings when seated', async () => {
+  it('/rules offers a button per game, shows one, and adds the table’s settings when seated', async () => {
     const w = world({codes: ['4821']});
     await w.say(amy, '/rules');
-    expect(w.last(amy)).toBe(
-      '📖 Games you can play:\n🧪 Majority (test)：/rules 多數決\n\nRules: /rules <game>',
-    );
+    expect(w.last(amy)).toBe('📖 Which game’s rules?');
+    const picker = w.transport.last(amy.id)!;
+    expect(w.buttonsOf(picker).map((b) => b.label)).toEqual(['🧪 Majority (test)']);
+    expect(await w.tap(amy, 'Majority')).toEqual({});
+    expect(w.last(amy)).toMatch(/^🧪 Majority \(for testing\)/);
+    // The picker stays, for another game's rules.
+    expect(w.buttonsOf(w.transport.get(amy.id, picker.id)!)).toHaveLength(1);
     await w.say(amy, '/rules majority');
     expect(w.last(amy)).toMatch(/^🧪 Majority \(for testing\)/);
     await lobby(w, [ming, hua]);
@@ -477,6 +485,68 @@ describe('/name, /table and /rules', () => {
     );
     await w.say(hua, '/rules chess');
     expect(w.texts(hua).at(-2)).toBe('我不認識「chess」這個遊戲。');
+  });
+});
+
+describe('public tables (/join without a code)', () => {
+  it('lists a public table to anyone who sends /join; a tap joins it', async () => {
+    const w = world({codes: ['4821', '5555']});
+    await w.say(ming, '/new toy');
+    await w.tap(ming, '公開');
+    expect(w.pinned(ming)[0]).toContain(
+      '\n📣 公開牌桌：別人只要輸入 /join 就看得到、點一下就能加入',
+    );
+    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label)).toContain('🙈 改私人');
+    expect(w.logs).toContain('[table] 4821 public');
+    expect(w.store.audit.recent(1)[0]).toMatchObject({action: 'table_public', detail: '4821'});
+    // A second table stays private (the default): not listed.
+    await w.say(wang, '/new toy');
+    await w.say(hua, '/join');
+    expect(w.last(hua)).toBe(tableCopy('zh').publicTables());
+    const list = w.transport.last(hua.id)!;
+    expect(w.buttonsOf(list).map((b) => b.label)).toEqual([
+      '🧪 多數決（測試）｜桌號 4821｜小明（1/10 人）',
+    ]);
+    await w.tap(hua, '桌號 4821');
+    expect(w.tableOf(hua)?.code).toBe('4821');
+    expect(w.pinned(hua)[0]).toMatch(/^🧪 多數決（測試）｜桌號 4821/);
+  });
+
+  it('leaves out a table that is locked, full or playing, and refuses a button for one made private', async () => {
+    const w = world({codes: ['4821'], config: {ownerTelegramId: ming.id}});
+    await w.say(ming, '/new toy');
+    await w.tap(ming, '公開');
+    await w.say(amy, '/join');
+    const stale = w.find(amy, '4821').data;
+    await w.tap(ming, '鎖桌');
+    await w.say(hua, '/join');
+    expect(w.last(hua)).toBe(tableCopy('zh').noPublicTables());
+    await w.tap(ming, '解鎖');
+    // Playing: not listed (a game can't be joined); between games it is again.
+    await w.say(ming, '/dev fake 2');
+    await w.say(ming, '/go');
+    await w.say(hua, '/join');
+    expect(w.last(hua)).toBe(tableCopy('zh').noPublicTables());
+    await w.say(ming, '/end');
+    await w.tap(ming, '確定結束');
+    await w.say(hua, '/join');
+    expect(w.last(hua)).toBe(tableCopy('zh').publicTables());
+    // Full: not listed.
+    await w.say(ming, '/dev fake 7');
+    await w.say(hua, '/join');
+    expect(w.last(hua)).toBe(tableCopy('zh').noPublicTables());
+    await w.tap(ming, '改私人');
+    expect(w.logs).toContain('[table] 4821 private');
+    expect(await w.pressData(amy, stale)).toEqual({
+      text: tableCopy('en').tableNotPublic(),
+      alert: true,
+    });
+    expect(w.tableOf(amy)).toBeUndefined();
+    // A button whose table closed (its code may be reused by another) is simply expired.
+    await w.tap(ming, '公開');
+    await w.tap(ming, '結束牌桌');
+    await w.tap(ming, '確定結束牌桌');
+    expect(await w.pressData(amy, stale)).toEqual({text: 'This button has expired.'});
   });
 });
 

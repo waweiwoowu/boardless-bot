@@ -56,6 +56,8 @@ const FAKE_NAMES = [
 ];
 
 const NICKNAME_MAX = 16;
+/** How many public tables `/join` lists at most: the most recently active first. */
+const PUBLIC_LIST_MAX = 8;
 
 function cryptoShuffle<T>(items: readonly T[]): T[] {
   const out = [...items];
@@ -119,10 +121,11 @@ export class TableService {
     this.create(caller, game);
   }
 
-  /** `/join <code>`, a bare code, or a deep link's `join_<code>`. */
+  /** `/join <code>`, a bare code, or a deep link's `join_<code>`; `/join` alone lists the public tables. */
   join(caller: Caller, raw: string): void {
     const copy = tableCopy(caller.lang);
     const code = raw.normalize('NFKC').trim();
+    if (code === '') return this.publicTables(caller);
     if (!/^\d{1,8}$/.test(code)) return this.reply(caller, copy.joinUsage());
     const id = caller.user.telegram_id;
     const seated = this.seated(caller.user);
@@ -195,7 +198,10 @@ export class TableService {
     if (seated) this.redraw(seated.table.id);
   }
 
-  /** `/rules [game]`: a game's rules (with the table's settings when seated at one), or the list of games. */
+  /**
+   * `/rules [game]`: a game's rules (with the table's settings when seated at one); without a name away from a
+   * table, a button per game, like `/new`'s picker.
+   */
   rules(caller: Caller, name?: string): void {
     const copy = tableCopy(caller.lang);
     const seated = this.seated(caller.user);
@@ -204,19 +210,15 @@ export class TableService {
     if (name && !game) {
       this.reply(caller, copy.unknownGame(name));
     }
-    if (!game) {
-      const games = this.o.games.list();
-      if (games.length === 0) return this.reply(caller, copy.noGames());
-      return this.reply(
-        caller,
-        copy.rulesList(
-          games.map(
-            (g) =>
-              `${g.ui.icon} ${g.ui.name(caller.lang)}：/rules ${g.module.aliases[0] ?? g.module.id}`,
-          ),
-        ),
-      );
-    }
+    if (!game) return this.rulesPicker(caller);
+    this.showRules(caller, game);
+  }
+
+  /** A game's rules, with the table's settings and what they come to when the caller sits at a table of it. */
+  private showRules(caller: Caller, game: GameDef): void {
+    const copy = tableCopy(caller.lang);
+    const seated = this.seated(caller.user);
+    const atTable = seated ? this.o.games.get(seated.table.game_type) : undefined;
     let text = game.ui.rules(caller.lang);
     if (seated && atTable === game) {
       const settings = this.settingsOf(seated.table, game);
@@ -294,10 +296,29 @@ export class TableService {
 
   // --- buttons ---------------------------------------------------------------------------------------------------
 
-  /** A press on one of the bot's own buttons: the game picker (`n:`) or a table/host action (`h:`). */
+  /**
+   * A press on one of the bot's own buttons: the game picker (`n:`), the rules picker (`r:`), a public table from
+   * `/join`'s list (`j:`), or a table/host action (`h:`).
+   */
   press(caller: Caller, cb: CallbackData, messageId?: number): Answer {
     const copy = tableCopy(caller.lang);
     const expired: Answer = {text: messages(caller.lang).buttonExpired()};
+    if (cb.ns === 'r') {
+      // The picker stays: another game's rules are one tap away.
+      const game = this.o.games.get(cb.arg);
+      if (!game) return expired;
+      this.showRules(caller, game);
+      return {};
+    }
+    if (cb.ns === 'j') {
+      // The table the list showed — its id rides in the step, since a code is reused once a table closes — and
+      // still public: one made private since needs its code again.
+      const listed = this.o.store.tables.openByCode(cb.code);
+      if (!listed || listed.id !== cb.step) return expired;
+      if (!listed.public) return {text: copy.tableNotPublic(), alert: true};
+      this.join(caller, cb.code);
+      return {};
+    }
     if (cb.ns === 'n') {
       const game = this.o.games.get(cb.arg);
       if (!game) return expired;
@@ -530,6 +551,57 @@ export class TableService {
       // A broken value falls back to the defaults, like any value the schema doesn't know.
     }
     return {...game.module.settings.schema.parse(stored)} as Record<string, unknown>;
+  }
+
+  /**
+   * `/join` without a code: the public tables the caller could join now, a button each (at most
+   * {@link PUBLIC_LIST_MAX}); a private table still needs its code, and the message says so.
+   */
+  private publicTables(caller: Caller): void {
+    const copy = tableCopy(caller.lang);
+    const seated = this.seated(caller.user);
+    if (seated) return this.reply(caller, copy.alreadySeated(seated.table.code));
+    const {store} = this.o;
+    const rows: UiButton[][] = [];
+    for (const table of store.tables.listed()) {
+      const game = this.o.games.get(table.game_type);
+      if (!game) continue;
+      const count = store.seats.list(table.id).length;
+      if (count >= game.module.players.max) continue;
+      const host = store.users.get(table.host_user_id);
+      rows.push([
+        {
+          label: copy.publicTableButton(
+            game.ui.icon,
+            game.ui.name(caller.lang),
+            table.code,
+            host ? displayName(host) : '?',
+            count,
+            game.module.players.max,
+          ),
+          data: encodeCallback({ns: 'j', code: table.code, step: table.id, arg: ''}),
+        },
+      ]);
+      if (rows.length >= PUBLIC_LIST_MAX) break;
+    }
+    if (rows.length === 0) return this.reply(caller, copy.noPublicTables());
+    this.o.outbox.send(caller.user.telegram_id, {text: copy.publicTables(), buttons: rows});
+  }
+
+  /** `/rules` without a game, away from a table: a button per game. */
+  private rulesPicker(caller: Caller): void {
+    const games = this.o.games.list();
+    if (games.length === 0) return this.reply(caller, tableCopy(caller.lang).noGames());
+    const buttons: UiButton[][] = games.map((g) => [
+      {
+        label: `${g.ui.icon} ${g.ui.name(caller.lang)}`,
+        data: encodeCallback({ns: 'r', code: '0', step: 0, arg: g.module.id}),
+      },
+    ]);
+    this.o.outbox.send(caller.user.telegram_id, {
+      text: tableCopy(caller.lang).rulesPick(),
+      buttons,
+    });
   }
 
   private picker(caller: Caller): void {
@@ -769,6 +841,23 @@ export class TableService {
     }
     if (arg === 'lock' || arg === 'unlock') {
       store.tables.setLocked(table.id, arg === 'lock', now);
+      return show(this.menus.get(key) ?? {kind: 'main'});
+    }
+    if (arg === 'pub' || arg === 'priv') {
+      // Listed by `/join` without a code, or not (the default). No seat changes, so the step stays.
+      const listed = arg === 'pub';
+      store.transaction(() => {
+        store.tables.setPublic(table.id, listed, now);
+        store.audit.record(
+          {
+            action: listed ? 'table_public' : 'table_private',
+            telegramId: chatId,
+            detail: table.code,
+          },
+          now,
+        );
+      });
+      this.o.log(`[table] ${table.code} ${listed ? 'public' : 'private'}`);
       return show(this.menus.get(key) ?? {kind: 'main'});
     }
     if (arg === 'mm') return show({kind: 'main'});

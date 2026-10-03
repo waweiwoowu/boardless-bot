@@ -59,7 +59,7 @@ packages/wordgen   誰是臥底 word pairs: static list + optional LLM pool     
 **What exists after P2:** `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
 `tables/` (TableService and the lobby card), `runtime/` (GameRunner: dispatch, effects, deadlines, recovery, the
 record), `transport/` (the Outbox, the callback codec, the Transport interface), `telegram/` (the thin grammY shell
-and its transport), `dev/` (fake players, `/dev as`) and `store/` (schema v2). `packages/engine` holds the
+and its transport), `dev/` (fake players, `/dev as`) and `store/` (schema v3). `packages/engine` holds the
 contracts every game implements; `packages/game-avalon` is the first game on it; `apps/console` drives the same core
 from a terminal. The layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract in
 [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md), Avalon's invariants in
@@ -167,8 +167,8 @@ decisions. A new initiative gets a new folder. Current:
   press gets a popup, never an action, and a press only picks an option the seat is offered now: the action never
   comes from the button. One live prompt per kind per seat; prompts are retired visibly when their phase ends — or
   deleted, when the game's sections show the outcome (Avalon).
-- **Callback namespaces `h`, `pk`, `n` and `l` are the bot's own** (table actions, the 👁 peek, the game picker,
-  the `/lang` picker); a game
+- **Callback namespaces `h`, `pk`, `n`, `l`, `j` and `r` are the bot's own** (table actions, the 👁 peek, the
+  game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker); a game
   prompt's `ns` must be another one (the runtime refuses).
 - **Rules live only in each game's `decide()`.** The UI may hide an illegal button but never decides legality.
 - **One active table per user** (`users.active_table_id`, set and cleared with the seat). Identity is `from.id`.
