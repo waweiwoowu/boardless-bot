@@ -363,6 +363,242 @@ describe('the record (05 §9)', () => {
   });
 });
 
+describe('the Lady of the Lake', () => {
+  /** Seven players with the Lady, seat 1 leading first (seat 7 holds her), two quests played. */
+  const atLady = () =>
+    round(round(dealt(SEVEN, {leader: 1, settings: {lady: true}}), [1, 2]), [1, 2, 3]);
+  const examined = () =>
+    play(
+      play(atLady(), {seat: 7}, {type: 'ladyPick', seat: 5}).state,
+      {seat: 7},
+      {type: 'ladyExamine'},
+    );
+
+  it('is on every board — her holder, who has held her — the same for every role (S4)', () => {
+    const s = atLady();
+    const boards = SEVEN.map((_, i) =>
+      avalonUi.board(view(s, i + 1), ctxFor(7, 'zh', i + 1)).text.replace('（你）', ''),
+    );
+    expect(new Set(boards).size).toBe(1);
+    expect(boards[0]).toContain('\n🌊 湖中女神：7 號 大雄\n');
+    expect(boards[0]).toContain(' 7 號 大雄　🌊');
+    expect(boards[0]).toMatch(/🌊 湖中女神：7 號 大雄 正在選一位查驗…$/);
+    const after = examined().state;
+    expect(avalonUi.board(view(after, 1), ctxFor(7)).text).toContain(
+      '\n🌊 湖中女神：5 號 Ken｜拿過：7、5 號\n',
+    );
+  });
+
+  it('gives the holder a prompt of the seats she may examine, then the confirm', () => {
+    let s = atLady();
+    const m = avalonUi.prompt(promptOf(s, 7), view(s, 7), ctxFor(7, 'zh', 7));
+    expect(m.text).toMatch(/^🌊 湖中女神：第 2 輪任務後，由你查驗一位玩家/);
+    expect(m.buttons!.flat().map((b) => b.label)).toEqual([
+      '1 小明',
+      '2 阿華',
+      '3 小王',
+      '4 Amy',
+      '5 Ken',
+      '6 小美',
+    ]);
+    s = play(s, {seat: 7}, {type: 'ladyPick', seat: 5}).state;
+    const picked = avalonUi.prompt(promptOf(s, 7), view(s, 7), ctxFor(7, 'zh', 7));
+    expect(picked.buttons!.flat().map((b) => b.label)).toContain('🌊 確定查驗 5 號 Ken');
+    expect(avalonUi.ack!({type: 'ladyExamine'}, 'zh')).toBe('🌊 已查驗');
+  });
+
+  it('shows the holder alone what she saw: spoilered and protected, and on her role card and 👁', () => {
+    const before = atLady();
+    const after = examined().state;
+    const result = avalonUi.announce(view(before, 7), view(after, 7), ctxFor(7, 'zh', 7));
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({protect: true, silent: true});
+    expect(visible(result[0]!)).not.toContain('邪惡方');
+    expect(result[0]!.text).toContain('5 號 Ken：邪惡方');
+    // Nobody else is told anything new: the quest section says who examined whom.
+    for (let seat = 1; seat <= 6; seat++) {
+      expect(
+        avalonUi.announce(view(before, seat), view(after, seat), ctxFor(7, 'zh', seat)),
+      ).toEqual([]);
+    }
+    const card = avalonUi.roleCard!(view(after, 7), ctxFor(7, 'zh', 7));
+    expect(card.text).toContain('🌊 湖中女神：5 號 Ken：邪惡方');
+    expect(visible(card)).not.toContain('湖中女神：5 號');
+    expect(avalonUi.peek!(view(after, 7), ctxFor(7, 'zh', 7))).toContain('湖中女神：5 號邪惡');
+    expect(avalonUi.peek!(view(after, 7), ctxFor(7, 'en', 7))).toContain('Lady: #5 evil');
+  });
+
+  it('puts the use in the quest section and on the record; the review tells every result', () => {
+    const after = examined().state;
+    const quest = avalonUi.sections!(view(after, 1), ctxFor(7))[0]!.message!;
+    expect(quest.text).toContain('\n\n🌊 7 號 大雄 查驗了 5 號 Ken，湖中女神交給 5 號 Ken');
+    const during = avalonUi.sections!(view(atLady(), 1), ctxFor(7))[0]!.message!;
+    expect(during.text).toMatch(/→ 🌊 湖中女神：7 號 大雄 正在選一位查驗…$/);
+    // Under round 2, the round she was used after (round 3 has no proposal yet).
+    expect(avalonUi.history!(view(after, 1), ctxFor(7))[0]!.text).toMatch(/❌ -\n 🌊 7 → 5$/);
+    let s = after;
+    s = round(s, [3, 4, 5], [5]);
+    const use = (state: AvalonState, holder: number, target: number) =>
+      play(
+        play(state, {seat: holder}, {type: 'ladyPick', seat: target}).state,
+        {seat: holder},
+        {
+          type: 'ladyExamine',
+        },
+      ).state;
+    s = use(s, 5, 1);
+    s = use(round(s, [4, 5, 6, 7], [5, 6]), 1, 2);
+    s = round(s, [5, 6, 7, 1], [5]); // the third failed quest
+    const [review] = avalonUi.summary(avalonRules.view(s, 'omniscient'), ctxFor(7));
+    expect(review!.text).toContain(
+      '🌊 湖中女神：7 號 → 5 號（邪惡方）、5 號 → 1 號（正義方）、1 號 → 2 號（正義方）',
+    );
+    // Seat 7 is Oberon, seat 5 the Assassin: both evil, as the record shows after the game.
+    expect(avalonUi.history!(avalonRules.view(s, 'omniscient'), ctxFor(7))[0]!.text).toContain(
+      '\n 🌊 7😈 → 5😈\n',
+    );
+  });
+
+  it('is announced at the start with the first leader, and said on the lobby card', () => {
+    const s = dealt(SEVEN, {leader: 1, settings: {lady: true}});
+    const [first] = avalonUi.announce(
+      avalonRules.view(avalonRules.initial(), {seat: 2}),
+      view(s, 2),
+      ctxFor(7, 'zh', 2),
+    );
+    expect(first!.text).toBe('🎲 首任隊長：1 號 小明\n🌊 湖中女神：7 號 大雄');
+    expect(lobbyLines({...DEFAULT_SETTINGS, lady: true}, 7, 'zh')).toContain(
+      '🌊 湖中女神：第 2、3、4 輪任務後使用',
+    );
+    expect(lobbyLines({...DEFAULT_SETTINGS, lady: true}, 5, 'en')).toContain(
+      '🌊 Lady of the Lake: used after quests 2, 3 and 4 (suggested from 7 players)',
+    );
+  });
+});
+
+describe('defaults (05 §4): told, never silent', () => {
+  const lapse = (s: AvalonState, actor: 'system' | 'host' = 'system') => {
+    const type = actor === 'host' ? 'skip' : 'timeout';
+    const events = avalonRules.decide(
+      s,
+      {actor, now: 0, action: {type, phase: avalonRules.phase(s)}},
+      undefined as never,
+    );
+    if (!Array.isArray(events)) throw new Error('refused');
+    return events.reduce(avalonRules.evolve, s);
+  };
+
+  it('word a missing vote, a missing card, a filled team, the Lady’s and the Assassin’s defaults', () => {
+    let s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    s = play(s, {seat: 1}, {type: 'vote', approve: true}).state;
+    s = lapse(s, 'host');
+    const vote = avalonUi.sections!(view(s, 3), ctxFor(5))[1]!.message!.text;
+    expect(vote).toContain('\n\n⏭️ 2、3、4、5 號沒投票（房主略過）：算作不贊成\n\n');
+    const filled = lapse(s); // the next leader's time runs out
+    expect(avalonUi.prompt(promptOf(filled, 1), view(filled, 1), ctxFor(5)).text).toContain(
+      '⏰ 隊長沒送出隊伍（時間到）：系統用他選的人，再從隊長起順時針補齊',
+    );
+    let q = voteAll(propose(dealt(FIVE, {leader: 1}), [1, 2]), Array(5).fill(true)).state;
+    q = lapse(q);
+    expect(avalonUi.sections!(view(q, 3), ctxFor(5, 'en'))[0]!.message!.text).toContain(
+      '\n⏰ #1, #2 played no card (time ran out): counted as Success\n',
+    );
+    let a = round(round(round(dealt(FIVE, {leader: 1}), [1, 3]), [1, 3, 4]), [3, 4]);
+    const ended = lapse(a);
+    const [end] = avalonUi.announce(view(a, 1), view(ended, 1), ctxFor(5));
+    expect(end!.text).toBe('⏰ 刺客沒有選人（時間到）：刺殺失敗\n🏆 正義方獲勝！刺客沒有出手。');
+    a = play(a, {seat: 2}, {type: 'target', seat: 3}).state;
+    const [named] = avalonUi.announce(view(a, 1), view(lapse(a), 1), ctxFor(5));
+    expect(named!.text).toMatch(/^⏰ 刺客沒按確定（時間到）：以選好的 3 號 小王 為準\n/);
+  });
+
+  it('explain ⏭️ to the host without naming the Assassin or telling whether a pick was made', () => {
+    const a = round(round(round(dealt(FIVE, {leader: 1}), [1, 3]), [1, 3, 4]), [3, 4]);
+    const before = avalonUi.skipText!(view(a, 1), ctxFor(5, 'zh', 1));
+    const picked = play(a, {seat: 2}, {type: 'target', seat: 3}).state;
+    expect(avalonUi.skipText!(view(picked, 1), ctxFor(5, 'zh', 1))).toBe(before);
+    expect(before).not.toMatch(/2 號|阿華/);
+    const v = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    expect(avalonUi.skipText!(view(v, 1), ctxFor(5, 'en', 1))).toBe(
+      "⏭️ Skip: #1, #2, #3, #4, #5, who haven't voted, count as not approving; then the votes are revealed.",
+    );
+    // (The team stage names the leader, and the test's names are Chinese: only the stages without names here.)
+    for (const s of [a, v]) {
+      expect(avalonUi.skipText!(view(s, 1), ctxFor(5, 'en', 1))).not.toMatch(cjk);
+    }
+    expect(avalonUi.settingLabel('timerset', 'en')).not.toMatch(cjk);
+  });
+});
+
+describe('statistics in words (08 §4.2, §5)', () => {
+  const record = {
+    games: 4,
+    wins: 3,
+    teams: [
+      {team: 'good', games: 3, wins: 2},
+      {team: 'evil', games: 1, wins: 1},
+    ],
+    roles: [
+      {role: 'servant', games: 2, wins: 1},
+      {role: 'merlin', games: 1, wins: 1},
+      {role: 'mordred', games: 1, wins: 1},
+    ],
+    totals: {
+      proposals: 4,
+      proposalsApproved: 3,
+      proposalsWithSelf: 2,
+      votes: 10,
+      approvals: 6,
+      quests: 0,
+    },
+    byTeam: {good: {votes: 8, accurateVotes: 6}, evil: {votes: 2, accurateVotes: 0}},
+    byRole: {merlin: {merlinHunted: 1, merlinSurvived: 1}},
+  };
+
+  it('word a record: the teams and Merlin in the overview, every role and the play in the card', () => {
+    expect(avalonUi.record!(record, 'zh', false)).toEqual([
+      '正義方 3 局 67%｜邪惡方 1 局 100%',
+      '梅林 存活 1/1',
+    ]);
+    expect(avalonUi.record!(record, 'zh', true)).toEqual([
+      '正義方 3 局 67%｜邪惡方 1 局 100%',
+      '',
+      '角色：',
+      '  梅林 1 局　勝 1（100%）　存活 1/1',
+      '  忠臣 2 局　勝 1（50%）',
+      '  莫德雷德 1 局　勝 1（100%）',
+      '',
+      '👑 當隊長 4 次：通過 75%，帶自己 50%',
+      '🗳️ 投票 10 次：贊成 60%；當正義方時看對 75%',
+    ]);
+    for (const detail of [false, true]) {
+      for (const line of avalonUi.record!(record, 'en', detail)) expect(line).not.toMatch(cjk);
+    }
+  });
+
+  it('add a game’s highlights to the review — never a quest card', () => {
+    // 1 Merlin, 2 Assassin, 3 Percival, 4 Servant, 5 Morgana; seat 1 leads first.
+    const no = Array<boolean>(5).fill(false);
+    let s = dealt(FIVE, {leader: 1});
+    s = round(s, [1, 3]); // seat 1's team: approved
+    for (let i = 0; i < 4; i++) s = voteAll(propose(s, [2, 4, 5]), no).state; // seats 2–5's: rejected
+    s = round(s, [1, 3, 4]); // seat 1's again, the round's fifth: approved
+    s = voteAll(propose(s, [2, 5]), no).state; // seat 2's again: rejected
+    s = round(s, [1, 3]); // seat 3's: the third success
+    s = play(s, {seat: 2}, {type: 'target', seat: 3}).state;
+    s = play(s, {seat: 2}, {type: 'assassinate'}).state;
+    const [review] = avalonUi.summary(avalonRules.view(s, 'omniscient'), ctxFor(5));
+    // Every good vote read the table right (each rejected team held evil); seat 1 wins the tie, the lowest.
+    expect(review!.text).toContain(
+      '\n\n✨ 本局亮點\n' +
+        '👑 最會組隊：1 號 小明（提案 2 次，通過 2 次）\n' +
+        '🎯 最會看人：1 號 小明（8 票裡 8 票看對）\n' +
+        '🙅 最常被否決：2 號 阿華（2 次）\n\n' +
+        '誰出了失敗，永遠不會公開。',
+    );
+  });
+});
+
 describe('the copy', () => {
   it('describes the lobby: roles at this count, sizes, and a pointless pick', () => {
     expect(lobbyLines(DEFAULT_SETTINGS, 3, 'zh')).toEqual([
@@ -406,6 +642,10 @@ describe('the copy', () => {
       'target_evil',
       'no_target',
       'one_target',
+      'not_holder',
+      'lady_self',
+      'lady_held',
+      'no_pick',
       'anything else',
     ];
     for (const code of codes) {

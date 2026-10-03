@@ -3,7 +3,12 @@ import type {GameDef, GameRegistry, Lang, Mode, UiButton} from '@boardless/engin
 import type {Answer, Caller} from '../caller.js';
 import type {BotConfig} from '../config.js';
 import type {Log} from '../log.js';
-import {tableContext, type TableContext} from '../runtime/context.js';
+import {
+  HOST_CLAIM_AFTER_MS,
+  hostIdle,
+  tableContext,
+  type TableContext,
+} from '../runtime/context.js';
 import type {GameEnd, GameRunner} from '../runtime/runner.js';
 import type {Scheduler} from '../runtime/scheduler.js';
 import type {Store} from '../store/database.js';
@@ -58,6 +63,12 @@ const FAKE_NAMES = [
 const NICKNAME_MAX = 16;
 /** How many public tables `/join` lists at most: the most recently active first. */
 const PUBLIC_LIST_MAX = 8;
+/** The host's 🔔 buzzes the awaited players at most this often: a nudge, not a siren. */
+const REMIND_COOLDOWN_MS = 30_000;
+/** Table talk: one relayed message per player per this long (04 §8's volume guard: each costs a send per seat). */
+const TALK_INTERVAL_MS = 1_000;
+/** A relayed message is cut at this many characters. */
+const TALK_MAX = 500;
 
 function cryptoShuffle<T>(items: readonly T[]): T[] {
   const out = [...items];
@@ -78,6 +89,12 @@ function cryptoShuffle<T>(items: readonly T[]): T[] {
 export class TableService {
   /** The host's lobby-card menu, per table and chat (in memory: a restart shows the main card again). */
   private readonly menus = new Map<string, LobbyView>();
+  /** When each table's host last used 🔔. */
+  private readonly reminded = new Map<number, number>();
+  /** When each player's last message was relayed. */
+  private readonly talked = new Map<number, number>();
+  /** The owner's maintenance mode (/admin pause): no new tables, no new games. In memory: a restart ends it. */
+  private paused = false;
   private botUsername: string | undefined;
   private readonly code: (digits: number) => string;
   private readonly shuffle: <T>(items: readonly T[]) => T[];
@@ -106,11 +123,30 @@ export class TableService {
 
   // --- commands ------------------------------------------------------------------------------------------------
 
+  /** Maintenance mode (the owner's /admin pause): no new tables or games, while those in progress go on. */
+  setPaused(on: boolean): void {
+    this.paused = on;
+  }
+
+  isPaused(): boolean {
+    return this.paused;
+  }
+
+  /** The owner's /admin end: close a table by its code (its game ends), audited. False when there is none. */
+  adminClose(code: string, by: number): boolean {
+    const table = this.o.store.tables.openByCode(code);
+    if (!table) return false;
+    this.o.store.audit.record({action: 'admin_close', telegramId: by, detail: code}, this.now());
+    this.close(table, 'admin_closed');
+    return true;
+  }
+
   /** `/new [game]`: a game picker without a name; otherwise a new lobby with the caller as host. */
   newTable(caller: Caller, name?: string): void {
     const copy = tableCopy(caller.lang);
     const seated = this.seated(caller.user);
     if (seated) return this.reply(caller, copy.alreadySeated(seated.table.code));
+    if (this.paused) return this.reply(caller, copy.maintenance());
     if (this.o.games.list().length === 0) return this.reply(caller, copy.noGames());
     if (!name) return this.picker(caller);
     const game = this.o.games.resolve(name);
@@ -153,6 +189,43 @@ export class TableService {
     this.seatsChanged(table.id);
     this.refreshLobby(table.id, {fresh: id});
     this.tellHost(table.id, id, (c) => c.joinedNotice(displayName(caller.user), count + 1));
+  }
+
+  /**
+   * Table talk at an online table (04 §8): plain text a seated player sends — that the game didn't read — goes to the
+   * others as "💬 3 號 小王：……", silently; during a game the game says who hears it (Avalon's evil channel during the
+   * assassination). Never stored, never logged. False when the caller isn't at an online table: the router answers.
+   */
+  relay(caller: Caller, text: string): boolean {
+    const seated = this.seated(caller.user);
+    if (!seated || seated.table.mode !== 'online' || seated.seat.status !== 'active') return false;
+    const copy = tableCopy(caller.lang);
+    const {table, seat} = seated;
+    const id = caller.user.telegram_id;
+    const now = this.now();
+    if (now - (this.talked.get(id) ?? -Infinity) < TALK_INTERVAL_MS) {
+      this.reply(caller, copy.talkTooFast());
+      return true;
+    }
+    const route = this.o.runner.talk(table.id, seat.seat_no);
+    if (route === null) {
+      this.reply(caller, copy.cantTalkNow());
+      return true;
+    }
+    this.talked.set(id, now);
+    const body = [...text.trim()].slice(0, TALK_MAX).join('');
+    const ctx = tableContext(this.o.store, table.id, this.o.config.defaultLang);
+    for (const a of ctx.audience) {
+      if (a.chatId === id) continue;
+      if (route && !route.to.includes(a.seat)) continue;
+      const c = tableCopy(a.lang);
+      const label = route ? route.label(a.lang) : c.channelTable();
+      this.o.outbox.send(a.chatId, {
+        text: c.talkLine(label, c.seat(seat.seat_no, displayName(caller.user)), body),
+        silent: true,
+      });
+    }
+    return true;
   }
 
   /** `/table`: the lobby card again, or during a game the board and the open prompts, at the bottom. */
@@ -363,6 +436,9 @@ export class TableService {
         // A record doesn't go stale with the seats: anyone at the table, whatever the step.
         this.history(caller);
         return {};
+      case 'claim':
+        // Answered by state too: whether the host is still quiet now, whatever the card showed.
+        return this.claimHost(caller, seated);
     }
     if (cb.step !== table.step) return expired;
     if (cb.arg === 'leave') {
@@ -374,12 +450,64 @@ export class TableService {
       this.end(caller);
       return {};
     }
+    if (cb.arg === 'remind') return this.remind(table, caller.lang);
+    if (cb.arg === 'skip') {
+      // ⏭️ asks first, saying what the defaults will do; the answer carries this step, so a phase that moves on
+      // meanwhile makes it stale.
+      const text = this.o.runner.skipText(table.id, chatId, caller.lang);
+      if (!text) return {text: copy.reminded(0)};
+      this.confirm(caller, table, text, copy.confirmSkipButton(), 'skipok');
+      return {};
+    }
+    if (cb.arg === 'skipok') {
+      return this.o.runner.skip(table.id, cb.step, this.now()).ok ? settle(copy.done()) : expired;
+    }
     if (cb.arg === 'close') {
       this.confirm(caller, table, copy.confirmCloseTable(), copy.confirmCloseButton(), 'closeok');
       return {};
     }
     if (table.status === 'playing') return {text: copy.notInLobby(), alert: true};
     return this.lobbyAction(caller, seated, cb.arg) ?? expired;
+  }
+
+  /**
+   * 👑 接手房主 (04 §9 "host goes missing"): when the host has sent the bot nothing for HOST_CLAIM_AFTER_MS, anyone
+   * seated may take over — to start, move on or end a game nobody else could. Audited; everyone is told.
+   */
+  private claimHost(caller: Caller, seated: Seated): Answer {
+    const copy = tableCopy(caller.lang);
+    const {table, seat} = seated;
+    if (this.isHost(caller, table)) return {};
+    const host = this.o.store.users.get(table.host_user_id);
+    if (!hostIdle(host?.last_seen_at ?? null, this.now())) {
+      return {text: copy.hostStillHere(HOST_CLAIM_AFTER_MS / 60_000), alert: true};
+    }
+    const id = caller.user.telegram_id;
+    this.transferHost(table, id, id, 'host_claim');
+    const name = displayName(caller.user);
+    const ctx = tableContext(this.o.store, table.id, this.o.config.defaultLang);
+    for (const a of ctx.audience) {
+      if (a.chatId === id) continue;
+      const c = tableCopy(a.lang);
+      this.o.outbox.send(a.chatId, {
+        text: c.hostClaimed(c.seat(seat.seat_no, name), HOST_CLAIM_AFTER_MS / 60_000),
+      });
+    }
+    return {};
+  }
+
+  /** The host's 🔔: the players the game waits for get their prompt again (it buzzes); the host learns how many. */
+  private remind(table: TableRow, lang: Lang): Answer {
+    const copy = tableCopy(lang);
+    if (table.status !== 'playing') return {text: copy.reminded(0)};
+    const now = this.now();
+    if (now - (this.reminded.get(table.id) ?? -Infinity) < REMIND_COOLDOWN_MS) {
+      return {text: copy.remindCooldown()};
+    }
+    const n = this.o.runner.remind(table.id);
+    if (n > 0) this.reminded.set(table.id, now);
+    this.o.log(`[table] ${table.code} host reminded ${n}`);
+    return {text: copy.reminded(n)};
   }
 
   // --- the system ------------------------------------------------------------------------------------------------
@@ -615,6 +743,8 @@ export class TableService {
   }
 
   private create(caller: Caller, game: GameDef): void {
+    // A picker answered after the owner paused new tables.
+    if (this.paused) return this.reply(caller, tableCopy(caller.lang).maintenance());
     const {store} = this.o;
     const id = caller.user.telegram_id;
     const now = this.now();
@@ -740,6 +870,7 @@ export class TableService {
         inviteLink: this.inviteLink(table.code),
         lastGame: table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined,
         history,
+        claim: !a.host && hostIdle(ctx.hostSeenAt, this.now()),
       });
       const fresh = opts.fresh === 'all' || opts.fresh === a.chatId;
       this.o.outbox.show({chatId: a.chatId, tableId, kind: 'lobby'}, card, {
@@ -791,6 +922,7 @@ export class TableService {
     const {table} = seated;
     if (!this.isHost(caller, table)) return copy.hostOnly();
     if (table.status !== 'lobby' && table.status !== 'finished') return copy.notInLobby();
+    if (this.paused) return copy.maintenance();
     const game = this.o.games.get(table.game_type)!;
     const seats = this.o.store.seats.list(table.id);
     const {min, max} = game.module.players;
@@ -813,7 +945,7 @@ export class TableService {
       this.o.outbox.retire(
         {chatId: a.chatId, tableId: table.id, kind: 'lobby'},
         {
-          text: tableCopy(a.lang).gameStarted(),
+          text: tableCopy(a.lang).gameStarted(table.mode === 'online'),
         },
       );
     }
@@ -962,12 +1094,17 @@ export class TableService {
     return undefined;
   }
 
-  private transferHost(table: TableRow, to: number, from: number | null): void {
+  private transferHost(
+    table: TableRow,
+    to: number,
+    from: number | null,
+    action: 'host_transfer' | 'host_claim' = 'host_transfer',
+  ): void {
     const now = this.now();
     this.o.store.transaction(() => {
       this.o.store.tables.setHost(table.id, to, now);
       this.o.store.audit.record(
-        {action: 'host_transfer', telegramId: from ?? undefined, detail: `${table.code} ${to}`},
+        {action, telegramId: from ?? undefined, detail: `${table.code} ${to}`},
         now,
       );
     });
@@ -1035,13 +1172,17 @@ export class TableService {
     this.seatsChanged(table.id);
     if (playing) {
       const ctx = tableContext(store, table.id, this.o.config.defaultLang);
+      // A game with defaults (Avalon) goes on: whenever it waits only for seats that left, it applies theirs.
+      const goesOn = Boolean(this.o.games.get(table.game_type)?.module.skip);
       for (const a of ctx.audience) {
         const c = tableCopy(a.lang);
         const text =
-          c.seatLeftGame(c.seat(seat.seat_no, name)) + (a.host ? `\n${c.seatLeftHostHint()}` : '');
+          c.seatLeftGame(c.seat(seat.seat_no, name)) +
+          (goesOn ? `\n${c.seatLeftGoesOn()}` : '') +
+          (a.host ? `\n${goesOn ? c.seatLeftHostEnd() : c.seatLeftHostHint()}` : '');
         this.o.outbox.send(a.chatId, {text});
       }
-      this.o.runner.refresh(table.id);
+      this.o.runner.seatLeft(table.id);
       return;
     }
     this.refreshLobby(table.id);
@@ -1076,7 +1217,11 @@ export class TableService {
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);
       const notice =
-        reason === 'idle' ? copy.tableIdleClosed(table.code) : copy.tableClosed(table.code);
+        reason === 'idle'
+          ? copy.tableIdleClosed(table.code)
+          : reason === 'admin_closed'
+            ? copy.tableClosedByAdmin(table.code)
+            : copy.tableClosed(table.code);
       this.o.outbox.sweep(a.chatId, table.id, {
         lobby: {text: notice},
         prompt: {text: copy.promptClosed()},

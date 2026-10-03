@@ -29,14 +29,27 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 - **`phase(state)`:** when it changes, the table's step advances (every older button is stale) and a snapshot is
   written. Pick a key that changes exactly when every open prompt should be renewed (`round:2`, `vote:3-1`).
 - **`prompts(state, seat)`:** what the seat may do now. `key` = the kind (one live prompt per key per seat); `ns` = the
-  callback namespace (short, lower-case; `h`, `pk`, `n`, `l`, `j` and `r` are the bot's own); each option's `arg` is what the button
+  callback namespace (short, lower-case; `h`, `pk`, `n`, `l`, `j`, `r` and `ad` are the bot's own); each option's `arg` is what the button
   carries. A press is looked up in the seat's **current** options, so options are also the allow-list of what a
   button can do; `decide` still checks it. `context` carries what the UI needs to draw the prompt's retirement.
   A prompt **without options** is the seat's part, done (Avalon's "你已出牌"): shown without buttons until the phase
   ends; fake players and the test kit don't wait on it.
 - **`view(state, viewer)`:** what a seat, the public or (only once the game has an outcome, S2) the omniscient viewer
   may know. Throw on an early omniscient request.
-- Optional: `deadlines` (each `{key, at, action}`, dispatched as the system), `parseText` (typed input: an action,
+- **Deadlines (P3):** `deadlines` lists `{key, at, action, from?}`, each dispatched as the system at `at`; its `key`
+  is the prompt kind it times (that prompt says when it closes), and with `from` the prompt also says how long it
+  allows and the runtime sends it again halfway to every awaited seat (it buzzes). `skip` is the host's ⏭️ — the
+  phase's documented defaults now, dispatched as the host (or as the system when every awaited seat has left);
+  `awaited` says whom the game waits for (public), for 🔔, reminders and ⏭️ — needed where a seat that acted may still
+  change its mind (an Avalon vote). Put the time a stage began **in its events** (Avalon's `at`): `decide` reads the
+  clock only from the command. The UI's `skipText` words ⏭️ for the host's confirmation, from the host's view.
+- **Statistics (P3):** `stats(state)` writes each seat's numbers at the end; the bot sums them per player into a
+  `PlayerRecord` (games, wins, per team and role, every number summed — overall, per team, per role) and the UI's
+  `record(record, lang, detail)` words it for `/stats` (a line or two, or the whole card). Public facts and the
+  revealed roles only.
+- **Table talk (P3):** `talk(state, seat)` says who hears a seat's typed text at an online table now, and on which
+  channel (null: nobody); `GameUi.channel` labels a channel ("😈 邪惡方"). Default: everyone else, 💬.
+- Optional: `parseText` (typed input: an action,
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
   `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.
@@ -49,7 +62,8 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 
 - **It only ever sees views** (S1, S3): `board`, `prompt`, `retired`, `announce(before, after)` — what changed for
   this seat between two of its views; at the start `before` is the view of `initial()`, so the opening is announced
-  too — `roleCard`, `peek` (≤ 200 characters), `summary` (from the omniscient view), `history` (the record: the seat's
+  too — `roleCard` (edited in place by the runtime when what it says changes mid-game: Avalon's Lady of the Lake),
+  `peek` (≤ 200 characters), `summary` (from the omniscient view), `history` (the record: the seat's
   view during the game, the omniscient one after it), `rules`, the settings' labels and values, `lobby` (what the
   settings come to at this many players — public, never anything dealt), `issue`, `rejection`, `ack`.
 - **`sections(view)`** (optional): status messages under the board, one per key per chat — Avalon's last vote and

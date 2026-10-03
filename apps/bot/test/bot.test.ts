@@ -209,6 +209,19 @@ describe('secrets stay out of the log (S6)', () => {
     expect(t.logs).not.toContain(`[bot] ${BOB.id} -> 2`);
     expect(t.logs).toContain(`[game] 4821 g1 seat:2 -> Voted`);
   });
+
+  it('masks table talk at an online table, in the lobby too (it is relayed, never logged)', async () => {
+    const t = setup();
+    await t.send(textUpdate('/new toy'));
+    const table = t.store.tables.openByCode('4821')!;
+    t.store.tables.setMode(table.id, 'online', T0);
+    await t.send(textUpdate('4821', BOB));
+    await t.send(textUpdate('see you all soon', BOB));
+    expect(t.logs).toContain(`[bot] ${BOB.id} -> (text at an online table)`);
+    expect(t.logs.some((l) => l.includes('see you all soon'))).toBe(false);
+    // The host got it, relayed.
+    expect(t.sent().at(-1)).toMatchObject({chat_id: AMY.id, text: '💬 2 號 Bob：see you all soon'});
+  });
 });
 
 describe('who reaches the bot', () => {
@@ -528,6 +541,33 @@ describe('handler errors', () => {
       true,
     );
     cores.splice(0); // already closed
+  });
+
+  it('a press answered too late (sent while the bot was down) is one quiet line, not a handler error', async () => {
+    const t = setup({}, (call) =>
+      call.method === 'answerCallbackQuery'
+        ? {
+            ok: false,
+            error_code: 400,
+            description:
+              'Bad Request: query is too old and response timeout expired or query ID is invalid',
+          }
+        : call.method === 'sendMessage'
+          ? sentMessage(call)
+          : {ok: true, result: true},
+    );
+    await t.send(callbackUpdate('h:4821:3:go'));
+    expect(t.metrics.snapshot().handlerErrors).toBe(0);
+    expect(t.logs).toContain(`[bot] ${AMY.id} press answered too late (the query expired)`);
+    // Any other failure to answer is still an error.
+    const u = setup({}, (call) =>
+      call.method === 'answerCallbackQuery'
+        ? {ok: false, error_code: 400, description: 'Bad Request: something else'}
+        : {ok: true, result: true},
+    );
+    await expect(u.bot.handleUpdate(callbackUpdate('h:4821:3:go'))).rejects.toThrow(
+      'something else',
+    );
   });
 });
 

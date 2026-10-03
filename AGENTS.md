@@ -23,9 +23,12 @@ toy game, fake players and the multi-seat console; P1 passed its live run on the
 built** (2026-10-03, on `feat/p2-avalon`): the first real game, offered in every profile, with role knowledge, team
 picks by tap or typed seat numbers, votes, quests whose cards are never attributed, the assassination, `/role`,
 `/history` and the review; merged (PR #5) and played live on the test bot (5 to 10 players, a restart mid-game).
-`/lang` switches a player's language; results show in sections edited in place. Next: the friends' in-person test. Nothing is released
-yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` =
-Avalon). The plan and its progress:
+`/lang` switches a player's language; results show in sections edited in place; `v0.1.0-alpha.1` is tagged for the
+friends' in-person test. **P3, Avalon complete, is built** (2026-10-03, on `feat/p3-avalon-complete`): the Lady of
+the Lake, deadlines with a reminder and announced defaults, the host's 🔔 and ⏭️, leaving and a quiet host, table talk
+at online tables (Avalon's evil channel), `/stats` and `/top`, nightly backups and the owner's `/admin`; its live
+checks are next. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
+pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
 ## Hard rules
@@ -56,10 +59,11 @@ packages/game-*    werewolf, spy: one package per game, the same shape          
 packages/wordgen   誰是臥底 word pairs: static list + optional LLM pool                               — P6
 ```
 
-**What exists after P2:** `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
-`tables/` (TableService and the lobby card), `runtime/` (GameRunner: dispatch, effects, deadlines, recovery, the
-record), `transport/` (the Outbox, the callback codec, the Transport interface), `telegram/` (the thin grammY shell
-and its transport), `dev/` (fake players, `/dev as`) and `store/` (schema v3). `packages/engine` holds the
+**What exists after P3:** `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
+`tables/` (TableService and the lobby card, table talk), `runtime/` (GameRunner: dispatch, effects, deadlines and
+reminders, recovery, the record), `transport/` (the Outbox, the callback codec, the Transport interface),
+`telegram/` (the thin grammY shell and its transport), `stats/` (`/stats`, `/top`, the rebuild), `admin.ts` and
+`backup.ts` (the owner's `/admin`, nightly backups), `dev/` (fake players, `/dev as`) and `store/` (schema v3). `packages/engine` holds the
 contracts every game implements; `packages/game-avalon` is the first game on it; `apps/console` drives the same core
 from a terminal. The layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract in
 [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md), Avalon's invariants in
@@ -84,6 +88,7 @@ pnpm dev              # the bot in watch mode (scripts\dev.bat checks .env first
 pnpm console          # the multi-seat simulator (dev only; a piped script runs unattended)
 pnpm env:check        # env files vs their *.example templates, by key name only
 pnpm db:reset         # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
+pnpm stats:rebuild    # recompute every finished game's statistics from its event log
 ```
 
 There is no ESLint: the gate is **typecheck + test + Prettier**, and **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml))
@@ -167,9 +172,9 @@ decisions. A new initiative gets a new folder. Current:
   press gets a popup, never an action, and a press only picks an option the seat is offered now: the action never
   comes from the button. One live prompt per kind per seat; prompts are retired visibly when their phase ends — or
   deleted, when the game's sections show the outcome (Avalon).
-- **Callback namespaces `h`, `pk`, `n`, `l`, `j` and `r` are the bot's own** (table actions, the 👁 peek, the
-  game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker); a game
-  prompt's `ns` must be another one (the runtime refuses).
+- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r` and `ad` are the bot's own** (table actions, the 👁 peek,
+  the game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker, the owner's `/admin`); a
+  game prompt's `ns` must be another one (the runtime refuses) — Avalon's Lady of the Lake is `ld`, not `l`.
 - **Rules live only in each game's `decide()`.** The UI may hide an illegal button but never decides legality.
 - **One active table per user** (`users.active_table_id`, set and cleared with the seat). Identity is `from.id`.
 - **Same screen for everyone** where alignment could leak: identical quest buttons (and the same "card played"
@@ -207,8 +212,12 @@ decisions. A new initiative gets a new folder. Current:
   once. Blank lines separate a message's blocks. A reply to something typed mid-game lands between the sections and
   the prompt, so it ends with the `/table` hint (`tableCopy().tableHint()`), which lines them up again.
 - **Mask secrets in logs** — the owner plays too. A dispatch logs event types, never payloads; a game button's
-  choice (`v:4821:37:*`) and text typed at a playing table are masked, and a rejection a game marks `secret` is
-  logged without its reason or its seat (the seat alone would say "this player is good").
+  choice (`v:4821:37:*`) and text typed at a playing table — or at any online table, where it is table talk — are
+  masked, and a rejection a game marks `secret` isn't logged at all: its seat would say "this player is good", and
+  even without one the line would follow the presser's own tap line (P2's live run).
+- **Table talk is relayed, never stored or logged** (04 §8): at an online table, text a seated player sends that the
+  game doesn't read goes to the others, silently, at most one a second per player; the game's `talk` says who hears
+  it (Avalon's evil channel during the assassination). In person, people talk out loud.
 - **Migrations are additive.** A shipped migration is never edited; a change is a new one. A database is never reset
   to fit the code outside dev (`pnpm db:reset` refuses).
 - **The runner image holds only what the process needs**: anything new read from disk at runtime needs its own `COPY`

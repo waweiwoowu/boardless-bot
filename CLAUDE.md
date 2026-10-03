@@ -28,9 +28,15 @@ the image checked. Live (2026-10-03): 5-, 10-, 8- and 6-player games on `@Boardl
 with fake players, a restart mid-game, and the first prod deployment. Since then: typed English votes read, `/lang` (繁體中文 / English / follow Telegram, in `users.lang`; a whole game
 played in 繁體中文 through it), and clearer screens — blank lines, Avalon's vote and quest **sections** edited in place
 instead of a message per result, finished prompts deleted (checked live), and a `/table` hint wherever typing
-splits them; a `/rules` picker; public tables listed by `/join` without a code (schema v3).
-**Still open:** CI on PRs #5 and #3; the friends' in-person game and its playtest notes, and `v0.1.0-alpha.1` ([12 P2](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). No release exists yet:
-**`v0.1.0` is the whole plan** (P0–P7), and P2 ends with **`v0.1.0-alpha.1`**, the friends' test of Avalon.
+splits them; a `/rules` picker; public tables listed by `/join` without a code (schema v3). **`v0.1.0-alpha.1` is
+tagged** (`d08020e`) for the friends' in-person test. **P3 (Avalon complete) is built** (2026-10-03, on
+`feat/p3-avalon-complete`): the Lady of the Lake, deadlines with a halfway reminder and announced defaults (on by
+default online), the host's 🔔 and ⏭️, a game that goes on without a seat that left and a quiet host who can be
+replaced, table talk at online tables with Avalon's evil channel, `/stats` and `/top` (and `pnpm stats:rebuild`),
+nightly backups (`BACKUP_KEEP_DAYS`) and the owner's `/admin` with maintenance mode — 445 tests green, no schema
+change ([12 P3](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p3-outcome-2026-10-03)).
+**Still open:** P3's live checks on the test bot, then `v0.1.0-alpha.2`; CI on the open PRs; the friends' playtest
+notes. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 
@@ -78,8 +84,8 @@ SemVer with one shared version string (every `package.json` reads `0.1.0`), tags
 the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
 
 **Current release target: `0.1.0`** — the whole plan, P0–P7 (the owner's decision, 2026-10-03). Each phase from P2
-ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon), `-alpha.2` after P3, `-alpha.3` after P4, and so on.
-Nothing has been released yet.
+ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `-alpha.2` after P3, `-alpha.3` after P4, and so
+on. No release yet.
 
 **Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase, tested by
 the owner and invited friends, `-beta.N` = the finished plan shared more widely (a trip, a bigger game night),
@@ -176,6 +182,7 @@ pnpm console                      # the multi-seat simulator (dev only; `pnpm co
 UPDATE_GOLDEN=1 pnpm --filter console test   # rewrite the golden transcripts after an intended change
 pnpm env:check                    # env files vs their *.example templates, by key name only
 pnpm db:reset                     # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
+pnpm stats:rebuild                # recompute every finished game's statistics from its event log
 ```
 
 Windows scripts: `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs),
@@ -201,7 +208,7 @@ prints the build tag.
   ([08 §1a](.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)). Schema versioned with
   `PRAGMA user_version` (v1 P0: `users`, `audit`; v2 P1: `tables`, `seats`, `games`, `game_events`, `game_players`,
   `ui_messages`, `users.active_table_id`; v3 after P2's live checks: `tables.public`) and **additive migrations**.
-  Dev and prod use separate databases; nightly backups from P3. v2 is in prod (since the first deploy), so a schema
+  Dev and prod use separate databases; nightly backups (P3) go to `DATA_DIR/backups`. v2 is in prod (since the first deploy), so a schema
   change is always a new migration; an image older than the database refuses to start, so a rollback across a
   migration needs a backup.
 - **Library versions (the Q13 trial, P0):** the newest majors, with no fallback needed — TypeScript 7.0, vitest 5

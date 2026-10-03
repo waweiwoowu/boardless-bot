@@ -29,6 +29,8 @@ export interface LobbyCardInput {
   lastGame: string | undefined;
   /** At a finished table: whether its last game has a record to show (📜 本局紀錄). */
   history?: boolean;
+  /** The host has gone quiet: the reader (not the host) may take over (👑 接手房主, 04 §9). */
+  claim?: boolean;
 }
 
 /** The menu's fields that apply to these settings, with their index in the game's list (the button's `s<i>`). */
@@ -102,6 +104,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
   ];
   if (table.locked) lines.push(copy.locked());
   if (table.public) lines.push(copy.publicTable());
+  if (table.mode === 'online') lines.push(copy.onlineTalk());
   if (input.lastGame) lines.push(copy.lastGame(input.lastGame));
   if (host) lines.push(copy.invite(table.code));
   else if (me !== undefined)
@@ -135,7 +138,11 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     return {
       text: lines.join('\n'),
       silent: true,
-      buttons: [...(invite.length ? [invite] : []), [...history, btn(copy.leaveButton(), 'leave')]],
+      buttons: [
+        ...(invite.length ? [invite] : []),
+        ...(input.claim ? [[btn(copy.claimButton(), 'claim')]] : []),
+        [...history, btn(copy.leaveButton(), 'leave')],
+      ],
     };
   }
 

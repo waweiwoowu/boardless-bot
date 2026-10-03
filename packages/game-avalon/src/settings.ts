@@ -23,6 +23,18 @@ export interface AvalonSettings {
   firstLeader: 'random' | 'seat1';
   /** A vote can change until the last one is in, or is final on the tap. */
   voteChanges: 'until_last' | 'locked';
+  /** The Lady of the Lake (05 §1): used after quests 2–4. Off by default; suggested from 7 players. */
+  lady: boolean;
+  /**
+   * Deadlines on every stage (05 §4, Q14): on by default online; off in person, where the host's 🔔 and ⏭️ move a
+   * slow table on. Each stage's own, in seconds, below.
+   */
+  timers: boolean;
+  teamSeconds: number;
+  voteSeconds: number;
+  questSeconds: number;
+  ladySeconds: number;
+  assassinSeconds: number;
 }
 
 export const DEFAULT_SETTINGS: AvalonSettings = {
@@ -36,7 +48,18 @@ export const DEFAULT_SETTINGS: AvalonSettings = {
   fifthRejection: 'evil_wins',
   firstLeader: 'random',
   voteChanges: 'until_last',
+  lady: false,
+  timers: false,
+  // Q14: propose 120 s, vote 90 s, quest 60 s; the Lady 90 s and the assassination 180 s (05 §4).
+  teamSeconds: 120,
+  voteSeconds: 90,
+  questSeconds: 60,
+  ladySeconds: 90,
+  assassinSeconds: 180,
 };
+
+/** A stage's deadline as stored: whole seconds within reason (a value from another build falls back). */
+const seconds = (fallback: number) => z.number().int().min(10).max(3600).catch(fallback);
 
 // `.catch` makes a value an older or newer build stored (or a hand-edited one) fall back to its default instead of
 // breaking the table.
@@ -51,6 +74,13 @@ export const settingsSchema = z.object({
   fifthRejection: z.enum(['evil_wins', 'auto_approve']).catch(DEFAULT_SETTINGS.fifthRejection),
   firstLeader: z.enum(['random', 'seat1']).catch(DEFAULT_SETTINGS.firstLeader),
   voteChanges: z.enum(['until_last', 'locked']).catch(DEFAULT_SETTINGS.voteChanges),
+  lady: z.boolean().catch(DEFAULT_SETTINGS.lady),
+  timers: z.boolean().catch(DEFAULT_SETTINGS.timers),
+  teamSeconds: seconds(DEFAULT_SETTINGS.teamSeconds),
+  voteSeconds: seconds(DEFAULT_SETTINGS.voteSeconds),
+  questSeconds: seconds(DEFAULT_SETTINGS.questSeconds),
+  ladySeconds: seconds(DEFAULT_SETTINGS.ladySeconds),
+  assassinSeconds: seconds(DEFAULT_SETTINGS.assassinSeconds),
 });
 
 /** The standard setups (05 §2): Merlin, Percival and Morgana always; Oberon, a Minion, Mordred as the count grows. */
@@ -148,8 +178,13 @@ function validate(settings: AvalonSettings, players: number, mode: Mode): Issue[
 }
 
 const custom = (s: AvalonSettings): boolean => s.roles === 'custom';
+const timed = (s: AvalonSettings): boolean => s.timers;
 
-/** The host's ⚙️ menu, in order: a tap moves a setting to its next value. The role toggles show under 自訂 only. */
+/**
+ * The host's ⚙️ menu, in order: a tap moves a setting to its next value. The role toggles show under 自訂 only. A
+ * button carries its field's index, so a new field goes at the end: a menu still on screen after a deploy keeps
+ * pointing at the same fields.
+ */
 const fields: SettingField<AvalonSettings>[] = [
   {key: 'roles', values: ['preset', 'basic', 'custom']},
   // 自訂's toggles: a submenu of their own ("🎭 選擇角色"), apart from the table's other settings.
@@ -162,13 +197,29 @@ const fields: SettingField<AvalonSettings>[] = [
   {key: 'fifthRejection', values: ['evil_wins', 'auto_approve']},
   {key: 'firstLeader', values: ['random', 'seat1']},
   {key: 'voteChanges', values: ['until_last', 'locked']},
+  {key: 'lady', values: [false, true]},
+  {key: 'timers', values: [false, true]},
+  // Each stage's deadline: a submenu of its own ("⏱️ 各階段時限"), shown while the timers are on.
+  {key: 'teamSeconds', values: [60, 120, 180, 300], shown: timed, group: 'timerset'},
+  {key: 'voteSeconds', values: [45, 90, 120, 180], shown: timed, group: 'timerset'},
+  {key: 'questSeconds', values: [30, 60, 90, 120], shown: timed, group: 'timerset'},
+  {
+    key: 'ladySeconds',
+    values: [60, 90, 120, 180],
+    shown: (s) => s.timers && s.lady,
+    group: 'timerset',
+  },
+  {key: 'assassinSeconds', values: [120, 180, 300, 600], shown: timed, group: 'timerset'},
 ];
 
 export const avalonSettings: SettingsSpec<AvalonSettings> = {
   schema: settingsSchema,
-  // The same in person and online for now: the bot tells each role what it knows either way (online it is the only
-  // way). P3 brings the online deadlines.
-  defaults: (_players: number, _mode: Mode): AvalonSettings => ({...DEFAULT_SETTINGS}),
+  // Online the stages have deadlines (04 §6); in person the host's 🔔 and ⏭️ do the job. The bot tells each role
+  // what it knows either way (online it is the only way).
+  defaults: (_players: number, mode: Mode): AvalonSettings => ({
+    ...DEFAULT_SETTINGS,
+    timers: mode === 'online',
+  }),
   validate,
   fields,
 };

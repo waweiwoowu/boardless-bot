@@ -18,6 +18,7 @@
     "console": "tsx apps/console/src/index.ts",
     "env:check": "node scripts/env-check.mjs",
     "db:reset": "tsx scripts/db-reset.ts",
+    "stats:rebuild": "tsx apps/bot/src/stats-rebuild.ts",
     "clean": "pnpm -r exec rimraf dist"
   },
   "devDependencies": {

@@ -5,6 +5,16 @@ const pick =
   (zh: string, en: string): string =>
     lang === 'en' ? en : zh;
 
+/** "1 分 30 秒" / "1 min 30 s". */
+export function duration(seconds: number, lang: Lang): string {
+  const t = pick(lang);
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  if (m === 0) return t(`${s} 秒`, `${s} s`);
+  if (s === 0) return t(`${m} 分`, `${m} min`);
+  return t(`${m} 分 ${s} 秒`, `${m} min ${s} s`);
+}
+
 /**
  * The tables' and the game framework's own copy (04): the lobby card and its menus, joining and leaving, host
  * actions, and what the runtime says around a game. Plain text, seat first then the name (04 §13). The bot-level
@@ -97,15 +107,26 @@ export function tableCopy(lang: Lang) {
     playerMenu: (label: string) => t(`${label}：`, `${label}:`),
     /** A group of settings (Avalon's 🎭 選擇角色): the button that opens it, and its menu's heading. */
     groupButton: (label: string) => `${label} ›`,
-    groupMenu: (label: string) =>
-      t(`${label}：點一下切換有／無`, `${label}: tap to switch each on or off`),
+    groupMenu: (label: string) => t(`${label}：點一下切換`, `${label}: tap one to change it`),
 
     // --- start, rematch, end ---------------------------------------------------------------------------------
-    gameStarted: () =>
+    gameStarted: (online = false) =>
       t(
         '🎲 遊戲開始！看板釘選在聊天室最上方。\n💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。',
         '🎲 The game is on! The board is pinned at the top of the chat.\n💡 If typing pushes things apart, /table lines them up again.',
+      ) + (online ? `\n${tableCopy(lang).onlineTalk()}` : ''),
+    /** At an online table (04 §8): typing here is table talk. */
+    onlineTalk: () =>
+      t(
+        '💬 線上牌桌：在這裡打的字會轉給同桌的人（能開語音更好）。',
+        '💬 Online table: what you type here goes to the others (a voice call is even better).',
       ),
+    channelTable: () => '💬',
+    /** A relayed message: "💬 3 號 小王：……". */
+    talkLine: (label: string, who: string, text: string) =>
+      t(`${label} ${who}：${text}`, `${label} ${who}: ${text}`),
+    talkTooFast: () => t('💬 慢一點：每秒最多轉傳一則。', '💬 Slow down: one message a second.'),
+    cantTalkNow: () => t('💬 現在不能聊天。', "💬 You can't talk right now."),
     /**
      * Under a reply to something typed during a game (a typed vote, `/history`): the reply lands between the sections
      * and the prompt, and `/table` sends the board, the sections and the buttons again at the bottom.
@@ -148,6 +169,14 @@ export function tableCopy(lang: Lang) {
       t(`👢 房主請你離開了牌桌 ${code}。`, `👢 The host removed you from table ${code}.`),
     tableClosed: (code: string) =>
       t(`🏁 牌桌 ${code} 已結束，謝謝遊玩！`, `🏁 Table ${code} is closed. Thanks for playing!`),
+    tableClosedByAdmin: (code: string) =>
+      t(`🛠️ 管理員結束了牌桌 ${code}。`, `🛠️ The admin closed table ${code}.`),
+    /** The owner's maintenance mode (/admin pause): before a deploy, between sessions. */
+    maintenance: () =>
+      t(
+        '🛠️ 機器人維護中：暫時不能開新牌桌或開始新的一局，請稍後再試。',
+        '🛠️ Under maintenance: no new tables or games for now. Try again soon.',
+      ),
     tableIdleClosed: (code: string) =>
       t(
         `⌛ 牌桌 ${code} 閒置太久，已自動結束。`,
@@ -155,11 +184,33 @@ export function tableCopy(lang: Lang) {
       ),
     youAreHost: (code: string) =>
       t(`👑 你現在是牌桌 ${code} 的房主。`, `👑 You are now the host of table ${code}.`),
+    claimButton: () => t('👑 接手房主', '👑 Take over as host'),
+    hostStillHere: (minutes: number) =>
+      t(
+        `房主 ${minutes} 分鐘內還有動作，不能接手`,
+        `The host was active in the last ${minutes} minutes: no taking over`,
+      ),
+    hostClaimed: (label: string, minutes: number) =>
+      t(
+        `👑 ${label} 接手了房主：原房主超過 ${minutes} 分鐘沒有動作。`,
+        `👑 ${label} took over as host: the host had been quiet for over ${minutes} minutes.`,
+      ),
     seatLeftGame: (label: string) => t(`🚪 ${label} 離開了本局。`, `🚪 ${label} left the game.`),
     seatLeftHostHint: () =>
       t(
         '可以等他回來，或按看板上的 🏁 結束本局。',
         'You can wait, or end the game with 🏁 on the board.',
+      ),
+    /** A seat left a game that has defaults: it goes on without them (04 §9). */
+    seatLeftGoesOn: () =>
+      t(
+        '輪到他時，遊戲會自動替他套用預設，繼續進行。',
+        "When it's their turn, the game gives them its default and goes on.",
+      ),
+    seatLeftHostEnd: () =>
+      t(
+        '房主也可以按看板上的 🏁 結束本局。',
+        'The host can also end the game with 🏁 on the board.',
       ),
     seatUnreachable: (label: string) =>
       t(
@@ -247,6 +298,28 @@ export function tableCopy(lang: Lang) {
     noHistory: () => t('這桌還沒有玩完任何一局。', 'No game has been played at this table yet.'),
 
     // --- the runtime ------------------------------------------------------------------------------------------
+    /** Under a timed prompt (03 §7): when it closes, and how long it allows. */
+    deadline: (clock: string, seconds?: number) =>
+      seconds === undefined
+        ? t(`⏰ ${clock} 截止`, `⏰ Closes at ${clock}`)
+        : t(
+            `⏰ 限時 ${duration(seconds, 'zh')}（${clock} 截止）`,
+            `⏰ ${duration(seconds, 'en')} to answer (closes at ${clock})`,
+          ),
+    remindButton: () => t('🔔 提醒', '🔔 Remind'),
+    skipButton: () => t('⏭️ 略過', '⏭️ Skip'),
+    confirmSkipButton: () => t('⏭️ 確定略過', '⏭️ Skip now'),
+    /** The host's 🔔, answered: how many players' phones it buzzed — never who (04 §9). */
+    reminded: (n: number) =>
+      n > 0
+        ? t(`🔔 已提醒 ${n} 位玩家`, `🔔 Reminded ${n} player${n === 1 ? '' : 's'}`)
+        : t('現在沒有要等的人', 'Nobody to wait for now'),
+    remindCooldown: () => t('剛提醒過了，等一下再按', 'Just reminded: give them a moment'),
+    skipGeneric: () =>
+      t(
+        '⏭️ 略過還沒行動的玩家？他們會套用這個階段的預設。',
+        "⏭️ Skip the players who haven't acted? They get this stage's default.",
+      ),
     promptClosed: () => t('⌛ 已結束', '⌛ Closed'),
     peekButton: () => t('👁 再看一次', '👁 Show again'),
     endGameButton: () => t('🏁 結束本局', '🏁 End game'),

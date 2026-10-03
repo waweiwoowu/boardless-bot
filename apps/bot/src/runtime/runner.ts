@@ -3,6 +3,7 @@ import {
   deriveRng,
   isRejection,
   type Actor,
+  type Deadline,
   type GameDef,
   type GameEvent,
   type GameRegistry,
@@ -28,7 +29,13 @@ import {
   type CallbackData,
 } from '../transport/callback.js';
 import type {Outbox, Slot, Track} from '../transport/outbox.js';
-import {renderContext, tableContext, type Audience, type TableContext} from './context.js';
+import {
+  hostIdle,
+  renderContext,
+  tableContext,
+  type Audience,
+  type TableContext,
+} from './context.js';
 import type {Scheduler} from './scheduler.js';
 
 /** A game being played: its row, its rules and UI, and its state rebuilt from the log (03 §9: cached in memory). */
@@ -64,6 +71,8 @@ export interface RunnerOptions {
   scheduler: Scheduler;
   log: Log;
   defaultLang: Lang;
+  /** The time zone a deadline's clock time is shown in (`TZ`). Default Asia/Taipei. */
+  tz?: string;
   /** 128 crypto-random bits per game by default (03 §6); the console's scripted mode passes a fixed source. */
   seed?: () => string;
   /** After a game's end has been committed: the table service shows the post-game card. */
@@ -103,8 +112,17 @@ export class GameRunner {
   private readonly live = new Map<number, LiveGame>();
   private readonly byTable = new Map<number, number>();
   private readonly timers = new Map<number, unknown[]>();
+  private readonly clock: Intl.DateTimeFormat;
 
-  constructor(private readonly o: RunnerOptions) {}
+  constructor(private readonly o: RunnerOptions) {
+    this.clock = new Intl.DateTimeFormat('en-GB', {
+      timeZone: o.tz ?? 'Asia/Taipei',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+  }
 
   /** The game being played at a table, if any. */
   gameOf(tableId: number): number | undefined {
@@ -211,13 +229,12 @@ export class GameRunner {
       deriveRng(live.game.seed, `cmd:${live.seq + 1}`),
     );
     if (isRejection(decided)) {
-      // A rejection can give a secret away ("good can only play Success"): then neither its reason nor the seat
-      // it came from is logged (S6) — the seat alone would say who is good.
-      this.o.log(
-        decided.secret
-          ? `[game] ${table.code} g${gameId} rejected (secret)`
-          : `[game] ${table.code} g${gameId} ${who} rejected (${decided.rejected})`,
-      );
+      // A rejection can give a secret away ("good can only play Success"): then it isn't logged at all (S6). Its
+      // seat would say who is good, and even without one it would follow the presser's own tap line; unlogged, a
+      // refused secret press looks like any stale tap.
+      if (!decided.secret) {
+        this.o.log(`[game] ${table.code} g${gameId} ${who} rejected (${decided.rejected})`);
+      }
       return {ok: false, reason: 'rejected', rejection: decided};
     }
     if (decided.length === 0) return {ok: true, events: [], ended: false};
@@ -581,10 +598,93 @@ export class GameRunner {
     return {resumed, ended};
   }
 
+  /**
+   * A seat left during the game (04 §9): its board and everyone's show 🚪, and if the game now waits only for seats
+   * that left, their defaults apply at once — nobody is coming back to act for them.
+   */
+  seatLeft(tableId: number): void {
+    const live = this.liveAt(tableId);
+    if (!live) return;
+    this.refresh(tableId);
+    this.arm(live);
+  }
+
   /** Give the fake players their cue without a dispatch (a seat changed hands: `/dev as`). */
   nudge(tableId: number): void {
     const gameId = this.byTable.get(tableId);
     if (gameId !== undefined) this.o.onAfterDispatch?.(gameId);
+  }
+
+  /**
+   * The seats the game is waiting for (public: the board shows them) — the game's `awaited`, else the seats with a
+   * prompt that offers something. The host's 🔔 and a deadline's reminder go to them; ⏭️ applies their defaults.
+   */
+  awaited(gameId: number): number[] {
+    const live = this.live.get(gameId);
+    if (!live) return [];
+    return live.def.module.awaited?.(live.state) ?? this.waiting(gameId);
+  }
+
+  /**
+   * The host's 🔔 (04 §9): every awaited seat's open prompts again, at the bottom of its chat — a new message, so it
+   * buzzes. Returns how many chats were reminded (fake players have none).
+   */
+  remind(tableId: number): number {
+    const live = this.liveAt(tableId);
+    if (!live) return 0;
+    return this.sendAgain(live, this.awaited(live.game.id));
+  }
+
+  /**
+   * Table talk during a game (04 §8): who hears this seat's typed text now, on which channel, and the channel's label
+   * in each reader's language — the game's `talk`, else everyone else on `table`. Null: the seat can't talk now;
+   * undefined: no game at this table.
+   */
+  talk(
+    tableId: number,
+    seat: number,
+  ): {to: number[]; label: (lang: Lang) => string} | null | undefined {
+    const live = this.liveAt(tableId);
+    if (!live) return undefined;
+    const {module, ui} = live.def;
+    const route = module.talk
+      ? module.talk(live.state, seat)
+      : {
+          channel: 'table',
+          to: Array.from({length: live.game.player_count}, (_, i) => i + 1).filter(
+            (s) => s !== seat,
+          ),
+        };
+    if (!route) return null;
+    return {
+      to: route.to,
+      label: (lang) => ui.channel?.(route.channel, lang) ?? tableCopy(lang).channelTable(),
+    };
+  }
+
+  /** What the host's ⏭️ would do now, for its confirmation (the host's own view: nothing it may not know). */
+  skipText(tableId: number, chatId: number, lang: Lang): string | undefined {
+    const live = this.liveAt(tableId);
+    if (!live?.def.module.skip?.(live.state)) return undefined;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (!a) return undefined;
+    const view = live.def.module.view(live.state, {seat: a.seat});
+    return (
+      live.def.ui.skipText?.(view, renderContext(ctx, lang, a.seat)) ??
+      tableCopy(lang).skipGeneric()
+    );
+  }
+
+  /**
+   * The host's ⏭️, confirmed (04 §9): the game's defaults for every awaited seat, dispatched as the host at the step
+   * the question was asked in — a phase that moved on meanwhile makes it stale.
+   */
+  skip(tableId: number, step: number, now: number): DispatchResult {
+    const live = this.liveAt(tableId);
+    const action = live?.def.module.skip?.(live.state);
+    if (!live || action === undefined) return {ok: false, reason: 'stale'};
+    return this.dispatch(live.game.id, 'host', action, {now, step});
   }
 
   /** Seats with something to do now (the fake players' cue): a prompt without options is a part already done. */
@@ -774,17 +874,25 @@ export class GameRunner {
       this.byTable.delete(live.game.table_id);
   }
 
-  /** One timer per open deadline (03 §7), each carrying the step it was set at: a late one is harmlessly stale. */
+  /**
+   * One timer per open deadline (03 §7), each carrying the step it was set at: a late one is harmlessly stale. A
+   * deadline that says when it started counting also gets a reminder halfway (04 §9) — only while halfway is still
+   * ahead, so re-arming after every dispatch (or at boot) never reminds twice. And when every seat the game waits for
+   * has left the table, their defaults are due at once.
+   */
   private arm(live: LiveGame): void {
     this.disarm(live.game.id);
     const deadlines = live.def.module.deadlines?.(live.state) ?? [];
-    if (deadlines.length === 0) return;
     const step = this.o.store.tables.get(live.game.table_id)!.step;
     const now = this.o.scheduler.now();
     const gameId = live.game.id;
-    this.timers.set(
-      gameId,
-      deadlines.map((d) =>
+    const handles: unknown[] = [];
+    // Seats that left the table can't act (04 §9): when they are all the game waits for, their defaults are due now.
+    if (this.onlyAbsent(live)) {
+      handles.push(this.o.scheduler.setTimeout(() => this.absentees(gameId, step), 0));
+    }
+    for (const d of deadlines) {
+      handles.push(
         this.o.scheduler.setTimeout(() => {
           try {
             const result = this.dispatch(gameId, 'system', d.action, {
@@ -796,8 +904,57 @@ export class GameRunner {
             this.o.log(`[game] g${gameId} deadline ${d.key} failed: ${errorText(err)}`);
           }
         }, d.at - now),
-      ),
+      );
+      const halfway = d.from === undefined ? undefined : d.from + (d.at - d.from) / 2;
+      if (halfway !== undefined && halfway > now) {
+        handles.push(
+          this.o.scheduler.setTimeout(() => {
+            try {
+              this.halfway(gameId, d.key, step);
+            } catch (err) {
+              this.o.log(`[game] g${gameId} reminder ${d.key} failed: ${errorText(err)}`);
+            }
+          }, halfway - now),
+        );
+      }
+    }
+    this.timers.set(gameId, handles);
+  }
+
+  /** Whether everyone the game waits for has left the table (and the game has defaults to give them). */
+  private onlyAbsent(live: LiveGame): boolean {
+    if (!live.def.module.skip) return false;
+    const awaited = this.awaited(live.game.id);
+    if (awaited.length === 0) return false;
+    const seats = this.o.store.seats.list(live.game.table_id);
+    return awaited.every((n) => seats.find((s) => s.seat_no === n)?.status === 'left');
+  }
+
+  /** The defaults for seats that left, dispatched as the system at the step they were due in. */
+  private absentees(gameId: number, step: number): void {
+    const live = this.live.get(gameId);
+    if (!live || !this.onlyAbsent(live)) return;
+    const action = live.def.module.skip?.(live.state);
+    if (action === undefined) return;
+    try {
+      const result = this.dispatch(gameId, 'system', action, {now: this.o.scheduler.now(), step});
+      if (!result.ok)
+        this.o.log(`[game] g${gameId} defaults for seats that left: ${result.reason}`);
+    } catch (err) {
+      this.o.log(`[game] g${gameId} defaults for seats that left failed: ${errorText(err)}`);
+    }
+  }
+
+  /** Halfway to a deadline: the awaited seats' prompts of that kind again, so their phones buzz (04 §9). */
+  private halfway(gameId: number, key: string, step: number): void {
+    const live = this.live.get(gameId);
+    const table = live && this.o.store.tables.get(live.game.table_id);
+    if (!live || table?.step !== step) return;
+    const seats = this.awaited(gameId).filter((seat) =>
+      live.def.module.prompts(live.state, seat).some((p) => p.key === key && p.options.length > 0),
     );
+    const reminded = this.sendAgain(live, seats);
+    if (reminded > 0) this.o.log(`[game] ${table.code} g${gameId} reminded ${reminded} (${key})`);
   }
 
   private disarm(gameId: number): void {
@@ -829,27 +986,32 @@ export class GameRunner {
     const board = withoutButtons(live.def.ui.board(view, this.rc(ctx, a)));
     const text = opts.recovered ? `${board.text}\n${copy.recovered()}` : board.text;
     const playing = !opts.ended && this.live.has(live.game.id);
+    const button = (label: string, arg: string) => ({
+      label,
+      data: encodeCallback({ns: 'h', code: ctx.table.code, step: ctx.table.step, arg}),
+    });
+    if (!playing) return {...board, text, silent: true};
+    if (!a.host) {
+      // The host has gone quiet (04 §9): anyone at the table may take over, to move the game on or end it.
+      return hostIdle(ctx.hostSeenAt, this.o.scheduler.now())
+        ? {...board, text, silent: true, buttons: [[button(copy.claimButton(), 'claim')]]}
+        : {...board, text, silent: true};
+    }
+    // The host's powers over a slow table (04 §9): 🔔 buzzes whoever the game waits for, ⏭️ gives them its defaults.
+    const waiting = this.awaited(live.game.id).length > 0;
+    const nudge = waiting
+      ? [
+          [
+            button(copy.remindButton(), 'remind'),
+            ...(live.def.module.skip ? [button(copy.skipButton(), 'skip')] : []),
+          ],
+        ]
+      : [];
     return {
       ...board,
       text,
       silent: true,
-      ...(a.host && playing
-        ? {
-            buttons: [
-              [
-                {
-                  label: copy.endGameButton(),
-                  data: encodeCallback({
-                    ns: 'h',
-                    code: ctx.table.code,
-                    step: ctx.table.step,
-                    arg: 'end',
-                  }),
-                },
-              ],
-            ],
-          }
-        : {}),
+      buttons: [...nudge, [button(copy.endGameButton(), 'end')]],
     };
   }
 
@@ -888,11 +1050,46 @@ export class GameRunner {
     view: unknown,
   ): UiMessage {
     assertNamespace(p);
-    return bindOptions(live.def.ui.prompt(p, view, this.rc(ctx, a)), {
+    const message = bindOptions(live.def.ui.prompt(p, view, this.rc(ctx, a)), {
       ns: p.ns,
       code: ctx.table.code,
       step: ctx.table.step,
     });
+    // A timed prompt says when it closes (03 §7): a clock time and the time allowed, both fixed for the phase, so
+    // a later edit of the prompt doesn't change them.
+    const deadline = p.options.length > 0 ? this.deadlineOf(live, p.key) : undefined;
+    if (!deadline) return message;
+    const seconds =
+      deadline.from === undefined ? undefined : Math.round((deadline.at - deadline.from) / 1000);
+    const note = tableCopy(a.lang).deadline(this.clock.format(deadline.at), seconds);
+    return {...message, text: `${message.text}\n\n${note}`};
+  }
+
+  private deadlineOf(live: LiveGame, key: string): Deadline<unknown> | undefined {
+    return live.def.module.deadlines?.(live.state).find((d) => d.key === key);
+  }
+
+  /**
+   * The open prompts of these seats again, at the bottom of their chats (the old ones deleted): new messages, so
+   * they buzz — the host's 🔔 and a deadline's halfway reminder. Returns how many chats got one.
+   */
+  private sendAgain(live: LiveGame, seats: readonly number[]): number {
+    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
+    let reminded = 0;
+    for (const a of ctx.audience) {
+      if (!seats.includes(a.seat)) continue;
+      const view = live.def.module.view(live.state, {seat: a.seat});
+      const open = live.def.module.prompts(live.state, a.seat).filter((p) => p.options.length > 0);
+      for (const p of open) {
+        this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
+          track: this.track(live, a, ctx.table.step),
+          fresh: true,
+          previous: 'delete',
+        });
+      }
+      if (open.length > 0) reminded += 1;
+    }
+    return reminded;
   }
 
   /**
@@ -955,6 +1152,13 @@ export class GameRunner {
           track,
           fresh: true,
         });
+      } else if (ui.roleCard && prior !== undefined && !opts.ended) {
+        // What a seat knows can grow (Avalon's Lady of the Lake): its card is edited in place, still protected.
+        // Not at the end, where every secret comes out anyway.
+        const card = (view: unknown) => JSON.stringify(ui.roleCard!(view, rc));
+        if (card(prior) !== card(after)) {
+          this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {track});
+        }
       }
       this.o.outbox.show(
         this.slot(ctx, a, 'board'),

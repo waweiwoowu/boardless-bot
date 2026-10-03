@@ -51,8 +51,9 @@ describe('a game, end to end (the toy game)', () => {
     expect(role!.message.spoilers).toHaveLength(1);
     expect(board).toMatchObject({pinned: true, message: {silent: true}});
     expect(prompt!.message.silent).toBeUndefined(); // your turn: it buzzes
-    // The host's board also carries 🏁.
+    // The host's board also carries 🔔 for whoever the game waits for (no ⏭️: the toy game has no defaults) and 🏁.
     expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label)).toEqual([
+      '🔔 提醒',
       '🏁 結束本局',
     ]);
     expect(w.buttonsOf(board!)).toEqual([]);

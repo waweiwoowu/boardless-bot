@@ -54,6 +54,8 @@ describe('command menus', () => {
       'history',
       'name',
       'rules',
+      'stats',
+      'top',
       'lang',
       'help',
     ]);
@@ -62,8 +64,8 @@ describe('command menus', () => {
       m
         .ownerMenu(true)
         .map((c) => c.command)
-        .slice(-2),
-    ).toEqual(['whitelist', 'dev']);
+        .slice(-3),
+    ).toEqual(['whitelist', 'admin', 'dev']);
     valid(m.ownerMenu(true));
     valid(messages('en').ownerMenu(true));
   });

@@ -3,7 +3,7 @@ import type {BotConfig} from '../../src/config.js';
 /** The owner of every test bot. */
 export const OWNER_ID = 999;
 
-/** A dev config for tests (no file, no env): the owner set, the gate off, every P1 default. */
+/** A dev config for tests (no file, no env): the owner set, the gate off, every P1 and P3 default. */
 export function testConfig(overrides: Partial<BotConfig> = {}): BotConfig {
   return {
     appEnv: 'dev',
@@ -20,6 +20,7 @@ export function testConfig(overrides: Partial<BotConfig> = {}): BotConfig {
     gameIdleAbortHours: 12,
     devFakePlayers: true,
     outboxMaxCallsPerSec: 1000,
+    backupKeepDays: 14,
     ...overrides,
   };
 }

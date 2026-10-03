@@ -35,6 +35,7 @@ export {
 } from './roles.js';
 export {avalonSettings, composition, DEFAULT_SETTINGS, type AvalonSettings} from './settings.js';
 export {roleName, rolesLine, scriptText, shortRoleName, teamName} from './copy.js';
+export {rightOf} from './rules.js';
 export type {
   Assassination,
   AvalonAction,
@@ -43,6 +44,10 @@ export type {
   AvalonView,
   Card,
   EndReason,
+  Lady,
+  LadyFinding,
+  LadyUse,
+  LadyView,
   Proposal,
   QuestResult,
   Stage,

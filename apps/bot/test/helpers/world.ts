@@ -38,6 +38,8 @@ export interface WorldOptions {
   scheduler?: ManualScheduler;
   /** The chats to reuse: Telegram keeps the messages across the bot's restarts. */
   transport?: MemoryTransport;
+  /** Where backups go (a temp folder): none without it. */
+  backupDir?: string;
 }
 
 /**
@@ -63,6 +65,7 @@ export function world(opts: WorldOptions = {}) {
     fakeDelay: () => 0,
     games: opts.games ?? [toyGame as GameDef],
     outbox: {now: () => scheduler.now(), sleep: () => Promise.resolve()},
+    ...(opts.backupDir ? {backupDir: opts.backupDir, build: '0.1.0+test'} : {}),
   });
   const transport = opts.transport ?? new MemoryTransport();
   core.outbox.attach(transport);

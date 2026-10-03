@@ -1,9 +1,11 @@
 import {whitelistCommand} from './access.js';
+import type {Admin} from './admin.js';
 import type {Answer, Caller} from './caller.js';
 import type {BotConfig} from './config.js';
 import type {DevTools} from './dev/tools.js';
 import type {Log} from './log.js';
 import type {GameRunner} from './runtime/runner.js';
+import type {StatsService} from './stats/stats.js';
 import type {Store} from './store/database.js';
 import type {TableService} from './tables/service.js';
 import {langFor, messages} from './telegram/i18n.js';
@@ -16,6 +18,8 @@ export interface AppOptions {
   outbox: Outbox;
   runner: GameRunner;
   tables: TableService;
+  stats: StatsService;
+  admin: Admin;
   /** Only outside prod (see dev/). */
   dev?: DevTools | undefined;
   log: Log;
@@ -68,6 +72,8 @@ export class BoardlessApp {
       if (text.normalize('NFKC').trim() === '開桌') return tables.newTable(caller);
       return this.reply(caller, messages(caller.lang).textFallback());
     }
+    // At an online table, the rest is table talk (04 §8); in person, people talk out loud.
+    if (tables.relay(caller, text)) return;
     this.reply(caller, messages(caller.lang).textAtTable());
   }
 
@@ -85,6 +91,7 @@ export class BoardlessApp {
     if (cb.ns === 'h' || cb.ns === 'n' || cb.ns === 'j' || cb.ns === 'r') {
       return this.o.tables.press(caller, cb, messageId);
     }
+    if (cb.ns === 'ad') return this.o.admin.press(caller, cb, messageId);
     if (cb.ns === 'l') {
       const choice = LANG_WORDS[cb.arg];
       if (!choice) return expired;
@@ -140,6 +147,10 @@ export class BoardlessApp {
         return tables.name(caller, args);
       case 'rules':
         return tables.rules(caller, args || undefined);
+      case 'stats':
+        return this.o.stats.stats(caller, args || undefined);
+      case 'top':
+        return this.o.stats.top(caller, args || undefined);
       case 'lang':
       case 'language':
         return this.language(caller, args);
@@ -151,6 +162,9 @@ export class BoardlessApp {
         return tables.kick(caller, args);
       case 'whitelist':
         if (caller.owner) return this.whitelist(caller, args);
+        break;
+      case 'admin':
+        if (caller.owner) return this.o.admin.command(caller, args.split(/\s+/).filter(Boolean));
         break;
       case 'dev':
         if (caller.owner && this.o.dev)

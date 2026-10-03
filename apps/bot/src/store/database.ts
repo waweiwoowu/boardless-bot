@@ -3,6 +3,7 @@ import {AuditRepo} from './audit.js';
 import {GameRepo} from './games.js';
 import {migrate, type MigrationResult} from './migrations.js';
 import {SeatRepo} from './seats.js';
+import {StatsRepo} from './stats.js';
 import {TableRepo} from './tables.js';
 import {UiMessageRepo} from './ui-messages.js';
 import {UserRepo} from './users.js';
@@ -21,11 +22,15 @@ export interface Store {
   readonly seats: SeatRepo;
   readonly games: GameRepo;
   readonly ui: UiMessageRepo;
+  /** The statistics queries (08 §4): read-only, over `game_players`. */
+  readonly stats: StatsRepo;
   /**
    * Run `fn` in one transaction: all of its writes, or none (a nested call joins the outer one). Synchronous, like
    * every call here — which is what keeps dispatch lock-free (03 §9).
    */
   transaction<T>(fn: () => T): T;
+  /** An online copy of the whole database to `destination` (03 §13): consistent, while the bot keeps writing. */
+  backup(destination: string): Promise<void>;
   close(): void;
 }
 
@@ -51,7 +56,11 @@ export function openStore(path: string): Store {
       seats: new SeatRepo(db),
       games: new GameRepo(db),
       ui: new UiMessageRepo(db),
+      stats: new StatsRepo(db),
       transaction: <T>(fn: () => T): T => db.transaction(fn)(),
+      backup: async (destination: string) => {
+        await db.backup(destination);
+      },
       close: () => db.close(),
     };
   } catch (err) {

@@ -36,8 +36,28 @@ before the bot or the console sees it.
   prompt, once the card is in, stays without buttons — the same for every member, whichever card — until then.
 - **The leader's draft and the Assassin's pick are theirs alone** until confirmed; votes are secret until the last is
   in; the omniscient view exists only once the game is over (S2), and then every view shows every role.
-- **Phases move the step** (`team:R-A`, `vote:R-A`, `quest:R`, `assassin`, `over`): picking seats, voting and playing
-  cards don't, so nobody's buttons go stale mid-phase.
+- **The Lady of the Lake (P3):** who holds her, who has held her and who examined whom are public; the holder's pick
+  is theirs alone until confirmed, and **what she showed is in the holder's view only** (their spoilered, protected
+  result message and their role card, which the runtime edits in place) until the game is over. The result is never
+  in an event: `LadyExamined` names the two seats, and the view derives the loyalty from the roles. Her prompt's
+  namespace is `ld` (`l` is the bot's `/lang` picker). A state saved before P3 has no `lady` field: it plays as a
+  table without her.
+- **Phases move the step** (`team:R-A`, `vote:R-A`, `quest:R`, `lady:R`, `assassin`, `over`): picking seats, voting
+  and playing cards don't, so nobody's buttons go stale mid-phase.
+- **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, so a menu still on screen
+  after a deploy keeps pointing at the same fields.
+- **The evil channel (P3, 05 §8):** at an online table, during the assassination an evil player's typed text reaches
+  the evil team only (Oberon included: it has just shown itself), labelled 😈; good players still talk to everyone.
+  The assassination's call tells evil players so, under its spoiler.
+- **Deadlines and defaults (P3, 05 §4):** with `timers` on (the online default) every stage has a deadline counted
+  from its start (`at` on the events that open a stage; a log from before P3 has none, and no deadline). At the
+  deadline (`timeout`), at the host's ⏭️ or for seats that left (`skip`), whoever the stage awaits gets the default:
+  the leader's picks filled up (themselves, then clockwise), a missing vote **not an approval**, a missing card
+  **Success**, the Lady's or the Assassin's pick confirmed — with none, the Lady unused (she stays) and the
+  assassination missed (`assassin_timeout`). `DefaultsApplied` records who and why, publicly (the board showed whom
+  the table waited for), and the sections and the end say it. A defaulted member plays no card event, so the card
+  count of a quest is its team minus its defaulted seats. `skipText` never names the Assassin nor says whether a
+  pick was made.
 - **Rules live in `decide` only.** The prompts are the allow-list a press is looked up in; the UI never decides
   legality (the 🗡️ confirm shows once a target is picked, but `decide` refuses `assassinate` without one).
 

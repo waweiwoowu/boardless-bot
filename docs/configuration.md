@@ -63,7 +63,7 @@ name**, never values: a key the template has but the file lacks fails the check.
 | Variable | Default | Meaning |
 |---|---|---|
 | `TELEGRAM_BOT_TOKEN` | — | The bot's token: the **test bot** in `.env`, `@BoardlessBot` in `.env.production`. One token allows one polling process. Unset ⇒ no Telegram: only `/health` answers (how CI boots the image). |
-| `OWNER_TELEGRAM_ID` | — | The owner's Telegram user id: the owner commands (`/whitelist`, `/admin` from P3), never behind the invite gate. Unset ⇒ nobody has them (logged as a warning). |
+| `OWNER_TELEGRAM_ID` | — | The owner's Telegram user id: the owner commands (`/whitelist`, `/admin`), never behind the invite gate. Unset ⇒ nobody has them (logged as a warning). |
 | `WHITELIST_ENABLED` | `false` | **Invite-only gate.** `true` ⇒ everyone but the owner must be approved with `/whitelist <id>` before the bot does anything for them; a stranger is told their id, with a copy button. Approvals live in the database. The dev template sets it `true`. |
 | `TELEGRAM_BLOCKED_TELEGRAM_IDS` | _(empty)_ | Emergency **deny-list** (comma/space-separated ids): their updates are dropped without a reply. |
 
@@ -92,10 +92,16 @@ answers like an unknown command.
 | `DEV_FAKE_PLAYERS` | `true` in dev, `false` elsewhere | The owner's dev tools: `/dev fake <n>` seats fake players who play random moves, `/dev as <seat>` takes a fake player's seat. **Refused in prod** — the bot won't start with it on. |
 | `OUTBOX_MAX_CALLS_PER_SEC` | `25` | At most this many Bot API calls start per second (1–30), below Telegram's ~30/s. |
 
+### Operations (P3)
+
+| Key | Default | What it does |
+|---|---|---|
+| `BACKUP_KEEP_DAYS` | `14` | Nightly backups of the database — one per day, from 04:00 in `TZ` — go to `DATA_DIR/backups` (`/data/backups` in the volume) and are kept this many days (1–365); the newest always stays. The owner's `/admin backup` takes one at once. |
+
 ### Coming with later phases
 
 Each phase adds the keys it reads ([03 §12](../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md)):
-**P3** `BACKUP_KEEP_DAYS`; **P6** `WORDGEN_*`.
+**P6** `WORDGEN_*`.
 
 ## `/health`
 

@@ -129,6 +129,44 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   Fail) and guess as the Assassin.
 - Two more golden transcripts: a whole five-player Avalon game and ten seats with fake players. The console's
   `:tap` takes a label with spaces (`:tap 2 阿華`).
+- **The Lady of the Lake (🌊 湖中女神, P3)**, a table setting (off by default; suggested from 7 players). She starts
+  with the player to the first leader's right; after quests 2, 3 and 4 (unless that quest decided the game) her
+  holder picks someone who never held her and confirms. What she showed — good or evil — goes to the holder alone,
+  spoilered and forward-protected, and onto their role card (edited in place, so `/role` and 👁 have it); everyone
+  else's quest section says who examined whom, and the board shows the holder and who has held her. The review
+  reveals every result; the record lists each use; stats count each holder's uses and the evil players found.
+- **Deadlines (⏱️ 時限, P3)**, on by default at an online table and off in person, each stage's own on a submenu
+  (propose 2 min, vote 1 min 30 s, quest 1 min, the Lady 1 min 30 s, the assassination 3 min by default). A timed
+  prompt says when it closes ("⏰ 限時 1 分 30 秒（21:43:30 截止）"); halfway, whoever hasn't acted gets it again (it
+  buzzes); at the deadline the stage's documented default applies and is told in the sections, never silently — the
+  leader's team filled up, a missing vote not an approval, a missing card a Success, an unconfirmed pick standing (no
+  pick: the Lady unused, the assassination missed). A restart re-arms them from when the stage began.
+- **The host's 🔔 and ⏭️** on the board, in person or online: 🔔 buzzes the players the game waits for (at most every
+  30 seconds); ⏭️ applies the same defaults now, after a question that says what will happen. The vote track marks
+  a team the system filled in and a quest whose cards defaulted (⏰).
+- **A game goes on when someone leaves it:** whenever the game waits only for seats that left, their defaults apply
+  at once, and the leave notice says so (before, the game waited for the host to end it).
+- **👑 接手房主:** when the host has sent the bot nothing for 10 minutes, everyone else's lobby card or board offers to
+  take over (`/table` draws it); the move is audited and the table told.
+- **Table talk at an online table:** what a seated player types that the game doesn't read goes to the others
+  ("💬 3 號 小王：……", silent, in each reader's language; one message a second at most; never stored or logged — the
+  log line is masked). During Avalon's assassination the evil team talks only among itself ("😈 邪惡方 …"), Oberon
+  included. The lobby card and the game's start say so.
+- **`/stats` and `/top`** (08 §4–§5): `/stats` sums your finished games per game (games, wins, per team, Merlin's
+  survivals, the Assassin's hits) and names the people you play with most; `/stats 阿瓦隆` is the whole card
+  (winning streaks, every role, leading, voting — and, as good, how often you read the table right — quests, the
+  Lady); `/top 阿瓦隆` ranks by win rate you and the people you have played with, from five games. In the menu and
+  `/help`. Avalon's review adds two or three highlights. **`pnpm stats:rebuild`** (in the container
+  `node apps/bot/dist/stats-rebuild.js`) recomputes every finished game's numbers from its event log.
+- **Nightly backups** (`BACKUP_KEEP_DAYS`, default 14): one a day, from 04:00 in `TZ` (or at boot after a night
+  off), an online SQLite copy into `DATA_DIR/backups`, rotated (the newest always kept). `/health` shows the last
+  one. `docs/deployment.md` says how to copy them off the PC and restore one. `pnpm env:check` flags an env file
+  without the new key.
+- **The owner's `/admin`**: the build, uptime, every open table (game, state, seats, host, idle time), the outbox,
+  maintenance and the backups, with buttons; `/admin end <code>` closes a stuck table (its players told, audited);
+  `/admin pause` / `resume` is maintenance mode — no new tables or games while those in progress finish, for a
+  deploy between sessions (`/health` shows it); `/admin backup` takes one now. For anyone else it answers like an
+  unknown command; it is in the owner's menu.
 
 ### Changed
 
@@ -147,7 +185,7 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   answered at once from the synchronous result.
 - **Logs keep game secrets out:** a game button's choice (`v:4821:37:*`) and text typed at a playing table are
   masked, and a dispatch logs event types, never payloads. A refusal whose reason is a secret (Avalon's "good can
-  only play Success") is logged without its seat.
+  only play Success") isn't logged at all — a line without its seat still followed the presser's own tap line.
 - **The welcome** names Avalon as the game to play and the other two as coming; `/help` and the command menu add
   `/role` and `/history`.
 - **`/lang`** switches the language the bot speaks to you — 繁體中文, English, or back to your Telegram app's
@@ -180,3 +218,6 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 - **Updates from other bots are ignored.** In P1's live run another bot reached the test bot and the bot answered it
   (a 403, "the bot can't send messages to the bot") after recording it as a user; now the update is dropped before
   that, with one log line.
+- **A press sent while the bot was down no longer logs a handler error.** After a restart its action is applied, but
+  Telegram no longer takes its answer (400 "query is too old"): that is now one quiet log line instead of a stack
+  trace counted in `/health`'s `handlerErrors` (P2's live run).

@@ -84,11 +84,17 @@ export interface Prompt<A> {
   context?: Readonly<Record<string, string | number>>;
 }
 
-/** A deadline (03 §7): at `at`, the runtime dispatches `action` as the system, checked against the step it was set in. */
+/**
+ * A deadline (03 §7): at `at`, the runtime dispatches `action` as the system, checked against the step it was set in.
+ * Its `key` is the prompt kind it times: a prompt of that key says when it closes. With `from` (when it started
+ * counting), the prompt also says how long it allows, and halfway the runtime sends the open prompt again to every
+ * seat that hasn't acted — a new message, so it buzzes.
+ */
 export interface Deadline<A> {
   key: string;
   at: number;
   action: A;
+  from?: number;
 }
 
 /** One seat's result, written to `game_players` when the game ends. */
@@ -185,10 +191,29 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   /** Open deadlines and the action that closes each. */
   deadlines?(state: State): Deadline<Action>[];
   /**
+   * What the host's ⏭️ applies now (04 §9): the phase's documented defaults for every seat that hasn't acted — what
+   * its deadline would do — dispatched as the host; dispatched as the system when every seat still awaited has left
+   * the table. Undefined when nobody is awaited.
+   */
+  skip?(state: State): Action | undefined;
+  /**
+   * The seats the game is waiting for now — public, the board shows them: the host's 🔔 and a deadline's halfway
+   * reminder go to them, and ⏭️'s defaults apply to them. Default: the seats with a prompt that offers something
+   * (wrong where a seat that acted may still change its mind, like an Avalon vote: such a game says who it awaits).
+   */
+  awaited?(state: State): Seat[];
+  /**
    * Typed input from a seat (`1 3 4` as a team): the action, a {@link Rejection} that explains why the text can't be
    * used (`12` at a ten-seat table), or undefined when the text isn't for the game.
    */
   parseText?(state: State, seat: Seat, text: string): Action | Rejection | undefined;
+  /**
+   * Table talk at an online table (04 §8): who hears what this seat types now, and on which channel (the UI labels
+   * it); null = nobody (the seat can't talk now). Default: everyone else, on `table`. Avalon's evil players talk only
+   * to each other during the assassination. The routing may follow secrets — it is acted on, never shown — but a
+   * receiver learns the sender is on that channel.
+   */
+  talk?(state: State, seat: Seat): {channel: string; to: Seat[]} | null;
   /** A fake player's move (dev); without it, fake players pick a random option of a random open prompt. */
   autoplay?(state: State, seat: Seat, rng: Rng): Action | undefined;
   /** Whether an event's payload is secret: masked in logs, hidden from history (08 §2 `secret`). */
@@ -239,7 +264,11 @@ export interface GameUi<View, Action, Settings = unknown> {
    * says (Avalon's first leader).
    */
   announce(before: View, after: View, ctx: RenderContext): UiMessage[];
-  /** Sent once at the start (spoilered, `protect_content`); the runtime adds the 👁 button. */
+  /**
+   * Sent at the start (spoilered, `protect_content`); the runtime adds the 👁 button. When what it says changes during
+   * the game (Avalon's Lady of the Lake), the runtime edits it in place — but not at the end, where every secret
+   * comes out anyway.
+   */
   roleCard?(view: View, ctx: RenderContext): UiMessage;
   /** The 👁 popup: the role again, ≤ 200 characters. */
   peek?(view: View, ctx: RenderContext): string;
@@ -264,6 +293,34 @@ export interface GameUi<View, Action, Settings = unknown> {
   rejection(rejection: Rejection, lang: Lang): string;
   /** The short toast after an accepted press ("已投票 ✅"). Default: ✅. */
   ack?(action: Action, lang: Lang): string;
+  /**
+   * What the host's ⏭️ would do now, for its confirmation ("還沒投票的會算作不贊成"), from the host's own view: never
+   * anything the host may not know (during Avalon's assassination, not who the Assassin is).
+   */
+  skipText?(view: View, ctx: RenderContext): string;
+  /** A relayed message's label on one of the game's `talk` channels ("😈 邪惡方"). Default: 💬. */
+  channel?(channel: string, lang: Lang): string;
+  /**
+   * A player's record in words (`/stats`, 08 §5): one or two lines for the overview, or (`detail`) the whole card for
+   * `/stats <game>` — teams, roles, the game's own numbers. The bot writes the games, wins and streaks above it.
+   */
+  record?(record: PlayerRecord, lang: Lang, detail: boolean): string[];
+}
+
+/**
+ * A player's record in one game (08 §4), summed by the bot from `game_players` for `/stats`: games and wins, per
+ * team and per role, and every number the game's `stats()` wrote — summed over all those games, per team and per
+ * role. The game's UI words it (`GameUi.record`).
+ */
+export interface PlayerRecord {
+  games: number;
+  wins: number;
+  /** Most played first. */
+  teams: Array<{team: string; games: number; wins: number}>;
+  roles: Array<{role: string; games: number; wins: number}>;
+  totals: Record<string, number>;
+  byTeam: Record<string, Record<string, number>>;
+  byRole: Record<string, Record<string, number>>;
 }
 
 /** One status section: its key (one message per key per chat) and what it shows now. */

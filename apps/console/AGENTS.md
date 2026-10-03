@@ -25,8 +25,9 @@ it is in [`docs/development.md`](../../docs/development.md#the-console).
 ## Golden transcripts
 
 `test/scripts/*.txt` play through `runScript` and must match `test/golden/*.out` byte for byte: every message, edit,
-pin and log line every player got. Four so far: a whole five-player Avalon game (`avalon-5p`), ten seats with fake
-players (`avalon-10p`), and the toy game's two. A long script prints edits one line each (`:edits off`) where the
+pin and log line every player got. Five so far: a whole five-player Avalon game (`avalon-5p`), ten seats with fake
+players (`avalon-10p`), an online seven-seat game with the Lady of the Lake and the timers — a reminder and a
+deadline's default included, time moved with `:wait` (`avalon-7p-online`, P3) — and the toy game's two. A long script prints edits one line each (`:edits off`) where the
 full boards add nothing, and in full where they matter (a restart, the final boards). After an intended change: `UPDATE_GOLDEN=1 pnpm --filter console test`, then
 review the diff like code. A missing golden file is written on a local run, and fails in CI.
 

@@ -23,6 +23,13 @@ const settingsArb: fc.Arbitrary<AvalonSettings> = fc.record({
   fifthRejection: fc.constantFrom<AvalonSettings['fifthRejection']>('evil_wins', 'auto_approve'),
   firstLeader: fc.constantFrom<AvalonSettings['firstLeader']>('random', 'seat1'),
   voteChanges: fc.constantFrom<AvalonSettings['voteChanges']>('until_last', 'locked'),
+  lady: fc.boolean(),
+  timers: fc.boolean(),
+  teamSeconds: fc.constantFrom(60, 120, 180, 300),
+  voteSeconds: fc.constantFrom(45, 90, 120, 180),
+  questSeconds: fc.constantFrom(30, 60, 90, 120),
+  ladySeconds: fc.constantFrom(60, 90, 120, 180),
+  assassinSeconds: fc.constantFrom(120, 180, 300, 600),
 });
 
 /** A count and settings the game accepts: a custom pick that doesn't fit falls back to the preset. */
@@ -38,12 +45,13 @@ const gameArb = fc
       : g,
   );
 
-const play = (g: {players: number; settings: AvalonSettings; seed: string}) =>
+/** A random game; with `timeouts`, deadlines pass now and then (the timers on), so the defaults get played too. */
+const play = (g: {players: number; settings: AvalonSettings; seed: string}, timeouts = 0) =>
   playRandom(avalonGame, {
     players: g.players,
     settings: {...g.settings},
     seed: g.seed,
-    timeouts: 0,
+    timeouts,
   });
 
 describe('properties', () => {
@@ -55,6 +63,22 @@ describe('properties', () => {
         expect(deepEqual(replay(avalonGame, result.events), result.state)).toBe(true);
       }),
       {numRuns: 300},
+    );
+  });
+
+  it('with deadlines passing, every game still ends, replays, and applies only documented defaults', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        const timed = {...g, settings: {...g.settings, timers: true}};
+        const result = play(timed, 0.3);
+        expect(deepEqual(replay(avalonGame, result.events), result.state)).toBe(true);
+        const s = result.state as AvalonState;
+        for (const lapse of s.lapses ?? []) {
+          expect(lapse.seats.length).toBeGreaterThan(0);
+          expect(lapse.by).toBe('timeout');
+        }
+      }),
+      {numRuns: 150},
     );
   });
 
@@ -70,13 +94,17 @@ describe('properties', () => {
   it('no stored event, state or view holds a quest card once its quest resolved (D10)', () => {
     fc.assert(
       fc.property(gameArb, (g) => {
-        const {events, state} = play(g);
+        const {events, state} = play(g, g.settings.timers ? 0.2 : 0);
         const cards = events.filter(
           (e): e is Extract<AvalonEvent, {type: 'QuestCardPlayed'}> => e.type === 'QuestCardPlayed',
         );
         const s = state as AvalonState;
         // One card per member per quest — a second card from a seat could only come from evil — and no value left.
-        expect(cards).toHaveLength(s.quests.reduce((n, q) => n + q.team.length, 0));
+        // A member whose time ran out played none: their card counted as Success (05 §4).
+        const defaulted = (s.lapses ?? [])
+          .filter((l) => l.stage === 'quest')
+          .reduce((n, l) => n + l.seats.length, 0);
+        expect(cards).toHaveLength(s.quests.reduce((n, q) => n + q.team.length, 0) - defaulted);
         expect(cards.every((e) => e.card === null)).toBe(true);
         expect(s.cards.every((c) => c === null)).toBe(true);
         // No card value anywhere in the review's view (a key named "success" is a quest's result, not a card).
@@ -169,6 +197,16 @@ describe('secrecy', () => {
             const other = state.draft.length > 0 ? [] : [state.leader];
             assertHidden(avalonGame, state, {...state, draft: other}, except(state.leader));
           }
+          // So is the Lady's holder's pick before confirming.
+          if (state.stage === 'lady' && state.lady) {
+            const lady = state.lady;
+            assertHidden(
+              avalonGame,
+              state,
+              {...state, lady: {...lady, pick: lady.pick === null ? 1 : null}},
+              except(lady.holder),
+            );
+          }
           if (state.stage === 'assassin') {
             const assassin = state.roles.indexOf('assassin') + 1;
             assertHidden(
@@ -190,6 +228,13 @@ describe('secrecy', () => {
               const ra = state.roles[a - 1]!;
               const rb = state.roles[b - 1]!;
               if (classOf(mine, ra, state.stage) !== classOf(mine, rb, state.stage)) continue;
+              // A seat the viewer examined with the Lady is known good or evil.
+              const examined = (state.lady?.uses ?? []).filter((u) => u.holder === me);
+              if (
+                examined.some((u) => u.target === a || u.target === b) &&
+                isEvil(ra) !== isEvil(rb)
+              )
+                continue;
               assertHidden(avalonGame, state, withRoles(state, a, b), [viewer]);
             }
           }

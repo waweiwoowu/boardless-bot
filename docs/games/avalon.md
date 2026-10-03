@@ -49,9 +49,15 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    ("你是正義方，只能出成功") and taps again. A card is final once tapped, and the prompt then says only "你已出牌" —
    never which card — until the quest resolves and the prompt goes. The **quest section** (one message, edited in
    place each quest) shows the number of Fails, the team and the track, nothing else.
-8. **Three successes:** the evil players see the whole evil team (Oberon included) under a spoiler, and the Assassin
+8. **The Lady of the Lake (🌊, if the host switched her on):** she starts with the player to the first leader's right
+   ("🌊 湖中女神：…" under the first leader, and on the board). After quests 2, 3 and 4 — unless that quest decided the
+   game — her holder gets a prompt with every seat that has never held her: tap one, then **🌊 確定查驗**. The result
+   comes to the holder alone, spoilered and forward-protected ("5 號 Ken：邪惡方"), and goes on their role card (`/role`,
+   👁); everyone else's quest section says only "🌊 3 號 小王 查驗了 5 號 Ken，湖中女神交給 5 號 Ken". The holder may tell
+   it, truly or not. The review shows every result.
+9. **Three successes:** the evil players see the whole evil team (Oberon included) under a spoiler, and the Assassin
    gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
-9. **The end:** the winner, every role on the final board, the review (復盤), the vote track, and a post-game card
+10. **The end:** the winner, every role on the final board, the review (復盤), the vote track, and a post-game card
    with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone).
 
 ## Settings (⚙️)
@@ -64,6 +70,8 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 | 第 5 次否決 (5th rejection) | 邪惡方勝 (official) · 自動通過 (the round's fifth team goes without a vote) | 邪惡方勝 |
 | 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
 | 改票 (changing a vote) | 公布前可改 (until the last vote) · 不能改 (final on the tap) | 公布前可改 |
+| 🌊 湖中女神 (Lady of the Lake) | 關 · 開 — used after quests 2–4; suggested from 7 players | 關 |
+| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›): 選隊伍 1–5 min, 投票 45 s–3 min, 出任務 30 s–2 min, 湖中女神 1–3 min, 刺殺 2–10 min | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
 
 The standard setups:
 
@@ -88,6 +96,9 @@ A custom pick that can't be dealt is explained on the lobby card and blocks ▶�
 | 刺客 · 莫甘娜 · 莫德雷德 · 爪牙 | the fellow evil players, except Oberon |
 | 奧伯倫 Oberon | nothing — and the others don't see Oberon; Merlin does |
 
+With the Lady of the Lake, each holder also learns one player's loyalty (good or evil — Mordred and Oberon show as
+evil), and only they see it until the end.
+
 ## Anti-peek, around one table
 
 - **The board is public:** every seat's board looks the same whatever the role; nothing on it is a secret.
@@ -105,12 +116,30 @@ a button per game) · `/leave`. Joining: `/join 4821` (or just `4821`); `/join` 
 buttons — the host makes a table public with 📣 公開 on the lobby card (tables are private by default).
 The host's board carries 🏁 to end a game early (after a confirmation).
 
+## Deadlines, 🔔 and ⏭️
+
+- **With ⏱️ on** (online, by default), each prompt ends with its deadline: "⏰ 限時 1 分 30 秒（21:43:30 截止）".
+  Halfway, whoever hasn't acted gets the prompt again at the bottom of the chat (it buzzes). At the deadline the
+  stage's **default** applies, and everyone's vote or quest section says so ("⏰ 4、5 號沒投票（時間到）：算作不贊成"):
+  - the leader's team: their picks, then the leader, then the seats after the leader clockwise — and the vote begins;
+  - a missing vote: **not an approval** (it can't help a team pass);
+  - a missing quest card: **Success**;
+  - the Lady or the Assassin: a pick not yet confirmed stands; with no pick the Lady isn't used this round (she
+    stays with her holder) and the assassination misses — good wins.
+- **The host's board** has **🔔 提醒** (the players the game waits for get their prompt again — at most every 30 s) and
+  **⏭️ 略過** (the same defaults, now — after a question that says exactly what will happen), in person or online.
+  ⏭️'s question about a phase that has moved on is stale.
+
 ## When something goes wrong
 
-- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game waits for them — Avalon can't go
-  on without a seat. The host ends the game with 🏁 on the board (after a confirmation); the post-game card offers 🔁
-  with the seats that are left.
+- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on without them —
+  whenever it waits only for seats that left, their defaults apply at once ("🚪 2 號沒投票（已離開）：算作不贊成"; as
+  leader, their team is filled in). The host can still end the game with 🏁 on the board (after a confirmation); the
+  post-game card offers 🔁 with the seats that are left.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; it's back as soon as that player writes again.
+  Until then the game waits for its deadline, or the host's ⏭️.
+- **The host went quiet** (nothing from them for 10 minutes): everyone else's card or board offers **👑 接手房主**
+  (`/table` brings it up); a tap makes you the host, and the table is told.
 - **The bot restarted**: nothing is lost — every board says "🔄 已恢復" and the game carries on; a button pressed during
   the downtime still works if its phase hasn't moved on (it counts, though Telegram may no longer let the bot show its
   little ✅ toast).
@@ -125,8 +154,22 @@ The host's board carries 🏁 to end a game early (after a confirmation).
 - **A stale button** (from an earlier round, or another game) answers "這個按鈕已過期"; `/table` sends the board and your
   open prompt again.
 
-## Not yet (P3)
+## Online: talking
 
-Lady of the Lake, online timers (deadlines with reminders, the host's 🔔 nudge and ⏭️ skip — the way to move a game on
-without someone), the table chat relay and the evil channel, and `/stats` — the numbers each game records already
+At an **online** table (⚙️ 模式：線上) anything a player types that isn't for the game — not a team, a vote or a
+target — goes to everyone else at the table as "💬 3 號 小王：……" (silent; at most one message a second each; never
+stored). During the **assassination**, what an evil player types reaches only the evil team ("😈 邪惡方 …"), so they
+can agree on Merlin; good players still talk to everyone. A voice call is better still. In person, nothing is
+relayed: people talk out loud.
+
+## Statistics
+
+Every finished game counts (an ended-early one doesn't; fake players never do). **`/stats`** gives your record in
+every game — games, wins and win rate, per team, Merlin's survivals and the Assassin's hits — and the people you
+play with most; **`/stats 阿瓦隆`** the whole card: your current and best winning streaks, every role you played
+with its win rate, how your teams fared as leader (approved, with yourself on them), how you vote (approvals, and as
+good how often you read the table right: approving clean teams, rejecting teams with evil), your quests and the
+Lady's finds. **`/top 阿瓦隆`** ranks, by win rate, you and the people you have played with who have five games or
+more. The review at the end of a game adds two or three highlights ("👑 最會組隊", "🎯 最會看人", "🙅 最常被否決").
+None of it ever uses who played a quest card: the bot doesn't know
 ([08 §4](../../.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)).

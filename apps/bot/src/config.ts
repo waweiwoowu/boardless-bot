@@ -15,7 +15,7 @@ export const LANGS: readonly Lang[] = ['zh', 'en'];
 
 /**
  * Process configuration (keys: 03 §12). Each phase adds the keys it reads, so nothing here is a setting that
- * does nothing yet: tables, games, the outbox and backups bring theirs in P1–P3, the word generator in P6.
+ * does nothing yet: tables, games and the outbox brought theirs in P1, backups in P3, the word generator comes in P6.
  *
  * `loadConfig()` only reads `process.env` — it never loads a file. The entrypoints call `loadEnvFile()` (env.ts)
  * first, so importing this module has no side effects and the tests stay hermetic.
@@ -59,6 +59,9 @@ export interface BotConfig {
   devFakePlayers: boolean;
   /** Global outbox pacing: at most this many Bot API calls start per second (Telegram allows ~30). */
   outboxMaxCallsPerSec: number;
+  // --- operations (P3, 03 §13) ---
+  /** Nightly backups in `DATA_DIR/backups` are kept this many days (the newest always stays). */
+  backupKeepDays: number;
 }
 
 /** Read one of a fixed set of values, failing loudly on a typo rather than silently picking a default. */
@@ -199,5 +202,6 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
     gameIdleAbortHours: intEnv('GAME_IDLE_ABORT_HOURS', 12, 1, 168),
     devFakePlayers,
     outboxMaxCallsPerSec: intEnv('OUTBOX_MAX_CALLS_PER_SEC', 25, 1, 30),
+    backupKeepDays: intEnv('BACKUP_KEEP_DAYS', 14, 1, 365),
   };
 }

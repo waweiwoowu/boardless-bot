@@ -5,6 +5,7 @@ import {
   TextBuilder,
   type GameUi,
   type Lang,
+  type PlayerRecord,
   type Prompt,
   type RenderContext,
   type Seat,
@@ -26,8 +27,16 @@ import {
   sizesLine,
   teamName,
 } from './copy.js';
-import {TEAM_OF, type RoleId, type Team} from './roles.js';
-import type {AvalonAction, AvalonView, EndReason, Proposal, QuestResult} from './rules.js';
+import {ROLES, TEAM_OF, type RoleId, type Team} from './roles.js';
+import type {
+  AvalonAction,
+  AvalonView,
+  EndReason,
+  LadyFinding,
+  Lapse,
+  Proposal,
+  QuestResult,
+} from './rules.js';
 import type {AvalonSettings} from './settings.js';
 
 /**
@@ -97,6 +106,99 @@ function twoFailNote(lang: Lang): string {
   );
 }
 
+/** "🌊 湖中女神：3 號 小王｜拿過：5、3 號": who holds her, and who can't be examined any more. */
+function ladyLine(holder: Seat, holders: readonly Seat[], ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  return (
+    t(`🌊 湖中女神：${seatLabel(holder, ctx)}`, `🌊 Lady of the Lake: ${seatLabel(holder, ctx)}`) +
+    (holders.length > 1
+      ? t(`｜拿過：${numbers(holders, 'zh')}`, ` | has held her: ${numbers(holders, 'en')}`)
+      : '')
+  );
+}
+
+/** "🌊 3 號 小王 查驗了 5 號 Ken，湖中女神交給 5 號 Ken": a use, as everyone may know it. */
+function ladyUseLine(use: {holder: Seat; target: Seat}, ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  return t(
+    `🌊 ${seatLabel(use.holder, ctx)} 查驗了 ${seatLabel(use.target, ctx)}，湖中女神交給 ${seatLabel(use.target, ctx)}`,
+    `🌊 ${seatLabel(use.holder, ctx)} examined ${seatLabel(use.target, ctx)}, who takes the Lady`,
+  );
+}
+
+/** "5 號 Ken：邪惡方": what the holder saw. */
+function findingText(f: LadyFinding, ctx: RenderContext): string {
+  return `${seatLabel(f.target, ctx)}${pick(ctx.lang)('：', ': ')}${teamName(f.team, ctx.lang)}`;
+}
+
+/** The default applied in a stage of a round (and proposal), if any. */
+function lapseOf(
+  view: AvalonView,
+  stage: Lapse['stage'],
+  round: number,
+  attempt?: number,
+): Lapse | undefined {
+  return view.lapses.find(
+    (l) =>
+      l.stage === stage && l.round === round && (attempt === undefined || l.attempt === attempt),
+  );
+}
+
+/**
+ * A default, as everyone is told it (05 §4: the bot never decides silently): who didn't act, why — the deadline
+ * (⏰), the host's ⏭️, or they had left (🚪) — and what it came to.
+ */
+function lapseLine(l: Lapse, view: AvalonView, ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  const mark = l.by === 'host' ? '⏭️' : l.by === 'absent' ? '🚪' : '⏰';
+  const why =
+    l.by === 'host'
+      ? t('房主略過', 'the host skipped')
+      : l.by === 'absent'
+        ? t('已離開', 'left the table')
+        : t('時間到', 'time ran out');
+  const who = (lang: Lang) => numbers(l.seats, lang);
+  switch (l.stage) {
+    case 'team':
+      return t(
+        `${mark} 隊長沒送出隊伍（${why}）：系統用他選的人，再從隊長起順時針補齊`,
+        `${mark} The leader sent no team (${why}): their picks, then the seats from the leader on clockwise`,
+      );
+    case 'vote':
+      return t(
+        `${mark} ${who('zh')}沒投票（${why}）：算作不贊成`,
+        `${mark} ${who('en')} did not vote (${why}): not an approval`,
+      );
+    case 'quest':
+      return t(
+        `${mark} ${who('zh')}沒出牌（${why}）：以成功計`,
+        `${mark} ${who('en')} played no card (${why}): counted as Success`,
+      );
+    case 'lady': {
+      const use = view.lady?.uses.find((u) => u.round === l.round);
+      return use?.target
+        ? t(
+            `${mark} 湖中女神沒按確定（${why}）：以選好的 ${seatLabel(use.target, ctx)} 為準`,
+            `${mark} The Lady was not confirmed (${why}): her pick, ${seatLabel(use.target, ctx)}, stands`,
+          )
+        : t(
+            `${mark} 湖中女神沒有選人（${why}）：這一輪不查驗`,
+            `${mark} The Lady picked nobody (${why}): no examination this round`,
+          );
+    }
+    case 'assassin':
+      return view.assassination
+        ? t(
+            `${mark} 刺客沒按確定（${why}）：以選好的 ${seatLabel(view.assassination.target, ctx)} 為準`,
+            `${mark} The Assassin did not confirm (${why}): the pick, ${seatLabel(view.assassination.target, ctx)}, stands`,
+          )
+        : t(
+            `${mark} 刺客沒有選人（${why}）：刺殺失敗`,
+            `${mark} The Assassin named nobody (${why}): no hit`,
+          );
+  }
+}
+
 function endText(reason: EndReason | null, lang: Lang): string {
   const t = pick(lang);
   switch (reason) {
@@ -111,6 +213,8 @@ function endText(reason: EndReason | null, lang: Lang): string {
       return t('😈 邪惡方獲勝！刺客找到了梅林。', '😈 Evil wins! The Assassin found Merlin.');
     case 'assassin_missed':
       return t('🏆 正義方獲勝！刺客沒有找到梅林。', '🏆 Good wins! The Assassin missed Merlin.');
+    case 'assassin_timeout':
+      return t('🏆 正義方獲勝！刺客沒有出手。', '🏆 Good wins! The Assassin named nobody.');
     case 'three_successes':
       return t('🏆 正義方獲勝！三個任務成功。', '🏆 Good wins! Three quests succeeded.');
     default:
@@ -130,6 +234,7 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
       sizesLine(view.players, ctx.lang) +
       (view.twoFails ? t('（* 需 2 張失敗）', ' (* needs 2 Fails)') : ''),
   );
+  if (view.lady) b.line(ladyLine(view.lady.holder, view.lady.holders, ctx));
   if (playing(view)) {
     b.line(
       t(
@@ -157,6 +262,7 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
       marks.push(shortRoleName(role, ctx.lang) + (view.winner === TEAM_OF[role] ? ' 🏆' : ''));
     } else {
       if (playing(view) && s === view.leader) marks.push('👑');
+      if (view.lady?.holder === s) marks.push('🌊');
       if (view.team.includes(s)) marks.push('⚔️');
       if (view.stage === 'vote') marks.push(view.voted.includes(s) ? '✅' : '⏳');
       if (view.stage === 'quest' && view.team.includes(s)) {
@@ -190,6 +296,16 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
           `⚔️ On the quest: ${view.played.length}/${view.team.length} cards in`,
         ),
       );
+      break;
+    case 'lady':
+      if (view.lady) {
+        b.line(
+          t(
+            `🌊 湖中女神：${seatLabel(view.lady.holder, ctx)} 正在選一位查驗…`,
+            `🌊 The Lady of the Lake: ${seatLabel(view.lady.holder, ctx)} is choosing whom to examine…`,
+          ),
+        );
+      }
       break;
     case 'assassin':
       b.line(
@@ -303,6 +419,8 @@ function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContex
     )
     .line();
   leaderAndTeam(b, view.leader, view.team, ctx);
+  const filled = lapseOf(view, 'team', view.round, view.attempt);
+  if (filled) b.line(lapseLine(filled, view, ctx));
   if (view.attempt >= 5) b.line(fifthWarning(view, ctx.lang));
   if (p.options.length === 0) {
     if (view.myVote !== null) {
@@ -423,6 +541,52 @@ function assassinPrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderCo
   });
 }
 
+/** The Lady's holder picks someone who never held her, then confirms (like the Assassin). */
+function ladyPrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): UiMessage {
+  const t = pick(ctx.lang);
+  const targets = p.options.flatMap((o) => (o.action.type === 'ladyPick' ? [o.action.seat] : []));
+  const chosen = view.lady?.pick ?? null;
+  const b = new TextBuilder()
+    .line(
+      t(
+        `🌊 湖中女神：第 ${view.round} 輪任務後，由你查驗一位玩家`,
+        `🌊 The Lady of the Lake: after quest ${view.round}, you examine one player`,
+      ),
+    )
+    .line()
+    .line(
+      t(
+        '你會祕密看到他是正義方還是邪惡方，然後湖中女神交給他。拿過湖中女神的人不能被查驗。（也可以輸入座號）',
+        'You alone see whether they are good or evil; then they take the Lady. Nobody who has held her can be examined. (Or type the seat number.)',
+      ),
+    )
+    .line()
+    .line(
+      chosen !== null
+        ? t(`已選：${seatLabel(chosen, ctx)}`, `Picked: ${seatLabel(chosen, ctx)}`)
+        : t('已選：還沒有', 'Picked: nobody yet'),
+    );
+  return b.build({
+    buttons: [
+      ...seatRows(targets, ctx, (s) => s === chosen),
+      ...(chosen !== null
+        ? [
+            [
+              {
+                label: t(
+                  `🌊 確定查驗 ${seatLabel(chosen, ctx)}`,
+                  `🌊 Examine ${seatLabel(chosen, ctx)}`,
+                ),
+                option: 'ok',
+                style: 'primary' as const,
+              },
+            ],
+          ]
+        : []),
+    ],
+  });
+}
+
 function prompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): UiMessage {
   switch (p.key) {
     case 'team':
@@ -431,6 +595,8 @@ function prompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): 
       return votePrompt(p, view, ctx);
     case 'quest':
       return questPrompt(p, view, ctx);
+    case 'lady':
+      return ladyPrompt(p, view, ctx);
     default:
       return assassinPrompt(p, view, ctx);
   }
@@ -482,6 +648,14 @@ function proposalResult(p: Proposal, view: AvalonView, ctx: RenderContext): UiMe
       .line(`✅ ${list(yes)}`)
       .line(`❌ ${list(no)}`);
     if (none.length > 0) b.line(t(`⏳ 沒投：${list(none)}`, `⏳ No vote: ${list(none)}`));
+  }
+  const lapses = (['team', 'vote'] as const).flatMap((stage) => {
+    const l = lapseOf(view, stage, p.round, p.attempt);
+    return l ? [lapseLine(l, view, ctx)] : [];
+  });
+  if (lapses.length > 0) {
+    b.line();
+    for (const line of lapses) b.line(line);
   }
   b.line();
   if (p.approved) {
@@ -535,6 +709,23 @@ function questResult(q: QuestResult, view: AvalonView, ctx: RenderContext): UiMe
     .line()
     .line(t(`隊員：${names(q.team, ctx)}`, `Team: ${names(q.team, ctx)}`))
     .line(t('任務：', 'Quests: ') + track(view));
+  const missed = lapseOf(view, 'quest', q.round);
+  if (missed) b.line(lapseLine(missed, view, ctx));
+  // The Lady after this quest: who examined whom (public), or that she is being used now.
+  const use = view.lady?.uses.find((u) => u.round === q.round);
+  const ladyLapse = lapseOf(view, 'lady', q.round);
+  if (use) {
+    b.line();
+    if (ladyLapse) b.line(lapseLine(ladyLapse, view, ctx));
+    if (use.target !== null) b.line(ladyUseLine({holder: use.holder, target: use.target}, ctx));
+  } else if (view.stage === 'lady' && view.round === q.round && view.lady) {
+    b.line().line(
+      t(
+        `→ 🌊 湖中女神：${seatLabel(view.lady.holder, ctx)} 正在選一位查驗…`,
+        `→ 🌊 The Lady of the Lake: ${seatLabel(view.lady.holder, ctx)} is choosing whom to examine…`,
+      ),
+    );
+  }
   if (playing(view) && view.round === q.round + 1 && view.attempt === 1) {
     b.line().line(
       t(
@@ -562,7 +753,6 @@ function sections(view: AvalonView, ctx: RenderContext): Section[] {
 }
 
 /**
- * Three successes:/**
  * Three successes: the evil team shows itself to its own (Oberon included, 05 §8) and the Assassin chooses. The
  * visible text is the same for everyone; what differs by role is under the spoiler.
  */
@@ -577,7 +767,14 @@ function assassinationCall(after: AvalonView, ctx: RenderContext): UiMessage {
       ) +
       (after.myRole === 'assassin'
         ? t('和夥伴討論後，由你決定誰是梅林。', 'Talk it over; you decide who is Merlin.')
-        : t('和刺客討論誰是梅林。', 'Help the Assassin find Merlin.'));
+        : t('和刺客討論誰是梅林。', 'Help the Assassin find Merlin.')) +
+      // Online, what an evil player types now reaches the evil team only (04 §8).
+      (ctx.mode === 'online'
+        ? t(
+            '現在在這裡打字，只有邪惡方看得到。',
+            ' What you type here now reaches the evil team only.',
+          )
+        : '');
   } else {
     secret = t('你是正義方：等刺客做決定。', 'You are good: wait for the Assassin.');
   }
@@ -597,17 +794,41 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
   const t = pick(ctx.lang);
   const out: UiMessage[] = [];
   if (before.round === 0 && after.round >= 1) {
+    const first = t(
+      `🎲 首任隊長：${seatLabel(after.leader, ctx)}`,
+      `🎲 The first leader: ${seatLabel(after.leader, ctx)}`,
+    );
     out.push({
-      text: t(
-        `🎲 首任隊長：${seatLabel(after.leader, ctx)}`,
-        `🎲 The first leader: ${seatLabel(after.leader, ctx)}`,
-      ),
+      text: after.lady ? `${first}\n${ladyLine(after.lady.holder, [], ctx)}` : first,
       silent: true,
     });
     const host = ctx.seats.find((s) => s.host)?.seat;
     if (after.knowledge === 'script' && host !== undefined && host === ctx.me) {
       out.push({text: scriptText(after.inPlay, ctx.lang), silent: true});
     }
+  }
+  // What the Lady showed: to the holder alone, spoilered and protected like the role card (S5). Everyone else
+  // learns who examined whom from the quest section.
+  const seen = after.lady?.findings ?? [];
+  if (after.stage !== 'over' && seen.length > (before.lady?.findings.length ?? 0)) {
+    out.push(
+      new TextBuilder()
+        .line(
+          t(
+            '🌊 湖中女神的查驗結果（點一下顯示）：',
+            '🌊 What the Lady showed you (tap to reveal):',
+          ),
+        )
+        .spoiler(findingText(seen.at(-1)!, ctx))
+        .line()
+        .line(
+          t(
+            '只有你看得到；要不要說、怎麼說都由你。/role 可以再看一次。',
+            'Only you see this; tell it or not, as you like. /role shows it again.',
+          ),
+        )
+        .build({protect: true, silent: true}),
+    );
   }
   // Votes and quests are not announced: their results are the sections, edited in place.
   if (before.stage !== 'assassin' && after.stage === 'assassin') {
@@ -616,6 +837,8 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
   if (before.stage !== 'over' && after.stage === 'over') {
     const a = after.assassination;
     const lines: string[] = [];
+    const late = lapseOf(after, 'assassin', after.round);
+    if (late) lines.push(lapseLine(late, after, ctx));
     if (a) {
       lines.push(
         a.hit
@@ -701,11 +924,18 @@ function knowledgeLines(view: AvalonView, ctx: RenderContext): string[] {
   }
 }
 
-/** The spoilered text of the role card: the role and team, then (bot mode) what the role knows. */
+/**
+ * The spoilered text of the role card: the role and team, then (bot mode) what the role knows, then what the Lady
+ * showed this seat — the card is edited when that grows, so `/role` and 👁 keep it.
+ */
 function roleText(view: AvalonView, ctx: RenderContext): string {
   if (view.myRole === null || view.myTeam === null) return '';
-  const head = `${roleName(view.myRole, ctx.lang)}${pick(ctx.lang)('・', ' · ')}${teamName(view.myTeam, ctx.lang)}`;
-  return view.knowledge === 'bot' ? [head, ...knowledgeLines(view, ctx)].join('\n') : head;
+  const t = pick(ctx.lang);
+  const head = `${roleName(view.myRole, ctx.lang)}${t('・', ' · ')}${teamName(view.myTeam, ctx.lang)}`;
+  const lady = (view.lady?.findings ?? []).map(
+    (f) => t('🌊 湖中女神：', '🌊 Lady of the Lake: ') + findingText(f, ctx),
+  );
+  return [head, ...(view.knowledge === 'bot' ? knowledgeLines(view, ctx) : []), ...lady].join('\n');
 }
 
 /** The visible lines are the same for every role (S4): only the spoilered span differs. */
@@ -758,6 +988,15 @@ function peek(view: AvalonView, ctx: RenderContext): string {
       );
     }
   }
+  // What the Lady showed this seat (at most three uses: it still fits 200 characters).
+  for (const f of view.lady?.findings ?? []) {
+    parts.push(
+      t(
+        `湖中女神：${f.target} 號${f.team === 'evil' ? '邪惡' : '正義'}`,
+        `Lady: #${f.target} ${f.team}`,
+      ),
+    );
+  }
   return parts.join(ctx.lang === 'en' ? ' | ' : '｜');
 }
 
@@ -791,12 +1030,15 @@ function roundHeading(round: number, view: AvalonView, lang: Lang): string {
   );
   const q = view.quests.find((x) => x.round === round);
   if (q) {
+    // ⏰: some cards were counted as Success when time ran out.
+    const late = lapseOf(view, 'quest', round) ? ' ⏰' : '';
     return (
       head +
       gap +
       (q.success
         ? t(`⚔️ 成功（${q.fails} 失敗）`, `⚔️ success (${failsEn(q.fails)})`)
-        : t(`⚔️ 失敗（${q.fails} 失敗）`, `⚔️ failed (${failsEn(q.fails)})`))
+        : t(`⚔️ 失敗（${q.fails} 失敗）`, `⚔️ failed (${failsEn(q.fails)})`)) +
+      late
     );
   }
   const sent = view.proposals.some((p) => p.round === round && p.approved);
@@ -833,7 +1075,20 @@ function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
     const ps = view.proposals.filter((p) => p.round === round);
     if (ps.length === 0) continue;
     lines.push(roundHeading(round, view, ctx.lang));
-    for (const p of ps) lines.push(...trackLines(p, evil, ctx.lang));
+    for (const p of ps) {
+      // ⏰: a team the system filled in when the leader's time ran out (or the host skipped).
+      const [head, ...rest] = trackLines(p, evil, ctx.lang);
+      const filled = lapseOf(view, 'team', p.round, p.attempt) !== undefined;
+      lines.push(filled ? `${head} ⏰` : head!, ...rest);
+    }
+    // The Lady after this round's quest: who examined whom (public; 😈 marks evil once the game is over).
+    const use = view.lady?.uses.find((u) => u.round === round);
+    if (use) {
+      lines.push(
+        ` 🌊 ${use.holder}${evil(use.holder)} ` +
+          (use.target === null ? t('沒有查驗', 'not used') : `→ ${use.target}${evil(use.target)}`),
+      );
+    }
     lines.push('');
   }
   const rejected = [1, 2, 3, 4, 5]
@@ -851,6 +1106,178 @@ function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
     );
   }
   return [{text: lines.join('\n').trimEnd(), silent: true}];
+}
+
+/**
+ * Two or three highlights of the game for the review (08 §5): the leader whose teams went through, the good player
+ * who read the table best, the leader rejected most — from the public record and the roles revealed at the end.
+ * Never a quest card (D10).
+ */
+function highlights(view: AvalonView, ctx: RenderContext): string[] {
+  const t = pick(ctx.lang);
+  const roles = view.roles ?? [];
+  const evil = (s: Seat) => roles[s - 1] !== undefined && TEAM_OF[roles[s - 1]!] === 'evil';
+  const seats = Array.from({length: view.players}, (_, i) => i + 1);
+  /** The seat with the most of `score` (at least `min`); the lowest seat wins a tie. */
+  const best = (score: (s: Seat) => number, min: number) => {
+    let top: Seat | undefined;
+    for (const s of seats)
+      if (score(s) >= min && (top === undefined || score(s) > score(top))) top = s;
+    return top;
+  };
+  const led = (s: Seat) => view.proposals.filter((p) => p.leader === s && !p.auto);
+  const lines: string[] = [];
+  const builder = best((s) => led(s).filter((p) => p.approved).length, 2);
+  if (builder !== undefined) {
+    const mine = led(builder);
+    const passed = mine.filter((p) => p.approved).length;
+    lines.push(
+      t(
+        `👑 最會組隊：${seatLabel(builder, ctx)}（提案 ${mine.length} 次，通過 ${passed} 次）`,
+        `👑 Best at building a team: ${seatLabel(builder, ctx)} (${passed} of ${mine.length} teams approved)`,
+      ),
+    );
+  }
+  // A good player's vote read right: approving a team without evil, rejecting one with evil.
+  const reads = (s: Seat) =>
+    view.proposals.flatMap((p) =>
+      p.votes && p.votes[s - 1] != null ? [p.votes[s - 1] === !p.team.some(evil)] : [],
+    );
+  const reader = best((s) => (evil(s) ? -1 : reads(s).filter(Boolean).length), 3);
+  if (reader !== undefined) {
+    const mine = reads(reader);
+    lines.push(
+      t(
+        `🎯 最會看人：${seatLabel(reader, ctx)}（${mine.length} 票裡 ${mine.filter(Boolean).length} 票看對）`,
+        `🎯 Sharpest eye: ${seatLabel(reader, ctx)} (${mine.filter(Boolean).length} of ${mine.length} votes right)`,
+      ),
+    );
+  }
+  const rejected = best((s) => led(s).filter((p) => p.approved === false).length, 2);
+  if (rejected !== undefined) {
+    const n = led(rejected).filter((p) => p.approved === false).length;
+    lines.push(
+      t(
+        `🙅 最常被否決：${seatLabel(rejected, ctx)}（${n} 次）`,
+        `🙅 Rejected most: ${seatLabel(rejected, ctx)} (${n} times)`,
+      ),
+    );
+  }
+  return lines;
+}
+
+/** "57%": a rate; nothing to divide by gives no line at all (see `record`). */
+const rate = (part: number, whole: number): string => `${Math.round((part / whole) * 100)}%`;
+
+/**
+ * A player's Avalon record in words (/stats, 08 §4.2, §5): the two teams; then (in detail) each role — Merlin's
+ * survivals, the Assassin's hits — and how they lead, vote and fare on quests, and the Lady. Numbers only from
+ * public facts and the roles revealed at the end: never a quest card (D10).
+ */
+function record(r: PlayerRecord, lang: Lang, detail: boolean): string[] {
+  const t = pick(lang);
+  const n = (k: string, from: Record<string, number> = r.totals) => from[k] ?? 0;
+  const teamLine = (['good', 'evil'] as const)
+    .flatMap((team) => {
+      const x = r.teams.find((y) => y.team === team);
+      return x
+        ? [
+            t(
+              `${teamName(team, 'zh')} ${x.games} 局 ${rate(x.wins, x.games)}`,
+              `${teamName(team, 'en')} ${x.games} · ${rate(x.wins, x.games)}`,
+            ),
+          ]
+        : [];
+    })
+    .join(t('｜', ' | '));
+  const merlin = r.byRole.merlin ?? {};
+  const assassin = r.byRole.assassin ?? {};
+  const survival =
+    n('merlinHunted', merlin) > 0
+      ? t(
+          `存活 ${n('merlinSurvived', merlin)}/${n('merlinHunted', merlin)}`,
+          `survived ${n('merlinSurvived', merlin)}/${n('merlinHunted', merlin)}`,
+        )
+      : '';
+  const hits =
+    n('assassinations', assassin) > 0
+      ? t(
+          `命中 ${n('assassinHits', assassin)}/${n('assassinations', assassin)}`,
+          `hit ${n('assassinHits', assassin)}/${n('assassinations', assassin)}`,
+        )
+      : '';
+  const lines = teamLine ? [teamLine] : [];
+  if (!detail) {
+    const special = [
+      ...(survival ? [`${roleName('merlin', lang)} ${survival}`] : []),
+      ...(hits ? [`${roleName('assassin', lang)} ${hits}`] : []),
+    ];
+    if (special.length > 0) lines.push(special.join(t('｜', ' | ')));
+    return lines;
+  }
+  // Each role played, in the game's order (good first).
+  const roles = [...r.roles].sort(
+    (a, b) => ROLES.indexOf(a.role as RoleId) - ROLES.indexOf(b.role as RoleId),
+  );
+  if (roles.length > 0) {
+    lines.push('', t('角色：', 'Roles:'));
+    for (const x of roles) {
+      const role = x.role as RoleId;
+      const extra = role === 'merlin' ? survival : role === 'assassin' ? hits : '';
+      lines.push(
+        `  ${ROLES.includes(role) ? shortRoleName(role, lang) : x.role} ` +
+          t(
+            `${x.games} 局　勝 ${x.wins}（${rate(x.wins, x.games)}）`,
+            `${x.games} · won ${x.wins} (${rate(x.wins, x.games)})`,
+          ) +
+          (extra ? t(`　${extra}`, ` · ${extra}`) : ''),
+      );
+    }
+  }
+  const play: string[] = [];
+  if (n('proposals') > 0) {
+    play.push(
+      t(
+        `👑 當隊長 ${n('proposals')} 次：通過 ${rate(n('proposalsApproved'), n('proposals'))}，帶自己 ${rate(n('proposalsWithSelf'), n('proposals'))}`,
+        `👑 Led ${n('proposals')} teams: ${rate(n('proposalsApproved'), n('proposals'))} approved, ${rate(n('proposalsWithSelf'), n('proposals'))} with yourself`,
+      ),
+    );
+  }
+  if (n('votes') > 0) {
+    const good = r.byTeam.good ?? {};
+    // Trust accuracy counts for good players only (08 §4.2): evil knows who is evil.
+    const accurate =
+      n('votes', good) > 0
+        ? t(
+            `；當正義方時看對 ${rate(n('accurateVotes', good), n('votes', good))}`,
+            `; read right as good ${rate(n('accurateVotes', good), n('votes', good))}`,
+          )
+        : '';
+    play.push(
+      t(
+        `🗳️ 投票 ${n('votes')} 次：贊成 ${rate(n('approvals'), n('votes'))}${accurate}`,
+        `🗳️ Voted ${n('votes')} times: ${rate(n('approvals'), n('votes'))} approvals${accurate}`,
+      ),
+    );
+  }
+  if (n('quests') > 0) {
+    play.push(
+      t(
+        `⚔️ 出任務 ${n('quests')} 次：失敗 ${n('questsFailed')} 次`,
+        `⚔️ On ${n('quests')} quests: ${n('questsFailed')} failed`,
+      ),
+    );
+  }
+  if (n('ladyChecks') > 0) {
+    play.push(
+      t(
+        `🌊 湖中女神：查驗 ${n('ladyChecks')} 次，查到邪惡方 ${n('ladyFoundEvil')} 次`,
+        `🌊 Lady of the Lake: ${n('ladyChecks')} examined, ${n('ladyFoundEvil')} evil found`,
+      ),
+    );
+  }
+  if (play.length > 0) lines.push('', ...play);
+  return lines;
 }
 
 /** The post-game review (復盤), from the omniscient view: the roles, the quests, the Assassin — then the vote track. */
@@ -876,7 +1303,30 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
     '',
     t('任務：', 'Quests: ') + track(view),
   ];
+  const found = view.lady?.findings ?? [];
+  if (found.length > 0) {
+    lines.push(
+      t('🌊 湖中女神：', '🌊 Lady of the Lake: ') +
+        found
+          .map((f) =>
+            t(
+              `${f.holder} 號 → ${f.target} 號（${teamName(f.team, 'zh')}）`,
+              `#${f.holder} → #${f.target} (${teamName(f.team, 'en')})`,
+            ),
+          )
+          .join(sep(ctx.lang)),
+    );
+  }
   const a = view.assassination;
+  if (view.reason === 'assassin_timeout') {
+    const assassin = roles.indexOf('assassin') + 1;
+    lines.push(
+      t(
+        `🗡️ 刺客 ${seatLabel(assassin, ctx)} 沒有出手`,
+        `🗡️ The Assassin, ${seatLabel(assassin, ctx)}, named nobody`,
+      ),
+    );
+  }
   if (a) {
     const role = roles[a.target - 1];
     lines.push(
@@ -886,8 +1336,52 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
       ),
     );
   }
+  const best = highlights(view, ctx);
+  if (best.length > 0) lines.push('', t('✨ 本局亮點', '✨ Highlights'), ...best);
   lines.push('', t('誰出了失敗，永遠不會公開。', 'Who played the Fail cards is never revealed.'));
   return [{text: lines.join('\n'), silent: true}, ...history(view, ctx)];
+}
+
+/**
+ * What the host's ⏭️ would do now (05 §4's defaults), from the host's own view: who it waits for is public, but
+ * never whether the Lady's holder or the Assassin has picked, nor who the Assassin is.
+ */
+function skipText(view: AvalonView, ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  const seats = Array.from({length: view.players}, (_, i) => i + 1);
+  switch (view.stage) {
+    case 'team':
+      return t(
+        `⏭️ 略過：隊長 ${seatLabel(view.leader, ctx)} 還沒送出隊伍。系統會用他選的人，再從隊長起順時針補齊，然後大家投票。`,
+        `⏭️ Skip: the leader, ${seatLabel(view.leader, ctx)}, hasn't sent a team. The system fills it — their picks, then the seats from the leader on clockwise — and the vote begins.`,
+      );
+    case 'vote': {
+      const missing = seats.filter((s) => !view.voted.includes(s));
+      return t(
+        `⏭️ 略過：還沒投票的 ${numbers(missing, 'zh')}會算作不贊成，然後公布結果。`,
+        `⏭️ Skip: ${numbers(missing, 'en')}, who haven't voted, count as not approving; then the votes are revealed.`,
+      );
+    }
+    case 'quest': {
+      const missing = view.team.filter((s) => !view.played.includes(s));
+      return t(
+        `⏭️ 略過：還沒出牌的 ${numbers(missing, 'zh')}會以成功計，然後公布任務結果。`,
+        `⏭️ Skip: ${numbers(missing, 'en')}, who haven't played, count as Success; then the quest resolves.`,
+      );
+    }
+    case 'lady':
+      return t(
+        `⏭️ 略過：湖中女神${view.lady ? ` ${seatLabel(view.lady.holder, ctx)}` : ''} 還沒查驗。選好了人就以那位為準；還沒選，這一輪就不查驗。`,
+        `⏭️ Skip: the Lady${view.lady ? `'s holder, ${seatLabel(view.lady.holder, ctx)},` : ''} hasn't examined anyone. A pick stands; with none, she isn't used this round.`,
+      );
+    case 'assassin':
+      return t(
+        '⏭️ 略過：刺客還沒出手。選好了人就以那位為準；還沒選，就算刺殺失敗，正義方獲勝。',
+        "⏭️ Skip: the Assassin hasn't named anyone. A pick stands; with none, the assassination misses and good wins.",
+      );
+    default:
+      return t('⏭️ 現在沒有要等的人。', '⏭️ Nobody is being waited for.');
+  }
 }
 
 export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
@@ -908,6 +1402,9 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
   settingValue,
   issue: issueText,
   rejection: rejectionText,
+  skipText,
+  channel: (channel, lang) => (channel === 'evil' ? pick(lang)('😈 邪惡方', '😈 Evil') : '💬'),
+  record,
   ack: (action, lang) => {
     const t = pick(lang);
     switch (action.type) {
@@ -924,6 +1421,8 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
       case 'card':
         // The same for both cards (D10, S4).
         return t('🃏 已出牌', '🃏 Card played');
+      case 'ladyExamine':
+        return t('🌊 已查驗', '🌊 Examined');
       case 'assassinate':
         return t('🗡️ 已出手', '🗡️ Done');
       default:

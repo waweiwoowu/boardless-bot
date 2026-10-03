@@ -1,0 +1,255 @@
+import type {GameRegistry, Lang, UiMessage} from '@boardless/engine';
+import type {Backups} from './backup.js';
+import type {Answer, Caller} from './caller.js';
+import {errorText, type Log} from './log.js';
+import type {Store} from './store/database.js';
+import type {TableRow} from './store/tables.js';
+import {displayName} from './store/users.js';
+import type {TableService} from './tables/service.js';
+import {encodeCallback, type CallbackData} from './transport/callback.js';
+import type {Outbox} from './transport/outbox.js';
+
+export interface AdminOptions {
+  store: Store;
+  games: GameRegistry;
+  tables: TableService;
+  outbox: Outbox;
+  /** Absent where the process takes no backups (the console, most tests). */
+  backups?: Backups | undefined;
+  log: Log;
+  now: () => number;
+  /** What /admin says it runs: "0.1.0+3f1c2ab (prod)". */
+  build: string;
+  startedAt: number;
+  /** `TZ`, for the times it shows. */
+  tz: string;
+  backupKeepDays: number;
+}
+
+const pick =
+  (lang: Lang) =>
+  (zh: string, en: string): string =>
+    lang === 'en' ? en : zh;
+
+/** "2 小時 5 分" / "2 h 5 min". */
+function span(ms: number, lang: Lang): string {
+  const t = pick(lang);
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 60) return t(`${minutes} 分`, `${minutes} min`);
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return t(`${hours} 小時 ${minutes % 60} 分`, `${hours} h ${minutes % 60} min`);
+  return t(`${Math.floor(hours / 24)} 天`, `${Math.floor(hours / 24)} days`);
+}
+
+/**
+ * The owner's `/admin` (03 §10, 04 §2): what the bot is doing — its build, the open tables, the outbox, the backups —
+ * and the owner's levers: end a stuck table, pause new tables and games before a deploy (maintenance mode), take a
+ * backup now. Owner only: for anyone else `/admin` answers like an unknown command and its buttons have expired.
+ */
+export class Admin {
+  constructor(private readonly o: AdminOptions) {}
+
+  /** `/admin [end <code> | pause | resume | backup]`. */
+  command(caller: Caller, args: readonly string[]): void {
+    const t = pick(caller.lang);
+    const [sub, arg] = args;
+    switch (sub) {
+      case undefined:
+        return this.o.outbox.send(caller.user.telegram_id, this.overview(caller.lang));
+      case 'end': {
+        const code = (arg ?? '').normalize('NFKC').trim();
+        if (!code)
+          return this.reply(caller, t('用法：/admin end 桌號', 'Usage: /admin end <code>'));
+        const closed = this.o.tables.adminClose(code, caller.user.telegram_id);
+        return this.reply(
+          caller,
+          closed
+            ? t(`🛠️ 已結束牌桌 ${code}。`, `🛠️ Table ${code} is closed.`)
+            : t(`找不到進行中的牌桌 ${code}。`, `No open table ${code}.`),
+        );
+      }
+      case 'pause':
+      case 'resume':
+        this.pause(caller, sub === 'pause');
+        return this.reply(caller, this.pausedLine(caller.lang));
+      case 'backup':
+        return this.backup(caller);
+      default:
+        return this.reply(caller, this.usage(caller.lang));
+    }
+  }
+
+  /** The overview's buttons (`ad:0:0:<verb>`): the owner only; the overview is edited in place. */
+  press(caller: Caller, cb: CallbackData, messageId?: number): Answer {
+    if (!caller.owner)
+      return {text: pick(caller.lang)('這個按鈕已過期', 'This button has expired.')};
+    switch (cb.arg) {
+      case 'pause':
+      case 'resume':
+        this.pause(caller, cb.arg === 'pause');
+        break;
+      case 'backup':
+        this.backup(caller);
+        break;
+      case 'refresh':
+        break;
+      default:
+        return {text: pick(caller.lang)('這個按鈕已過期', 'This button has expired.')};
+    }
+    if (messageId !== undefined) {
+      this.o.outbox.edit(caller.user.telegram_id, messageId, this.overview(caller.lang));
+    }
+    return {};
+  }
+
+  private pause(caller: Caller, on: boolean): void {
+    if (this.o.tables.isPaused() === on) return;
+    this.o.tables.setPaused(on);
+    this.o.store.audit.record(
+      {action: on ? 'maintenance_on' : 'maintenance_off', telegramId: caller.user.telegram_id},
+      this.o.now(),
+    );
+    this.o.log(`[admin] maintenance ${on ? 'on' : 'off'}`);
+  }
+
+  /** A backup now; the owner hears when it is done (it runs beside the bot, off the update loop). */
+  private backup(caller: Caller): void {
+    const t = pick(caller.lang);
+    const {backups} = this.o;
+    if (!backups) return this.reply(caller, t('這裡不做備份。', 'This process takes no backups.'));
+    backups
+      .run(this.o.now())
+      .then(({file}) =>
+        this.reply(
+          caller,
+          t(
+            `💾 備份好了：${file.name}（共 ${backups.list().length} 份）`,
+            `💾 Backed up: ${file.name} (${backups.list().length} kept)`,
+          ),
+        ),
+      )
+      .catch((err: unknown) => {
+        this.o.log(`[backup] failed: ${errorText(err)}`);
+        this.reply(
+          caller,
+          t(`備份失敗：${errorText(err)}`, `The backup failed: ${errorText(err)}`),
+        );
+      });
+  }
+
+  private overview(lang: Lang): UiMessage {
+    const t = pick(lang);
+    const {store, games} = this.o;
+    const now = this.o.now();
+    const open = store.tables.open();
+    const status = (s: TableRow['status']) =>
+      s === 'playing'
+        ? t('遊戲中', 'playing')
+        : s === 'finished'
+          ? t('局間', 'between games')
+          : t('大廳', 'lobby');
+    const lines = [
+      t(`🛠️ 管理｜boardless ${this.o.build}`, `🛠️ Admin | boardless ${this.o.build}`),
+      t(`已運行 ${span(now - this.o.startedAt, 'zh')}`, `Up ${span(now - this.o.startedAt, 'en')}`),
+      '',
+      t(
+        `牌桌 ${open.length} 張（遊戲中 ${open.filter((x) => x.status === 'playing').length}）${open.length ? '：' : ''}`,
+        `${open.length} open table(s) (${open.filter((x) => x.status === 'playing').length} playing)${open.length ? ':' : ''}`,
+      ),
+    ];
+    for (const table of open) {
+      const game = games.get(table.game_type);
+      const host = store.users.get(table.host_user_id);
+      lines.push(
+        ` ${table.code} ${game ? `${game.ui.icon} ${game.ui.name(lang)}` : table.game_type}` +
+          t('｜', ' | ') +
+          status(table.status) +
+          t('｜', ' | ') +
+          t(
+            `${store.seats.list(table.id).length} 人`,
+            `${store.seats.list(table.id).length} seated`,
+          ) +
+          t('｜', ' | ') +
+          t(`房主 ${host ? displayName(host) : '?'}`, `host ${host ? displayName(host) : '?'}`) +
+          t('｜', ' | ') +
+          t(
+            `閒置 ${span(now - table.updated_at, 'zh')}`,
+            `idle ${span(now - table.updated_at, 'en')}`,
+          ),
+      );
+    }
+    const out = this.o.outbox.stats();
+    lines.push(
+      '',
+      t(
+        `外送：排隊 ${out.queued}、失敗 ${out.failed}、略過 ${out.dropped}`,
+        `Outbox: ${out.queued} queued, ${out.failed} failed, ${out.dropped} dropped`,
+      ),
+      this.pausedLine(lang),
+      this.backupLine(lang),
+      '',
+      this.usage(lang),
+    );
+    const data = (arg: string) => encodeCallback({ns: 'ad', code: '0', step: 0, arg});
+    const paused = this.o.tables.isPaused();
+    return {
+      text: lines.join('\n'),
+      buttons: [
+        [
+          paused
+            ? {label: t('▶️ 結束維護', '▶️ End maintenance'), data: data('resume')}
+            : {label: t('⏸️ 維護模式', '⏸️ Maintenance'), data: data('pause')},
+          {label: t('💾 立刻備份', '💾 Back up now'), data: data('backup')},
+        ],
+        [{label: t('🔄 重新整理', '🔄 Refresh'), data: data('refresh')}],
+      ],
+    };
+  }
+
+  private pausedLine(lang: Lang): string {
+    const t = pick(lang);
+    return this.o.tables.isPaused()
+      ? t(
+          '🛠️ 維護模式：開（不能開新桌、開新局；進行中的照常）',
+          '🛠️ Maintenance: on (no new tables or games; games in progress go on)',
+        )
+      : t('維護模式：關', 'Maintenance: off');
+  }
+
+  private backupLine(lang: Lang): string {
+    const t = pick(lang);
+    const {backups} = this.o;
+    if (!backups) return t('備份：這裡不做備份', 'Backups: none in this process');
+    const list = backups.list();
+    const newest = list[0];
+    if (!newest) return t('備份：還沒有', 'Backups: none yet');
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: this.o.tz,
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      })
+        .formatToParts(newest.at)
+        .map((x) => [x.type, x.value]),
+    ) as Record<string, string>;
+    const when = `${p.month}/${p.day} ${p.hour}:${p.minute}`;
+    return t(
+      `備份：最近 ${when}，共 ${list.length} 份（保留 ${this.o.backupKeepDays} 天）`,
+      `Backups: last ${when}, ${list.length} kept (${this.o.backupKeepDays} days)`,
+    );
+  }
+
+  private usage(lang: Lang): string {
+    return pick(lang)(
+      '/admin end 桌號：結束一桌\n/admin pause：維護模式（暫停開新桌、開新局）\n/admin resume：結束維護\n/admin backup：立刻備份',
+      '/admin end <code>: close a table\n/admin pause: maintenance (no new tables or games)\n/admin resume: end it\n/admin backup: back up now',
+    );
+  }
+
+  private reply(caller: Caller, text: string): void {
+    this.o.outbox.send(caller.user.telegram_id, {text});
+  }
+}

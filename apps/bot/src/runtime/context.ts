@@ -13,9 +13,14 @@ export interface Audience {
   host: boolean;
 }
 
+/** After this long without a word from the host, any seated player may take the host's place (04 §9). */
+export const HOST_CLAIM_AFTER_MS = 10 * 60_000;
+
 /** One table as the renderers need it, read fresh from the store. */
 export interface TableContext {
   table: TableRow;
+  /** When the host last sent the bot anything (`users.last_seen_at`): an idle host can be replaced. */
+  hostSeenAt: number | null;
   seats: SeatRow[];
   /** Names and states for every seat (the UI's {@link SeatInfo}). */
   infos: SeatInfo[];
@@ -54,7 +59,13 @@ export function tableContext(store: Store, tableId: number, defaultLang: Lang): 
       });
     }
   }
-  return {table, seats, infos, audience};
+  const hostSeenAt = store.users.get(table.host_user_id)?.last_seen_at ?? null;
+  return {table, seats, infos, audience, hostSeenAt};
+}
+
+/** Whether the host has been quiet long enough for someone else to take over (04 §9 "host goes missing"). */
+export function hostIdle(hostSeenAt: number | null, now: number): boolean {
+  return hostSeenAt !== null && now - hostSeenAt >= HOST_CLAIM_AFTER_MS;
 }
 
 /** The render context for one reader (or for everyone: no `me`). */

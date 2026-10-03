@@ -20,6 +20,7 @@ export const CONFIG: BotConfig = {
   gameIdleAbortHours: 12,
   devFakePlayers: true,
   outboxMaxCallsPerSec: 25,
+  backupKeepDays: 14,
 };
 
 /**

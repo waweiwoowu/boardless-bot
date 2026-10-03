@@ -5,7 +5,7 @@ The one running process. Read the root [`AGENTS.md`](../../AGENTS.md) first; the
 [`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/)
 (03 is the architecture, 04 the tables and chat UX).
 
-## Layer map (after P2)
+## Layer map (after P3)
 
 ```
 index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile)
@@ -24,9 +24,14 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    bot.ts         middleware (reach, log, caller + gate) → app; menus, profile, countApiCalls, installAutoRetry
   │    transport.ts   TelegramTransport: UiMessage → sendMessage / editMessageText, errors → outbox kinds
   │    i18n.ts        the bot-level copy, langFor(), menus — grammY-free     message-limit.ts
+  ├─ stats/         StatsService: /stats, /top (08 §4–§5); rebuild.ts recomputes game_players from the logs
+  │                 (stats-rebuild.ts is its entry: pnpm stats:rebuild, or node apps/bot/dist/stats-rebuild.js)
   ├─ dev/           DevTools: fake players, /dev as — built only outside prod
-  ├─ store/         SQLite: migrations (v3), users, audit, tables, seats, games (+ events, players), ui-messages
+  ├─ store/         SQLite: migrations (v3), users, audit, tables, seats, games (+ events, players), ui-messages,
+  │                 stats (the read-only statistics queries)
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
+  ├─ admin.ts       the owner's /admin: the overview, end a table, maintenance mode, a backup now
+  ├─ backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
   ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
   ├─ health.ts      /health (health-check.ts is the Docker probe)
   └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts, reply.ts
@@ -58,7 +63,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   appended and — at a phase change — the step bumped and a snapshot written, all in one transaction; then `evolve`,
   then the effects. Nothing in it awaits. Timers and fake players re-enter through the same `dispatch` with the step
   they were set at, so a late one is harmlessly stale.
-- **Effects are computed from views only**, per seat: the board (silent, edited in place), the prompts that closed
+- **Effects are computed from views only**, per seat: the board (silent, edited in place), the role card (edited
+  in place when the game's `roleCard` of the view before and after differ — Avalon's Lady result — but not at the
+  end), the prompts that closed
   (edited into their outcome by the game's `retired`, or **deleted** when it returns null), the game's **sections**
   (`GameUi.sections`: silent, edited in place, sent the first time one has something to show), the announcements
   (`announce(before, after)`), the review at the end (the omniscient view, asked for only once the game has an
@@ -78,8 +85,15 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   rebuilt from its snapshot and log — the omniscient view once it has an outcome (S2), the public one if it was ended
   early — drawn with the seats as `game_players` recorded them (the table may have renumbered since). `role()` sends
   the role card again and deletes the old one.
-- **A rejection a game marks `secret` is logged without its seat** (`[game] 4821 g1 rejected (secret)`): the seat
-  alone would say who is good.
+- **A rejection a game marks `secret` isn't logged at all**: its seat would say who is good, and even a line without
+  one would follow the presser's own `tapped` line. Unlogged, a refused secret press looks like any stale tap.
+- **Deadlines (P3):** `arm()` (after every dispatch and at boot) sets one timer per deadline, carrying the step, and
+  — for a deadline with `from` — a reminder halfway, only while halfway is still ahead (so re-arming never reminds
+  twice). A timed prompt ends with "⏰ 限時 1 分 30 秒（12:03:30 截止）" (the clock in `TZ`; fixed for the phase, so an edit
+  doesn't change it). A reminder, like the host's 🔔 (`remind`), sends the **awaited** seats' open prompts again at the
+  bottom — new messages, so they buzz — with the old ones deleted. The host's board has 🔔 and ⏭️ while someone is
+  awaited; ⏭️ (`skip`) asks first (the game's `skipText`) and its answer carries the step, so a phase that moved on
+  makes it stale; 🔔 cools down 30 s per table.
 - **Recovery** (`recover()`, at boot): every game still `playing` is rebuilt from its snapshot plus the events after
   it, its deadlines re-armed, and every chat resynced (role card if missing, board edited with "🔄 已恢復", exactly the
   prompts the seat has now). A game whose module is missing or whose `rules_version` changed is ended
@@ -105,6 +119,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 ## Tables (`tables/service.ts`)
 
 - **One active table per user:** `users.active_table_id` is set and cleared in the same transaction as the seat.
+- **Table talk** (`relay`, 04 §8): at an **online** table, plain text the game didn't read (the router asks
+  `runner.typed` first) goes to the other seats as "💬 3 號 小王：……", silent, in each reader's language; during a game
+  the runner's `talk` routes it (the game's `talk`: Avalon's evil team only hears itself during the assassination,
+  labelled by `GameUi.channel`). One message per player per second (a send per seat each), cut at 500 characters,
+  never stored, never logged (the middleware masks it). In person the router answers with its usual pointer.
 - **The step:** a lobby's step moves on every **seat** change (join, leave, kick, arrangement, fake players), so a
   stale "▶️ 開始遊戲（5 人）" can't start with six; menu navigation and settings don't move it. During a game only the
   runner moves it — a seat leaving mid-game is marked 🚪 and the step stays.
@@ -115,7 +134,14 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   that mode's defaults.
 - **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
   may move on while the player reads the question. So is 📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at
-  the table: a record doesn't go stale with the seats.
+  the table: a record doesn't go stale with the seats. The exception is ⏭️'s question (`skipok`): it is about
+  this phase, so it carries the step.
+- **A seat that leaves mid-game** is marked 🚪 and the runner re-arms (`seatLeft`): in a game with defaults (`skip`),
+  whenever everyone it waits for has left, their defaults apply at once — the game goes on, and everyone is told so.
+  A 📵 seat might come back, so it waits for the deadline or the host's ⏭️ instead.
+- **A host who went quiet** (no update for `HOST_CLAIM_AFTER_MS`, 10 minutes, from `users.last_seen_at`): everyone
+  else's lobby card and board get 👑 接手房主 when drawn (`/table` draws it); a press is answered by state (the host
+  still quiet now), moves the host (audited `host_claim`) and tells the table.
 - **Public tables:** private by default; the host's 📣 / 🙈 (`pub` / `priv`, audited, no step move) sets
   `tables.public`. `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that
@@ -143,7 +169,8 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
   gate. Then the app (`app.text`, `app.press`, `app.nonText`).
 - **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's
   answer (`answerCallbackQuery`) is the one call a handler makes itself.
-- **Owner commands answer like an unknown command** for anyone else (`/whitelist`, `/dev`; `/admin` in P3).
+- **Owner commands answer like an unknown command** for anyone else (`/whitelist`, `/dev`, `/admin`), and the
+  owner's `/admin` buttons (`ad:0:0:<verb>`) have expired for anyone else.
 - **`/lang`** (in `app.ts`, buttons in the `l` namespace) stores `users.lang`; `langFor` reads it before the client's
   `language_code` for every message, fan-out included. The table service redraws only that user's view. The command
   menu can't follow it: menus are per Telegram language (a per-chat menu would be a Bot API call from a handler).
@@ -159,6 +186,16 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
   `sendChatAction` bypasses it.
 - **Fatal Telegram errors end the process** with one `FATAL:` line and exit code 1: getMe failing (a revoked token,
   no network) and polling stopping (401, or 409 = another poller on the token). Docker's restart policy retries.
+
+## Operations (P3)
+
+- **Backups** (`backup.ts`): the minute timer in `index.ts` (and the boot) calls `tick()`; a backup is due when none
+  was taken since the current backup day began (04:00 in `TZ`), read from the file names (UTC times), so a restart
+  neither skips a night nor takes two. `store.backup()` is better-sqlite3's online backup. Rotation deletes those
+  older than `BACKUP_KEEP_DAYS`, never the newest. Built only when `buildCore` gets a `backupDir` (the process,
+  not the console or the tests).
+- **Maintenance mode** (`/admin pause`): the table service refuses `/new` and starting a game, in memory (a restart
+  ends it); joining and games in progress go on. `/admin end <code>` closes a table as `admin_closed`, audited.
 
 ## Store (SQLite)
 
@@ -184,7 +221,8 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
 
 200 only while long polling is alive (`telegram: polling` and a successful `getUpdates` within 90 s), else 503 with
 `status: degraded`. The body names the build (`version`, `revision`), `appEnv`, the bot, `db.schemaVersion`, the open
-tables and games, the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`) and the metrics. Without a token it
+tables and games, the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`
+(P3), and the metrics. Without a token it
 is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a dev host it listens on
 `127.0.0.1` only.
 
