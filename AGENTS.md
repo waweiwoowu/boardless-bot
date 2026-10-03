@@ -22,7 +22,8 @@ lock and host transfer, the synchronous dispatch pipeline with the outbox, deadl
 toy game, fake players and the multi-seat console; P1 passed its live run on the test bot. **P2, 阿瓦隆 (Avalon), is
 built** (2026-10-03, on `feat/p2-avalon`): the first real game, offered in every profile, with role knowledge, team
 picks by tap or typed seat numbers, votes, quests whose cards are never attributed, the assassination, `/role`,
-`/history` and the review. Next: its live games on the test bot and the friends' in-person test. Nothing is released
+`/history` and the review; merged (PR #5) and played live on the test bot (5 to 10 players, a restart mid-game).
+Next: clearer player-facing text and a language switch, then the friends' in-person test. Nothing is released
 yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` =
 Avalon). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
