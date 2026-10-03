@@ -92,10 +92,16 @@ answers like an unknown command.
 | `DEV_FAKE_PLAYERS` | `true` in dev, `false` elsewhere | The owner's dev tools: `/dev fake <n>` seats fake players who play random moves, `/dev as <seat>` takes a fake player's seat. **Refused in prod** — the bot won't start with it on. |
 | `OUTBOX_MAX_CALLS_PER_SEC` | `25` | At most this many Bot API calls start per second (1–30), below Telegram's ~30/s. |
 
+### Operations (P3)
+
+| Key | Default | What it does |
+|---|---|---|
+| `BACKUP_KEEP_DAYS` | `14` | Nightly backups of the database — one per day, from 04:00 in `TZ` — go to `DATA_DIR/backups` (`/data/backups` in the volume) and are kept this many days (1–365); the newest always stays. The owner's `/admin backup` takes one at once. |
+
 ### Coming with later phases
 
 Each phase adds the keys it reads ([03 §12](../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md)):
-**P3** `BACKUP_KEEP_DAYS`; **P6** `WORDGEN_*`.
+**P6** `WORDGEN_*`.
 
 ## `/health`
 

@@ -33,6 +33,7 @@ const KEYS = [
   'GAME_IDLE_ABORT_HOURS',
   'DEV_FAKE_PLAYERS',
   'OUTBOX_MAX_CALLS_PER_SEC',
+  'BACKUP_KEEP_DAYS',
 ];
 
 let saved: Record<string, string | undefined>;
@@ -221,6 +222,18 @@ describe('loadConfig — process settings', () => {
     expect(loadConfig().defaultLang).toBe('en');
     process.env.DEFAULT_LANG = 'ja';
     expect(() => loadConfig()).toThrow(/Invalid DEFAULT_LANG: expected one of zh \| en/);
+  });
+});
+
+describe('loadConfig — operations (P3)', () => {
+  it('keeps nightly backups 14 days by default, takes 1–365, and refuses the rest', () => {
+    expect(loadConfig().backupKeepDays).toBe(14);
+    process.env.BACKUP_KEEP_DAYS = '30';
+    expect(loadConfig().backupKeepDays).toBe(30);
+    for (const value of ['0', '366', '7d', '-1']) {
+      process.env.BACKUP_KEEP_DAYS = value;
+      expect(() => loadConfig(), value).toThrow(/Invalid BACKUP_KEEP_DAYS/);
+    }
   });
 });
 

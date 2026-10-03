@@ -29,6 +29,8 @@ export interface Store {
    * every call here — which is what keeps dispatch lock-free (03 §9).
    */
   transaction<T>(fn: () => T): T;
+  /** An online copy of the whole database to `destination` (03 §13): consistent, while the bot keeps writing. */
+  backup(destination: string): Promise<void>;
   close(): void;
 }
 
@@ -56,6 +58,9 @@ export function openStore(path: string): Store {
       ui: new UiMessageRepo(db),
       stats: new StatsRepo(db),
       transaction: <T>(fn: () => T): T => db.transaction(fn)(),
+      backup: async (destination: string) => {
+        await db.backup(destination);
+      },
       close: () => db.close(),
     };
   } catch (err) {

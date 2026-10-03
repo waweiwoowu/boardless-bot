@@ -30,6 +30,8 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ store/         SQLite: migrations (v3), users, audit, tables, seats, games (+ events, players), ui-messages,
   │                 stats (the read-only statistics queries)
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
+  ├─ admin.ts       the owner's /admin: the overview, end a table, maintenance mode, a backup now
+  ├─ backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
   ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
   ├─ health.ts      /health (health-check.ts is the Docker probe)
   └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts, reply.ts
@@ -167,7 +169,8 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
   gate. Then the app (`app.text`, `app.press`, `app.nonText`).
 - **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's
   answer (`answerCallbackQuery`) is the one call a handler makes itself.
-- **Owner commands answer like an unknown command** for anyone else (`/whitelist`, `/dev`; `/admin` in P3).
+- **Owner commands answer like an unknown command** for anyone else (`/whitelist`, `/dev`, `/admin`), and the
+  owner's `/admin` buttons (`ad:0:0:<verb>`) have expired for anyone else.
 - **`/lang`** (in `app.ts`, buttons in the `l` namespace) stores `users.lang`; `langFor` reads it before the client's
   `language_code` for every message, fan-out included. The table service redraws only that user's view. The command
   menu can't follow it: menus are per Telegram language (a per-chat menu would be a Bot API call from a handler).
@@ -183,6 +186,16 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
   `sendChatAction` bypasses it.
 - **Fatal Telegram errors end the process** with one `FATAL:` line and exit code 1: getMe failing (a revoked token,
   no network) and polling stopping (401, or 409 = another poller on the token). Docker's restart policy retries.
+
+## Operations (P3)
+
+- **Backups** (`backup.ts`): the minute timer in `index.ts` (and the boot) calls `tick()`; a backup is due when none
+  was taken since the current backup day began (04:00 in `TZ`), read from the file names (UTC times), so a restart
+  neither skips a night nor takes two. `store.backup()` is better-sqlite3's online backup. Rotation deletes those
+  older than `BACKUP_KEEP_DAYS`, never the newest. Built only when `buildCore` gets a `backupDir` (the process,
+  not the console or the tests).
+- **Maintenance mode** (`/admin pause`): the table service refuses `/new` and starting a game, in memory (a restart
+  ends it); joining and games in progress go on. `/admin end <code>` closes a table as `admin_closed`, audited.
 
 ## Store (SQLite)
 
@@ -208,7 +221,8 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
 
 200 only while long polling is alive (`telegram: polling` and a successful `getUpdates` within 90 s), else 503 with
 `status: degraded`. The body names the build (`version`, `revision`), `appEnv`, the bot, `db.schemaVersion`, the open
-tables and games, the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`) and the metrics. Without a token it
+tables and games, the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`
+(P3), and the metrics. Without a token it
 is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a dev host it listens on
 `127.0.0.1` only.
 

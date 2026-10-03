@@ -169,6 +169,14 @@ export function tableCopy(lang: Lang) {
       t(`👢 房主請你離開了牌桌 ${code}。`, `👢 The host removed you from table ${code}.`),
     tableClosed: (code: string) =>
       t(`🏁 牌桌 ${code} 已結束，謝謝遊玩！`, `🏁 Table ${code} is closed. Thanks for playing!`),
+    tableClosedByAdmin: (code: string) =>
+      t(`🛠️ 管理員結束了牌桌 ${code}。`, `🛠️ The admin closed table ${code}.`),
+    /** The owner's maintenance mode (/admin pause): before a deploy, between sessions. */
+    maintenance: () =>
+      t(
+        '🛠️ 機器人維護中：暫時不能開新牌桌或開始新的一局，請稍後再試。',
+        '🛠️ Under maintenance: no new tables or games for now. Try again soon.',
+      ),
     tableIdleClosed: (code: string) =>
       t(
         `⌛ 牌桌 ${code} 閒置太久，已自動結束。`,

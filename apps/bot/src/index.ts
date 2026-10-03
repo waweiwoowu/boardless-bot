@@ -1,4 +1,5 @@
 import {Bot} from 'grammy';
+import {join} from 'node:path';
 import {buildInfo, buildLabel, type BuildInfo} from './build-info.js';
 import {loadConfig, type BotConfig} from './config.js';
 import {buildCore} from './core.js';
@@ -16,7 +17,10 @@ import {
 } from './telegram/bot.js';
 import {TelegramTransport} from './telegram/transport.js';
 
-/** How often idle tables are closed and abandoned games ended (TABLE_IDLE_CLOSE_MINUTES, GAME_IDLE_ABORT_HOURS). */
+/**
+ * How often idle tables are closed and abandoned games ended (TABLE_IDLE_CLOSE_MINUTES, GAME_IDLE_ABORT_HOURS), and
+ * the nightly backup is checked for.
+ */
 const SWEEP_EVERY_MS = 60_000;
 /** On shutdown, how long the outbox may take to deliver what is already queued. */
 const DRAIN_ON_SHUTDOWN_MS = 5_000;
@@ -51,6 +55,7 @@ function bootBanner(env: EnvLoadResult, config: BotConfig, build: BuildInfo): st
     `  telegram : ${config.telegramBotToken ? 'token set' : 'no token'}; ${access}`,
     `  tables   : ${config.tableCodeDigits}-digit codes, idle close ${config.tableIdleCloseMinutes} min, ` +
       `idle game end ${config.gameIdleAbortHours} h, outbox ${config.outboxMaxCallsPerSec}/s`,
+    `  backups  : ${join(config.dataDir, 'backups')}, nightly from 04:00, kept ${config.backupKeepDays} days`,
   ].join('\n');
 }
 
@@ -83,7 +88,11 @@ async function main(): Promise<void> {
     log('WARNING: OWNER_TELEGRAM_ID is unset — nobody has the owner commands (/whitelist)');
   }
 
-  const core = buildCore(config);
+  const core = buildCore(config, {
+    backupDir: join(config.dataDir, 'backups'),
+    build: buildLabel(build),
+    startedAt: Date.now(),
+  });
   const {store, metrics, runner, outbox, tables} = core;
   log(
     `games: ${
@@ -118,6 +127,8 @@ async function main(): Promise<void> {
     tables: store.tables.counts(),
     games: runner.count(),
     outbox: outbox.stats(),
+    maintenance: tables.isPaused(),
+    lastBackupAt: core.backups?.list()[0]?.at ?? null,
   });
   log(`/health listening on ${healthHost(config) ?? '*'}:${config.healthPort}`);
 
@@ -189,9 +200,12 @@ async function main(): Promise<void> {
     log(`recovery: ${recovered.resumed} game(s) resumed, ${recovered.ended} ended`);
   }
   tables.sweep();
+  // The nightly backup is taken at the first minute it is due (from 04:00 in TZ): at boot too, after a night off.
+  core.backups?.tick(Date.now());
   sweeps = setInterval(() => {
     try {
       tables.sweep();
+      core.backups?.tick(Date.now());
     } catch (err) {
       log(`idle sweep failed: ${errorText(err)}`);
     }

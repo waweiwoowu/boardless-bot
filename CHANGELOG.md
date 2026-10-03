@@ -158,6 +158,15 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   Lady); `/top 阿瓦隆` ranks by win rate you and the people you have played with, from five games. In the menu and
   `/help`. Avalon's review adds two or three highlights. **`pnpm stats:rebuild`** (in the container
   `node apps/bot/dist/stats-rebuild.js`) recomputes every finished game's numbers from its event log.
+- **Nightly backups** (`BACKUP_KEEP_DAYS`, default 14): one a day, from 04:00 in `TZ` (or at boot after a night
+  off), an online SQLite copy into `DATA_DIR/backups`, rotated (the newest always kept). `/health` shows the last
+  one. `docs/deployment.md` says how to copy them off the PC and restore one. `pnpm env:check` flags an env file
+  without the new key.
+- **The owner's `/admin`**: the build, uptime, every open table (game, state, seats, host, idle time), the outbox,
+  maintenance and the backups, with buttons; `/admin end <code>` closes a stuck table (its players told, audited);
+  `/admin pause` / `resume` is maintenance mode — no new tables or games while those in progress finish, for a
+  deploy between sessions (`/health` shows it); `/admin backup` takes one now. For anyone else it answers like an
+  unknown command; it is in the owner's menu.
 
 ### Changed
 

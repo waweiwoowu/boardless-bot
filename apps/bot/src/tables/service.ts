@@ -93,6 +93,8 @@ export class TableService {
   private readonly reminded = new Map<number, number>();
   /** When each player's last message was relayed. */
   private readonly talked = new Map<number, number>();
+  /** The owner's maintenance mode (/admin pause): no new tables, no new games. In memory: a restart ends it. */
+  private paused = false;
   private botUsername: string | undefined;
   private readonly code: (digits: number) => string;
   private readonly shuffle: <T>(items: readonly T[]) => T[];
@@ -121,11 +123,30 @@ export class TableService {
 
   // --- commands ------------------------------------------------------------------------------------------------
 
+  /** Maintenance mode (the owner's /admin pause): no new tables or games, while those in progress go on. */
+  setPaused(on: boolean): void {
+    this.paused = on;
+  }
+
+  isPaused(): boolean {
+    return this.paused;
+  }
+
+  /** The owner's /admin end: close a table by its code (its game ends), audited. False when there is none. */
+  adminClose(code: string, by: number): boolean {
+    const table = this.o.store.tables.openByCode(code);
+    if (!table) return false;
+    this.o.store.audit.record({action: 'admin_close', telegramId: by, detail: code}, this.now());
+    this.close(table, 'admin_closed');
+    return true;
+  }
+
   /** `/new [game]`: a game picker without a name; otherwise a new lobby with the caller as host. */
   newTable(caller: Caller, name?: string): void {
     const copy = tableCopy(caller.lang);
     const seated = this.seated(caller.user);
     if (seated) return this.reply(caller, copy.alreadySeated(seated.table.code));
+    if (this.paused) return this.reply(caller, copy.maintenance());
     if (this.o.games.list().length === 0) return this.reply(caller, copy.noGames());
     if (!name) return this.picker(caller);
     const game = this.o.games.resolve(name);
@@ -722,6 +743,8 @@ export class TableService {
   }
 
   private create(caller: Caller, game: GameDef): void {
+    // A picker answered after the owner paused new tables.
+    if (this.paused) return this.reply(caller, tableCopy(caller.lang).maintenance());
     const {store} = this.o;
     const id = caller.user.telegram_id;
     const now = this.now();
@@ -899,6 +922,7 @@ export class TableService {
     const {table} = seated;
     if (!this.isHost(caller, table)) return copy.hostOnly();
     if (table.status !== 'lobby' && table.status !== 'finished') return copy.notInLobby();
+    if (this.paused) return copy.maintenance();
     const game = this.o.games.get(table.game_type)!;
     const seats = this.o.store.seats.list(table.id);
     const {min, max} = game.module.players;
@@ -1193,7 +1217,11 @@ export class TableService {
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);
       const notice =
-        reason === 'idle' ? copy.tableIdleClosed(table.code) : copy.tableClosed(table.code);
+        reason === 'idle'
+          ? copy.tableIdleClosed(table.code)
+          : reason === 'admin_closed'
+            ? copy.tableClosedByAdmin(table.code)
+            : copy.tableClosed(table.code);
       this.o.outbox.sweep(a.chatId, table.id, {
         lobby: {text: notice},
         prompt: {text: copy.promptClosed()},

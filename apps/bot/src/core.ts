@@ -3,7 +3,9 @@ import {join} from 'node:path';
 import {createRegistry, type GameDef, type GameRegistry} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame} from '@boardless/game-avalon';
+import {Admin} from './admin.js';
 import {BoardlessApp} from './app.js';
+import {Backups} from './backup.js';
 import type {BotConfig} from './config.js';
 import {DevTools} from './dev/tools.js';
 import {log as processLog, type Log} from './log.js';
@@ -34,6 +36,8 @@ export interface Core {
   tables: TableService;
   /** `/stats` and `/top` (08 §4). */
   stats: StatsService;
+  /** Nightly backups, when the process takes them (`backupDir`): index.ts ticks them every minute. */
+  backups: Backups | undefined;
   /** The dev tools, built only outside prod with DEV_FAKE_PLAYERS on (the first of two guards). */
   dev: DevTools | undefined;
   app: BoardlessApp;
@@ -58,6 +62,11 @@ export interface CoreOptions {
    * fixed order, at once (the pacing itself is tested on its own).
    */
   outbox?: Pick<OutboxOptions, 'now' | 'sleep'>;
+  /** Where nightly backups go (`DATA_DIR/backups`); none without it (the console, the tests). */
+  backupDir?: string;
+  /** What /admin says it runs ("0.1.0+3f1c2ab"), and since when. */
+  build?: string;
+  startedAt?: number;
 }
 
 /**
@@ -130,6 +139,28 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
         })
       : undefined;
   const stats = new StatsService({store, games, outbox});
+  const backups = opts.backupDir
+    ? new Backups({
+        store,
+        dir: opts.backupDir,
+        keepDays: config.backupKeepDays,
+        tz: config.tz,
+        log,
+      })
+    : undefined;
+  const admin = new Admin({
+    store,
+    games,
+    tables,
+    outbox,
+    backups,
+    log,
+    now: () => scheduler.now(),
+    build: `${opts.build ?? 'dev'} (${config.appEnv})`,
+    startedAt: opts.startedAt ?? scheduler.now(),
+    tz: config.tz,
+    backupKeepDays: config.backupKeepDays,
+  });
   const app = new BoardlessApp({
     config,
     store,
@@ -137,6 +168,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     runner,
     tables,
     stats,
+    admin,
     dev,
     log,
     now: () => scheduler.now(),
@@ -151,6 +183,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     runner,
     tables,
     stats,
+    backups,
     dev,
     app,
   };

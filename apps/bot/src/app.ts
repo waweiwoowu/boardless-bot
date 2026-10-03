@@ -1,4 +1,5 @@
 import {whitelistCommand} from './access.js';
+import type {Admin} from './admin.js';
 import type {Answer, Caller} from './caller.js';
 import type {BotConfig} from './config.js';
 import type {DevTools} from './dev/tools.js';
@@ -18,6 +19,7 @@ export interface AppOptions {
   runner: GameRunner;
   tables: TableService;
   stats: StatsService;
+  admin: Admin;
   /** Only outside prod (see dev/). */
   dev?: DevTools | undefined;
   log: Log;
@@ -89,6 +91,7 @@ export class BoardlessApp {
     if (cb.ns === 'h' || cb.ns === 'n' || cb.ns === 'j' || cb.ns === 'r') {
       return this.o.tables.press(caller, cb, messageId);
     }
+    if (cb.ns === 'ad') return this.o.admin.press(caller, cb, messageId);
     if (cb.ns === 'l') {
       const choice = LANG_WORDS[cb.arg];
       if (!choice) return expired;
@@ -159,6 +162,9 @@ export class BoardlessApp {
         return tables.kick(caller, args);
       case 'whitelist':
         if (caller.owner) return this.whitelist(caller, args);
+        break;
+      case 'admin':
+        if (caller.owner) return this.o.admin.command(caller, args.split(/\s+/).filter(Boolean));
         break;
       case 'dev':
         if (caller.owner && this.o.dev)

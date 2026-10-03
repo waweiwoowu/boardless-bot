@@ -83,18 +83,30 @@ describe('healthReport', () => {
     expect(later.body.lastPollSecAgo).toBe(3);
   });
 
-  it('reports the open tables, the games in play and the outbox (P1)', () => {
+  it('reports the open tables, the games in play, the outbox, maintenance and the last backup', () => {
     const outbox = {queued: 3, inFlight: 1, calls: 40, failed: 0, dropped: 0};
-    const s = state({activity: () => ({tables: {open: 2, playing: 1}, games: 1, outbox})});
+    const s = state({
+      activity: () => ({
+        tables: {open: 2, playing: 1},
+        games: 1,
+        outbox,
+        maintenance: true,
+        lastBackupAt: Date.UTC(2026, 9, 3, 20, 0),
+      }),
+    });
     expect(healthReport(s, build, T0).body).toMatchObject({
       tables: {open: 2, playing: 1},
       games: 1,
       outbox,
+      maintenance: true,
+      lastBackup: '2026-10-03T20:00:00.000Z',
     });
     expect(healthReport(state(), build, T0).body).toMatchObject({
       tables: null,
       games: null,
       outbox: null,
+      maintenance: null,
+      lastBackup: null,
     });
   });
 

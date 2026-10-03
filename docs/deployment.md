@@ -60,12 +60,41 @@ scripts\docker-up.bat previous   # the image before the last deploy
 
 The container restarts by itself (`restart: unless-stopped`), also after a fatal error such as a network outage at
 boot. **Never** delete the `boardless-data` volume to "fix" a schema problem: the bot refuses a database it can't
-safely migrate and says why; restore a backup instead (nightly backups arrive in P3).
+safely migrate and says why; restore a backup instead (below).
 
 **A rollback can't cross a migration.** A build that adds one (schema v3: public tables) migrates the volume on its
 first boot; the image before it then refuses the newer database ("written by a newer build") and won't start. So
 after such a deploy, `docker-up.bat previous` is not a way back: fix forward, or restore the backup taken before the
 deploy. The boot line and `/health`'s `db.schemaVersion` say which schema the volume is at.
+
+## Backups
+
+Every night — at the first minute after 04:00 in `TZ`, or at boot after a night the bot was off — the bot copies its
+database (SQLite's online backup: consistent while it keeps writing) to `/data/backups/boardless-<UTC time>.db`, in
+the volume, and deletes those older than `BACKUP_KEEP_DAYS` (14; never the newest). `/health` shows the last one
+(`lastBackup`), the owner's `/admin` too, and **`/admin backup`** takes one at once — do that before a deploy that
+migrates. The backups share the database's disk, so copy them off this PC now and then:
+
+```powershell
+docker compose cp boardless-bot:/data/backups .\boardless-backups   # the whole folder, out of the volume
+```
+
+**Restoring** one: stop the bot, put the backup in place of the database (and drop the old WAL files, which belong to
+the database being replaced), start again:
+
+```powershell
+docker compose stop
+docker run --rm -v boardless-data:/data --entrypoint sh boardless-bot:latest -c `
+  "cp /data/backups/boardless-20261004T200000Z.db /data/boardless.db && rm -f /data/boardless.db-wal /data/boardless.db-shm"
+docker compose up -d
+```
+
+## Maintenance mode
+
+Before a deploy, the owner's **`/admin pause`** (or ⏸️ on `/admin`'s overview) stops new tables and new games —
+joining and games in progress go on — so the deploy can wait for the last game to end; `/admin` lists what is still
+open, and `/admin end <code>` closes a stuck table (its players are told). `/admin resume` ends it; so does the
+restart, since the mode lives in memory.
 
 ## Statistics
 
@@ -74,7 +103,7 @@ a statistic's definition changes in a new build, recompute them all from the eve
 SQLite's locking keeps it safe beside the running bot:
 
 ```powershell
-docker compose exec bot node apps/bot/dist/stats-rebuild.js   # prod; dev: pnpm stats:rebuild
+docker compose exec boardless-bot node apps/bot/dist/stats-rebuild.js   # prod; dev: pnpm stats:rebuild
 ```
 
 It replays each finished game from its first event and rewrites only `game_players`; a game this build can't replay

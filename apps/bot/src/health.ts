@@ -34,6 +34,10 @@ export interface Activity {
   tables: {open: number; playing: number};
   games: number;
   outbox: OutboxStats;
+  /** The owner's maintenance mode (P3): no new tables or games. */
+  maintenance?: boolean;
+  /** When the newest backup was taken (P3); null when there is none, absent where none are taken. */
+  lastBackupAt?: number | null;
 }
 
 export interface HealthReport {
@@ -71,6 +75,9 @@ export function healthReport(
       tables: activity?.tables ?? null,
       games: activity?.games ?? null,
       outbox: activity?.outbox ?? null,
+      maintenance: activity?.maintenance ?? null,
+      lastBackup:
+        activity?.lastBackupAt == null ? null : new Date(activity.lastBackupAt).toISOString(),
       metrics,
     },
   };

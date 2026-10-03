@@ -29,7 +29,7 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 - **`phase(state)`:** when it changes, the table's step advances (every older button is stale) and a snapshot is
   written. Pick a key that changes exactly when every open prompt should be renewed (`round:2`, `vote:3-1`).
 - **`prompts(state, seat)`:** what the seat may do now. `key` = the kind (one live prompt per key per seat); `ns` = the
-  callback namespace (short, lower-case; `h`, `pk`, `n`, `l`, `j` and `r` are the bot's own); each option's `arg` is what the button
+  callback namespace (short, lower-case; `h`, `pk`, `n`, `l`, `j`, `r` and `ad` are the bot's own); each option's `arg` is what the button
   carries. A press is looked up in the seat's **current** options, so options are also the allow-list of what a
   button can do; `decide` still checks it. `context` carries what the UI needs to draw the prompt's retirement.
   A prompt **without options** is the seat's part, done (Avalon's "你已出牌"): shown without buttons until the phase

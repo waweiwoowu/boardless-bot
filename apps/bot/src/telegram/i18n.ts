@@ -226,6 +226,10 @@ export function messages(lang: Lang) {
           'Invite list (/whitelist <id> approves)',
         ),
       },
+      {
+        command: 'admin',
+        description: t('管理：牌桌、維護模式、備份', 'Admin: tables, maintenance, backups'),
+      },
       ...(dev
         ? [
             {
