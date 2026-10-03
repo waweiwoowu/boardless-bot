@@ -34,6 +34,7 @@ export class UserRepo {
   private readonly approved: Database.Statement<[], UserRow>;
   private readonly setActive: Database.Statement<[number | null, number]>;
   private readonly nickname: Database.Statement<[string | null, number, number]>;
+  private readonly language: Database.Statement<[string | null, number, number]>;
   private readonly unreachable: Database.Statement<[number, number]>;
 
   constructor(db: Database.Database) {
@@ -67,6 +68,7 @@ export class UserRepo {
     this.nickname = db.prepare(
       'UPDATE users SET nickname = ?, updated_at = ? WHERE telegram_id = ?',
     );
+    this.language = db.prepare('UPDATE users SET lang = ?, updated_at = ? WHERE telegram_id = ?');
     this.unreachable = db.prepare('UPDATE users SET unreachable_at = ? WHERE telegram_id = ?');
   }
 
@@ -115,6 +117,11 @@ export class UserRepo {
   /** `/name`: the name shown at tables (null = the Telegram first name again). */
   setNickname(telegramId: number, nickname: string | null, now: number): void {
     this.nickname.run(nickname, now, telegramId);
+  }
+
+  /** `/lang`: the language the bot speaks to them, over their Telegram client's (null = follow the client again). */
+  setLang(telegramId: number, lang: 'zh' | 'en' | null, now: number): void {
+    this.language.run(lang, now, telegramId);
   }
 
   /** The bot can't reach them (a 403: they blocked it). Their next update clears it (`seen`). */

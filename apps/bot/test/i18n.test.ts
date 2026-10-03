@@ -54,6 +54,7 @@ describe('command menus', () => {
       'history',
       'name',
       'rules',
+      'lang',
       'help',
     ]);
     expect(m.ownerMenu().map((c) => c.command)).not.toContain('dev');
@@ -113,9 +114,17 @@ describe('copy', () => {
       m.botShortDescription(),
       m.testBotDescriptionPrefix(),
       m.testBotShortDescriptionPrefix(),
+      m.langNow(true),
+      m.langNow(false),
+      m.langAutoButton(),
+      m.langSet(true),
+      m.langSet(false),
+      m.langUsage(),
       ...m.ownerMenu(true).map((c) => c.description),
     ];
-    for (const text of samples(en)) expect(text).not.toMatch(cjk);
+    // A language's own name is written in that language (/lang's buttons, the menu and /help name 繁體中文), so a
+    // reader who can't read the current one still finds theirs.
+    for (const text of samples(en)) expect(text.replaceAll('繁體中文', '')).not.toMatch(cjk);
     for (const text of samples(zh)) expect(text).toMatch(cjk);
   });
 

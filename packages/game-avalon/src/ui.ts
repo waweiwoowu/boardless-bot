@@ -290,7 +290,7 @@ function votePrompt(view: AvalonView, ctx: RenderContext): UiMessage {
   b.line(
     t(
       '贊成這支隊伍出任務嗎？（也可以輸入「贊成」或「反對」）',
-      'Send this team on the quest? (You can also type yes or no.)',
+      'Send this team on the quest? (You can also type approve or reject.)',
     ),
   );
   if (view.myVote !== null) {

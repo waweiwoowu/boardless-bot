@@ -129,6 +129,9 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
 - **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's
   answer (`answerCallbackQuery`) is the one call a handler makes itself.
 - **Owner commands answer like an unknown command** for anyone else (`/whitelist`, `/dev`; `/admin` in P3).
+- **`/lang`** (in `app.ts`, buttons in the `l` namespace) stores `users.lang`; `langFor` reads it before the client's
+  `language_code` for every message, fan-out included. The table service redraws only that user's view. The command
+  menu can't follow it: menus are per Telegram language (a per-chat menu would be a Bot API call from a handler).
 - **`TelegramTransport`:** plain text (no parse mode), spoilers as entities, `protect_content`, silent sends, link
   previews off, buttons as raw inline keyboards (`style`, `disabled`, `copy_text`); an edit without buttons sends an
   empty keyboard, which removes them. A long text is split; a message with spoilers is kept whole.

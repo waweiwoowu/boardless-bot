@@ -143,11 +143,17 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   only play Success") is logged without its seat.
 - **The welcome** names Avalon as the game to play and the other two as coming; `/help` and the command menu add
   `/role` and `/history`.
+- **`/lang`** switches the language the bot speaks to you — 繁體中文, English, or back to your Telegram app's
+  (`/lang en`, `/lang 中文`, `/lang auto`, or the buttons of a bare `/lang`); your table is redrawn in it. In the menu
+  and `/help`.
 - **Typed text a game can't use is explained** (`沒有 9 號：這桌是 1–5 號`) instead of falling through to the generic
   pointer.
 
 ### Fixed
 
+- **A typed English vote is read.** At an Avalon vote, "Approve" or "Reject" (the English buttons' own words) now
+  vote, as do approve/reject/ok/accept/nope in any case — before, only 贊成/反對/y/n were read, and "Approve" got the
+  "use the buttons" answer (P2's live checks). The English prompt says what can be typed.
 - **Updates from other bots are ignored.** In P1's live run another bot reached the test bot and the bot answered it
   (a 403, "the bot can't send messages to the bot") after recording it as a user; now the update is dropped before
   that, with one log line.

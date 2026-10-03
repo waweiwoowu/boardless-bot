@@ -54,6 +54,7 @@ export function messages(lang: Lang) {
       description: t('設定暱稱（例：/name 小明）', 'Set your nickname (e.g. /name Amy)'),
     },
     {command: 'rules', description: t('遊戲規則', 'Game rules')},
+    {command: 'lang', description: t('語言：繁體中文／English', 'Language: English / 繁體中文')},
     {command: 'help', description: t('說明', 'Help')},
   ];
   return {
@@ -85,6 +86,7 @@ export function messages(lang: Lang) {
           '/history 本局紀錄（阿瓦隆：投票紀錄）\n' +
           '/name 設定暱稱\n' +
           '/rules 遊戲規則\n' +
+          '/lang 切換語言（繁體中文／English）\n' +
           '/help 說明\n\n' +
           '房主的按鈕在牌桌資訊下面：設定、座位、開始遊戲。\n' +
           '每一局都在你和機器人的私訊裡進行，你的秘密只有你看得到。',
@@ -97,6 +99,7 @@ export function messages(lang: Lang) {
           '/history Game record (Avalon: the vote track)\n' +
           '/name Set your nickname\n' +
           '/rules Game rules\n' +
+          '/lang Switch the language (English / 繁體中文)\n' +
           '/help This help\n\n' +
           "The host's buttons are under the table card: settings, seats, start.\n" +
           'Every game runs in your private chat with the bot, so your secrets stay yours.',
@@ -124,6 +127,31 @@ export function messages(lang: Lang) {
       ),
     /** A popup (≤ 200 characters) for a button press the bot can't act on. */
     buttonExpired: () => t('這個按鈕已過期', 'This button has expired.'),
+
+    // --- /lang: the language the bot speaks to this user ------------------------------------------------------
+    /** The picker: what is used now, and whether it is the user's own choice or their Telegram app's language. */
+    langNow: (chosen: boolean) =>
+      t(
+        `🌐 目前使用：繁體中文（${chosen ? '你選的' : '依你的 Telegram 語言'}）\n選擇機器人跟你說話的語言：`,
+        `🌐 Now: English (${chosen ? 'your choice' : "your Telegram app's language"})\nChoose the language the bot speaks to you:`,
+      ),
+    langAutoButton: () => t('🔄 跟隨 Telegram', '🔄 Follow Telegram'),
+    /** After a switch, in the new language. */
+    langSet: (chosen: boolean) =>
+      chosen
+        ? t(
+            '✅ 好的，之後都用繁體中文。（指令選單仍依 Telegram 的語言顯示。）',
+            "✅ OK: English from now on. (The command menu follows your Telegram app's language.)",
+          )
+        : t(
+            '✅ 好的，之後跟隨你的 Telegram 語言。',
+            "✅ OK: the bot follows your Telegram app's language again.",
+          ),
+    langUsage: () =>
+      t(
+        '用法：/lang zh（繁體中文）、/lang en（English）、/lang auto（跟隨 Telegram），或直接輸入 /lang 用按鈕選。',
+        'Usage: /lang en (English), /lang zh (繁體中文), /lang auto (follow Telegram), or just /lang for buttons.',
+      ),
 
     // --- the invite-only gate (WHITELIST_ENABLED) ------------------------------------------------------------
     inviteOnly: (telegramId: number) =>

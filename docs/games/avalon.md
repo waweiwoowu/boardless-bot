@@ -28,7 +28,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    disappears; `/role` sends a fresh card) saying what that role knows, a **pinned board**, and "🎲 首任隊長：…".
 5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
    `134` at up to nine seats — then **✅ 確認隊伍**. Everyone else's board says "⏳ 隊長 … 正在選人…".
-6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or type 贊成 / 反對 / y / n. A vote can be changed until the
+6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or type it: 贊成 / 反對, approve / reject, y / n. A vote can be changed until the
    last one is in (unless the table locked votes). Then the result goes to everyone, seat by seat:
    ```
    🗳️ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
@@ -105,8 +105,9 @@ The host's board carries 🏁 to end a game early (after a confirmation).
 - **The bot restarted**: nothing is lost — every board says "🔄 已恢復" and the game carries on; a button pressed during
   the downtime still works if its phase hasn't moved on (it counts, though Telegram may no longer let the bot show its
   little ✅ toast).
-- **The language** follows each phone's Telegram language: 繁體中文 for Chinese, English for English (a command to
-  switch is planned before the friends' test).
+- **The language** follows each phone's Telegram language (繁體中文 for Chinese, English for English); anyone can
+  switch with `/lang` (繁體中文, English, or back to Telegram's). A role card already sent stays as it was: `/role`
+  sends it again in the new language.
 - **A stale button** (from an earlier round, or another game) answers "這個按鈕已過期"; `/table` sends the board and your
   open prompt again.
 

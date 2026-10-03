@@ -163,7 +163,7 @@ describe('a table of Avalon', () => {
     expect(w.last(ming)).toContain('你投了：❌ 反對（大家投完前都可以改）');
     await w.say(hua, '贊成');
     await w.say(wang, 'no');
-    await w.tap(amy, 'Approve');
+    await w.say(amy, 'Approve'); // the English button's own word, typed
     expect(w.pinned(ken)[0]).toContain('🗳️ Voting: 4/5');
     await w.tap(ken, 'Reject');
     expect(w.texts(wang)).toContain(

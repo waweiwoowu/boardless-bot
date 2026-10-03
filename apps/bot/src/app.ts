@@ -6,8 +6,8 @@ import type {Log} from './log.js';
 import type {GameRunner} from './runtime/runner.js';
 import type {Store} from './store/database.js';
 import type {TableService} from './tables/service.js';
-import {messages} from './telegram/i18n.js';
-import {decodeCallback} from './transport/callback.js';
+import {langFor, messages} from './telegram/i18n.js';
+import {decodeCallback, encodeCallback} from './transport/callback.js';
 import type {Outbox} from './transport/outbox.js';
 
 export interface AppOptions {
@@ -24,6 +24,27 @@ export interface AppOptions {
 
 /** A command as typed: `/join 4821`, `/start@BoardlessTestBot join_4821`. */
 const COMMAND = /^\/([A-Za-z0-9_]{1,32})(?:@[A-Za-z0-9_]+)?(?:\s+([\s\S]*))?$/;
+
+/** What `/lang` accepts (compared after NFKC and lower-casing): a language, or `auto` to follow Telegram again. */
+const LANG_WORDS: Readonly<Record<string, 'zh' | 'en' | 'auto'>> = {
+  zh: 'zh',
+  'zh-tw': 'zh',
+  'zh-hant': 'zh',
+  tw: 'zh',
+  中文: 'zh',
+  繁中: 'zh',
+  繁體: 'zh',
+  繁體中文: 'zh',
+  chinese: 'zh',
+  en: 'en',
+  eng: 'en',
+  english: 'en',
+  英文: 'en',
+  auto: 'auto',
+  telegram: 'auto',
+  reset: 'auto',
+  自動: 'auto',
+};
 
 /**
  * Everything a player can send, routed — grammY-free (01 §4.6), so the Telegram adapter and the console drive the
@@ -62,6 +83,16 @@ export class BoardlessApp {
     const cb = decodeCallback(data);
     if (!cb) return expired;
     if (cb.ns === 'h' || cb.ns === 'n') return this.o.tables.press(caller, cb, messageId);
+    if (cb.ns === 'l') {
+      const choice = LANG_WORDS[cb.arg];
+      if (!choice) return expired;
+      // The picker is settled into the choice, like the game picker.
+      if (messageId !== undefined) {
+        this.o.outbox.edit(caller.user.telegram_id, messageId, {text: `🌐 ${langLabel(choice)}`});
+      }
+      this.setLanguage(caller, choice);
+      return {};
+    }
     const user = this.fresh(caller);
     if (cb.ns === 'pk') {
       const text = this.o.runner.peek(user, cb, caller.lang);
@@ -107,6 +138,9 @@ export class BoardlessApp {
         return tables.name(caller, args);
       case 'rules':
         return tables.rules(caller, args || undefined);
+      case 'lang':
+      case 'language':
+        return this.language(caller, args);
       case 'go':
         return tables.go(caller);
       case 'end':
@@ -122,6 +156,46 @@ export class BoardlessApp {
         break;
     }
     this.reply(caller, m.unknownCommand());
+  }
+
+  /**
+   * `/lang` (03 §11): with no argument, the language in use and three buttons — 繁體中文, English, follow Telegram;
+   * with one (`/lang en`, `/lang 中文`, `/lang auto`), the switch at once.
+   */
+  private language(caller: Caller, args: string): void {
+    const m = messages(caller.lang);
+    if (!args) {
+      const data = (arg: string) => encodeCallback({ns: 'l', code: '0', step: 0, arg});
+      this.o.outbox.send(caller.user.telegram_id, {
+        text: m.langNow(caller.user.lang === 'zh' || caller.user.lang === 'en'),
+        buttons: [
+          [
+            {label: langLabel('zh'), data: data('zh')},
+            {label: langLabel('en'), data: data('en')},
+          ],
+          [{label: m.langAutoButton(), data: data('auto')}],
+        ],
+      });
+      return;
+    }
+    const choice = LANG_WORDS[args.normalize('NFKC').trim().toLowerCase()];
+    if (!choice) return this.reply(caller, m.langUsage());
+    this.setLanguage(caller, choice);
+  }
+
+  /**
+   * Store the choice (`users.lang`, which wins over the client's language; null follows it again), confirm in the
+   * new language, and redraw the user's table — the lobby card, or the board and open prompts — in it.
+   */
+  private setLanguage(caller: Caller, choice: 'zh' | 'en' | 'auto'): void {
+    const {store, config} = this.o;
+    const id = caller.user.telegram_id;
+    const lang = choice === 'auto' ? null : choice;
+    store.users.setLang(id, lang, this.o.now());
+    const now = langFor(lang, caller.user.language_code, config.defaultLang);
+    this.o.log(`[bot] ${id} language: ${choice}`);
+    this.o.outbox.send(id, {text: messages(now).langSet(lang !== null)});
+    this.o.tables.languageChanged(this.fresh(caller));
   }
 
   /** The owner's `/whitelist` (P0, access.ts). The approved user is told too, best effort. */
@@ -146,4 +220,11 @@ export class BoardlessApp {
   private reply(caller: Caller, text: string): void {
     this.o.outbox.send(caller.user.telegram_id, {text});
   }
+}
+
+/** A language's name in that language: a reader who can't read the current one still finds theirs. */
+function langLabel(choice: 'zh' | 'en' | 'auto'): string {
+  if (choice === 'zh') return '繁體中文';
+  if (choice === 'en') return 'English';
+  return 'Telegram';
 }
