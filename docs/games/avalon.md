@@ -22,18 +22,22 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    各輪任務人數：2・3・3・4*・4（* 需 2 張失敗）
    ```
 2. **Seats matter.** The leader passes clockwise, so in person the host taps 🔀 座位 and taps everyone in clockwise
-   order (online, seats are shuffled at the start).
+   order, or 🎲 隨機 for a random order (online, seats are shuffled at the start).
 3. **Settings (⚙️, the host):** see below. ▶️ starts once 5–10 people are seated and the settings work.
 4. **The deal.** Every chat gets a **spoilered role card** (tap to read; 👁 再看一次 shows it again as a popup that
    disappears; `/role` sends a fresh card) saying what that role knows and every role in this game ("本局角色：…",
-   so you know whether Mordred or Oberon is about), a **pinned board**, and "🎲 首任隊長：…".
+   so you know whether Mordred or Oberon is about) — alone at first, so nobody misses it. Read it, then press
+   **▶️ 看好了，繼續** (or wait 20 seconds): the **pinned board** follows, with 👑 on the first leader, then your
+   prompt if it's your turn. With deadlines on, the first leader's clock starts when the role cards are done.
 5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
    `134` at up to nine seats — then **✅ 確認隊伍**. Everyone else's board says "⏳ 隊長 … 正在選人…".
 6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or type it: 贊成 / 反對, approve / reject, y / n. A vote can be changed until the
    last one is in (unless the table locked votes). Then the vote prompt goes, and everyone's **vote section** shows
-   the result, seat by seat — one message, edited in place with each new vote (`/history` has the earlier ones):
+   the result, seat by seat — one message, titled 📊 上次投票結果 so it doesn't look like the next vote, edited in
+   place with each new vote and when the quest is over (`/history` has the earlier ones):
    ```
-   🗳️ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
+   📊 上次投票結果
+   第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
 
    👑 隊長：3 號 小王
    ⚔️ 提名：1 號 小明、4 號 Amy
@@ -41,19 +45,20 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    ✅ 1 小明　3 小王　4 Amy
    ❌ 2 阿華　5 Ken
 
-   → 1、4 號出任務
+   → 1、4 號出任務：❌ 失敗（1 張失敗）
    ```
    A tie rejects. A rejected team passes the lead clockwise; the board counts the round's rejections (●●○○○) and
    warns on the fifth proposal.
 7. **The quest:** every member gets **the same two buttons**, ✅ 成功 / ❌ 失敗. A good player who taps ❌ gets a popup
    ("你是正義方，只能出成功") and taps again. A card is final once tapped, and the prompt then says only "你已出牌" —
-   never which card — until the quest resolves and the prompt goes. The **quest section** (one message, edited in
-   place each quest) shows the number of Fails, the team and the track, nothing else.
+   never which card — until the quest resolves and the prompt goes. The **board** then lists the quest under the
+   others — "❌ 第 1 輪任務：失敗（1 張失敗）", the leader (👑 隊長) and the team (⚔️ 隊員) — the number of Fails and
+   nothing else.
 8. **The Lady of the Lake (🌊, if the host switched her on):** she starts with the player to the first leader's right
-   ("🌊 湖中女神：…" under the first leader, and on the board). After quests 2, 3 and 4 — unless that quest decided the
+   ("🌊 湖中女神：…" on the board). After quests 2, 3 and 4 — unless that quest decided the
    game — her holder gets a prompt with every seat that has never held her: tap one, then **🌊 確定查驗**. The result
    comes to the holder alone, spoilered and forward-protected ("5 號 Ken：邪惡方"), and goes on their role card (`/role`,
-   👁); everyone else's quest section says only "🌊 3 號 小王 查驗了 5 號 Ken，湖中女神交給 5 號 Ken". The holder may tell
+   👁); everyone else's board says only "🌊 3 號 小王 查驗了 5 號 Ken，湖中女神交給 5 號 Ken", under that quest. The holder may tell
    it, truly or not. The review shows every result.
 9. **Three successes:** the evil players see the whole evil team (Oberon included) under a spoiler, and the Assassin
    gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
@@ -120,7 +125,7 @@ The host's board carries 🏁 to end a game early (after a confirmation).
 
 - **With ⏱️ on** (online, by default), each prompt ends with its deadline: "⏰ 限時 1 分 30 秒（21:43:30 截止）".
   Halfway, whoever hasn't acted gets the prompt again at the bottom of the chat (it buzzes). At the deadline the
-  stage's **default** applies, and everyone's vote or quest section says so ("⏰ 4、5 號沒投票（時間到）：算作不贊成"):
+  stage's **default** applies, and everyone's vote section (or the board, under the quest) says so ("⏰ 4、5 號沒投票（時間到）：算作不贊成"):
   - the leader's team: their picks, then the leader, then the seats after the leader clockwise — and the vote begins;
   - a missing vote: **not an approval** (it can't help a team pass);
   - a missing quest card: **Success**;
@@ -144,9 +149,8 @@ The host's board carries 🏁 to end a game early (after a confirmation).
   the downtime still works if its phase hasn't moved on (it counts, though Telegram may no longer let the bot show its
   little ✅ toast).
 - **A short chat:** results don't arrive as new messages and finished prompts are deleted, so during a game the chat
-  ends with the role card, the quest section, the vote section (the one that changes most, nearest your buttons)
-  and whatever you have to do now; `/table` brings the board and
-  the sections back to the bottom — typing something (a vote, `/history`) puts its reply between them, so the reply
+  ends with the role card, the vote section (the last vote, nearest your buttons) and whatever you have to do now;
+  every quest so far is on the pinned board. `/table` brings the board and the vote section back to the bottom — typing something (a vote, `/history`) puts its reply between them, so the reply
   reminds you of `/table`. Results don't buzz — your next prompt does.
 - **The language** follows each phone's Telegram language (繁體中文 for Chinese, English for English); anyone can
   switch with `/lang` (繁體中文, English, or back to Telegram's). A role card already sent stays as it was: `/role`

@@ -30,10 +30,11 @@ flight, and the owner can fill seats with fake players or simulate ten players a
 tell each role what it knows, team picks by tap or typed seat numbers, votes revealed seat by seat, identical quest
 prompts with Fail cards never attributed, the assassination, the review and the vote track (`/history`). It is built
 and tested, and has been played live on the test bot (5 to 10 players, across a restart); `/lang` switches a player between 繁體中文
-and English, and the results show in a vote and a quest message edited in place; `v0.1.0-alpha.1` is tagged for one
+and English, and the results show in messages edited in place (since P3's live checks the last vote, with every quest on the
+board); `v0.1.0-alpha.1` is tagged for one
 in-person game with friends.
 
-**P3 completes Avalon** (merged; played live in person, an online table still to play): the Lady of the Lake; deadlines on every stage — on by default
+**P3 completes Avalon** (merged; played live in person and online, table talk still to play): the Lady of the Lake; deadlines on every stage — on by default
 online — with a reminder halfway and the defaults said aloud; the host's 🔔 and ⏭️; a game that goes on when someone
 leaves, and a quiet host who can be replaced; table talk at online tables (the evil team's own channel during the
 assassination); `/stats` and `/top`; nightly backups and the owner's `/admin` ([deployment](deployment.md)).

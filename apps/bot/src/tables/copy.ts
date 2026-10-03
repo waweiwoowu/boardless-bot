@@ -112,8 +112,8 @@ export function tableCopy(lang: Lang) {
     // --- start, rematch, end ---------------------------------------------------------------------------------
     gameStarted: (online = false) =>
       t(
-        '🎲 遊戲開始！看板釘選在聊天室最上方。\n💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。',
-        '🎲 The game is on! The board is pinned at the top of the chat.\n💡 If typing pushes things apart, /table lines them up again.',
+        '🎲 遊戲開始！先看你的身分卡，看板會釘選在聊天室最上方。\n💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。',
+        '🎲 The game is on! Read your role card first; the board gets pinned at the top of the chat.\n💡 If typing pushes things apart, /table lines them up again.',
       ) + (online ? `\n${tableCopy(lang).onlineTalk()}` : ''),
     /** At an online table (04 §8): typing here is table talk. */
     onlineTalk: () =>
@@ -322,6 +322,13 @@ export function tableCopy(lang: Lang) {
       ),
     promptClosed: () => t('⌛ 已結束', '⌛ Closed'),
     peekButton: () => t('👁 再看一次', '👁 Show again'),
+    /** A new game's role card, alone in the chat until this is pressed or the intro runs out. */
+    introButton: () => t('▶️ 看好了，繼續', '▶️ Got it, go on'),
+    introHint: (seconds: number) =>
+      t(
+        `看好了就按「▶️ 看好了，繼續」；${seconds} 秒後看板也會自動出現。`,
+        `Press "▶️ Got it, go on" when you are ready; the board shows up by itself in ${seconds} s.`,
+      ),
     endGameButton: () => t('🏁 結束本局', '🏁 End game'),
     recovered: () =>
       t('🔄 已恢復：機器人剛剛重新啟動，可以繼續玩了。', '🔄 Back: the bot restarted; carry on.'),

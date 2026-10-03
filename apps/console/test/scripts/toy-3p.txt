@@ -12,6 +12,9 @@
 :tap 輪數
 :tap 返回
 :tap 開始
+# Each chat opens with its role card alone: the host goes on with ▶️, the others' boards come at 20 s.
+:tap 看好了
+:wait 20
 :tap 1
 :as 2
 2

@@ -459,6 +459,30 @@ describe('a table through Telegram', () => {
     const role = t.sent().find((s) => s.chat_id === BOB.id && s.text.startsWith('🎭'))!;
     expect(role).toMatchObject({protect_content: true, disable_notification: true});
     expect(role.entities).toEqual([expect.objectContaining({type: 'spoiler'})]);
+    // The intro: the role card is the last thing in the chat, with ▶️ — answered by state, quietly.
+    expect(
+      t
+        .sent()
+        .filter((s) => s.chat_id === BOB.id)
+        .at(-1),
+    ).toEqual(role);
+    expect(role.text).toMatch(/\n\nPress "▶️ Got it, go on" when you are ready; .+ in 20 s\.$/);
+    const ready = role.reply_markup!.inline_keyboard.at(-1)![0]!;
+    expect(ready).toMatchObject({text: '▶️ Got it, go on'});
+    expect(ready.callback_data).toMatch(/^h:4821:\d+:ready$/);
+    const pinned = t.calls('pinChatMessage').filter((p) => p.chat_id === BOB.id).length;
+    let answered = t.calls('answerCallbackQuery').length;
+    await t.send(callbackUpdate(String(ready.callback_data), BOB));
+    expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
+      expect.not.objectContaining({text: expect.anything() as unknown}),
+    ]);
+    // The card loses ▶️ and its line; the board (pinned) and the prompt follow.
+    const tidied = t
+      .calls('editMessageText')
+      .filter((p) => p.chat_id === BOB.id)
+      .at(-1)!;
+    expect(tidied.text).not.toContain('▶️');
+    expect(t.calls('pinChatMessage').filter((p) => p.chat_id === BOB.id).length).toBe(pinned + 1);
     const prompt = t
       .sent()
       .filter((s) => s.chat_id === BOB.id)
@@ -468,7 +492,7 @@ describe('a table through Telegram', () => {
       text: '1',
       callback_data: expect.stringMatching(/^v:4821:\d+:1$/) as unknown,
     });
-    const answered = t.calls('answerCallbackQuery').length;
+    answered = t.calls('answerCallbackQuery').length;
     await t.send(callbackUpdate(String(one!.callback_data), BOB));
     expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
       expect.objectContaining({text: '✅ Picked'}),
@@ -499,6 +523,7 @@ describe('Avalon through Telegram (P2)', () => {
     await t.send(callbackUpdate(button(t, OWNER.id, '設定'), OWNER));
     await t.send(callbackUpdate(button(t, OWNER.id, '首任隊長'), OWNER)); // random → seat 1
     await t.send(textUpdate('/go', OWNER));
+    await t.send(callbackUpdate(button(t, OWNER.id, '看好了'), OWNER));
     const prompt = t
       .sent()
       .filter((s) => s.chat_id === OWNER.id)
@@ -533,7 +558,10 @@ describe('Avalon through Telegram (P2)', () => {
     expect(
       t
         .sent()
-        .some((s) => s.chat_id === OWNER.id && s.text.startsWith('🗳️ 第 1 輪・第 1 次提案：')),
+        .some(
+          (s) =>
+            s.chat_id === OWNER.id && s.text.startsWith('📊 上次投票結果\n第 1 輪・第 1 次提案：'),
+        ),
     ).toBe(true);
     // A stale confirm, pressed again after the vote opened, is refused.
     answered = t.calls('answerCallbackQuery').length;

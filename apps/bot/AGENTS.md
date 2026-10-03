@@ -76,11 +76,22 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   on an early end), so a rematch starts its own instead of editing the last game's.
 - **A press never carries its action:** `press()` checks the presser's table code and step, then looks the `arg` up
   in the seat's **current** prompts. Typed input goes through the game's `parseText`, which may also return a
-  `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table). Every reply to typed game
+  `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table). An accepted move's reply is
+  sent **before** its effects (`dispatch`'s `beforeEffects`), so a typed last vote gets "✅ 已投票" above the prompt it
+  opens, not below it (P3's live checks). Every reply to typed game
   input, and `/history` during a game, ends with the `/table` hint: it lands between the sections and the prompt, and
   `/table` (`resend`) lines them up again.
 - **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
-  first view, so a game can announce its opening (Avalon's first leader, and the eyes-closed script for the host).
+  first view, so a game can announce its opening (Avalon's eyes-closed script for the host).
+- **The intro** (after P3's live checks): a game with a role card opens with **each chat's role card alone**, with
+  ▶️ 看好了，繼續 (`h:<code>:<start step>:ready`) and a line saying the board comes in 20 s (`INTRO_MS`; the
+  `introMs` option, 0 in most tests). While a chat is held, `render` gives it only role-card edits and keeps its
+  announcements; `release` (the press, the timer, 🔔 and the halfway reminder, `/table`, `resync` — `/lang`,
+  `/dev as` — or a game that finishes) edits the card without ▶️, then sends the board (pinned, the last game's kept),
+  the sections, the kept announcements and the prompts, from the state as it is then. The press is answered by state
+  (fake leaders move the step meanwhile). `setup` gets `now + INTRO_MS`, so the first stage's deadline counts from
+  the intro's end. An early end (`abort`) sends a held chat only the reason. The intro lives in memory: recovery
+  lines every chat up, and `resync` edits the role card in place, which removes a ▶️ left by the restart.
 - **The record** (`history()`, for `/history` and 📜): the live game from the seat's view; else the table's last game
   rebuilt from its snapshot and log — the omniscient view once it has an outcome (S2), the public one if it was ended
   early — drawn with the seats as `game_players` recorded them (the table may have renumbered since). `role()` sends
@@ -135,7 +146,7 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   that mode's defaults.
 - **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
   may move on while the player reads the question. So is 📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at
-  the table: a record doesn't go stale with the seats. The exception is ⏭️'s question (`skipok`): it is about
+  the table: a record doesn't go stale with the seats, and ▶️ on a new game's role card (`h:…:ready`). The exception is ⏭️'s question (`skipok`): it is about
   this phase, so it carries the step.
 - **A seat that leaves mid-game** is marked 🚪 and the runner re-arms (`seatLeft`): in a game with defaults (`skip`),
   whenever everyone it waits for has left, their defaults apply at once — the game goes on, and everyone is told so.

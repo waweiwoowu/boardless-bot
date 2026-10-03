@@ -10,6 +10,8 @@
 :tap 返回
 :edits off
 :tap 開始
+# The role card alone first; ▶️ brings the board, the vote section and the vote the fakes already opened.
+:tap 看好了
 # The fakes vote at once; the owner lets the clock run: halfway the vote prompt comes again at the bottom (it
 # buzzes), and at the deadline the missing vote counts as no approval — the vote section says so.
 :wait 45
@@ -17,7 +19,8 @@
 # Round 2: the owner approves.
 :tap 贊成
 # After quest 2 the Lady is the owner's: examine seat 1, then confirm. The result comes to the owner alone, under a
-# spoiler and protected, and onto the role card (edited in place); everyone's quest section says who looked at whom.
+# spoiler and protected, and onto the role card (edited in place); everyone's board says who looked at whom,
+# under quest 2 in its quest log.
 :tap 1
 :tap 確定查驗
 :tap 贊成
