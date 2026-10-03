@@ -248,7 +248,12 @@ export class GameRunner {
     gameId: number,
     actor: Actor,
     action: unknown,
-    opts: {now: number; step?: number},
+    opts: {
+      now: number;
+      step?: number;
+      /** After the commit, before the effects: a reply that must come before the next prompts (typed input). */
+      beforeEffects?: (ended: boolean) => void;
+    },
   ): DispatchResult {
     const live = this.live.get(gameId);
     if (!live) return {ok: false, reason: 'no_game'};
@@ -309,6 +314,7 @@ export class GameRunner {
       this.endIntro(gameId);
       this.drop(gameId);
     }
+    opts.beforeEffects?.(Boolean(outcome));
     this.render(live, before, tableContext(store, table.id, this.o.defaultLang), {
       ended: Boolean(outcome),
     });
@@ -365,16 +371,29 @@ export class GameRunner {
       });
       return true;
     }
-    const result = this.dispatch(live.game.id, {seat}, action, {now});
+    const say = (reply: string, ended: boolean) =>
+      this.o.outbox.send(user.telegram_id, {
+        text: ended ? reply : `${reply}\n${hint}`,
+        silent: true,
+      });
+    const ack = live.def.ui.ack?.(action, lang) ?? '✅';
+    // An accepted move is acknowledged before its effects: when it closes the phase (the last vote), the next
+    // prompt then comes below the "✅ 已投票", not above it (P3's live checks).
+    let acked = false;
+    const result = this.dispatch(live.game.id, {seat}, action, {
+      now,
+      beforeEffects: (ended) => {
+        acked = true;
+        say(ack, ended);
+      },
+    });
+    if (acked) return true;
     const reply = result.ok
-      ? (live.def.ui.ack?.(action, lang) ?? '✅')
+      ? ack
       : result.reason === 'rejected'
         ? live.def.ui.rejection(result.rejection, lang)
         : tableCopy(lang).gameMissing();
-    this.o.outbox.send(user.telegram_id, {
-      text: this.live.has(live.game.id) ? `${reply}\n${hint}` : reply,
-      silent: true,
-    });
+    say(reply, !this.live.has(live.game.id));
     return true;
   }
 

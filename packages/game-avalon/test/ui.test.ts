@@ -229,7 +229,8 @@ describe('the vote section (edited in place) and the quest log on the board', ()
     const after = voteAll(s, [true, false, false, true, false]).state;
     expect(sectionsOf(after, 3).vote).toEqual({
       text: [
-        '🗳️ 第 1 輪・第 1 次提案：否決（2 贊成／3 反對）',
+        '📊 上次投票結果',
+        '第 1 輪・第 1 次提案：否決（2 贊成／3 反對）',
         '',
         '👑 隊長：1 號 小明',
         '⚔️ 提名：1 號 小明、2 號 阿華',
@@ -246,7 +247,16 @@ describe('the vote section (edited in place) and the quest log on the board', ()
     expect(sectionsOf(next, 3).vote).toEqual(sectionsOf(after, 3).vote);
     const approved = voteAll(next, Array(5).fill(true)).state;
     expect(sectionsOf(approved, 3).vote!.text).toMatch(
-      /^🗳️ 第 1 輪・第 2 次提案：通過（5 贊成／0 反對）\n[\s\S]*\n\n→ 2、3 號出任務$/,
+      /^📊 上次投票結果\n第 1 輪・第 2 次提案：通過（5 贊成／0 反對）\n[\s\S]*\n\n→ 2、3 號出任務$/,
+    );
+    // No 🗳️ in the section: that is the vote prompt's, the one to answer (P3's live checks).
+    expect(sectionsOf(approved, 3).vote!.text).not.toContain('🗳️');
+    // Once the quest is over, the same section says how it went.
+    const failed = quest(approved, [2]).state;
+    expect(sectionsOf(failed, 3).vote!.text).toMatch(/\n\n→ 2、3 號出任務：❌ 失敗（1 張失敗）$/);
+    const en = avalonUi.sections!(view(quest(approved, []).state, 3), ctxFor(5, 'en', 3));
+    expect(en[0]!.message!.text).toMatch(
+      /^📊 The last vote\nRound 1 · proposal 2: approved \(5–0\)\n[\s\S]*\n→ #2, #3 went on the quest: ✅ success \(0 Fails\)$/,
     );
   });
 

@@ -183,6 +183,20 @@ describe('a table of Avalon', () => {
     ]);
   });
 
+  it('answers a typed vote before what it opens: the last vote’s "✅ 已投票" comes above the quest prompt', async () => {
+    const {w} = await started();
+    await w.say(ming, '1 2');
+    await w.tap(ming, '確認隊伍');
+    for (const p of [ming, wang, amy, ken]) await w.tap(p, p.lang === 'en' ? 'Approve' : '贊成');
+    // 阿華 is on the team and votes last, by typing: the vote is revealed and the quest opens.
+    await w.say(hua, '贊成');
+    // The reply, then the effects: the first vote section (new now; edited in place from then on) and the quest.
+    const [reply, section, quest] = w.texts(hua).slice(-3);
+    expect(reply).toBe(`✅ 已投票\n${HINT}`);
+    expect(section).toMatch(/^📊 上次投票結果\n/);
+    expect(quest).toMatch(/^⚔️ 第 1 輪任務/);
+  });
+
   it('votes by button and by typing, changeable until the last; reveals seat by seat', async () => {
     const {w} = await started();
     await w.say(ming, '1 2');
@@ -197,7 +211,8 @@ describe('a table of Avalon', () => {
     await w.tap(ken, 'Reject');
     // The vote prompts are deleted; the vote section shows the result, silently.
     const vote = [
-      '🗳️ 第 1 輪・第 1 次提案：否決（2 贊成／3 反對）',
+      '📊 上次投票結果',
+      '第 1 輪・第 1 次提案：否決（2 贊成／3 反對）',
       '',
       '👑 隊長：1 號 小明',
       '⚔️ 提名：1 號 小明、2 號 阿華',
@@ -207,7 +222,7 @@ describe('a table of Avalon', () => {
       '',
       '→ 本輪否決 1/5；下一任隊長：2 號 阿華',
     ].join('\n');
-    expect(w.texts(wang).filter((t) => t.startsWith('🗳️'))).toEqual([vote]);
+    expect(w.texts(wang).filter((t) => t.startsWith('📊'))).toEqual([vote]);
     expect(w.transport.last(wang.id)!.message).toEqual({text: vote, silent: true});
     expect(w.last(hua)).toMatch(/^👑 你是第 1 輪隊長/);
   });
@@ -284,9 +299,9 @@ describe('a table of Avalon', () => {
     // The sections stay as the game left them, retired: a rematch starts its own.
     const tableId = w.tableOf(ming)!.id;
     expect(w.store.ui.live(wang.id, tableId, 'section', 'vote')).toBeUndefined();
-    expect(w.texts(wang).filter((t) => t.startsWith('🗳️ 第 1 輪・第 5 次提案：否決'))).toHaveLength(
-      1,
-    );
+    expect(
+      w.texts(wang).filter((t) => t.startsWith('📊 上次投票結果\n第 1 輪・第 5 次提案：否決')),
+    ).toHaveLength(1);
     // 🔁: the same seats and settings play again, with a fresh deal and a fresh record.
     await w.tap(ming, '再來一局');
     const table = w.tableOf(ming)!;
@@ -326,7 +341,10 @@ describe('the vote section and the board’s quest log, edited in place', () => 
     await voteAll(w, [true, true, true, true, true]);
     for (const p of [ming, hua, wang]) await w.tap(p, '成功');
     expect(section('vote')!.message_id).toBe(vote);
-    expect(w.transport.get(ming.id, vote)!.message.text).toMatch(/^🗳️ 第 2 輪・第 1 次提案：通過/);
+    // Titled as the last result, and edited again when the quest resolved: how it went.
+    expect(w.transport.get(ming.id, vote)!.message.text).toMatch(
+      /^📊 上次投票結果\n第 2 輪・第 1 次提案：通過[\s\S]*\n→ 1、2、3 號出任務：✅ 成功（0 張失敗）$/,
+    );
     expect(w.transport.get(ming.id, board)!.message.text).toMatch(
       /\n\n✅ 第 1 輪任務：成功（0 張失敗）\n[\s\S]*\n✅ 第 2 輪任務：成功（0 張失敗）\n　👑 隊長：2 號 阿華\n/,
     );
@@ -335,13 +353,13 @@ describe('the vote section and the board’s quest log, edited in place', () => 
     await w.say(ming, '/table');
     const texts = w.texts(ming);
     expect(texts.at(-2)).toMatch(/^🏰 阿瓦隆｜桌號 4821\n[\s\S]*\n✅ 第 2 輪任務：成功/);
-    expect(texts.at(-1)).toMatch(/^🗳️ 第 2 輪・第 1 次提案：通過/);
-    expect(texts.filter((t) => t.startsWith('🗳️ 第 2 輪'))).toHaveLength(1);
+    expect(texts.at(-1)).toMatch(/^📊 上次投票結果\n第 2 輪・第 1 次提案：通過/);
+    expect(texts.filter((t) => t.startsWith('📊 上次投票結果\n第 2 輪'))).toHaveLength(1);
     // /lang redraws them in the new language, in place.
     const moved = section('vote')!.message_id;
     await w.say(ming, '/lang en');
     expect(w.transport.get(ming.id, moved)!.message.text).toMatch(
-      /^🗳️ Round 2 · proposal 1: approved \(5–0\)/,
+      /^📊 The last vote\nRound 2 · proposal 1: approved \(5–0\)/,
     );
   });
 });

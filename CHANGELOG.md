@@ -217,6 +217,8 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 - **Avalon's board lists every quest.** Under the seats, each quest so far: "❌ 第 1 輪任務：失敗（1 張失敗）", who led
   it (👑 隊長) and who went (⚔️ 隊員), with a card the deadline played and the Lady's use after it. The quest section,
   which showed only the last quest, is gone: a game keeps the board and the last vote in the chat (P3's live checks).
+- **The vote section says it is the last vote.** Titled 📊 上次投票結果, without the 🗳️ of the vote prompt it looked
+  like, and once the quest is over it ends with how it went: "→ 1、2、3 號出任務：✅ 成功（0 張失敗）".
 
 ### Fixed
 
@@ -234,5 +236,7 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   P1 and P2 took for another bot (P3's live checks: every one came a second after a pin; P1's 403 was the bot
   answering its own notice). The bot now deletes the notice, without a log line; the pin stays, and a chat no longer
   grows a line per game.
+- **A typed move is answered before what it opens.** A typed last vote's "✅ 已投票" used to arrive below the quest
+  prompt the vote opened; it now comes first.
 - **🔀's 🎲 隨機 and ↩️ 重來 work.** Both had been on the seat menu since P1 but answered "這個按鈕已過期": 🎲 now shuffles
   the seats, ↩️ starts the tapped order over (P3's live checks).

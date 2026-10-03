@@ -40,8 +40,9 @@ Live on the test bot (2026-10-03, two runs): deadlines, reminders and defaults, 
 logged as "another bot") is deleted; 🔀's 🎲 隨機 and ↩️ 重來 work (they had always answered "expired"); and a new game
 opens with **each chat's role card alone** (▶️ 看好了，繼續, or 20 s) before the board and the prompts, without Avalon's
 opening line — both confirmed in a third run — and Avalon's board now lists every quest (leader, team, Fails) in place
-of the quest section ([12 P3 live checks](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p3-live-checks-2026-10-03)).
-**Still open:** the board's quest log on a phone, table talk with a second real account (the evil channel, leaving), a night of
+of the quest section; the vote section is titled 📊 上次投票結果 with the quest's outcome, and a typed move is answered
+before what it opens (a fourth run, which also checked maintenance mode) ([12 P3 live checks](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p3-live-checks-2026-10-03)).
+**Still open:** the vote section's new title on a phone, table talk with a second real account (the evil channel, leaving), a night of
 backups, then `v0.1.0-alpha.2`; the friends' playtest notes. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth

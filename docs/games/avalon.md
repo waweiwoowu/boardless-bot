@@ -33,9 +33,11 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    `134` at up to nine seats — then **✅ 確認隊伍**. Everyone else's board says "⏳ 隊長 … 正在選人…".
 6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or type it: 贊成 / 反對, approve / reject, y / n. A vote can be changed until the
    last one is in (unless the table locked votes). Then the vote prompt goes, and everyone's **vote section** shows
-   the result, seat by seat — one message, edited in place with each new vote (`/history` has the earlier ones):
+   the result, seat by seat — one message, titled 📊 上次投票結果 so it doesn't look like the next vote, edited in
+   place with each new vote and when the quest is over (`/history` has the earlier ones):
    ```
-   🗳️ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
+   📊 上次投票結果
+   第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
 
    👑 隊長：3 號 小王
    ⚔️ 提名：1 號 小明、4 號 Amy
@@ -43,7 +45,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    ✅ 1 小明　3 小王　4 Amy
    ❌ 2 阿華　5 Ken
 
-   → 1、4 號出任務
+   → 1、4 號出任務：❌ 失敗（1 張失敗）
    ```
    A tie rejects. A rejected team passes the lead clockwise; the board counts the round's rejections (●●○○○) and
    warns on the fifth proposal.

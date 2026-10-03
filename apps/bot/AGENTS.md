@@ -76,7 +76,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   on an early end), so a rematch starts its own instead of editing the last game's.
 - **A press never carries its action:** `press()` checks the presser's table code and step, then looks the `arg` up
   in the seat's **current** prompts. Typed input goes through the game's `parseText`, which may also return a
-  `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table). Every reply to typed game
+  `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table). An accepted move's reply is
+  sent **before** its effects (`dispatch`'s `beforeEffects`), so a typed last vote gets "✅ 已投票" above the prompt it
+  opens, not below it (P3's live checks). Every reply to typed game
   input, and `/history` during a game, ends with the `/table` hint: it lands between the sections and the prompt, and
   `/table` (`resend`) lines them up again.
 - **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its

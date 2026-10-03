@@ -617,8 +617,9 @@ function retired(): null {
 }
 
 /**
- * The vote section (05 §8): the last revealed proposal — the votes, seat by seat, and what follows — edited in place
- * when the next one is revealed. Drawn from the current view, so "the next leader" is said only while it is true.
+ * The vote section (05 §8): the last revealed proposal, titled as such — the votes, seat by seat, and what follows,
+ * with the quest's outcome once it is over — edited in place when that changes or the next one is revealed. Drawn
+ * from the current view, so "the next leader" is said only while it is true.
  */
 function proposalResult(p: Proposal, view: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
@@ -630,18 +631,22 @@ function proposalResult(p: Proposal, view: AvalonView, ctx: RenderContext): UiMe
   const yes = (p.votes ?? []).flatMap((v, i) => (v === true ? [i + 1] : []));
   const no = (p.votes ?? []).flatMap((v, i) => (v === false ? [i + 1] : []));
   const none = (p.votes ?? []).flatMap((v, i) => (v === null ? [i + 1] : []));
+  // A title, and no 🗳️: this is the last result, not the vote to answer below it (P3's live checks — the two looked
+  // alike in the chat).
   if (p.auto) {
+    b.line(t('📊 上次提案結果', '📊 The last proposal'));
     b.line(t(`🔨 ${head}：自動通過`, `🔨 ${head}: approved without a vote`));
   } else {
+    b.line(t('📊 上次投票結果', '📊 The last vote'));
     b.line(
       p.approved
         ? t(
-            `🗳️ ${head}：通過（${yes.length} 贊成／${no.length} 反對）`,
-            `🗳️ ${head}: approved (${yes.length}–${no.length})`,
+            `${head}：通過（${yes.length} 贊成／${no.length} 反對）`,
+            `${head}: approved (${yes.length}–${no.length})`,
           )
         : t(
-            `🗳️ ${head}：否決（${yes.length} 贊成／${no.length} 反對）`,
-            `🗳️ ${head}: rejected (${yes.length}–${no.length})`,
+            `${head}：否決（${yes.length} 贊成／${no.length} 反對）`,
+            `${head}: rejected (${yes.length}–${no.length})`,
           ),
     );
   }
@@ -665,7 +670,17 @@ function proposalResult(p: Proposal, view: AvalonView, ctx: RenderContext): UiMe
   }
   b.line();
   if (p.approved) {
-    b.line(t(`→ ${numbers(p.team, 'zh')}出任務`, `→ ${numbers(p.team, 'en')} go on the quest`));
+    // Once the quest is over, how it went (edited in place when it resolves).
+    const q = view.quests.find((x) => x.round === p.round);
+    const outcome = q ? `${questMark(q)} ${questOutcome(q, ctx.lang, view.players)}` : undefined;
+    b.line(
+      outcome
+        ? t(
+            `→ ${numbers(p.team, 'zh')}出任務：${outcome}`,
+            `→ ${numbers(p.team, 'en')} went on the quest: ${outcome}`,
+          )
+        : t(`→ ${numbers(p.team, 'zh')}出任務`, `→ ${numbers(p.team, 'en')} go on the quest`),
+    );
   } else if (view.stage === 'over') {
     b.line(t('→ 第 5 次否決', '→ The fifth rejection'));
   } else if (view.round === p.round && view.attempt === p.attempt + 1) {
@@ -684,25 +699,24 @@ function proposalResult(p: Proposal, view: AvalonView, ctx: RenderContext): UiMe
 /** "1 Fail", "2 Fails" (English only: the Chinese counts with 張). */
 const failsEn = (n: number): string => `${n} Fail${n === 1 ? '' : 's'}`;
 
-/** "❌ 第 1 輪任務：失敗（1 張失敗）": the first line of a quest's block, its result mark first like the track. */
-function questLine(q: QuestResult, lang: Lang, players: number): string {
+/** "成功（0 張失敗）": how a quest went — its count of Fails only (D10) — after its mark (✅/❌). */
+function questOutcome(q: QuestResult, lang: Lang, players: number): string {
   const t = pick(lang);
   const two = players >= 7 && q.round === 4;
   if (q.success) {
     return two && q.fails === 1
-      ? t(
-          `✅ 第 ${q.round} 輪任務：成功（1 張失敗；這一輪要 2 張失敗才算失敗）`,
-          `✅ Quest ${q.round}: success (1 Fail; this quest needed two)`,
-        )
-      : t(
-          `✅ 第 ${q.round} 輪任務：成功（${q.fails} 張失敗）`,
-          `✅ Quest ${q.round}: success (${failsEn(q.fails)})`,
-        );
+      ? t('成功（1 張失敗；這一輪要 2 張失敗才算失敗）', 'success (1 Fail; this quest needed two)')
+      : t(`成功（${q.fails} 張失敗）`, `success (${failsEn(q.fails)})`);
   }
-  return t(
-    `❌ 第 ${q.round} 輪任務：失敗（${q.fails} 張失敗）`,
-    `❌ Quest ${q.round}: failed (${failsEn(q.fails)})`,
-  );
+  return t(`失敗（${q.fails} 張失敗）`, `failed (${failsEn(q.fails)})`);
+}
+
+const questMark = (q: QuestResult): string => (q.success ? '✅' : '❌');
+
+/** "❌ 第 1 輪任務：失敗（1 張失敗）": the first line of a quest's block, its result mark first like the track. */
+function questLine(q: QuestResult, lang: Lang, players: number): string {
+  const t = pick(lang);
+  return `${questMark(q)} ${t(`第 ${q.round} 輪任務：`, `Quest ${q.round}: `)}${questOutcome(q, lang, players)}`;
 }
 
 /** The quest log's detail lines sit under their quest's result. */

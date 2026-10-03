@@ -558,7 +558,10 @@ describe('Avalon through Telegram (P2)', () => {
     expect(
       t
         .sent()
-        .some((s) => s.chat_id === OWNER.id && s.text.startsWith('🗳️ 第 1 輪・第 1 次提案：')),
+        .some(
+          (s) =>
+            s.chat_id === OWNER.id && s.text.startsWith('📊 上次投票結果\n第 1 輪・第 1 次提案：'),
+        ),
     ).toBe(true);
     // A stale confirm, pressed again after the vote opened, is refused.
     answered = t.calls('answerCallbackQuery').length;

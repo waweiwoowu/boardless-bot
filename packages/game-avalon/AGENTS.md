@@ -30,7 +30,8 @@ before the bot or the console sees it.
   never how, and never anything a role knows. What a role knows (Merlin's evil players, Percival's candidates, an evil
   role's partners) is on the spoilered role card and the 👁 popup only, whose visible lines are the same for every role
   — "本局角色：…" (every role in play) included.
-- **The section and the quest log are public too (S4):** the vote section (the last revealed proposal) and the
+- **The section and the quest log are public too (S4):** the vote section (the last revealed proposal, titled 📊 上次投票結果 and, once
+  its quest is over, ending with how it went) and the
   board's quest log (every quest's Fail count, its leader and team, a card the deadline played, the Lady's use after
   it — since P3's live checks, in place of a last-quest section) look the same for every role; a test checks it. Results are not
   announced as new messages, and **every prompt is deleted when its phase ends** (`retired` → null): a member's quest
