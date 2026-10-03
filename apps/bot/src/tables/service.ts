@@ -3,7 +3,12 @@ import type {GameDef, GameRegistry, Lang, Mode, UiButton} from '@boardless/engin
 import type {Answer, Caller} from '../caller.js';
 import type {BotConfig} from '../config.js';
 import type {Log} from '../log.js';
-import {tableContext, type TableContext} from '../runtime/context.js';
+import {
+  HOST_CLAIM_AFTER_MS,
+  hostIdle,
+  tableContext,
+  type TableContext,
+} from '../runtime/context.js';
 import type {GameEnd, GameRunner} from '../runtime/runner.js';
 import type {Scheduler} from '../runtime/scheduler.js';
 import type {Store} from '../store/database.js';
@@ -367,6 +372,9 @@ export class TableService {
         // A record doesn't go stale with the seats: anyone at the table, whatever the step.
         this.history(caller);
         return {};
+      case 'claim':
+        // Answered by state too: whether the host is still quiet now, whatever the card showed.
+        return this.claimHost(caller, seated);
     }
     if (cb.step !== table.step) return expired;
     if (cb.arg === 'leave') {
@@ -396,6 +404,32 @@ export class TableService {
     }
     if (table.status === 'playing') return {text: copy.notInLobby(), alert: true};
     return this.lobbyAction(caller, seated, cb.arg) ?? expired;
+  }
+
+  /**
+   * 👑 接手房主 (04 §9 "host goes missing"): when the host has sent the bot nothing for HOST_CLAIM_AFTER_MS, anyone
+   * seated may take over — to start, move on or end a game nobody else could. Audited; everyone is told.
+   */
+  private claimHost(caller: Caller, seated: Seated): Answer {
+    const copy = tableCopy(caller.lang);
+    const {table, seat} = seated;
+    if (this.isHost(caller, table)) return {};
+    const host = this.o.store.users.get(table.host_user_id);
+    if (!hostIdle(host?.last_seen_at ?? null, this.now())) {
+      return {text: copy.hostStillHere(HOST_CLAIM_AFTER_MS / 60_000), alert: true};
+    }
+    const id = caller.user.telegram_id;
+    this.transferHost(table, id, id, 'host_claim');
+    const name = displayName(caller.user);
+    const ctx = tableContext(this.o.store, table.id, this.o.config.defaultLang);
+    for (const a of ctx.audience) {
+      if (a.chatId === id) continue;
+      const c = tableCopy(a.lang);
+      this.o.outbox.send(a.chatId, {
+        text: c.hostClaimed(c.seat(seat.seat_no, name), HOST_CLAIM_AFTER_MS / 60_000),
+      });
+    }
+    return {};
   }
 
   /** The host's 🔔: the players the game waits for get their prompt again (it buzzes); the host learns how many. */
@@ -770,6 +804,7 @@ export class TableService {
         inviteLink: this.inviteLink(table.code),
         lastGame: table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined,
         history,
+        claim: !a.host && hostIdle(ctx.hostSeenAt, this.now()),
       });
       const fresh = opts.fresh === 'all' || opts.fresh === a.chatId;
       this.o.outbox.show({chatId: a.chatId, tableId, kind: 'lobby'}, card, {
@@ -992,12 +1027,17 @@ export class TableService {
     return undefined;
   }
 
-  private transferHost(table: TableRow, to: number, from: number | null): void {
+  private transferHost(
+    table: TableRow,
+    to: number,
+    from: number | null,
+    action: 'host_transfer' | 'host_claim' = 'host_transfer',
+  ): void {
     const now = this.now();
     this.o.store.transaction(() => {
       this.o.store.tables.setHost(table.id, to, now);
       this.o.store.audit.record(
-        {action: 'host_transfer', telegramId: from ?? undefined, detail: `${table.code} ${to}`},
+        {action, telegramId: from ?? undefined, detail: `${table.code} ${to}`},
         now,
       );
     });
@@ -1065,13 +1105,17 @@ export class TableService {
     this.seatsChanged(table.id);
     if (playing) {
       const ctx = tableContext(store, table.id, this.o.config.defaultLang);
+      // A game with defaults (Avalon) goes on: whenever it waits only for seats that left, it applies theirs.
+      const goesOn = Boolean(this.o.games.get(table.game_type)?.module.skip);
       for (const a of ctx.audience) {
         const c = tableCopy(a.lang);
         const text =
-          c.seatLeftGame(c.seat(seat.seat_no, name)) + (a.host ? `\n${c.seatLeftHostHint()}` : '');
+          c.seatLeftGame(c.seat(seat.seat_no, name)) +
+          (goesOn ? `\n${c.seatLeftGoesOn()}` : '') +
+          (a.host ? `\n${goesOn ? c.seatLeftHostEnd() : c.seatLeftHostHint()}` : '');
         this.o.outbox.send(a.chatId, {text});
       }
-      this.o.runner.refresh(table.id);
+      this.o.runner.seatLeft(table.id);
       return;
     }
     this.refreshLobby(table.id);

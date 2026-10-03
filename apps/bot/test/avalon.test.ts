@@ -533,6 +533,65 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
   });
 });
 
+describe('leaving, and a host who went quiet (04 §9)', () => {
+  it('goes on without a seat that left: its defaults apply whenever only it is awaited', async () => {
+    const {w, gameId} = await started();
+    await w.say(ming, '1 2');
+    await w.tap(ming, '確認隊伍');
+    await w.say(hua, '/leave');
+    await w.tap(hua, '確定離開');
+    expect(w.last(wang)).toBe(
+      '🚪 2 號 阿華 離開了本局。\n輪到他時，遊戲會自動替他套用預設，繼續進行。',
+    );
+    expect(w.last(ming)).toContain('\n房主也可以按看板上的 🏁 結束本局。');
+    // The others vote; the vote closes without 阿華, whose vote is no approval.
+    for (const p of [ming, wang, amy, ken]) {
+      await w.tap(p, p.lang === 'en' ? 'Approve' : '贊成');
+    }
+    expect(w.texts(ming)).toContainEqual(
+      expect.stringContaining('🚪 2 號沒投票（已離開）：算作不贊成'),
+    );
+    // On the quest, 阿華's card counts as Success once 小明 has played.
+    await w.tap(ming, '成功');
+    expect(w.texts(wang)).toContainEqual(
+      expect.stringContaining('🚪 2 號沒出牌（已離開）：以成功計'),
+    );
+    // Round 2 is 阿華's to lead: the team is filled in at once, and goes to the vote.
+    const events = w.store.games.events(gameId).map((e) => e.type);
+    expect(events.slice(-2)).toEqual(['DefaultsApplied', 'TeamProposed']);
+    expect(w.last(wang)).toContain('🚪 隊長沒送出隊伍（已離開）');
+  });
+
+  it('lets anyone seated take over a host who has been quiet for ten minutes', async () => {
+    const w = world({codes: ['4821'], games});
+    await w.say(ming, '/new 阿瓦隆');
+    await w.say(hua, '/join 4821');
+    await w.say(wang, '/join 4821');
+    const labels = (who: Person) => w.buttonsOf(w.transport.pinned(who.id)[0]!).map((b) => b.label);
+    expect(labels(hua)).not.toContain('👑 接手房主');
+    w.scheduler.advance(10 * 60_000);
+    await w.say(hua, '/table'); // the card again, drawn now: 小明 has been quiet for ten minutes
+    expect(labels(hua)).toContain('👑 接手房主');
+    const stale = w.find(hua, '接手房主').data;
+    // 小明 says something: the button now answers that the host is back.
+    await w.say(ming, '/table');
+    expect(await w.pressData(hua, stale)).toEqual({
+      text: '房主 10 分鐘內還有動作，不能接手',
+      alert: true,
+    });
+    w.scheduler.advance(10 * 60_000);
+    expect(await w.pressData(hua, stale)).toEqual({});
+    expect(w.tableOf(hua)!.host_user_id).toBe(hua.id);
+    expect(w.store.audit.recent(1)[0]).toMatchObject({
+      action: 'host_claim',
+      detail: `4821 ${hua.id}`,
+    });
+    expect(w.texts(hua)).toContain('👑 你現在是牌桌 4821 的房主。');
+    expect(w.texts(wang)).toContain('👑 2 號 阿華 接手了房主：原房主超過 10 分鐘沒有動作。');
+    expect(labels(hua)).toContain('▶️ 開始遊戲（3 人）');
+  });
+});
+
 /**
  * The owner does what each of their prompts asks until the game is over: leads with the first seats (typed), votes
  * ✅, plays Success, examines the first seat the Lady offers, names the first target as the Assassin.

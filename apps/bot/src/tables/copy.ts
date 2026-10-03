@@ -164,11 +164,33 @@ export function tableCopy(lang: Lang) {
       ),
     youAreHost: (code: string) =>
       t(`👑 你現在是牌桌 ${code} 的房主。`, `👑 You are now the host of table ${code}.`),
+    claimButton: () => t('👑 接手房主', '👑 Take over as host'),
+    hostStillHere: (minutes: number) =>
+      t(
+        `房主 ${minutes} 分鐘內還有動作，不能接手`,
+        `The host was active in the last ${minutes} minutes: no taking over`,
+      ),
+    hostClaimed: (label: string, minutes: number) =>
+      t(
+        `👑 ${label} 接手了房主：原房主超過 ${minutes} 分鐘沒有動作。`,
+        `👑 ${label} took over as host: the host had been quiet for over ${minutes} minutes.`,
+      ),
     seatLeftGame: (label: string) => t(`🚪 ${label} 離開了本局。`, `🚪 ${label} left the game.`),
     seatLeftHostHint: () =>
       t(
         '可以等他回來，或按看板上的 🏁 結束本局。',
         'You can wait, or end the game with 🏁 on the board.',
+      ),
+    /** A seat left a game that has defaults: it goes on without them (04 §9). */
+    seatLeftGoesOn: () =>
+      t(
+        '輪到他時，遊戲會自動替他套用預設，繼續進行。',
+        "When it's their turn, the game gives them its default and goes on.",
+      ),
+    seatLeftHostEnd: () =>
+      t(
+        '房主也可以按看板上的 🏁 結束本局。',
+        'The host can also end the game with 🏁 on the board.',
       ),
     seatUnreachable: (label: string) =>
       t(

@@ -124,7 +124,14 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   that mode's defaults.
 - **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
   may move on while the player reads the question. So is 📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at
-  the table: a record doesn't go stale with the seats.
+  the table: a record doesn't go stale with the seats. The exception is ⏭️'s question (`skipok`): it is about
+  this phase, so it carries the step.
+- **A seat that leaves mid-game** is marked 🚪 and the runner re-arms (`seatLeft`): in a game with defaults (`skip`),
+  whenever everyone it waits for has left, their defaults apply at once — the game goes on, and everyone is told so.
+  A 📵 seat might come back, so it waits for the deadline or the host's ⏭️ instead.
+- **A host who went quiet** (no update for `HOST_CLAIM_AFTER_MS`, 10 minutes, from `users.last_seen_at`): everyone
+  else's lobby card and board get 👑 接手房主 when drawn (`/table` draws it); a press is answered by state (the host
+  still quiet now), moves the host (audited `host_claim`) and tells the table.
 - **Public tables:** private by default; the host's 📣 / 🙈 (`pub` / `priv`, audited, no step move) sets
   `tables.public`. `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that

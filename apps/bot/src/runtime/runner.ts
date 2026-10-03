@@ -29,7 +29,13 @@ import {
   type CallbackData,
 } from '../transport/callback.js';
 import type {Outbox, Slot, Track} from '../transport/outbox.js';
-import {renderContext, tableContext, type Audience, type TableContext} from './context.js';
+import {
+  hostIdle,
+  renderContext,
+  tableContext,
+  type Audience,
+  type TableContext,
+} from './context.js';
 import type {Scheduler} from './scheduler.js';
 
 /** A game being played: its row, its rules and UI, and its state rebuilt from the log (03 §9: cached in memory). */
@@ -592,6 +598,17 @@ export class GameRunner {
     return {resumed, ended};
   }
 
+  /**
+   * A seat left during the game (04 §9): its board and everyone's show 🚪, and if the game now waits only for seats
+   * that left, their defaults apply at once — nobody is coming back to act for them.
+   */
+  seatLeft(tableId: number): void {
+    const live = this.liveAt(tableId);
+    if (!live) return;
+    this.refresh(tableId);
+    this.arm(live);
+  }
+
   /** Give the fake players their cue without a dispatch (a seat changed hands: `/dev as`). */
   nudge(tableId: number): void {
     const gameId = this.byTable.get(tableId);
@@ -833,16 +850,20 @@ export class GameRunner {
   /**
    * One timer per open deadline (03 §7), each carrying the step it was set at: a late one is harmlessly stale. A
    * deadline that says when it started counting also gets a reminder halfway (04 §9) — only while halfway is still
-   * ahead, so re-arming after every dispatch (or at boot) never reminds twice.
+   * ahead, so re-arming after every dispatch (or at boot) never reminds twice. And when every seat the game waits for
+   * has left the table, their defaults are due at once.
    */
   private arm(live: LiveGame): void {
     this.disarm(live.game.id);
     const deadlines = live.def.module.deadlines?.(live.state) ?? [];
-    if (deadlines.length === 0) return;
     const step = this.o.store.tables.get(live.game.table_id)!.step;
     const now = this.o.scheduler.now();
     const gameId = live.game.id;
     const handles: unknown[] = [];
+    // Seats that left the table can't act (04 §9): when they are all the game waits for, their defaults are due now.
+    if (this.onlyAbsent(live)) {
+      handles.push(this.o.scheduler.setTimeout(() => this.absentees(gameId, step), 0));
+    }
     for (const d of deadlines) {
       handles.push(
         this.o.scheduler.setTimeout(() => {
@@ -871,6 +892,30 @@ export class GameRunner {
       }
     }
     this.timers.set(gameId, handles);
+  }
+
+  /** Whether everyone the game waits for has left the table (and the game has defaults to give them). */
+  private onlyAbsent(live: LiveGame): boolean {
+    if (!live.def.module.skip) return false;
+    const awaited = this.awaited(live.game.id);
+    if (awaited.length === 0) return false;
+    const seats = this.o.store.seats.list(live.game.table_id);
+    return awaited.every((n) => seats.find((s) => s.seat_no === n)?.status === 'left');
+  }
+
+  /** The defaults for seats that left, dispatched as the system at the step they were due in. */
+  private absentees(gameId: number, step: number): void {
+    const live = this.live.get(gameId);
+    if (!live || !this.onlyAbsent(live)) return;
+    const action = live.def.module.skip?.(live.state);
+    if (action === undefined) return;
+    try {
+      const result = this.dispatch(gameId, 'system', action, {now: this.o.scheduler.now(), step});
+      if (!result.ok)
+        this.o.log(`[game] g${gameId} defaults for seats that left: ${result.reason}`);
+    } catch (err) {
+      this.o.log(`[game] g${gameId} defaults for seats that left failed: ${errorText(err)}`);
+    }
   }
 
   /** Halfway to a deadline: the awaited seats' prompts of that kind again, so their phones buzz (04 §9). */
@@ -914,11 +959,17 @@ export class GameRunner {
     const board = withoutButtons(live.def.ui.board(view, this.rc(ctx, a)));
     const text = opts.recovered ? `${board.text}\n${copy.recovered()}` : board.text;
     const playing = !opts.ended && this.live.has(live.game.id);
-    if (!a.host || !playing) return {...board, text, silent: true};
     const button = (label: string, arg: string) => ({
       label,
       data: encodeCallback({ns: 'h', code: ctx.table.code, step: ctx.table.step, arg}),
     });
+    if (!playing) return {...board, text, silent: true};
+    if (!a.host) {
+      // The host has gone quiet (04 §9): anyone at the table may take over, to move the game on or end it.
+      return hostIdle(ctx.hostSeenAt, this.o.scheduler.now())
+        ? {...board, text, silent: true, buttons: [[button(copy.claimButton(), 'claim')]]}
+        : {...board, text, silent: true};
+    }
     // The host's powers over a slow table (04 §9): 🔔 buzzes whoever the game waits for, ⏭️ gives them its defaults.
     const waiting = this.awaited(live.game.id).length > 0;
     const nudge = waiting

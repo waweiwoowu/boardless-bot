@@ -132,10 +132,14 @@ The host's board carries 🏁 to end a game early (after a confirmation).
 
 ## When something goes wrong
 
-- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game waits for them. The host can
-  move it on with ⏭️ when it's their turn, or end the game with 🏁 on the board (after a confirmation); the post-game
-  card offers 🔁 with the seats that are left.
+- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on without them —
+  whenever it waits only for seats that left, their defaults apply at once ("🚪 2 號沒投票（已離開）：算作不贊成"; as
+  leader, their team is filled in). The host can still end the game with 🏁 on the board (after a confirmation); the
+  post-game card offers 🔁 with the seats that are left.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; it's back as soon as that player writes again.
+  Until then the game waits for its deadline, or the host's ⏭️.
+- **The host went quiet** (nothing from them for 10 minutes): everyone else's card or board offers **👑 接手房主**
+  (`/table` brings it up); a tap makes you the host, and the table is told.
 - **The bot restarted**: nothing is lost — every board says "🔄 已恢復" and the game carries on; a button pressed during
   the downtime still works if its phase hasn't moved on (it counts, though Telegram may no longer let the bot show its
   little ✅ toast).

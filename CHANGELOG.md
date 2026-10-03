@@ -144,6 +144,10 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 - **The host's 🔔 and ⏭️** on the board, in person or online: 🔔 buzzes the players the game waits for (at most every
   30 seconds); ⏭️ applies the same defaults now, after a question that says what will happen. The vote track marks
   a team the system filled in and a quest whose cards defaulted (⏰).
+- **A game goes on when someone leaves it:** whenever the game waits only for seats that left, their defaults apply
+  at once, and the leave notice says so (before, the game waited for the host to end it).
+- **👑 接手房主:** when the host has sent the bot nothing for 10 minutes, everyone else's lobby card or board offers to
+  take over (`/table` draws it); the move is audited and the table told.
 
 ### Changed
 
