@@ -1,0 +1,29 @@
+# 阿瓦隆 online at seven seats, the Lady of the Lake on (P3): the owner and six fake players. Switching the table to
+# 線上 brings the online defaults — deadlines on every stage — and shuffles the seats at the start (the scripted
+# console reverses them: the owner sits at seat 7, the first leader's right, so the owner holds the Lady first).
+/new 阿瓦隆
+/dev fake 6
+:tap 設定
+:tap 模式
+:tap 首任隊長
+:tap 湖中女神
+:tap 返回
+:edits off
+:tap 開始
+# The fakes vote at once; the owner lets the clock run: halfway the vote prompt comes again at the bottom (it
+# buzzes), and at the deadline the missing vote counts as no approval — the vote section says so.
+:wait 45
+:wait 45
+# Round 2: the owner approves.
+:tap 贊成
+# After quest 2 the Lady is the owner's: examine seat 1, then confirm. The result comes to the owner alone, under a
+# spoiler and protected, and onto the role card (edited in place); everyone's quest section says who looked at whom.
+:tap 1
+:tap 確定查驗
+:tap 贊成
+:tap 贊成
+:tap 贊成
+# Quest 5 decides, and the owner is on it: the end is printed in full (the final boards show every role, the review
+# tells every Lady result and the highlights, the record marks the defaults).
+:edits on
+:tap 成功
