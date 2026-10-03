@@ -3,6 +3,7 @@ import {
   parseSeatList,
   reject,
   type Command,
+  type Deadline,
   type GameModule,
   type Outcome,
   type Prompt,
@@ -47,7 +48,30 @@ export type Card = 'success' | 'fail';
 export type Stage = 'setup' | 'team' | 'vote' | 'quest' | 'lady' | 'assassin' | 'over';
 
 export type EndReason =
-  'three_fails' | 'five_rejections' | 'merlin_assassinated' | 'assassin_missed' | 'three_successes';
+  | 'three_fails'
+  | 'five_rejections'
+  | 'merlin_assassinated'
+  | 'assassin_missed'
+  /** The Assassin named nobody before the deadline (or the host's ⏭️): no assassination, good wins. */
+  | 'assassin_timeout'
+  | 'three_successes';
+
+/** The stages that wait on someone, and so have a deadline and a ⏭️. */
+export type Timed = 'team' | 'vote' | 'quest' | 'lady' | 'assassin';
+
+/**
+ * Seats that didn't act before a deadline (or the host's ⏭️, or that had left the table) and got the documented
+ * default (05 §4): the leader's draft filled up, a missing vote not an approval, a missing card a Success, the
+ * Lady's or the Assassin's pick confirmed — or, with none, the Lady not used and the assassination missed. Public:
+ * the board showed whom the table was waiting for.
+ */
+export interface Lapse {
+  stage: Timed;
+  round: number;
+  attempt: number;
+  by: 'timeout' | 'host' | 'absent';
+  seats: Seat[];
+}
 
 /** One proposal on the vote track (05 §9): who led, whom they named and, once revealed, every vote. */
 export interface Proposal {
@@ -97,11 +121,15 @@ export interface LadyUse {
   /** The quest she was used after. */
   round: number;
   holder: Seat;
-  target: Seat;
+  /** Null: not used — her holder let the deadline pass without a pick (or the host skipped); she stays. */
+  target: Seat | null;
 }
 
 /** What a viewer knows of the Lady's results: the holder their own, everyone all of them once the game is over. */
-export interface LadyFinding extends LadyUse {
+export interface LadyFinding {
+  round: number;
+  holder: Seat;
+  target: Seat;
   team: Team;
 }
 
@@ -134,6 +162,10 @@ export interface AvalonState {
   reason: EndReason | null;
   /** The Lady of the Lake; null when the table plays without her. Absent from a state an older build saved (P2). */
   lady?: Lady | null;
+  /** When the current stage began (epoch ms): its deadline counts from here. Absent in a state from before P3. */
+  since?: number;
+  /** Every default applied so far (05 §4). Absent in a state from before P3. */
+  lapses?: Lapse[];
 }
 
 export type AvalonAction =
@@ -145,13 +177,23 @@ export type AvalonAction =
   | {type: 'ladyPick'; seat: Seat}
   | {type: 'ladyExamine'}
   | {type: 'target'; seat: Seat}
-  | {type: 'assassinate'};
+  | {type: 'assassinate'}
+  /**
+   * The defaults for whoever hasn't acted in `phase` (refused once the phase has moved on): `timeout` from the
+   * deadline (the system), `skip` from the host's ⏭️ — or from the system, when everyone awaited has left the table.
+   */
+  | {type: 'timeout'; phase: string}
+  | {type: 'skip'; phase: string};
 
+/**
+ * The game's events (08 §3 as built). `at` on the events that open a stage is when it began: the deadlines count
+ * from it (absent in a log from before P3, whose games had no deadlines).
+ */
 export type AvalonEvent =
   | {type: 'Dealt'; players: number; settings: AvalonSettings; roles: RoleId[]}
-  | {type: 'TeamBuilding'; round: number; attempt: number; leader: Seat}
+  | {type: 'TeamBuilding'; round: number; attempt: number; leader: Seat; at?: number}
   | {type: 'DraftChanged'; team: Seat[]}
-  | {type: 'TeamProposed'; round: number; attempt: number; leader: Seat; team: Seat[]}
+  | {type: 'TeamProposed'; round: number; attempt: number; leader: Seat; team: Seat[]; at?: number}
   | {type: 'VoteCast'; seat: Seat; approve: boolean}
   | {
       type: 'VotesRevealed';
@@ -159,19 +201,24 @@ export type AvalonEvent =
       attempt: number;
       votes: Array<boolean | null>;
       approved: boolean;
+      at?: number;
     }
-  | {type: 'TeamAutoApproved'; round: number; attempt: number}
+  | {type: 'TeamAutoApproved'; round: number; attempt: number; at?: number}
   /** `card` is erased to null when the quest resolves (`scrub`). */
   | {type: 'QuestCardPlayed'; seat: Seat; card: Card | null}
   | {type: 'QuestResolved'; round: number; team: Seat[]; fails: number; success: boolean}
   /** The Lady goes to the first leader's right (setup), then to each player she examines. */
   | {type: 'LadyGiven'; seat: Seat}
-  | {type: 'LadyStarted'; round: number}
+  | {type: 'LadyStarted'; round: number; at?: number}
   | {type: 'LadyPicked'; seat: Seat}
   | {type: 'LadyExamined'; round: number; holder: Seat; target: Seat}
-  | {type: 'AssassinationStarted'}
+  /** Her holder let the deadline pass without a pick: not used this round, and she stays. */
+  | {type: 'LadySkipped'; round: number; holder: Seat}
+  | {type: 'AssassinationStarted'; at?: number}
   | {type: 'TargetChanged'; seat: Seat}
   | {type: 'AssassinationResolved'; assassin: Seat; target: Seat; hit: boolean}
+  /** Who didn't act in time, and got the default (05 §4); the events that apply it follow. */
+  | ({type: 'DefaultsApplied'} & Lapse)
   | {type: 'GameOver'; winner: Team; reason: EndReason};
 
 /** What one viewer may know (S1). */
@@ -219,6 +266,8 @@ export interface AvalonView {
   target: Seat | null;
   /** The Lady of the Lake, when the table plays with her: public but for the pick and the findings. */
   lady: LadyView | null;
+  /** The defaults applied so far (05 §4): public, like the seats the board showed the table waiting for. */
+  lapses: Lapse[];
 }
 
 export interface LadyView {
@@ -289,38 +338,46 @@ function teamOf(state: AvalonState): Seat[] {
  * What follows a quest's result: three of a kind ends it (or calls the Assassin); else, after quests 2–4, the Lady
  * of the Lake when the table plays with her; else the next round.
  */
-function afterQuest(state: AvalonState, quests: readonly QuestResult[]): AvalonEvent[] {
+function afterQuest(
+  state: AvalonState,
+  quests: readonly QuestResult[],
+  now: number,
+): AvalonEvent[] {
   const successes = quests.filter((q) => q.success).length;
   const failures = quests.length - successes;
   if (failures >= 3) return [{type: 'GameOver', winner: 'evil', reason: 'three_fails'}];
   if (successes >= 3) {
     // No Merlin in play (custom): nobody to assassinate, and three successes win for good (05 §10).
     return state.roles.includes('merlin') && state.roles.includes('assassin')
-      ? [{type: 'AssassinationStarted'}]
+      ? [{type: 'AssassinationStarted', at: now}]
       : [{type: 'GameOver', winner: 'good', reason: 'three_successes'}];
   }
   if (state.lady && LADY_ROUNDS.includes(state.round)) {
-    return [{type: 'LadyStarted', round: state.round}];
+    return [{type: 'LadyStarted', round: state.round, at: now}];
   }
-  return [nextRound(state)];
+  return [nextRound(state, now)];
 }
 
 /** The next round's first proposal: the lead passes clockwise. */
-function nextRound(state: AvalonState): AvalonEvent {
+function nextRound(state: AvalonState, now: number): AvalonEvent {
   return {
     type: 'TeamBuilding',
     round: state.round + 1,
     attempt: 1,
     leader: nextLeader(state.leader, state.players),
+    at: now,
   };
 }
 
-/** The reveal once every vote is in: more than half must approve, a tie rejects (05 §1). */
-function reveal(state: AvalonState, votes: Array<boolean | null>): AvalonEvent[] {
+/**
+ * The reveal once every vote is in: more than half must approve, a tie rejects (05 §1). A missing vote (null, when
+ * the deadline passed) is not an approval: it can't help a team reach its majority (05 §4).
+ */
+function reveal(state: AvalonState, votes: Array<boolean | null>, now: number): AvalonEvent[] {
   const approvals = votes.filter((v) => v === true).length;
   const approved = approvals * 2 > state.players;
   const events: AvalonEvent[] = [
-    {type: 'VotesRevealed', round: state.round, attempt: state.attempt, votes, approved},
+    {type: 'VotesRevealed', round: state.round, attempt: state.attempt, votes, approved, at: now},
   ];
   if (approved) return events;
   if (state.attempt >= 5) {
@@ -331,9 +388,160 @@ function reveal(state: AvalonState, votes: Array<boolean | null>): AvalonEvent[]
       round: state.round,
       attempt: state.attempt + 1,
       leader: nextLeader(state.leader, state.players),
+      at: now,
     });
   }
   return events;
+}
+
+/** A team going to the vote — or, a round's fifth under the auto-approve variant, straight on its quest. */
+function proposal(state: AvalonState, team: Seat[], now: number): AvalonEvent[] {
+  const proposed: AvalonEvent = {
+    type: 'TeamProposed',
+    round: state.round,
+    attempt: state.attempt,
+    leader: state.leader,
+    team,
+    at: now,
+  };
+  // The "hammer": under the variant, a round's fifth team goes without a vote (D9 keeps it off by default).
+  if (state.attempt >= 5 && state.settings.fifthRejection === 'auto_approve') {
+    return [
+      proposed,
+      {type: 'TeamAutoApproved', round: state.round, attempt: state.attempt, at: now},
+    ];
+  }
+  return [proposed];
+}
+
+/** A quest's result once its cards are in — a missing card counts as Success (05 §4) — and what follows it. */
+function resolveQuest(
+  state: AvalonState,
+  cards: ReadonlyArray<Card | null>,
+  now: number,
+): AvalonEvent[] {
+  const fails = cards.filter((c) => c === 'fail').length;
+  const result: QuestResult = {
+    round: state.round,
+    team: teamOf(state),
+    fails,
+    success: fails < failsNeeded(state.players, state.round),
+  };
+  return [{type: 'QuestResolved', ...result}, ...afterQuest(state, [...state.quests, result], now)];
+}
+
+/** The Lady's holder looks at `target`, who takes her; then the next round. */
+function examine(state: AvalonState, target: Seat, now: number): AvalonEvent[] {
+  return [
+    {type: 'LadyExamined', round: state.round, holder: state.lady!.holder, target},
+    nextRound(state, now),
+  ];
+}
+
+/** The Assassin names `target`: Merlin, and evil wins; anyone else, and good wins. */
+function assassinate(state: AvalonState, target: Seat): AvalonEvent[] {
+  const hit = state.roles[target - 1] === 'merlin';
+  return [
+    {type: 'AssassinationResolved', assassin: state.roles.indexOf('assassin') + 1, target, hit},
+    hit
+      ? {type: 'GameOver', winner: 'evil', reason: 'merlin_assassinated'}
+      : {type: 'GameOver', winner: 'good', reason: 'assassin_missed'},
+  ];
+}
+
+/** Who a stage is waiting for — the seats a deadline or ⏭️ gives the defaults to. Public: the board shows it. */
+function awaited(state: AvalonState): Seat[] {
+  switch (state.stage) {
+    case 'team':
+      return [state.leader];
+    case 'vote':
+      return seatsOf(state.players).filter((s) => state.votes[s - 1] === null);
+    case 'quest':
+      return teamOf(state).filter((s) => !state.played.includes(s));
+    case 'lady':
+      return state.lady ? [state.lady.holder] : [];
+    case 'assassin':
+      return [state.roles.indexOf('assassin') + 1];
+    default:
+      return [];
+  }
+}
+
+/** The leader's team when time runs out: their picks, then themselves, then the seats after them clockwise. */
+function filledTeam(state: AvalonState): Seat[] {
+  const size = teamSize(state.players, state.round);
+  const team = [...state.draft];
+  for (let i = 0; i < state.players && team.length < size; i++) {
+    const seat = ((state.leader - 1 + i) % state.players) + 1;
+    if (!team.includes(seat)) team.push(seat);
+  }
+  return sorted(team);
+}
+
+/**
+ * The documented defaults (05 §4) for whoever the stage is waiting for: who they were (`DefaultsApplied`, public),
+ * then what it comes to — the leader's team filled up, the missing votes not approvals, the missing cards Successes,
+ * the Lady's or the Assassin's pick confirmed; with no pick, the Lady not used this round and the assassination
+ * missed.
+ */
+function defaults(state: AvalonState, by: Lapse['by'], now: number): AvalonEvent[] | Rejection {
+  const {stage} = state;
+  if (
+    stage !== 'team' &&
+    stage !== 'vote' &&
+    stage !== 'quest' &&
+    stage !== 'lady' &&
+    stage !== 'assassin'
+  ) {
+    return reject('wrong_stage');
+  }
+  const lapse: AvalonEvent = {
+    type: 'DefaultsApplied',
+    stage,
+    round: state.round,
+    attempt: state.attempt,
+    by,
+    seats: awaited(state),
+  };
+  switch (stage) {
+    case 'team':
+      return [lapse, ...proposal(state, filledTeam(state), now)];
+    case 'vote':
+      return [lapse, ...reveal(state, state.votes, now)];
+    case 'quest':
+      return [lapse, ...resolveQuest(state, state.cards, now)];
+    case 'lady': {
+      const lady = state.lady;
+      if (!lady) return reject('wrong_stage');
+      return lady.pick !== null
+        ? [lapse, ...examine(state, lady.pick, now)]
+        : [
+            lapse,
+            {type: 'LadySkipped', round: state.round, holder: lady.holder},
+            nextRound(state, now),
+          ];
+    }
+    case 'assassin':
+      return state.target !== null
+        ? [lapse, ...assassinate(state, state.target)]
+        : [lapse, {type: 'GameOver', winner: 'good', reason: 'assassin_timeout'}];
+  }
+}
+
+/** The phase (the step moves when it changes): a key that changes exactly when every prompt should be renewed. */
+function phaseOf(state: AvalonState): string {
+  switch (state.stage) {
+    case 'team':
+      return `team:${state.round}-${state.attempt}`;
+    case 'vote':
+      return `vote:${state.round}-${state.attempt}`;
+    case 'quest':
+      return `quest:${state.round}`;
+    case 'lady':
+      return `lady:${state.round}`;
+    default:
+      return state.stage;
+  }
 }
 
 /** The leader's checks for picking and confirming a team. */
@@ -363,8 +571,16 @@ function decide(
 ): AvalonEvent[] | Rejection {
   if (state.stage === 'over') return reject('game_over');
   if (state.stage === 'setup') return reject('not_started');
-  const {actor, action} = command;
-  // P2 has no timers and no host override: every action is a seat's (P3 adds deadlines and the host's ⏭️).
+  const {actor, action, now} = command;
+  if (action.type === 'timeout' || action.type === 'skip') {
+    // The deadline's action comes from the system; ⏭️ from the host, or the system for seats that left the table.
+    const allowed =
+      action.type === 'timeout' ? actor === 'system' : actor === 'host' || actor === 'system';
+    if (!allowed) return reject('not_a_seat');
+    if (action.phase !== phaseOf(state)) return reject('stale');
+    const by = action.type === 'timeout' ? 'timeout' : actor === 'host' ? 'host' : 'absent';
+    return defaults(state, by, now);
+  }
   if (typeof actor !== 'object' || !isSeat(state, actor.seat)) return reject('not_a_seat');
   const me = actor.seat;
   const size = teamSize(state.players, state.round);
@@ -400,18 +616,7 @@ function decide(
       if (state.draft.length !== size) {
         return reject('team_size', {need: size, got: state.draft.length});
       }
-      const proposed: AvalonEvent = {
-        type: 'TeamProposed',
-        round: state.round,
-        attempt: state.attempt,
-        leader: state.leader,
-        team: state.draft,
-      };
-      // The "hammer": under the variant, a round's fifth team goes without a vote (D9 keeps it off by default).
-      if (state.attempt >= 5 && state.settings.fifthRejection === 'auto_approve') {
-        return [proposed, {type: 'TeamAutoApproved', round: state.round, attempt: state.attempt}];
-      }
-      return [proposed];
+      return proposal(state, state.draft, now);
     }
     case 'vote': {
       if (state.stage !== 'vote') return reject('wrong_stage');
@@ -420,7 +625,7 @@ function decide(
       if (mine !== null && state.settings.voteChanges === 'locked') return reject('vote_locked');
       const votes = state.votes.with(me - 1, action.approve);
       const cast: AvalonEvent = {type: 'VoteCast', seat: me, approve: action.approve};
-      return votes.includes(null) ? [cast] : [cast, ...reveal(state, votes)];
+      return votes.includes(null) ? [cast] : [cast, ...reveal(state, votes, now)];
     }
     case 'card': {
       if (state.stage !== 'quest') return reject('wrong_stage');
@@ -434,19 +639,7 @@ function decide(
       }
       const played: AvalonEvent = {type: 'QuestCardPlayed', seat: me, card: action.card};
       if (state.played.length + 1 < team.length) return [played];
-      const cards = state.cards.with(me - 1, action.card);
-      const fails = cards.filter((c) => c === 'fail').length;
-      const result: QuestResult = {
-        round: state.round,
-        team,
-        fails,
-        success: fails < failsNeeded(state.players, state.round),
-      };
-      return [
-        played,
-        {type: 'QuestResolved', ...result},
-        ...afterQuest(state, [...state.quests, result]),
-      ];
+      return [played, ...resolveQuest(state, state.cards.with(me - 1, action.card), now)];
     }
     case 'ladyPick': {
       const lady = asHolder(state, me);
@@ -463,10 +656,7 @@ function decide(
       const lady = asHolder(state, me);
       if (isRejection(lady)) return lady;
       if (lady.pick === null) return reject('no_pick');
-      return [
-        {type: 'LadyExamined', round: state.round, holder: me, target: lady.pick},
-        nextRound(state),
-      ];
+      return examine(state, lady.pick, now);
     }
     case 'target': {
       const no = asAssassin(state, me);
@@ -483,18 +673,15 @@ function decide(
       const no = asAssassin(state, me);
       if (no) return no;
       if (state.target === null) return reject('no_target');
-      const hit = state.roles[state.target - 1] === 'merlin';
-      return [
-        {type: 'AssassinationResolved', assassin: me, target: state.target, hit},
-        hit
-          ? {type: 'GameOver', winner: 'evil', reason: 'merlin_assassinated'}
-          : {type: 'GameOver', winner: 'good', reason: 'assassin_missed'},
-      ];
+      return assassinate(state, state.target);
     }
     default:
       return reject('unknown_action');
   }
 }
+
+/** When the stage an event opens began: its deadline counts from it (an event from before P3 has no time). */
+const began = (at: number | undefined): {since?: number} => (at === undefined ? {} : {since: at});
 
 function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
   switch (event.type) {
@@ -516,6 +703,7 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
         leader: event.leader,
         draft: [],
         votes: Array<boolean | null>(state.players).fill(null),
+        ...began(event.at),
       };
     case 'DraftChanged':
       return {...state, draft: event.team};
@@ -525,6 +713,7 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
         stage: 'vote',
         draft: [],
         votes: Array<boolean | null>(state.players).fill(null),
+        ...began(event.at),
         proposals: [
           ...state.proposals,
           {
@@ -545,6 +734,7 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
         ...state,
         // A rejected team waits here for what comes next in the same commit (the next proposal, or the end).
         stage: event.approved ? 'quest' : state.stage,
+        ...began(event.at),
         votes: Array<boolean | null>(state.players).fill(null),
         cards: Array<Card | null>(state.players).fill(null),
         played: [],
@@ -558,6 +748,7 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
       return {
         ...state,
         stage: 'quest',
+        ...began(event.at),
         cards: Array<Card | null>(state.players).fill(null),
         played: [],
         proposals: state.proposals.map((p) =>
@@ -587,7 +778,9 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
     case 'LadyGiven':
       return {...state, lady: {holder: event.seat, holders: [event.seat], pick: null, uses: []}};
     case 'LadyStarted':
-      return state.lady ? {...state, stage: 'lady', lady: {...state.lady, pick: null}} : state;
+      return state.lady
+        ? {...state, stage: 'lady', ...began(event.at), lady: {...state.lady, pick: null}}
+        : state;
     case 'LadyPicked':
       return state.lady ? {...state, lady: {...state.lady, pick: event.seat}} : state;
     case 'LadyExamined': {
@@ -604,8 +797,20 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
         },
       };
     }
+    case 'LadySkipped':
+      // Not used this round: she stays with her holder, who may use her after the next quest.
+      return state.lady
+        ? {
+            ...state,
+            lady: {
+              ...state.lady,
+              pick: null,
+              uses: [...state.lady.uses, {round: event.round, holder: event.holder, target: null}],
+            },
+          }
+        : state;
     case 'AssassinationStarted':
-      return {...state, stage: 'assassin', target: null};
+      return {...state, stage: 'assassin', target: null, ...began(event.at)};
     case 'TargetChanged':
       return {...state, target: event.seat};
     case 'AssassinationResolved':
@@ -613,6 +818,10 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
         ...state,
         assassination: {assassin: event.assassin, target: event.target, hit: event.hit},
       };
+    case 'DefaultsApplied': {
+      const {stage, round, attempt, by, seats} = event;
+      return {...state, lapses: [...(state.lapses ?? []), {stage, round, attempt, by, seats}]};
+    }
     case 'GameOver':
       return {...state, stage: 'over', winner: event.winner, reason: event.reason};
   }
@@ -663,6 +872,7 @@ function view(state: AvalonState, viewer: Viewer): AvalonView {
     target:
       me !== null && state.stage === 'assassin' && myRole === 'assassin' ? state.target : null,
     lady: ladyView(state, me, over),
+    lapses: state.lapses ?? [],
   };
 }
 
@@ -670,16 +880,25 @@ function view(state: AvalonState, viewer: Viewer): AvalonView {
 function ladyView(state: AvalonState, me: Seat | null, over: boolean): LadyView | null {
   const lady = state.lady;
   if (!lady) return null;
-  const finding = (use: LadyUse): LadyFinding => ({
-    ...use,
-    team: TEAM_OF[state.roles[use.target - 1]!],
-  });
+  // A use that examined someone (not one the deadline skipped), seen by its holder — or by all, once it is over.
+  const findings = lady.uses.flatMap((u): LadyFinding[] =>
+    u.target !== null && (over || u.holder === me)
+      ? [
+          {
+            round: u.round,
+            holder: u.holder,
+            target: u.target,
+            team: TEAM_OF[state.roles[u.target - 1]!],
+          },
+        ]
+      : [],
+  );
   return {
     holder: lady.holder,
     holders: lady.holders,
     uses: lady.uses,
     pick: me !== null && state.stage === 'lady' && me === lady.holder ? lady.pick : null,
-    findings: lady.uses.filter((u) => over || u.holder === me).map(finding),
+    findings,
   };
 }
 
@@ -777,6 +996,52 @@ function outcome(state: AvalonState): Outcome | undefined {
     reason: state.reason,
     results,
   };
+}
+
+const TIMED: readonly Stage[] = ['team', 'vote', 'quest', 'lady', 'assassin'];
+
+/** The current stage's deadline in seconds, when the table plays with timers (05 §4). */
+function stageSeconds(state: AvalonState): number | null {
+  const s = state.settings;
+  if (!s.timers) return null;
+  switch (state.stage) {
+    case 'team':
+      return s.teamSeconds;
+    case 'vote':
+      return s.voteSeconds;
+    case 'quest':
+      return s.questSeconds;
+    case 'lady':
+      return s.ladySeconds;
+    case 'assassin':
+      return s.assassinSeconds;
+    default:
+      return null;
+  }
+}
+
+/**
+ * The stage's deadline (03 §7): counted from when it began, keyed by the stage's prompt, closed by the defaults
+ * (`defaults`). None without timers, nor for a stage from a log older than P3 (no start time).
+ */
+function deadlines(state: AvalonState): Deadline<AvalonAction>[] {
+  const seconds = stageSeconds(state);
+  if (seconds === null || !state.since) return [];
+  return [
+    {
+      key: state.stage,
+      at: state.since + seconds * 1000,
+      from: state.since,
+      action: {type: 'timeout', phase: phaseOf(state)},
+    },
+  ];
+}
+
+/** The host's ⏭️: the stage's defaults, now, for whoever it is waiting for. */
+function skip(state: AvalonState): AvalonAction | undefined {
+  return TIMED.includes(state.stage) && awaited(state).length > 0
+    ? {type: 'skip', phase: phaseOf(state)}
+    : undefined;
 }
 
 /**
@@ -940,7 +1205,9 @@ function stats(state: AvalonState): Array<{seat: Seat; stats: Record<string, num
     const quests = state.quests.filter((q) => q.team.includes(seat));
     const a = state.assassination;
     const role = state.roles[seat - 1];
-    const looked = (state.lady?.uses ?? []).filter((u) => u.holder === seat);
+    const looked = (state.lady?.uses ?? []).filter((u) => u.holder === seat && u.target !== null);
+    // The Assassin let the deadline pass: Merlin was hunted and survived, but nobody was named.
+    const hunted = a !== null || state.reason === 'assassin_timeout';
     return {
       seat,
       stats: {
@@ -953,10 +1220,10 @@ function stats(state: AvalonState): Array<{seat: Seat; stats: Record<string, num
         quests: quests.length,
         questsFailed: quests.filter((q) => !q.success).length,
         ...(role === 'assassin' && a ? {assassinations: 1, assassinHits: a.hit ? 1 : 0} : {}),
-        ...(role === 'merlin' && a ? {merlinHunted: 1, merlinSurvived: a.hit ? 0 : 1} : {}),
+        ...(role === 'merlin' && hunted ? {merlinHunted: 1, merlinSurvived: a?.hit ? 0 : 1} : {}),
         // The Lady's uses, and how many found an evil player: her results are public once the game is over.
         ...(looked.length > 0
-          ? {ladyChecks: looked.length, ladyFoundEvil: looked.filter((u) => evil(u.target)).length}
+          ? {ladyChecks: looked.length, ladyFoundEvil: looked.filter((u) => evil(u.target!)).length}
           : {}),
       },
     };
@@ -977,13 +1244,13 @@ export const avalonRules: GameModule<
   aliases: ['阿瓦隆', '抵抗組織', '抵抗组织', 'resistance', 'the resistance'],
   settings: avalonSettings,
   initial,
-  setup({players, settings, rng}: SetupInput<AvalonSettings>): AvalonEvent[] {
+  setup({players, settings, rng, now}: SetupInput<AvalonSettings>): AvalonEvent[] {
     const roles = composition(settings, players);
     if (!roles) throw new Error(`no Avalon setup for ${players} players with these settings`);
     const leader = settings.firstLeader === 'seat1' ? 1 : 1 + rng.int(players);
     return [
       {type: 'Dealt', players, settings, roles: rng.shuffle(roles)},
-      {type: 'TeamBuilding', round: 1, attempt: 1, leader},
+      {type: 'TeamBuilding', round: 1, attempt: 1, leader, at: now},
       // The Lady starts at the first leader's right (05 §1).
       ...(settings.lady
         ? [{type: 'LadyGiven', seat: rightOf(leader, players)} satisfies AvalonEvent]
@@ -992,23 +1259,13 @@ export const avalonRules: GameModule<
   },
   decide,
   evolve,
-  phase(state) {
-    switch (state.stage) {
-      case 'team':
-        return `team:${state.round}-${state.attempt}`;
-      case 'vote':
-        return `vote:${state.round}-${state.attempt}`;
-      case 'quest':
-        return `quest:${state.round}`;
-      case 'lady':
-        return `lady:${state.round}`;
-      default:
-        return state.stage;
-    }
-  },
+  phase: phaseOf,
   view,
   prompts,
   outcome,
+  deadlines,
+  skip,
+  awaited,
   parseText,
   autoplay,
   secret: (event) =>

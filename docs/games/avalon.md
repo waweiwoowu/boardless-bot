@@ -71,6 +71,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 | 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
 | 改票 (changing a vote) | 公布前可改 (until the last vote) · 不能改 (final on the tap) | 公布前可改 |
 | 🌊 湖中女神 (Lady of the Lake) | 關 · 開 — used after quests 2–4; suggested from 7 players | 關 |
+| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›): 選隊伍 1–5 min, 投票 45 s–3 min, 出任務 30 s–2 min, 湖中女神 1–3 min, 刺殺 2–10 min | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
 
 The standard setups:
 
@@ -115,11 +116,25 @@ a button per game) · `/leave`. Joining: `/join 4821` (or just `4821`); `/join` 
 buttons — the host makes a table public with 📣 公開 on the lobby card (tables are private by default).
 The host's board carries 🏁 to end a game early (after a confirmation).
 
+## Deadlines, 🔔 and ⏭️
+
+- **With ⏱️ on** (online, by default), each prompt ends with its deadline: "⏰ 限時 1 分 30 秒（21:43:30 截止）".
+  Halfway, whoever hasn't acted gets the prompt again at the bottom of the chat (it buzzes). At the deadline the
+  stage's **default** applies, and everyone's vote or quest section says so ("⏰ 4、5 號沒投票（時間到）：算作不贊成"):
+  - the leader's team: their picks, then the leader, then the seats after the leader clockwise — and the vote begins;
+  - a missing vote: **not an approval** (it can't help a team pass);
+  - a missing quest card: **Success**;
+  - the Lady or the Assassin: a pick not yet confirmed stands; with no pick the Lady isn't used this round (she
+    stays with her holder) and the assassination misses — good wins.
+- **The host's board** has **🔔 提醒** (the players the game waits for get their prompt again — at most every 30 s) and
+  **⏭️ 略過** (the same defaults, now — after a question that says exactly what will happen), in person or online.
+  ⏭️'s question about a phase that has moved on is stale.
+
 ## When something goes wrong
 
-- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game waits for them — Avalon can't go
-  on without a seat. The host ends the game with 🏁 on the board (after a confirmation); the post-game card offers 🔁
-  with the seats that are left.
+- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game waits for them. The host can
+  move it on with ⏭️ when it's their turn, or end the game with 🏁 on the board (after a confirmation); the post-game
+  card offers 🔁 with the seats that are left.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; it's back as soon as that player writes again.
 - **The bot restarted**: nothing is lost — every board says "🔄 已恢復" and the game carries on; a button pressed during
   the downtime still works if its phase hasn't moved on (it counts, though Telegram may no longer let the bot show its
@@ -137,6 +152,5 @@ The host's board carries 🏁 to end a game early (after a confirmation).
 
 ## Not yet (P3)
 
-Online timers (deadlines with reminders, the host's 🔔 nudge and ⏭️ skip — the way to move a game on without someone),
-the table chat relay and the evil channel, and `/stats` — the numbers each game records already
+The table chat relay and the evil channel, and `/stats` — the numbers each game records already
 ([08 §4](../../.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)).

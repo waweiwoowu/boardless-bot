@@ -265,9 +265,15 @@ function deadlines(state: ToyState): Deadline<ToyAction>[] {
     {
       key: 'vote',
       at: state.roundStartedAt + state.settings.voteSeconds * 1000,
+      from: state.roundStartedAt,
       action: {type: 'timeout', round: state.round},
     },
   ];
+}
+
+/** Who the round waits for: the seats that haven't picked (a pick may still change, but nobody waits on it). */
+function awaited(state: ToyState): Seat[] {
+  return voting(state) ? seatsOf(state.players).filter((s) => state.votes[s - 1] === null) : [];
 }
 
 function outcome(state: ToyState): Outcome | undefined {
@@ -320,6 +326,7 @@ export const toyRules: GameModule<ToyState, ToyAction, ToyEvent, ToySettings, To
   prompts,
   outcome,
   deadlines,
+  awaited,
   parseText(state, seat, text) {
     const typed = text.normalize('NFKC').trim();
     if (!voting(state) || !isSeat(state, seat) || (typed !== '1' && typed !== '2'))

@@ -135,6 +135,15 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   spoilered and forward-protected, and onto their role card (edited in place, so `/role` and 👁 have it); everyone
   else's quest section says who examined whom, and the board shows the holder and who has held her. The review
   reveals every result; the record lists each use; stats count each holder's uses and the evil players found.
+- **Deadlines (⏱️ 時限, P3)**, on by default at an online table and off in person, each stage's own on a submenu
+  (propose 2 min, vote 1 min 30 s, quest 1 min, the Lady 1 min 30 s, the assassination 3 min by default). A timed
+  prompt says when it closes ("⏰ 限時 1 分 30 秒（21:43:30 截止）"); halfway, whoever hasn't acted gets it again (it
+  buzzes); at the deadline the stage's documented default applies and is told in the sections, never silently — the
+  leader's team filled up, a missing vote not an approval, a missing card a Success, an unconfirmed pick standing (no
+  pick: the Lady unused, the assassination missed). A restart re-arms them from when the stage began.
+- **The host's 🔔 and ⏭️** on the board, in person or online: 🔔 buzzes the players the game waits for (at most every
+  30 seconds); ⏭️ applies the same defaults now, after a question that says what will happen. The vote track marks
+  a team the system filled in and a quest whose cards defaulted (⏰).
 
 ### Changed
 

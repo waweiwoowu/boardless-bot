@@ -36,7 +36,14 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   ends; fake players and the test kit don't wait on it.
 - **`view(state, viewer)`:** what a seat, the public or (only once the game has an outcome, S2) the omniscient viewer
   may know. Throw on an early omniscient request.
-- Optional: `deadlines` (each `{key, at, action}`, dispatched as the system), `parseText` (typed input: an action,
+- **Deadlines (P3):** `deadlines` lists `{key, at, action, from?}`, each dispatched as the system at `at`; its `key`
+  is the prompt kind it times (that prompt says when it closes), and with `from` the prompt also says how long it
+  allows and the runtime sends it again halfway to every awaited seat (it buzzes). `skip` is the host's ⏭️ — the
+  phase's documented defaults now, dispatched as the host (or as the system when every awaited seat has left);
+  `awaited` says whom the game waits for (public), for 🔔, reminders and ⏭️ — needed where a seat that acted may still
+  change its mind (an Avalon vote). Put the time a stage began **in its events** (Avalon's `at`): `decide` reads the
+  clock only from the command. The UI's `skipText` words ⏭️ for the host's confirmation, from the host's view.
+- Optional: `parseText` (typed input: an action,
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
   `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.

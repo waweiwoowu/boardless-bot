@@ -46,6 +46,15 @@ before the bot or the console sees it.
   and playing cards don't, so nobody's buttons go stale mid-phase.
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, so a menu still on screen
   after a deploy keeps pointing at the same fields.
+- **Deadlines and defaults (P3, 05 §4):** with `timers` on (the online default) every stage has a deadline counted
+  from its start (`at` on the events that open a stage; a log from before P3 has none, and no deadline). At the
+  deadline (`timeout`), at the host's ⏭️ or for seats that left (`skip`), whoever the stage awaits gets the default:
+  the leader's picks filled up (themselves, then clockwise), a missing vote **not an approval**, a missing card
+  **Success**, the Lady's or the Assassin's pick confirmed — with none, the Lady unused (she stays) and the
+  assassination missed (`assassin_timeout`). `DefaultsApplied` records who and why, publicly (the board showed whom
+  the table waited for), and the sections and the end say it. A defaulted member plays no card event, so the card
+  count of a quest is its team minus its defaulted seats. `skipText` never names the Assassin nor says whether a
+  pick was made.
 - **Rules live in `decide` only.** The prompts are the allow-list a press is looked up in; the UI never decides
   legality (the 🗡️ confirm shows once a target is picked, but `decide` refuses `assassinate` without one).
 

@@ -83,7 +83,7 @@ describe('a table of Avalon', () => {
     );
     expect(w.pinned(ming)[0]).not.toContain('奧伯倫 無');
     await w.tap(ming, '選擇角色');
-    expect(w.pinned(ming)[0]).toContain('🎭 選擇角色：點一下切換有／無');
+    expect(w.pinned(ming)[0]).toContain('🎭 選擇角色：點一下切換');
     expect(labels()).toEqual([
       '梅林與刺客：有',
       '派西維爾：有',
@@ -372,7 +372,7 @@ describe('/role and /history', () => {
     await w.say(hua, '/rules');
     expect(w.last(hua)).toMatch(/^🏰 阿瓦隆（5–10 人）\n/);
     expect(w.last(hua)).toContain(
-      '\n\n這桌的設定 —— 設定：角色 標準｜身分資訊 機器人告知｜第 5 次否決 邪惡方勝｜首任隊長 隨機｜改票 公布前可改｜🌊 湖中女神 關\n' +
+      '\n\n這桌的設定 —— 設定：角色 標準｜身分資訊 機器人告知｜第 5 次否決 邪惡方勝｜首任隊長 隨機｜改票 公布前可改｜🌊 湖中女神 關｜⏱️ 時限 關\n' +
         '角色（5 人）：梅林、派西維爾、忠臣｜刺客、莫甘娜\n各輪任務人數：2・3・2・3・3',
     );
   });
@@ -430,6 +430,106 @@ describe('a restart mid-quest (03 §6)', () => {
     expect(again.texts(wang)).toContain(
       `⚔️ 第 1 輪任務：成功 ✅（0 張失敗）\n\n隊員：${seatsText(good, other)}\n任務：✅ ⏳ ⬜ ⬜ ⬜\n\n→ 第 2 輪（3 人），隊長：2 號 阿華`,
     );
+  });
+});
+
+describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', () => {
+  /**
+   * Five people at an online Avalon table: the timers on (the online default), seat 1 leading first. Online, the
+   * seats are shuffled at the start — the test world reverses them: 1 Ken, 2 Amy, 3 小王, 4 阿華, 5 小明.
+   */
+  async function online() {
+    const w = world({codes: ['4821'], games});
+    await w.say(ming, '/new 阿瓦隆');
+    for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
+    await w.tap(ming, '設定');
+    await w.tap(ming, '模式'); // → 線上: the online defaults, timers on
+    await w.tap(ming, '首任隊長'); // random → seat 1
+    await w.tap(ming, '返回');
+    expect(w.pinned(ming)[0]).toContain(
+      '\n⏱️ 時限：選隊伍 2 分・投票 1 分 30 秒・出任務 1 分・刺殺 3 分',
+    );
+    await w.say(ming, '/go');
+    const table = w.tableOf(ming)!;
+    return {w, table, gameId: w.runner.gameOf(table.id)!};
+  }
+  const tick = async (w: World, ms: number) => {
+    w.scheduler.advance(ms);
+    await w.settle();
+  };
+
+  it('times every prompt, reminds whoever is late halfway, and applies the defaults at the deadline', async () => {
+    const {w} = await online();
+    const team = w.transport.last(ken.id)!;
+    expect(team.message.text).toMatch(/\n\n⏰ 2 min to answer \(closes at 12:02:00\)$/);
+    // Halfway: the leader's prompt again at the bottom (a new message: it buzzes), the old one deleted.
+    await tick(w, 60_000);
+    expect(w.transport.get(ken.id, team.id)!.deleted).toBe(true);
+    expect(w.transport.last(ken.id)!.message.text).toMatch(/^👑 You lead round 1/);
+    expect(w.logs).toContain('[game] 4821 g1 reminded 1 (team)');
+    // The deadline: the team is filled in for the leader and goes to the vote, which says so.
+    await tick(w, 60_000);
+    const vote = w.last(wang);
+    expect(vote).toContain('⚔️ 提名：1 號 Ken、2 號 Amy');
+    expect(vote).toContain('⏰ 隊長沒送出隊伍（時間到）：系統用他選的人，再從隊長起順時針補齊');
+    expect(vote).toMatch(/⏰ 限時 1 分 30 秒（12:03:30 截止）$/);
+    // Three vote, two don't: halfway only the two are reminded; at the deadline theirs are not approvals.
+    await w.tap(ken, 'Approve');
+    await w.tap(amy, 'Approve');
+    await w.tap(wang, '贊成');
+    await tick(w, 45_000);
+    expect(w.logs).toContain('[game] 4821 g1 reminded 2 (vote)');
+    await tick(w, 45_000);
+    // Three of five approved: a majority. The vote section tells both defaults.
+    expect(w.texts(ming)).toContainEqual(
+      expect.stringContaining(
+        '⏳ 沒投：4 阿華　5 小明\n\n' +
+          '⏰ 隊長沒送出隊伍（時間到）：系統用他選的人，再從隊長起順時針補齊\n' +
+          '⏰ 4、5 號沒投票（時間到）：算作不贊成\n\n→ 1、2 號出任務',
+      ),
+    );
+    expect(w.logs.filter((l) => l.includes('DefaultsApplied'))).toHaveLength(2);
+  });
+
+  it('a deadline survives a restart: re-armed at boot from when the stage began', async () => {
+    const {w, gameId} = await online();
+    await tick(w, 90_000); // past halfway: no second reminder after the restart
+    w.runner.stop();
+    const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
+    expect(again.runner.recover(again.scheduler.now())).toEqual({resumed: 1, ended: 0});
+    await again.settle();
+    again.scheduler.advance(30_000);
+    await again.settle();
+    expect(again.logs.some((l) => l.includes('reminded'))).toBe(false);
+    const types = again.store.games.events(gameId).map((e) => e.type);
+    expect(types.slice(-2)).toEqual(['DefaultsApplied', 'TeamProposed']);
+  });
+
+  it('gives the host 🔔 (a cooled-down buzz for whoever is awaited) and ⏭️ (the defaults, after a question)', async () => {
+    const {w} = await started();
+    const host = () => w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label);
+    expect(host()).toEqual(['🔔 提醒', '⏭️ 略過', '🏁 結束本局']);
+    expect(w.buttonsOf(w.transport.pinned(hua.id)[0]!)).toEqual([]);
+    // 🔔: the leader (the host, seat 1) is the one awaited; a second press right after is refused.
+    expect(await w.tap(ming, '提醒')).toEqual({text: '🔔 已提醒 1 位玩家'});
+    expect(await w.tap(ming, '提醒')).toEqual({text: '剛提醒過了，等一下再按'});
+    // ⏭️ asks first and says what happens; then the team is filled in.
+    await w.tap(ming, '略過');
+    expect(w.last(ming)).toBe(
+      '⏭️ 略過：隊長 1 號 小明 還沒送出隊伍。系統會用他選的人，再從隊長起順時針補齊，然後大家投票。',
+    );
+    await w.tap(ming, '確定略過');
+    expect(w.last(hua)).toContain('⏭️ 隊長沒送出隊伍（房主略過）');
+    // A question about a phase that has moved on is stale.
+    await w.tap(ming, '略過');
+    const stale = w.find(ming, '確定略過').data;
+    await voteAll(w, [true, true, true, true, true]);
+    expect(await w.pressData(ming, stale)).toEqual({text: '這個按鈕已過期'});
+    // Only the host has these powers.
+    expect(await w.pressData(hua, w.find(ming, '提醒').data)).toEqual({
+      text: '只有房主可以這樣做',
+      alert: true,
+    });
   });
 });
 

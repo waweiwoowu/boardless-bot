@@ -476,6 +476,60 @@ describe('the Lady of the Lake', () => {
   });
 });
 
+describe('defaults (05 §4): told, never silent', () => {
+  const lapse = (s: AvalonState, actor: 'system' | 'host' = 'system') => {
+    const type = actor === 'host' ? 'skip' : 'timeout';
+    const events = avalonRules.decide(
+      s,
+      {actor, now: 0, action: {type, phase: avalonRules.phase(s)}},
+      undefined as never,
+    );
+    if (!Array.isArray(events)) throw new Error('refused');
+    return events.reduce(avalonRules.evolve, s);
+  };
+
+  it('word a missing vote, a missing card, a filled team, the Lady’s and the Assassin’s defaults', () => {
+    let s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    s = play(s, {seat: 1}, {type: 'vote', approve: true}).state;
+    s = lapse(s, 'host');
+    const vote = avalonUi.sections!(view(s, 3), ctxFor(5))[1]!.message!.text;
+    expect(vote).toContain('\n\n⏭️ 2、3、4、5 號沒投票（房主略過）：算作不贊成\n\n');
+    const filled = lapse(s); // the next leader's time runs out
+    expect(avalonUi.prompt(promptOf(filled, 1), view(filled, 1), ctxFor(5)).text).toContain(
+      '⏰ 隊長沒送出隊伍（時間到）：系統用他選的人，再從隊長起順時針補齊',
+    );
+    let q = voteAll(propose(dealt(FIVE, {leader: 1}), [1, 2]), Array(5).fill(true)).state;
+    q = lapse(q);
+    expect(avalonUi.sections!(view(q, 3), ctxFor(5, 'en'))[0]!.message!.text).toContain(
+      '\n⏰ #1, #2 played no card (time ran out): counted as Success\n',
+    );
+    let a = round(round(round(dealt(FIVE, {leader: 1}), [1, 3]), [1, 3, 4]), [3, 4]);
+    const ended = lapse(a);
+    const [end] = avalonUi.announce(view(a, 1), view(ended, 1), ctxFor(5));
+    expect(end!.text).toBe('⏰ 刺客沒有選人（時間到）：刺殺失敗\n🏆 正義方獲勝！刺客沒有出手。');
+    a = play(a, {seat: 2}, {type: 'target', seat: 3}).state;
+    const [named] = avalonUi.announce(view(a, 1), view(lapse(a), 1), ctxFor(5));
+    expect(named!.text).toMatch(/^⏰ 刺客沒按確定（時間到）：以選好的 3 號 小王 為準\n/);
+  });
+
+  it('explain ⏭️ to the host without naming the Assassin or telling whether a pick was made', () => {
+    const a = round(round(round(dealt(FIVE, {leader: 1}), [1, 3]), [1, 3, 4]), [3, 4]);
+    const before = avalonUi.skipText!(view(a, 1), ctxFor(5, 'zh', 1));
+    const picked = play(a, {seat: 2}, {type: 'target', seat: 3}).state;
+    expect(avalonUi.skipText!(view(picked, 1), ctxFor(5, 'zh', 1))).toBe(before);
+    expect(before).not.toMatch(/2 號|阿華/);
+    const v = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    expect(avalonUi.skipText!(view(v, 1), ctxFor(5, 'en', 1))).toBe(
+      "⏭️ Skip: #1, #2, #3, #4, #5, who haven't voted, count as not approving; then the votes are revealed.",
+    );
+    // (The team stage names the leader, and the test's names are Chinese: only the stages without names here.)
+    for (const s of [a, v]) {
+      expect(avalonUi.skipText!(view(s, 1), ctxFor(5, 'en', 1))).not.toMatch(cjk);
+    }
+    expect(avalonUi.settingLabel('timerset', 'en')).not.toMatch(cjk);
+  });
+});
+
 describe('the copy', () => {
   it('describes the lobby: roles at this count, sizes, and a pointless pick', () => {
     expect(lobbyLines(DEFAULT_SETTINGS, 3, 'zh')).toEqual([

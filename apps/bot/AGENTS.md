@@ -82,6 +82,13 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   the role card again and deletes the old one.
 - **A rejection a game marks `secret` isn't logged at all**: its seat would say who is good, and even a line without
   one would follow the presser's own `tapped` line. Unlogged, a refused secret press looks like any stale tap.
+- **Deadlines (P3):** `arm()` (after every dispatch and at boot) sets one timer per deadline, carrying the step, and
+  — for a deadline with `from` — a reminder halfway, only while halfway is still ahead (so re-arming never reminds
+  twice). A timed prompt ends with "⏰ 限時 1 分 30 秒（12:03:30 截止）" (the clock in `TZ`; fixed for the phase, so an edit
+  doesn't change it). A reminder, like the host's 🔔 (`remind`), sends the **awaited** seats' open prompts again at the
+  bottom — new messages, so they buzz — with the old ones deleted. The host's board has 🔔 and ⏭️ while someone is
+  awaited; ⏭️ (`skip`) asks first (the game's `skipText`) and its answer carries the step, so a phase that moved on
+  makes it stale; 🔔 cools down 30 s per table.
 - **Recovery** (`recover()`, at boot): every game still `playing` is rebuilt from its snapshot plus the events after
   it, its deadlines re-armed, and every chat resynced (role card if missing, board edited with "🔄 已恢復", exactly the
   prompts the seat has now). A game whose module is missing or whose `rules_version` changed is ended

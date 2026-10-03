@@ -52,6 +52,16 @@ export function rolesLine(roles: readonly RoleId[], lang: Lang): string {
   return `${side('good')}${t('｜', ' | ')}${side('evil')}`;
 }
 
+/** "1 分 30 秒" / "1 min 30 s": a deadline, as the settings and the lobby card say it. */
+export function duration(seconds: number, lang: Lang): string {
+  const t = pick(lang);
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  if (m === 0) return t(`${s} 秒`, `${s} s`);
+  if (s === 0) return t(`${m} 分`, `${m} min`);
+  return t(`${m} 分 ${s} 秒`, `${m} min ${s} s`);
+}
+
 /** "2・3・2・4*・3": the team sizes, with the quest that needs two Fails starred. */
 export function sizesLine(players: number, lang: Lang): string {
   const two = twoFailQuest(players);
@@ -83,6 +93,16 @@ export function lobbyLines(settings: AvalonSettings, players: number, lang: Lang
         '🌊 Lady of the Lake: used after quests 2, 3 and 4',
       ) + (count < 7 ? t('（建議 7 人以上）', ' (suggested from 7 players)') : ''),
     );
+  }
+  if (settings.timers) {
+    const parts = [
+      t('選隊伍 ', 'team ') + duration(settings.teamSeconds, lang),
+      t('投票 ', 'vote ') + duration(settings.voteSeconds, lang),
+      t('出任務 ', 'quest ') + duration(settings.questSeconds, lang),
+      ...(settings.lady ? [t('湖中女神 ', 'Lady ') + duration(settings.ladySeconds, lang)] : []),
+      t('刺殺 ', 'Assassin ') + duration(settings.assassinSeconds, lang),
+    ];
+    lines.push(t('⏱️ 時限：', '⏱️ Timers: ') + parts.join(t('・', ' · ')));
   }
   if (settings.roles === 'custom') {
     // Allowed, but worth saying (05 §3).
@@ -129,6 +149,20 @@ export function settingLabel(key: string, lang: Lang): string {
       return t('改票', 'Changing a vote');
     case 'lady':
       return t('🌊 湖中女神', '🌊 Lady of the Lake');
+    case 'timers':
+      return t('⏱️ 時限', '⏱️ Timers');
+    case 'timerset':
+      return t('⏱️ 各階段時限', '⏱️ Each stage’s time');
+    case 'teamSeconds':
+      return t('選隊伍', 'Picking a team');
+    case 'voteSeconds':
+      return t('投票', 'Voting');
+    case 'questSeconds':
+      return t('出任務', 'Quest cards');
+    case 'ladySeconds':
+      return t('湖中女神', 'Lady of the Lake');
+    case 'assassinSeconds':
+      return t('刺殺', 'Naming Merlin');
     default:
       return key;
   }
@@ -160,7 +194,14 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
     case 'voteChanges':
       return value === 'locked' ? t('不能改', 'locked') : t('公布前可改', 'until the reveal');
     case 'lady':
+    case 'timers':
       return value ? t('開', 'on') : t('關', 'off');
+    case 'teamSeconds':
+    case 'voteSeconds':
+    case 'questSeconds':
+    case 'ladySeconds':
+    case 'assassinSeconds':
+      return typeof value === 'number' ? duration(value, lang) : String(value);
     default:
       return String(value);
   }
@@ -247,6 +288,8 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
       );
     case 'no_pick':
       return t('先選一位要查驗的玩家', 'Pick who to examine first');
+    case 'stale':
+      return t('這一步已經過去了', 'That step is over');
     default:
       return t('現在不能這樣做', "You can't do that now");
   }

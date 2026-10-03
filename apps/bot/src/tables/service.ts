@@ -58,6 +58,8 @@ const FAKE_NAMES = [
 const NICKNAME_MAX = 16;
 /** How many public tables `/join` lists at most: the most recently active first. */
 const PUBLIC_LIST_MAX = 8;
+/** The host's 🔔 buzzes the awaited players at most this often: a nudge, not a siren. */
+const REMIND_COOLDOWN_MS = 30_000;
 
 function cryptoShuffle<T>(items: readonly T[]): T[] {
   const out = [...items];
@@ -78,6 +80,8 @@ function cryptoShuffle<T>(items: readonly T[]): T[] {
 export class TableService {
   /** The host's lobby-card menu, per table and chat (in memory: a restart shows the main card again). */
   private readonly menus = new Map<string, LobbyView>();
+  /** When each table's host last used 🔔. */
+  private readonly reminded = new Map<number, number>();
   private botUsername: string | undefined;
   private readonly code: (digits: number) => string;
   private readonly shuffle: <T>(items: readonly T[]) => T[];
@@ -374,12 +378,38 @@ export class TableService {
       this.end(caller);
       return {};
     }
+    if (cb.arg === 'remind') return this.remind(table, caller.lang);
+    if (cb.arg === 'skip') {
+      // ⏭️ asks first, saying what the defaults will do; the answer carries this step, so a phase that moves on
+      // meanwhile makes it stale.
+      const text = this.o.runner.skipText(table.id, chatId, caller.lang);
+      if (!text) return {text: copy.reminded(0)};
+      this.confirm(caller, table, text, copy.confirmSkipButton(), 'skipok');
+      return {};
+    }
+    if (cb.arg === 'skipok') {
+      return this.o.runner.skip(table.id, cb.step, this.now()).ok ? settle(copy.done()) : expired;
+    }
     if (cb.arg === 'close') {
       this.confirm(caller, table, copy.confirmCloseTable(), copy.confirmCloseButton(), 'closeok');
       return {};
     }
     if (table.status === 'playing') return {text: copy.notInLobby(), alert: true};
     return this.lobbyAction(caller, seated, cb.arg) ?? expired;
+  }
+
+  /** The host's 🔔: the players the game waits for get their prompt again (it buzzes); the host learns how many. */
+  private remind(table: TableRow, lang: Lang): Answer {
+    const copy = tableCopy(lang);
+    if (table.status !== 'playing') return {text: copy.reminded(0)};
+    const now = this.now();
+    if (now - (this.reminded.get(table.id) ?? -Infinity) < REMIND_COOLDOWN_MS) {
+      return {text: copy.remindCooldown()};
+    }
+    const n = this.o.runner.remind(table.id);
+    if (n > 0) this.reminded.set(table.id, now);
+    this.o.log(`[table] ${table.code} host reminded ${n}`);
+    return {text: copy.reminded(n)};
   }
 
   // --- the system ------------------------------------------------------------------------------------------------

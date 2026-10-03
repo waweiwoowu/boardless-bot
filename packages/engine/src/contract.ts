@@ -84,11 +84,17 @@ export interface Prompt<A> {
   context?: Readonly<Record<string, string | number>>;
 }
 
-/** A deadline (03 §7): at `at`, the runtime dispatches `action` as the system, checked against the step it was set in. */
+/**
+ * A deadline (03 §7): at `at`, the runtime dispatches `action` as the system, checked against the step it was set in.
+ * Its `key` is the prompt kind it times: a prompt of that key says when it closes. With `from` (when it started
+ * counting), the prompt also says how long it allows, and halfway the runtime sends the open prompt again to every
+ * seat that hasn't acted — a new message, so it buzzes.
+ */
 export interface Deadline<A> {
   key: string;
   at: number;
   action: A;
+  from?: number;
 }
 
 /** One seat's result, written to `game_players` when the game ends. */
@@ -185,6 +191,18 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   /** Open deadlines and the action that closes each. */
   deadlines?(state: State): Deadline<Action>[];
   /**
+   * What the host's ⏭️ applies now (04 §9): the phase's documented defaults for every seat that hasn't acted — what
+   * its deadline would do — dispatched as the host; dispatched as the system when every seat still awaited has left
+   * the table. Undefined when nobody is awaited.
+   */
+  skip?(state: State): Action | undefined;
+  /**
+   * The seats the game is waiting for now — public, the board shows them: the host's 🔔 and a deadline's halfway
+   * reminder go to them, and ⏭️'s defaults apply to them. Default: the seats with a prompt that offers something
+   * (wrong where a seat that acted may still change its mind, like an Avalon vote: such a game says who it awaits).
+   */
+  awaited?(state: State): Seat[];
+  /**
    * Typed input from a seat (`1 3 4` as a team): the action, a {@link Rejection} that explains why the text can't be
    * used (`12` at a ten-seat table), or undefined when the text isn't for the game.
    */
@@ -268,6 +286,11 @@ export interface GameUi<View, Action, Settings = unknown> {
   rejection(rejection: Rejection, lang: Lang): string;
   /** The short toast after an accepted press ("已投票 ✅"). Default: ✅. */
   ack?(action: Action, lang: Lang): string;
+  /**
+   * What the host's ⏭️ would do now, for its confirmation ("還沒投票的會算作不贊成"), from the host's own view: never
+   * anything the host may not know (during Avalon's assassination, not who the Assassin is).
+   */
+  skipText?(view: View, ctx: RenderContext): string;
 }
 
 /** One status section: its key (one message per key per chat) and what it shows now. */

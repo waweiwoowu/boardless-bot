@@ -135,9 +135,11 @@ describe('a round', () => {
   it('closes on the deadline: a missing pick is no pick', () => {
     let s = started(3, {voteSeconds: 30}, {lucky: 1});
     expect(toyRules.deadlines!(s)).toEqual([
-      {key: 'vote', at: T0 + 30_000, action: {type: 'timeout', round: 1}},
+      {key: 'vote', at: T0 + 30_000, from: T0, action: {type: 'timeout', round: 1}},
     ]);
     s = vote(s, 2, 2).state;
+    // The round waits for the seats that haven't picked: the reminder and the host's 🔔 go to them.
+    expect(toyRules.awaited!(s)).toEqual([1, 3]);
     const closed = play(s, 'system', {type: 'timeout', round: 1}, T0 + 30_000);
     expect(closed.events[0]).toEqual({
       type: 'RoundRevealed',

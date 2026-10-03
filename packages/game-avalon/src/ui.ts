@@ -32,6 +32,7 @@ import type {
   AvalonView,
   EndReason,
   LadyFinding,
+  Lapse,
   Proposal,
   QuestResult,
 } from './rules.js';
@@ -129,6 +130,74 @@ function findingText(f: LadyFinding, ctx: RenderContext): string {
   return `${seatLabel(f.target, ctx)}${pick(ctx.lang)('：', ': ')}${teamName(f.team, ctx.lang)}`;
 }
 
+/** The default applied in a stage of a round (and proposal), if any. */
+function lapseOf(
+  view: AvalonView,
+  stage: Lapse['stage'],
+  round: number,
+  attempt?: number,
+): Lapse | undefined {
+  return view.lapses.find(
+    (l) =>
+      l.stage === stage && l.round === round && (attempt === undefined || l.attempt === attempt),
+  );
+}
+
+/**
+ * A default, as everyone is told it (05 §4: the bot never decides silently): who didn't act, why — the deadline
+ * (⏰), the host's ⏭️, or they had left (🚪) — and what it came to.
+ */
+function lapseLine(l: Lapse, view: AvalonView, ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  const mark = l.by === 'host' ? '⏭️' : l.by === 'absent' ? '🚪' : '⏰';
+  const why =
+    l.by === 'host'
+      ? t('房主略過', 'the host skipped')
+      : l.by === 'absent'
+        ? t('已離開', 'left the table')
+        : t('時間到', 'time ran out');
+  const who = (lang: Lang) => numbers(l.seats, lang);
+  switch (l.stage) {
+    case 'team':
+      return t(
+        `${mark} 隊長沒送出隊伍（${why}）：系統用他選的人，再從隊長起順時針補齊`,
+        `${mark} The leader sent no team (${why}): their picks, then the seats from the leader on clockwise`,
+      );
+    case 'vote':
+      return t(
+        `${mark} ${who('zh')}沒投票（${why}）：算作不贊成`,
+        `${mark} ${who('en')} did not vote (${why}): not an approval`,
+      );
+    case 'quest':
+      return t(
+        `${mark} ${who('zh')}沒出牌（${why}）：以成功計`,
+        `${mark} ${who('en')} played no card (${why}): counted as Success`,
+      );
+    case 'lady': {
+      const use = view.lady?.uses.find((u) => u.round === l.round);
+      return use?.target
+        ? t(
+            `${mark} 湖中女神沒按確定（${why}）：以選好的 ${seatLabel(use.target, ctx)} 為準`,
+            `${mark} The Lady was not confirmed (${why}): her pick, ${seatLabel(use.target, ctx)}, stands`,
+          )
+        : t(
+            `${mark} 湖中女神沒有選人（${why}）：這一輪不查驗`,
+            `${mark} The Lady picked nobody (${why}): no examination this round`,
+          );
+    }
+    case 'assassin':
+      return view.assassination
+        ? t(
+            `${mark} 刺客沒按確定（${why}）：以選好的 ${seatLabel(view.assassination.target, ctx)} 為準`,
+            `${mark} The Assassin did not confirm (${why}): the pick, ${seatLabel(view.assassination.target, ctx)}, stands`,
+          )
+        : t(
+            `${mark} 刺客沒有選人（${why}）：刺殺失敗`,
+            `${mark} The Assassin named nobody (${why}): no hit`,
+          );
+  }
+}
+
 function endText(reason: EndReason | null, lang: Lang): string {
   const t = pick(lang);
   switch (reason) {
@@ -143,6 +212,8 @@ function endText(reason: EndReason | null, lang: Lang): string {
       return t('😈 邪惡方獲勝！刺客找到了梅林。', '😈 Evil wins! The Assassin found Merlin.');
     case 'assassin_missed':
       return t('🏆 正義方獲勝！刺客沒有找到梅林。', '🏆 Good wins! The Assassin missed Merlin.');
+    case 'assassin_timeout':
+      return t('🏆 正義方獲勝！刺客沒有出手。', '🏆 Good wins! The Assassin named nobody.');
     case 'three_successes':
       return t('🏆 正義方獲勝！三個任務成功。', '🏆 Good wins! Three quests succeeded.');
     default:
@@ -347,6 +418,8 @@ function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContex
     )
     .line();
   leaderAndTeam(b, view.leader, view.team, ctx);
+  const filled = lapseOf(view, 'team', view.round, view.attempt);
+  if (filled) b.line(lapseLine(filled, view, ctx));
   if (view.attempt >= 5) b.line(fifthWarning(view, ctx.lang));
   if (p.options.length === 0) {
     if (view.myVote !== null) {
@@ -575,6 +648,14 @@ function proposalResult(p: Proposal, view: AvalonView, ctx: RenderContext): UiMe
       .line(`❌ ${list(no)}`);
     if (none.length > 0) b.line(t(`⏳ 沒投：${list(none)}`, `⏳ No vote: ${list(none)}`));
   }
+  const lapses = (['team', 'vote'] as const).flatMap((stage) => {
+    const l = lapseOf(view, stage, p.round, p.attempt);
+    return l ? [lapseLine(l, view, ctx)] : [];
+  });
+  if (lapses.length > 0) {
+    b.line();
+    for (const line of lapses) b.line(line);
+  }
   b.line();
   if (p.approved) {
     b.line(t(`→ ${numbers(p.team, 'zh')}出任務`, `→ ${numbers(p.team, 'en')} go on the quest`));
@@ -627,10 +708,15 @@ function questResult(q: QuestResult, view: AvalonView, ctx: RenderContext): UiMe
     .line()
     .line(t(`隊員：${names(q.team, ctx)}`, `Team: ${names(q.team, ctx)}`))
     .line(t('任務：', 'Quests: ') + track(view));
+  const missed = lapseOf(view, 'quest', q.round);
+  if (missed) b.line(lapseLine(missed, view, ctx));
   // The Lady after this quest: who examined whom (public), or that she is being used now.
   const use = view.lady?.uses.find((u) => u.round === q.round);
+  const ladyLapse = lapseOf(view, 'lady', q.round);
   if (use) {
-    b.line().line(ladyUseLine(use, ctx));
+    b.line();
+    if (ladyLapse) b.line(lapseLine(ladyLapse, view, ctx));
+    if (use.target !== null) b.line(ladyUseLine({holder: use.holder, target: use.target}, ctx));
   } else if (view.stage === 'lady' && view.round === q.round && view.lady) {
     b.line().line(
       t(
@@ -743,6 +829,8 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
   if (before.stage !== 'over' && after.stage === 'over') {
     const a = after.assassination;
     const lines: string[] = [];
+    const late = lapseOf(after, 'assassin', after.round);
+    if (late) lines.push(lapseLine(late, after, ctx));
     if (a) {
       lines.push(
         a.hit
@@ -934,12 +1022,15 @@ function roundHeading(round: number, view: AvalonView, lang: Lang): string {
   );
   const q = view.quests.find((x) => x.round === round);
   if (q) {
+    // ⏰: some cards were counted as Success when time ran out.
+    const late = lapseOf(view, 'quest', round) ? ' ⏰' : '';
     return (
       head +
       gap +
       (q.success
         ? t(`⚔️ 成功（${q.fails} 失敗）`, `⚔️ success (${failsEn(q.fails)})`)
-        : t(`⚔️ 失敗（${q.fails} 失敗）`, `⚔️ failed (${failsEn(q.fails)})`))
+        : t(`⚔️ 失敗（${q.fails} 失敗）`, `⚔️ failed (${failsEn(q.fails)})`)) +
+      late
     );
   }
   const sent = view.proposals.some((p) => p.round === round && p.approved);
@@ -976,10 +1067,20 @@ function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
     const ps = view.proposals.filter((p) => p.round === round);
     if (ps.length === 0) continue;
     lines.push(roundHeading(round, view, ctx.lang));
-    for (const p of ps) lines.push(...trackLines(p, evil, ctx.lang));
+    for (const p of ps) {
+      // ⏰: a team the system filled in when the leader's time ran out (or the host skipped).
+      const [head, ...rest] = trackLines(p, evil, ctx.lang);
+      const filled = lapseOf(view, 'team', p.round, p.attempt) !== undefined;
+      lines.push(filled ? `${head} ⏰` : head!, ...rest);
+    }
     // The Lady after this round's quest: who examined whom (public; 😈 marks evil once the game is over).
     const use = view.lady?.uses.find((u) => u.round === round);
-    if (use) lines.push(` 🌊 ${use.holder}${evil(use.holder)} → ${use.target}${evil(use.target)}`);
+    if (use) {
+      lines.push(
+        ` 🌊 ${use.holder}${evil(use.holder)} ` +
+          (use.target === null ? t('沒有查驗', 'not used') : `→ ${use.target}${evil(use.target)}`),
+      );
+    }
     lines.push('');
   }
   const rejected = [1, 2, 3, 4, 5]
@@ -1037,6 +1138,15 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
     );
   }
   const a = view.assassination;
+  if (view.reason === 'assassin_timeout') {
+    const assassin = roles.indexOf('assassin') + 1;
+    lines.push(
+      t(
+        `🗡️ 刺客 ${seatLabel(assassin, ctx)} 沒有出手`,
+        `🗡️ The Assassin, ${seatLabel(assassin, ctx)}, named nobody`,
+      ),
+    );
+  }
   if (a) {
     const role = roles[a.target - 1];
     lines.push(
@@ -1048,6 +1158,48 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
   }
   lines.push('', t('誰出了失敗，永遠不會公開。', 'Who played the Fail cards is never revealed.'));
   return [{text: lines.join('\n'), silent: true}, ...history(view, ctx)];
+}
+
+/**
+ * What the host's ⏭️ would do now (05 §4's defaults), from the host's own view: who it waits for is public, but
+ * never whether the Lady's holder or the Assassin has picked, nor who the Assassin is.
+ */
+function skipText(view: AvalonView, ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  const seats = Array.from({length: view.players}, (_, i) => i + 1);
+  switch (view.stage) {
+    case 'team':
+      return t(
+        `⏭️ 略過：隊長 ${seatLabel(view.leader, ctx)} 還沒送出隊伍。系統會用他選的人，再從隊長起順時針補齊，然後大家投票。`,
+        `⏭️ Skip: the leader, ${seatLabel(view.leader, ctx)}, hasn't sent a team. The system fills it — their picks, then the seats from the leader on clockwise — and the vote begins.`,
+      );
+    case 'vote': {
+      const missing = seats.filter((s) => !view.voted.includes(s));
+      return t(
+        `⏭️ 略過：還沒投票的 ${numbers(missing, 'zh')}會算作不贊成，然後公布結果。`,
+        `⏭️ Skip: ${numbers(missing, 'en')}, who haven't voted, count as not approving; then the votes are revealed.`,
+      );
+    }
+    case 'quest': {
+      const missing = view.team.filter((s) => !view.played.includes(s));
+      return t(
+        `⏭️ 略過：還沒出牌的 ${numbers(missing, 'zh')}會以成功計，然後公布任務結果。`,
+        `⏭️ Skip: ${numbers(missing, 'en')}, who haven't played, count as Success; then the quest resolves.`,
+      );
+    }
+    case 'lady':
+      return t(
+        `⏭️ 略過：湖中女神${view.lady ? ` ${seatLabel(view.lady.holder, ctx)}` : ''} 還沒查驗。選好了人就以那位為準；還沒選，這一輪就不查驗。`,
+        `⏭️ Skip: the Lady${view.lady ? `'s holder, ${seatLabel(view.lady.holder, ctx)},` : ''} hasn't examined anyone. A pick stands; with none, she isn't used this round.`,
+      );
+    case 'assassin':
+      return t(
+        '⏭️ 略過：刺客還沒出手。選好了人就以那位為準；還沒選，就算刺殺失敗，正義方獲勝。',
+        "⏭️ Skip: the Assassin hasn't named anyone. A pick stands; with none, the assassination misses and good wins.",
+      );
+    default:
+      return t('⏭️ 現在沒有要等的人。', '⏭️ Nobody is being waited for.');
+  }
 }
 
 export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
@@ -1068,6 +1220,7 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
   settingValue,
   issue: issueText,
   rejection: rejectionText,
+  skipText,
   ack: (action, lang) => {
     const t = pick(lang);
     switch (action.type) {

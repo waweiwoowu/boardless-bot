@@ -5,6 +5,16 @@ const pick =
   (zh: string, en: string): string =>
     lang === 'en' ? en : zh;
 
+/** "1 分 30 秒" / "1 min 30 s". */
+export function duration(seconds: number, lang: Lang): string {
+  const t = pick(lang);
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  if (m === 0) return t(`${s} 秒`, `${s} s`);
+  if (s === 0) return t(`${m} 分`, `${m} min`);
+  return t(`${m} 分 ${s} 秒`, `${m} min ${s} s`);
+}
+
 /**
  * The tables' and the game framework's own copy (04): the lobby card and its menus, joining and leaving, host
  * actions, and what the runtime says around a game. Plain text, seat first then the name (04 §13). The bot-level
@@ -97,8 +107,7 @@ export function tableCopy(lang: Lang) {
     playerMenu: (label: string) => t(`${label}：`, `${label}:`),
     /** A group of settings (Avalon's 🎭 選擇角色): the button that opens it, and its menu's heading. */
     groupButton: (label: string) => `${label} ›`,
-    groupMenu: (label: string) =>
-      t(`${label}：點一下切換有／無`, `${label}: tap to switch each on or off`),
+    groupMenu: (label: string) => t(`${label}：點一下切換`, `${label}: tap one to change it`),
 
     // --- start, rematch, end ---------------------------------------------------------------------------------
     gameStarted: () =>
@@ -247,6 +256,28 @@ export function tableCopy(lang: Lang) {
     noHistory: () => t('這桌還沒有玩完任何一局。', 'No game has been played at this table yet.'),
 
     // --- the runtime ------------------------------------------------------------------------------------------
+    /** Under a timed prompt (03 §7): when it closes, and how long it allows. */
+    deadline: (clock: string, seconds?: number) =>
+      seconds === undefined
+        ? t(`⏰ ${clock} 截止`, `⏰ Closes at ${clock}`)
+        : t(
+            `⏰ 限時 ${duration(seconds, 'zh')}（${clock} 截止）`,
+            `⏰ ${duration(seconds, 'en')} to answer (closes at ${clock})`,
+          ),
+    remindButton: () => t('🔔 提醒', '🔔 Remind'),
+    skipButton: () => t('⏭️ 略過', '⏭️ Skip'),
+    confirmSkipButton: () => t('⏭️ 確定略過', '⏭️ Skip now'),
+    /** The host's 🔔, answered: how many players' phones it buzzed — never who (04 §9). */
+    reminded: (n: number) =>
+      n > 0
+        ? t(`🔔 已提醒 ${n} 位玩家`, `🔔 Reminded ${n} player${n === 1 ? '' : 's'}`)
+        : t('現在沒有要等的人', 'Nobody to wait for now'),
+    remindCooldown: () => t('剛提醒過了，等一下再按', 'Just reminded: give them a moment'),
+    skipGeneric: () =>
+      t(
+        '⏭️ 略過還沒行動的玩家？他們會套用這個階段的預設。',
+        "⏭️ Skip the players who haven't acted? They get this stage's default.",
+      ),
     promptClosed: () => t('⌛ 已結束', '⌛ Closed'),
     peekButton: () => t('👁 再看一次', '👁 Show again'),
     endGameButton: () => t('🏁 結束本局', '🏁 End game'),

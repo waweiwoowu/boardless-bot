@@ -157,6 +157,7 @@ describe('settings', () => {
       'firstLeader',
       'voteChanges',
       'lady',
+      'timers',
     ]);
     expect(shown(settings({roles: 'custom'}))).toEqual([
       'roles',
@@ -170,6 +171,7 @@ describe('settings', () => {
       'firstLeader',
       'voteChanges',
       'lady',
+      'timers',
     ]);
   });
 });
@@ -200,7 +202,7 @@ describe('setup', () => {
       rng: createRng('anything'),
       now: T0,
     });
-    expect(start).toEqual({type: 'TeamBuilding', round: 1, attempt: 1, leader: 1});
+    expect(start).toEqual({type: 'TeamBuilding', round: 1, attempt: 1, leader: 1, at: T0});
   });
 
   it('refuses settings with no setup for this count', () => {
@@ -339,6 +341,7 @@ describe('the vote (05 §1)', () => {
       attempt: 1,
       votes: [true, true, false, false, true],
       approved: true,
+      at: T0 + 1000,
     });
     expect(done.state.stage).toBe('quest');
     expect(done.state.proposals[0]).toMatchObject({approved: true});
@@ -356,7 +359,13 @@ describe('the vote (05 §1)', () => {
     expect(r.events).toContainEqual(
       expect.objectContaining({type: 'VotesRevealed', approved: false}),
     );
-    expect(r.events.at(-1)).toEqual({type: 'TeamBuilding', round: 1, attempt: 2, leader: 1});
+    expect(r.events.at(-1)).toEqual({
+      type: 'TeamBuilding',
+      round: 1,
+      attempt: 2,
+      leader: 1,
+      at: T0 + 1000,
+    });
     expect(r.state).toMatchObject({stage: 'team', round: 1, attempt: 2, leader: 1});
   });
 
@@ -402,8 +411,8 @@ describe('the vote (05 §1)', () => {
     const drafted = play(s, {seat: 5}, {type: 'draft', team: [3, 5]}).state;
     const r = play(drafted, {seat: 5}, {type: 'propose'});
     expect(r.events).toEqual([
-      {type: 'TeamProposed', round: 1, attempt: 5, leader: 5, team: [3, 5]},
-      {type: 'TeamAutoApproved', round: 1, attempt: 5},
+      {type: 'TeamProposed', round: 1, attempt: 5, leader: 5, team: [3, 5], at: T0 + 1000},
+      {type: 'TeamAutoApproved', round: 1, attempt: 5, at: T0 + 1000},
     ]);
     expect(r.state.stage).toBe('quest');
     expect(r.state.proposals.at(-1)).toMatchObject({approved: true, auto: true, votes: null});
@@ -577,7 +586,7 @@ describe('the Lady of the Lake (05 §1, §11)', () => {
     const r = play(s, {seat: 7}, {type: 'ladyExamine'});
     expect(r.events).toEqual([
       {type: 'LadyExamined', round: 2, holder: 7, target: 5},
-      {type: 'TeamBuilding', round: 3, attempt: 1, leader: 3},
+      {type: 'TeamBuilding', round: 3, attempt: 1, leader: 3, at: T0 + 1000},
     ]);
     s = r.state;
     // What she saw is in the holder's view only — and in no event (the log never holds it).
@@ -666,6 +675,190 @@ describe('the Lady of the Lake (05 §1, §11)', () => {
     expect(avalonRules.view(s, 'public').lady).toBeNull();
     const next = round(round(s, [1, 2, 3]), [1, 2]);
     expect(next.stage).toBe('assassin');
+  });
+});
+
+describe('deadlines and defaults (05 §4, §11)', () => {
+  const timers = {timers: true} as const;
+  const timeout = (s: AvalonState) =>
+    decide(s, 'system', {type: 'timeout', phase: avalonRules.phase(s)});
+  const apply = (s: AvalonState, actor: 'system' | 'host', type: 'timeout' | 'skip') => {
+    const r = decide(s, actor, {type, phase: avalonRules.phase(s)});
+    if (isRejection(r)) throw new Error(`rejected: ${r.rejected}`);
+    return {state: r.reduce(avalonRules.evolve, s), events: r};
+  };
+
+  it('has none without timers; with them, one per stage, counted from when it began', () => {
+    expect(avalonRules.deadlines!(dealt(FIVE, {leader: 1}))).toEqual([]);
+    const s = dealt(FIVE, {leader: 1, settings: timers});
+    // The helper's deal has no start time (like a log from before P3): no deadline yet.
+    expect(avalonRules.deadlines!(s)).toEqual([]);
+    const team = play(s, {seat: 1}, {type: 'draft', team: [1, 2]}).state;
+    const voting = play(team, {seat: 1}, {type: 'propose'}).state;
+    expect(avalonRules.deadlines!(voting)).toEqual([
+      {
+        key: 'vote',
+        at: T0 + 1000 + 90_000,
+        from: T0 + 1000,
+        action: {type: 'timeout', phase: 'vote:1-1'},
+      },
+    ]);
+    const setup = avalonRules.setup({
+      players: 5,
+      settings: settings({...timers, firstLeader: 'seat1', teamSeconds: 60}),
+      mode: 'online',
+      rng: createRng('x'),
+      now: T0,
+    });
+    const started = setup.reduce(avalonRules.evolve, avalonRules.initial());
+    expect(avalonRules.deadlines!(started)).toEqual([
+      {key: 'team', at: T0 + 60_000, from: T0, action: {type: 'timeout', phase: 'team:1-1'}},
+    ]);
+  });
+
+  it('counts a missing vote as not an approval', () => {
+    let s = propose(dealt(FIVE, {leader: 1, settings: timers}), [1, 2]);
+    for (const seat of [1, 2, 3]) s = play(s, {seat}, {type: 'vote', approve: true}).state;
+    const passed = apply(s, 'system', 'timeout');
+    expect(passed.events[0]).toEqual({
+      type: 'DefaultsApplied',
+      stage: 'vote',
+      round: 1,
+      attempt: 1,
+      by: 'timeout',
+      seats: [4, 5],
+    });
+    expect(passed.state.proposals[0]).toMatchObject({
+      votes: [true, true, true, null, null],
+      approved: true,
+    });
+    // Two approvals and two missing out of five: no majority.
+    let t = propose(dealt(FIVE, {leader: 1, settings: timers}), [1, 2]);
+    t = play(t, {seat: 1}, {type: 'vote', approve: true}).state;
+    t = play(t, {seat: 2}, {type: 'vote', approve: true}).state;
+    t = play(t, {seat: 3}, {type: 'vote', approve: false}).state;
+    const failed = apply(t, 'system', 'timeout').state;
+    expect(failed.proposals[0]).toMatchObject({approved: false});
+    expect(failed).toMatchObject({stage: 'team', attempt: 2, leader: 2});
+  });
+
+  it('counts a missing quest card as a Success, and erases the played ones as usual', () => {
+    let s = voteAll(propose(dealt(FIVE, {leader: 1, settings: timers}), [1, 2]), [
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]).state;
+    s = play(s, {seat: 2}, {type: 'card', card: 'fail'}).state;
+    const r = apply(s, 'system', 'timeout');
+    expect(r.events.slice(0, 2)).toEqual([
+      {type: 'DefaultsApplied', stage: 'quest', round: 1, attempt: 1, by: 'timeout', seats: [1]},
+      {type: 'QuestResolved', round: 1, team: [1, 2], fails: 1, success: false},
+    ]);
+    // Nothing played: no Fail at all.
+    const none = voteAll(propose(dealt(FIVE, {leader: 1, settings: timers}), [1, 2]), [
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]).state;
+    expect(apply(none, 'system', 'timeout').state.quests[0]).toMatchObject({
+      fails: 0,
+      success: true,
+    });
+  });
+
+  it('fills the leader’s team: their picks, then themselves, then the seats after them clockwise', () => {
+    const s = dealt(FIVE, {leader: 4, settings: timers});
+    expect(apply(s, 'system', 'timeout').events[1]).toMatchObject({
+      type: 'TeamProposed',
+      leader: 4,
+      team: [4, 5],
+    });
+    const picked = play(s, {seat: 4}, {type: 'toggle', seat: 1}).state;
+    expect(apply(picked, 'system', 'timeout').events[1]).toMatchObject({team: [1, 4]});
+    // The round's fifth team under the auto-approve variant still goes straight on the quest.
+    let t = dealt(FIVE, {leader: 1, settings: {...timers, fifthRejection: 'auto_approve'}});
+    for (let i = 0; i < 4; i++) t = voteAll(propose(t, [1, 2]), Array(5).fill(false)).state;
+    expect(apply(t, 'system', 'timeout').state.stage).toBe('quest');
+  });
+
+  it('confirms the Lady’s pick when time runs out, or leaves her unused (and with her holder)', () => {
+    const atLady = () => {
+      let s = dealt(SEVEN, {leader: 1, settings: {...timers, lady: true}});
+      s = round(s, [1, 2]);
+      return round(s, [1, 2, 3]);
+    };
+    const picked = play(atLady(), {seat: 7}, {type: 'ladyPick', seat: 4}).state;
+    expect(apply(picked, 'system', 'timeout').events.slice(1)).toEqual([
+      {type: 'LadyExamined', round: 2, holder: 7, target: 4},
+      {type: 'TeamBuilding', round: 3, attempt: 1, leader: 3, at: T0 + 1000},
+    ]);
+    const unused = apply(atLady(), 'system', 'timeout');
+    expect(unused.events[1]).toEqual({type: 'LadySkipped', round: 2, holder: 7});
+    expect(unused.state.lady).toMatchObject({holder: 7, holders: [7]});
+    expect(avalonRules.view(unused.state, {seat: 7}).lady?.findings).toEqual([]);
+    expect(unused.state.stage).toBe('team');
+  });
+
+  it('names the Assassin’s pick when time runs out; with none, the assassination misses', () => {
+    let s = dealt(FIVE, {leader: 1, settings: timers});
+    s = round(s, [1, 3]);
+    s = round(s, [1, 3, 4]);
+    s = round(s, [3, 4]);
+    expect(s.stage).toBe('assassin');
+    const picked = play(s, {seat: 2}, {type: 'target', seat: 1}).state;
+    expect(apply(picked, 'system', 'timeout').events.at(-1)).toEqual({
+      type: 'GameOver',
+      winner: 'evil',
+      reason: 'merlin_assassinated',
+    });
+    const none = apply(s, 'system', 'timeout');
+    expect(none.events).toEqual([
+      {type: 'DefaultsApplied', stage: 'assassin', round: 3, attempt: 1, by: 'timeout', seats: [2]},
+      {type: 'GameOver', winner: 'good', reason: 'assassin_timeout'},
+    ]);
+    const stats = new Map(avalonRules.stats!(none.state).map((x) => [x.seat, x.stats]));
+    expect(stats.get(1)).toMatchObject({merlinHunted: 1, merlinSurvived: 1});
+    expect(stats.get(2)).not.toHaveProperty('assassinations');
+  });
+
+  it('skips for the host, or for seats that left; refuses anyone else and a phase gone by', () => {
+    const s = propose(dealt(FIVE, {leader: 1}), [1, 2]); // no timers: ⏭️ works anyway
+    expect(avalonRules.skip!(s)).toEqual({type: 'skip', phase: 'vote:1-1'});
+    expect(apply(s, 'host', 'skip').events[0]).toMatchObject({by: 'host', seats: [1, 2, 3, 4, 5]});
+    expect(apply(s, 'system', 'skip').events[0]).toMatchObject({by: 'absent'});
+    expect(decide(s, {seat: 1}, {type: 'skip', phase: 'vote:1-1'})).toEqual({
+      rejected: 'not_a_seat',
+    });
+    expect(decide(s, 'host', {type: 'timeout', phase: 'vote:1-1'})).toEqual({
+      rejected: 'not_a_seat',
+    });
+    expect(decide(s, 'host', {type: 'skip', phase: 'team:1-1'})).toEqual({rejected: 'stale'});
+    expect(timeout(dealt(FIVE, {leader: 1}))).toContainEqual(
+      expect.objectContaining({type: 'DefaultsApplied', stage: 'team', seats: [1]}),
+    );
+  });
+
+  it('says whom each stage waits for', () => {
+    let s = dealt(FIVE, {leader: 3});
+    expect(avalonRules.awaited!(s)).toEqual([3]);
+    s = propose(s, [1, 3]);
+    s = play(s, {seat: 2}, {type: 'vote', approve: true}).state;
+    // A seat that voted is no longer awaited, though it may still change its vote.
+    expect(avalonRules.awaited!(s)).toEqual([1, 3, 4, 5]);
+    s = voteAll(s, [true, true, true, true, true]).state;
+    s = play(s, {seat: 3}, {type: 'card', card: 'success'}).state;
+    expect(avalonRules.awaited!(s)).toEqual([1]);
+    const over = round(
+      round(round(dealt(FIVE, {leader: 1}), [2, 5], [2]), [1, 2, 5], [5]),
+      [2, 5],
+      [2],
+    );
+    expect(avalonRules.awaited!(over)).toEqual([]);
+    expect(avalonRules.skip!(over)).toBeUndefined();
   });
 });
 

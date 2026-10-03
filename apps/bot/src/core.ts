@@ -98,6 +98,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     scheduler,
     log,
     defaultLang: config.defaultLang,
+    tz: config.tz,
     ...(opts.seed ? {seed: opts.seed} : {}),
     onGameEnded: (end) => tables?.onGameEnded(end),
     onAfterDispatch: (gameId) => dev?.onAfterDispatch(gameId),
