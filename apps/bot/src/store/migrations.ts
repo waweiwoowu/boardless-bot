@@ -12,7 +12,7 @@ export interface Migration {
 /**
  * The schema, oldest first (08 §2). Migrations are **additive**: one that has shipped is never edited — a change is
  * a new migration — and a database is never reset to fit the code. v1 came with P0 (users, audit), v2 with P1
- * (tables, seats, games, the event log, game players, UI messages).
+ * (tables, seats, games, the event log, game players, UI messages), v3 with P2's live checks (a table can be public).
  */
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -158,6 +158,17 @@ export const MIGRATIONS: readonly Migration[] = [
         ) WITHOUT ROWID;
         CREATE INDEX ui_messages_live ON ui_messages (table_id, chat_id) WHERE status = 'live';
         CREATE INDEX ui_messages_pinned ON ui_messages (table_id) WHERE pinned = 1;
+      `),
+  },
+  {
+    version: 3,
+    name: 'public tables',
+    up: (db) =>
+      db.exec(`
+        -- A public table is listed to anyone who sends /join without a code; a private one (the default) is joined
+        -- with its code only.
+        ALTER TABLE tables ADD COLUMN public INTEGER NOT NULL DEFAULT 0;
+        CREATE INDEX tables_public ON tables (updated_at) WHERE public = 1 AND status <> 'closed';
       `),
   },
 ];

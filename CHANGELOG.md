@@ -132,6 +132,13 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **Public tables.** A table is private by default (joined with its code); the host's **📣 公開** on the lobby card
+  makes it public (**🙈 改私人** back). **`/join` without a code** lists the public tables you could join now — a button
+  each, a tap joins — and says that a private table still needs its code. Schema **v3** adds `tables.public` (an
+  additive migration that runs at the next boot; an image from before it then refuses the database, so don't roll
+  back across it).
+- **`/rules` without a game** offers a button per game, like `/new`, instead of a list of commands to type.
+
 - **`/start` and `/help` list the table commands** instead of "coming soon", and the command menu adds `/new`,
   `/join`, `/table`, `/leave`, `/name` and `/rules`. The owner's chat menu also lists `/dev` where the dev tools run,
   and is set on the owner's first message, so a fresh test bot no longer needs a restart for it.

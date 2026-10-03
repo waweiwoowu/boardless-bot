@@ -17,9 +17,9 @@ export interface CallbackData {
 
 /**
  * Namespaces the bot keeps for itself: `h` table and host actions, `pk` the 👁 peek, `n` the game picker, `l` the
- * `/lang` picker.
+ * `/lang` picker, `j` the public tables `/join` lists (the table's id in the step), `r` the `/rules` picker.
  */
-export const RESERVED_NS: readonly string[] = ['h', 'pk', 'n', 'l'];
+export const RESERVED_NS: readonly string[] = ['h', 'pk', 'n', 'l', 'j', 'r'];
 
 export const CALLBACK_MAX_BYTES = 64;
 

@@ -14,6 +14,8 @@ export interface TableRow {
   status: TableStatus;
   step: number;
   locked: number;
+  /** 1 = listed by `/join` without a code (schema v3); 0 = joined with the code only (the default). */
+  public: number;
   created_at: number;
   updated_at: number;
   closed_at: number | null;
@@ -88,6 +90,24 @@ export class TableRepo {
 
   setLocked(id: number, locked: boolean, now: number): void {
     this.set(id, 'locked', locked ? 1 : 0, now);
+  }
+
+  setPublic(id: number, listed: boolean, now: number): void {
+    this.set(id, 'public', listed ? 1 : 0, now);
+  }
+
+  /**
+   * Public tables someone could join now — in a lobby or between games, not locked — most recently active first.
+   * Whether one is full is the caller's to check (it depends on the game).
+   */
+  listed(limit = 50): TableRow[] {
+    return this.db
+      .prepare(
+        `SELECT * FROM tables
+         WHERE public = 1 AND locked = 0 AND status IN ('lobby', 'finished')
+         ORDER BY updated_at DESC, id DESC LIMIT ?`,
+      )
+      .all(limit) as TableRow[];
   }
 
   setHost(id: number, userId: number, now: number): void {
