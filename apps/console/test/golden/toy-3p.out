@@ -207,10 +207,13 @@ boardless[1 小明]> :tap 開始
   · [game] 1000 g1 started: toy, 3 players
 [1 小明] ✏️ #1
   │ 🎲 遊戲開始！看板釘選在聊天室最上方。
+  │ 💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。
 [2 阿華] ✏️ #2
   │ 🎲 遊戲開始！看板釘選在聊天室最上方。
+  │ 💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。
 [4 Amy] ✏️ #4
   │ 🎲 The game is on! The board is pinned at the top of the chat.
+  │ 💡 If typing pushes things apart, /table lines them up again.
 [1 小明] unpinned #1
 [2 阿華] unpinned #2
 [4 Amy] unpinned #4
@@ -334,6 +337,7 @@ boardless[2 阿華]> 2
   │ [1 1] [2 2 ✓]
 [2 阿華] 📨 #15 🔕
   │ ✅ 已投票
+  │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[2 阿華]> :restart
 (the bot restarts)
 [1 小明] ✏️ #9

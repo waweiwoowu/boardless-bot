@@ -59,12 +59,19 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   then the effects. Nothing in it awaits. Timers and fake players re-enter through the same `dispatch` with the step
   they were set at, so a late one is harmlessly stale.
 - **Effects are computed from views only**, per seat: the board (silent, edited in place), the prompts that closed
-  (edited into their outcome by the game's `retired`), the announcements (`announce(before, after)`), the review at the
-  end (the omniscient view, asked for only once the game has an outcome), then the prompts that opened. A phase change
-  renews every prompt; within a phase a prompt is edited in place.
+  (edited into their outcome by the game's `retired`, or **deleted** when it returns null), the game's **sections**
+  (`GameUi.sections`: silent, edited in place, sent the first time one has something to show), the announcements
+  (`announce(before, after)`), the review at the end (the omniscient view, asked for only once the game has an
+  outcome), then the prompts that opened. A phase change renews every prompt; within a phase a prompt is edited in
+  place (a prompt without options is a part done: no buttons, and nobody waits on it — `waiting()` skips it).
+- **Sections are redrawn wherever the board is** (`refresh`, `resync` — a restart, `/lang`, `/dev as` — and
+  `resend`, which sends them again at the bottom) and **retired as they are when a game ends** (`retireKind`, also
+  on an early end), so a rematch starts its own instead of editing the last game's.
 - **A press never carries its action:** `press()` checks the presser's table code and step, then looks the `arg` up
   in the seat's **current** prompts. Typed input goes through the game's `parseText`, which may also return a
-  `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table).
+  `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table). Every reply to typed game
+  input, and `/history` during a game, ends with the `/table` hint: it lands between the sections and the prompt, and
+  `/table` (`resend`) lines them up again.
 - **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
   first view, so a game can announce its opening (Avalon's first leader, and the eyes-closed script for the host).
 - **The record** (`history()`, for `/history` and 📜): the live game from the seat's view; else the table's last game
@@ -84,9 +91,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 
 - **The only way a message leaves the bot.** Callers enqueue synchronously and return; delivery is asynchronous: one
   FIFO per chat, calls paced globally (`OUTBOX_MAX_CALLS_PER_SEC`), up to 8 chats in flight.
-- **Slots:** a chat's lobby card, board, role card, and one prompt per key are tracked in `ui_messages` (one live row
-  per slot). `show` edits the live message (or sends a fresh one, optionally pinned, deleting or unpinning the old);
-  `retire` edits it into its outcome without buttons; `sweep` retires a table's every live message in a chat.
+- **Slots:** a chat's lobby card, board, role card, one prompt per key and one section per key are tracked in
+  `ui_messages` (one live row per slot; the key in `prompt_key`). `show` edits the live message (or sends a fresh
+  one, optionally pinned, deleting or unpinning the old); `retire` edits it into its outcome without buttons;
+  `remove` deletes it; `sweep` retires a table's every live message in a chat, and `retireKind` only one kind,
+  leaving the text.
 - **Coalescing:** an edit still waiting in the queue is replaced by a newer one for the same slot; an edit that changes
   nothing is skipped.
 - **Errors by kind:** 403 → the chat's queue is dropped and `onBlocked` marks the seat 📵 (the host is told); "message
@@ -107,6 +116,8 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
   may move on while the player reads the question. So is 📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at
   the table: a record doesn't go stale with the seats.
+- **A settings group** (`SettingField.group`: Avalon's 自訂 roles) is one blue button on ⚙️ (`g<i>`, the group's
+  first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️.
 - **The lobby card shows what the game makes of its settings** (`GameUi.lobby`: Avalon's roles and team sizes at the
   current count), only the settings fields that apply (`SettingField.shown`), and every problem `validate` finds for
   this count **and mode**; a tap on a field that no longer applies (a stale menu) changes nothing.

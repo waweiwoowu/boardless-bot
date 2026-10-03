@@ -300,10 +300,12 @@ export class GameRunner {
     const {live, seat} = seated;
     const action = live.def.module.parseText?.(live.state, seat, text);
     if (action === undefined) return false;
+    // The reply lands below the sections, between them and the prompt: it says how to line them up again.
+    const hint = tableCopy(lang).tableHint();
     if (isRejection(action)) {
       // The text was for the game but can't be used as it is (`12` at a ten-seat table): say why.
       this.o.outbox.send(user.telegram_id, {
-        text: live.def.ui.rejection(action, lang),
+        text: `${live.def.ui.rejection(action, lang)}\n${hint}`,
         silent: true,
       });
       return true;
@@ -314,7 +316,10 @@ export class GameRunner {
       : result.reason === 'rejected'
         ? live.def.ui.rejection(result.rejection, lang)
         : tableCopy(lang).gameMissing();
-    this.o.outbox.send(user.telegram_id, {text: reply, silent: true});
+    this.o.outbox.send(user.telegram_id, {
+      text: this.live.has(live.game.id) ? `${reply}\n${hint}` : reply,
+      silent: true,
+    });
     return true;
   }
 
@@ -362,13 +367,14 @@ export class GameRunner {
           closedPrompt(ui.prompt(p, view, rc), copy),
         );
       }
+      this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
       if (reason !== 'table_closed') this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
     }
     this.o.log(`[game] ${ctx.table.code} g${gameId} ended early: ${reason}`);
     this.o.onGameEnded?.({tableId: ctx.table.id, gameId, aborted: reason});
   }
 
-  /** Redraw every board of a table (a name, the host or a seat's state changed). */
+  /** Redraw every board and section of a table (a name, the host or a seat's state changed). */
   refresh(tableId: number): void {
     const live = this.liveAt(tableId);
     if (!live) return;
@@ -377,10 +383,11 @@ export class GameRunner {
       this.o.outbox.show(this.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
         track: this.track(live, a, ctx.table.step),
       });
+      this.sections(live, ctx, a);
     }
   }
 
-  /** `/table` during a game: the board (pinned) and the open prompts again, at the bottom of the chat. */
+  /** `/table` during a game: the board (pinned), the sections and the open prompts again, at the bottom of the chat. */
   resend(tableId: number, chatId: number): void {
     const live = this.liveAt(tableId);
     if (!live) return;
@@ -394,6 +401,7 @@ export class GameRunner {
       pin: true,
       previous: 'delete',
     });
+    this.sections(live, ctx, a, {fresh: true});
     const view = live.def.module.view(live.state, {seat: a.seat});
     for (const p of live.def.module.prompts(live.state, a.seat)) {
       this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
@@ -411,11 +419,13 @@ export class GameRunner {
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return false;
-    this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
-      track: this.track(live, a, ctx.table.step),
-      fresh: true,
-      previous: 'delete',
-    });
+    // At the bottom of the chat, below the sections: the card says how to line them up again.
+    const card = this.roleCard(live, ctx, a);
+    this.o.outbox.show(
+      this.slot(ctx, a, 'role'),
+      {...card, text: `${card.text}\n${tableCopy(a.lang).tableHint()}`},
+      {track: this.track(live, a, ctx.table.step), fresh: true, previous: 'delete'},
+    );
     return true;
   }
 
@@ -434,6 +444,14 @@ export class GameRunner {
       if (!live.def.ui.history) return false;
       const view = live.def.module.view(live.state, {seat: a.seat});
       messages = live.def.ui.history(view, renderContext(ctx, lang, a.seat));
+      // During a game the record lands between the sections and the prompt: say how to line them up again.
+      const last = messages.at(-1);
+      if (last) {
+        messages = [
+          ...messages.slice(0, -1),
+          {...last, text: `${last.text}\n\n${tableCopy(lang).tableHint()}`},
+        ];
+      }
     } else {
       const game = this.o.store.games.latestOfTable(tableId);
       const def = game && this.o.games.get(game.game_type);
@@ -458,8 +476,8 @@ export class GameRunner {
 
   /**
    * Bring one chat (or every chat) of a table's game in line with the state: the role card if it shows another
-   * game or seat, the board, and exactly the prompts the seat has now — used at boot, when a player is back after
-   * being unreachable, and when the owner takes another seat (`/dev as`).
+   * game or seat, the board and the sections, and exactly the prompts the seat has now — used at boot, when a player
+   * is back after being unreachable, when the owner takes another seat (`/dev as`), and after `/lang`.
    */
   resync(tableId: number, opts: {chatId?: number; recovered?: boolean} = {}): void {
     const live = this.liveAt(tableId);
@@ -486,6 +504,7 @@ export class GameRunner {
         this.board(live, ctx, a, {recovered: opts.recovered ?? false}),
         {track, fresh: freshBoard, pin: freshBoard},
       );
+      this.sections(live, ctx, a);
       const want = module.prompts(live.state, a.seat);
       const view = module.view(live.state, {seat: a.seat});
       const rows = store.ui.liveOfTable(tableId, a.chatId).filter((r) => r.kind === 'prompt');
@@ -568,13 +587,14 @@ export class GameRunner {
     if (gameId !== undefined) this.o.onAfterDispatch?.(gameId);
   }
 
-  /** Seats with something to do now (the fake players' cue). */
+  /** Seats with something to do now (the fake players' cue): a prompt without options is a part already done. */
   waiting(gameId: number): number[] {
     const live = this.live.get(gameId);
     if (!live) return [];
     const seats: number[] = [];
     for (let seat = 1; seat <= live.game.player_count; seat++) {
-      if (live.def.module.prompts(live.state, seat).length > 0) seats.push(seat);
+      const prompts = live.def.module.prompts(live.state, seat);
+      if (prompts.some((p) => p.options.length > 0)) seats.push(seat);
     }
     return seats;
   }
@@ -706,6 +726,7 @@ export class GameRunner {
           });
         }
       }
+      this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
       this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
     }
     this.o.log(`[game] ${ctx.table.code} g${game.id} ended at boot: ${reason}`);
@@ -875,10 +896,45 @@ export class GameRunner {
   }
 
   /**
+   * The game's status sections for one seat, from its view: each edited in place, or sent once it first has
+   * something to show — or, `fresh`, sent again at the bottom of the chat with the old one deleted (`/table`).
+   * The game's order is the chat's: a section that first appears (nothing in `prior`, something now) lands at the
+   * bottom, so the ones after it are sent again below it. Silent and without buttons, whatever the game's UI returns.
+   */
+  private sections(
+    live: LiveGame,
+    ctx: TableContext,
+    a: Audience,
+    opts: {fresh?: boolean; view?: unknown; prior?: unknown} = {},
+  ): void {
+    const {module, ui} = live.def;
+    if (!ui.sections) return;
+    const rc = this.rc(ctx, a);
+    const view = opts.view ?? module.view(live.state, {seat: a.seat});
+    const shown = new Set(
+      opts.prior === undefined
+        ? []
+        : ui.sections(opts.prior, rc).flatMap((s) => (s.message ? [s.key] : [])),
+    );
+    const track = this.track(live, a, ctx.table.step);
+    let below = opts.fresh ?? false;
+    for (const {key, message} of ui.sections(view, rc)) {
+      if (!message) continue;
+      this.o.outbox.show(
+        this.slot(ctx, a, 'section', key),
+        {...withoutButtons(message), silent: true},
+        below ? {track, fresh: true, previous: 'delete'} : {track},
+      );
+      if (opts.prior !== undefined && !shown.has(key)) below = true;
+    }
+  }
+
+  /**
    * The effects of one dispatch (or a start), per seat, from its views before and after (03 §4): the board, the
-   * prompts that closed (edited into their outcome), what happened (announcements, then the review at the end), and
-   * the prompts that opened — new ones as new messages (they buzz), changed ones edited in place. A phase change
-   * renews every prompt: the old buttons carry the old step.
+   * prompts that closed (edited into their outcome, or deleted when the game says so), the sections, what happened
+   * (announcements, then the review at the end), and the prompts that opened — new ones as new messages (they
+   * buzz), changed ones edited in place. A phase change renews every prompt: the old buttons carry the old step.
+   * At the end the sections are retired as they are, so a rematch starts its own.
    */
   private render(
     live: LiveGame,
@@ -913,11 +969,14 @@ export class GameRunner {
       const closed = before && prior !== undefined ? module.prompts(before.state, a.seat) : [];
       for (const p of closed) {
         if (!phaseChanged && open.some((q) => q.key === p.key)) continue;
-        this.o.outbox.retire(
-          this.slot(ctx, a, 'prompt', p.key),
-          ui.retired?.(p, after, rc) ?? closedPrompt(ui.prompt(p, prior, rc), copy),
-        );
+        const slot = this.slot(ctx, a, 'prompt', p.key);
+        const outcome = ui.retired
+          ? ui.retired(p, after, rc)
+          : closedPrompt(ui.prompt(p, prior, rc), copy);
+        if (outcome === null) this.o.outbox.remove(slot);
+        else this.o.outbox.retire(slot, outcome);
       }
+      this.sections(live, ctx, a, {view: after, prior});
       if (prior !== undefined) {
         for (const message of ui.announce(prior, after, rc)) this.o.outbox.send(a.chatId, message);
       }
@@ -927,6 +986,7 @@ export class GameRunner {
           this.o.outbox.send(a.chatId, message);
         }
       }
+      if (opts.ended) this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
       for (const p of open) {
         const isNew = phaseChanged || !closed.some((q) => q.key === p.key);
         this.o.outbox.show(

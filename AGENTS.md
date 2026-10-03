@@ -23,7 +23,7 @@ toy game, fake players and the multi-seat console; P1 passed its live run on the
 built** (2026-10-03, on `feat/p2-avalon`): the first real game, offered in every profile, with role knowledge, team
 picks by tap or typed seat numbers, votes, quests whose cards are never attributed, the assassination, `/role`,
 `/history` and the review; merged (PR #5) and played live on the test bot (5 to 10 players, a restart mid-game).
-`/lang` switches a player's language. Next: clearer player-facing text, then the friends' in-person test. Nothing is released
+`/lang` switches a player's language; results show in sections edited in place. Next: the friends' in-person test. Nothing is released
 yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` =
 Avalon). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
@@ -165,7 +165,8 @@ decisions. A new initiative gets a new folder. Current:
 - **Every button carries a step token.** A lobby's step moves on every seat change; a game's moves **only at a
   phase change** — moving it for anything else mid-game (a player leaving) would make every live prompt stale. A stale
   press gets a popup, never an action, and a press only picks an option the seat is offered now: the action never
-  comes from the button. One live prompt per kind per seat; prompts are retired visibly when their phase ends.
+  comes from the button. One live prompt per kind per seat; prompts are retired visibly when their phase ends — or
+  deleted, when the game's sections show the outcome (Avalon).
 - **Callback namespaces `h`, `pk`, `n` and `l` are the bot's own** (table actions, the 👁 peek, the game picker,
   the `/lang` picker); a game
   prompt's `ns` must be another one (the runtime refuses).
@@ -198,7 +199,13 @@ decisions. A new initiative gets a new folder. Current:
   bypassing it.
 - **Plain text by default** (no `parse_mode`); spoilers through `entities`; rich messages only as an opt-in
   alternative.
-- **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent.
+- **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
+  **sections** (Avalon's last vote and last quest) are edited in place, so their results don't buzz: the next prompt
+  does.
+- **A chat shouldn't grow by a message per result.** Status that changes goes in a slot edited in place (the board,
+  a game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens
+  once. Blank lines separate a message's blocks. A reply to something typed mid-game lands between the sections and
+  the prompt, so it ends with the `/table` hint (`tableCopy().tableHint()`), which lines them up again.
 - **Mask secrets in logs** — the owner plays too. A dispatch logs event types, never payloads; a game button's
   choice (`v:4821:37:*`) and text typed at a playing table are masked, and a rejection a game marks `secret` is
   logged without its reason or its seat (the seat alone would say "this player is good").

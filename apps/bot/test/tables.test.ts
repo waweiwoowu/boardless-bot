@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {tableCopy} from '../src/tables/copy.js';
 import {decodeCallback} from '../src/transport/callback.js';
 import {lobby, PEOPLE, world} from './helpers/world.js';
 
@@ -396,7 +397,7 @@ describe('starting a game', () => {
     expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([wang.id, hua.id, ming.id]);
     for (const p of [ming, hua, wang]) {
       expect(w.store.ui.live(p.id, t.id, 'lobby')).toBeUndefined();
-      expect(w.texts(p)).toContain('🎲 遊戲開始！看板釘選在聊天室最上方。');
+      expect(w.texts(p)).toContain(tableCopy('zh').gameStarted());
     }
   });
 });

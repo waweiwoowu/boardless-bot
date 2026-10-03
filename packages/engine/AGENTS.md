@@ -32,6 +32,8 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   callback namespace (short, lower-case; `h`, `pk`, `n` and `l` are the bot's own); each option's `arg` is what the button
   carries. A press is looked up in the seat's **current** options, so options are also the allow-list of what a
   button can do; `decide` still checks it. `context` carries what the UI needs to draw the prompt's retirement.
+  A prompt **without options** is the seat's part, done (Avalon's "你已出牌"): shown without buttons until the phase
+  ends; fake players and the test kit don't wait on it.
 - **`view(state, viewer)`:** what a seat, the public or (only once the game has an outcome, S2) the omniscient viewer
   may know. Throw on an early omniscient request.
 - Optional: `deadlines` (each `{key, at, action}`, dispatched as the system), `parseText` (typed input: an action,
@@ -40,7 +42,8 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.
 - **Settings:** `validate(settings, players, mode)` lists what keeps the table from starting at this count and mode
   (Avalon refuses the eyes-closed script online); a field's `shown(settings)` hides it from the menu and the settings
-  line when it doesn't apply (Avalon's role toggles outside 自訂).
+  line when it doesn't apply (Avalon's role toggles outside 自訂); fields with the same `group` get one button on the
+  menu and a submenu of their own, labelled `settingLabel(group)`, and stay off the settings line.
 
 ## The UI half
 
@@ -49,6 +52,12 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   too — `roleCard`, `peek` (≤ 200 characters), `summary` (from the omniscient view), `history` (the record: the seat's
   view during the game, the omniscient one after it), `rules`, the settings' labels and values, `lobby` (what the
   settings come to at this many players — public, never anything dealt), `issue`, `rejection`, `ack`.
+- **`sections(view)`** (optional): status messages under the board, one per key per chat — Avalon's last vote and
+  last quest — **edited in place** instead of a new message per result, drawn from the view so the runtime can redraw
+  them; `null` = nothing to show yet. Public like the board (S4), silent, no buttons. **The list is the chat's order,
+  top to bottom**: a section that first appears sends the later ones again below it, so put the one that changes most
+  often last. **`retired` may return
+  `null`**: the prompt is deleted when it closes, because a section already shows the outcome.
 - **The board is public.** Anything only this seat knows goes on the spoilered, protected role card — never on the
   board, whose layout must not differ by role (S4). The toy game's first version showed the oracle the lucky number
   on its board; the console's golden transcript caught it.

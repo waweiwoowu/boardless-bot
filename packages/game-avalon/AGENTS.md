@@ -10,7 +10,8 @@ src/settings.ts   the table's settings (zod), the presets, 基本版 and 自訂 
 src/rules.ts      the decider: state, events, decide/evolve, phase, views, prompts, outcome, typed input,
                   autoplay (fake players), secret, scrub (D10), stats
 src/copy.ts       role and team names, settings words, refusals, /rules, the eyes-closed script
-src/ui.ts         the screens: board, prompts and their retired form, announcements, role card, 👁, review, record
+src/ui.ts         the screens: board, sections (the last vote, the last quest), prompts, announcements, role card,
+                  👁, review, record
 ```
 
 It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
@@ -27,7 +28,12 @@ before the bot or the console sees it.
   player's Fail is refused by `decide` with a `secret` rejection (a popup; the runner logs it without the seat).
 - **The board is public (S4).** It shows the quests, the sizes, the leader, the team and who has voted or played —
   never how, and never anything a role knows. What a role knows (Merlin's evil players, Percival's candidates, an evil
-  role's partners) is on the spoilered role card and the 👁 popup only, whose visible lines are the same for every role.
+  role's partners) is on the spoilered role card and the 👁 popup only, whose visible lines are the same for every role
+  — "本局角色：…" (every role in play) included.
+- **The sections are public too (S4):** the quest section (the last quest's Fail count, its team, the track) and,
+  below it, the vote section (the last revealed proposal) look the same for every role; a test checks it. Results are not
+  announced as new messages, and **every prompt is deleted when its phase ends** (`retired` → null): a member's quest
+  prompt, once the card is in, stays without buttons — the same for every member, whichever card — until then.
 - **The leader's draft and the Assassin's pick are theirs alone** until confirmed; votes are secret until the last is
   in; the omniscient view exists only once the game is over (S2), and then every view shows every role.
 - **Phases move the step** (`team:R-A`, `vote:R-A`, `quest:R`, `assassin`, `over`): picking seats, voting and playing

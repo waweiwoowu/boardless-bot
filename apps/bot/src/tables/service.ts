@@ -789,7 +789,7 @@ export class TableService {
       });
       return show({kind: 'settings'});
     }
-    const [, verb, number] = /^([sapkt])(\d{1,2})$/.exec(arg) ?? [];
+    const [, verb, number] = /^([sapktg])(\d{1,2})$/.exec(arg) ?? [];
     if (!verb || number === undefined) return undefined;
     const n = Number(number);
     switch (verb) {
@@ -803,7 +803,15 @@ export class TableService {
         const next = field.values[(at + 1) % field.values.length];
         const parsed = game.module.settings.schema.parse({...settings, [field.key]: next});
         store.tables.setSettings(table.id, JSON.stringify(parsed), now);
-        return show({kind: 'settings'});
+        return show(field.group ? {kind: 'group', group: field.group} : {kind: 'settings'});
+      }
+      case 'g': {
+        // A group's own menu, opened by the field it starts with (if it still applies).
+        const field = game.module.settings.fields[n];
+        if (!field?.group) return undefined;
+        const settings = this.settingsOf(table, game);
+        if (field.shown && !field.shown(settings)) return show({kind: 'settings'});
+        return show({kind: 'group', group: field.group});
       }
       case 'a': {
         const view = this.menus.get(key);

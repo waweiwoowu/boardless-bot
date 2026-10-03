@@ -2,6 +2,7 @@ import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, type AvalonEvent, type RoleId} from '@boardless/game-avalon';
 import {describe, expect, it} from 'vitest';
+import {tableCopy} from '../src/tables/copy.js';
 import {decodeCallback} from '../src/transport/callback.js';
 import {PEOPLE, world, type Person, type World} from './helpers/world.js';
 
@@ -14,6 +15,8 @@ import {PEOPLE, world, type Person, type World} from './helpers/world.js';
 const {ming, hua, wang, amy, ken, owner} = PEOPLE;
 const FIVE: Person[] = [ming, hua, wang, amy, ken];
 const games = [avalonGame as GameDef, toyGame as GameDef];
+/** The line under a reply to something typed during a game: how to line the chat up again. */
+const HINT = tableCopy('zh').tableHint();
 
 /** Five people at an Avalon table (4821), seat 1 leading first, started. */
 async function started(opts: {settings?: string[]} = {}) {
@@ -43,6 +46,13 @@ const evil = (role: RoleId | undefined) =>
   role === 'oberon' ||
   role === 'minion';
 
+/** "1 號 小明、3 號 小王": seats as the Chinese screens name them, in seat order. */
+const seatsText = (...seats: number[]) =>
+  [...seats]
+    .sort((a, b) => a - b)
+    .map((s) => `${s} 號 ${FIVE[s - 1]!.name}`)
+    .join('、');
+
 /** Everyone taps a vote: `true` approves. */
 async function voteAll(w: World, votes: boolean[]) {
   for (const [i, approve] of votes.entries()) {
@@ -55,7 +65,7 @@ async function voteAll(w: World, votes: boolean[]) {
 }
 
 describe('a table of Avalon', () => {
-  it('describes the setup on the lobby card, and the settings menu shows the role toggles under 自訂 only', async () => {
+  it('describes the setup on the lobby card; 自訂’s role toggles are a submenu of their own', async () => {
     const w = world({codes: ['4821'], games});
     await w.say(ming, '/new 阿瓦隆');
     expect(w.pinned(ming)[0]).toContain(
@@ -66,9 +76,27 @@ describe('a table of Avalon', () => {
     expect(labels()).not.toContain('奧伯倫：無');
     await w.tap(ming, '角色：標準'); // → 基本版
     await w.tap(ming, '角色：基本版'); // → 自訂
-    expect(labels()).toEqual(expect.arrayContaining(['梅林與刺客：有', '奧伯倫：無']));
+    // One blue button opens the toggles, apart from the other settings; the settings line leaves them out.
+    expect(labels()).not.toContain('奧伯倫：無');
+    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!)).toContainEqual(
+      expect.objectContaining({label: '🎭 選擇角色 ›', style: 'primary'}),
+    );
+    expect(w.pinned(ming)[0]).not.toContain('奧伯倫 無');
+    await w.tap(ming, '選擇角色');
+    expect(w.pinned(ming)[0]).toContain('🎭 選擇角色：點一下切換有／無');
+    expect(labels()).toEqual([
+      '梅林與刺客：有',
+      '派西維爾：有',
+      '莫甘娜：有',
+      '莫德雷德：無',
+      '奧伯倫：無',
+      '⬅️ 返回',
+    ]);
     await w.tap(ming, '梅林與刺客'); // Percival without Merlin: explained, not fixed
     expect(w.pinned(ming)[0]).toContain('⚠️ 派西維爾需要梅林');
+    expect(labels()).toContain('梅林與刺客：無'); // still on the roles' menu
+    await w.tap(ming, '返回');
+    expect(labels()).toContain('🎭 選擇角色 ›');
     for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
     await w.say(ming, '/go');
     expect(w.last(ming)).toBe('還不能開始：派西維爾需要梅林');
@@ -128,7 +156,7 @@ describe('a table of Avalon', () => {
     expect(await w.tap(ming, '確認隊伍')).toEqual({text: '需要 2 人，你選了 1 人', alert: true});
     await w.say(ming, '1 9');
     expect(w.transport.last(ming.id)!.message).toEqual({
-      text: '沒有 9 號：這桌是 1–5 號',
+      text: `沒有 9 號：這桌是 1–5 號\n${HINT}`,
       silent: true,
     });
     await w.say(ming, '2 4');
@@ -136,12 +164,13 @@ describe('a table of Avalon', () => {
     expect(w.texts(ming).find((t) => t.startsWith('👑 你是第 1 輪隊長'))).toContain(
       '已選：2 號 阿華、4 號 Amy（2/2）',
     );
-    expect(w.last(ming)).toBe('✅ 已選 2、4 號：按「✅ 確認隊伍」送出');
+    expect(w.last(ming)).toBe(`✅ 已選 2、4 號：按「✅ 確認隊伍」送出\n${HINT}`);
     await w.tap(ming, '確認隊伍');
     expect(w.tableOf(ming)!.step).toBe(step + 1);
-    // Everyone gets the vote, the leader included; the team prompt is edited into what was named.
+    // Everyone gets the vote, the leader included; the team prompt is deleted (the vote shows the team).
     for (const p of FIVE) expect(w.last(p)).toMatch(/^🗳️ (第 1 輪|Round 1)/);
-    expect(w.texts(ming)).toContain('👑 第 1 輪・第 1 次提案：你提名了 2 號 阿華、4 號 Amy');
+    expect(w.texts(ming).some((t) => t.startsWith('👑'))).toBe(false);
+    expect(w.last(ming)).toContain('⚔️ 提名：2 號 阿華、4 號 Amy');
     // Only the leader can pick: someone else's typed numbers aren't for the game.
     await w.say(hua, '1 2');
     expect(w.last(hua)).toBe('請用按鈕操作喔（/table 會把看板和按鈕再傳一次）。');
@@ -166,15 +195,20 @@ describe('a table of Avalon', () => {
     await w.say(amy, 'Approve'); // the English button's own word, typed
     expect(w.pinned(ken)[0]).toContain('🗳️ Voting: 4/5');
     await w.tap(ken, 'Reject');
-    expect(w.texts(wang)).toContain(
-      [
-        '🗳️ 第 1 輪・第 1 次提案：否決（2 贊成／3 反對）',
-        '👑 1 號 小明 提名：1 號 小明、2 號 阿華',
-        '✅ 2 阿華　4 Amy',
-        '❌ 1 小明　3 小王　5 Ken',
-        '→ 本輪否決 1/5；下一任隊長：2 號 阿華',
-      ].join('\n'),
-    );
+    // The vote prompts are deleted; the vote section shows the result, silently.
+    const vote = [
+      '🗳️ 第 1 輪・第 1 次提案：否決（2 贊成／3 反對）',
+      '',
+      '👑 隊長：1 號 小明',
+      '⚔️ 提名：1 號 小明、2 號 阿華',
+      '',
+      '✅ 2 阿華　4 Amy',
+      '❌ 1 小明　3 小王　5 Ken',
+      '',
+      '→ 本輪否決 1/5；下一任隊長：2 號 阿華',
+    ].join('\n');
+    expect(w.texts(wang).filter((t) => t.startsWith('🗳️'))).toEqual([vote]);
+    expect(w.transport.last(wang.id)!.message).toEqual({text: vote, silent: true});
     expect(w.last(hua)).toMatch(/^👑 你是第 1 輪隊長/);
   });
 
@@ -197,7 +231,11 @@ describe('a table of Avalon', () => {
     // Before the quest resolves, the card is in the log; the member's prompt doesn't say which.
     const before = w.store.games.events(gameId).filter((e) => e.type === 'QuestCardPlayed');
     expect(JSON.parse(before[0]!.payload_json)).toMatchObject({card: 'success'});
-    expect(w.texts(g).at(-1)).toMatch(/你已出牌|your card is in/);
+    // The member's prompt stays, without buttons, until the quest resolves.
+    expect(w.transport.last(g.id)!.message.text).toMatch(
+      /你已出牌，等其他隊員…（1\/2）|Your card is in/,
+    );
+    expect(w.transport.last(g.id)!.message.buttons).toBeUndefined();
     await w.tap(b, b.lang === 'en' ? 'Fail' : '失敗');
     const after = w.store.games.events(gameId).filter((e) => e.type === 'QuestCardPlayed');
     expect(after.map((e) => JSON.parse(e.payload_json) as unknown)).toEqual([
@@ -207,8 +245,10 @@ describe('a table of Avalon', () => {
     // No card value in the snapshot either (a key named "success" is a quest's result).
     expect(w.store.games.get(gameId)!.snapshot_json).not.toMatch(/[:[,]"(success|fail)"[,\]}]/);
     expect(w.texts(wang)).toContain(
-      '⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）\n任務：❌ ⏳ ⬜ ⬜ ⬜\n→ 第 2 輪（3 人），隊長：2 號 阿華',
+      `⚔️ 第 1 輪任務：失敗 ❌（1 張失敗）\n\n隊員：${seatsText(good, bad)}\n任務：❌ ⏳ ⬜ ⬜ ⬜\n\n→ 第 2 輪（3 人），隊長：2 號 阿華`,
     );
+    // The members' prompts are gone with the quest.
+    expect(w.texts(g).some((t) => /你已出牌|Your card is in/.test(t))).toBe(false);
   });
 
   it('ends on the fifth rejected team: evil wins, the review and the record name every role', async () => {
@@ -236,8 +276,15 @@ describe('a table of Avalon', () => {
     // The final board keeps every role; the post-game card offers 📜, which sends the record with the roles.
     expect(w.pinned(wang)[0]).toMatch(/😈 邪惡方獲勝！同一輪 5 次提案都被否決。$/);
     await w.tap(wang, '本局紀錄');
-    expect(w.last(wang)).toMatch(/^📜 投票紀錄｜阿瓦隆 4821\n正義方：/);
+    expect(w.last(wang)).toMatch(/^📜 投票紀錄｜阿瓦隆 4821\n\n正義方：/);
     expect(w.last(wang)).toContain(' 1-5 👑5');
+    expect(w.last(wang)).not.toContain('/table'); // after the game: no sections to line up
+    // The sections stay as the game left them, retired: a rematch starts its own.
+    const tableId = w.tableOf(ming)!.id;
+    expect(w.store.ui.live(wang.id, tableId, 'section', 'vote')).toBeUndefined();
+    expect(w.texts(wang).filter((t) => t.startsWith('🗳️ 第 1 輪・第 5 次提案：否決'))).toHaveLength(
+      1,
+    );
     // 🔁: the same seats and settings play again, with a fresh deal and a fresh record.
     await w.tap(ming, '再來一局');
     const table = w.tableOf(ming)!;
@@ -245,7 +292,53 @@ describe('a table of Avalon', () => {
     expect(w.runner.gameOf(table.id)).toBe(gameId + 1);
     expect(w.texts(hua).filter((t) => t.startsWith('🎭'))).toHaveLength(2);
     await w.say(hua, '/history');
-    expect(w.last(hua)).toBe('📜 投票紀錄｜阿瓦隆 4821\n（還沒有任何提案）');
+    expect(w.last(hua)).toBe(`📜 投票紀錄｜阿瓦隆 4821\n\n（還沒有任何提案）\n\n${HINT}`);
+  });
+});
+
+describe('the sections: the last vote and the last quest, edited in place', () => {
+  it('keep the chat from growing: one message each, edited round after round; finished prompts deleted', async () => {
+    const {w} = await started();
+    const tableId = w.tableOf(ming)!.id;
+    const section = (key: string) => w.store.ui.live(ming.id, tableId, 'section', key);
+    // Round 1: 小明 leads 1 2; everyone approves; both play Success.
+    await w.say(ming, '1 2');
+    await w.tap(ming, '確認隊伍');
+    await voteAll(w, [true, true, true, true, true]);
+    await w.tap(ming, '成功');
+    await w.tap(hua, '成功');
+    const vote = section('vote')!.message_id;
+    const quest = section('quest')!.message_id;
+    // The quest above, the vote below (nearest the prompt): the vote changes every proposal, the quest once a round.
+    expect(quest).toBeLessThan(vote);
+    const size = w.transport.messages(ming.id).length;
+    expect(w.transport.get(ming.id, vote)!.message.silent).toBe(true);
+    // Nothing left of the round's prompts in the leader's chat (小明 led and played): the sections say it all.
+    expect(w.texts(ming).some((t) => /^👑 第|你已出牌|^🗳️ 第 1 輪・第 1 次提案\n/.test(t))).toBe(
+      false,
+    );
+    // Round 2: 阿華 leads 1 2 3; approved; all three succeed.
+    await w.say(hua, '1 2 3');
+    await w.tap(hua, '確認隊伍');
+    await voteAll(w, [true, true, true, true, true]);
+    for (const p of [ming, hua, wang]) await w.tap(p, '成功');
+    expect(section('vote')!.message_id).toBe(vote);
+    expect(section('quest')!.message_id).toBe(quest);
+    expect(w.transport.get(ming.id, vote)!.message.text).toMatch(/^🗳️ 第 2 輪・第 1 次提案：通過/);
+    expect(w.transport.get(ming.id, quest)!.message.text).toMatch(/^⚔️ 第 2 輪任務：成功 ✅/);
+    expect(w.transport.messages(ming.id)).toHaveLength(size);
+    // /table brings the board and the sections back to the bottom; the old copies are deleted.
+    await w.say(ming, '/table');
+    const texts = w.texts(ming);
+    expect(texts.at(-2)).toMatch(/^⚔️ 第 2 輪任務：成功 ✅/);
+    expect(texts.at(-1)).toMatch(/^🗳️ 第 2 輪・第 1 次提案：通過/);
+    expect(texts.filter((t) => t.startsWith('🗳️ 第 2 輪'))).toHaveLength(1);
+    // /lang redraws them in the new language, in place.
+    const moved = section('vote')!.message_id;
+    await w.say(ming, '/lang en');
+    expect(w.transport.get(ming.id, moved)!.message.text).toMatch(
+      /^🗳️ Round 2 · proposal 1: approved \(5–0\)/,
+    );
   });
 });
 
@@ -255,17 +348,19 @@ describe('/role and /history', () => {
     const card = w.transport.messages(hua.id)[1]!;
     await w.say(hua, '/role');
     expect(w.transport.get(hua.id, card.id)?.deleted).toBe(true);
+    // Every role in this game is on the card; sent again, it also says how to line the chat up.
+    expect(card.message.text).toContain('\n本局角色：梅林、派西維爾、忠臣｜刺客、莫甘娜\n');
     expect(w.transport.last(hua.id)!.message).toMatchObject({
       protect: true,
-      text: card.message.text,
+      text: `${card.message.text}\n${HINT}`,
     });
     await w.say(hua, '/history');
-    expect(w.last(hua)).toBe('📜 投票紀錄｜阿瓦隆 4821\n（還沒有任何提案）');
+    expect(w.last(hua)).toBe(`📜 投票紀錄｜阿瓦隆 4821\n\n（還沒有任何提案）\n\n${HINT}`);
     await w.say(ming, '2 3');
     await w.tap(ming, '確認隊伍');
     await w.say(hua, '/history');
     expect(w.last(hua)).toBe(
-      '📜 投票紀錄｜阿瓦隆 4821\n第 1 輪（2 人）\n 1-1 👑1 → 2,3　🗳️ 投票中',
+      `📜 投票紀錄｜阿瓦隆 4821\n\n第 1 輪（2 人）\n 1-1 👑1 → 2,3　🗳️ 投票中\n\n${HINT}`,
     );
   });
 
@@ -303,7 +398,7 @@ describe('/role and /history', () => {
     await w.say(amy, '/history');
     // No outcome, so no omniscient view (S2): the public record, numbered as that game was.
     expect(w.last(amy)).toBe(
-      '📜 Vote track | Avalon 4821\nRound 1 (2 players)\n 1-1 👑1 → 1,2  ✅ 5  ❌ 1 2 3 4  rejected\n' +
+      '📜 Vote track | Avalon 4821\n\nRound 1 (2 players)\n 1-1 👑1 → 1,2  rejected\n    ✅ 5  ❌ 1 2 3 4\n\n' +
         'Rejections: round 1 ×1',
     );
   });
@@ -332,7 +427,7 @@ describe('a restart mid-quest (03 §6)', () => {
       null,
     ]);
     expect(again.texts(wang)).toContain(
-      '⚔️ 第 1 輪任務：成功 ✅（0 張失敗）\n任務：✅ ⏳ ⬜ ⬜ ⬜\n→ 第 2 輪（3 人），隊長：2 號 阿華',
+      `⚔️ 第 1 輪任務：成功 ✅（0 張失敗）\n\n隊員：${seatsText(good, other)}\n任務：✅ ⏳ ⬜ ⬜ ⬜\n\n→ 第 2 輪（3 人），隊長：2 號 阿華`,
     );
   });
 });

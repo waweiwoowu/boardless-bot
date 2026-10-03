@@ -8,6 +8,7 @@ import {
   type Prompt,
   type RenderContext,
   type Seat,
+  type Section,
   type UiButton,
   type UiMessage,
 } from '@boardless/engine';
@@ -16,6 +17,7 @@ import {
   lobbyLines,
   rejectionText,
   roleName,
+  rolesLine,
   rulesText,
   scriptText,
   settingLabel,
@@ -119,7 +121,9 @@ function endText(reason: EndReason | null, lang: Lang): string {
 function board(view: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const b = new TextBuilder();
+  // Blank lines between the blocks (the owner's ask after the live checks: the text was too tight to read).
   b.line(`${ICON} ${t('阿瓦隆', 'Avalon')}｜${t('桌號', 'table')} ${ctx.code}`);
+  b.line();
   b.line(t('任務：', 'Quests: ') + track(view));
   b.line(
     t('各輪人數：', 'Team sizes: ') +
@@ -138,6 +142,7 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
     );
     if (view.attempt >= 5 && view.stage !== 'quest') b.line(fifthWarning(view, ctx.lang));
   }
+  b.line();
   for (const info of ctx.seats) {
     const s = info.seat;
     const who =
@@ -160,6 +165,7 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
     }
     b.line(marks.length > 0 ? `${who}　${marks.join(' ')}` : who);
   }
+  if (view.stage !== 'setup') b.line();
   switch (view.stage) {
     case 'team':
       b.line(
@@ -233,6 +239,7 @@ function teamPrompt(view: AvalonView, ctx: RenderContext): UiMessage {
         `👑 You lead round ${view.round}: pick ${size} players for the quest`,
       ),
     )
+    .line()
     .line(
       t(
         `（點座位選人，或直接輸入座號，例如：${example}）`,
@@ -241,6 +248,7 @@ function teamPrompt(view: AvalonView, ctx: RenderContext): UiMessage {
     );
   if (view.twoFails === view.round) b.line(twoFailNote(ctx.lang));
   if (view.attempt >= 5) b.line(fifthWarning(view, ctx.lang));
+  b.line();
   b.line(
     draft.length > 0
       ? t(
@@ -271,7 +279,20 @@ function voteLabel(approve: boolean, lang: Lang): string {
   return approve ? pick(lang)('✅ 贊成', '✅ Approve') : pick(lang)('❌ 反對', '❌ Reject');
 }
 
-function votePrompt(view: AvalonView, ctx: RenderContext): UiMessage {
+/** "👑 隊長：…" and "⚔️ 提名：…": who leads a proposal and whom they named, one line each. */
+function leaderAndTeam(
+  b: TextBuilder,
+  leader: Seat,
+  team: readonly Seat[],
+  ctx: RenderContext,
+): void {
+  const t = pick(ctx.lang);
+  b.line(t(`👑 隊長：${seatLabel(leader, ctx)}`, `👑 Leader: ${seatLabel(leader, ctx)}`));
+  b.line(t(`⚔️ 提名：${names(team, ctx)}`, `⚔️ Team: ${names(team, ctx)}`));
+}
+
+/** The vote; once a locked vote is in (a prompt without options), the same text without buttons until the reveal. */
+function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const b = new TextBuilder()
     .line(
@@ -280,20 +301,25 @@ function votePrompt(view: AvalonView, ctx: RenderContext): UiMessage {
         `🗳️ Round ${view.round} · proposal ${view.attempt}`,
       ),
     )
-    .line(
-      t(
-        `隊長 ${seatLabel(view.leader, ctx)} 提名：${names(view.team, ctx)}`,
-        `The leader, ${seatLabel(view.leader, ctx)}, names: ${names(view.team, ctx)}`,
-      ),
-    );
+    .line();
+  leaderAndTeam(b, view.leader, view.team, ctx);
   if (view.attempt >= 5) b.line(fifthWarning(view, ctx.lang));
-  b.line(
-    t(
-      '贊成這支隊伍出任務嗎？（也可以輸入「贊成」或「反對」）',
-      'Send this team on the quest? (You can also type approve or reject.)',
-    ),
-  );
+  if (p.options.length === 0) {
+    if (view.myVote !== null) {
+      b.line().line(
+        t(
+          `你投了：${voteLabel(view.myVote, 'zh')}（不能改）；等大家投完…`,
+          `Your vote: ${voteLabel(view.myVote, 'en')} (final); waiting for the others…`,
+        ),
+      );
+    }
+    return b.build();
+  }
+  b.line()
+    .line(t('贊成這支隊伍出任務嗎？', 'Send this team on the quest?'))
+    .line(t('（也可以輸入「贊成」或「反對」）', '(You can also type approve or reject.)'));
   if (view.myVote !== null) {
+    b.line();
     b.line(
       t(
         `你投了：${voteLabel(view.myVote, 'zh')}（大家投完前都可以改）`,
@@ -312,23 +338,31 @@ function votePrompt(view: AvalonView, ctx: RenderContext): UiMessage {
   });
 }
 
-/** The same message for every member, good or evil (S4): nothing in it depends on the reader's role. */
-function questPrompt(view: AvalonView, ctx: RenderContext): UiMessage {
+/**
+ * The same message for every member, good or evil (S4): nothing in it depends on the reader's role. Once the card
+ * is in (a prompt without options) it says so — never which card — and counts the cards in until the quest resolves.
+ */
+function questPrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const b = new TextBuilder()
-    .line(
-      t(
-        `⚔️ 第 ${view.round} 輪任務：${names(view.team, ctx)}`,
-        `⚔️ Quest ${view.round}: ${names(view.team, ctx)}`,
-      ),
-    )
-    .line(
-      t(
-        '請出牌：正義方只能出成功，邪惡方可以出成功或失敗。',
-        'Play your card: good can only play Success; evil may play either.',
-      ),
-    );
+    .line(t(`⚔️ 第 ${view.round} 輪任務`, `⚔️ Quest ${view.round}`))
+    .line()
+    .line(t(`隊員：${names(view.team, ctx)}`, `Team: ${names(view.team, ctx)}`));
   if (view.twoFails === view.round) b.line(twoFailNote(ctx.lang));
+  b.line();
+  if (p.options.length === 0) {
+    const n = `${view.played.length}/${view.team.length}`;
+    b.line(
+      t(`🃏 你已出牌，等其他隊員…（${n}）`, `🃏 Your card is in; waiting for the others… (${n})`),
+    );
+    return b.build();
+  }
+  b.line(
+    t(
+      '請出牌：正義方只能出成功，邪惡方可以出成功或失敗。',
+      'Play your card: good can only play Success; evil may play either.',
+    ),
+  );
   b.line(
     t(
       '出牌後不能改；只會公布失敗的張數，不會公布誰出的。',
@@ -355,12 +389,14 @@ function assassinPrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderCo
         "🗡️ Name Merlin: three quests succeeded, and this is evil's last chance!",
       ),
     )
+    .line()
     .line(
       t(
         '和邪惡夥伴討論後，選出你認為是梅林的玩家（也可以輸入座號）。',
         'Talk it over with your partners, then pick who you think is Merlin (or type the seat number).',
       ),
     )
+    .line()
     .line(
       view.target !== null
         ? t(`已選：${seatLabel(view.target, ctx)}`, `Picked: ${seatLabel(view.target, ctx)}`)
@@ -392,90 +428,40 @@ function prompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): 
     case 'team':
       return teamPrompt(view, ctx);
     case 'vote':
-      return votePrompt(view, ctx);
+      return votePrompt(p, view, ctx);
     case 'quest':
-      return questPrompt(view, ctx);
+      return questPrompt(p, view, ctx);
     default:
       return assassinPrompt(p, view, ctx);
   }
 }
 
-/** The proposal a prompt was about, by its round and attempt. */
-function proposalOf(p: Prompt<AvalonAction>, view: AvalonView): Proposal | undefined {
-  const round = Number(p.context?.round ?? 0);
-  const attempt = Number(p.context?.attempt ?? 0);
-  return view.proposals.find((x) => x.round === round && x.attempt === attempt);
+/**
+ * A prompt once its phase is over is deleted, not kept as a line of history: the sections show the outcome (the
+ * vote, the quest), and the next prompt or the game over follows (the owner's ask after the live checks).
+ */
+function retired(): null {
+  return null;
 }
 
-function retired(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): UiMessage {
-  const t = pick(ctx.lang);
-  const round = Number(p.context?.round ?? 0);
-  const attempt = Number(p.context?.attempt ?? 0);
-  const head = t(`第 ${round} 輪・第 ${attempt} 次提案`, `Round ${round} · proposal ${attempt}`);
-  switch (p.key) {
-    case 'team': {
-      const proposal = proposalOf(p, view);
-      return {
-        text: proposal
-          ? t(
-              `👑 ${head}：你提名了 ${names(proposal.team, ctx)}`,
-              `👑 ${head}: you named ${names(proposal.team, ctx)}`,
-            )
-          : t(`👑 ${head}：已結束`, `👑 ${head}: closed`),
-      };
-    }
-    case 'vote': {
-      const proposal = proposalOf(p, view);
-      const mine =
-        view.me !== null && proposal?.votes
-          ? (proposal.votes[view.me - 1] ?? null)
-          : (view.myVote ?? null);
-      if (mine === null) return {text: t(`🗳️ ${head}：你沒有投票`, `🗳️ ${head}: you didn't vote`)};
-      const result =
-        proposal?.approved === true
-          ? t('（通過）', ' (approved)')
-          : proposal?.approved === false
-            ? t('（否決）', ' (rejected)')
-            : t('，等大家投完…', '; waiting for the others…');
-      return {
-        text: t(
-          `🗳️ ${head}：你投了 ${voteLabel(mine, 'zh')}${result}`,
-          `🗳️ ${head}: you voted ${voteLabel(mine, 'en')}${result}`,
-        ),
-      };
-    }
-    case 'quest':
-      // The same for every member: it never says which card (D10, S4).
-      return {text: t(`⚔️ 第 ${round} 輪任務：你已出牌。`, `⚔️ Quest ${round}: your card is in.`)};
-    default: {
-      const a = view.assassination;
-      return {
-        text: a
-          ? t(
-              `🗡️ 你刺殺了 ${seatLabel(a.target, ctx)}。`,
-              `🗡️ You named ${seatLabel(a.target, ctx)}.`,
-            )
-          : t('🗡️ 刺殺：已結束', '🗡️ The assassination: closed'),
-      };
-    }
-  }
-}
-
-/** A revealed proposal (05 §8): the votes, seat by seat, and what follows. */
-function proposalResult(p: Proposal, after: AvalonView, ctx: RenderContext): UiMessage {
+/**
+ * The vote section (05 §8): the last revealed proposal — the votes, seat by seat, and what follows — edited in place
+ * when the next one is revealed. Drawn from the current view, so "the next leader" is said only while it is true.
+ */
+function proposalResult(p: Proposal, view: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const head = t(
     `第 ${p.round} 輪・第 ${p.attempt} 次提案`,
     `Round ${p.round} · proposal ${p.attempt}`,
   );
-  const lines: string[] = [];
+  const b = new TextBuilder();
+  const yes = (p.votes ?? []).flatMap((v, i) => (v === true ? [i + 1] : []));
+  const no = (p.votes ?? []).flatMap((v, i) => (v === false ? [i + 1] : []));
+  const none = (p.votes ?? []).flatMap((v, i) => (v === null ? [i + 1] : []));
   if (p.auto) {
-    lines.push(t(`🔨 ${head}：自動通過`, `🔨 ${head}: approved without a vote`));
+    b.line(t(`🔨 ${head}：自動通過`, `🔨 ${head}: approved without a vote`));
   } else {
-    const yes = (p.votes ?? []).flatMap((v, i) => (v === true ? [i + 1] : []));
-    const no = (p.votes ?? []).flatMap((v, i) => (v === false ? [i + 1] : []));
-    const none = (p.votes ?? []).flatMap((v, i) => (v === null ? [i + 1] : []));
-    lines.push(
+    b.line(
       p.approved
         ? t(
             `🗳️ ${head}：通過（${yes.length} 贊成／${no.length} 反對）`,
@@ -486,30 +472,33 @@ function proposalResult(p: Proposal, after: AvalonView, ctx: RenderContext): UiM
             `🗳️ ${head}: rejected (${yes.length}–${no.length})`,
           ),
     );
-    lines.push(
-      t(
-        `👑 ${seatLabel(p.leader, ctx)} 提名：${names(p.team, ctx)}`,
-        `👑 ${seatLabel(p.leader, ctx)} named ${names(p.team, ctx)}`,
-      ),
-    );
+  }
+  b.line();
+  leaderAndTeam(b, p.leader, p.team, ctx);
+  if (!p.auto) {
     const list = (seats: Seat[]) =>
       seats.length > 0 ? seats.map((s) => compact(s, ctx)).join('　') : t('（無）', '(none)');
-    lines.push(`✅ ${list(yes)}`, `❌ ${list(no)}`);
-    if (none.length > 0) lines.push(t(`⏳ 沒投：${list(none)}`, `⏳ No vote: ${list(none)}`));
+    b.line()
+      .line(`✅ ${list(yes)}`)
+      .line(`❌ ${list(no)}`);
+    if (none.length > 0) b.line(t(`⏳ 沒投：${list(none)}`, `⏳ No vote: ${list(none)}`));
   }
+  b.line();
   if (p.approved) {
-    lines.push(t(`→ ${numbers(p.team, 'zh')}出任務`, `→ ${numbers(p.team, 'en')} go on the quest`));
-  } else if (after.stage === 'over') {
-    lines.push(t('→ 第 5 次否決', '→ The fifth rejection'));
-  } else {
-    lines.push(
+    b.line(t(`→ ${numbers(p.team, 'zh')}出任務`, `→ ${numbers(p.team, 'en')} go on the quest`));
+  } else if (view.stage === 'over') {
+    b.line(t('→ 第 5 次否決', '→ The fifth rejection'));
+  } else if (view.round === p.round && view.attempt === p.attempt + 1) {
+    b.line(
       t(
-        `→ 本輪否決 ${p.attempt}/5；下一任隊長：${seatLabel(after.leader, ctx)}`,
-        `→ Rejected ${p.attempt}/5 this round; the next leader is ${seatLabel(after.leader, ctx)}`,
+        `→ 本輪否決 ${p.attempt}/5；下一任隊長：${seatLabel(view.leader, ctx)}`,
+        `→ Rejected ${p.attempt}/5 this round; the next leader is ${seatLabel(view.leader, ctx)}`,
       ),
     );
+  } else {
+    b.line(t(`→ 本輪否決 ${p.attempt}/5`, `→ Rejected ${p.attempt}/5 this round`));
   }
-  return {text: lines.join('\n')};
+  return b.build({silent: true});
 }
 
 /** "1 Fail", "2 Fails" (English only: the Chinese counts with 張). */
@@ -535,21 +524,45 @@ function questLine(q: QuestResult, lang: Lang, players: number): string {
   );
 }
 
-function questResult(q: QuestResult, after: AvalonView, ctx: RenderContext): UiMessage {
+/**
+ * The quest section: the last quest's result, its team and the track, edited in place when the next quest resolves;
+ * "→ round N, led by …" only while the next round's first team is still the one being made or played.
+ */
+function questResult(q: QuestResult, view: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
-  const lines = [questLine(q, ctx.lang, after.players), t('任務：', 'Quests: ') + track(after)];
-  if (after.stage === 'team') {
-    lines.push(
+  const b = new TextBuilder()
+    .line(questLine(q, ctx.lang, view.players))
+    .line()
+    .line(t(`隊員：${names(q.team, ctx)}`, `Team: ${names(q.team, ctx)}`))
+    .line(t('任務：', 'Quests: ') + track(view));
+  if (playing(view) && view.round === q.round + 1 && view.attempt === 1) {
+    b.line().line(
       t(
-        `→ 第 ${after.round} 輪（${sizeOf(after)} 人），隊長：${seatLabel(after.leader, ctx)}`,
-        `→ Round ${after.round} (${sizeOf(after)} players), led by ${seatLabel(after.leader, ctx)}`,
+        `→ 第 ${view.round} 輪（${sizeOf(view)} 人），隊長：${seatLabel(view.leader, ctx)}`,
+        `→ Round ${view.round} (${sizeOf(view)} players), led by ${seatLabel(view.leader, ctx)}`,
       ),
     );
   }
-  return {text: lines.join('\n')};
+  return b.build({silent: true});
 }
 
 /**
+ * The status sections under the board (the owner's ask after the live checks: a result per message was too many
+ * messages): the last quest, then the last vote — one message each, edited in place. The vote changes every
+ * proposal and the quest once a round, so the vote is the lower one, nearest the prompt. Public facts only, the
+ * same for every role (S4).
+ */
+function sections(view: AvalonView, ctx: RenderContext): Section[] {
+  const vote = view.proposals.filter((p) => p.approved !== null).at(-1);
+  const quest = view.quests.at(-1);
+  return [
+    {key: 'quest', message: quest ? questResult(quest, view, ctx) : null},
+    {key: 'vote', message: vote ? proposalResult(vote, view, ctx) : null},
+  ];
+}
+
+/**
+ * Three successes:/**
  * Three successes: the evil team shows itself to its own (Oberon included, 05 §8) and the Assassin chooses. The
  * visible text is the same for everyone; what differs by role is under the spoiler.
  */
@@ -596,13 +609,7 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
       out.push({text: scriptText(after.inPlay, ctx.lang), silent: true});
     }
   }
-  for (const p of after.proposals) {
-    const old = before.proposals.find((x) => x.round === p.round && x.attempt === p.attempt);
-    if (p.approved !== null && (old === undefined || old.approved === null)) {
-      out.push(proposalResult(p, after, ctx));
-    }
-  }
-  for (const q of after.quests.slice(before.quests.length)) out.push(questResult(q, after, ctx));
+  // Votes and quests are not announced: their results are the sections, edited in place.
   if (before.stage !== 'assassin' && after.stage === 'assassin') {
     out.push(assassinationCall(after, ctx));
   }
@@ -708,6 +715,8 @@ function roleCard(view: AvalonView, ctx: RenderContext): UiMessage {
     .line(t('🎭 你的身分（點一下顯示）：', '🎭 Your role (tap to reveal):'))
     .spoiler(roleText(view, ctx))
     .line();
+  // Every role in this game (public: the setup, not who has what) — whether Mordred or Oberon is about.
+  b.line(t('本局角色：', 'Roles in this game: ') + rolesLine(view.inPlay, ctx.lang));
   if (view.knowledge === 'script') {
     b.line(t('閉眼確認身分由房主唸稿帶領。', 'The host reads the eyes-closed script.'));
   }
@@ -752,45 +761,57 @@ function peek(view: AvalonView, ctx: RenderContext): string {
   return parts.join(ctx.lang === 'en' ? ' | ' : '｜');
 }
 
-/** One proposal on the vote track (05 §9): ` 1-1 👑4 → 1,4　✅ 1 3 4　❌ 2 5　通過 → ⚔️ 成功（0 失敗）`. */
-function trackLine(p: Proposal, view: AvalonView, mark: (s: Seat) => string, lang: Lang): string {
+/**
+ * One proposal on the vote track (05 §9): ` 1-1 👑4 → 1,4　通過`, then its votes on a line of their own, indented
+ * (`    ✅ 1 3 4　❌ 2 5`) — one line each was too long for a phone.
+ */
+function trackLines(p: Proposal, mark: (s: Seat) => string, lang: Lang): string[] {
   const t = pick(lang);
   // A wide space between the parts in Chinese, two plain ones in English.
   const gap = t('　', '  ');
   const seats = (list: readonly Seat[]) => list.map((s) => `${s}${mark(s)}`);
-  let line = ` ${p.round}-${p.attempt} 👑${p.leader}${mark(p.leader)} → ${seats(p.team).join(',')}`;
-  if (p.auto) {
-    line += gap + t('🔨 自動通過', '🔨 auto-approved');
-  } else if (p.votes) {
-    const yes = p.votes.flatMap((v, i) => (v === true ? [i + 1] : []));
-    const no = p.votes.flatMap((v, i) => (v === false ? [i + 1] : []));
-    const none = p.votes.flatMap((v, i) => (v === null ? [i + 1] : []));
-    line += `${gap}✅ ${seats(yes).join(' ') || '-'}${gap}❌ ${seats(no).join(' ') || '-'}`;
-    if (none.length) line += `${gap}⏳ ${seats(none).join(' ')}`;
-    line += gap + (p.approved ? t('通過', 'approved') : t('否決', 'rejected'));
-  } else {
-    return line + gap + t('🗳️ 投票中', '🗳️ voting');
+  const head = ` ${p.round}-${p.attempt} 👑${p.leader}${mark(p.leader)} → ${seats(p.team).join(',')}`;
+  if (p.auto) return [head + gap + t('🔨 自動通過', '🔨 auto-approved')];
+  if (!p.votes) return [head + gap + t('🗳️ 投票中', '🗳️ voting')];
+  const yes = p.votes.flatMap((v, i) => (v === true ? [i + 1] : []));
+  const no = p.votes.flatMap((v, i) => (v === false ? [i + 1] : []));
+  const none = p.votes.flatMap((v, i) => (v === null ? [i + 1] : []));
+  let votes = `    ✅ ${seats(yes).join(' ') || '-'}${gap}❌ ${seats(no).join(' ') || '-'}`;
+  if (none.length) votes += `${gap}⏳ ${seats(none).join(' ')}`;
+  return [head + gap + (p.approved ? t('通過', 'approved') : t('否決', 'rejected')), votes];
+}
+
+/** A round's heading on the vote track: its team size, then how its quest went (or that it is being played). */
+function roundHeading(round: number, view: AvalonView, lang: Lang): string {
+  const t = pick(lang);
+  const gap = t('　', '  ');
+  const head = t(
+    `第 ${round} 輪（${sizeOf(view, round)} 人）`,
+    `Round ${round} (${sizeOf(view, round)} players)`,
+  );
+  const q = view.quests.find((x) => x.round === round);
+  if (q) {
+    return (
+      head +
+      gap +
+      (q.success
+        ? t(`⚔️ 成功（${q.fails} 失敗）`, `⚔️ success (${failsEn(q.fails)})`)
+        : t(`⚔️ 失敗（${q.fails} 失敗）`, `⚔️ failed (${failsEn(q.fails)})`))
+    );
   }
-  if (p.approved) {
-    const q = view.quests.find((x) => x.round === p.round);
-    line += q
-      ? q.success
-        ? t(` → ⚔️ 成功（${q.fails} 失敗）`, ` → ⚔️ success (${failsEn(q.fails)})`)
-        : t(` → ⚔️ 失敗（${q.fails} 失敗）`, ` → ⚔️ failed (${failsEn(q.fails)})`)
-      : t(' → ⚔️ 任務中', ' → ⚔️ on the quest');
-  }
-  return line;
+  const sent = view.proposals.some((p) => p.round === round && p.approved);
+  return sent ? head + gap + t('⚔️ 任務中', '⚔️ on the quest') : head;
 }
 
 /**
- * The vote track (05 §9): every proposal, grouped by round, with its leader, team, votes and quest result — public
- * facts only while the game runs. Once it is over (the omniscient view) evil seats carry 😈, which is where the
- * patterns jump out. Never who played a Fail (D10).
+ * The vote track (05 §9): every proposal, grouped by round under the round's quest result, with its leader, team
+ * and votes — public facts only while the game runs; a blank line between the rounds. Once it is over (the
+ * omniscient view) evil seats carry 😈, which is where the patterns jump out. Never who played a Fail (D10).
  */
 function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
   const t = pick(ctx.lang);
   const evil = (s: Seat) => (view.roles && TEAM_OF[view.roles[s - 1]!] === 'evil' ? '😈' : '');
-  const lines = [t(`📜 投票紀錄｜阿瓦隆 ${ctx.code}`, `📜 Vote track | Avalon ${ctx.code}`)];
+  const lines = [t(`📜 投票紀錄｜阿瓦隆 ${ctx.code}`, `📜 Vote track | Avalon ${ctx.code}`), ''];
   if (view.roles) {
     const side = (team: Team) =>
       view
@@ -801,6 +822,7 @@ function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
     lines.push(
       `${teamName('good', ctx.lang)}${t('：', ': ')}${side('good')}`,
       `😈 ${teamName('evil', ctx.lang)}${t('：', ': ')}${side('evil')}`,
+      '',
     );
   }
   if (view.proposals.length === 0) {
@@ -810,13 +832,9 @@ function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
   for (let round = 1; round <= 5; round++) {
     const ps = view.proposals.filter((p) => p.round === round);
     if (ps.length === 0) continue;
-    lines.push(
-      t(
-        `第 ${round} 輪（${sizeOf(view, round)} 人）`,
-        `Round ${round} (${sizeOf(view, round)} players)`,
-      ),
-    );
-    for (const p of ps) lines.push(trackLine(p, view, evil, ctx.lang));
+    lines.push(roundHeading(round, view, ctx.lang));
+    for (const p of ps) lines.push(...trackLines(p, evil, ctx.lang));
+    lines.push('');
   }
   const rejected = [1, 2, 3, 4, 5]
     .map((round) => ({
@@ -832,7 +850,7 @@ function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
           .join(sep(ctx.lang)),
     );
   }
-  return [{text: lines.join('\n'), silent: true}];
+  return [{text: lines.join('\n').trimEnd(), silent: true}];
 }
 
 /** The post-game review (復盤), from the omniscient view: the roles, the quests, the Assassin — then the vote track. */
@@ -852,8 +870,10 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
   const lines = [
     t(`📜 復盤｜阿瓦隆 ${ctx.code}`, `📜 Review | Avalon ${ctx.code}`),
     endText(view.reason, ctx.lang),
+    '',
     `${teamName('good', ctx.lang)}${t('：', ': ')}${side('good')}`,
     `${teamName('evil', ctx.lang)}${t('：', ': ')}${side('evil')}`,
+    '',
     t('任務：', 'Quests: ') + track(view),
   ];
   const a = view.assassination;
@@ -866,7 +886,7 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
       ),
     );
   }
-  lines.push(t('誰出了失敗，永遠不會公開。', 'Who played the Fail cards is never revealed.'));
+  lines.push('', t('誰出了失敗，永遠不會公開。', 'Who played the Fail cards is never revealed.'));
   return [{text: lines.join('\n'), silent: true}, ...history(view, ctx)];
 }
 
@@ -876,6 +896,7 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
   board,
   prompt,
   retired,
+  sections,
   announce,
   roleCard,
   peek,

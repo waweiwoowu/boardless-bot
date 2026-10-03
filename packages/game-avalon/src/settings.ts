@@ -152,11 +152,12 @@ const custom = (s: AvalonSettings): boolean => s.roles === 'custom';
 /** The host's ⚙️ menu, in order: a tap moves a setting to its next value. The role toggles show under 自訂 only. */
 const fields: SettingField<AvalonSettings>[] = [
   {key: 'roles', values: ['preset', 'basic', 'custom']},
-  {key: 'merlin', values: [true, false], shown: custom},
-  {key: 'percival', values: [true, false], shown: custom},
-  {key: 'morgana', values: [true, false], shown: custom},
-  {key: 'mordred', values: [true, false], shown: custom},
-  {key: 'oberon', values: [true, false], shown: custom},
+  // 自訂's toggles: a submenu of their own ("🎭 選擇角色"), apart from the table's other settings.
+  {key: 'merlin', values: [true, false], shown: custom, group: 'roleset'},
+  {key: 'percival', values: [true, false], shown: custom, group: 'roleset'},
+  {key: 'morgana', values: [true, false], shown: custom, group: 'roleset'},
+  {key: 'mordred', values: [true, false], shown: custom, group: 'roleset'},
+  {key: 'oberon', values: [true, false], shown: custom, group: 'roleset'},
   {key: 'knowledge', values: ['bot', 'script']},
   {key: 'fifthRejection', values: ['evil_wins', 'auto_approve']},
   {key: 'firstLeader', values: ['random', 'seat1']},

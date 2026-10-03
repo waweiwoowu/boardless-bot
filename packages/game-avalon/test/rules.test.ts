@@ -358,14 +358,17 @@ describe('the vote (05 §1)', () => {
     expect(r.state).toMatchObject({stage: 'team', round: 1, attempt: 2, leader: 1});
   });
 
-  it('can lock a vote on the tap: no change, and the prompt goes', () => {
+  it('can lock a vote on the tap: no change, and the prompt keeps no buttons', () => {
     let s = propose(dealt(FIVE, {leader: 1, settings: {voteChanges: 'locked'}}), [1, 2]);
     s = play(s, {seat: 2}, {type: 'vote', approve: true}).state;
     expect(decide(s, {seat: 2}, {type: 'vote', approve: false})).toEqual({
       rejected: 'vote_locked',
     });
-    expect(avalonRules.prompts(s, 2)).toEqual([]);
-    expect(avalonRules.prompts(s, 3).map((p) => p.key)).toEqual(['vote']);
+    // Done: the prompt stays on screen, without options, until the reveal.
+    expect(avalonRules.prompts(s, 2)).toEqual([
+      {key: 'vote', ns: 'v', options: [], context: {round: 1, attempt: 1}},
+    ]);
+    expect(avalonRules.prompts(s, 3)[0]?.options.map((o) => o.arg)).toEqual(['y', 'n']);
   });
 
   it('ends the game on a round’s fifth rejected team, and counts afresh each round', () => {
@@ -428,7 +431,11 @@ describe('quests', () => {
     expect(decide(after, {seat: 1}, {type: 'card', card: 'success'})).toEqual({
       rejected: 'card_played',
     });
-    expect(avalonRules.prompts(after, 1)).toEqual([]); // final on the tap
+    // Final on the tap: the prompt stays without options until the quest resolves — the same for every member.
+    expect(avalonRules.prompts(after, 1)).toEqual([
+      {key: 'quest', ns: 'q', options: [], context: {round: 1}},
+    ]);
+    expect(avalonRules.prompts(after, 2)[0]?.options.map((o) => o.arg)).toEqual(['s', 'f']);
     expect(avalonRules.view(after, 'public')).toMatchObject({played: [1], team: [1, 2]});
   });
 

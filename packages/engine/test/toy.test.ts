@@ -440,7 +440,7 @@ describe('the UI', () => {
     ]);
     expect(msg.text).toContain('你目前選：2');
     s = round(s, [2, 2, 1]).state;
-    expect(toyUi.retired!(p!, toyRules.view(s, {seat: 1}), {...ctx, me: 1}).text).toBe(
+    expect(toyUi.retired!(p!, toyRules.view(s, {seat: 1}), {...ctx, me: 1})?.text).toBe(
       '🗳️ 第 1 輪：你投了 2（+1 分 ✅）',
     );
   });

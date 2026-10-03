@@ -146,6 +146,22 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 - **`/lang`** switches the language the bot speaks to you — 繁體中文, English, or back to your Telegram app's
   (`/lang en`, `/lang 中文`, `/lang auto`, or the buttons of a bare `/lang`); your table is redrawn in it. In the menu
   and `/help`.
+- **Avalon's results are sections, edited in place** (P2's live checks: a message per result felt like spam). Each
+  chat has a **vote section** (the last vote, seat by seat) and a **quest section** (the last quest's Fail count, its
+  team and the track), one message each, updated as the game moves; **finished prompts are deleted** when their
+  phase ends, and a member's quest prompt says "🃏 你已出牌…（1/2）" without buttons until the quest resolves. The chat
+  no longer grows by a message per result, and `/table` brings the board and the sections back to the bottom.
+  Results don't buzz any more; the next prompt does. Since a reply to anything typed mid-game (a vote, `/history`)
+  lands between the sections and the prompt, it ends with "💡 輸入 /table…" — `/table` lines them up again — and the
+  game's first line and `/help` say so too. The quest section sits above the vote section: the vote changes every
+  proposal, so it stays nearest the prompt.
+- **Avalon's 自訂 role toggles are a menu of their own** ("🎭 選擇角色 ›" on ⚙️), apart from the table's other settings,
+  and left out of the settings line (the roles line says what they come to).
+- **The role card lists every role in the game** ("本局角色：…": whether Mordred or Oberon is playing), and `/role`'s
+  copy ends with the `/table` hint.
+- **Blank lines in Avalon's screens** (the board, prompts, results, the review), the vote prompt's leader and team on
+  lines of their own, and a vote track (`/history`) with the quest result on each round's heading and each
+  proposal's votes on a line of their own.
 - **Typed text a game can't use is explained** (`沒有 9 號：這桌是 1–5 號`) instead of falling through to the generic
   pointer.
 

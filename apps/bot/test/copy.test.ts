@@ -18,7 +18,7 @@ describe('the tables’ copy', () => {
   it('leaves nothing untranslated: English has no Chinese, and every string differs by language', () => {
     const zh = new Map(all('zh'));
     // Strings made only of what they are given look the same in both languages.
-    const neutral = new Set(['issue', 'lastWinners']);
+    const neutral = new Set(['issue', 'lastWinners', 'groupButton']);
     for (const [name, text] of all('en')) {
       expect(text, name).not.toMatch(cjk);
       if (!neutral.has(name)) expect(zh.get(name), name).not.toBe(text);
