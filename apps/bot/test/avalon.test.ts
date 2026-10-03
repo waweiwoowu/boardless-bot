@@ -224,9 +224,10 @@ describe('a table of Avalon', () => {
     const prompt = (p: Person) => w.transport.last(p.id)!.message;
     if (g.lang === b.lang) expect(prompt(g)).toEqual(prompt(b));
     const fail = g.lang === 'en' ? 'Fail' : '失敗';
+    const logged = w.logs.length;
     expect(await w.tap(g, fail)).toMatchObject({alert: true});
-    expect(w.logs).toContain('[game] 4821 g1 rejected (secret)');
-    expect(w.logs.some((l) => l.includes(`seat:${good} rejected`))).toBe(false);
+    // Not logged at all: even without its seat, the line would follow the presser's own tap line (S6).
+    expect(w.logs.slice(logged)).toEqual([]);
     await w.tap(g, g.lang === 'en' ? 'Success' : '成功');
     // Before the quest resolves, the card is in the log; the member's prompt doesn't say which.
     const before = w.store.games.events(gameId).filter((e) => e.type === 'QuestCardPlayed');

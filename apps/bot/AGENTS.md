@@ -78,8 +78,8 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   rebuilt from its snapshot and log — the omniscient view once it has an outcome (S2), the public one if it was ended
   early — drawn with the seats as `game_players` recorded them (the table may have renumbered since). `role()` sends
   the role card again and deletes the old one.
-- **A rejection a game marks `secret` is logged without its seat** (`[game] 4821 g1 rejected (secret)`): the seat
-  alone would say who is good.
+- **A rejection a game marks `secret` isn't logged at all**: its seat would say who is good, and even a line without
+  one would follow the presser's own `tapped` line. Unlogged, a refused secret press looks like any stale tap.
 - **Recovery** (`recover()`, at boot): every game still `playing` is rebuilt from its snapshot plus the events after
   it, its deadlines re-armed, and every chat resynced (role card if missing, board edited with "🔄 已恢復", exactly the
   prompts the seat has now). A game whose module is missing or whose `rules_version` changed is ended

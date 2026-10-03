@@ -529,6 +529,33 @@ describe('handler errors', () => {
     );
     cores.splice(0); // already closed
   });
+
+  it('a press answered too late (sent while the bot was down) is one quiet line, not a handler error', async () => {
+    const t = setup({}, (call) =>
+      call.method === 'answerCallbackQuery'
+        ? {
+            ok: false,
+            error_code: 400,
+            description:
+              'Bad Request: query is too old and response timeout expired or query ID is invalid',
+          }
+        : call.method === 'sendMessage'
+          ? sentMessage(call)
+          : {ok: true, result: true},
+    );
+    await t.send(callbackUpdate('h:4821:3:go'));
+    expect(t.metrics.snapshot().handlerErrors).toBe(0);
+    expect(t.logs).toContain(`[bot] ${AMY.id} press answered too late (the query expired)`);
+    // Any other failure to answer is still an error.
+    const u = setup({}, (call) =>
+      call.method === 'answerCallbackQuery'
+        ? {ok: false, error_code: 400, description: 'Bad Request: something else'}
+        : {ok: true, result: true},
+    );
+    await expect(u.bot.handleUpdate(callbackUpdate('h:4821:3:go'))).rejects.toThrow(
+      'something else',
+    );
+  });
 });
 
 describe('TelegramTransport', () => {

@@ -147,7 +147,7 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   answered at once from the synchronous result.
 - **Logs keep game secrets out:** a game button's choice (`v:4821:37:*`) and text typed at a playing table are
   masked, and a dispatch logs event types, never payloads. A refusal whose reason is a secret (Avalon's "good can
-  only play Success") is logged without its seat.
+  only play Success") isn't logged at all — a line without its seat still followed the presser's own tap line.
 - **The welcome** names Avalon as the game to play and the other two as coming; `/help` and the command menu add
   `/role` and `/history`.
 - **`/lang`** switches the language the bot speaks to you — 繁體中文, English, or back to your Telegram app's
@@ -180,3 +180,6 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 - **Updates from other bots are ignored.** In P1's live run another bot reached the test bot and the bot answered it
   (a 403, "the bot can't send messages to the bot") after recording it as a user; now the update is dropped before
   that, with one log line.
+- **A press sent while the bot was down no longer logs a handler error.** After a restart its action is applied, but
+  Telegram no longer takes its answer (400 "query is too old"): that is now one quiet log line instead of a stack
+  trace counted in `/health`'s `handlerErrors` (P2's live run).

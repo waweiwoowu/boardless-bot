@@ -1,5 +1,5 @@
 import {autoRetry} from '@grammyjs/auto-retry';
-import type {Api, Bot, Context} from 'grammy';
+import {GrammyError, type Api, type Bot, type Context} from 'grammy';
 import {inviteOnlyReply, isBlocked, isOwner, needsApproval} from '../access.js';
 import type {BoardlessApp} from '../app.js';
 import type {Caller} from '../caller.js';
@@ -35,6 +35,15 @@ export interface BotDeps {
 function callerOf(ctx: BotContext): Caller {
   if (!ctx.caller) throw new Error('no caller: the access middleware did not run for this update');
   return ctx.caller;
+}
+
+/** Telegram's 400 for a press answered too late: "query is too old and response timeout expired or query ID is invalid". */
+export function isExpiredQuery(err: unknown): boolean {
+  return (
+    err instanceof GrammyError &&
+    err.error_code === 400 &&
+    /query is too old|query id is invalid/i.test(err.description)
+  );
 }
 
 /** A message as one log line: newlines collapsed, cut at 200 characters. */
@@ -160,9 +169,17 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
       ctx.callbackQuery.data,
       ctx.callbackQuery.message?.message_id,
     );
-    await ctx.answerCallbackQuery(
-      answer.text ? {text: answer.text, ...(answer.alert ? {show_alert: true} : {})} : {},
-    );
+    try {
+      await ctx.answerCallbackQuery(
+        answer.text ? {text: answer.text, ...(answer.alert ? {show_alert: true} : {})} : {},
+      );
+    } catch (err) {
+      // Telegram takes a press's answer for a short while only: a press sent while the bot was down, handled after
+      // the restart, can't be answered any more (P2's live run). The press itself was applied; only its toast is
+      // lost — expected, so one line, not a handler error.
+      if (!isExpiredQuery(err)) throw err;
+      log(`[bot] ${ctx.from.id} press answered too late (the query expired)`);
+    }
   });
 
   bot.catch((err) => {

@@ -211,13 +211,12 @@ export class GameRunner {
       deriveRng(live.game.seed, `cmd:${live.seq + 1}`),
     );
     if (isRejection(decided)) {
-      // A rejection can give a secret away ("good can only play Success"): then neither its reason nor the seat
-      // it came from is logged (S6) — the seat alone would say who is good.
-      this.o.log(
-        decided.secret
-          ? `[game] ${table.code} g${gameId} rejected (secret)`
-          : `[game] ${table.code} g${gameId} ${who} rejected (${decided.rejected})`,
-      );
+      // A rejection can give a secret away ("good can only play Success"): then it isn't logged at all (S6). Its
+      // seat would say who is good, and even without one it would follow the presser's own tap line; unlogged, a
+      // refused secret press looks like any stale tap.
+      if (!decided.secret) {
+        this.o.log(`[game] ${table.code} g${gameId} ${who} rejected (${decided.rejected})`);
+      }
       return {ok: false, reason: 'rejected', rejection: decided};
     }
     if (decided.length === 0) return {ok: true, events: [], ended: false};

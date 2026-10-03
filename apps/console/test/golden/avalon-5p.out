@@ -1054,7 +1054,6 @@ boardless[5 Ken]> # The quest: the same two buttons for both members. Amy is goo
 boardless[5 Ken]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Fail
-  · [game] 1000 g1 rejected (secret)
   💬 popup: You are good: you can only play Success
 boardless[4 Amy]> :tap Success
   · [game] 1000 g1 seat:4 -> QuestCardPlayed

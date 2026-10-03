@@ -207,8 +207,9 @@ decisions. A new initiative gets a new folder. Current:
   once. Blank lines separate a message's blocks. A reply to something typed mid-game lands between the sections and
   the prompt, so it ends with the `/table` hint (`tableCopy().tableHint()`), which lines them up again.
 - **Mask secrets in logs** — the owner plays too. A dispatch logs event types, never payloads; a game button's
-  choice (`v:4821:37:*`) and text typed at a playing table are masked, and a rejection a game marks `secret` is
-  logged without its reason or its seat (the seat alone would say "this player is good").
+  choice (`v:4821:37:*`) and text typed at a playing table are masked, and a rejection a game marks `secret` isn't
+  logged at all: its seat would say "this player is good", and even without one the line would follow the presser's
+  own tap line (P2's live run).
 - **Migrations are additive.** A shipped migration is never edited; a change is a new one. A database is never reset
   to fit the code outside dev (`pnpm db:reset` refuses).
 - **The runner image holds only what the process needs**: anything new read from disk at runtime needs its own `COPY`
