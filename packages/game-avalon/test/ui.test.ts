@@ -530,6 +530,75 @@ describe('defaults (05 §4): told, never silent', () => {
   });
 });
 
+describe('statistics in words (08 §4.2, §5)', () => {
+  const record = {
+    games: 4,
+    wins: 3,
+    teams: [
+      {team: 'good', games: 3, wins: 2},
+      {team: 'evil', games: 1, wins: 1},
+    ],
+    roles: [
+      {role: 'servant', games: 2, wins: 1},
+      {role: 'merlin', games: 1, wins: 1},
+      {role: 'mordred', games: 1, wins: 1},
+    ],
+    totals: {
+      proposals: 4,
+      proposalsApproved: 3,
+      proposalsWithSelf: 2,
+      votes: 10,
+      approvals: 6,
+      quests: 0,
+    },
+    byTeam: {good: {votes: 8, accurateVotes: 6}, evil: {votes: 2, accurateVotes: 0}},
+    byRole: {merlin: {merlinHunted: 1, merlinSurvived: 1}},
+  };
+
+  it('word a record: the teams and Merlin in the overview, every role and the play in the card', () => {
+    expect(avalonUi.record!(record, 'zh', false)).toEqual([
+      '正義方 3 局 67%｜邪惡方 1 局 100%',
+      '梅林 存活 1/1',
+    ]);
+    expect(avalonUi.record!(record, 'zh', true)).toEqual([
+      '正義方 3 局 67%｜邪惡方 1 局 100%',
+      '',
+      '角色：',
+      '  梅林 1 局　勝 1（100%）　存活 1/1',
+      '  忠臣 2 局　勝 1（50%）',
+      '  莫德雷德 1 局　勝 1（100%）',
+      '',
+      '👑 當隊長 4 次：通過 75%，帶自己 50%',
+      '🗳️ 投票 10 次：贊成 60%；當正義方時看對 75%',
+    ]);
+    for (const detail of [false, true]) {
+      for (const line of avalonUi.record!(record, 'en', detail)) expect(line).not.toMatch(cjk);
+    }
+  });
+
+  it('add a game’s highlights to the review — never a quest card', () => {
+    // 1 Merlin, 2 Assassin, 3 Percival, 4 Servant, 5 Morgana; seat 1 leads first.
+    const no = Array<boolean>(5).fill(false);
+    let s = dealt(FIVE, {leader: 1});
+    s = round(s, [1, 3]); // seat 1's team: approved
+    for (let i = 0; i < 4; i++) s = voteAll(propose(s, [2, 4, 5]), no).state; // seats 2–5's: rejected
+    s = round(s, [1, 3, 4]); // seat 1's again, the round's fifth: approved
+    s = voteAll(propose(s, [2, 5]), no).state; // seat 2's again: rejected
+    s = round(s, [1, 3]); // seat 3's: the third success
+    s = play(s, {seat: 2}, {type: 'target', seat: 3}).state;
+    s = play(s, {seat: 2}, {type: 'assassinate'}).state;
+    const [review] = avalonUi.summary(avalonRules.view(s, 'omniscient'), ctxFor(5));
+    // Every good vote read the table right (each rejected team held evil); seat 1 wins the tie, the lowest.
+    expect(review!.text).toContain(
+      '\n\n✨ 本局亮點\n' +
+        '👑 最會組隊：1 號 小明（提案 2 次，通過 2 次）\n' +
+        '🎯 最會看人：1 號 小明（8 票裡 8 票看對）\n' +
+        '🙅 最常被否決：2 號 阿華（2 次）\n\n' +
+        '誰出了失敗，永遠不會公開。',
+    );
+  });
+});
+
 describe('the copy', () => {
   it('describes the lobby: roles at this count, sizes, and a pointless pick', () => {
     expect(lobbyLines(DEFAULT_SETTINGS, 3, 'zh')).toEqual([

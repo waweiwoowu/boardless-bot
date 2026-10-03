@@ -10,6 +10,7 @@ import {log as processLog, type Log} from './log.js';
 import {Metrics} from './metrics.js';
 import {GameRunner} from './runtime/runner.js';
 import {realScheduler, type Scheduler} from './runtime/scheduler.js';
+import {StatsService} from './stats/stats.js';
 import {DB_FILE, openStore, type Store} from './store/database.js';
 import {TableService} from './tables/service.js';
 import {Outbox, type OutboxOptions} from './transport/outbox.js';
@@ -31,6 +32,8 @@ export interface Core {
   outbox: Outbox;
   runner: GameRunner;
   tables: TableService;
+  /** `/stats` and `/top` (08 §4). */
+  stats: StatsService;
   /** The dev tools, built only outside prod with DEV_FAKE_PLAYERS on (the first of two guards). */
   dev: DevTools | undefined;
   app: BoardlessApp;
@@ -126,12 +129,14 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
           ...(opts.fakeDelay ? {delay: opts.fakeDelay} : {}),
         })
       : undefined;
+  const stats = new StatsService({store, games, outbox});
   const app = new BoardlessApp({
     config,
     store,
     outbox,
     runner,
     tables,
+    stats,
     dev,
     log,
     now: () => scheduler.now(),
@@ -145,6 +150,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     outbox,
     runner,
     tables,
+    stats,
     dev,
     app,
   };

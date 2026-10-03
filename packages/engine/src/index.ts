@@ -15,6 +15,7 @@ export {
   type GameUi,
   type Issue,
   type Outcome,
+  type PlayerRecord,
   type Prompt,
   type PromptOption,
   type Rejection,

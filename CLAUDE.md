@@ -176,6 +176,7 @@ pnpm console                      # the multi-seat simulator (dev only; `pnpm co
 UPDATE_GOLDEN=1 pnpm --filter console test   # rewrite the golden transcripts after an intended change
 pnpm env:check                    # env files vs their *.example templates, by key name only
 pnpm db:reset                     # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
+pnpm stats:rebuild                # recompute every finished game's statistics from its event log
 ```
 
 Windows scripts: `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs),

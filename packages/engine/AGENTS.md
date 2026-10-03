@@ -43,6 +43,10 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   `awaited` says whom the game waits for (public), for 🔔, reminders and ⏭️ — needed where a seat that acted may still
   change its mind (an Avalon vote). Put the time a stage began **in its events** (Avalon's `at`): `decide` reads the
   clock only from the command. The UI's `skipText` words ⏭️ for the host's confirmation, from the host's view.
+- **Statistics (P3):** `stats(state)` writes each seat's numbers at the end; the bot sums them per player into a
+  `PlayerRecord` (games, wins, per team and role, every number summed — overall, per team, per role) and the UI's
+  `record(record, lang, detail)` words it for `/stats` (a line or two, or the whole card). Public facts and the
+  revealed roles only.
 - **Table talk (P3):** `talk(state, seat)` says who hears a seat's typed text at an online table now, and on which
   channel (null: nobody); `GameUi.channel` labels a channel ("😈 邪惡方"). Default: everyone else, 💬.
 - Optional: `parseText` (typed input: an action,

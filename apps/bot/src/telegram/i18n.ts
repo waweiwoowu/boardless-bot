@@ -54,6 +54,14 @@ export function messages(lang: Lang) {
       description: t('設定暱稱（例：/name 小明）', 'Set your nickname (e.g. /name Amy)'),
     },
     {command: 'rules', description: t('遊戲規則', 'Game rules')},
+    {
+      command: 'stats',
+      description: t('我的戰績（例：/stats 阿瓦隆）', 'My record (e.g. /stats avalon)'),
+    },
+    {
+      command: 'top',
+      description: t('排行榜（一起玩過的人）', 'Leaderboard (people you played with)'),
+    },
     {command: 'lang', description: t('語言：繁體中文／English', 'Language: English / 繁體中文')},
     {command: 'help', description: t('說明', 'Help')},
   ];
@@ -86,6 +94,8 @@ export function messages(lang: Lang) {
           '/history 本局紀錄（阿瓦隆：投票紀錄）\n' +
           '/name 設定暱稱\n' +
           '/rules 遊戲規則\n' +
+          '/stats 我的戰績（/stats 阿瓦隆 看詳細）\n' +
+          '/top 排行榜（和你一起玩過的人）\n' +
           '/lang 切換語言（繁體中文／English）\n' +
           '/help 說明\n\n' +
           '房主的按鈕在牌桌資訊下面：設定、座位、開始遊戲。\n' +
@@ -99,6 +109,8 @@ export function messages(lang: Lang) {
           '/history Game record (Avalon: the vote track)\n' +
           '/name Set your nickname\n' +
           '/rules Game rules\n' +
+          '/stats My record (/stats avalon for the details)\n' +
+          '/top The leaderboard (people you played with)\n' +
           '/lang Switch the language (English / 繁體中文)\n' +
           '/help This help\n\n' +
           "The host's buttons are under the table card: settings, seats, start.\n" +

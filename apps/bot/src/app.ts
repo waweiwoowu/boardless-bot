@@ -4,6 +4,7 @@ import type {BotConfig} from './config.js';
 import type {DevTools} from './dev/tools.js';
 import type {Log} from './log.js';
 import type {GameRunner} from './runtime/runner.js';
+import type {StatsService} from './stats/stats.js';
 import type {Store} from './store/database.js';
 import type {TableService} from './tables/service.js';
 import {langFor, messages} from './telegram/i18n.js';
@@ -16,6 +17,7 @@ export interface AppOptions {
   outbox: Outbox;
   runner: GameRunner;
   tables: TableService;
+  stats: StatsService;
   /** Only outside prod (see dev/). */
   dev?: DevTools | undefined;
   log: Log;
@@ -142,6 +144,10 @@ export class BoardlessApp {
         return tables.name(caller, args);
       case 'rules':
         return tables.rules(caller, args || undefined);
+      case 'stats':
+        return this.o.stats.stats(caller, args || undefined);
+      case 'top':
+        return this.o.stats.top(caller, args || undefined);
       case 'lang':
       case 'language':
         return this.language(caller, args);

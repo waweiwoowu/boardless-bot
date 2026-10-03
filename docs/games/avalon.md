@@ -162,7 +162,14 @@ stored). During the **assassination**, what an evil player types reaches only th
 can agree on Merlin; good players still talk to everyone. A voice call is better still. In person, nothing is
 relayed: people talk out loud.
 
-## Not yet (P3)
+## Statistics
 
-`/stats` — the numbers each game records already
+Every finished game counts (an ended-early one doesn't; fake players never do). **`/stats`** gives your record in
+every game — games, wins and win rate, per team, Merlin's survivals and the Assassin's hits — and the people you
+play with most; **`/stats 阿瓦隆`** the whole card: your current and best winning streaks, every role you played
+with its win rate, how your teams fared as leader (approved, with yourself on them), how you vote (approvals, and as
+good how often you read the table right: approving clean teams, rejecting teams with evil), your quests and the
+Lady's finds. **`/top 阿瓦隆`** ranks, by win rate, you and the people you have played with who have five games or
+more. The review at the end of a game adds two or three highlights ("👑 最會組隊", "🎯 最會看人", "🙅 最常被否決").
+None of it ever uses who played a quest card: the bot doesn't know
 ([08 §4](../../.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)).

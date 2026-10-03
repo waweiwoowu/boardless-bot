@@ -5,6 +5,7 @@ import {
   TextBuilder,
   type GameUi,
   type Lang,
+  type PlayerRecord,
   type Prompt,
   type RenderContext,
   type Seat,
@@ -26,7 +27,7 @@ import {
   sizesLine,
   teamName,
 } from './copy.js';
-import {TEAM_OF, type RoleId, type Team} from './roles.js';
+import {ROLES, TEAM_OF, type RoleId, type Team} from './roles.js';
 import type {
   AvalonAction,
   AvalonView,
@@ -1107,6 +1108,178 @@ function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
   return [{text: lines.join('\n').trimEnd(), silent: true}];
 }
 
+/**
+ * Two or three highlights of the game for the review (08 §5): the leader whose teams went through, the good player
+ * who read the table best, the leader rejected most — from the public record and the roles revealed at the end.
+ * Never a quest card (D10).
+ */
+function highlights(view: AvalonView, ctx: RenderContext): string[] {
+  const t = pick(ctx.lang);
+  const roles = view.roles ?? [];
+  const evil = (s: Seat) => roles[s - 1] !== undefined && TEAM_OF[roles[s - 1]!] === 'evil';
+  const seats = Array.from({length: view.players}, (_, i) => i + 1);
+  /** The seat with the most of `score` (at least `min`); the lowest seat wins a tie. */
+  const best = (score: (s: Seat) => number, min: number) => {
+    let top: Seat | undefined;
+    for (const s of seats)
+      if (score(s) >= min && (top === undefined || score(s) > score(top))) top = s;
+    return top;
+  };
+  const led = (s: Seat) => view.proposals.filter((p) => p.leader === s && !p.auto);
+  const lines: string[] = [];
+  const builder = best((s) => led(s).filter((p) => p.approved).length, 2);
+  if (builder !== undefined) {
+    const mine = led(builder);
+    const passed = mine.filter((p) => p.approved).length;
+    lines.push(
+      t(
+        `👑 最會組隊：${seatLabel(builder, ctx)}（提案 ${mine.length} 次，通過 ${passed} 次）`,
+        `👑 Best at building a team: ${seatLabel(builder, ctx)} (${passed} of ${mine.length} teams approved)`,
+      ),
+    );
+  }
+  // A good player's vote read right: approving a team without evil, rejecting one with evil.
+  const reads = (s: Seat) =>
+    view.proposals.flatMap((p) =>
+      p.votes && p.votes[s - 1] != null ? [p.votes[s - 1] === !p.team.some(evil)] : [],
+    );
+  const reader = best((s) => (evil(s) ? -1 : reads(s).filter(Boolean).length), 3);
+  if (reader !== undefined) {
+    const mine = reads(reader);
+    lines.push(
+      t(
+        `🎯 最會看人：${seatLabel(reader, ctx)}（${mine.length} 票裡 ${mine.filter(Boolean).length} 票看對）`,
+        `🎯 Sharpest eye: ${seatLabel(reader, ctx)} (${mine.filter(Boolean).length} of ${mine.length} votes right)`,
+      ),
+    );
+  }
+  const rejected = best((s) => led(s).filter((p) => p.approved === false).length, 2);
+  if (rejected !== undefined) {
+    const n = led(rejected).filter((p) => p.approved === false).length;
+    lines.push(
+      t(
+        `🙅 最常被否決：${seatLabel(rejected, ctx)}（${n} 次）`,
+        `🙅 Rejected most: ${seatLabel(rejected, ctx)} (${n} times)`,
+      ),
+    );
+  }
+  return lines;
+}
+
+/** "57%": a rate; nothing to divide by gives no line at all (see `record`). */
+const rate = (part: number, whole: number): string => `${Math.round((part / whole) * 100)}%`;
+
+/**
+ * A player's Avalon record in words (/stats, 08 §4.2, §5): the two teams; then (in detail) each role — Merlin's
+ * survivals, the Assassin's hits — and how they lead, vote and fare on quests, and the Lady. Numbers only from
+ * public facts and the roles revealed at the end: never a quest card (D10).
+ */
+function record(r: PlayerRecord, lang: Lang, detail: boolean): string[] {
+  const t = pick(lang);
+  const n = (k: string, from: Record<string, number> = r.totals) => from[k] ?? 0;
+  const teamLine = (['good', 'evil'] as const)
+    .flatMap((team) => {
+      const x = r.teams.find((y) => y.team === team);
+      return x
+        ? [
+            t(
+              `${teamName(team, 'zh')} ${x.games} 局 ${rate(x.wins, x.games)}`,
+              `${teamName(team, 'en')} ${x.games} · ${rate(x.wins, x.games)}`,
+            ),
+          ]
+        : [];
+    })
+    .join(t('｜', ' | '));
+  const merlin = r.byRole.merlin ?? {};
+  const assassin = r.byRole.assassin ?? {};
+  const survival =
+    n('merlinHunted', merlin) > 0
+      ? t(
+          `存活 ${n('merlinSurvived', merlin)}/${n('merlinHunted', merlin)}`,
+          `survived ${n('merlinSurvived', merlin)}/${n('merlinHunted', merlin)}`,
+        )
+      : '';
+  const hits =
+    n('assassinations', assassin) > 0
+      ? t(
+          `命中 ${n('assassinHits', assassin)}/${n('assassinations', assassin)}`,
+          `hit ${n('assassinHits', assassin)}/${n('assassinations', assassin)}`,
+        )
+      : '';
+  const lines = teamLine ? [teamLine] : [];
+  if (!detail) {
+    const special = [
+      ...(survival ? [`${roleName('merlin', lang)} ${survival}`] : []),
+      ...(hits ? [`${roleName('assassin', lang)} ${hits}`] : []),
+    ];
+    if (special.length > 0) lines.push(special.join(t('｜', ' | ')));
+    return lines;
+  }
+  // Each role played, in the game's order (good first).
+  const roles = [...r.roles].sort(
+    (a, b) => ROLES.indexOf(a.role as RoleId) - ROLES.indexOf(b.role as RoleId),
+  );
+  if (roles.length > 0) {
+    lines.push('', t('角色：', 'Roles:'));
+    for (const x of roles) {
+      const role = x.role as RoleId;
+      const extra = role === 'merlin' ? survival : role === 'assassin' ? hits : '';
+      lines.push(
+        `  ${ROLES.includes(role) ? shortRoleName(role, lang) : x.role} ` +
+          t(
+            `${x.games} 局　勝 ${x.wins}（${rate(x.wins, x.games)}）`,
+            `${x.games} · won ${x.wins} (${rate(x.wins, x.games)})`,
+          ) +
+          (extra ? t(`　${extra}`, ` · ${extra}`) : ''),
+      );
+    }
+  }
+  const play: string[] = [];
+  if (n('proposals') > 0) {
+    play.push(
+      t(
+        `👑 當隊長 ${n('proposals')} 次：通過 ${rate(n('proposalsApproved'), n('proposals'))}，帶自己 ${rate(n('proposalsWithSelf'), n('proposals'))}`,
+        `👑 Led ${n('proposals')} teams: ${rate(n('proposalsApproved'), n('proposals'))} approved, ${rate(n('proposalsWithSelf'), n('proposals'))} with yourself`,
+      ),
+    );
+  }
+  if (n('votes') > 0) {
+    const good = r.byTeam.good ?? {};
+    // Trust accuracy counts for good players only (08 §4.2): evil knows who is evil.
+    const accurate =
+      n('votes', good) > 0
+        ? t(
+            `；當正義方時看對 ${rate(n('accurateVotes', good), n('votes', good))}`,
+            `; read right as good ${rate(n('accurateVotes', good), n('votes', good))}`,
+          )
+        : '';
+    play.push(
+      t(
+        `🗳️ 投票 ${n('votes')} 次：贊成 ${rate(n('approvals'), n('votes'))}${accurate}`,
+        `🗳️ Voted ${n('votes')} times: ${rate(n('approvals'), n('votes'))} approvals${accurate}`,
+      ),
+    );
+  }
+  if (n('quests') > 0) {
+    play.push(
+      t(
+        `⚔️ 出任務 ${n('quests')} 次：失敗 ${n('questsFailed')} 次`,
+        `⚔️ On ${n('quests')} quests: ${n('questsFailed')} failed`,
+      ),
+    );
+  }
+  if (n('ladyChecks') > 0) {
+    play.push(
+      t(
+        `🌊 湖中女神：查驗 ${n('ladyChecks')} 次，查到邪惡方 ${n('ladyFoundEvil')} 次`,
+        `🌊 Lady of the Lake: ${n('ladyChecks')} examined, ${n('ladyFoundEvil')} evil found`,
+      ),
+    );
+  }
+  if (play.length > 0) lines.push('', ...play);
+  return lines;
+}
+
 /** The post-game review (復盤), from the omniscient view: the roles, the quests, the Assassin — then the vote track. */
 function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
   const t = pick(ctx.lang);
@@ -1163,6 +1336,8 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
       ),
     );
   }
+  const best = highlights(view, ctx);
+  if (best.length > 0) lines.push('', t('✨ 本局亮點', '✨ Highlights'), ...best);
   lines.push('', t('誰出了失敗，永遠不會公開。', 'Who played the Fail cards is never revealed.'));
   return [{text: lines.join('\n'), silent: true}, ...history(view, ctx)];
 }
@@ -1229,6 +1404,7 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
   rejection: rejectionText,
   skipText,
   channel: (channel, lang) => (channel === 'evil' ? pick(lang)('😈 邪惡方', '😈 Evil') : '💬'),
+  record,
   ack: (action, lang) => {
     const t = pick(lang);
     switch (action.type) {

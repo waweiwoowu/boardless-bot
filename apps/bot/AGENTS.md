@@ -24,8 +24,11 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    bot.ts         middleware (reach, log, caller + gate) → app; menus, profile, countApiCalls, installAutoRetry
   │    transport.ts   TelegramTransport: UiMessage → sendMessage / editMessageText, errors → outbox kinds
   │    i18n.ts        the bot-level copy, langFor(), menus — grammY-free     message-limit.ts
+  ├─ stats/         StatsService: /stats, /top (08 §4–§5); rebuild.ts recomputes game_players from the logs
+  │                 (stats-rebuild.ts is its entry: pnpm stats:rebuild, or node apps/bot/dist/stats-rebuild.js)
   ├─ dev/           DevTools: fake players, /dev as — built only outside prod
-  ├─ store/         SQLite: migrations (v3), users, audit, tables, seats, games (+ events, players), ui-messages
+  ├─ store/         SQLite: migrations (v3), users, audit, tables, seats, games (+ events, players), ui-messages,
+  │                 stats (the read-only statistics queries)
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
   ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
   ├─ health.ts      /health (health-check.ts is the Docker probe)

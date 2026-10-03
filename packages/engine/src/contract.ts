@@ -300,6 +300,27 @@ export interface GameUi<View, Action, Settings = unknown> {
   skipText?(view: View, ctx: RenderContext): string;
   /** A relayed message's label on one of the game's `talk` channels ("😈 邪惡方"). Default: 💬. */
   channel?(channel: string, lang: Lang): string;
+  /**
+   * A player's record in words (`/stats`, 08 §5): one or two lines for the overview, or (`detail`) the whole card for
+   * `/stats <game>` — teams, roles, the game's own numbers. The bot writes the games, wins and streaks above it.
+   */
+  record?(record: PlayerRecord, lang: Lang, detail: boolean): string[];
+}
+
+/**
+ * A player's record in one game (08 §4), summed by the bot from `game_players` for `/stats`: games and wins, per
+ * team and per role, and every number the game's `stats()` wrote — summed over all those games, per team and per
+ * role. The game's UI words it (`GameUi.record`).
+ */
+export interface PlayerRecord {
+  games: number;
+  wins: number;
+  /** Most played first. */
+  teams: Array<{team: string; games: number; wins: number}>;
+  roles: Array<{role: string; games: number; wins: number}>;
+  totals: Record<string, number>;
+  byTeam: Record<string, Record<string, number>>;
+  byRole: Record<string, Record<string, number>>;
 }
 
 /** One status section: its key (one message per key per chat) and what it shows now. */

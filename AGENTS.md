@@ -84,6 +84,7 @@ pnpm dev              # the bot in watch mode (scripts\dev.bat checks .env first
 pnpm console          # the multi-seat simulator (dev only; a piped script runs unattended)
 pnpm env:check        # env files vs their *.example templates, by key name only
 pnpm db:reset         # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
+pnpm stats:rebuild    # recompute every finished game's statistics from its event log
 ```
 
 There is no ESLint: the gate is **typecheck + test + Prettier**, and **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml))

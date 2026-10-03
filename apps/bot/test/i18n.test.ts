@@ -54,6 +54,8 @@ describe('command menus', () => {
       'history',
       'name',
       'rules',
+      'stats',
+      'top',
       'lang',
       'help',
     ]);

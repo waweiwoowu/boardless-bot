@@ -107,6 +107,13 @@ export class GameRepo {
       .all() as GameRow[];
   }
 
+  /** Every finished game, oldest first: what the stats rebuild replays (08 §1 principle 3). */
+  finished(): GameRow[] {
+    return this.db
+      .prepare("SELECT * FROM games WHERE status = 'finished' ORDER BY id")
+      .all() as GameRow[];
+  }
+
   /** The table's most recent game. */
   latestOfTable(tableId: number): GameRow | undefined {
     return this.db

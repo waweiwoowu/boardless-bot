@@ -67,6 +67,19 @@ first boot; the image before it then refuses the newer database ("written by a n
 after such a deploy, `docker-up.bat previous` is not a way back: fix forward, or restore the backup taken before the
 deploy. The boot line and `/health`'s `db.schemaVersion` say which schema the volume is at.
 
+## Statistics
+
+Every finished game writes its players' results and numbers (`game_players`), which `/stats` and `/top` read. When
+a statistic's definition changes in a new build, recompute them all from the event logs — between sessions, though
+SQLite's locking keeps it safe beside the running bot:
+
+```powershell
+docker compose exec bot node apps/bot/dist/stats-rebuild.js   # prod; dev: pnpm stats:rebuild
+```
+
+It replays each finished game from its first event and rewrites only `game_players`; a game this build can't replay
+(another rules version) is skipped, and named.
+
 ## Dev beside prod
 
 The dev bot (`scripts\dev.bat`, the test bot's token, `localhost:8090`) and the prod container (`@BoardlessBot`,

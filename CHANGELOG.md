@@ -152,6 +152,12 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   ("💬 3 號 小王：……", silent, in each reader's language; one message a second at most; never stored or logged — the
   log line is masked). During Avalon's assassination the evil team talks only among itself ("😈 邪惡方 …"), Oberon
   included. The lobby card and the game's start say so.
+- **`/stats` and `/top`** (08 §4–§5): `/stats` sums your finished games per game (games, wins, per team, Merlin's
+  survivals, the Assassin's hits) and names the people you play with most; `/stats 阿瓦隆` is the whole card
+  (winning streaks, every role, leading, voting — and, as good, how often you read the table right — quests, the
+  Lady); `/top 阿瓦隆` ranks by win rate you and the people you have played with, from five games. In the menu and
+  `/help`. Avalon's review adds two or three highlights. **`pnpm stats:rebuild`** (in the container
+  `node apps/bot/dist/stats-rebuild.js`) recomputes every finished game's numbers from its event log.
 
 ### Changed
 
