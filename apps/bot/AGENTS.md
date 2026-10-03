@@ -109,7 +109,8 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   `ui_messages` (one live row per slot; the key in `prompt_key`). `show` edits the live message (or sends a fresh
   one, optionally pinned, deleting or unpinning the old); `retire` edits it into its outcome without buttons;
   `remove` deletes it; `sweep` retires a table's every live message in a chat, and `retireKind` only one kind,
-  leaving the text.
+  leaving the text. Outside the slots, `send` and `edit` handle one-off messages, and `delete` removes one known
+  message (the bot's own pin notice).
 - **Coalescing:** an edit still waiting in the queue is replaced by a newer one for the same slot; an edit that changes
   nothing is skipped.
 - **Errors by kind:** 403 → the chat's queue is dropped and `onBlocked` marks the seat 📵 (the host is told); "message
@@ -164,7 +165,8 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
 
 - **Middleware order:** (1) reach — a sender who isn't on the deny-list and isn't a bot, in a **private** chat;
   everything else is dropped without a reply (another bot can't play, and a reply to it only gets a 403: P1's live
-  run); (2) one log line per message or press ("no `tapped` line = the update never arrived"), with a game
+  run). An update from **the bot itself** is Telegram's "pinned a message" notice after a pin: deleted through the
+  outbox (`outbox.delete`), unlogged — P1 and P2 logged it as "another bot"; (2) one log line per message or press ("no `tapped` line = the update never arrived"), with a game
   button's choice and text typed at a playing table masked; (3) the caller — `users.seen()`, the language, the invite
   gate. Then the app (`app.text`, `app.press`, `app.nonText`).
 - **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's

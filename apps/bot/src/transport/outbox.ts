@@ -38,6 +38,7 @@ export type SweepTexts = Partial<Record<UiKind, UiMessage | null>>;
 type Op =
   | {type: 'send'; chatId: number; message: UiMessage}
   | {type: 'edit'; chatId: number; messageId: number; message: UiMessage}
+  | {type: 'delete'; chatId: number; messageId: number}
   | {type: 'show'; chatId: number; slot: Slot; message: UiMessage; opts: Required<ShowOptions>}
   | {type: 'retire'; chatId: number; slot: Slot; message: UiMessage | null}
   | {type: 'remove'; chatId: number; slot: Slot}
@@ -138,6 +139,11 @@ export class Outbox {
   /** Edit one known message (not a tracked slot), e.g. a confirmation the user just answered. */
   edit(chatId: number, messageId: number, message: UiMessage): void {
     this.enqueue({type: 'edit', chatId, messageId, message});
+  }
+
+  /** Delete one known message (not a tracked slot): Telegram's "pinned a message" notice after the bot pins. */
+  delete(chatId: number, messageId: number): void {
+    this.enqueue({type: 'delete', chatId, messageId});
   }
 
   /** Make a slot show `message`: edit its live message in place, or send a fresh one (`fresh`, or none yet). */
@@ -322,6 +328,9 @@ export class Outbox {
       case 'edit':
         await this.tolerant((t) => t.edit(op.chatId, op.messageId, op.message));
         return;
+      case 'delete':
+        await this.tolerant((t) => t.delete(op.chatId, op.messageId));
+        return;
       case 'show':
         return this.executeShow(op);
       case 'retire':
@@ -456,6 +465,7 @@ function describe(op: Op): string {
   switch (op.type) {
     case 'send':
     case 'edit':
+    case 'delete':
       return op.type;
     case 'show':
     case 'retire':

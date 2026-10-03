@@ -33,7 +33,7 @@ and tested, and has been played live on the test bot (5 to 10 players, across a 
 and English, and the results show in a vote and a quest message edited in place; `v0.1.0-alpha.1` is tagged for one
 in-person game with friends.
 
-**P3 completes Avalon** (built, its live checks next): the Lady of the Lake; deadlines on every stage — on by default
+**P3 completes Avalon** (merged; played live in person, an online table still to play): the Lady of the Lake; deadlines on every stage — on by default
 online — with a reminder halfway and the defaults said aloud; the host's 🔔 and ⏭️; a game that goes on when someone
 leaves, and a quiet host who can be replaced; table talk at online tables (the evil team's own channel during the
 assassination); `/stats` and `/top`; nightly backups and the owner's `/admin` ([deployment](deployment.md)).

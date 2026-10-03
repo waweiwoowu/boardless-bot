@@ -16,6 +16,7 @@ import {TransportError} from '../src/transport/transport.js';
 import {testConfig} from './helpers/config.js';
 import {
   AMY,
+  botInfo,
   callbackUpdate,
   messageUpdate,
   offlineBot,
@@ -244,6 +245,21 @@ describe('who reaches the bot', () => {
       `[bot] ignored an update from bot ${other.id}`,
     ]);
     expect(t.store.users.get(other.id)).toBeUndefined();
+  });
+
+  it('deletes its own "pinned a message" notice, quietly (P3’s live checks)', async () => {
+    const t = setup();
+    const self = botInfo as User;
+    const chat = {id: AMY.id, type: 'private', first_name: AMY.first_name};
+    const notice = messageUpdate({pinned_message: {message_id: 9, date: 0, chat}}, self, chat);
+    await t.send(notice);
+    // Anything else from itself is dropped without a call.
+    await t.send(messageUpdate({text: 'echo'}, self, chat));
+    expect(t.bot.calls.map((c) => [c.method, c.payload])).toEqual([
+      ['deleteMessage', {chat_id: AMY.id, message_id: notice.message!.message_id}],
+    ]);
+    expect(t.logs).toEqual([]);
+    expect(t.store.users.get(self.id)).toBeUndefined();
   });
 
   it('stays silent in a group (private chats only, D1)', async () => {
