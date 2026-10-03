@@ -76,8 +76,8 @@ The dev bot offers **阿瓦隆** (Avalon, P2 — the game prod offers too; [how 
    **`/dev as 3`** swaps you into fake player #3's seat, to see the game from there.
 4. ⚙️ settings (the roles, how roles learn what they know, the fifth rejection, the first leader, vote changes; the
    mode), 🔀 seats (tap players in clockwise order), 👥 players (remove, make host), 🔒 lock, then ▶️ 開始遊戲.
-5. Each seat gets a spoilered role card (👁 shows it again as a popup; `/role` sends it again), a pinned board and,
-   when it is their turn, a prompt: the leader taps or types seats (`1 3 4`), everyone votes (or types 贊成/反對, approve/reject),
+5. Each seat gets a spoilered role card (👁 shows it again as a popup; `/role` sends it again) — alone at first:
+   ▶️ 看好了，繼續 (or 20 seconds) brings a pinned board and, when it is their turn, a prompt: the leader taps or types seats (`1 3 4`), everyone votes (or types 贊成/反對, approve/reject),
    the team plays its cards. `/history` shows the vote track; `/table` sends the board and buttons again; `/leave`
    asks first during a game.
 6. Stop the bot mid-game (Ctrl+C) and start it again: the game resumes, every board marked "🔄 已恢復".

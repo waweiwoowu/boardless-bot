@@ -300,14 +300,17 @@ describe('the sections: the last vote and the last quest, each edited in place',
 });
 
 describe('announcements (S3)', () => {
-  it('open with the first leader, and give the host the script when the table reads it', () => {
+  it('open quietly (the board names the first leader), and give the host the script when the table reads it', () => {
     const s = dealt(FIVE, {leader: 4, settings: {knowledge: 'script'}});
     const before = avalonRules.view(avalonRules.initial(), {seat: 1});
     const host = avalonUi.announce(before, view(s, 1), ctxFor(5, 'zh', 1)).map((m) => m.text);
-    expect(host[0]).toBe('🎲 首任隊長：4 號 Amy');
-    expect(host[1]).toMatch(/^📖 閉眼腳本（請房主唸出來）\n1\. 所有人閉上眼睛/);
+    expect(host).toHaveLength(1);
+    const board = avalonUi.board(view(s, 2), ctxFor(5, 'zh', 2)).text;
+    expect(board).toContain('⏳ 隊長 4 號 Amy 正在選 2 人…');
+    expect(board).toContain('👑');
+    expect(host[0]).toMatch(/^📖 閉眼腳本（請房主唸出來）\n1\. 所有人閉上眼睛/);
     const other = avalonUi.announce(before, view(s, 2), ctxFor(5, 'zh', 2));
-    expect(other).toHaveLength(1);
+    expect(other).toEqual([]);
   });
 
   it('leave the votes and the quests to the sections', () => {
@@ -459,14 +462,15 @@ describe('the Lady of the Lake', () => {
     );
   });
 
-  it('is announced at the start with the first leader, and said on the lobby card', () => {
+  it('is on the board from the start (no opening line), and said on the lobby card', () => {
     const s = dealt(SEVEN, {leader: 1, settings: {lady: true}});
-    const [first] = avalonUi.announce(
+    const opening = avalonUi.announce(
       avalonRules.view(avalonRules.initial(), {seat: 2}),
       view(s, 2),
       ctxFor(7, 'zh', 2),
     );
-    expect(first!.text).toBe('🎲 首任隊長：1 號 小明\n🌊 湖中女神：7 號 大雄');
+    expect(opening).toEqual([]);
+    expect(avalonUi.board(view(s, 2), ctxFor(7, 'zh', 2)).text).toContain('🌊 湖中女神：7 號 大雄');
     expect(lobbyLines({...DEFAULT_SETTINGS, lady: true}, 7, 'zh')).toContain(
       '🌊 湖中女神：第 2、3、4 輪任務後使用',
     );

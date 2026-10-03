@@ -794,14 +794,8 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
   const t = pick(ctx.lang);
   const out: UiMessage[] = [];
   if (before.round === 0 && after.round >= 1) {
-    const first = t(
-      `🎲 首任隊長：${seatLabel(after.leader, ctx)}`,
-      `🎲 The first leader: ${seatLabel(after.leader, ctx)}`,
-    );
-    out.push({
-      text: after.lady ? `${first}\n${ladyLine(after.lady.holder, [], ctx)}` : first,
-      silent: true,
-    });
+    // No opening line: the board names the first leader (👑, "隊長 … 正在選") and the Lady's holder (🌊), and the
+    // vote prompt the leader again — one message less while the role card is still being read (2026-10-03).
     const host = ctx.seats.find((s) => s.host)?.seat;
     if (after.knowledge === 'script' && host !== undefined && host === ctx.me) {
       out.push({text: scriptText(after.inPlay, ctx.lang), silent: true});

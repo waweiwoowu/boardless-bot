@@ -209,6 +209,11 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   proposal's votes on a line of their own.
 - **Typed text a game can't use is explained** (`沒有 9 號：這桌是 1–5 號`) instead of falling through to the generic
   pointer.
+- **A new game opens with the role card alone** (P3's live checks: five messages at once, and the role card was the
+  one people missed). Each chat gets its role card with **▶️ 看好了，繼續**; the board, the sections and the prompts
+  come when the player presses it, or 20 seconds after the start, drawn from the game as it is then. 🔔, `/table`,
+  `/lang` and a restart bring them too; the first stage's deadline counts from the end of those 20 seconds. Avalon's
+  opening line "🎲 首任隊長：…" is gone: the board shows the leader (👑) and the Lady's holder.
 
 ### Fixed
 
@@ -226,3 +231,5 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   P1 and P2 took for another bot (P3's live checks: every one came a second after a pin; P1's 403 was the bot
   answering its own notice). The bot now deletes the notice, without a log line; the pin stays, and a chat no longer
   grows a line per game.
+- **🔀's 🎲 隨機 and ↩️ 重來 work.** Both had been on the seat menu since P1 but answered "這個按鈕已過期": 🎲 now shuffles
+  the seats, ↩️ starts the tapped order over (P3's live checks).

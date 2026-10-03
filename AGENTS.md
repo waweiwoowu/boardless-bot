@@ -27,7 +27,7 @@ picks by tap or typed seat numbers, votes, quests whose cards are never attribut
 friends' in-person test. **P3, Avalon complete, is merged** (PR #10, 2026-10-03): the Lady of
 the Lake, deadlines with a reminder and announced defaults, the host's 🔔 and ⏭️, leaving and a quiet host, table talk
 at online tables (Avalon's evil channel), `/stats` and `/top`, nightly backups and the owner's `/admin`; played live
-in person on the test bot, an online table still to play. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
+on the test bot (in person and online; a new game now opens with the role card alone), table talk still to play. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
 pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
@@ -204,6 +204,9 @@ decisions. A new initiative gets a new folder. Current:
   bypassing it.
 - **Plain text by default** (no `parse_mode`); spoilers through `entities`; rich messages only as an opt-in
   alternative.
+- **A new game opens with each chat's role card alone** (the intro: ▶️ 看好了，繼續, or 20 s): the board, the
+  sections and the prompts follow, drawn from the state then. Anything sent to a held chat goes through the runner's
+  `release`; a game's opening announcement waits for it (P3's live checks: the role card got lost in five messages).
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
   **sections** (Avalon's last vote and last quest) are edited in place, so their results don't buzz: the next prompt
   does.

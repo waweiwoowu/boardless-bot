@@ -300,9 +300,21 @@ describe('host powers', () => {
     const t = w.tableOf(ming)!;
     expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([wang.id, ming.id, hua.id]);
     expect(w.pinned(ming)[0]).toContain(' 2 號 小明 🏠（你）');
+    // 🎲 隨機 shuffles every seat (the test world reverses them) and moves the step; the main card is back.
     await w.tap(ming, '座位');
-    await w.tap(ming, '隨機');
-    expect(w.store.seats.list(t.id)).toHaveLength(3);
+    const step = w.tableOf(ming)!.step;
+    expect(await w.tap(ming, '隨機')).toEqual({});
+    expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([hua.id, ming.id, wang.id]);
+    expect(w.tableOf(ming)!.step).toBe(step + 1);
+    expect(w.logs).toContain('[table] 4821 seats arranged');
+    expect(w.find(ming, '開始遊戲').data).toBe(`h:4821:${step + 1}:go`);
+    // 重來 starts the picking over, without touching the seats.
+    await w.tap(ming, '座位');
+    await w.tap(ming, '3 號 小王');
+    expect(w.pinned(ming)[0]).toContain('已點：3 號 小王');
+    expect(await w.tap(ming, '重來')).toEqual({});
+    expect(w.pinned(ming)[0]).not.toContain('已點：');
+    expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([hua.id, ming.id, wang.id]);
   });
 
   it('removes a player, who is told; audited', async () => {

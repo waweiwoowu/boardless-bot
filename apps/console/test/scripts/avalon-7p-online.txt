@@ -10,6 +10,8 @@
 :tap 返回
 :edits off
 :tap 開始
+# The role card alone first; ▶️ brings the board, the sections and the vote the fakes already opened.
+:tap 看好了
 # The fakes vote at once; the owner lets the clock run: halfway the vote prompt comes again at the bottom (it
 # buzzes), and at the deadline the missing vote counts as no approval — the vote section says so.
 :wait 45

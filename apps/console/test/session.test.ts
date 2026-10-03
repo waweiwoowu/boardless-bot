@@ -46,7 +46,7 @@ describe('the console', () => {
   });
 
   it(':auto lets everyone else play', async () => {
-    const out = await runScript(':new toy 3\n:auto on\n:tap 開始\n:tap 1');
+    const out = await runScript(':new toy 3\n:auto on\n:tap 開始\n:tap 看好了\n:tap 1');
     expect(out).toContain('auto on: everyone but you plays their turns');
     expect(out).toContain('🗳️ 第 1 輪結果');
   });

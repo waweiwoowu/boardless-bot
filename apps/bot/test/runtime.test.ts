@@ -376,6 +376,37 @@ describe('recovery after a restart (03 §6)', () => {
   });
 });
 
+describe('the intro (the role card alone first, 2026-10-03)', () => {
+  it('a game over before the card was read: its board comes first, and the last game’s board is left alone', async () => {
+    const w = world({codes: ['4821'], intro: 20_000});
+    await w.say(owner, '/new toy');
+    await w.say(owner, '/dev fake 2');
+    await w.tap(owner, '設定');
+    await w.tap(owner, '輪數'); // 3 → 5
+    await w.tap(owner, '輪數'); // 5 → 1
+    await w.tap(owner, '返回');
+    const play = async () => {
+      // The fakes have picked; the owner types a pick while still on the card, and the one round ends the game.
+      expect(w.last(owner)).toMatch(/^🎭 /);
+      await w.say(owner, '1');
+      expect(w.texts(owner).filter((t) => t.startsWith('🏆 遊戲結束')).length).toBeGreaterThan(0);
+    };
+    await w.say(owner, '/go');
+    await play();
+    const first = w.transport.pinned(owner.id)[0]!;
+    expect(first.message.text).toMatch(/^🧪 多數決（測試）｜桌號 4821\n🏁 遊戲結束\n/);
+    const card = w.transport.messages(owner.id).find((m) => m.message.text.startsWith('🎭'))!;
+    expect(card.message.text).not.toContain('▶️');
+    // A rematch: its own board, and the first game's final board untouched.
+    const edits = first.edits;
+    await w.tap(owner, '再來一局');
+    await play();
+    expect(w.transport.get(owner.id, first.id)!.edits).toBe(edits);
+    expect(w.transport.pinned(owner.id)[0]!.id).not.toBe(first.id);
+    expect(w.logs.filter((l) => l.includes('intro failed'))).toEqual([]);
+  });
+});
+
 describe('fake players and /dev (dev only)', () => {
   it('fills seats with fake players who play their turns, so the owner can play alone', async () => {
     const w = world({codes: ['4821']});

@@ -7,6 +7,9 @@
 /new 阿瓦隆
 :join 1000 4
 :tap 開始
+# Each chat opens with its role card alone: 小明 goes on with ▶️, the other four get their boards after 20 s.
+:tap 看好了
+:wait 20
 # Round 1: 3 小王 leads and taps two seats.
 :as 3
 :tap 1 小明

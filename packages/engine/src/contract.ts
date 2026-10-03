@@ -155,6 +155,10 @@ export interface SetupInput<S> {
   settings: S;
   mode: Mode;
   rng: Rng;
+  /**
+   * When the first stage begins: the runtime passes the end of the intro (each chat's role card alone, up to 20 s),
+   * so a deadline counted from it gives the whole time once the prompts are there.
+   */
   now: number;
 }
 

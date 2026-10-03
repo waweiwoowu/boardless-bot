@@ -79,6 +79,22 @@ export interface RunnerOptions {
   onGameEnded?: (end: GameEnd) => void;
   /** After every accepted dispatch, a start and a recovery: the dev tools' fake players take their turn. */
   onAfterDispatch?: (gameId: number) => void;
+  /** How long a new game shows each chat its role card alone ({@link INTRO_MS}); 0 = no intro (most tests). */
+  introMs?: number;
+}
+
+/**
+ * A new game opens with each chat's role card alone, with ▶️ 看好了，繼續: the board, the sections and the prompts
+ * come when the player presses it, or after this long — so nobody's role scrolls away under the rest (the owner's
+ * live run, 2026-10-03). The first stage's clock starts when the intro ends.
+ */
+export const INTRO_MS = 20_000;
+
+/** A game's intro: the chats still on their role card, what was announced to them meanwhile, and its timer. */
+interface Intro {
+  chats: Set<number>;
+  notes: Map<number, UiMessage[]>;
+  timer: unknown;
 }
 
 const newSeed = (): string => randomBytes(16).toString('hex');
@@ -112,6 +128,8 @@ export class GameRunner {
   private readonly live = new Map<number, LiveGame>();
   private readonly byTable = new Map<number, number>();
   private readonly timers = new Map<number, unknown[]>();
+  /** Games whose intro is still running (in memory: a restart lines every chat up anyway). */
+  private readonly intros = new Map<number, Intro>();
   private readonly clock: Intl.DateTimeFormat;
 
   constructor(private readonly o: RunnerOptions) {
@@ -151,12 +169,14 @@ export class GameRunner {
     const {module} = def;
     const settings = module.settings.schema.parse(JSON.parse(table.settings_json));
     const seed = (this.o.seed ?? newSeed)();
+    const intro = def.ui.roleCard && before.audience.length > 0 ? (this.o.introMs ?? INTRO_MS) : 0;
+    // The first stage begins when every chat can see it, at the latest: its deadline counts from the intro's end.
     const events = module.setup({
       players: seats.length,
       settings,
       mode: table.mode,
       rng: deriveRng(seed, 'setup'),
-      now,
+      now: now + intro,
     });
     const state = events.reduce((s, e) => module.evolve(s, e), module.initial());
     const game = store.transaction(() => {
@@ -193,6 +213,20 @@ export class GameRunner {
     this.live.set(game.id, live);
     this.byTable.set(tableId, game.id);
     this.o.log(`[game] ${table.code} g${game.id} started: ${module.id}, ${seats.length} players`);
+    if (intro > 0) {
+      const gameId = game.id;
+      this.intros.set(gameId, {
+        chats: new Set(before.audience.map((a) => a.chatId)),
+        notes: new Map(),
+        timer: this.o.scheduler.setTimeout(() => {
+          try {
+            this.endIntro(gameId);
+          } catch (err) {
+            this.o.log(`[game] g${gameId} intro failed: ${errorText(err)}`);
+          }
+        }, intro),
+      });
+    }
     // The start is a dispatch from the initial state: what the opening says comes from that difference.
     const empty = module.initial();
     this.render(
@@ -270,7 +304,11 @@ export class GameRunner {
     this.o.log(
       `[game] ${table.code} g${gameId} ${who} -> ${decided.map((e) => e.type).join(', ')}`,
     );
-    if (outcome) this.drop(gameId);
+    if (outcome) {
+      // Over before every card was read (a short game): those chats get their board first, so the end edits it.
+      this.endIntro(gameId);
+      this.drop(gameId);
+    }
     this.render(live, before, tableContext(store, table.id, this.o.defaultLang), {
       ended: Boolean(outcome),
     });
@@ -365,11 +403,17 @@ export class GameRunner {
       store.tables.bumpStep(live.game.table_id, now);
       store.tables.setStatus(live.game.table_id, 'finished', now);
     });
+    const held = this.closeIntro(live);
     this.drop(gameId);
     const ctx = tableContext(store, live.game.table_id, this.o.defaultLang);
     const {module, ui} = live.def;
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);
+      if (held.has(a.chatId)) {
+        // Still on its role card: no board or prompt was ever sent, only the reason.
+        if (reason !== 'table_closed') this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
+        continue;
+      }
       const rc = renderContext(ctx, a.lang, a.seat);
       const view = module.view(live.state, {seat: a.seat});
       const board = withoutButtons(ui.board(view, rc));
@@ -397,6 +441,8 @@ export class GameRunner {
     if (!live) return;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     for (const a of ctx.audience) {
+      // A chat still on its role card gets its board when the intro ends.
+      if (this.held(live, a)) continue;
       this.o.outbox.show(this.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
         track: this.track(live, a, ctx.table.step),
       });
@@ -411,20 +457,25 @@ export class GameRunner {
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return;
-    const track = this.track(live, a, ctx.table.step);
-    this.o.outbox.show(this.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
-      track,
-      fresh: true,
-      pin: true,
-      previous: 'delete',
-    });
-    this.sections(live, ctx, a, {fresh: true});
-    const view = live.def.module.view(live.state, {seat: a.seat});
-    for (const p of live.def.module.prompts(live.state, a.seat)) {
-      this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
-        track,
-        fresh: true,
-        previous: 'delete',
+    if (this.held(live, a)) return this.release(live, a.chatId);
+    this.lineUp(live, ctx, a, {previous: 'delete'});
+  }
+
+  /**
+   * ▶️ 看好了，繼續 on a new game's role card: this chat's intro ends — the board, the sections and the prompts
+   * come. Answered by state, whatever the step (a fast leader may already have moved the phase on); a press after
+   * the intro only tidies the card (a restart leaves its button behind).
+   */
+  ready(tableId: number, chatId: number): void {
+    const live = this.liveAt(tableId);
+    if (!live) return;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (!a) return;
+    if (this.held(live, a)) return this.release(live, a.chatId);
+    if (live.def.ui.roleCard) {
+      this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+        track: this.track(live, a, ctx.table.step),
       });
     }
   }
@@ -505,13 +556,20 @@ export class GameRunner {
     const step = ctx.table.step;
     for (const a of ctx.audience) {
       if (opts.chatId !== undefined && a.chatId !== opts.chatId) continue;
+      // A chat still on its role card: lining it up is what the intro's end does.
+      if (this.held(live, a)) {
+        this.release(live, a.chatId);
+        continue;
+      }
       const track = this.track(live, a, step);
       const copy = tableCopy(a.lang);
       const role = store.ui.live(a.chatId, tableId, 'role');
-      if (ui.roleCard && (!role || role.game_id !== live.game.id || role.seat_no !== a.seat)) {
+      if (ui.roleCard) {
+        // Another game's or seat's card is replaced; this one is edited (a language, or ▶️ left by a restart).
+        const same = role && role.game_id === live.game.id && role.seat_no === a.seat;
         this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
           track,
-          fresh: true,
+          fresh: !same,
         });
       }
       const board = store.ui.live(a.chatId, tableId, 'board');
@@ -755,6 +813,8 @@ export class GameRunner {
   /** Stop every timer (shutdown, or the console's simulated restart). The games stay in the database. */
   stop(): void {
     for (const id of [...this.live.keys()]) this.disarm(id);
+    for (const intro of this.intros.values()) this.o.scheduler.clearTimeout(intro.timer);
+    this.intros.clear();
     this.live.clear();
     this.byTable.clear();
   }
@@ -1034,11 +1094,32 @@ export class GameRunner {
           ],
         ]
       : [];
+    if (!this.held(live, a)) {
+      return {
+        ...withoutButtons(card),
+        protect: true,
+        silent: true,
+        ...(peek.length ? {buttons: peek} : {}),
+      };
+    }
+    // During the intro: what the button does, and when the board comes anyway (appended: the spoilers' offsets stay).
+    const copy = tableCopy(a.lang);
+    const ready = {
+      label: copy.introButton(),
+      data: encodeCallback({
+        ns: 'h',
+        code: ctx.table.code,
+        step: live.game.start_step,
+        arg: 'ready',
+      }),
+    };
+    const seconds = Math.round((this.o.introMs ?? INTRO_MS) / 1000);
     return {
       ...withoutButtons(card),
+      text: `${card.text}\n\n${copy.introHint(seconds)}`,
       protect: true,
       silent: true,
-      ...(peek.length ? {buttons: peek} : {}),
+      buttons: [...peek, [ready]],
     };
   }
 
@@ -1078,8 +1159,14 @@ export class GameRunner {
     let reminded = 0;
     for (const a of ctx.audience) {
       if (!seats.includes(a.seat)) continue;
-      const view = live.def.module.view(live.state, {seat: a.seat});
       const open = live.def.module.prompts(live.state, a.seat).filter((p) => p.options.length > 0);
+      if (this.held(live, a)) {
+        // Still on its role card: the intro ends for it, and its prompts arrive as new messages anyway.
+        this.release(live, a.chatId);
+        if (open.length > 0) reminded += 1;
+        continue;
+      }
+      const view = live.def.module.view(live.state, {seat: a.seat});
       for (const p of open) {
         this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
           track: this.track(live, a, ctx.table.step),
@@ -1090,6 +1177,89 @@ export class GameRunner {
       if (open.length > 0) reminded += 1;
     }
     return reminded;
+  }
+
+  /** Whether this chat is still on its role card, in the game's intro. */
+  private held(live: LiveGame, a: Audience): boolean {
+    return this.intros.get(live.game.id)?.chats.has(a.chatId) ?? false;
+  }
+
+  /**
+   * The intro ends for one chat (▶️, the timer, 🔔, `/table`…): its role card loses ▶️, then the board (pinned), the
+   * sections, what was announced meanwhile and the prompts arrive, drawn from the state as it is now.
+   */
+  private release(live: LiveGame, chatId: number): void {
+    const intro = this.intros.get(live.game.id);
+    if (!intro?.chats.delete(chatId)) return;
+    const notes = intro.notes.get(chatId) ?? [];
+    intro.notes.delete(chatId);
+    if (intro.chats.size === 0) {
+      this.o.scheduler.clearTimeout(intro.timer);
+      this.intros.delete(live.game.id);
+    }
+    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (!a) return;
+    if (live.def.ui.roleCard) {
+      this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+        track: this.track(live, a, ctx.table.step),
+      });
+    }
+    // The last game's final board stays in the chat, unpinned, as at any start.
+    this.lineUp(live, ctx, a, {previous: 'keep', notes});
+  }
+
+  /** The intro's time is up: every chat still on its role card gets the rest. */
+  private endIntro(gameId: number): void {
+    const live = this.live.get(gameId);
+    const intro = this.intros.get(gameId);
+    if (!live || !intro) return;
+    for (const chatId of [...intro.chats]) this.release(live, chatId);
+  }
+
+  /** The game was ended early during its intro: the held cards lose ▶️, no board follows. Returns the chats held. */
+  private closeIntro(live: LiveGame): Set<number> {
+    const intro = this.intros.get(live.game.id);
+    if (!intro) return new Set();
+    this.o.scheduler.clearTimeout(intro.timer);
+    this.intros.delete(live.game.id);
+    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
+    for (const a of ctx.audience) {
+      if (!intro.chats.has(a.chatId) || !live.def.ui.roleCard) continue;
+      this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+        track: this.track(live, a, ctx.table.step),
+      });
+    }
+    return intro.chats;
+  }
+
+  /**
+   * One chat's board (pinned), sections, any `notes` and open prompts, as new messages at the bottom: `/table`
+   * (the old ones deleted) and the end of the intro.
+   */
+  private lineUp(
+    live: LiveGame,
+    ctx: TableContext,
+    a: Audience,
+    opts: {previous: 'delete' | 'keep'; notes?: readonly UiMessage[]},
+  ): void {
+    const track = this.track(live, a, ctx.table.step);
+    this.o.outbox.show(this.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
+      track,
+      fresh: true,
+      pin: true,
+      previous: opts.previous,
+    });
+    this.sections(live, ctx, a, {fresh: true});
+    for (const message of opts.notes ?? []) this.o.outbox.send(a.chatId, message);
+    const view = live.def.module.view(live.state, {seat: a.seat});
+    for (const p of live.def.module.prompts(live.state, a.seat)) {
+      this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
+        track,
+        fresh: true,
+        previous: opts.previous,
+      });
+    }
   }
 
   /**
@@ -1159,6 +1329,18 @@ export class GameRunner {
         if (card(prior) !== card(after)) {
           this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {track});
         }
+      }
+      if (this.held(live, a)) {
+        // Still on its role card (the intro): what was announced waits for the board; the board, the sections and
+        // the prompts are drawn from the state when the intro ends.
+        if (prior !== undefined) {
+          const notes = ui.announce(prior, after, rc);
+          if (notes.length > 0) {
+            const intro = this.intros.get(live.game.id)!;
+            intro.notes.set(a.chatId, [...(intro.notes.get(a.chatId) ?? []), ...notes]);
+          }
+        }
+        continue;
       }
       this.o.outbox.show(
         this.slot(ctx, a, 'board'),

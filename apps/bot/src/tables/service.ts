@@ -439,6 +439,10 @@ export class TableService {
       case 'claim':
         // Answered by state too: whether the host is still quiet now, whatever the card showed.
         return this.claimHost(caller, seated);
+      case 'ready':
+        // ▶️ on a new game's role card: a fast leader may already have moved the phase on.
+        this.o.runner.ready(table.id, chatId);
+        return {};
     }
     if (cb.step !== table.step) return expired;
     if (cb.arg === 'leave') {
@@ -996,6 +1000,12 @@ export class TableService {
     if (arg === 'ms') return show({kind: 'settings'});
     if (arg === 'ma') return show({kind: 'seats', order: []});
     if (arg === 'mp') return show({kind: 'players'});
+    // 🔀's 🎲 隨機 and 重來: drawn since P1, answered as expired until the owner's live run (2026-10-03).
+    if (arg === 'ar') {
+      this.arrange(table, this.shuffle(store.seats.list(table.id).map((s) => s.seat_no)));
+      return show({kind: 'main'});
+    }
+    if (arg === 'ax') return show({kind: 'seats', order: []});
     const game = this.o.games.get(table.game_type)!;
     if (arg === 'sm') {
       const mode: Mode = table.mode === 'online' ? 'in_person' : 'online';

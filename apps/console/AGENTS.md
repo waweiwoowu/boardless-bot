@@ -37,4 +37,6 @@ review the diff like code. A missing golden file is written on a local run, and 
 - No `tsx watch`: a restart would drop the session.
 - The console runs the games **built**: after changing a game's UI, `pnpm build` (or `scripts\console.bat`) before
   the transcripts show it.
+- **After `:tap 開始` every chat is on its role card** (the intro): `:tap 看好了` lines up the current player,
+  `:wait 20` everyone — until then `:tap 1` presses the card's 👁, not the prompt.
 - `:tap` takes the rest of the line: `:tap 2 阿華` is a label with a space in it, `:tap 2` the second button.

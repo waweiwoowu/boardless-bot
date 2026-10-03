@@ -35,11 +35,13 @@ default online), the host's 🔔 and ⏭️, a game that goes on without a seat 
 replaced, table talk at online tables with Avalon's evil channel, `/stats` and `/top` (and `pnpm stats:rebuild`),
 nightly backups (`BACKUP_KEEP_DAYS`) and the owner's `/admin` with maintenance mode — 445 tests green, no schema
 change ([12 P3](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p3-outcome-2026-10-03)).
-Live on the test bot (2026-10-03, an in-person table with the timers on): deadlines, reminders and defaults, 🔔, the
-Lady, `/stats`, `/top`, `/admin` and a backup; the bot's own "pinned a message" notice — what P1 and P2 logged as
-"another bot" — is now deleted ([12 P3 live checks](.tasks/analysis/12_implementation-plan.md#p3-live-checks-2026-10-03)). **Still open:** an online table with a
-second real account (table talk, the evil channel, ⏭️, leaving), a night of backups, then `v0.1.0-alpha.2`; the
-friends' playtest notes. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+Live on the test bot (2026-10-03, two runs): deadlines, reminders and defaults, 🔔, ⏭️, the Lady, an online game,
+`/stats`, `/top`, `/admin` and a backup. Fixed from them: the bot's own "pinned a message" notice (what P1 and P2
+logged as "another bot") is deleted; 🔀's 🎲 隨機 and ↩️ 重來 work (they had always answered "expired"); and a new game
+opens with **each chat's role card alone** (▶️ 看好了，繼續, or 20 s) before the board and the prompts, without Avalon's
+opening line ([12 P3 live checks](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p3-live-checks-2026-10-03)).
+**Still open:** the intro on a phone, table talk with a second real account (the evil channel, leaving), a night of
+backups, then `v0.1.0-alpha.2`; the friends' playtest notes. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 

@@ -22,11 +22,13 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    各輪任務人數：2・3・3・4*・4（* 需 2 張失敗）
    ```
 2. **Seats matter.** The leader passes clockwise, so in person the host taps 🔀 座位 and taps everyone in clockwise
-   order (online, seats are shuffled at the start).
+   order, or 🎲 隨機 for a random order (online, seats are shuffled at the start).
 3. **Settings (⚙️, the host):** see below. ▶️ starts once 5–10 people are seated and the settings work.
 4. **The deal.** Every chat gets a **spoilered role card** (tap to read; 👁 再看一次 shows it again as a popup that
    disappears; `/role` sends a fresh card) saying what that role knows and every role in this game ("本局角色：…",
-   so you know whether Mordred or Oberon is about), a **pinned board**, and "🎲 首任隊長：…".
+   so you know whether Mordred or Oberon is about) — alone at first, so nobody misses it. Read it, then press
+   **▶️ 看好了，繼續** (or wait 20 seconds): the **pinned board** follows, with 👑 on the first leader, then your
+   prompt if it's your turn. With deadlines on, the first leader's clock starts when the role cards are done.
 5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
    `134` at up to nine seats — then **✅ 確認隊伍**. Everyone else's board says "⏳ 隊長 … 正在選人…".
 6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or type it: 贊成 / 反對, approve / reject, y / n. A vote can be changed until the
