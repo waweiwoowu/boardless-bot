@@ -462,12 +462,12 @@ boardless[3 小王]> :tap 確認
 [4 Amy] 📨 #28
   │ 🗳️ Round 1 · proposal 1
   │ The leader, #3 小王, names: #1 小明, #4 Amy
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 [5 Ken] 📨 #29
   │ 🗳️ Round 1 · proposal 1
   │ The leader, #3 小王, names: #1 小明, #4 Amy
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 [3 小王] 📨 #30
   │ 🗳️ 第 1 輪・第 1 次提案
@@ -740,7 +740,7 @@ boardless[4 Amy]> :tap Reject
 [4 Amy] ✏️ #28
   │ 🗳️ Round 1 · proposal 1
   │ The leader, #3 小王, names: #1 小明, #4 Amy
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ Your vote: ❌ Reject (you can change it until everyone has voted)
   │ [1 ✅ Approve] [2 ❌ Reject ✓]
 boardless[4 Amy]> :tap Approve
@@ -749,7 +749,7 @@ boardless[4 Amy]> :tap Approve
 [4 Amy] ✏️ #28
   │ 🗳️ Round 1 · proposal 1
   │ The leader, #3 小王, names: #1 小明, #4 Amy
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ Your vote: ✅ Approve (you can change it until everyone has voted)
   │ [1 ✅ Approve ✓] [2 ❌ Reject]
 boardless[4 Amy]> :as 5
@@ -1060,12 +1060,12 @@ boardless[4 Amy]> :tap Confirm
 [5 Ken] 📨 #50
   │ 🗳️ Round 2 · proposal 1
   │ The leader, #4 Amy, names: #2 阿華, #3 小王, #4 Amy
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 [4 Amy] 📨 #51
   │ 🗳️ Round 2 · proposal 1
   │ The leader, #4 Amy, names: #2 阿華, #3 小王, #4 Amy
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 boardless[4 Amy]> :as 1
 now 1 小明
@@ -1199,13 +1199,13 @@ boardless[5 Ken]> :tap Confirm
 [4 Amy] 📨 #64
   │ 🗳️ Round 2 · proposal 2
   │ The leader, #5 Ken, names: #1 小明, #4 Amy, #5 Ken
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 [5 Ken] ✏️ #59: 👑 Round 2 · proposal 2: you named #1 小明, #4 Amy, #5 Ken
 [5 Ken] 📨 #65
   │ 🗳️ Round 2 · proposal 2
   │ The leader, #5 Ken, names: #1 小明, #4 Amy, #5 Ken
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 boardless[5 Ken]> :as 1
 now 1 小明
@@ -1401,12 +1401,12 @@ boardless[1 小明]> :tap 確認
 [4 Amy] 📨 #75
   │ 🗳️ Round 2 · proposal 3
   │ The leader, #1 小明, names: #1 小明, #2 阿華, #3 小王
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 [5 Ken] 📨 #76
   │ 🗳️ Round 2 · proposal 3
   │ The leader, #1 小明, names: #1 小明, #2 阿華, #3 小王
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 [1 小明] 📨 #77
   │ 🗳️ 第 2 輪・第 3 次提案
@@ -1630,12 +1630,12 @@ boardless[2 阿華]> :tap 確認
 [4 Amy] 📨 #97
   │ 🗳️ Round 3 · proposal 1
   │ The leader, #2 阿華, names: #2 阿華, #3 小王
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 [5 Ken] 📨 #98
   │ 🗳️ Round 3 · proposal 1
   │ The leader, #2 阿華, names: #2 阿華, #3 小王
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 [2 阿華] 📨 #99
   │ 🗳️ 第 3 輪・第 1 次提案
@@ -1820,12 +1820,12 @@ boardless[3 小王]> :tap 確認
 [4 Amy] 📨 #116
   │ 🗳️ Round 4 · proposal 1
   │ The leader, #3 小王, names: #2 阿華, #3 小王, #4 Amy
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 [5 Ken] 📨 #117
   │ 🗳️ Round 4 · proposal 1
   │ The leader, #3 小王, names: #2 阿華, #3 小王, #4 Amy
-  │ Send this team on the quest? (You can also type yes or no.)
+  │ Send this team on the quest? (You can also type approve or reject.)
   │ [1 ✅ Approve] [2 ❌ Reject]
 [3 小王] 📨 #118
   │ 🗳️ 第 4 輪・第 1 次提案

@@ -601,6 +601,14 @@ describe('typed input (05 §6)', () => {
     expect(parse(v, 3, 'YES')).toEqual({type: 'vote', approve: true});
     expect(parse(v, 3, '反對')).toEqual({type: 'vote', approve: false});
     expect(parse(v, 3, 'n')).toEqual({type: 'vote', approve: false});
+    // The English buttons' own words, as P2's live run typed them, and a trailing "!" or ".".
+    for (const text of ['Approve', 'approve!', 'OK', 'accept', 'Agree.']) {
+      expect(parse(v, 3, text)).toEqual({type: 'vote', approve: true});
+    }
+    for (const text of ['Reject', 'REJECT!', 'nope', 'decline', '反對。']) {
+      expect(parse(v, 3, text)).toEqual({type: 'vote', approve: false});
+    }
+    expect(parse(v, 3, 'approve it')).toBeUndefined();
     expect(parse(v, 3, '1 2')).toBeUndefined();
     const q = voteAll(v, [true, true, true, true, true]).state;
     for (const text of ['成功', '失敗', 'fail', 's', 'f'])

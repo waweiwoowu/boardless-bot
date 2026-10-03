@@ -396,6 +396,20 @@ export class TableService {
     this.refreshLobby(table.id, {fresh: 'all'});
   }
 
+  /**
+   * The user switched language (`/lang`): their own table view is drawn again in it — the board and the open prompts
+   * during a game, the lobby card otherwise. Everyone else's chat stays as it is.
+   */
+  languageChanged(user: UserRow): void {
+    const seated = this.seated(user);
+    if (!seated) return;
+    if (seated.table.status === 'playing') {
+      this.o.runner.resync(seated.table.id, {chatId: user.telegram_id});
+    } else {
+      this.refreshLobby(seated.table.id);
+    }
+  }
+
   /** The outbox got a 403 from a chat: the user blocked the bot. Their seat shows 📵 and the host is told. */
   onBlocked(chatId: number): void {
     const {store} = this.o;

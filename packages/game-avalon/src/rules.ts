@@ -617,9 +617,46 @@ function outcome(state: AvalonState): Outcome | undefined {
   };
 }
 
-/** Typed approvals and rejections (04 §1: buttons first, typing works). Compared after NFKC and lower-casing. */
-const APPROVE = new Set(['y', 'yes', '贊成', '赞成', '同意', '好', '通過', '通过', '✅', '👍']);
-const REJECT = new Set(['n', 'no', '反對', '反对', '不同意', '不要', '否決', '否决', '❌', '👎']);
+/**
+ * Typed approvals and rejections (04 §1: buttons first, typing works), in both languages: the English buttons'
+ * own words too ("Approve" did nothing in P2's live run). Compared after NFKC, trimming a trailing "!" or ".", and
+ * lower-casing.
+ */
+const APPROVE = new Set([
+  'y',
+  'yes',
+  'approve',
+  'approved',
+  'accept',
+  'agree',
+  'ok',
+  'okay',
+  '贊成',
+  '赞成',
+  '同意',
+  '好',
+  '通過',
+  '通过',
+  '✅',
+  '👍',
+]);
+const REJECT = new Set([
+  'n',
+  'no',
+  'reject',
+  'rejected',
+  'decline',
+  'disagree',
+  'nope',
+  '反對',
+  '反对',
+  '不同意',
+  '不要',
+  '否決',
+  '否决',
+  '❌',
+  '👎',
+]);
 
 function parseText(
   state: AvalonState,
@@ -644,10 +681,12 @@ function parseText(
       if (!got || 'rejected' in got) return got;
       return {type: 'draft', team: got.seats};
     }
-    case 'vote':
-      if (APPROVE.has(typed)) return {type: 'vote', approve: true};
-      if (REJECT.has(typed)) return {type: 'vote', approve: false};
+    case 'vote': {
+      const word = typed.replace(/[!.。！]+$/u, '');
+      if (APPROVE.has(word)) return {type: 'vote', approve: true};
+      if (REJECT.has(word)) return {type: 'vote', approve: false};
       return undefined;
+    }
     case 'assassin': {
       if (state.roles[seat - 1] !== 'assassin') return undefined;
       const got = seats();
