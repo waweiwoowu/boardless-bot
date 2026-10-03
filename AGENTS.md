@@ -24,10 +24,10 @@ built** (2026-10-03, on `feat/p2-avalon`): the first real game, offered in every
 picks by tap or typed seat numbers, votes, quests whose cards are never attributed, the assassination, `/role`,
 `/history` and the review; merged (PR #5) and played live on the test bot (5 to 10 players, a restart mid-game).
 `/lang` switches a player's language; results show in sections edited in place; `v0.1.0-alpha.1` is tagged for the
-friends' in-person test. **P3, Avalon complete, is built** (2026-10-03, on `feat/p3-avalon-complete`): the Lady of
+friends' in-person test. **P3, Avalon complete, is merged** (PR #10, 2026-10-03): the Lady of
 the Lake, deadlines with a reminder and announced defaults, the host's 🔔 and ⏭️, leaving and a quiet host, table talk
-at online tables (Avalon's evil channel), `/stats` and `/top`, nightly backups and the owner's `/admin`; its live
-checks are next. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
+at online tables (Avalon's evil channel), `/stats` and `/top`, nightly backups and the owner's `/admin`; played live
+in person on the test bot, an online table still to play. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
 pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 

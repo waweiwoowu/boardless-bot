@@ -221,3 +221,8 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 - **A press sent while the bot was down no longer logs a handler error.** After a restart its action is applied, but
   Telegram no longer takes its answer (400 "query is too old"): that is now one quiet log line instead of a stack
   trace counted in `/health`'s `handlerErrors` (P2's live run).
+- **The "pinned a message" notice is deleted.** Each time the bot pins a lobby card or a board, Telegram adds a
+  notice to the chat and sends it to the bot as an update from the bot itself — the "update from bot 8960367049" that
+  P1 and P2 took for another bot (P3's live checks: every one came a second after a pin; P1's 403 was the bot
+  answering its own notice). The bot now deletes the notice, without a log line; the pin stays, and a chat no longer
+  grows a line per game.

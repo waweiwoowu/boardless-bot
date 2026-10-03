@@ -66,7 +66,7 @@ export function maskedTap(data: string): string {
  * order:
  * 1. **Reach:** an update needs a sender who isn't on the deny-list and isn't a bot, in a private chat (D1).
  *    Anything else is dropped without a reply: channel posts, blocked ids, other bots, a group the bot was added to
- *    while "Allow Groups" was still on.
+ *    while "Allow Groups" was still on. The bot's own "pinned a message" notice is deleted, unlogged.
  * 2. **One log line** per message or button press — the first thing to check when "the bot didn't react". What a
  *    player types at a playing table, and a game button's choice, are masked (S6).
  * 3. **The caller:** the user is recorded (first contact creates the row), their language picked, and the
@@ -85,6 +85,14 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
     if (id === undefined) return;
     if (isBlocked(config, id)) {
       log(`[bot] ignored an update from blocked id ${id}`);
+      return;
+    }
+    // The bot itself: Telegram's "pinned a message" notice after it pins a lobby card or a board (P3's live checks
+    // showed every "update from bot" line came a second after a pin). Deleted, so a chat doesn't grow a line per
+    // pin; the pin stays.
+    if (id === ctx.me.id) {
+      const notice = ctx.message?.pinned_message ? ctx.message.message_id : undefined;
+      if (notice !== undefined && ctx.chat?.type === 'private') outbox.delete(ctx.chat.id, notice);
       return;
     }
     // Another bot can't play, and a reply to it only fails with 403 (P1's live run): no row, no answer.

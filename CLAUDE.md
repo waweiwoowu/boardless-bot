@@ -29,14 +29,17 @@ with fake players, a restart mid-game, and the first prod deployment. Since then
 played in 繁體中文 through it), and clearer screens — blank lines, Avalon's vote and quest **sections** edited in place
 instead of a message per result, finished prompts deleted (checked live), and a `/table` hint wherever typing
 splits them; a `/rules` picker; public tables listed by `/join` without a code (schema v3). **`v0.1.0-alpha.1` is
-tagged** (`d08020e`) for the friends' in-person test. **P3 (Avalon complete) is built** (2026-10-03, on
-`feat/p3-avalon-complete`): the Lady of the Lake, deadlines with a halfway reminder and announced defaults (on by
+tagged** (`d08020e`) for the friends' in-person test. **P3 (Avalon complete) is merged** (PR #10,
+2026-10-03): the Lady of the Lake, deadlines with a halfway reminder and announced defaults (on by
 default online), the host's 🔔 and ⏭️, a game that goes on without a seat that left and a quiet host who can be
 replaced, table talk at online tables with Avalon's evil channel, `/stats` and `/top` (and `pnpm stats:rebuild`),
 nightly backups (`BACKUP_KEEP_DAYS`) and the owner's `/admin` with maintenance mode — 445 tests green, no schema
 change ([12 P3](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p3-outcome-2026-10-03)).
-**Still open:** P3's live checks on the test bot, then `v0.1.0-alpha.2`; CI on the open PRs; the friends' playtest
-notes. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+Live on the test bot (2026-10-03, an in-person table with the timers on): deadlines, reminders and defaults, 🔔, the
+Lady, `/stats`, `/top`, `/admin` and a backup; the bot's own "pinned a message" notice — what P1 and P2 logged as
+"another bot" — is now deleted ([12 P3 live checks](.tasks/analysis/12_implementation-plan.md#p3-live-checks-2026-10-03)). **Still open:** an online table with a
+second real account (table talk, the evil channel, ⏭️, leaving), a night of backups, then `v0.1.0-alpha.2`; the
+friends' playtest notes. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 
