@@ -7,6 +7,8 @@ import {tableCopy} from './copy.js';
 export type LobbyView =
   | {kind: 'main'}
   | {kind: 'settings'}
+  /** A group of settings on a submenu of its own (Avalon's 自訂 role toggles). */
+  | {kind: 'group'; group: string}
   | {kind: 'seats'; order: number[]}
   | {kind: 'players'}
   | {kind: 'player'; seat: number};
@@ -39,7 +41,10 @@ export function shownFields(
   );
 }
 
-/** The game's settings as one line: "輪數 3 輪｜先知 開｜投票時限 無". */
+/**
+ * The game's settings as one line: "輪數 3 輪｜先知 開｜投票時限 無". A group's fields are left out: the game's lobby
+ * lines say what they come to (Avalon's roles at this count).
+ */
 export function settingsSummary(
   game: GameDef,
   settings: Record<string, unknown>,
@@ -47,12 +52,14 @@ export function settingsSummary(
 ): string {
   const copy = tableCopy(lang);
   return copy.settingsLine(
-    shownFields(game, settings).map(({field}) =>
-      copy.setting(
-        game.ui.settingLabel(field.key, lang),
-        game.ui.settingValue(field.key, settings[field.key], lang),
+    shownFields(game, settings)
+      .filter(({field}) => field.group === undefined)
+      .map(({field}) =>
+        copy.setting(
+          game.ui.settingLabel(field.key, lang),
+          game.ui.settingValue(field.key, settings[field.key], lang),
+        ),
       ),
-    ),
   );
 }
 
@@ -131,23 +138,42 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     };
   }
 
+  const fieldButton = ({field, index}: ReturnType<typeof shownFields>[number]): UiButton =>
+    btn(
+      copy.settingButton(
+        game.ui.settingLabel(field.key, lang),
+        game.ui.settingValue(field.key, settings[field.key], lang),
+      ),
+      `s${index}`,
+    );
   switch (view.kind) {
     case 'settings': {
       lines.push('', copy.settingsMenu(), copy.modeNote());
       const rows: UiButton[][] = [[btn(copy.modeSetting(table.mode), 'sm')]];
-      for (const {field, index} of shownFields(game, settings)) {
-        rows.push([
-          btn(
-            copy.settingButton(
-              game.ui.settingLabel(field.key, lang),
-              game.ui.settingValue(field.key, settings[field.key], lang),
-            ),
-            `s${index}`,
-          ),
-        ]);
+      const groups = new Set<string>();
+      for (const entry of shownFields(game, settings)) {
+        const {group} = entry.field;
+        if (group === undefined) {
+          rows.push([fieldButton(entry)]);
+        } else if (!groups.has(group)) {
+          // One blue button opens the group's own menu, where its first field was.
+          groups.add(group);
+          rows.push([
+            btn(copy.groupButton(game.ui.settingLabel(group, lang)), `g${entry.index}`, 'primary'),
+          ]);
+        }
       }
       rows.push([btn(copy.backButton(), 'mm')]);
       return {text: lines.join('\n'), silent: true, buttons: rows};
+    }
+    case 'group': {
+      const fields = shownFields(game, settings).filter(({field}) => field.group === view.group);
+      lines.push('', copy.groupMenu(game.ui.settingLabel(view.group, lang)));
+      return {
+        text: lines.join('\n'),
+        silent: true,
+        buttons: [...pairs(fields.map(fieldButton)), [btn(copy.backButton(), 'ms')]],
+      };
     }
     case 'seats': {
       lines.push('', copy.seatsMenu());

@@ -17,6 +17,7 @@ import {
   lobbyLines,
   rejectionText,
   roleName,
+  rolesLine,
   rulesText,
   scriptText,
   settingLabel,
@@ -547,15 +548,16 @@ function questResult(q: QuestResult, view: AvalonView, ctx: RenderContext): UiMe
 
 /**
  * The status sections under the board (the owner's ask after the live checks: a result per message was too many
- * messages): the last vote and the last quest, one message each, edited in place. Public facts only, the same
- * for every role (S4).
+ * messages): the last quest, then the last vote — one message each, edited in place. The vote changes every
+ * proposal and the quest once a round, so the vote is the lower one, nearest the prompt. Public facts only, the
+ * same for every role (S4).
  */
 function sections(view: AvalonView, ctx: RenderContext): Section[] {
   const vote = view.proposals.filter((p) => p.approved !== null).at(-1);
   const quest = view.quests.at(-1);
   return [
-    {key: 'vote', message: vote ? proposalResult(vote, view, ctx) : null},
     {key: 'quest', message: quest ? questResult(quest, view, ctx) : null},
+    {key: 'vote', message: vote ? proposalResult(vote, view, ctx) : null},
   ];
 }
 
@@ -713,6 +715,8 @@ function roleCard(view: AvalonView, ctx: RenderContext): UiMessage {
     .line(t('🎭 你的身分（點一下顯示）：', '🎭 Your role (tap to reveal):'))
     .spoiler(roleText(view, ctx))
     .line();
+  // Every role in this game (public: the setup, not who has what) — whether Mordred or Oberon is about.
+  b.line(t('本局角色：', 'Roles in this game: ') + rolesLine(view.inPlay, ctx.lang));
   if (view.knowledge === 'script') {
     b.line(t('閉眼確認身分由房主唸稿帶領。', 'The host reads the eyes-closed script.'));
   }

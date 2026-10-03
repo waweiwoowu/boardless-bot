@@ -28,9 +28,10 @@ before the bot or the console sees it.
   player's Fail is refused by `decide` with a `secret` rejection (a popup; the runner logs it without the seat).
 - **The board is public (S4).** It shows the quests, the sizes, the leader, the team and who has voted or played —
   never how, and never anything a role knows. What a role knows (Merlin's evil players, Percival's candidates, an evil
-  role's partners) is on the spoilered role card and the 👁 popup only, whose visible lines are the same for every role.
-- **The sections are public too (S4):** the vote section (the last revealed proposal) and the quest section (the
-  last quest's Fail count, its team, the track) look the same for every role; a test checks it. Results are not
+  role's partners) is on the spoilered role card and the 👁 popup only, whose visible lines are the same for every role
+  — "本局角色：…" (every role in play) included.
+- **The sections are public too (S4):** the quest section (the last quest's Fail count, its team, the track) and,
+  below it, the vote section (the last revealed proposal) look the same for every role; a test checks it. Results are not
   announced as new messages, and **every prompt is deleted when its phase ends** (`retired` → null): a member's quest
   prompt, once the card is in, stays without buttons — the same for every member, whichever card — until then.
 - **The leader's draft and the Assassin's pick are theirs alone** until confirmed; votes are secret until the last is

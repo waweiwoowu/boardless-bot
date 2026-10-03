@@ -65,7 +65,7 @@ async function voteAll(w: World, votes: boolean[]) {
 }
 
 describe('a table of Avalon', () => {
-  it('describes the setup on the lobby card, and the settings menu shows the role toggles under 自訂 only', async () => {
+  it('describes the setup on the lobby card; 自訂’s role toggles are a submenu of their own', async () => {
     const w = world({codes: ['4821'], games});
     await w.say(ming, '/new 阿瓦隆');
     expect(w.pinned(ming)[0]).toContain(
@@ -76,9 +76,27 @@ describe('a table of Avalon', () => {
     expect(labels()).not.toContain('奧伯倫：無');
     await w.tap(ming, '角色：標準'); // → 基本版
     await w.tap(ming, '角色：基本版'); // → 自訂
-    expect(labels()).toEqual(expect.arrayContaining(['梅林與刺客：有', '奧伯倫：無']));
+    // One blue button opens the toggles, apart from the other settings; the settings line leaves them out.
+    expect(labels()).not.toContain('奧伯倫：無');
+    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!)).toContainEqual(
+      expect.objectContaining({label: '🎭 選擇角色 ›', style: 'primary'}),
+    );
+    expect(w.pinned(ming)[0]).not.toContain('奧伯倫 無');
+    await w.tap(ming, '選擇角色');
+    expect(w.pinned(ming)[0]).toContain('🎭 選擇角色：點一下切換有／無');
+    expect(labels()).toEqual([
+      '梅林與刺客：有',
+      '派西維爾：有',
+      '莫甘娜：有',
+      '莫德雷德：無',
+      '奧伯倫：無',
+      '⬅️ 返回',
+    ]);
     await w.tap(ming, '梅林與刺客'); // Percival without Merlin: explained, not fixed
     expect(w.pinned(ming)[0]).toContain('⚠️ 派西維爾需要梅林');
+    expect(labels()).toContain('梅林與刺客：無'); // still on the roles' menu
+    await w.tap(ming, '返回');
+    expect(labels()).toContain('🎭 選擇角色 ›');
     for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
     await w.say(ming, '/go');
     expect(w.last(ming)).toBe('還不能開始：派西維爾需要梅林');
@@ -291,6 +309,8 @@ describe('the sections: the last vote and the last quest, edited in place', () =
     await w.tap(hua, '成功');
     const vote = section('vote')!.message_id;
     const quest = section('quest')!.message_id;
+    // The quest above, the vote below (nearest the prompt): the vote changes every proposal, the quest once a round.
+    expect(quest).toBeLessThan(vote);
     const size = w.transport.messages(ming.id).length;
     expect(w.transport.get(ming.id, vote)!.message.silent).toBe(true);
     // Nothing left of the round's prompts in the leader's chat (小明 led and played): the sections say it all.
@@ -310,8 +330,8 @@ describe('the sections: the last vote and the last quest, edited in place', () =
     // /table brings the board and the sections back to the bottom; the old copies are deleted.
     await w.say(ming, '/table');
     const texts = w.texts(ming);
-    expect(texts.at(-2)).toMatch(/^🗳️ 第 2 輪・第 1 次提案：通過/);
-    expect(texts.at(-1)).toMatch(/^⚔️ 第 2 輪任務：成功 ✅/);
+    expect(texts.at(-2)).toMatch(/^⚔️ 第 2 輪任務：成功 ✅/);
+    expect(texts.at(-1)).toMatch(/^🗳️ 第 2 輪・第 1 次提案：通過/);
     expect(texts.filter((t) => t.startsWith('🗳️ 第 2 輪'))).toHaveLength(1);
     // /lang redraws them in the new language, in place.
     const moved = section('vote')!.message_id;
@@ -328,9 +348,11 @@ describe('/role and /history', () => {
     const card = w.transport.messages(hua.id)[1]!;
     await w.say(hua, '/role');
     expect(w.transport.get(hua.id, card.id)?.deleted).toBe(true);
+    // Every role in this game is on the card; sent again, it also says how to line the chat up.
+    expect(card.message.text).toContain('\n本局角色：梅林、派西維爾、忠臣｜刺客、莫甘娜\n');
     expect(w.transport.last(hua.id)!.message).toMatchObject({
       protect: true,
-      text: card.message.text,
+      text: `${card.message.text}\n${HINT}`,
     });
     await w.say(hua, '/history');
     expect(w.last(hua)).toBe(`📜 投票紀錄｜阿瓦隆 4821\n\n（還沒有任何提案）\n\n${HINT}`);

@@ -116,6 +116,8 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
   may move on while the player reads the question. So is 📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at
   the table: a record doesn't go stale with the seats.
+- **A settings group** (`SettingField.group`: Avalon's 自訂 roles) is one blue button on ⚙️ (`g<i>`, the group's
+  first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️.
 - **The lobby card shows what the game makes of its settings** (`GameUi.lobby`: Avalon's roles and team sizes at the
   current count), only the settings fields that apply (`SettingField.shown`), and every problem `validate` finds for
   this count **and mode**; a tap on a field that no longer applies (a stale menu) changes nothing.

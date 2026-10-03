@@ -109,6 +109,8 @@ export function settingLabel(key: string, lang: Lang): string {
       return t('莫德雷德', 'Mordred');
     case 'oberon':
       return t('奧伯倫', 'Oberon');
+    case 'roleset':
+      return t('🎭 選擇角色', '🎭 Pick the roles');
     case 'knowledge':
       return t('身分資訊', 'Role info');
     case 'fifthRejection':

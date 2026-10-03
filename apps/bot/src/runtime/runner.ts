@@ -419,11 +419,13 @@ export class GameRunner {
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return false;
-    this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
-      track: this.track(live, a, ctx.table.step),
-      fresh: true,
-      previous: 'delete',
-    });
+    // At the bottom of the chat, below the sections: the card says how to line them up again.
+    const card = this.roleCard(live, ctx, a);
+    this.o.outbox.show(
+      this.slot(ctx, a, 'role'),
+      {...card, text: `${card.text}\n${tableCopy(a.lang).tableHint()}`},
+      {track: this.track(live, a, ctx.table.step), fresh: true, previous: 'delete'},
+    );
     return true;
   }
 
@@ -896,25 +898,34 @@ export class GameRunner {
   /**
    * The game's status sections for one seat, from its view: each edited in place, or sent once it first has
    * something to show — or, `fresh`, sent again at the bottom of the chat with the old one deleted (`/table`).
-   * Silent and without buttons, whatever the game's UI returns.
+   * The game's order is the chat's: a section that first appears (nothing in `prior`, something now) lands at the
+   * bottom, so the ones after it are sent again below it. Silent and without buttons, whatever the game's UI returns.
    */
   private sections(
     live: LiveGame,
     ctx: TableContext,
     a: Audience,
-    opts: {fresh?: boolean; view?: unknown} = {},
+    opts: {fresh?: boolean; view?: unknown; prior?: unknown} = {},
   ): void {
     const {module, ui} = live.def;
     if (!ui.sections) return;
+    const rc = this.rc(ctx, a);
     const view = opts.view ?? module.view(live.state, {seat: a.seat});
+    const shown = new Set(
+      opts.prior === undefined
+        ? []
+        : ui.sections(opts.prior, rc).flatMap((s) => (s.message ? [s.key] : [])),
+    );
     const track = this.track(live, a, ctx.table.step);
-    for (const {key, message} of ui.sections(view, this.rc(ctx, a))) {
+    let below = opts.fresh ?? false;
+    for (const {key, message} of ui.sections(view, rc)) {
       if (!message) continue;
       this.o.outbox.show(
         this.slot(ctx, a, 'section', key),
         {...withoutButtons(message), silent: true},
-        opts.fresh ? {track, fresh: true, previous: 'delete'} : {track},
+        below ? {track, fresh: true, previous: 'delete'} : {track},
       );
+      if (opts.prior !== undefined && !shown.has(key)) below = true;
     }
   }
 
@@ -965,7 +976,7 @@ export class GameRunner {
         if (outcome === null) this.o.outbox.remove(slot);
         else this.o.outbox.retire(slot, outcome);
       }
-      this.sections(live, ctx, a, {view: after});
+      this.sections(live, ctx, a, {view: after, prior});
       if (prior !== undefined) {
         for (const message of ui.announce(prior, after, rc)) this.o.outbox.send(a.chatId, message);
       }

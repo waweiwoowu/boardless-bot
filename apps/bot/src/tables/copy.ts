@@ -88,6 +88,10 @@ export function tableCopy(lang: Lang) {
     seatsSoFar: (names: string) => t(`已點：${names}`, `So far: ${names}`),
     playersMenu: () => t('👥 選一位玩家：', '👥 Choose a player:'),
     playerMenu: (label: string) => t(`${label}：`, `${label}:`),
+    /** A group of settings (Avalon's 🎭 選擇角色): the button that opens it, and its menu's heading. */
+    groupButton: (label: string) => `${label} ›`,
+    groupMenu: (label: string) =>
+      t(`${label}：點一下切換有／無`, `${label}: tap to switch each on or off`),
 
     // --- start, rematch, end ---------------------------------------------------------------------------------
     gameStarted: () =>

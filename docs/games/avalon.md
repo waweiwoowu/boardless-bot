@@ -25,7 +25,8 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    order (online, seats are shuffled at the start).
 3. **Settings (⚙️, the host):** see below. ▶️ starts once 5–10 people are seated and the settings work.
 4. **The deal.** Every chat gets a **spoilered role card** (tap to read; 👁 再看一次 shows it again as a popup that
-   disappears; `/role` sends a fresh card) saying what that role knows, a **pinned board**, and "🎲 首任隊長：…".
+   disappears; `/role` sends a fresh card) saying what that role knows and every role in this game ("本局角色：…",
+   so you know whether Mordred or Oberon is about), a **pinned board**, and "🎲 首任隊長：…".
 5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
    `134` at up to nine seats — then **✅ 確認隊伍**. Everyone else's board says "⏳ 隊長 … 正在選人…".
 6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or type it: 贊成 / 反對, approve / reject, y / n. A vote can be changed until the
@@ -58,7 +59,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 | Setting | Values | Default |
 |---|---|---|
 | 角色 (roles) | 標準 (the standard setup for the count) · 基本版 (Merlin and the Assassin only) · 自訂 (pick below) | 標準 |
-| 梅林與刺客 · 派西維爾 · 莫甘娜 · 莫德雷德 · 奧伯倫 | 有 / 無 — shown under 自訂 only; the rest are Loyal Servants and Minions | Merlin, Percival, Morgana |
+| 梅林與刺客 · 派西維爾 · 莫甘娜 · 莫德雷德 · 奧伯倫 | 有 / 無 — under 自訂 only, on their own menu (🎭 選擇角色 ›); the rest are Loyal Servants and Minions | Merlin, Percival, Morgana |
 | 身分資訊 (role info) | 機器人告知 (each role card says what the role knows) · 閉眼唸稿 (role only; the host gets the eyes-closed script to read aloud — in person only) | 機器人告知 |
 | 第 5 次否決 (5th rejection) | 邪惡方勝 (official) · 自動通過 (the round's fifth team goes without a vote) | 邪惡方勝 |
 | 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
@@ -112,7 +113,8 @@ The host's board carries 🏁 to end a game early (after a confirmation).
   the downtime still works if its phase hasn't moved on (it counts, though Telegram may no longer let the bot show its
   little ✅ toast).
 - **A short chat:** results don't arrive as new messages and finished prompts are deleted, so during a game the chat
-  ends with the role card, the vote and quest sections and whatever you have to do now; `/table` brings the board and
+  ends with the role card, the quest section, the vote section (the one that changes most, nearest your buttons)
+  and whatever you have to do now; `/table` brings the board and
   the sections back to the bottom — typing something (a vote, `/history`) puts its reply between them, so the reply
   reminds you of `/table`. Results don't buzz — your next prompt does.
 - **The language** follows each phone's Telegram language (繁體中文 for Chinese, English for English); anyone can

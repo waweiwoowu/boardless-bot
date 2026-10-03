@@ -98,6 +98,10 @@ describe('role cards and the 👁 popup (S4, S5)', () => {
     expect(card(7)).toContain('三個任務成功後，由你刺殺梅林。');
     expect(card(9)).toContain('梅林看不到你。');
     expect(card(10)).toContain('你不認識其他邪惡方，他們也不認識你；但梅林看得到你。');
+    // Every role in play, for everyone (the setup is public): whether Mordred and Oberon are about.
+    expect(card(3)).toContain(
+      '\n本局角色：梅林、派西維爾、忠臣×4｜刺客、莫甘娜、莫德雷德、奧伯倫\n',
+    );
   });
 
   it('carry the role only, under the eyes-closed script', () => {

@@ -125,6 +125,12 @@ export interface SettingField<S = any> {
    * left out of the menu and the settings line. Default: always.
    */
   shown?(settings: S): boolean;
+  /**
+   * Fields of one group (Avalon's role toggles) get a submenu of their own, opened from the settings menu by one
+   * button labelled `settingLabel(group)`, and are left out of the settings line: the game's lobby lines say what
+   * they come to.
+   */
+  group?: string;
 }
 
 export interface SettingsSpec<S> {
@@ -222,7 +228,9 @@ export interface GameUi<View, Action, Settings = unknown> {
    * The game's status sections under the board (Avalon's last vote and last quest): one message per `key` per chat,
    * **edited in place** as the game moves instead of a new message per result, and drawn from the seat's view like
    * the board, so the runtime can redraw them (a restart, `/lang`, `/table`). `null`: nothing to show yet. Silent,
-   * without buttons, and public like the board (S4). They stay as they are when the game ends.
+   * without buttons, and public like the board (S4). They stay as they are when the game ends. **The order is the
+   * chat's, top to bottom**: when a section first appears, the ones after it are sent again below it — put the one
+   * that changes most often last.
    */
   sections?(view: View, ctx: RenderContext): Section[];
   /**

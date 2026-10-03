@@ -42,7 +42,8 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.
 - **Settings:** `validate(settings, players, mode)` lists what keeps the table from starting at this count and mode
   (Avalon refuses the eyes-closed script online); a field's `shown(settings)` hides it from the menu and the settings
-  line when it doesn't apply (Avalon's role toggles outside 自訂).
+  line when it doesn't apply (Avalon's role toggles outside 自訂); fields with the same `group` get one button on the
+  menu and a submenu of their own, labelled `settingLabel(group)`, and stay off the settings line.
 
 ## The UI half
 
@@ -53,7 +54,9 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   settings come to at this many players — public, never anything dealt), `issue`, `rejection`, `ack`.
 - **`sections(view)`** (optional): status messages under the board, one per key per chat — Avalon's last vote and
   last quest — **edited in place** instead of a new message per result, drawn from the view so the runtime can redraw
-  them; `null` = nothing to show yet. Public like the board (S4), silent, no buttons. **`retired` may return
+  them; `null` = nothing to show yet. Public like the board (S4), silent, no buttons. **The list is the chat's order,
+  top to bottom**: a section that first appears sends the later ones again below it, so put the one that changes most
+  often last. **`retired` may return
   `null`**: the prompt is deleted when it closes, because a section already shows the outcome.
 - **The board is public.** Anything only this seat knows goes on the spoilered, protected role card — never on the
   board, whose layout must not differ by role (S4). The toy game's first version showed the oracle the lucky number
