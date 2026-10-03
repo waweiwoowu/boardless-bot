@@ -27,7 +27,8 @@ contract's P2 additions, updates from bot accounts dropped, and two Avalon golde
 the image checked. Live (2026-10-03): 5-, 10-, 8- and 6-player games on `@BoardlessTestBot` from the owner's phone
 with fake players, a restart mid-game, and the first prod deployment. Since then: typed English votes read, `/lang` (繁體中文 / English / follow Telegram, in `users.lang`; a whole game
 played in 繁體中文 through it), and clearer screens — blank lines, Avalon's vote and quest **sections** edited in place
-instead of a message per result, finished prompts deleted.
+instead of a message per result, finished prompts deleted (checked live), and a `/table` hint wherever typing
+splits them.
 **Still open:** CI on PRs #5 and #3; the friends' in-person game and its playtest notes, and `v0.1.0-alpha.1` ([12 P2](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md)). No release exists yet:
 **`v0.1.0` is the whole plan** (P0–P7), and P2 ends with **`v0.1.0-alpha.1`**, the friends' test of Avalon.
 

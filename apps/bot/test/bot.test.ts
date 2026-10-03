@@ -7,6 +7,7 @@ import {afterEach, describe, expect, it} from 'vitest';
 import type {BotConfig} from '../src/config.js';
 import {buildCore, type Core} from '../src/core.js';
 import {ManualScheduler} from '../src/runtime/scheduler.js';
+import {tableCopy} from '../src/tables/copy.js';
 import {maskedTap, wireBot} from '../src/telegram/bot.js';
 import {messages} from '../src/telegram/i18n.js';
 import {TELEGRAM_TEXT_LIMIT} from '../src/telegram/message-limit.js';
@@ -480,7 +481,7 @@ describe('Avalon through Telegram (P2)', () => {
     expect(t.logs).toContain(`[bot] ${OWNER.id} -> (text at a playing table)`);
     expect(t.sent().at(-1)).toMatchObject({
       chat_id: OWNER.id,
-      text: '✅ 已選 1、3、4 號：按「✅ 確認隊伍」送出',
+      text: `✅ 已選 1、3、4 號：按「✅ 確認隊伍」送出\n${tableCopy('zh').tableHint()}`,
       disable_notification: true,
     });
     const confirm = button(t, OWNER.id, '確認隊伍（3/3）');

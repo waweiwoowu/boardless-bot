@@ -243,14 +243,19 @@ boardless[1 小明]> :tap 開始
   · [game] 1000 g1 started: avalon, 5 players
 [1 小明] ✏️ #1
   │ 🎲 遊戲開始！看板釘選在聊天室最上方。
+  │ 💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。
 [2 阿華] ✏️ #2
   │ 🎲 遊戲開始！看板釘選在聊天室最上方。
+  │ 💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。
 [3 小王] ✏️ #4
   │ 🎲 遊戲開始！看板釘選在聊天室最上方。
+  │ 💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。
 [4 Amy] ✏️ #6
   │ 🎲 The game is on! The board is pinned at the top of the chat.
+  │ 💡 If typing pushes things apart, /table lines them up again.
 [5 Ken] ✏️ #8
   │ 🎲 The game is on! The board is pinned at the top of the chat.
+  │ 💡 If typing pushes things apart, /table lines them up again.
 [1 小明] unpinned #1
 [2 阿華] unpinned #2
 [3 小王] unpinned #4
@@ -791,6 +796,7 @@ boardless[3 小王]> 贊成
   │ [1 ✅ 贊成 ✓] [2 ❌ 反對]
 [3 小王] 📨 #31 🔕
   │ ✅ 已投票
+  │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[3 小王]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Reject
@@ -1255,11 +1261,13 @@ now 4 Amy
 boardless[4 Amy]> 2 3 9
 [4 Amy] 📨 #45 🔕
   │ There is no seat #9: this table has #1–#5
+  │ 💡 Type /table to bring the board, the results and your buttons back to the bottom.
 boardless[4 Amy]> 2 3 4
   · [game] 1000 g1 seat:4 -> DraftChanged
 [4 Amy] ✏️ #44: 👑 You lead round 2: pick 3 players for the quest
 [4 Amy] 📨 #46 🔕
   │ ✅ Picked #2, #3, #4: tap ✅ Confirm to send the team
+  │ 💡 Type /table to bring the board, the results and your buttons back to the bottom.
 boardless[4 Amy]> :tap Confirm
   · [game] 1000 g1 seat:4 -> TeamProposed
   💬 toast: ✅ Team sent
@@ -1326,6 +1334,7 @@ boardless[1 小明]> n
 [1 小明] ✏️ #47: 🗳️ 第 2 輪・第 1 次提案
 [1 小明] 📨 #52 🔕
   │ ✅ 已投票
+  │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[1 小明]> :as 2
 now 2 阿華
 boardless[2 阿華]> y
@@ -1338,6 +1347,7 @@ boardless[2 阿華]> y
 [2 阿華] ✏️ #48: 🗳️ 第 2 輪・第 1 次提案
 [2 阿華] 📨 #53 🔕
   │ ✅ 已投票
+  │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[2 阿華]> :as 3
 now 3 小王
 boardless[3 小王]> :tap 反對
@@ -1402,6 +1412,7 @@ boardless[5 Ken]> 1 5 4
 [5 Ken] ✏️ #54: 👑 You lead round 2: pick 3 players for the quest
 [5 Ken] 📨 #55 🔕
   │ ✅ Picked #1, #5, #4: tap ✅ Confirm to send the team
+  │ 💡 Type /table to bring the board, the results and your buttons back to the bottom.
 boardless[5 Ken]> :tap Confirm
   · [game] 1000 g1 seat:5 -> TeamProposed
   💬 toast: ✅ Team sent
@@ -1620,6 +1631,7 @@ boardless[1 小明]> 1 2 3
 [1 小明] ✏️ #61: 👑 你是第 2 輪隊長：請選 3 人出任務
 [1 小明] 📨 #62 🔕
   │ ✅ 已選 1、2、3 號：按「✅ 確認隊伍」送出
+  │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[1 小明]> :tap 確認
   · [game] 1000 g1 seat:1 -> TeamProposed
   💬 toast: ✅ 隊伍已送出
@@ -1692,6 +1704,8 @@ boardless[3 小王]> /history
   │  2-3 👑1 → 1,2,3　🗳️ 投票中
   │ 
   │ 否決：第 2 輪 2 次
+  │ 
+  │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[3 小王]> :as 2
 now 2 阿華
 boardless[2 阿華]> /role
@@ -1849,6 +1863,7 @@ boardless[2 阿華]> 2 3
 [2 阿華] ✏️ #73: 👑 你是第 3 輪隊長：請選 2 人出任務
 [2 阿華] 📨 #74 🔕
   │ ✅ 已選 2、3 號：按「✅ 確認隊伍」送出
+  │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[2 阿華]> :tap 確認
   · [game] 1000 g1 seat:2 -> TeamProposed
   💬 toast: ✅ 隊伍已送出
@@ -2028,6 +2043,7 @@ boardless[3 小王]> 2 3 4
 [3 小王] ✏️ #82: 👑 你是第 4 輪隊長：請選 3 人出任務
 [3 小王] 📨 #83 🔕
   │ ✅ 已選 2、3、4 號：按「✅ 確認隊伍」送出
+  │ 💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。
 boardless[3 小王]> :tap 確認
   · [game] 1000 g1 seat:3 -> TeamProposed
   💬 toast: ✅ 隊伍已送出

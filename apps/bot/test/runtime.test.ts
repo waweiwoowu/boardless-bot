@@ -2,6 +2,7 @@ import {reject, type GameDef, type GameModule} from '@boardless/engine';
 import {toyGame, toyRules, toyUi, type ToyState} from '@boardless/engine/toy';
 import {describe, expect, it} from 'vitest';
 import {z} from 'zod';
+import {tableCopy} from '../src/tables/copy.js';
 import {decodeCallback} from '../src/transport/callback.js';
 import {lobby, PEOPLE, T0, world, type World} from './helpers/world.js';
 
@@ -28,7 +29,8 @@ describe('a game, end to end (the toy game)', () => {
     const {w} = await started();
     const texts = w.texts(hua);
     expect(texts).toHaveLength(4);
-    expect(texts[0]).toBe('🎲 遊戲開始！看板釘選在聊天室最上方。');
+    expect(texts[0]).toBe(tableCopy('zh').gameStarted());
+    expect(texts[0]).toContain('/table');
     expect(texts[1]).toMatch(/^🎭 你的身分（點一下顯示）：\n(先知|村民)/);
     expect(texts[2]).toBe(
       [
@@ -95,7 +97,11 @@ describe('a game, end to end (the toy game)', () => {
   it('reads typed input: 1 or 2 votes, with a quiet ack; other text gets a pointer', async () => {
     const {w} = await started();
     await w.say(hua, '２');
-    expect(w.transport.last(hua.id)?.message).toEqual({text: '✅ 已投票', silent: true});
+    // The quiet ack says how to line the chat up again: the reply lands below the board's messages.
+    expect(w.transport.last(hua.id)?.message).toEqual({
+      text: `✅ 已投票\n${tableCopy('zh').tableHint()}`,
+      silent: true,
+    });
     await w.say(hua, 'hello');
     expect(w.last(hua)).toBe('請用按鈕操作喔（/table 會把看板和按鈕再傳一次）。');
   });

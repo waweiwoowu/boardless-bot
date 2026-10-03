@@ -2,6 +2,7 @@ import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, type AvalonEvent, type RoleId} from '@boardless/game-avalon';
 import {describe, expect, it} from 'vitest';
+import {tableCopy} from '../src/tables/copy.js';
 import {decodeCallback} from '../src/transport/callback.js';
 import {PEOPLE, world, type Person, type World} from './helpers/world.js';
 
@@ -14,6 +15,8 @@ import {PEOPLE, world, type Person, type World} from './helpers/world.js';
 const {ming, hua, wang, amy, ken, owner} = PEOPLE;
 const FIVE: Person[] = [ming, hua, wang, amy, ken];
 const games = [avalonGame as GameDef, toyGame as GameDef];
+/** The line under a reply to something typed during a game: how to line the chat up again. */
+const HINT = tableCopy('zh').tableHint();
 
 /** Five people at an Avalon table (4821), seat 1 leading first, started. */
 async function started(opts: {settings?: string[]} = {}) {
@@ -135,7 +138,7 @@ describe('a table of Avalon', () => {
     expect(await w.tap(ming, '確認隊伍')).toEqual({text: '需要 2 人，你選了 1 人', alert: true});
     await w.say(ming, '1 9');
     expect(w.transport.last(ming.id)!.message).toEqual({
-      text: '沒有 9 號：這桌是 1–5 號',
+      text: `沒有 9 號：這桌是 1–5 號\n${HINT}`,
       silent: true,
     });
     await w.say(ming, '2 4');
@@ -143,7 +146,7 @@ describe('a table of Avalon', () => {
     expect(w.texts(ming).find((t) => t.startsWith('👑 你是第 1 輪隊長'))).toContain(
       '已選：2 號 阿華、4 號 Amy（2/2）',
     );
-    expect(w.last(ming)).toBe('✅ 已選 2、4 號：按「✅ 確認隊伍」送出');
+    expect(w.last(ming)).toBe(`✅ 已選 2、4 號：按「✅ 確認隊伍」送出\n${HINT}`);
     await w.tap(ming, '確認隊伍');
     expect(w.tableOf(ming)!.step).toBe(step + 1);
     // Everyone gets the vote, the leader included; the team prompt is deleted (the vote shows the team).
@@ -257,6 +260,7 @@ describe('a table of Avalon', () => {
     await w.tap(wang, '本局紀錄');
     expect(w.last(wang)).toMatch(/^📜 投票紀錄｜阿瓦隆 4821\n\n正義方：/);
     expect(w.last(wang)).toContain(' 1-5 👑5');
+    expect(w.last(wang)).not.toContain('/table'); // after the game: no sections to line up
     // The sections stay as the game left them, retired: a rematch starts its own.
     const tableId = w.tableOf(ming)!.id;
     expect(w.store.ui.live(wang.id, tableId, 'section', 'vote')).toBeUndefined();
@@ -270,7 +274,7 @@ describe('a table of Avalon', () => {
     expect(w.runner.gameOf(table.id)).toBe(gameId + 1);
     expect(w.texts(hua).filter((t) => t.startsWith('🎭'))).toHaveLength(2);
     await w.say(hua, '/history');
-    expect(w.last(hua)).toBe('📜 投票紀錄｜阿瓦隆 4821\n\n（還沒有任何提案）');
+    expect(w.last(hua)).toBe(`📜 投票紀錄｜阿瓦隆 4821\n\n（還沒有任何提案）\n\n${HINT}`);
   });
 });
 
@@ -329,12 +333,12 @@ describe('/role and /history', () => {
       text: card.message.text,
     });
     await w.say(hua, '/history');
-    expect(w.last(hua)).toBe('📜 投票紀錄｜阿瓦隆 4821\n\n（還沒有任何提案）');
+    expect(w.last(hua)).toBe(`📜 投票紀錄｜阿瓦隆 4821\n\n（還沒有任何提案）\n\n${HINT}`);
     await w.say(ming, '2 3');
     await w.tap(ming, '確認隊伍');
     await w.say(hua, '/history');
     expect(w.last(hua)).toBe(
-      '📜 投票紀錄｜阿瓦隆 4821\n\n第 1 輪（2 人）\n 1-1 👑1 → 2,3　🗳️ 投票中',
+      `📜 投票紀錄｜阿瓦隆 4821\n\n第 1 輪（2 人）\n 1-1 👑1 → 2,3　🗳️ 投票中\n\n${HINT}`,
     );
   });
 

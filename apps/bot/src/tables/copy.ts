@@ -92,8 +92,17 @@ export function tableCopy(lang: Lang) {
     // --- start, rematch, end ---------------------------------------------------------------------------------
     gameStarted: () =>
       t(
-        '🎲 遊戲開始！看板釘選在聊天室最上方。',
-        '🎲 The game is on! The board is pinned at the top of the chat.',
+        '🎲 遊戲開始！看板釘選在聊天室最上方。\n💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。',
+        '🎲 The game is on! The board is pinned at the top of the chat.\n💡 If typing pushes things apart, /table lines them up again.',
+      ),
+    /**
+     * Under a reply to something typed during a game (a typed vote, `/history`): the reply lands between the sections
+     * and the prompt, and `/table` sends the board, the sections and the buttons again at the bottom.
+     */
+    tableHint: () =>
+      t(
+        '💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。',
+        '💡 Type /table to bring the board, the results and your buttons back to the bottom.',
       ),
     cantStartCount: (count: number, min: number, max: number) =>
       t(

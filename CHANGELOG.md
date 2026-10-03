@@ -151,7 +151,9 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   team and the track), one message each, updated as the game moves; **finished prompts are deleted** when their
   phase ends, and a member's quest prompt says "🃏 你已出牌…（1/2）" without buttons until the quest resolves. The chat
   no longer grows by a message per result, and `/table` brings the board and the sections back to the bottom.
-  Results don't buzz any more; the next prompt does.
+  Results don't buzz any more; the next prompt does. Since a reply to anything typed mid-game (a vote, `/history`)
+  lands between the sections and the prompt, it ends with "💡 輸入 /table…" — `/table` lines them up again — and the
+  game's first line and `/help` say so too.
 - **Blank lines in Avalon's screens** (the board, prompts, results, the review), the vote prompt's leader and team on
   lines of their own, and a vote track (`/history`) with the quest result on each round's heading and each
   proposal's votes on a line of their own.

@@ -69,7 +69,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   on an early end), so a rematch starts its own instead of editing the last game's.
 - **A press never carries its action:** `press()` checks the presser's table code and step, then looks the `arg` up
   in the seat's **current** prompts. Typed input goes through the game's `parseText`, which may also return a
-  `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table).
+  `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table). Every reply to typed game
+  input, and `/history` during a game, ends with the `/table` hint: it lands between the sections and the prompt, and
+  `/table` (`resend`) lines them up again.
 - **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
   first view, so a game can announce its opening (Avalon's first leader, and the eyes-closed script for the host).
 - **The record** (`history()`, for `/history` and 📜): the live game from the seat's view; else the table's last game

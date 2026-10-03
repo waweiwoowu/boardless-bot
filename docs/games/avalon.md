@@ -113,7 +113,8 @@ The host's board carries 🏁 to end a game early (after a confirmation).
   little ✅ toast).
 - **A short chat:** results don't arrive as new messages and finished prompts are deleted, so during a game the chat
   ends with the role card, the vote and quest sections and whatever you have to do now; `/table` brings the board and
-  the sections back to the bottom. Results don't buzz — your next prompt does.
+  the sections back to the bottom — typing something (a vote, `/history`) puts its reply between them, so the reply
+  reminds you of `/table`. Results don't buzz — your next prompt does.
 - **The language** follows each phone's Telegram language (繁體中文 for Chinese, English for English); anyone can
   switch with `/lang` (繁體中文, English, or back to Telegram's). A role card already sent stays as it was: `/role`
   sends it again in the new language.

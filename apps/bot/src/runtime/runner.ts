@@ -300,10 +300,12 @@ export class GameRunner {
     const {live, seat} = seated;
     const action = live.def.module.parseText?.(live.state, seat, text);
     if (action === undefined) return false;
+    // The reply lands below the sections, between them and the prompt: it says how to line them up again.
+    const hint = tableCopy(lang).tableHint();
     if (isRejection(action)) {
       // The text was for the game but can't be used as it is (`12` at a ten-seat table): say why.
       this.o.outbox.send(user.telegram_id, {
-        text: live.def.ui.rejection(action, lang),
+        text: `${live.def.ui.rejection(action, lang)}\n${hint}`,
         silent: true,
       });
       return true;
@@ -314,7 +316,10 @@ export class GameRunner {
       : result.reason === 'rejected'
         ? live.def.ui.rejection(result.rejection, lang)
         : tableCopy(lang).gameMissing();
-    this.o.outbox.send(user.telegram_id, {text: reply, silent: true});
+    this.o.outbox.send(user.telegram_id, {
+      text: this.live.has(live.game.id) ? `${reply}\n${hint}` : reply,
+      silent: true,
+    });
     return true;
   }
 
@@ -437,6 +442,14 @@ export class GameRunner {
       if (!live.def.ui.history) return false;
       const view = live.def.module.view(live.state, {seat: a.seat});
       messages = live.def.ui.history(view, renderContext(ctx, lang, a.seat));
+      // During a game the record lands between the sections and the prompt: say how to line them up again.
+      const last = messages.at(-1);
+      if (last) {
+        messages = [
+          ...messages.slice(0, -1),
+          {...last, text: `${last.text}\n\n${tableCopy(lang).tableHint()}`},
+        ];
+      }
     } else {
       const game = this.o.store.games.latestOfTable(tableId);
       const def = game && this.o.games.get(game.game_type);
