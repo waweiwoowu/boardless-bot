@@ -42,8 +42,12 @@ opens with **each chat's role card alone** (▶️ 看好了，繼續, or 20 s) 
 opening line — both confirmed in a third run — and Avalon's board now lists every quest (leader, team, Fails) in place
 of the quest section; the vote section is titled 📊 上次投票結果 with the quest's outcome, and a typed move is answered
 before what it opens (a fourth run, which also checked maintenance mode) ([12 P3 live checks](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p3-live-checks-2026-10-03)).
-**Still open:** the vote section's new title on a phone, table talk with a second real account (the evil channel, leaving), a night of
-backups, then `v0.1.0-alpha.2`; the friends' playtest notes. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+**`v0.1.0-alpha.2` is tagged** (`9d7c717`, the build `@BoardlessBot` runs), and on 2026-10-04 **six friends played it in
+person on `@BoardlessBot`**: three games to the end, two with the Lady, `/stats` for everyone, no failed send or
+handler error; both bots took their 04:00 backup ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#the-friends-game-on-boardlessbot-2026-10-04)).
+**Still open:** the friends' findings — `/name` (alone it only shows the usage; `/name志明` without a space isn't read;
+"/name" was accepted as a nickname), "did you mean" for a mistyped command, the team's ✅ before the count is right —
+and an online game with real players (table talk, the evil channel). No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 
@@ -91,8 +95,8 @@ SemVer with one shared version string (every `package.json` reads `0.1.0`), tags
 the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
 
 **Current release target: `0.1.0`** — the whole plan, P0–P7 (the owner's decision, 2026-10-03). Each phase from P2
-ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `-alpha.2` after P3, `-alpha.3` after P4, and so
-on. No release yet.
+ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `-alpha.2` after P3 (tagged), `-alpha.3` after P4,
+and so on. No release yet.
 
 **Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase, tested by
 the owner and invited friends, `-beta.N` = the finished plan shared more widely (a trip, a bigger game night),
