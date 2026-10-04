@@ -28,8 +28,9 @@ before the bot or the console sees it.
   player's Fail is refused by `decide` with a `secret` rejection (a popup; the runner logs it without the seat).
 - **The board is public (S4).** It shows the quests, the sizes, the leader, the team and who has voted or played —
   never how, and never anything a role knows. What a role knows (Merlin's evil players, Percival's candidates, an evil
-  role's partners) is on the spoilered role card and the 👁 popup only, whose visible lines are the same for every role
-  — "本局角色：…" (every role in play) included.
+  role's partners, and what to keep in mind: "莫德雷德不在名單上"…) is in the 👁 popup only (`peek`, seat numbers, ≤ 200
+  characters); the role card holds no secret and reads the same for every role — "本局角色：…" (every role in play)
+  included. Since the friends' game (2026-10-04): a tapped spoiler stayed open on a phone.
 - **The section and the quest log are public too (S4):** the vote section (the last revealed proposal, titled 📊 上次投票結果 and, once
   its quest is over, ending with how it went) and the
   board's quest log (every quest's Fail count, its leader and team, a card the deadline played, the Lady's use after
@@ -39,18 +40,26 @@ before the bot or the console sees it.
 - **The leader's draft and the Assassin's pick are theirs alone** until confirmed; votes are secret until the last is
   in; the omniscient view exists only once the game is over (S2), and then every view shows every role.
 - **The Lady of the Lake (P3):** who holds her, who has held her and who examined whom are public; the holder's pick
-  is theirs alone until confirmed, and **what she showed is in the holder's view only** (their spoilered, protected
-  result message and their role card, which the runtime edits in place) until the game is over. The result is never
+  is theirs alone until confirmed, and **what she showed is in the holder's view only** — in their 👁 popup; the
+  holder's message names whom they examined (`peek: true`, so it carries 👁) — until the game is over. The result is never
   in an event: `LadyExamined` names the two seats, and the view derives the loyalty from the roles. Her prompt's
   namespace is `ld` (`l` is the bot's `/lang` picker). A state saved before P3 has no `lady` field: it plays as a
   table without her.
 - **Phases move the step** (`team:R-A`, `vote:R-A`, `quest:R`, `lady:R`, `assassin`, `over`): picking seats, voting
   and playing cards don't, so nobody's buttons go stale mid-phase.
+- **Taking a team back (the friends' house rule, 2026-10-04):** during the vote the leader's prompt also offers
+  ↩️ (`withdraw`, arg `w`), once per leader's turn (`withdrawn`), until the last vote is in. `TeamWithdrawn` sends the
+  stage back to `team:R-A` with the team as the draft: the proposal is dropped (the next keeps its number — no
+  rejection), its votes are never revealed, and `withdrawals` keeps the public record (`/history`: "↩️ 撤回"). The
+  others' vote prompts are edited into why they went (`retired`'s one exception). Fake leaders never use it. A state
+  from before has neither field and offers it.
+- **The end:** `summary` is the review alone, ending with the `/history` hint; the vote track is no longer sent.
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, so a menu still on screen
   after a deploy keeps pointing at the same fields.
 - **The evil channel (P3, 05 §8):** at an online table, during the assassination an evil player's typed text reaches
   the evil team only (Oberon included: it has just shown itself), labelled 😈; good players still talk to everyone.
-  The assassination's call tells evil players so, under its spoiler.
+  The assassination's call — the same text for everyone, with 👁 for the evil team — says so aloud online: a rule,
+  not a secret.
 - **Deadlines and defaults (P3, 05 §4):** with `timers` on (the online default) every stage has a deadline counted
   from its start (`at` on the events that open a stage; a log from before P3 has none, and no deadline). At the
   deadline (`timeout`), at the host's ⏭️ or for seats that left (`skip`), whoever the stage awaits gets the default:

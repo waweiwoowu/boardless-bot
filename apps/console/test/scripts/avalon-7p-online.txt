@@ -30,3 +30,5 @@
 # tells every Lady result and the highlights, the record marks the defaults).
 :edits on
 :tap 成功
+# The result alone first (the outro): ▶️ 看復盤 brings the owner the review and the post-game card.
+:tap 看復盤

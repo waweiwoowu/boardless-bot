@@ -284,11 +284,20 @@ export function tableCopy(lang: Lang) {
       t(`✅ 你在牌桌上的名字是「${name}」。`, `✅ At tables you are now "${name}".`),
     nameUsage: (current: string) =>
       t(
-        `你現在的名字是「${current}」。\n用法：/name 暱稱（最多 16 個字），例如 /name 小明`,
-        `You are "${current}".\nUsage: /name <nickname> (up to 16 characters), e.g. /name Amy`,
+        `你現在的名字是「${current}」。\n按下面的「✏️ 改名字」再輸入新名字，或直接輸入 /name 新名字，例如 /name 小明`,
+        `You are "${current}".\nPress "✏️ Change my name" below and send the new one, or send /name <nickname>, e.g. /name Amy`,
       ),
-    nameInvalid: () =>
-      t('暱稱要 1–16 個字，不能有換行。', 'A nickname is 1–16 characters, on one line.'),
+    renameButton: () => t('✏️ 改名字', '✏️ Change my name'),
+    renameAsk: (max: number) =>
+      t(
+        `✏️ 請直接輸入你的新名字（最多 ${max} 個字：文字、數字、空格）。`,
+        `✏️ Send your new name (up to ${max} characters: letters, digits, spaces).`,
+      ),
+    nameInvalid: (max: number) =>
+      t(
+        `名字最多 ${max} 個字，只能用文字、數字、空格和 - _ . ·（不能有 / * 或表情符號）。`,
+        `A name is up to ${max} characters of letters, digits, spaces and - _ . · (no / * or emoji).`,
+      ),
     tableSettings: (line: string) => t(`\n\n這桌的設定 —— ${line}`, `\n\nThis table — ${line}`),
     noGameNow: () =>
       t(
@@ -321,7 +330,15 @@ export function tableCopy(lang: Lang) {
         "⏭️ Skip the players who haven't acted? They get this stage's default.",
       ),
     promptClosed: () => t('⌛ 已結束', '⌛ Closed'),
-    peekButton: () => t('👁 再看一次', '👁 Show again'),
+    /** The popup with what this seat knows: no secret is ever in a message's text (S5). */
+    peekButton: () => t('👁 看身分', '👁 Show my role'),
+    /** A finished game's result, alone in the chat until this is pressed or the outro runs out. */
+    outroButton: () => t('▶️ 看復盤', '▶️ See the review'),
+    outroHint: (seconds: number) =>
+      t(
+        `按「▶️ 看復盤」，或等 ${seconds} 秒。`,
+        `Press "▶️ See the review", or wait ${seconds} s.`,
+      ),
     /** A new game's role card, alone in the chat until this is pressed or the intro runs out. */
     introButton: () => t('▶️ 看好了，繼續', '▶️ Got it, go on'),
     introHint: (seconds: number) =>

@@ -174,7 +174,7 @@ describe('a game, end to end (the toy game)', () => {
     await w.tap(ming, '開始遊戲').catch(() => undefined);
     await w.say(ming, '/go');
     for (const p of [ming, hua, wang]) await w.tap(p, '1');
-    const oldPeek = w.find(hua, '再看一次').data;
+    const oldPeek = w.find(hua, '看身分').data;
     const boardsBefore = w.transport.pinned(hua.id).length;
     await w.tap(ming, '再來一局');
     const table = w.tableOf(ming)!;
@@ -183,7 +183,7 @@ describe('a game, end to end (the toy game)', () => {
     expect(w.transport.pinned(hua.id)).toHaveLength(boardsBefore); // the new board replaced the old pin
     expect(w.pinned(hua)[0]).toContain('第 1/1 輪・🗳️ 投票中 0/3');
     expect(await w.pressData(hua, oldPeek)).toEqual({text: '這個按鈕已過期'});
-    expect(await w.tap(hua, '再看一次')).toMatchObject({alert: true});
+    expect(await w.tap(hua, '看身分')).toMatchObject({alert: true});
   });
 
   it('the host can end it early: prompts closed, everyone told, a post-game card to go again', async () => {
@@ -210,7 +210,7 @@ describe('a game, end to end (the toy game)', () => {
     const {w, gameId} = await started();
     const {oracle, lucky} = dealt(w, gameId);
     const who = [ming, hua, wang][oracle! - 1]!;
-    expect(await w.tap(who, '再看一次')).toEqual({
+    expect(await w.tap(who, '看身分')).toEqual({
       text: `你是先知：幸運數字是 ${lucky}`,
       alert: true,
     });

@@ -29,7 +29,7 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 - **`phase(state)`:** when it changes, the table's step advances (every older button is stale) and a snapshot is
   written. Pick a key that changes exactly when every open prompt should be renewed (`round:2`, `vote:3-1`).
 - **`prompts(state, seat)`:** what the seat may do now. `key` = the kind (one live prompt per key per seat); `ns` = the
-  callback namespace (short, lower-case; `h`, `pk`, `n`, `l`, `j`, `r` and `ad` are the bot's own); each option's `arg` is what the button
+  callback namespace (short, lower-case; `h`, `pk`, `n`, `l`, `j`, `r`, `ad` and `nm` are the bot's own); each option's `arg` is what the button
   carries. A press is looked up in the seat's **current** options, so options are also the allow-list of what a
   button can do; `decide` still checks it. `context` carries what the UI needs to draw the prompt's retirement.
   A prompt **without options** is the seat's part, done (Avalon's "你已出牌"): shown without buttons until the phase
@@ -72,8 +72,10 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   top to bottom**: a section that first appears sends the later ones again below it, so put the one that changes most
   often last. **`retired` may return
   `null`**: the prompt is deleted when it closes, because a section already shows the outcome.
-- **The board is public.** Anything only this seat knows goes on the spoilered, protected role card — never on the
-  board, whose layout must not differ by role (S4). The toy game's first version showed the oracle the lucky number
+- **The board is public.** Anything only this seat knows goes in the 👁 popup (`peek`) — never on the board, whose
+  layout must not differ by role (S4), and never in a message's text: a message about a secret sets `peek: true` and
+  the runtime adds the 👁 row (the role card has it anyway). A spoiler, once tapped, stays open on a phone (the friends'
+  game, 2026-10-04), so a UI keeps them for what may be read, not for what must stay hidden. The toy game's first version showed the oracle the lucky number
   on its board; the console's golden transcript caught it.
 - Buttons: `{option: arg}` for a prompt's options (the runtime binds them to step-checked callback data); the
   `disabled`, `copyText` and `url` buttons pass through. Every coloured button also says what it does in words.

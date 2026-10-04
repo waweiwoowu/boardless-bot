@@ -13,6 +13,7 @@ import {
   type Rejection,
   type RenderContext,
   type SeatInfo,
+  type UiButton,
   type UiMessage,
 } from '@boardless/engine';
 import {errorText, type Log} from '../log.js';
@@ -81,6 +82,10 @@ export interface RunnerOptions {
   onAfterDispatch?: (gameId: number) => void;
   /** How long a new game shows each chat its role card alone ({@link INTRO_MS}); 0 = no intro (most tests). */
   introMs?: number;
+  /** How long a finished game shows each chat its result alone ({@link OUTRO_MS}); 0 = no outro (most tests). */
+  outroMs?: number;
+  /** A chat's outro is over: the table service shows it the post-game card. */
+  onOutroDone?: (tableId: number, chatId: number) => void;
 }
 
 /**
@@ -94,6 +99,21 @@ export const INTRO_MS = 20_000;
 interface Intro {
   chats: Set<number>;
   notes: Map<number, UiMessage[]>;
+  timer: unknown;
+}
+
+/**
+ * The end, the other way round (the friends' game, 2026-10-04: three long messages at once): each chat gets the
+ * game's last announcement — who won, how — alone, with ▶️ 看復盤; the review and the post-game card follow on the
+ * press or after this long.
+ */
+export const OUTRO_MS = 20_000;
+
+/** A finished game's outro, by table: the chats still on the result, and what each gets next. */
+interface Outro {
+  chats: Set<number>;
+  /** Per chat: the result as it reads without ▶️, and the review to send after it. */
+  pending: Map<number, {end: UiMessage; review: UiMessage[]}>;
   timer: unknown;
 }
 
@@ -130,6 +150,8 @@ export class GameRunner {
   private readonly timers = new Map<number, unknown[]>();
   /** Games whose intro is still running (in memory: a restart lines every chat up anyway). */
   private readonly intros = new Map<number, Intro>();
+  /** Tables whose last game's outro is still running (in memory). */
+  private readonly outros = new Map<number, Outro>();
   private readonly clock: Intl.DateTimeFormat;
 
   constructor(private readonly o: RunnerOptions) {
@@ -834,6 +856,8 @@ export class GameRunner {
     for (const id of [...this.live.keys()]) this.disarm(id);
     for (const intro of this.intros.values()) this.o.scheduler.clearTimeout(intro.timer);
     this.intros.clear();
+    for (const outro of this.outros.values()) this.o.scheduler.clearTimeout(outro.timer);
+    this.outros.clear();
     this.live.clear();
     this.byTable.clear();
   }
@@ -1095,24 +1119,30 @@ export class GameRunner {
   }
 
   /** The role card: spoilered and protected by the game's UI, plus the 👁 button when it can show a popup (S5). */
+  /** The 👁 row: the seat's popup, valid for the whole game (S5). None when the game's UI has no popup. */
+  private peekRow(live: LiveGame, ctx: TableContext, a: Audience): UiButton[][] {
+    if (!live.def.ui.peek) return [];
+    const data = encodeCallback({
+      ns: 'pk',
+      code: ctx.table.code,
+      step: live.game.start_step,
+      arg: '',
+    });
+    return [[{label: tableCopy(a.lang).peekButton(), data}]];
+  }
+
+  /** A message the game marked `peek` gets the 👁 row under it: its secret is in the popup, not the text. */
+  private withPeek(live: LiveGame, ctx: TableContext, a: Audience, m: UiMessage): UiMessage {
+    if (!m.peek) return m;
+    const {peek: _, ...rest} = m;
+    const row = this.peekRow(live, ctx, a);
+    return row.length > 0 ? {...rest, buttons: [...(m.buttons ?? []), ...row]} : rest;
+  }
+
   private roleCard(live: LiveGame, ctx: TableContext, a: Audience): UiMessage {
     const {ui, module} = live.def;
     const card = ui.roleCard!(module.view(live.state, {seat: a.seat}), this.rc(ctx, a));
-    const peek = ui.peek
-      ? [
-          [
-            {
-              label: tableCopy(a.lang).peekButton(),
-              data: encodeCallback({
-                ns: 'pk',
-                code: ctx.table.code,
-                step: live.game.start_step,
-                arg: '',
-              }),
-            },
-          ],
-        ]
-      : [];
+    const peek = this.peekRow(live, ctx, a);
     if (!this.held(live, a)) {
       return {
         ...withoutButtons(card),
@@ -1330,6 +1360,9 @@ export class GameRunner {
   ): void {
     const {module, ui} = live.def;
     const phaseChanged = !before || before.phase !== live.phase;
+    const outroMs = this.o.outroMs ?? OUTRO_MS;
+    // The chats whose result is shown alone (the outro), and what each gets next.
+    const held = new Map<number, {end: UiMessage; review: UiMessage[]}>();
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);
       const rc = this.rc(ctx, a);
@@ -1353,7 +1386,7 @@ export class GameRunner {
         // Still on its role card (the intro): what was announced waits for the board; the board, the sections and
         // the prompts are drawn from the state when the intro ends.
         if (prior !== undefined) {
-          const notes = ui.announce(prior, after, rc);
+          const notes = ui.announce(prior, after, rc).map((m) => this.withPeek(live, ctx, a, m));
           if (notes.length > 0) {
             const intro = this.intros.get(live.game.id)!;
             intro.notes.set(a.chatId, [...(intro.notes.get(a.chatId) ?? []), ...notes]);
@@ -1382,16 +1415,30 @@ export class GameRunner {
         else this.o.outbox.retire(slot, outcome);
       }
       this.sections(live, ctx, a, {view: after, prior});
-      if (prior !== undefined) {
-        for (const message of ui.announce(prior, after, rc)) this.o.outbox.send(a.chatId, message);
-      }
-      if (opts.ended && module.outcome(live.state)) {
-        // S2: the omniscient view only now that the game has an outcome.
-        for (const message of ui.summary(module.view(live.state, 'omniscient'), rc)) {
-          this.o.outbox.send(a.chatId, message);
-        }
-      }
+      const notes =
+        prior === undefined
+          ? []
+          : ui
+              .announce(prior, after, rc)
+              .map((m) => (opts.ended ? m : this.withPeek(live, ctx, a, m)));
+      // S2: the omniscient view only now that the game has an outcome.
+      const review =
+        opts.ended && module.outcome(live.state)
+          ? ui.summary(module.view(live.state, 'omniscient'), rc)
+          : [];
+      const end = review.length > 0 && outroMs > 0 ? notes.at(-1) : undefined;
+      for (const message of end ? notes.slice(0, -1) : notes) this.o.outbox.send(a.chatId, message);
+      if (!end) for (const message of review) this.o.outbox.send(a.chatId, message);
       if (opts.ended) this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
+      if (end) {
+        // The outro: the result alone, with ▶️; the review and the post-game card wait for it (after the sections
+        // were retired, so the result's slot isn't retired with them).
+        held.set(a.chatId, {end, review});
+        this.o.outbox.show(this.outroSlot(ctx.table.id, a.chatId), this.outroMessage(ctx, a, end), {
+          track,
+          fresh: true,
+        });
+      }
       for (const p of open) {
         const isNew = phaseChanged || !closed.some((q) => q.key === p.key);
         this.o.outbox.show(
@@ -1403,6 +1450,88 @@ export class GameRunner {
           },
         );
       }
+    }
+    if (held.size > 0) this.startOutro(ctx.table.id, held, outroMs);
+  }
+
+  // --- the outro ---------------------------------------------------------------------------------------------------
+
+  private outroSlot(tableId: number, chatId: number): Slot {
+    return {chatId, tableId, kind: 'section', key: 'outro'};
+  }
+
+  /** The result, with what the button does and when the review comes anyway, and ▶️ (answered by state). */
+  private outroMessage(ctx: TableContext, a: Audience, end: UiMessage): UiMessage {
+    const copy = tableCopy(a.lang);
+    const data = encodeCallback({
+      ns: 'h',
+      code: ctx.table.code,
+      step: ctx.table.step,
+      arg: 'outro',
+    });
+    const seconds = Math.round((this.o.outroMs ?? OUTRO_MS) / 1000);
+    return {
+      ...end,
+      text: `${end.text}\n\n${copy.outroHint(seconds)}`,
+      buttons: [...(end.buttons ?? []), [{label: copy.outroButton(), data}]],
+    };
+  }
+
+  private startOutro(
+    tableId: number,
+    held: Map<number, {end: UiMessage; review: UiMessage[]}>,
+    ms: number,
+  ): void {
+    this.flushOutro(tableId); // a game ended right after another (never in practice): the last one's goes first
+    this.outros.set(tableId, {
+      chats: new Set(held.keys()),
+      pending: held,
+      timer: this.o.scheduler.setTimeout(() => {
+        try {
+          for (const chatId of [...(this.outros.get(tableId)?.chats ?? [])]) {
+            this.releaseOutro(tableId, chatId, true);
+          }
+        } catch (err) {
+          this.o.log(`[game] table ${tableId} outro failed: ${errorText(err)}`);
+        }
+      }, ms),
+    });
+  }
+
+  /**
+   * One chat's outro ends: the result loses ▶️ (edited in place), the review follows and — with `card`, when the
+   * table goes on — the table service shows the post-game card.
+   */
+  private releaseOutro(tableId: number, chatId: number, card: boolean): void {
+    const outro = this.outros.get(tableId);
+    if (!outro?.chats.delete(chatId)) return;
+    const pending = outro.pending.get(chatId);
+    outro.pending.delete(chatId);
+    if (outro.chats.size === 0) {
+      this.o.scheduler.clearTimeout(outro.timer);
+      this.outros.delete(tableId);
+    }
+    if (pending) {
+      this.o.outbox.retire(this.outroSlot(tableId, chatId), withoutButtons(pending.end));
+      for (const message of pending.review) this.o.outbox.send(chatId, message);
+    }
+    if (card) this.o.onOutroDone?.(tableId, chatId);
+  }
+
+  /** Whether this chat is still on its last game's result (the table service holds its post-game card back). */
+  outroHeld(tableId: number, chatId: number): boolean {
+    return this.outros.get(tableId)?.chats.has(chatId) ?? false;
+  }
+
+  /** ▶️ 看復盤: this chat's outro ends now (answered by state: nothing happens once it is over). */
+  outroReady(tableId: number, chatId: number): void {
+    this.releaseOutro(tableId, chatId, true);
+  }
+
+  /** The table moves on (a rematch, closing): every outro ends at once, without a post-game card. */
+  flushOutro(tableId: number): void {
+    for (const chatId of [...(this.outros.get(tableId)?.chats ?? [])]) {
+      this.releaseOutro(tableId, chatId, false);
     }
   }
 }

@@ -170,6 +170,19 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **No secret is shown in a message any more** (the friends' game: a tapped spoiler stays open on a phone, and a
+  borrowed phone showed a role). The role card reads the same for everyone; **👁 看身分** shows the role, what it
+  knows and what to keep in mind in a popup that closes on OK. The Lady's result and, at the assassination, the evil
+  team are in the same popup.
+- **The end comes one message at a time:** the result alone with **▶️ 看復盤**; the review and the post-game card
+  follow on the press or after 20 seconds. The vote track is no longer sent at the end — the review says to send
+  `/history`.
+- **`/name`:** a name is letters, digits, spaces and `- _ . ·` (no `/`, `*` or emoji); `/name` alone offers
+  **✏️ 改名字**, after which the next message is the name; `/name志明` without a space works. A mistyped command gets
+  "你是要 /history 嗎？".
+- **Avalon: the leader may take a team back once** (a house rule, ⚙️ ↩️ 隊長可撤回一次, on by default): until the last
+  vote is in, ↩️ 撤回重選 sends the team back to the leader; the votes cast on it don't count and are never shown.
+
 - **Public tables.** A table is private by default (joined with its code); the host's **📣 公開** on the lobby card
   makes it public (**🙈 改私人** back). **`/join` without a code** lists the public tables you could join now — a button
   each, a tap joins — and says that a private table still needs its code. Schema **v3** adds `tables.public` (an

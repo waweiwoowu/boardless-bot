@@ -45,9 +45,11 @@ before what it opens (a fourth run, which also checked maintenance mode) ([12 P3
 **`v0.1.0-alpha.2` is tagged** (`9d7c717`, the build `@BoardlessBot` runs), and on 2026-10-04 **six friends played it in
 person on `@BoardlessBot`**: three games to the end, two with the Lady, `/stats` for everyone, no failed send or
 handler error; both bots took their 04:00 backup ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#the-friends-game-on-boardlessbot-2026-10-04)).
-**Still open:** the friends' findings — `/name` (alone it only shows the usage; `/name志明` without a space isn't read;
-"/name" was accepted as a nickname), "did you mean" for a mistyped command, the team's ✅ before the count is right —
-and an online game with real players (table talk, the evil channel). No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+**Their notes are built** (2026-10-05, [12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#the-friends-notes-built-2026-10-05)): no secret in
+any message's text (👁 popups only — a tapped spoiler stays open on a phone); the end one message at a time (▶️ 看復盤),
+without the vote track; `/name` with ✏️ 改名字, a character rule and `/name志明`; "did you mean" for a mistyped
+command; and Avalon's house rule, the leader taking a team back once (⚙️, on by default). **Still open:** their live
+check of these, the team's ✅ before the count is right (offered), and an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 

@@ -2,7 +2,7 @@ import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, type AvalonEvent, type RoleId} from '@boardless/game-avalon';
 import {describe, expect, it} from 'vitest';
-import {INTRO_MS} from '../src/runtime/runner.js';
+import {INTRO_MS, OUTRO_MS} from '../src/runtime/runner.js';
 import {tableCopy} from '../src/tables/copy.js';
 import {decodeCallback} from '../src/transport/callback.js';
 import {PEOPLE, world, type Person, type World} from './helpers/world.js';
@@ -113,14 +113,18 @@ describe('a table of Avalon', () => {
     expect(w.pinned(ming)[0]).toContain('⚠️ 閉眼唸稿只適用面對面；線上請用「機器人告知」');
   });
 
-  it('deals: a spoilered role card that looks the same for every role, the board, one prompt', async () => {
+  it('deals: a role card the same for every role (the role in 👁 only), the board, one prompt', async () => {
     const {w, roles} = await started();
     for (const p of FIVE) {
       const messages = w.transport.messages(p.id);
       const at = messages.findIndex((m) => m.message.text.startsWith('🎭'));
       const [card, board] = messages.slice(at, at + 2);
       expect(card!.message).toMatchObject({protect: true, silent: true});
-      expect(card!.message.spoilers).toHaveLength(1);
+      // No spoiler (one tapped stays open on a phone): the secret is the 👁 popup's.
+      expect(card!.message.spoilers ?? []).toEqual([]);
+      expect(w.buttonsOf(card!).map((b) => b.label)).toEqual(
+        p.lang === 'en' ? ['👁 Show my role'] : ['👁 看身分'],
+      );
       expect(board!.pinned).toBe(true);
     }
     // No opening line: the board names the first leader.
@@ -131,15 +135,14 @@ describe('a table of Avalon', () => {
     expect(prompt.message.text).toMatch(/^👑 你是第 1 輪隊長：請選 2 人出任務/);
     expect(prompt.message.silent).toBeUndefined();
     expect(w.transport.messages(hua.id)).toHaveLength(3);
-    // The role card says what the role knows: Merlin sees the evil seats (05 §7; no Mordred at five).
+    // 👁 says what the role knows, as a popup: Merlin sees the evil seats (05 §7; no Mordred at five).
     const merlin = FIVE[roles.indexOf('merlin')]!;
     const seen = roles.flatMap((r, i) => (evil(r) ? [i + 1] : []));
     const en = merlin.lang === 'en';
-    const list = seen
-      .map((s) => (en ? `#${s} ${FIVE[s - 1]!.name}` : `${s} 號 ${FIVE[s - 1]!.name}`))
-      .join(en ? ', ' : '、');
-    expect(w.transport.messages(merlin.id)[1]!.message.text).toContain(
-      en ? `The evil players: ${list}` : `邪惡方：${list}`,
+    const popup = await w.tap(merlin, en ? 'Show my role' : '看身分');
+    expect(popup).toMatchObject({alert: true});
+    expect(popup.text).toContain(
+      en ? `evil: ${seen.map((s) => `#${s}`).join(', ')}` : `邪惡方：${seen.join('、')} 號`,
     );
   });
 
@@ -393,7 +396,7 @@ describe('/role and /history', () => {
     await w.say(hua, '/rules');
     expect(w.last(hua)).toMatch(/^🏰 阿瓦隆（5–10 人）\n/);
     expect(w.last(hua)).toContain(
-      '\n\n這桌的設定 —— 設定：角色 標準｜身分資訊 機器人告知｜第 5 次否決 邪惡方勝｜首任隊長 隨機｜改票 公布前可改｜🌊 湖中女神 關｜⏱️ 時限 關\n' +
+      '\n\n這桌的設定 —— 設定：角色 標準｜身分資訊 機器人告知｜第 5 次否決 邪惡方勝｜首任隊長 隨機｜改票 公布前可改｜🌊 湖中女神 關｜⏱️ 時限 關｜↩️ 隊長可撤回一次 開\n' +
         '角色（5 人）：梅林、派西維爾、忠臣｜刺客、莫甘娜\n各輪任務人數：2・3・2・3・3',
     );
   });
@@ -712,13 +715,15 @@ describe('the Lady of the Lake at a table', () => {
     expect(w.store.games.get(gameId)!.status).toBe('finished');
     const events = w.store.games.events(gameId).map((e) => e.type);
     expect(events).toContain('LadyExamined');
-    // The result, to the owner alone: spoilered and protected. The role card says it too, edited in place.
-    const result = w.transport.messages(owner.id).find((m) => m.message.text.includes('查驗結果'))!;
-    expect(result.message).toMatchObject({protect: true, spoilers: [expect.anything()]});
-    const edited = w.transport.get(owner.id, card.message_id)!;
-    expect(edited.message.text).toMatch(/\n🌊 湖中女神：\d+ 號 .+：(正義方|邪惡方)\n/);
-    expect(edited.message.protect).toBe(true);
-    expect(edited.edits).toBe(1);
+    // To the owner alone, with the 👁 row: what she showed is in the popup, never in a message's text.
+    const result = w.transport
+      .messages(owner.id)
+      .find((m) => m.message.text.includes('你用湖中女神查驗了'))!;
+    expect(result.message).toMatchObject({protect: true, silent: true});
+    expect(result.message.text).not.toMatch(/正義方|邪惡方/);
+    expect(w.buttonsOf(result).map((b) => b.label)).toEqual(['👁 看身分']);
+    // The role card no longer changes with it: it holds no secret.
+    expect(w.transport.get(owner.id, card.message_id)!.edits).toBe(0);
     // Nobody's log line carries what she showed.
     expect(w.logs.some((l) => /LadyExamined/.test(l) && /good|evil/.test(l))).toBe(false);
   });
@@ -798,14 +803,14 @@ describe('the intro: a new game opens with the role card alone (the owner’s li
     expect(card.message.text).toMatch(
       /\n\n看好了就按「▶️ 看好了，繼續」；20 秒後看板也會自動出現。$/,
     );
-    expect(w.buttonsOf(card).map((b) => b.label)).toEqual(['👁 再看一次', '▶️ 看好了，繼續']);
+    expect(w.buttonsOf(card).map((b) => b.label)).toEqual(['👁 看身分', '▶️ 看好了，繼續']);
     expect(w.last(amy)).toMatch(/the board shows up by itself in 20 s\.$/);
     // The leader goes on: the card loses ▶️ and its line (edited in place), the board is pinned, the prompt last.
     expect(await w.tap(ming, '看好了')).toEqual({});
     const tidied = w.transport.get(ming.id, card.id)!;
     expect(tidied.message.text).not.toContain('▶️');
     expect(tidied.message).toMatchObject({protect: true});
-    expect(w.buttonsOf(tidied).map((b) => b.label)).toEqual(['👁 再看一次']);
+    expect(w.buttonsOf(tidied).map((b) => b.label)).toEqual(['👁 看身分']);
     expect(w.pinned(ming)[0]).toContain('⏳ 隊長 1 號 小明 正在選 2 人…');
     expect(w.last(ming)).toMatch(/^👑 你是第 1 輪隊長/);
     // The leader proposes while the others still read: their chats don't move.
@@ -850,7 +855,7 @@ describe('the intro: a new game opens with the role card alone (the owner’s li
     await w.tap(ming, '確定結束');
     const card = w.transport.messages(hua.id).find((m) => m.message.text.startsWith('🎭'))!;
     expect(card.message.text).not.toContain('▶️');
-    expect(w.buttonsOf(card).map((b) => b.label)).toEqual(['👁 再看一次']);
+    expect(w.buttonsOf(card).map((b) => b.label)).toEqual(['👁 看身分']);
     expect(w.transport.pinned(hua.id)).toEqual([]);
     expect(w.texts(hua).some((t) => t.includes('正在選'))).toBe(false); // no board was ever sent
     expect(w.last(hua)).toContain('結束');
@@ -884,5 +889,110 @@ describe('the intro: a new game opens with the role card alone (the owner’s li
       expect(card.message.text).not.toContain('▶️');
     }
     expect(again.last(ming)).toMatch(/^👑 /);
+  });
+});
+
+describe('the outro: the result alone first, then the review (the friends’ game, 2026-10-04)', () => {
+  const tick = async (w: World, ms: number) => {
+    w.scheduler.advance(ms);
+    await w.settle();
+  };
+  /** Five people at 4821; five teams rejected in a row: evil wins, with the real outro. */
+  async function ended() {
+    const w = world({codes: ['4821'], games, outro: OUTRO_MS});
+    await w.say(ming, '/new 阿瓦隆');
+    for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
+    await w.tap(ming, '設定');
+    await w.tap(ming, '首任隊長'); // random → seat 1
+    await w.tap(ming, '返回');
+    await w.say(ming, '/go');
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const leader = FIVE[attempt - 1]!;
+      await w.say(leader, '1 2');
+      await w.tap(leader, leader.lang === 'en' ? 'Confirm' : '確認隊伍');
+      await voteAll(w, [false, false, false, false, false]);
+    }
+    return w;
+  }
+  const END = '😈 邪惡方獲勝！同一輪 5 次提案都被否決。';
+
+  it('shows the result with ▶️ 看復盤; the review and the post-game card follow on the press, or at 20 s', async () => {
+    const w = await ended();
+    for (const p of FIVE) {
+      expect(w.last(p)).toMatch(
+        p.lang === 'en'
+          ? /^😈 Evil wins! .+\n\nPress "▶️ See the review", or wait 20 s\.$/
+          : /^😈 邪惡方獲勝！同一輪 5 次提案都被否決。\n\n按「▶️ 看復盤」，或等 20 秒。$/,
+      );
+      expect(w.texts(p).some((t) => t.startsWith('📜'))).toBe(false);
+      expect(w.texts(p).some((t) => t.includes('上一局'))).toBe(false); // no post-game card yet
+    }
+    const result = w.transport.last(wang.id)!;
+    expect(await w.tap(wang, '看復盤')).toEqual({});
+    // The result loses ▶️ and its line; the review, then the post-game card.
+    const tidied = w.transport.get(wang.id, result.id)!;
+    expect(tidied.message.text).toBe(END);
+    expect(w.buttonsOf(tidied)).toEqual([]);
+    const [review, card] = w.texts(wang).slice(-2);
+    expect(review).toMatch(
+      /^📜 復盤｜阿瓦隆 4821\n[\s\S]*\n📜 每一次提案誰贊成、誰反對：輸入 \/history$/,
+    );
+    expect(card).toContain('\n上一局：');
+    // No vote track at the end any more: /history has it.
+    expect(w.texts(wang).some((t) => t.startsWith('📜 投票紀錄'))).toBe(false);
+    // The others are still on the result, until 20 s after the end.
+    expect(w.last(hua)).toMatch(/或等 20 秒。$/);
+    const late = w.find(hua, '看復盤').data;
+    await tick(w, OUTRO_MS);
+    for (const p of [ming, hua, amy, ken]) {
+      expect(
+        w.texts(p).filter((t) => t.startsWith('📜 復盤') || t.startsWith('📜 Review')),
+      ).toHaveLength(1);
+      expect(w.last(p)).toMatch(/\n(上一局|Last game)/);
+    }
+    // A ▶️ pressed after that does nothing; the record still comes from the post-game card's 📜.
+    const count = w.transport.messages(hua.id).length;
+    expect(await w.pressData(hua, late)).toEqual({});
+    expect(w.transport.messages(hua.id)).toHaveLength(count);
+    await w.tap(hua, '本局紀錄');
+    expect(w.last(hua)).toMatch(/^📜 投票紀錄｜阿瓦隆 4821/);
+  });
+
+  it('a rematch before everyone is past the result sends the review first, and no post-game card', async () => {
+    const w = await ended();
+    await w.tap(ming, '看復盤');
+    await w.tap(ming, '再來一局');
+    const texts = w.texts(hua);
+    const review = texts.findIndex((t) => t.startsWith('📜 復盤'));
+    expect(review).toBeGreaterThan(-1);
+    expect(texts.some((t) => t.includes('上一局'))).toBe(false);
+    expect(texts.slice(review + 1).some((t) => t.startsWith('🎭'))).toBe(true);
+    expect(w.runner.outroHeld(w.tableOf(ming)!.id, hua.id)).toBe(false);
+  });
+});
+
+describe('taking a team back through the core (the friends’ house rule, 2026-10-04)', () => {
+  it('the leader takes a team back once: everyone sees why, the votes are dropped, and the leader picks again', async () => {
+    const {w, gameId} = await started();
+    await w.say(ming, '1 2');
+    await w.tap(ming, '確認隊伍');
+    expect(w.find(ming, '撤回重選').data).toMatch(/^v:4821:\d+:w$/);
+    expect(() => w.find(hua, '撤回重選')).toThrow();
+    await w.tap(hua, '贊成');
+    const huaVote = w.transport.last(hua.id)!;
+    expect(await w.tap(ming, '撤回重選')).toEqual({text: '↩️ 已撤回：重新選人'});
+    // Hua's vote prompt is edited into why it went; the board says so too.
+    expect(w.transport.get(hua.id, huaVote.id)!.message.text).toMatch(
+      /^↩️ 隊長 1 號 小明 撤回了這支隊伍（1、2 號），正在重選/,
+    );
+    expect(w.pinned(wang)[0]).toContain('↩️ 隊長 1 號 小明 撤回了隊伍，正在重選 2 人…');
+    expect(w.last(ming)).toMatch(/^👑 你是第 1 輪隊長[\s\S]*↩️ 你撤回過一次了/);
+    // The draft is the team taken back: confirm it as it is; no second ↩️.
+    await w.tap(ming, '確認隊伍');
+    expect(() => w.find(ming, '撤回重選')).toThrow();
+    expect(w.store.games.events(gameId).map((e) => e.type)).toContain('TeamWithdrawn');
+    expect(w.logs).toContain('[game] 4821 g1 seat:1 -> TeamWithdrawn');
+    // Hua's earlier vote was dropped: the new vote waits for everyone.
+    expect(w.pinned(wang)[0]).toContain('🗳️ 投票中 0/5');
   });
 });

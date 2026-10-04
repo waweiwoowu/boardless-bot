@@ -42,6 +42,8 @@ export interface WorldOptions {
   backupDir?: string;
   /** A new game's intro (the role card alone, ▶️), in ms: none by default, so a test plays from the start. */
   intro?: number;
+  /** A finished game's outro (the result alone, ▶️ 看復盤), in ms: none by default. */
+  outro?: number;
 }
 
 /**
@@ -66,6 +68,7 @@ export function world(opts: WorldOptions = {}) {
     shuffle: (items) => [...items].reverse(),
     fakeDelay: () => 0,
     introMs: opts.intro ?? 0,
+    outroMs: opts.outro ?? 0,
     games: opts.games ?? [toyGame as GameDef],
     outbox: {now: () => scheduler.now(), sleep: () => Promise.resolve()},
     ...(opts.backupDir ? {backupDir: opts.backupDir, build: '0.1.0+test'} : {}),

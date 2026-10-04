@@ -149,6 +149,8 @@ export function settingLabel(key: string, lang: Lang): string {
       return t('改票', 'Changing a vote');
     case 'lady':
       return t('🌊 湖中女神', '🌊 Lady of the Lake');
+    case 'withdraw':
+      return t('↩️ 隊長可撤回一次', '↩️ Leader may take a team back');
     case 'timers':
       return t('⏱️ 時限', '⏱️ Timers');
     case 'timerset':
@@ -195,6 +197,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
       return value === 'locked' ? t('不能改', 'locked') : t('公布前可改', 'until the reveal');
     case 'lady':
     case 'timers':
+    case 'withdraw':
       return value ? t('開', 'on') : t('關', 'off');
     case 'teamSeconds':
     case 'voteSeconds':
@@ -263,6 +266,10 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
       return t(`${p.seat} 號重複了`, `Seat #${p.seat} is there twice`);
     case 'vote_locked':
       return t('這桌設定投票後不能改', 'At this table a vote is final');
+    case 'withdraw_off':
+      return t('這桌沒有開放隊長撤回', 'At this table a team cannot be taken back');
+    case 'withdrawn_once':
+      return t('每位隊長只能撤回一次', 'A leader can take a team back only once');
     case 'not_on_team':
       return t('你不在這次任務的隊伍裡', "You're not on this quest");
     case 'card_played':
@@ -309,6 +316,7 @@ export function rulesText(lang: Lang): string {
       '• 只公布失敗張數；是誰出的失敗，永遠不會公開，遊戲結束後也不會。\n\n' +
       '結局：3 個任務失敗，邪惡方獲勝。3 個任務成功，刺客還有一次機會：猜中梅林，邪惡方獲勝；猜錯，正義方獲勝。\n\n' +
       '湖中女神（房主可在設定開啟）：開局交給首任隊長右手邊的人。第 2、3、4 輪任務後，持有者祕密查看一位玩家是正義方還是邪惡方，再把湖中女神交給他；拿過的人不能被查驗。查到什麼只有持有者知道，要不要說、說真話還是假話都可以。\n\n' +
+      '隊長撤回（本桌規則，房主可在設定關閉）：投票結束前，隊長可以撤回隊伍、重選一次；剛才的票不算，也不公開。下一支隊伍就不能再撤回，換下一位隊長才有新的一次。\n\n' +
       '角色：\n' +
       '• 梅林：知道邪惡方是誰（莫德雷德除外），但不能被刺客認出來。\n' +
       '• 派西維爾：知道誰是梅林——如果莫甘娜在場，會看到兩位候選人。\n' +
@@ -336,6 +344,9 @@ export function rulesText(lang: Lang): string {
       'After quests 2, 3 and 4 her holder secretly sees whether one player is good or evil, then hands her to that ' +
       'player; nobody who has held her can be examined. Only the holder knows the result, and may tell it — truly ' +
       'or not.\n\n' +
+      'Taking a team back (a house rule; the host can switch it off): until the last vote is in, the leader may ' +
+      'take the team back and pick again, once; the votes cast on it don’t count and are never shown. The next team ' +
+      'can’t be taken back; the next leader gets their own once.\n\n' +
       'Roles:\n' +
       '• Merlin knows the evil players (except Mordred), and must not be found by the Assassin.\n' +
       '• Percival knows Merlin; with Morgana in play, Percival sees two candidates.\n' +

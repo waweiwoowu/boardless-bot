@@ -61,6 +61,10 @@ const FAKE_NAMES = [
 ];
 
 const NICKNAME_MAX = 16;
+/** What a nickname may hold: letters and marks of any script, digits, spaces, and - _ . · ・ ' (after NFKC). */
+const NICKNAME = /^[\p{L}\p{M}\p{N} _\-.·・']+$/u;
+/** After ✏️ 改名字, the next text is taken as the name for this long. */
+const RENAME_MS = 5 * 60_000;
 /** How many public tables `/join` lists at most: the most recently active first. */
 const PUBLIC_LIST_MAX = 8;
 /** The host's 🔔 buzzes the awaited players at most this often: a nudge, not a siren. */
@@ -93,6 +97,8 @@ export class TableService {
   private readonly reminded = new Map<number, number>();
   /** When each player's last message was relayed. */
   private readonly talked = new Map<number, number>();
+  /** Players who pressed ✏️ 改名字, and until when their next text is taken as the name (in memory). */
+  private readonly renaming = new Map<number, number>();
   /** The owner's maintenance mode (/admin pause): no new tables, no new games. In memory: a restart ends it. */
   private paused = false;
   private botUsername: string | undefined;
@@ -256,19 +262,56 @@ export class TableService {
     this.remove(seated, 'left');
   }
 
-  /** `/name <nickname>`: the name shown at tables. */
-  name(caller: Caller, text: string): void {
+  /** Text after ✏️ 改名字: the name, if the press is recent. True when the text was taken (as a name, or refused). */
+  renameTyped(caller: Caller, text: string): boolean {
+    const id = caller.user.telegram_id;
+    const until = this.renaming.get(id);
+    if (until === undefined) return false;
+    this.renaming.delete(id);
+    if (this.now() > until) return false;
+    // A refused name keeps the ✏️ wait, so the next try is just the name again.
+    if (this.name(caller, text) === 'invalid') this.renaming.set(id, until);
+    return true;
+  }
+
+  /** A command was sent instead of a name: the ✏️ press is forgotten. */
+  cancelRename(user: UserRow): void {
+    this.renaming.delete(user.telegram_id);
+  }
+
+  /**
+   * `/name <nickname>`: the name shown at tables. `/name` alone shows the current one with ✏️ 改名字, after which
+   * the next text is the name (the friends' game, 2026-10-04: people sent `/name`, then the name on its own).
+   */
+  name(caller: Caller, text: string): 'set' | 'invalid' | 'usage' {
     const copy = tableCopy(caller.lang);
     const name = text.normalize('NFKC').replace(/\s+/g, ' ').trim();
-    if (!name) return this.reply(caller, copy.nameUsage(displayName(caller.user)));
-    // A name is one line of at most 16 characters (code points), no control characters.
-    if ([...name].length > NICKNAME_MAX || /\p{Cc}/u.test(name)) {
-      return this.reply(caller, copy.nameInvalid());
+    if (!name) {
+      this.o.outbox.send(caller.user.telegram_id, {
+        text: copy.nameUsage(displayName(caller.user)),
+        buttons: [
+          [
+            {
+              label: copy.renameButton(),
+              data: encodeCallback({ns: 'nm', code: '0', step: 0, arg: 'edit'}),
+            },
+          ],
+        ],
+      });
+      return 'usage';
     }
+    // A name is at most 16 characters (code points) of letters, digits, spaces and a few marks — no "/" (a command
+    // in disguise: "/name" and "/history" were taken as names), no "*", no emoji, no control characters.
+    if ([...name].length > NICKNAME_MAX || !NICKNAME.test(name)) {
+      this.reply(caller, copy.nameInvalid(NICKNAME_MAX));
+      return 'invalid';
+    }
+    this.renaming.delete(caller.user.telegram_id);
     this.o.store.users.setNickname(caller.user.telegram_id, name, this.now());
     this.reply(caller, copy.nameSet(name));
     const seated = this.seated(caller.user);
     if (seated) this.redraw(seated.table.id);
+    return 'set';
   }
 
   /**
@@ -376,6 +419,13 @@ export class TableService {
   press(caller: Caller, cb: CallbackData, messageId?: number): Answer {
     const copy = tableCopy(caller.lang);
     const expired: Answer = {text: messages(caller.lang).buttonExpired()};
+    if (cb.ns === 'nm') {
+      // ✏️ 改名字: the next text this player sends is the name (a command cancels it).
+      if (cb.arg !== 'edit') return expired;
+      this.renaming.set(caller.user.telegram_id, this.now() + RENAME_MS);
+      this.reply(caller, copy.renameAsk(NICKNAME_MAX));
+      return {};
+    }
     if (cb.ns === 'r') {
       // The picker stays: another game's rules are one tap away.
       const game = this.o.games.get(cb.arg);
@@ -442,6 +492,10 @@ export class TableService {
       case 'ready':
         // ▶️ on a new game's role card: a fast leader may already have moved the phase on.
         this.o.runner.ready(table.id, chatId);
+        return {};
+      case 'outro':
+        // ▶️ 看復盤 on a finished game's result: the review and the post-game card, now.
+        this.o.runner.outroReady(table.id, chatId);
         return {};
     }
     if (cb.step !== table.step) return expired;
@@ -546,7 +600,13 @@ export class TableService {
       });
     }
     this.seatsChanged(table.id);
+    // A chat still on the result (the runner's outro) gets its card when that ends: `outroDone`.
     this.refreshLobby(table.id, {fresh: 'all'});
+  }
+
+  /** A chat's outro ended (▶️ or the timer): its post-game card, at the bottom, unpinned like everyone's. */
+  outroDone(tableId: number, chatId: number): void {
+    this.refreshLobby(tableId, {fresh: 'all', only: chatId});
   }
 
   /**
@@ -849,7 +909,7 @@ export class TableService {
    * `fresh` sends one chat's card (or everyone's: the post-game card) as a new message at the bottom instead;
    * a new lobby card is pinned, a post-game one isn't (the final board stays pinned).
    */
-  private refreshLobby(tableId: number, opts: {fresh?: number | 'all'} = {}): void {
+  private refreshLobby(tableId: number, opts: {fresh?: number | 'all'; only?: number} = {}): void {
     const ctx = tableContext(this.o.store, tableId, this.o.config.defaultLang);
     const {table} = ctx;
     if (table.status !== 'lobby' && table.status !== 'finished') return;
@@ -861,6 +921,9 @@ export class TableService {
       game.ui.history !== undefined &&
       this.o.store.games.latestOfTable(tableId) !== undefined;
     for (const a of ctx.audience) {
+      if (opts.only !== undefined && a.chatId !== opts.only) continue;
+      // Still on the last game's result: the card comes when the outro ends (`outroDone`).
+      if (this.o.runner.outroHeld(tableId, a.chatId)) continue;
       const card = lobbyCard({
         ctx,
         game,
@@ -944,6 +1007,8 @@ export class TableService {
     if (table.mode === 'online') {
       this.o.store.seats.arrange(table.id, this.shuffle(seats.map((s) => s.seat_no)));
     }
+    // Anyone still on the last game's result gets its review now, before the new deal (no post-game card: it's over).
+    this.o.runner.flushOutro(table.id);
     const ctx = tableContext(this.o.store, table.id, this.o.config.defaultLang);
     for (const a of ctx.audience) {
       this.o.outbox.retire(
@@ -1212,6 +1277,7 @@ export class TableService {
     const now = this.now();
     const gameId = this.o.runner.gameOf(table.id);
     if (gameId !== undefined) this.o.runner.abort(gameId, 'table_closed', now);
+    this.o.runner.flushOutro(table.id);
     const ctx = tableContext(store, table.id, this.o.config.defaultLang);
     store.transaction(() => {
       store.tables.setStatus(table.id, 'closed', now);

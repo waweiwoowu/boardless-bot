@@ -223,7 +223,7 @@ boardless[1 小明]> :tap 開始
   │ 平手時，幸運數字勝出。
   │ 
   │ 看好了就按「▶️ 看好了，繼續」；20 秒後看板也會自動出現。
-  │ [1 👁 再看一次]
+  │ [1 👁 看身分]
   │ [2 ▶️ 看好了，繼續]
 [2 阿華] 📨 #7 🔕 🔒
   │ 🎭 你的身分（點一下顯示）：
@@ -231,7 +231,7 @@ boardless[1 小明]> :tap 開始
   │ 平手時，幸運數字勝出。
   │ 
   │ 看好了就按「▶️ 看好了，繼續」；20 秒後看板也會自動出現。
-  │ [1 👁 再看一次]
+  │ [1 👁 看身分]
   │ [2 ▶️ 看好了，繼續]
 [4 Amy] 📨 #8 🔕 🔒
   │ 🎭 Your role (tap to reveal):
@@ -239,7 +239,7 @@ boardless[1 小明]> :tap 開始
   │ A tie goes to the lucky number.
   │ 
   │ Press "▶️ Got it, go on" when you are ready; the board shows up by itself in 20 s.
-  │ [1 👁 Show again]
+  │ [1 👁 Show my role]
   │ [2 ▶️ Got it, go on]
 boardless[1 小明]> # Each chat opens with its role card alone: the host goes on with ▶️, the others' boards come at 20 s.
 boardless[1 小明]> :tap 看好了
@@ -247,7 +247,7 @@ boardless[1 小明]> :tap 看好了
   │ 🎭 你的身分（點一下顯示）：
   │ ‖先知：幸運數字是 2‖
   │ 平手時，幸運數字勝出。
-  │ [1 👁 再看一次]
+  │ [1 👁 看身分]
 [1 小明] 📨 #9 🔕
   │ 🧪 多數決（測試）｜桌號 1000
   │ 第 1/1 輪・🗳️ 投票中 0/3
@@ -268,13 +268,13 @@ boardless[1 小明]> :wait 20
   │ 🎭 你的身分（點一下顯示）：
   │ ‖村民：你不知道幸運數字‖
   │ 平手時，幸運數字勝出。
-  │ [1 👁 再看一次]
+  │ [1 👁 看身分]
 (20 s later)
 [4 Amy] ✏️ #8
   │ 🎭 Your role (tap to reveal):
   │ ‖Villager: you don't know the lucky number‖
   │ A tie goes to the lucky number.
-  │ [1 👁 Show again]
+  │ [1 👁 Show my role]
 [2 阿華] 📨 #11 🔕
   │ 🧪 多數決（測試）｜桌號 1000
   │ 第 1/1 輪・🗳️ 投票中 0/3
@@ -445,26 +445,57 @@ boardless[4 Amy]> :tap 1
   │ Picked 2: #2 阿華
 [1 小明] 📨 #19
   │ 🏆 遊戲結束！贏家：1 號 小明、3 號 Amy（1 分）
+  │ 
+  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ [1 ▶️ 看復盤]
 [2 阿華] 📨 #20
   │ 🏆 遊戲結束！贏家：1 號 小明、3 號 Amy（1 分）
+  │ 
+  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ [1 ▶️ 看復盤]
 [4 Amy] 📨 #21
   │ 🏆 Game over! Winners: #1 小明, #3 Amy (1 pt)
-[1 小明] 📨 #22 🔕
-  │ 📜 復盤
-  │ 先知：1 號 小明｜幸運數字：2
-  │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
-  │ 得分：1 號 小明 1｜2 號 阿華 0｜3 號 Amy 1
-[2 阿華] 📨 #23 🔕
-  │ 📜 復盤
-  │ 先知：1 號 小明｜幸運數字：2
-  │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
-  │ 得分：1 號 小明 1｜2 號 阿華 0｜3 號 Amy 1
-[4 Amy] 📨 #24 🔕
+  │ 
+  │ Press "▶️ See the review", or wait 20 s.
+  │ [1 ▶️ See the review]
+boardless[4 Amy]> # The result alone first (the outro): Amy goes on with ▶️ See the review, the others' reviews come at 20 s.
+boardless[4 Amy]> :tap See the review
+[4 Amy] ✏️ #21
+  │ 🏆 Game over! Winners: #1 小明, #3 Amy (1 pt)
+[4 Amy] 📨 #22 🔕
   │ 📜 Review
   │ Oracle: #1 小明 | lucky number: 2
   │ Round 1: 1 wins (Picked 1: #1 小明, #3 Amy; Picked 2: #2 阿華)
   │ Scores: #1 小明 1, #2 阿華 0, #3 Amy 1
-[1 小明] 📨 #25 🔕
+[4 Amy] 📨 #23 🔕
+  │ 🧪 Majority (test)｜table 1000
+  │ Host: 小明 · mode: in person
+  │ Players: 3 (needs 2–10)
+  │  #1 小明 🏠
+  │  #2 阿華
+  │  #3 Amy (you)
+  │ Settings: Rounds: 1 · Oracle: on · Vote timer: off
+  │ Last game: 🏆 #1 小明, #3 Amy
+  │ Waiting for the host: another game, or close the table.
+  │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
+  │ [3 🚪 Leave]
+boardless[4 Amy]> :wait 20
+[1 小明] ✏️ #19
+  │ 🏆 遊戲結束！贏家：1 號 小明、3 號 Amy（1 分）
+(20 s later)
+[2 阿華] ✏️ #20
+  │ 🏆 遊戲結束！贏家：1 號 小明、3 號 Amy（1 分）
+[1 小明] 📨 #24 🔕
+  │ 📜 復盤
+  │ 先知：1 號 小明｜幸運數字：2
+  │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
+  │ 得分：1 號 小明 1｜2 號 阿華 0｜3 號 Amy 1
+[2 阿華] 📨 #25 🔕
+  │ 📜 復盤
+  │ 先知：1 號 小明｜幸運數字：2
+  │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
+  │ 得分：1 號 小明 1｜2 號 阿華 0｜3 號 Amy 1
+[1 小明] 📨 #26 🔕
   │ 🧪 多數決（測試）｜桌號 1000
   │ 房主：小明　模式：面對面
   │ 玩家 3 人（需要 2–10 人）
@@ -478,7 +509,7 @@ boardless[4 Amy]> :tap 1
   │ [4 🔁 再來一局（3 人）]
   │ [5 📋 複製邀請連結 ⧉] [6 📤 分享 ↗]
   │ [7 📣 公開] [8 🔒 鎖桌] [9 🏁 結束牌桌]
-[2 阿華] 📨 #26 🔕
+[2 阿華] 📨 #27 🔕
   │ 🧪 多數決（測試）｜桌號 1000
   │ 房主：小明　模式：面對面
   │ 玩家 3 人（需要 2–10 人）
@@ -490,15 +521,3 @@ boardless[4 Amy]> :tap 1
   │ 等房主決定：再來一局，或結束牌桌。
   │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
   │ [3 🚪 離開]
-[4 Amy] 📨 #27 🔕
-  │ 🧪 Majority (test)｜table 1000
-  │ Host: 小明 · mode: in person
-  │ Players: 3 (needs 2–10)
-  │  #1 小明 🏠
-  │  #2 阿華
-  │  #3 Amy (you)
-  │ Settings: Rounds: 1 · Oracle: on · Vote timer: off
-  │ Last game: 🏆 #1 小明, #3 Amy
-  │ Waiting for the host: another game, or close the table.
-  │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
-  │ [3 🚪 Leave]

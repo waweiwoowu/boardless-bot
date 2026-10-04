@@ -57,6 +57,8 @@ export interface CoreOptions {
   fakeDelay?: () => number;
   /** How long a new game shows each chat its role card alone (`INTRO_MS`, 20 s); the tests pass 0. */
   introMs?: number;
+  /** How long a finished game shows each chat its result alone (`OUTRO_MS`, 20 s); the tests pass 0. */
+  outroMs?: number;
   /** Replace the registered games (tests). Default: the games this profile offers. */
   games?: readonly GameDef[];
   /**
@@ -115,6 +117,8 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     tz: config.tz,
     ...(opts.seed ? {seed: opts.seed} : {}),
     ...(opts.introMs === undefined ? {} : {introMs: opts.introMs}),
+    ...(opts.outroMs === undefined ? {} : {outroMs: opts.outroMs}),
+    onOutroDone: (tableId, chatId) => tables?.outroDone(tableId, chatId),
     onGameEnded: (end) => tables?.onGameEnded(end),
     onAfterDispatch: (gameId) => dev?.onAfterDispatch(gameId),
   });

@@ -51,6 +51,7 @@ export type {
   Proposal,
   QuestResult,
   Stage,
+  Withdrawal,
 } from './rules.js';
 
 export const avalonGame: GameDef<

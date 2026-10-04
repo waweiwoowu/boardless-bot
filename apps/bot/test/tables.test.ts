@@ -461,12 +461,60 @@ describe('/name, /table and /rules', () => {
     await w.say(hua, '/name 華仔');
     expect(w.last(hua)).toBe('✅ 你在牌桌上的名字是「華仔」。');
     expect(w.pinned(ming)[0]).toContain(' 2 號 華仔');
+    await w.say(hua, `/name ${'長'.repeat(17)}`);
+    const invalid = '名字最多 16 個字，只能用文字、數字、空格和 - _ . ·（不能有 / * 或表情符號）。';
+    expect(w.last(hua)).toBe(invalid);
+    // No "/" (the friends set "/name" and "/history" as names), no "*", no emoji.
+    for (const bad of ['/name', '/history', '*星*', '小明🎉']) {
+      await w.say(hua, `/name ${bad}`);
+      expect(w.last(hua)).toBe(invalid);
+    }
+    await w.say(hua, '/name 阿-華_2.0');
+    expect(w.last(hua)).toBe('✅ 你在牌桌上的名字是「阿-華_2.0」。');
+  });
+
+  it('/name alone offers ✏️ 改名字, after which the next text is the name (the friends’ game)', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua]);
     await w.say(hua, '/name');
     expect(w.last(hua)).toBe(
-      '你現在的名字是「華仔」。\n用法：/name 暱稱（最多 16 個字），例如 /name 小明',
+      '你現在的名字是「阿華」。\n按下面的「✏️ 改名字」再輸入新名字，或直接輸入 /name 新名字，例如 /name 小明',
     );
-    await w.say(hua, `/name ${'長'.repeat(17)}`);
-    expect(w.last(hua)).toBe('暱稱要 1–16 個字，不能有換行。');
+    expect(await w.tap(hua, '改名字')).toEqual({});
+    expect(w.last(hua)).toBe('✏️ 請直接輸入你的新名字（最多 16 個字：文字、數字、空格）。');
+    // A refused name keeps the wait; the next one is taken.
+    await w.say(hua, '/name');
+    await w.tap(hua, '改名字');
+    await w.say(hua, '志明!');
+    expect(w.last(hua)).toMatch(/^名字最多 16 個字/);
+    await w.say(hua, '志明');
+    expect(w.last(hua)).toBe('✅ 你在牌桌上的名字是「志明」。');
+    expect(w.pinned(ming)[0]).toContain(' 2 號 志明');
+    // Only the next text: after that, text is text again; and a command cancels the wait.
+    await w.say(hua, '你好');
+    expect(w.store.users.get(hua.id)!.nickname).toBe('志明');
+    await w.tap(hua, '改名字');
+    await w.say(hua, '/table');
+    await w.say(hua, '小華');
+    expect(w.store.users.get(hua.id)!.nickname).toBe('志明');
+  });
+
+  it('reads /name志明 without a space, and points a mistyped command at the one meant', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua]);
+    await w.say(hua, '/name志明');
+    expect(w.last(hua)).toBe('✅ 你在牌桌上的名字是「志明」。');
+    await w.say(hua, '/histroy');
+    expect(w.last(hua)).toBe('沒有 /histroy 這個指令，你是要 /history 嗎？');
+    await w.say(hua, '/stat');
+    expect(w.last(hua)).toBe('沒有 /stat 這個指令，你是要 /stats 嗎？');
+    // Nothing close: the usual answer. Owner commands are never suggested to anyone else.
+    await w.say(hua, '/clear');
+    expect(w.last(hua)).toBe('我不認識這個指令。輸入 /help 看看能做什麼。');
+    for (const cmd of ['/admin', '/admn', '/whitelst', '/dev']) {
+      await w.say(hua, cmd);
+      expect(w.last(hua)).toBe('我不認識這個指令。輸入 /help 看看能做什麼。');
+    }
   });
 
   it('/table sends the card again at the bottom, or says you are not at one', async () => {

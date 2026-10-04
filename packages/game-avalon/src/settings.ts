@@ -35,6 +35,11 @@ export interface AvalonSettings {
   questSeconds: number;
   ladySeconds: number;
   assassinSeconds: number;
+  /**
+   * A house rule the friends asked for (2026-10-04): during the vote the leader may take the team back and pick again,
+   * once per turn. Not in the official rules, so a setting; on by default for the table that asked.
+   */
+  withdraw: boolean;
 }
 
 export const DEFAULT_SETTINGS: AvalonSettings = {
@@ -56,6 +61,7 @@ export const DEFAULT_SETTINGS: AvalonSettings = {
   questSeconds: 60,
   ladySeconds: 90,
   assassinSeconds: 180,
+  withdraw: true,
 };
 
 /** A stage's deadline as stored: whole seconds within reason (a value from another build falls back). */
@@ -81,6 +87,7 @@ export const settingsSchema = z.object({
   questSeconds: seconds(DEFAULT_SETTINGS.questSeconds),
   ladySeconds: seconds(DEFAULT_SETTINGS.ladySeconds),
   assassinSeconds: seconds(DEFAULT_SETTINGS.assassinSeconds),
+  withdraw: z.boolean().catch(DEFAULT_SETTINGS.withdraw),
 });
 
 /** The standard setups (05 §2): Merlin, Percival and Morgana always; Oberon, a Minion, Mordred as the count grows. */
@@ -210,6 +217,7 @@ const fields: SettingField<AvalonSettings>[] = [
     group: 'timerset',
   },
   {key: 'assassinSeconds', values: [120, 180, 300, 600], shown: timed, group: 'timerset'},
+  {key: 'withdraw', values: [true, false]},
 ];
 
 export const avalonSettings: SettingsSpec<AvalonSettings> = {

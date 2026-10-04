@@ -158,6 +158,7 @@ describe('settings', () => {
       'voteChanges',
       'lady',
       'timers',
+      'withdraw',
     ]);
     expect(shown(settings({roles: 'custom'}))).toEqual([
       'roles',
@@ -172,6 +173,7 @@ describe('settings', () => {
       'voteChanges',
       'lady',
       'timers',
+      'withdraw',
     ]);
   });
 });
@@ -416,6 +418,74 @@ describe('the vote (05 §1)', () => {
     ]);
     expect(r.state.stage).toBe('quest');
     expect(r.state.proposals.at(-1)).toMatchObject({approved: true, auto: true, votes: null});
+  });
+});
+
+describe('taking a team back (the friends’ house rule, 2026-10-04)', () => {
+  const voting = () => {
+    let s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    s = play(s, {seat: 3}, {type: 'vote', approve: false}).state;
+    return play(s, {seat: 1}, {type: 'vote', approve: true}).state;
+  };
+
+  it('lets the leader take the team back before the last vote, once: back to picking, the votes dropped', () => {
+    const s = voting();
+    expect(decide(s, {seat: 2}, {type: 'withdraw'})).toMatchObject({rejected: 'not_leader'});
+    const r = play(s, {seat: 1}, {type: 'withdraw'});
+    expect(r.events).toEqual([
+      {type: 'TeamWithdrawn', round: 1, attempt: 1, leader: 1, team: [1, 2], at: T0 + 1000},
+    ]);
+    const back = r.state;
+    expect(back).toMatchObject({stage: 'team', round: 1, attempt: 1, leader: 1, draft: [1, 2]});
+    expect(back.withdrawn).toBe(true);
+    // The proposal is gone — its votes never revealed — and the record keeps that it was taken back.
+    expect(back.proposals).toEqual([]);
+    expect(back.votes.every((v) => v === null)).toBe(true);
+    expect(back.withdrawals).toEqual([{round: 1, attempt: 1, leader: 1, team: [1, 2]}]);
+    expect(avalonRules.phase(back)).toBe('team:1-1');
+    // The next team keeps the number (no rejection counted) and can't be taken back.
+    const again = propose(back, [1, 3]);
+    expect(again.proposals.at(-1)).toMatchObject({round: 1, attempt: 1, team: [1, 3]});
+    expect(decide(again, {seat: 1}, {type: 'withdraw'})).toMatchObject({
+      rejected: 'withdrawn_once',
+    });
+    expect(avalonRules.prompts(again, 1)[0]!.options.map((o) => o.arg)).toEqual(['y', 'n']);
+  });
+
+  it('offers it to the leader only, also after a locked vote; the next leader gets their own', () => {
+    let s = propose(dealt(FIVE, {leader: 1, settings: {voteChanges: 'locked'}}), [1, 2]);
+    expect(avalonRules.prompts(s, 1)[0]!.options.map((o) => o.arg)).toEqual(['y', 'n', 'w']);
+    expect(avalonRules.prompts(s, 2)[0]!.options.map((o) => o.arg)).toEqual(['y', 'n']);
+    s = play(s, {seat: 1}, {type: 'vote', approve: true}).state;
+    expect(avalonRules.prompts(s, 1)[0]!.options.map((o) => o.arg)).toEqual(['w']);
+    // Taken back once, then rejected: the next leader may take theirs back.
+    s = play(s, {seat: 1}, {type: 'withdraw'}).state;
+    s = voteAll(propose(s, [1, 2]), Array(5).fill(false)).state;
+    expect(s).toMatchObject({stage: 'team', leader: 2, attempt: 2, withdrawn: false});
+    s = propose(s, [2, 3]);
+    expect(avalonRules.prompts(s, 2)[0]!.options.map((o) => o.arg)).toEqual(['y', 'n', 'w']);
+  });
+
+  it('is a table setting (on by default): switched off, the leader gets no ↩️ and a take-back is refused', () => {
+    expect(DEFAULT_SETTINGS.withdraw).toBe(true);
+    const s = propose(dealt(FIVE, {leader: 1, settings: {withdraw: false}}), [1, 2]);
+    expect(avalonRules.prompts(s, 1)[0]!.options.map((o) => o.arg)).toEqual(['y', 'n']);
+    expect(decide(s, {seat: 1}, {type: 'withdraw'})).toMatchObject({rejected: 'withdraw_off'});
+  });
+
+  it('is refused once the vote is over, and replays from the log', () => {
+    const s = voting();
+    const done = voteAll(s, Array(5).fill(true)).state;
+    expect(decide(done, {seat: 1}, {type: 'withdraw'})).toMatchObject({rejected: 'wrong_stage'});
+    const r = play(s, {seat: 1}, {type: 'withdraw'});
+    const replayed = r.events.reduce(avalonRules.evolve, s);
+    expect(replayed).toEqual(r.state);
+    // A state from before the rule (no withdrawn, no withdrawals) still offers it.
+    const old: AvalonState = {...s};
+    delete old.withdrawn;
+    delete old.withdrawals;
+    expect(avalonRules.prompts(old, 1)[0]!.options.map((o) => o.arg)).toContain('w');
+    expect(avalonRules.view(old, {seat: 3}).withdrawals).toEqual([]);
   });
 });
 

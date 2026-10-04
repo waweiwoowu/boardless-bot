@@ -24,9 +24,10 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 2. **Seats matter.** The leader passes clockwise, so in person the host taps 🔀 座位 and taps everyone in clockwise
    order, or 🎲 隨機 for a random order (online, seats are shuffled at the start).
 3. **Settings (⚙️, the host):** see below. ▶️ starts once 5–10 people are seated and the settings work.
-4. **The deal.** Every chat gets a **spoilered role card** (tap to read; 👁 再看一次 shows it again as a popup that
-   disappears; `/role` sends a fresh card) saying what that role knows and every role in this game ("本局角色：…",
-   so you know whether Mordred or Oberon is about) — alone at first, so nobody misses it. Read it, then press
+4. **The deal.** Every chat gets a **role card** with **👁 看身分**: the role and what it knows show in a **popup**
+   that closes on OK, so nothing stays on the screen for a neighbour to read (a tapped spoiler stayed open on a phone
+   — the friends' first game). The card itself, the same for everyone, says every role in this game ("本局角色：…",
+   so you know whether Mordred or Oberon is about); `/role` sends it again. It comes alone at first, so nobody misses it. Read it, then press
    **▶️ 看好了，繼續** (or wait 20 seconds): the **pinned board** follows, with 👑 on the first leader, then your
    prompt if it's your turn. With deadlines on, the first leader's clock starts when the role cards are done.
 5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
@@ -49,6 +50,11 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    ```
    A tie rejects. A rejected team passes the lead clockwise; the board counts the round's rejections (●●○○○) and
    warns on the fifth proposal.
+
+   **The leader may take the team back once** (a house rule the friends asked for): under the leader's vote there is
+   **↩️ 撤回重選（限一次）**. Until the last vote is in, it sends the team back to the leader to pick again — the votes
+   cast on it don't count and are never shown, the proposal keeps its number (no rejection), and everyone's vote
+   prompt says why it went. The next team can't be taken back; the next leader has their own once.
 7. **The quest:** every member gets **the same two buttons**, ✅ 成功 / ❌ 失敗. A good player who taps ❌ gets a popup
    ("你是正義方，只能出成功") and taps again. A card is final once tapped, and the prompt then says only "你已出牌" —
    never which card — until the quest resolves and the prompt goes. The **board** then lists the quest under the
@@ -56,14 +62,16 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    nothing else.
 8. **The Lady of the Lake (🌊, if the host switched her on):** she starts with the player to the first leader's right
    ("🌊 湖中女神：…" on the board). After quests 2, 3 and 4 — unless that quest decided the
-   game — her holder gets a prompt with every seat that has never held her: tap one, then **🌊 確定查驗**. The result
-   comes to the holder alone, spoilered and forward-protected ("5 號 Ken：邪惡方"), and goes on their role card (`/role`,
-   👁); everyone else's board says only "🌊 3 號 小王 查驗了 5 號 Ken，湖中女神交給 5 號 Ken", under that quest. The holder may tell
+   game — her holder gets a prompt with every seat that has never held her: tap one, then **🌊 確定查驗**. The result is
+   the holder's alone, in the **👁 popup** (a message says whom they examined and points there); everyone else's
+   board says only "🌊 3 號 小王 查驗了 5 號 Ken，湖中女神交給 5 號 Ken", under that quest. The holder may tell
    it, truly or not. The review shows every result.
-9. **Three successes:** the evil players see the whole evil team (Oberon included) under a spoiler, and the Assassin
-   gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
-10. **The end:** the winner, every role on the final board, the review (復盤), the vote track, and a post-game card
-   with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone).
+9. **Three successes:** everyone gets the same call; evil players find the whole evil team (Oberon included) in
+   their 👁 popup, and the Assassin gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
+10. **The end:** every role on the final board, and the result alone — who won and how — with **▶️ 看復盤**; the
+   review (復盤: every role, the Lady's results, the highlights) and the post-game card, with 🔁 再來一局 (host) and
+   📜 本局紀錄 (everyone), follow on the press or after 20 seconds. The vote track is `/history` (the review says
+   so) or 📜.
 
 ## Settings (⚙️)
 
@@ -77,6 +85,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 | 改票 (changing a vote) | 公布前可改 (until the last vote) · 不能改 (final on the tap) | 公布前可改 |
 | 🌊 湖中女神 (Lady of the Lake) | 關 · 開 — used after quests 2–4; suggested from 7 players | 關 |
 | ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›): 選隊伍 1–5 min, 投票 45 s–3 min, 出任務 30 s–2 min, 湖中女神 1–3 min, 刺殺 2–10 min | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
+| ↩️ 隊長可撤回一次 (take a team back) | 開 · 關 — a house rule: until the last vote is in, the leader may take the team back and pick again, once per turn | 開 |
 
 The standard setups:
 
@@ -107,7 +116,9 @@ evil), and only they see it until the end.
 ## Anti-peek, around one table
 
 - **The board is public:** every seat's board looks the same whatever the role; nothing on it is a secret.
-- **Role cards are spoilers** with `protect_content` (no forwarding); 👁 shows the role as a popup that vanishes.
+- **No secret is ever in a message's text:** the role, what it knows, the Lady's result and the evil team are in
+  the 👁 popup, which closes on OK (Telegram can't hide a spoiler again once it is tapped). Role cards have
+  `protect_content` (no forwarding).
 - **The quest prompt is identical** for good and evil; after the card it says the same thing for everyone, and the
   toast is "🃏 已出牌" whichever card it was. Typing a quest card isn't possible (it would stay in the chat).
 - **Nobody ever learns who played a Fail** — not after the game, not in the record, not even the owner in the

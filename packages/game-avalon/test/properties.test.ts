@@ -30,6 +30,7 @@ const settingsArb: fc.Arbitrary<AvalonSettings> = fc.record({
   questSeconds: fc.constantFrom(30, 60, 90, 120),
   ladySeconds: fc.constantFrom(60, 90, 120, 180),
   assassinSeconds: fc.constantFrom(120, 180, 300, 600),
+  withdraw: fc.boolean(),
 });
 
 /** A count and settings the game accepts: a custom pick that doesn't fit falls back to the preset. */

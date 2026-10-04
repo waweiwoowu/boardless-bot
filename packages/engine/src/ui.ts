@@ -32,6 +32,12 @@ export interface UiMessage {
   silent?: boolean;
   /** Can't be forwarded or saved (`protect_content`): role cards and words (S5). */
   protect?: boolean;
+  /**
+   * The runtime adds the 👁 button under it: the secret this message refers to (a role, what the Lady showed, the
+   * evil team) is shown in the seat's popup, which closes again — never in the text, where a spoiler once tapped
+   * stays open on a phone (the friends' game, 2026-10-04).
+   */
+  peek?: boolean;
 }
 
 /**

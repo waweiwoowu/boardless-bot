@@ -21,3 +21,6 @@
 :restart
 :as 4
 :tap 1
+# The result alone first (the outro): Amy goes on with ▶️ See the review, the others' reviews come at 20 s.
+:tap See the review
+:wait 20
