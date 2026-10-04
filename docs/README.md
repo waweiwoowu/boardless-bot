@@ -34,7 +34,8 @@ and English, and the results show in messages edited in place (since P3's live c
 board); `v0.1.0-alpha.1` is tagged for one
 in-person game with friends.
 
-**P3 completes Avalon** (merged; played live in person and online, table talk still to play): the Lady of the Lake; deadlines on every stage — on by default
+**P3 completes Avalon** (`v0.1.0-alpha.2`; played by six friends in person on the production bot, online table
+talk still to play): the Lady of the Lake; deadlines on every stage — on by default
 online — with a reminder halfway and the defaults said aloud; the host's 🔔 and ⏭️; a game that goes on when someone
 leaves, and a quiet host who can be replaced; table talk at online tables (the evil team's own channel during the
 assassination); `/stats` and `/top`; nightly backups and the owner's `/admin` ([deployment](deployment.md)).
@@ -43,7 +44,7 @@ assassination); `/stats` and `/top`; nightly backups and the owner's `/admin` ([
 ## Releases
 
 No release yet. **`v0.1.0` is the whole plan** (P0–P7); on the way, each phase from P2 is tagged as a pre-release
-for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `v0.1.0-alpha.2` after P3,
+for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `v0.1.0-alpha.2` after P3 (tagged),
 `v0.1.0-alpha.3` after P4, and so on. Release notes will be listed here, newest first. Per-change detail is in
 [`../CHANGELOG.md`](../CHANGELOG.md).
 

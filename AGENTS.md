@@ -27,7 +27,8 @@ picks by tap or typed seat numbers, votes, quests whose cards are never attribut
 friends' in-person test. **P3, Avalon complete, is merged** (PR #10, 2026-10-03): the Lady of
 the Lake, deadlines with a reminder and announced defaults, the host's 🔔 and ⏭️, leaving and a quiet host, table talk
 at online tables (Avalon's evil channel), `/stats` and `/top`, nightly backups and the owner's `/admin`; played live
-on the test bot (in person and online; a new game now opens with the role card alone), table talk still to play. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
+on the test bot and, on 2026-10-04, by six friends in person on `@BoardlessBot`; `v0.1.0-alpha.2` is tagged. Online
+table talk with real players is still to play. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
 pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
