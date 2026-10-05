@@ -592,7 +592,7 @@ describe('statistics (P5, 08 §4.3)', () => {
     expect(stats.get(8)).toMatchObject({booms: 1, daysSurvived: 2});
     expect(stats.get(9)).toMatchObject({exiled: 1, shots: 0});
     expect(stats.get(4)).toMatchObject({diedNight1: 1, daysSurvived: 0});
-    expect(stats.get(2)).toMatchObject({daysSurvived: 3});
+    expect(stats.get(2)).toMatchObject({daysSurvived: 3, daysGames: 1});
   });
 
   it('counts the wolf king’s shots on good players', () => {

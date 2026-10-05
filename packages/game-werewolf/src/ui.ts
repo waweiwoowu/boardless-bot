@@ -1878,8 +1878,9 @@ function record(r: PlayerRecord, lang: Lang, detail: boolean): string[] {
     }
   }
   const play: string[] = [];
-  if (n('daysSurvived') > 0 && r.games > 0) {
-    const days = (n('daysSurvived') / r.games).toFixed(1);
+  // Averaged over the games that counted the days (from P5 on), not every game played.
+  if (n('daysGames') > 0) {
+    const days = (n('daysSurvived') / n('daysGames')).toFixed(1);
     play.push(t(`📅 平均存活 ${days} 天`, `📅 ${days} days survived on average`));
   }
   if (n('diedNight1') > 0) {

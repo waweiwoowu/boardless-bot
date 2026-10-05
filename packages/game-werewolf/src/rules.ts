@@ -2860,7 +2860,9 @@ function stats(state: WerewolfState): Array<{seat: Seat; stats: Record<string, n
       exiled: death?.cause === 'exile' ? 1 : 0,
       diedNight1: death?.night === 1 ? 1 : 0,
       // The days whose dawn the player saw: killed on night N, N − 1; out by day D, D; alive at the end, the last day.
+      // `daysGames` counts the games that recorded it: a game from before P5 has none, and can't be replayed for it.
       daysSurvived: !death ? state.day : death.night !== null ? death.night - 1 : (death.day ?? 0),
+      daysGames: 1,
     };
     if (holders.has(seat)) {
       out.sheriff = 1;

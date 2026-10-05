@@ -292,6 +292,41 @@ describe('self-destruct and the duel on screen (P5)', () => {
   });
 });
 
+describe('/stats with P5 (08 §4.3)', () => {
+  it('averages the days over the games that counted them, and words the badge and the new roles', () => {
+    const record = {
+      games: 5,
+      wins: 3,
+      teams: [
+        {team: 'good', games: 3, wins: 2},
+        {team: 'wolves', games: 2, wins: 1},
+      ],
+      roles: [
+        {role: 'knight', games: 1, wins: 1},
+        {role: 'wolfKing', games: 1, wins: 1},
+        {role: 'whiteWolf', games: 1, wins: 0},
+      ],
+      // Three of the five games are from before P5: they counted no days.
+      totals: {daysSurvived: 6, daysGames: 2, sheriff: 1, elected: 1, sheriffWins: 1, booms: 1},
+      byTeam: {},
+      byRole: {
+        knight: {duels: 1, duelsWolf: 1},
+        wolfKing: {shots: 1, shotsGood: 1},
+        whiteWolf: {takes: 2, takesGood: 1},
+      },
+    };
+    const zh = werewolfUi.record!(record, 'zh', true);
+    expect(zh).toContain('📅 平均存活 3.0 天');
+    expect(zh).toContain('⭐ 當過警長 1 次（選上 1 次），勝 1 次');
+    expect(zh).toContain('⚔️ 騎士：決鬥 1 次，抓到狼 1 次');
+    expect(zh).toContain('🔫 狼王：開槍 1 次，帶走好人 1 次');
+    expect(zh).toContain('🐺 白狼王：帶走 2 人（好人 1）');
+    expect(zh).toContain('💥 自爆 1 次');
+    expect(zh).toContain('  騎士 1 局　勝 1（100%）');
+    for (const line of werewolfUi.record!(record, 'en', true)) expect(line).not.toMatch(cjk);
+  });
+});
+
 describe('the end with P5 (06 §11)', () => {
   it('reviews the election, the badge and the special roles, and records them', () => {
     const roles: RoleId[] = [
