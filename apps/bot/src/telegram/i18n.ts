@@ -47,7 +47,7 @@ export function messages(lang: Lang) {
     {command: 'role', description: t('再看一次我的身分', 'Show my role again')},
     {
       command: 'history',
-      description: t('本局紀錄（阿瓦隆：投票紀錄）', 'Game record (Avalon: the vote track)'),
+      description: t('本局紀錄（投票與結果）', 'Game record (votes and results)'),
     },
     {
       command: 'name',
@@ -70,14 +70,14 @@ export function messages(lang: Lang) {
     welcome: () =>
       t(
         '👋 歡迎來到「免帶桌遊」！\n' +
-          '出門忘了帶桌遊也沒關係：用手機就能和朋友開桌玩阿瓦隆（狼人殺、誰是臥底陸續推出）。\n' +
+          '出門忘了帶桌遊也沒關係：用手機就能和朋友開桌玩阿瓦隆、狼人殺（誰是臥底陸續推出）。\n' +
           '機器人當主持人：發身分、保管每個秘密、自動計票，還會記錄戰績。\n\n' +
           '• /new 開新牌桌，把桌號告訴朋友\n' +
           '• /join 桌號（或直接輸入桌號）加入朋友的牌桌\n' +
           '輸入 /help 看所有指令。',
         '👋 Welcome to Boardless!\n' +
-          'Forgot the board games? Open a table with your friends right on your phones and play Avalon ' +
-          "(Werewolf and Who's the Spy are coming).\n" +
+          'Forgot the board games? Open a table with your friends right on your phones and play Avalon and ' +
+          "Werewolf (Who's the Spy is coming).\n" +
           'The bot is the host: it deals the roles, keeps every secret, counts the votes and keeps score.\n\n' +
           '• /new opens a table; give its code to your friends\n' +
           "• /join <code> (or just the code) joins a friend's table\n" +
@@ -91,7 +91,7 @@ export function messages(lang: Lang) {
           '/table 目前的牌桌、座位與設定（遊戲中：把看板和按鈕重新排到最下面）\n' +
           '/leave 離開牌桌\n' +
           '/role 再看一次我的身分\n' +
-          '/history 本局紀錄（阿瓦隆：投票紀錄）\n' +
+          '/history 本局紀錄（投票與結果）\n' +
           '/name 設定暱稱\n' +
           '/rules 遊戲規則\n' +
           '/stats 我的戰績（/stats 阿瓦隆 看詳細）\n' +
@@ -106,7 +106,7 @@ export function messages(lang: Lang) {
           '/table Your table, seats and settings (in a game: the board and buttons back at the bottom)\n' +
           '/leave Leave the table\n' +
           '/role Show my role again\n' +
-          '/history Game record (Avalon: the vote track)\n' +
+          '/history Game record (votes and results)\n' +
           '/name Set your nickname\n' +
           '/rules Game rules\n' +
           '/stats My record (/stats avalon for the details)\n' +
@@ -272,13 +272,13 @@ export function messages(lang: Lang) {
           '• 身分、任務卡、夜晚行動都在你的私訊裡\n' +
           '• 機器人當主持人，自動計票、記錄每一輪\n' +
           '• 結束後看完整復盤與你的戰績\n' +
-          '支援：阿瓦隆、狼人殺（陸續推出）、誰是臥底（陸續推出）',
+          '支援：阿瓦隆、狼人殺、誰是臥底（陸續推出）',
         'Off on a trip and forgot the board games? Open a table with Boardless!\n' +
           '• /new opens a table; give its code to your friends\n' +
           '• Roles, quest cards and night actions stay in your private chat\n' +
           '• The bot is the host: it counts votes and records every round\n' +
           '• After the game: the full review and your stats\n' +
-          "Games: Avalon; Werewolf and Who's the Spy coming soon",
+          "Games: Avalon and Werewolf; Who's the Spy coming soon",
       ),
     /** The profile page and share card (≤ 120 characters). */
     botShortDescription: () =>

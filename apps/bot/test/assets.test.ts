@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, ROLES} from '@boardless/game-avalon';
+import {ROLES as WEREWOLF_ROLES, werewolfGame} from '@boardless/game-werewolf';
 import type {Api} from 'grammy';
 import {afterEach, describe, expect, it} from 'vitest';
 import {AssetCatalog} from '../src/assets.js';
@@ -30,6 +31,18 @@ describe('game images (03 §3)', () => {
     // The toy game has no pictures: nothing to find, nothing logged.
     expect(catalog.file('toy', 'roles/oracle')).toBeUndefined();
     expect(catalog.counts()).toEqual([{game: 'avalon', images: ROLES.length}]);
+  });
+
+  it('finds a PNG for every Werewolf role in its own folder (P4)', () => {
+    const logs: string[] = [];
+    const catalog = new AssetCatalog([werewolfGame as GameDef], (l) => logs.push(l));
+    expect(logs).toEqual([]);
+    for (const role of WEREWOLF_ROLES) {
+      const file = catalog.file('werewolf', `roles/${role}`);
+      expect(file, role).toBeDefined();
+      expect(readFileSync(file!).subarray(0, 8).equals(PNG)).toBe(true);
+    }
+    expect(catalog.counts()).toEqual([{game: 'werewolf', images: WEREWOLF_ROLES.length}]);
   });
 
   it('leaves out a missing file, a WebP, a path outside the folder — one log line each', () => {

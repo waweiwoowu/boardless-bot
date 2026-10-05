@@ -32,6 +32,9 @@ importers:
       '@boardless/game-avalon':
         specifier: workspace:*
         version: link:../../packages/game-avalon
+      '@boardless/game-werewolf':
+        specifier: workspace:*
+        version: link:../../packages/game-werewolf
       '@grammyjs/auto-retry':
         specifier: ^2.0.2
         version: 2.0.2(grammy@1.46.0)

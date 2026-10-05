@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {createRegistry, type GameDef, type GameRegistry} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame} from '@boardless/game-avalon';
+import {werewolfGame} from '@boardless/game-werewolf';
 import {Admin} from './admin.js';
 import {BoardlessApp} from './app.js';
 import {AssetCatalog} from './assets.js';
@@ -77,12 +78,12 @@ export interface CoreOptions {
 }
 
 /**
- * The games this process offers, in the order `/new` lists them: Avalon everywhere (P2), and outside prod the
- * dev-only toy game (Q9) that plays the framework end to end. The registry refuses a dev-only game in prod as a
- * second guard.
+ * The games this process offers, in the order `/new` lists them: Avalon (P2) and Werewolf (P4) everywhere, and outside
+ * prod the dev-only toy game (Q9) that plays the framework end to end. The registry refuses a dev-only game in prod as
+ * a second guard.
  */
 export function gamesFor(config: Pick<BotConfig, 'appEnv'>): GameDef[] {
-  const games: GameDef[] = [avalonGame as GameDef];
+  const games: GameDef[] = [avalonGame as GameDef, werewolfGame as GameDef];
   return config.appEnv === 'prod' ? games : [...games, toyGame as GameDef];
 }
 
