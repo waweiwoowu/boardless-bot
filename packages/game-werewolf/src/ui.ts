@@ -373,8 +373,8 @@ function deathPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
   }
   b.line(
     t(
-      '有出局時能發動的技能，就點一位玩家；沒有就按「⏭️ 結束」（也可以輸入「說完了」）。',
-      'If you have an ability to use now, tap a player; if not, tap "⏭️ Done" (or type done).',
+      '有出局時能發動的技能，就點一位玩家；沒有就按「⏭️ 結束」。',
+      'If you have an ability to use now, tap a player; if not, tap "⏭️ Done".',
     ),
   );
   if (view.aim !== null) {
@@ -423,16 +423,16 @@ function speechPrompt(view: WerewolfView, ctx: RenderContext): UiMessage {
         ? t('你打的字會轉給同桌的每個人。', 'What you type goes to everyone at the table.')
         : t('直接說給大家聽。', 'Just talk to the table.'),
     )
-    .line(
-      t(
-        '說完按「⏭️ 結束發言」（也可以輸入「說完了」）。',
-        'Tap "⏭️ Done" when you have finished (or type done).',
-      ),
-    )
+    .line(t('說完按「⏭️ 結束發言」。', 'Tap "⏭️ Done" when you have finished.'))
     .build({buttons: [[{label: t('⏭️ 結束發言', '⏭️ Done'), option: 'x'}]]});
 }
 
-function votePrompt(view: WerewolfView, ctx: RenderContext): UiMessage {
+/**
+ * The exile vote (and the PK's): a candidate or 🙅, which can change, then ✅ 確定 (the owner's live check, 2026-10-05:
+ * a tap by mistake was a vote cast, and the last one revealed the vote at once). Once confirmed, the prompt says the
+ * vote without buttons; the last confirmation reveals the vote.
+ */
+function votePrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const v = view.vote!;
   const b = new TextBuilder();
@@ -446,20 +446,31 @@ function votePrompt(view: WerewolfView, ctx: RenderContext): UiMessage {
   } else {
     b.line(t(`🗳️ ${dayName(v.day, 'zh')}放逐投票`, `🗳️ ${dayName(v.day, 'en')}: the exile vote`));
   }
-  b.line()
-    .line(
-      t(
-        '投給你想放逐的人，或按「🙅 棄票」（也可以輸入座號或「棄票」）。',
-        'Vote for who should leave, or tap "🙅 Abstain" (or type a seat number, or abstain).',
-      ),
-    )
-    .line(t('大家投完前都可以改。', 'You can change it until everyone has voted.'))
+  const ballot = view.myVote === 0 ? t('🙅 棄票', '🙅 abstain') : choiceText(view.myVote, ctx);
+  b.line();
+  if (view.myVoteConfirmed) {
+    return b
+      .line(t('✅ 你投了：', '✅ Your vote: ') + ballot)
+      .line(t('（等大家投完…）', '(Waiting for the others…)'))
+      .build();
+  }
+  b.line(
+    t(
+      '投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。',
+      'Vote for who should leave, or tap "🙅 Abstain", then "✅ Confirm".',
+    ),
+  )
+    .line(t('確定前都可以改。', 'You can change it until you confirm.'))
     .line()
-    .line(t('你投了：', 'Your vote: ') + choiceText(view.myVote, ctx));
+    .line(t('已選：', 'Picked: ') + ballot);
+  const confirm: UiButton = p.options.some((o) => o.arg === 'ok')
+    ? {label: t('✅ 確定', '✅ Confirm'), option: 'ok', style: 'success'}
+    : {label: t('✅ 確定', '✅ Confirm'), disabled: true};
   return b.build({
     buttons: [
       ...seatRows(v.candidates, ctx, (s) => view.myVote === s),
       [{label: t('🙅 棄票', '🙅 Abstain') + (view.myVote === 0 ? ' ✓' : ''), option: '0'}],
+      [confirm],
     ],
   });
 }
@@ -473,7 +484,7 @@ function prompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderContex
     case 'speech':
       return speechPrompt(view, ctx);
     default:
-      return votePrompt(view, ctx);
+      return votePrompt(p, view, ctx);
   }
 }
 
@@ -502,11 +513,12 @@ function revealLines(r: Reveal, view: WerewolfView, ctx: RenderContext): string[
   if (abstained.length > 0) {
     lines.push(t(`棄票：${numbers(abstained, 'zh')}`, `Abstained: ${numbers(abstained, 'en')}`));
   }
-  // A missing vote counted as an abstention (06 §12), and why it was missing: the default said aloud (04 §1).
-  const missed = missedVotes(r);
-  if (missed.length > 0) {
+  // The voters a deadline (or ⏭️, or leaving) overtook, and why (04 §1: a default is said aloud): a pick they hadn't
+  // confirmed counted, a missing vote was an abstention (06 §12).
+  const late = r.late ?? missedVotes(r);
+  if (late.length > 0) {
     const lapse = view.lapses.find(
-      (l) => l.stage === 'vote' && l.day === r.day && l.seats.join() === missed.join(),
+      (l) => l.stage === 'vote' && l.day === r.day && l.seats.join() === late.join(),
     );
     const by = lapse?.by ?? 'timeout';
     const why =
@@ -516,12 +528,24 @@ function revealLines(r: Reveal, view: WerewolfView, ctx: RenderContext): string[
           ? t('已離開', 'left the table')
           : t('時間到', 'time ran out');
     const mark = by === 'host' ? '⏭️' : by === 'absent' ? '🚪' : '⏰';
-    lines.push(
-      t(
-        `${mark} ${numbers(missed, 'zh')}沒投票（${why}）：算作棄票`,
-        `${mark} ${numbers(missed, 'en')} did not vote (${why}): counted as abstaining`,
-      ),
-    );
+    const missed = late.filter((s) => r.ballots[s - 1] === null);
+    const stood = late.filter((s) => r.ballots[s - 1] !== null);
+    if (stood.length > 0) {
+      lines.push(
+        t(
+          `${mark} ${numbers(stood, 'zh')}沒按確定（${why}）：以選好的為準`,
+          `${mark} ${numbers(stood, 'en')} did not confirm (${why}): the pick counts`,
+        ),
+      );
+    }
+    if (missed.length > 0) {
+      lines.push(
+        t(
+          `${mark} ${numbers(missed, 'zh')}沒投票（${why}）：算作棄票`,
+          `${mark} ${numbers(missed, 'en')} did not vote (${why}): counted as abstaining`,
+        ),
+      );
+    }
   }
   return lines;
 }
@@ -726,40 +750,59 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
         const d = view.witchDone;
         parts.push(
           d.save
-            ? t(`今晚救了 ${view.myPick} 號`, `tonight: saved #${view.myPick}`)
+            ? t(`今晚救了 ${view.kill} 號`, `tonight: saved #${view.kill}`)
             : d.poison > 0
               ? t(`今晚毒了 ${d.poison} 號`, `tonight: poisoned #${d.poison}`)
               : t('今晚沒用藥', 'tonight: no potion'),
         );
       } else if (view.witchTurn) {
+        // The narrator's two questions (the owner's live check, 2026-10-05): the antidote, then the poison.
         const kill = view.kill;
+        const self = kill !== null && kill > 0 && kill === view.me;
+        const rule = view.settings.witchSelfSave;
+        const selfSave = rule === 'always' || (rule === 'first_night' && view.night === 1);
         parts.push(
           kill === null
             ? t('看不到刀口', 'you don’t see the target')
-            : kill > 0
-              ? t(`今晚被刀：${kill} 號`, `attacked: #${kill}`)
-              : t('今晚空刀', 'no one was attacked'),
-        );
-        const save = kill !== null && kill > 0 && p?.antidote === true;
-        parts.push(
-          [
-            save ? t(`點 ${kill} 號＝救`, `tap #${kill} = save`) : '',
-            p?.poison ? t('點別人＝毒', 'another = poison') : '',
-            t('🙅＝不用藥', '🙅 = none'),
-          ]
-            .filter((x) => x !== '')
-            .join(t('，', ', ')) + t('，再按 ✅', ', then ✅'),
+            : kill === 0
+              ? t('今晚空刀', 'no one was attacked')
+              : self
+                ? t('今晚被刀：你自己', 'attacked: you') +
+                  (p?.antidote && !selfSave ? t('（不能自救）', ' (no self-save)') : '')
+                : t(`今晚被刀：${kill} 號`, `attacked: #${kill}`),
         );
         // What the pick will do once confirmed, so a tap by mistake is seen before ✅.
         const mine = view.myPick;
-        if (mine !== null) {
+        if (view.witchAsks === 'save') {
           parts.push(
-            mine === 0
-              ? t('已選：不用藥', 'picked: no potion')
-              : mine === kill
-                ? t(`已選：救 ${mine} 號`, `picked: save #${mine}`)
-                : t(`已選：毒 ${mine} 號`, `picked: poison #${mine}`),
+            t(
+              `解藥：點 ${kill} 號＝救，🙅＝不救，再按 ✅（不救就接著問毒藥）`,
+              `antidote: tap #${kill} = save, 🙅 = no, then ✅ (no: the poison next)`,
+            ),
           );
+          if (mine !== null) {
+            parts.push(
+              mine === 0
+                ? t('已選：不救', 'picked: no save')
+                : t(`已選：救 ${mine} 號`, `picked: save #${mine}`),
+            );
+          }
+        } else {
+          parts.push(
+            p?.poison
+              ? t(
+                  '毒藥：點一位＝毒，🙅＝不用，再按 ✅',
+                  'poison: tap one = poison, 🙅 = none, then ✅',
+                )
+              : t('毒藥用完了：按 🙅 再按 ✅', 'no poison left: 🙅, then ✅'),
+          );
+          if (mine !== null) {
+            parts.push(
+              mine === 0
+                ? t('已選：不用毒', 'picked: no poison')
+                : t(`已選：毒 ${mine} 號`, `picked: poison #${mine}`),
+            );
+          }
         }
       } else if (night) {
         parts.push(t('等狼人決定後再選', 'wait for the wolves, then choose'));
@@ -1183,11 +1226,12 @@ function skipText(view: WerewolfView, ctx: RenderContext): string {
           )
         : t('⏭️ 現在沒有要等的人。', '⏭️ Nobody is being waited for.');
     case 'vote': {
+      // Never who has picked: a ballot is secret until the reveal.
       const v = view.vote!;
       const missing = v.voters.filter((s) => !v.voted.includes(s));
       return t(
-        `⏭️ 略過：還沒投票的 ${numbers(missing, 'zh')}算作棄票，然後公布結果。`,
-        `⏭️ Skip: ${numbers(missing, 'en')}, who haven't voted, abstain; then the votes are revealed.`,
+        `⏭️ 略過：還沒按確定的 ${numbers(missing, 'zh')}，選好的就算數，沒選的算作棄票；然後公布結果。`,
+        `⏭️ Skip: ${numbers(missing, 'en')} haven't confirmed — a pick made counts, none is an abstention; then the votes are revealed.`,
       );
     }
     default:
@@ -1239,6 +1283,7 @@ export const werewolfUi: GameUi<WerewolfView, WerewolfAction, WerewolfSettings> 
     const t = pick(lang);
     switch (action.type) {
       case 'night':
+      case 'vote':
         // The same for every role and every pick: a toast can be glimpsed (S4).
         return t('✅ 已選（再按「✅ 確定」）', '✅ Picked (then "✅ Confirm")');
       case 'confirm':
@@ -1249,8 +1294,6 @@ export const werewolfUi: GameUi<WerewolfView, WerewolfAction, WerewolfSettings> 
         return t('✅ 好的', '✅ OK');
       case 'endSpeech':
         return t('✅ 發言結束', '✅ Done');
-      case 'vote':
-        return t('✅ 已投票', '✅ Voted');
       default:
         // The hunter's aim: the prompt itself shows it.
         return '';

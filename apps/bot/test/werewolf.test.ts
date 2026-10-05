@@ -85,6 +85,11 @@ describe('a table of 狼人殺', () => {
     expect(labels()).not.toContain('同守同救：死亡');
     await w.tap(ming, '本桌規則');
     expect(labels()).toContain('同守同救：死亡');
+    // Labels too long for half a row (「解藥用完後看刀口：看不到」): one a row, all of them (the owner's live check).
+    expect(labels()).toContain('解藥用完後看刀口：看不到');
+    expect(w.transport.pinned(ming.id)[0]!.message.buttons!.every((r) => r.length === 1)).toBe(
+      true,
+    );
     await w.tap(ming, '同守同救'); // dies → survives
     expect(card()).toContain('📜 本桌規則（和標準不同）：同守同救 存活');
     expect(labels()).toContain('同守同救：存活');
@@ -185,17 +190,20 @@ describe('a table of 狼人殺', () => {
     expect(w.last(a!)).toMatch(/🐺 (狼人：已經決定了|The wolves: decided)/);
   });
 
-  it('runs the day: a death’s step, speeches round the table, the vote by tap and by typing', async () => {
+  it('runs the day: a death’s step, speeches round the table, the vote with ✅ — by tap, not by typing', async () => {
     const {w, gameId, roles, bySeat} = await started();
     const wolves = seatsOf(roles, (r) => r === 'wolf');
     const prey = seatsOf(roles, (r) => r === 'villager')[0]!;
     // Nobody but the wolves acts: the host's ⏭️ gives everyone still awaited their default — the witch included,
     // whose turn opened with the wolves' decision — and the question names nobody.
     for (const wolf of wolves) await pick(w, bySeat[wolf - 1]!, bySeat, prey);
+    const question = '⏭️ 略過：還沒完成夜晚行動的人，今晚就當作不行動。';
     await w.tap(ming, '略過');
-    expect(w.last(ming)).toBe('⏭️ 略過：還沒完成夜晚行動的人，今晚就當作不行動。');
+    expect(w.last(ming)).toBe(question);
     await w.tap(ming, '確定略過');
     expect(w.runner.awaited(gameId)).toEqual([]);
+    // The question goes once answered: no "好的。" left behind (the owner's live check).
+    expect(w.texts(ming)).not.toContain(question);
     await tick(w, 31_000);
     const dead = bySeat[prey - 1]!;
     // The dead player's step: the same for everyone, last words on the first night.
@@ -209,17 +217,22 @@ describe('a table of 狼人殺', () => {
       const speaker = bySeat.find((p) => /^🗣️ (輪到你發言|Your turn to speak)/.test(w.last(p)))!;
       // Seat prey + 1 first, then on round the table (the dead seat left out).
       expect(speaker).toBe(bySeat[(prey + i) % 6]);
-      if (i === 0) await w.say(speaker, speaker.lang === 'en' ? 'done' : '說完了');
-      else await w.tap(speaker, speaker.lang === 'en' ? 'Done' : '結束發言');
+      if (i === 0) {
+        // Typing isn't a move any more (the owner's live check): the speech goes on, and the reply points at the
+        // buttons.
+        await w.say(speaker, speaker.lang === 'en' ? 'done' : '說完了');
+        expect(speaking()).toBe(0);
+        expect(w.last(speaker)).toMatch(/請用按鈕操作|buttons/);
+      }
+      await w.tap(speaker, speaker.lang === 'en' ? 'Done' : '結束發言');
     }
     expect(speaking()).toBe(5);
-    // The vote: everyone alive, by tap or typed seat number.
+    // The vote: everyone alive taps the seat, then ✅; a typed seat number isn't a vote.
     const voters = bySeat.filter((_, i) => i + 1 !== prey);
     const target = wolves[0]!;
-    for (const [i, p] of voters.entries()) {
-      if (i === 0) await w.say(p, String(target));
-      else await w.tap(p, seatButton(bySeat, target));
-    }
+    await w.say(voters[0]!, String(target));
+    expect(w.store.games.events(gameId).at(-1)!.type).toBe('VoteBegan');
+    for (const p of voters) await pick(w, p, bySeat, target);
     // The day section, edited in place: the night's death above, the vote seat by seat below it.
     const section = w.texts(ming).find((t) => t.startsWith('📊 第 1 天的結果'))!;
     expect(section).toContain(`🌙 第 1 夜出局：${prey} 號 ${bySeat[prey - 1]!.name}`);

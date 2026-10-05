@@ -44,7 +44,7 @@ describe('the board is public (S4)', () => {
     s = pickAt(pickAt(pickAt(s, 7, 5).state, 8, 5).state, 9, 5).state;
     expect(werewolfUi.board(view(s, 1), ctxFor(9)).text).toContain('🐺 狼人：已經決定了');
     s = pickAt(s, 1, 8).state; // the seer checks 8
-    s = dawn(pickAt(s, 2, 4).state).state; // the witch poisons 4: 4 and 5 die
+    s = dawn(pickAt(pickAt(s, 2, 0).state, 2, 4).state).state; // no save; the witch poisons 4: 4 and 5 die
     const text = werewolfUi.board(view(s, 1), ctxFor(9)).text;
     expect(text).toContain('💀 第 1 夜：4 號 Amy、5 號 Ken');
     expect(text).not.toMatch(/毒|poison/);
@@ -154,14 +154,24 @@ describe('the 👁 popup (no secret in a message’s text)', () => {
     s = passSteps(s);
     s = voteAll(endSpeeches(s), {}).state;
     s = pickAt(pickAt(pickAt(pickAt(s, 9, 6).state, 10, 6).state, 11, 6).state, 12, 6).state;
+    // The narrator's first question: the antidote (the second live check).
     expect(werewolfUi.peek!(view(s, 2), ctxFor(12, 'zh', 2))).toBe(
-      '你是女巫（好人陣營）｜解藥 1・毒藥 1｜今晚被刀：6 號｜點 6 號＝救，點別人＝毒，🙅＝不用藥，再按 ✅',
+      '你是女巫（好人陣營）｜解藥 1・毒藥 1｜今晚被刀：6 號｜解藥：點 6 號＝救，🙅＝不救，再按 ✅（不救就接著問毒藥）',
     );
     // A pick says what it will do before ✅: a tap by mistake shows (the live check).
-    s = chooseAt(s, 2, 7).state;
-    expect(werewolfUi.peek!(view(s, 2), ctxFor(12, 'zh', 2))).toContain('｜已選：毒 7 號');
     s = chooseAt(s, 2, 6).state;
     expect(werewolfUi.peek!(view(s, 2), ctxFor(12, 'zh', 2))).toContain('｜已選：救 6 號');
+    s = chooseAt(s, 2, 0).state;
+    expect(werewolfUi.peek!(view(s, 2), ctxFor(12, 'zh', 2))).toContain('｜已選：不救');
+    // ✅ on 🙅: the second question, the poison.
+    s = confirmAt(s, 2).state;
+    expect(werewolfUi.peek!(view(s, 2), ctxFor(12, 'zh', 2))).toBe(
+      '你是女巫（好人陣營）｜解藥 1・毒藥 1｜今晚被刀：6 號｜毒藥：點一位＝毒，🙅＝不用，再按 ✅',
+    );
+    s = chooseAt(s, 2, 7).state;
+    expect(werewolfUi.peek!(view(s, 2), ctxFor(12, 'zh', 2))).toContain('｜已選：毒 7 號');
+    s = confirmAt(s, 2).state;
+    expect(werewolfUi.peek!(view(s, 2), ctxFor(12, 'zh', 2))).toContain('｜今晚毒了 7 號');
   });
 
   it('lets the dead see every role at a 上帝視角 table — in the popup, never on the board', () => {
@@ -238,6 +248,25 @@ describe('the day', () => {
     expect(speech('online')).not.toContain('直接說');
   });
 
+  it('asks for a ballot, then ✅ — grey until there is a pick — and shows it, without buttons, once confirmed', () => {
+    let s = endSpeeches(night(dealt(NINE), {kill: 0}).state);
+    const draw = () => werewolfUi.prompt(promptOf(s, 1), view(s, 1), ctxFor(9, 'zh', 1));
+    expect(draw().text).toContain('投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。');
+    expect(draw().text).not.toMatch(/輸入/);
+    expect(draw().buttons!.at(-1)).toEqual([{label: '✅ 確定', disabled: true}]);
+    s = play(s, {seat: 1}, {type: 'vote', target: 0}).state;
+    expect(draw().text).toContain('已選：🙅 棄票');
+    expect(draw().buttons!.at(-1)).toEqual([{label: '✅ 確定', option: 'ok', style: 'success'}]);
+    s = confirmAt(s, 1).state;
+    expect(draw()).toEqual({text: '🗳️ 第 1 天放逐投票\n\n✅ 你投了：🙅 棄票\n（等大家投完…）'});
+    // The board: ✅ for a confirmed ballot only.
+    s = play(s, {seat: 2}, {type: 'vote', target: 7}).state;
+    const board = werewolfUi.board(view(s, 3), ctxFor(9, 'zh', 3)).text;
+    expect(board).toContain(' 1 號 小明 🏠　✅');
+    expect(board).toContain(' 2 號 阿華　⏳');
+    expect(board).toContain('🗳️ 放逐投票中 1/9');
+  });
+
   it('shows the vote seat by seat in the section once revealed, and a tie going to a PK', () => {
     let s = endSpeeches(night(dealt(NINE), {kill: 0}).state);
     s = voteAll(s, {1: 7, 2: 7, 3: 8, 4: 8, 5: 0}).state;
@@ -264,14 +293,16 @@ describe('the day', () => {
     );
   });
 
-  it('says an idiot’s reveal, and a missed vote counted as abstaining', () => {
+  it('says an idiot’s reveal, a pick the deadline counted, and a missed vote counted as abstaining', () => {
     let s = endSpeeches(night(dealt(TWELVE, {timers: true}), {kill: 0}).state);
+    // 1 and 2 picked 4 without ✅; nobody else voted.
     s = play(s, {seat: 1}, {type: 'vote', target: 4}).state;
     s = play(s, {seat: 2}, {type: 'vote', target: 4}).state;
     const before = view(s, 1);
     s = play(s, 'system', {type: 'timeout', phase: werewolfRules.phase(s)}).state;
     expect(werewolfUi.announce(before, view(s, 1), ctxFor(12))).toEqual([]);
     const section = werewolfUi.sections!(view(s, 1), ctxFor(12))[0]!.message!.text;
+    expect(section).toContain('⏰ 1、2 號沒按確定（時間到）：以選好的為準');
     expect(section).toContain('⏰ 3、4、5、6、7、8、9、10、11、12 號沒投票（時間到）：算作棄票');
     expect(section).toContain(
       '→ 4 號 Amy 翻牌：是白痴，免於放逐\n🃏 白痴之後不能投票，也不會再被放逐',
@@ -360,8 +391,7 @@ describe('the settings and the copy', () => {
       'wolf_agree',
       'seer_self',
       'witch_wait',
-      'witch_no_antidote',
-      'witch_self',
+      'witch_save_only',
       'witch_no_poison',
       'witch_poison_self',
       'not_your_turn',
@@ -372,6 +402,7 @@ describe('the settings and the copy', () => {
       'not_voter',
       'idiot_no_vote',
       'vote_target',
+      'vote_confirmed',
       'stale',
       'anything else',
     ];

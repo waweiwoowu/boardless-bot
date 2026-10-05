@@ -101,9 +101,14 @@ export function pickAt(state: WerewolfState, seat: number, target: number) {
   return {state: confirmed.state, events: [...chosen.events, ...confirmed.events]};
 }
 
+/** The witch's question now (her view's): the antidote, the poison, or none. */
+export const witchAsks = (state: WerewolfState, seat: number) =>
+  werewolfRules.view(state, {seat}).witchAsks;
+
 /**
  * A whole night, in order: the wolves (each living wolf picks `kill`), then the guard, the seer, and finally the
- * witch (`save` her target, or `poison` a seat). Returns the state at dawn and every event.
+ * witch — asked about the antidote (`save` her target, else 🙅) and then the poison (`poison` a seat, else 🙅).
+ * Returns the state at dawn and every event.
  */
 export function night(
   state: WerewolfState,
@@ -124,8 +129,8 @@ export function night(
   for (const seat of seats.filter((x) => tasks[x - 1] === 'kill')) step(seat, opts.kill ?? 0);
   const witch = seats.find((x) => tasks[x - 1] === 'witch');
   if (witch !== undefined && s.stage === 'night') {
-    const target = opts.save ? s.tonight!.kill! : (opts.poison ?? 0);
-    step(witch, target);
+    if (witchAsks(s, witch) === 'save') step(witch, opts.save ? s.tonight!.kill! : 0);
+    if (s.stage === 'night' && witchAsks(s, witch) === 'poison') step(witch, opts.poison ?? 0);
   }
   // Every pick is in: dawn comes from the system's own deadline, as the runtime dispatches it.
   if (s.stage === 'night' && s.tonight?.dawnAt != null) {
@@ -163,12 +168,19 @@ export function endSpeeches(state: WerewolfState): WerewolfState {
   return s;
 }
 
-/** Everyone votes as `ballots` says (seat → target; 0 abstains), in seat order. */
+/** A ballot as players cast it: the pick (0 abstains), then ✅. */
+export function castAt(state: WerewolfState, seat: number, target: number) {
+  const picked = play(state, {seat}, {type: 'vote', target});
+  const confirmed = play(picked.state, {seat}, {type: 'confirm'});
+  return {state: confirmed.state, events: [...picked.events, ...confirmed.events]};
+}
+
+/** Everyone votes as `ballots` says (seat → target; 0 abstains), in seat order, each confirming. */
 export function voteAll(state: WerewolfState, ballots: Record<number, number>) {
   let s = state;
   const events: WerewolfEvent[] = [];
   for (const seat of s.vote!.voters) {
-    const r = play(s, {seat}, {type: 'vote', target: ballots[seat] ?? 0});
+    const r = castAt(s, seat, ballots[seat] ?? 0);
     s = r.state;
     events.push(...r.events);
   }

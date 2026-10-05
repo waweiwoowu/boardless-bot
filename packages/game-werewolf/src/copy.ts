@@ -322,15 +322,10 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
         '狼人還沒決定：等一下再選（按 👁 看）',
         'The wolves haven’t decided yet: wait, then choose (see 👁)',
       );
-    case 'witch_no_antidote':
+    case 'witch_save_only':
       return t(
-        '解藥已經用完了：點別人＝用毒，🙅＝不用藥',
-        'The antidote is gone: tap someone else to poison them, or 🙅',
-      );
-    case 'witch_self':
-      return t(
-        '這桌規則不能救自己：點別人＝用毒，🙅＝不用藥',
-        'This table doesn’t let you save yourself: tap someone else to poison them, or 🙅',
+        `先問解藥：點 ${p.seat} 號＝救，🙅＝不救，再按 ✅；不救就接著問毒藥`,
+        `The antidote first: tap #${p.seat} to save, or 🙅, then ✅; the poison comes next`,
       );
     case 'witch_no_poison':
       return t('毒藥已經用完了：只能按 🙅', 'The poison is gone: you can only tap 🙅');
@@ -358,6 +353,8 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
       return t('翻牌的白痴不能投票', 'A revealed idiot can’t vote');
     case 'vote_target':
       return t(`不能投給 ${p.seat} 號`, `You can't vote for #${p.seat}`);
+    case 'vote_confirmed':
+      return t('你已經確定了，等大家投完', 'Your vote is confirmed: wait for the others');
     case 'stale':
       return t('這一步已經過去了', 'That step is over');
     default:
@@ -375,13 +372,13 @@ export function rulesText(lang: Lang): string {
       '• 狼人：一起選一個人殺（可以空刀，也可以刀自己人）。按 👁 看隊友選了誰（✓＝已確定）。每隻狼都確定了才決定：選最多的那位；最後確定的人不能造成平票，要改選其中一位。\n' +
       '• 預言家：查驗一人是好人還是狼人，確定後結果在 👁。\n' +
       '• 守衛：守護一人（可以守自己），不能連續兩晚守同一人。\n' +
-      '• 女巫：狼人決定後，看到誰被殺；一瓶解藥、一瓶毒藥，整局各一次，一晚只能用一瓶。點被殺的人＝救，點別人＝毒，確定後才算。\n' +
+      '• 女巫：一瓶解藥、一瓶毒藥，整局各一次，一晚只能用一瓶。狼人決定後，先問解藥：看到誰被殺，點他＝救，🙅＝不救，按 ✅；不救就接著問毒藥：點一位＝毒（被殺的人也可以），🙅＝不用，按 ✅。\n' +
       '• 面對面時，每個活著的人都會收到一樣的夜晚按鈕：平民點的只是「懷疑對象」（賽後統計用），這樣看別人的手機也看不出誰有身分。\n\n' +
       '天亮：公布昨晚出局的人（不說原因）。同守同救的人會死；被毒的人一定死。\n' +
       '白天：\n' +
       '• 每位出局者輪流「遺言與技能」：有遺言就說；獵人可以開槍帶走一人（被毒死不行）。沒有技能的人按「⏭️ 結束」。\n' +
       '• 從昨晚出局者的下一位開始，順時針輪流發言（平安夜隨機起頭），說完按「⏭️ 結束發言」。\n' +
-      '• 放逐投票：每人投一位或棄票，票最多的人出局並發表遺言；平票就讓平票的人 PK 發言、其他人再投一次，再平就沒人出局。\n' +
+      '• 放逐投票：每人投一位或棄票，再按「✅ 確定」（確定前都可以改）；大家都確定了才公布。票最多的人出局並發表遺言；平票就讓平票的人 PK 發言、其他人再投一次，再平就沒人出局。\n' +
       '• 白痴被投出時翻牌免死，之後不能投票。\n\n' +
       '勝利：狼人全部出局，好人勝。屠邊：神職全部出局或平民全部出局，狼人勝；屠城：好人全部出局，狼人勝。每次有人出局都會檢查。\n\n' +
       '本桌規則（房主可在設定改）：女巫只有第一晚可以自救；同守同救會死；只有第一晚死者有遺言（白天出局的都有）；狼人意見不同時選最多的；放逐平票 PK 一次；翻牌的白痴不能再被放逐。\n' +
@@ -396,8 +393,9 @@ export function rulesText(lang: Lang): string {
       'may not leave a tie, and joins one of the tied picks.\n' +
       '• The seer checks one player: good or a werewolf, shown in 👁 once confirmed.\n' +
       '• The guard protects one player (themselves too), never the same one two nights running.\n' +
-      '• The witch, once the wolves have decided, sees who they attacked. One antidote and one poison a game, one a ' +
-      'night: tap the attacked player to save them, anyone else to poison them, then confirm.\n' +
+      '• The witch has one antidote and one poison a game, one a night. Once the wolves have decided, the antidote ' +
+      'first: she sees who they attacked, taps them to save them or 🙅, then ✅; no save, and the poison next: a ' +
+      'player (the attacked one too) or 🙅, then ✅.\n' +
       '• In person every living player gets the same night buttons: a villager’s pick is only a "suspect" (for ' +
       'the stats), so no screen shows who has a role.\n\n' +
       'Dawn: who died in the night, without how. Guarded and saved at once dies; poisoned always dies.\n' +
@@ -406,8 +404,9 @@ export function rulesText(lang: Lang): string {
       '(not if poisoned). Everyone else taps "⏭️ Done".\n' +
       '• Speeches go clockwise from the seat after the first night death (from a random seat after a quiet ' +
       'night); "⏭️ Done" ends one.\n' +
-      '• The exile vote: one player or abstain; the most voted is out, with last words. A tie: the tied speak ' +
-      'again and the others vote once more; another tie and nobody is out.\n' +
+      '• The exile vote: one player or abstain, then "✅ Confirm" (it can change until then); revealed once ' +
+      'everyone has confirmed. The most voted is out, with last words. A tie: the tied speak again and the others ' +
+      'vote once more; another tie and nobody is out.\n' +
       '• The idiot, voted out, shows the card and survives, but votes no more.\n\n' +
       'Winning: every werewolf out and good wins. Sides: every god out, or every villager out, and the wolves ' +
       'win; all-out: every good player out. Checked after every death.\n\n' +
