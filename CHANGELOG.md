@@ -230,6 +230,8 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   tonight's target, or 🙅 — then, if she said no, the poison, on anyone but herself, the target included. She may
   poison on a night she still holds the antidote; a save is the night's one potion. Her 👁 says which question she is
   on. Werewolf's rules version is 3: a game in progress at the deploy ends with a notice.
+- **Werewolf's night prompt says what 👁 keeps up to date** (the owner, after the second live check): "👁 看身分會隨時
+  更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果" — one line for everyone, naming every role.
 - **Werewolf reads no typed moves** (the second live check: the buttons do it all): a seat number, 棄票 or 說完了 is
   no longer a vote or the end of a speech — in person the bot points at the buttons, online it is table talk.
 - **An answered question is deleted** (the second live check): after ⏭️ — and ending a game, closing the table,

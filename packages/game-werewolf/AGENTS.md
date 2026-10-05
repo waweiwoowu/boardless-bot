@@ -28,6 +28,8 @@ before the bot or the console sees it.
   "suspect" that does nothing — is the role's, said only in the 👁 popup. A pick a role may not make (the guard on
   last night's player, the witch before the wolves have decided) is refused by a **secret** popup, never by a missing
   button. The toasts are the same for every pick and every ✅.
+- **The night prompt says what 👁 keeps up to date** for the wolves, the witch and the seer — one line naming every
+  role, the same for everyone (a line naming only the reader's role would be a secret in a message's text).
 - **Every night pick is confirmed (✅, the owner's live check, 2026-10-05):** a pick (`night`) can change until the
   seat's `confirm`; a confirmed pick is final for every role — a tap after it gets the same, non-secret `confirmed`
   refusal — and in person the buttons stay all night. ✅ shows (the `ok` option) only while the seat has a pick it

@@ -328,6 +328,14 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
     b.line();
     b.line(t('已選：', 'Picked: ') + choiceText(view.myPick, ctx));
   }
+  // What 👁 keeps up to date tonight (the owner's live check): every role named, so the line is the same for all (S4).
+  b.line();
+  b.line(
+    t(
+      '👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。',
+      '👁 stays up to date: wolves see their packmates’ picks, the witch who was attacked (while she has the antidote), the seer what the checks showed.',
+    ),
+  );
   b.line(
     view.wolvesDecided
       ? t('🐺 狼人：已經決定了', '🐺 The wolves: decided')

@@ -74,7 +74,11 @@ describe('the night prompt (S4, 06 §9)', () => {
     );
     for (const r of rendered) expect(r).toEqual(rendered[0]);
     expect(rendered[0]!.peek).toBe(true);
-    expect(rendered[0]!.text).not.toMatch(/你是|預言家|女巫|守衛|平民/);
+    // The 👁 hint names every role that uses it — the same line for everyone; nothing else names one.
+    const hint =
+      '👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。';
+    expect(rendered[0]!.text).toContain(hint);
+    expect(rendered[0]!.text.replace(hint, '')).not.toMatch(/你是|預言家|女巫|守衛|平民/);
     const labels = rendered[0]!.buttons!.flat().map((b) => b.label);
     expect(labels).toEqual([
       ...seats(9).map((n) => `${n} ${ctxFor(9).seats[n - 1]!.name}`),
