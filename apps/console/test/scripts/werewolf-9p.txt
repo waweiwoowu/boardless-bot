@@ -1,11 +1,12 @@
 # 狼人殺 at nine seats, in person — the standard 預女獵: seer, witch, hunter, three villagers, three werewolves — the
 # owner and eight fake players. 🔀 🎲 seats the owner ninth (the scripted console reverses the order), and the fixed
 # seed makes the owner a werewolf with 3 and 4. In person every living player gets the same night prompt — a button per
-# living seat, 🙅 and 👁 — whatever their role (:views: every board alike too); what a pick means and the pack's live
-# picks are in the owner's 👁 popup only, and every night move is logged the same way (NightMove). Dawn waits for the
-# shortest night (:wait 60): the witch is dead, her step passes, and the speeches go round from seat 6. The owner ends
-# theirs, types a vote, and the vote section shows it seat by seat. The pack loses 3 and 4 to exiles; on day 3 the
-# owner is voted out and good wins: the final board shows every role, the review every night's actions.
+# living seat, 🙅, ✅ 確定 (grey until there is a pick) and 👁 — whatever their role (:views: every board alike too);
+# a pick can change until ✅, and what it means is in the 👁 popup only. The fake wolves follow the latest pick and
+# confirm once every wolf has picked, so the owner leads the pack: 👁 shows their picks, ✓ once confirmed, and the
+# owner's ✅, the last, decides. Every night move is logged the same way (NightMove). Dawn waits for the shortest night
+# (:wait 60) and is no message of its own: the day section (📊, silent) says it, edited in place every day. The owner
+# types a vote; day 2 ties into a PK; on night 3 the pack kills the last villager and the wolves win (屠邊).
 /new 狼人殺
 /dev fake 8
 :tap 座位
@@ -17,21 +18,26 @@
 :views
 :tap 🤖 Nova
 :tap 看身分
+:tap ✅ 確定
 :wait 60
 :tap 結束發言
 6
+# Night 2: the fakes picked 8; the owner picks Kiki, and they follow.
 :tap 看身分
 :tap 🤖 Kiki
+:tap ✅ 確定
 :wait 60
 說完了
-:tap 🤖 Momo
-:tap 看身分
-:tap 🤖 Momo
-:wait 60
+:tap 🤖 Lulu
+# A tie: 3 and 8 speak again, and the others vote between them — the owner keeps the packmate.
+:tap 🤖 阿福
 /history
-:tap 結束發言
+:tap 看身分
 :edits on
 :tap 🤖 大雄
+:tap 看身分
+:tap ✅ 確定
+:wait 30
 # The result alone first (the outro): ▶️ 看復盤 brings the review, then its own ▶️ the post-game card.
 :tap 看復盤
 :tap 繼續

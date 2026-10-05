@@ -3,7 +3,10 @@
 # Switching the table to 線上 brings the online defaults: deadlines on every stage, no decoys (only who can act has a
 # night prompt: the witch's comes when the wolves have decided), no shortest night, and 上帝視角 for the dead. The
 # start shuffles the seats (the scripted console reverses them): the four players sit at 9–12, and the fixed seed makes
-# the owner (seat 12) a werewolf with 7, 9 (Amy) and 11 (阿華). Edits print one line each until the last night.
+# the owner (seat 12) a werewolf with 7, 9 (Amy) and 11 (阿華). Every night pick is confirmed with ✅; the rest of the
+# pack plays like fake wolves — they follow the latest pick and confirm once every wolf has picked — so the owner
+# leads it, and the owner's ✅, the last, decides. Dawn, the idiot's card and the hunter's shot are in the day section
+# (📊), edited in place. Edits print one line each until the last night.
 :new 狼人殺 4
 /dev fake 8
 :tap 設定
@@ -15,34 +18,43 @@
 # The owner's role card alone first; the others' boards come at 20 s.
 :tap 看好了
 :wait 20
+# 👁: the pack picked 10 and waits for the owner (no ✓ yet).
 :tap 看身分
 # Online the pack talks among itself at night (🐺), in each reader's language; nobody else hears it.
 好，跟大家刀 10 號
 :tap 10 小王
+:tap ✅ 確定
 # The witch saves herself (night 1 allows it): a quiet night, so the speeches start at random — here at the owner.
 # What the speaker types is relayed to everyone as their speech (a second after the last relayed line: one a second).
 :wait 1
 我昨晚什麼都沒看到，先聽大家說
 說完了
 # The others vote at once; the owner lets the vote run: halfway the prompt comes again, and at the deadline the
-# missing vote counts as abstaining — the vote section says so.
+# missing vote counts as abstaining — the day section says so. Three seats tie: a PK, and the owner votes in it.
 :wait 45
-# Night 2: 👁 shows the pack's picks live; the owner joins the two on 8.
-:tap 看身分
+:tap 3 🤖 Lulu
+# Night 2: the pack picked 6; the owner picks 8, and they follow — ✓ in 👁 — before the owner's ✅.
 :tap 8 🤖 阿福
+:tap 看身分
+:tap ✅ 確定
 說完了
+# The owner votes out 4: the idiot shows the card and stays, without a vote from now on.
 :tap 4 🤖 Pixel
-# 阿華 (11) was voted out: the popup says so. Night 3: the owner joins 7 on 1; the witch poisons 6.
-:tap 看身分
+# Night 3: the owner leads the pack to the seer.
 :tap 1 🤖 Kiki
-# Day 3: the owner lets the speech run out — a speech has a deadline online, without a halfway buzz — then votes.
-# The vote puts out 5, the hunter, who shoots 4 (the idiot: a shot kills him like anyone).
+:tap ✅ 確定
+# Day 3: the owner lets the speech run out — a speech has a deadline online, without a halfway buzz — then types a
+# vote. 5 and 7 tie; in the PK 5, the hunter, is voted out, and shoots 4, the idiot (a shot kills him like anyone).
 :wait 90
-2
+5
+:tap 5 🤖 Nova
+# /table sends the board, the day section and the prompt again at the bottom — here in full.
+/table
 :tap 看身分
-# Night 4: the witch has no potion left, so the night ends with the wolves' pick; she was the last god: the wolves win.
+# Night 4: the witch, the last god, is the pack's pick: at dawn the wolves win.
 :edits on
 :tap 10 小王
+:tap ✅ 確定
 # The result alone first (the outro): ▶️ 看復盤 brings the review — every night's actions — then its own ▶️ the card.
 :tap 看復盤
 :tap 繼續
