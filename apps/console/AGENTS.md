@@ -29,7 +29,8 @@ pin and log line every player got. Seven so far: a whole five-player Avalon game
 players (`avalon-10p`), an online seven-seat game with the Lady of the Lake and the timers — a reminder and a
 deadline's default included, time moved with `:wait` (`avalon-7p-online`, P3) — Werewolf at nine seats in person,
 the owner against eight fakes (`werewolf-9p`, P4), and at twelve online, four console players and eight fakes
-(`werewolf-12p-online`, P4) — and the toy game's two. A long script prints edits one line each (`:edits off`) where the
+(`werewolf-12p-online`, P4; both re-recorded after the live check: ✅ on night picks, the day section) — and the toy
+game's two. A long script prints edits one line each (`:edits off`) where the
 full boards add nothing, and in full where they matter (a restart, the final boards). After an intended change: `UPDATE_GOLDEN=1 pnpm --filter console test`, then
 review the diff like code. A missing golden file is written on a local run, and fails in CI.
 
@@ -44,9 +45,14 @@ review the diff like code. A missing golden file is written on a local run, and 
 - **At a game's end every chat is on the result** (the outro): `:tap 看復盤` (`See the review` for English clients)
   or `:wait 20` for the review, then `:tap 繼續` (`Continue`) or another `:wait 20` for the post-game card.
 - A picture prints as `🖼 roles/merlin (blurred)` — its asset id, never its file path (which differs per machine).
+- **A Werewolf night pick takes two taps:** the seat, then `:tap ✅ 確定` (`✅ Confirm` for English clients). Fake
+  wolves (and `:auto` players) follow the latest pick of a packmate and confirm once every wolf has picked, so the
+  current player leads the pack — whatever the fakes picked first.
 - **A Werewolf night in person ends on its own clock:** the shortest night (20 s plus up to 10 at random, drawn at
   nightfall) counts from the night's start — and the first night starts after the intro's 20 s — so a script waits
-  `:wait 60` for dawn. Online there is no wait: dawn comes with the last move.
+  `:wait 60` for dawn; on a last night `:wait 30` (dawn comes within 30 s of nightfall), or the outro's 20 s pass too
+  and its ▶️ is gone. Online there is no wait: dawn comes with the last move.
+- **Werewolf's day section** prints one line per edit with `:edits off`; `/table` sends it again, in full.
 - **Table talk is one message a second per player:** a speech typed right after another relayed line gets "慢一點";
   `:wait 1` first. Fake players type nothing, so a script needs a second console player to show a channel.
 - **Ten console players make a long transcript** (every chat's edits): a Werewolf script uses four players and fakes
