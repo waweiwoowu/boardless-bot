@@ -21,6 +21,7 @@ COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
 COPY apps/bot/package.json apps/bot/
 COPY packages/engine/package.json packages/engine/
 COPY packages/game-avalon/package.json packages/game-avalon/
+COPY packages/game-werewolf/package.json packages/game-werewolf/
 
 # ---- builder: every dependency + the tsc build (packages -> apps) -----------
 FROM base AS builder
@@ -48,8 +49,10 @@ COPY --from=builder --chown=node:node /app/apps/bot/dist apps/bot/dist
 # The bot imports the workspace packages built (their package.json `exports` point at dist/).
 COPY --from=builder --chown=node:node /app/packages/engine/dist packages/engine/dist
 COPY --from=builder --chown=node:node /app/packages/game-avalon/dist packages/game-avalon/dist
+COPY --from=builder --chown=node:node /app/packages/game-werewolf/dist packages/game-werewolf/dist
 # A game's pictures and their manifest, read at runtime (the 🖼 role picture): beside its dist/, where the game says.
 COPY --from=builder --chown=node:node /app/packages/game-avalon/assets packages/game-avalon/assets
+COPY --from=builder --chown=node:node /app/packages/game-werewolf/assets packages/game-werewolf/assets
 
 # The database volume mounts at /data. Create it owned by `node` in the image so a fresh named volume inherits that
 # ownership; otherwise Docker mounts /data as root and the non-root process can't create the database

@@ -31,7 +31,7 @@ including any Windows host. **Staging** (P7) runs the prod image on the test bot
 | `DATA_DIR` | `<repo>/data` | `/data` (the `boardless-data` volume in prod) |
 | `/health` listens on | `127.0.0.1` only | every interface; compose publishes it on `127.0.0.1:18090` (prod) |
 | Bot profile texts | 🧪 test-bot name and texts | prod (`APP_ENV=prod`) or 🧪 (staging) |
-| Games offered | 阿瓦隆 and the dev-only toy game (多數決) | 阿瓦隆 (staging also the toy game); never the toy game in prod |
+| Games offered | 阿瓦隆, 狼人殺 and the dev-only toy game (多數決) | 阿瓦隆 and 狼人殺 (staging also the toy game); never the toy game in prod |
 | Dev tools (fake players, `/dev`) | on (`DEV_FAKE_PLAYERS`) | off; refused in prod |
 
 ## Boot checks

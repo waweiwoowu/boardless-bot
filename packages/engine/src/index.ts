@@ -30,6 +30,18 @@ export {
 export {createRegistry, GameRegistry} from './registry.js';
 export {createRng, deriveRng, type Rng} from './rng.js';
 export {parseSeatList, type SeatListResult} from './seats.js';
+export {
+  aroundTable,
+  nextAround,
+  passTurn,
+  speakerOf,
+  speechTalk,
+  startTurns,
+  turnDeadline,
+  turnsDone,
+  upcoming,
+  type Turns,
+} from './speech.js';
 export {MODES, type Lang, type Mode, type Seat} from './types.js';
 export {
   pick,

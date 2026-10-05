@@ -19,6 +19,7 @@
   "dependencies": {
     "@boardless/engine": "workspace:*",
     "@boardless/game-avalon": "workspace:*",
+    "@boardless/game-werewolf": "workspace:*",
     "@grammyjs/auto-retry": "^2.0.2",
     "better-sqlite3": "^13.0.3",
     "dotenv": "^18.0.5",

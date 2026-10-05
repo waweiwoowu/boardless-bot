@@ -5,14 +5,14 @@ The one running process. Read the root [`AGENTS.md`](../../AGENTS.md) first; the
 [`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/)
 (03 is the architecture, 04 the tables and chat UX).
 
-## Layer map (after P3)
+## Layer map (after P4)
 
 ```
 index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile)
            → the outbox's transport → recovery of open games → the idle sweep → long polling
   │
   ├─ core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, app, metrics}: no grammY;
-  │                 gamesFor: Avalon in every profile, the toy game outside prod
+  │                 gamesFor: Avalon and Werewolf in every profile, the toy game outside prod
   ├─ app.ts         BoardlessApp: the router — commands, typed input, buttons (the console drives it too)
   ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep,
   │                 /role and /history (📜)
@@ -115,7 +115,12 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   `outbox.remove`s it after `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync. `TelegramTransport`
   sends a `photo` with `sendPhoto`, uploading the file once and reusing Telegram's `file_id` (in memory).
 - **The 👁 row on any message:** a message the game marks `peek` gets the row (`withPeek`); the role card has it
-  anyway. No secret goes in a message's text.
+  anyway. No secret goes in a message's text. A **prompt** marked `peek` gets it too (P4), under its options and
+  after its deadline note: Werewolf's night prompt and death step, whose meaning is the seat's role, are answered
+  from 👁 without leaving the prompt.
+- **A prompt can open mid-phase** (Werewolf's witch, once the wolves have decided): in person she already has the
+  night prompt, so it is edited (no buzz); online, where she had none, it is a new message in her chat only. Neither
+  moves the step: the game's `phase` keeps the whole night one phase, so nobody's buttons go stale.
 - **Deadlines (P3):** `arm()` (after every dispatch and at boot) sets one timer per deadline, carrying the step, and
   — for a deadline with `from` — a reminder halfway, only while halfway is still ahead (so re-arming never reminds
   twice). A timed prompt ends with "⏰ 限時 1 分 30 秒（12:03:30 截止）" (the clock in `TZ`; fixed for the phase, so an edit

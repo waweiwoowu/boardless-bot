@@ -16,6 +16,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Deploy to the Docker container, check it, roll back | [deployment.md](deployment.md) |
 | Know every environment variable and its default | [configuration.md](configuration.md) |
 | Host an Avalon table: the flow, the settings, who knows what | [games/avalon.md](games/avalon.md) |
+| Host a Werewolf table: the night, the day, the house rules | [games/werewolf.md](games/werewolf.md) |
 | Play a test table alone (fake players), or simulate ten players in the console | [development.md](development.md#playing-a-test-table) |
 | Run the tests, or understand CI | [development.md](development.md#tests) |
 
@@ -39,6 +40,13 @@ talk still to play): the Lady of the Lake; deadlines on every stage — on by de
 online — with a reminder halfway and the defaults said aloud; the host's 🔔 and ⏭️; a game that goes on when someone
 leaves, and a quiet host who can be replaced; table talk at online tables (the evil team's own channel during the
 assassination); `/stats` and `/top`; nightly backups and the owner's `/admin` ([deployment](deployment.md)).
+
+**P4 brings 狼人殺 (Werewolf), with the bot as 主持人** ([how it plays](games/werewolf.md)), built and tested on
+`feat/p4-werewolf-core`: 6–12 players with the standard setups or a custom pick, the house rules groups disagree on as
+settings, a night played all at once (in person, the same night prompt for every living player), dawn, each death's
+step with the hunter's shot, speeches round the table, the exile vote with a PK and the idiot, the review and the
+statistics. Still to come: the owner's live games on the test bot (nine and twelve seats with fake players), one real
+game, and `v0.1.0-alpha.3`.
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases
@@ -57,5 +65,6 @@ for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon; tagged), 
 
 **A secret reaches a chat only through what that seat may see.** Roles, quest cards, night actions and words live in
 each player's private chat and nowhere else; every message is rendered from a per-seat view, never from the raw game
-state, and what sits on a pinned board is public — a seat's own secret is on its spoilered role card. Around that:
+state, and what sits on a pinned board is public — a seat's own secret is in its 👁 popup, never in a message's
+text. Around that:
 identity is the Telegram user id, never a typed name, and a bot token never leaves its git-ignored `.env` file.

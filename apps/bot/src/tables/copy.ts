@@ -133,7 +133,7 @@ export function tableCopy(lang: Lang) {
      */
     tableHint: () =>
       t(
-        '💡 輸入 /table，看板、投票、任務和按鈕會重新排到最下面。',
+        '💡 輸入 /table，看板、結果和按鈕會重新排到最下面。',
         '💡 Type /table to bring the board, the results and your buttons back to the bottom.',
       ),
     cantStartCount: (count: number, min: number, max: number) =>

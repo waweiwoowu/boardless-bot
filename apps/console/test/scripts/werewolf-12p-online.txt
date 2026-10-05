@@ -1,0 +1,48 @@
+# 狼人殺 online at twelve seats — the standard 預女獵白: seer, witch, hunter, idiot, four villagers, four werewolves —
+# four console players (Amy on an English client; the other three play their own turns, :auto) and eight fake players.
+# Switching the table to 線上 brings the online defaults: deadlines on every stage, no decoys (only who can act has a
+# night prompt: the witch's comes when the wolves have decided), no shortest night, and 上帝視角 for the dead. The
+# start shuffles the seats (the scripted console reverses them): the four players sit at 9–12, and the fixed seed makes
+# the owner (seat 12) a werewolf with 7, 9 (Amy) and 11 (阿華). Edits print one line each until the last night.
+:new 狼人殺 4
+/dev fake 8
+:tap 設定
+:tap 模式
+:tap 返回
+:edits off
+:auto on
+:tap 開始
+# The owner's role card alone first; the others' boards come at 20 s.
+:tap 看好了
+:wait 20
+:tap 看身分
+# Online the pack talks among itself at night (🐺), in each reader's language; nobody else hears it.
+好，跟大家刀 10 號
+:tap 10 小王
+# The witch saves herself (night 1 allows it): a quiet night, so the speeches start at random — here at the owner.
+# What the speaker types is relayed to everyone as their speech (a second after the last relayed line: one a second).
+:wait 1
+我昨晚什麼都沒看到，先聽大家說
+說完了
+# The others vote at once; the owner lets the vote run: halfway the prompt comes again, and at the deadline the
+# missing vote counts as abstaining — the vote section says so.
+:wait 45
+# Night 2: 👁 shows the pack's picks live; the owner joins the two on 8.
+:tap 看身分
+:tap 8 🤖 阿福
+說完了
+:tap 4 🤖 Pixel
+# 阿華 (11) was voted out: the popup says so. Night 3: the owner joins 7 on 1; the witch poisons 6.
+:tap 看身分
+:tap 1 🤖 Kiki
+# Day 3: the owner lets the speech run out — a speech has a deadline online, without a halfway buzz — then votes.
+# The vote puts out 5, the hunter, who shoots 4 (the idiot: a shot kills him like anyone).
+:wait 90
+2
+:tap 看身分
+# Night 4: the witch has no potion left, so the night ends with the wolves' pick; she was the last god: the wolves win.
+:edits on
+:tap 10 小王
+# The result alone first (the outro): ▶️ 看復盤 brings the review — every night's actions — then its own ▶️ the card.
+:tap 看復盤
+:tap 繼續

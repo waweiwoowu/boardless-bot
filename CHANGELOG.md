@@ -12,6 +12,42 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **狼人殺 (Werewolf), with the bot as 主持人 (P4)**, offered in every profile — `/new 狼人殺` (also 狼人, `wolf`,
+  `werewolves`). 6–12 players with the standard setups (預言家 and 女巫 from 6, 獵人 from 7, three wolves from 9, 守衛
+  at 10, 白痴 at 11 and 12 — 預女獵白 with four wolves) or 自訂 (the number of wolves, each god in or out); 屠邊 or 屠城;
+  and the rules groups disagree on as house rules on a menu of their own (📜 本桌規則), at the standard defaults the
+  owner accepted: the witch saves herself on the first night only and loses sight of the target with her antidote;
+  guarded and saved dies; last words for the first night's dead (the day's always); the most picked kill when the
+  wolves split; one PK on a tied exile; a revealed idiot can't be exiled again. The lobby card names the roles at its
+  count and any house rule that differs. Guide: `docs/games/werewolf.md`.
+- **The night, all at once:** the wolves (their picks live in each wolf's 👁), the seer and the guard together, the
+  witch once the wolves have decided; dawn resolves it (同守同救, a poison no guard stops, one death when the kill and
+  the poison land on one seat) and names who died, never how. **In person every living player gets the same night
+  prompt** — a button per living seat, 🙅 and 👁 — and what a tap does is said only in the 👁 popup (a villager's is a
+  "suspect", kept for the stats); the night lasts at least 20 seconds plus a few at random, dawn comes a few seconds
+  after the last pick, and every night move is one `NightMove` in the logs: no screen, buzz, timing or log line says
+  who has a role. Online only the players who act get a night prompt.
+- **The day:** each death's step, the same for everyone (last words when the rules give them, a button per living
+  seat and ⏭️ — only the hunter's tap does something: he aims, confirms 💥, and the table is told), speeches round the
+  table from the seat after the lowest-numbered night death (⏭️ 結束發言, or 說完了), the exile vote by tap or typed seat number,
+  shown seat by seat in the 📊 vote section, a tie's PK, and the idiot who shows his card and stays without his vote.
+  A win check after every death, in the order the deaths happened. The pinned board keeps every night's deaths and
+  every day's exile and shot.
+- **Werewolf online:** deadlines on every stage (night 1 min, speech 1 min 30 s, vote 45 s, last words 1 min, each on
+  a submenu; the night's and the vote's come again halfway), with defaults said aloud — no move at night, a missing
+  vote an abstention, a speech ended, an aimed hunter's shot standing; the wolves' own channel at night (🐺), the
+  speaker's and the dying player's text relayed as their speech and last words, the dead among themselves (👻), and
+  上帝視角 for the dead. In person the host's 🔔 and ⏭️ move a slow table on, naming nobody at night.
+- **The end of a Werewolf game:** every role on the final board, the review with every night's actions (the kill, the
+  guard, the witch, the seer), each day's exile and shot and two or three highlights; `/history` with every vote seat
+  by seat (and every role and night once it's over); per-seat statistics for `/stats 狼人殺` and `/top 狼人殺` (each
+  side and role, the first nights not survived, votes on wolves, the seer's finds, the witch's potions, the guard's
+  blocks, the hunter's shots, the night suspects). Fake players play it; placeholder role pictures ship in
+  `packages/game-werewolf/assets/`.
+- **Speech turns in the engine** (`aroundTable`, `startTurns`, `passTurn`, `speechTalk`, `turnDeadline`, …): the order
+  round the table, the current speaker, the speaker's relay and deadline, for any game with speeches (誰是臥底 next). A
+  prompt can ask for the 👁 row (`peek`), as Werewolf's night prompt and death step do.
+- Two more golden transcripts: Werewolf at nine seats in person and at twelve online.
 - **Role pictures.** The role card has **🖼 角色圖**: the seat's picture, blurred and protected, deleted again after 15
   seconds (a tapped picture stays visible on a phone). Avalon ships blank placeholders (PNG; JPEG works too) in
   `packages/game-avalon/assets/`, listed in its `manifest.json`, to be replaced with real art; the image copies them.
@@ -174,6 +210,9 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **The bot names Werewolf as playable:** the welcome and the bot's description ("支援：阿瓦隆、狼人殺、誰是臥底（陸續推出）"),
+  and two lines that only fitted Avalon now fit every game — `/history` is "本局紀錄（投票與結果）" in the menu and
+  `/help`, and the `/table` hint says it brings back "看板、結果和按鈕".
 - **No secret is shown in a message any more** (the friends' game: a tapped spoiler stays open on a phone, and a
   borrowed phone showed a role). The role card reads the same for everyone; **👁 看身分** shows the role, what it
   knows and what to keep in mind in a popup that closes on OK. The Lady's result and, at the assassination, the evil
