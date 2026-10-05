@@ -81,6 +81,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   opens, not below it (P3's live checks). Every reply to typed game
   input, and `/history` during a game, ends with the `/table` hint: it lands between the sections and the prompt, and
   `/table` (`resend`) lines them up again.
+- **A game's typed commands** (P5: Werewolf's `/boom`, `/duel 5`): the router tries `runner.command()` after the bot's
+  own commands (never instead of one), for a user seated at a game whose `commands` name it; the game's `command` gives
+  the action or a refusal, handled like typed input (`typedMove`: the same quiet reply and `/table` hint). Not the
+  game's: the usual unknown-command answer, whose "did you mean" also knows the seated game's commands
+  (`commandsOf`). A refusal the game marks `secret` is never logged.
 - **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
   first view, so a game can announce its opening (Avalon's eyes-closed script for the host).
 - **The intro** (after P3's live checks): a game with a role card opens with **each chat's role card alone**, with
@@ -205,7 +210,8 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
   everything else is dropped without a reply (another bot can't play, and a reply to it only gets a 403: P1's live
   run). An update from **the bot itself** is Telegram's "pinned a message" notice after a pin: deleted through the
   outbox (`outbox.delete`), unlogged — P1 and P2 logged it as "another bot"; (2) one log line per message or press ("no `tapped` line = the update never arrived"), with a game
-  button's choice and text typed at a playing table masked; (3) the caller — `users.seen()`, the language, the invite
+  button's choice, text typed at a playing table, and any command there the bot doesn't read itself (a game's move:
+  "(command at a playing table)", `isBotCommand`) masked; (3) the caller — `users.seen()`, the language, the invite
   gate. Then the app (`app.text`, `app.press`, `app.nonText`).
 - **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's
   answer (`answerCallbackQuery`) is the one call a handler makes itself.

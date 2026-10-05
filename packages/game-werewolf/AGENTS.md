@@ -1,20 +1,25 @@
 # packages/game-werewolf — AGENTS.md
 
-`@boardless/game-werewolf`: 狼人殺 (Werewolf, the Chinese 屠邊 ruleset) with the bot as 主持人 — the core game (P4).
+`@boardless/game-werewolf`: 狼人殺 (Werewolf, the Chinese 屠邊 ruleset) with the bot as 主持人 — the core game (P4) and
+the full game (P5): the sheriff, the self-destruct, and the first advanced roles from a role registry.
 Read the root [`AGENTS.md`](../../AGENTS.md) and the contract in [`packages/engine/AGENTS.md`](../engine/AGENTS.md)
 first. Design: [06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md).
 
 ```
-src/roles.ts      the roles, the presets for 6–12, the 屠邊/屠城 win check
-src/settings.ts   the table's settings (zod): the roles (標準 / 自訂), the house rules (06 §3), decoys, the shortest
-                  night, the timers; validation; the ⚙️ menu (🎭 roles, 📜 house rules, ⏱️ timers as submenus)
-src/rules.ts      the decider: the night in parallel, dawn, the dead players' steps (last words, the hunter's shot),
-                  speeches (the engine's speech turns), the exile vote and its PK, the idiot, the win checks; views,
-                  prompts, deadlines and defaults, table talk, autoplay, stats (no typed input)
+src/roles.ts      the role registry (ROLE_DEFS: side, night task, the deaths that let it shoot, self-destruct, duel),
+                  the presets for 6–12, the 屠邊/屠城 win check
+src/settings.ts   the table's settings (zod): the roles (標準 / 自訂, the knight and the special wolves too), the house
+                  rules (06 §3, self-destruct included), decoys, the shortest night, the timers, the sheriff;
+                  validation; the ⚙️ menu (🎭 roles, 📜 house rules, ⏱️ timers as submenus)
+src/rules.ts      the decider: the night in parallel, dawn, the sheriff election (held before the first dawn is told),
+                  the dead players' steps (the badge, last words, a shot or a take), speeches (the engine's speech
+                  turns, the sheriff's order), the exile vote (1.5 for the sheriff) and its PK, the idiot, /boom and
+                  /duel (typed commands), the win checks; views, prompts, deadlines and defaults, table talk, autoplay,
+                  stats (no typed input)
 src/copy.ts       role and team names, the settings' words, refusals, /rules, the lobby lines
-src/ui.ts         the screens: the public board (with the game's log), the uniform night prompt with ✅, the death
-                  step, speeches, votes, the day section, the end's announcement, the role card and 👁, the review,
-                  the record
+src/ui.ts         the screens: the public board (with the game's log, in order), the uniform night prompt with ✅,
+                  the 上警 prompt, the campaign's 退水, the badge, the sheriff's order, the death step, speeches, votes,
+                  the day section, the end's announcement, the role card and 👁, the review, the record
 ```
 
 It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
@@ -65,7 +70,9 @@ before the bot or the console sees it.
   witch's potion is her confirmation with `save`, and dawn always comes from the system's own `dawn` deadline — never
   an event after a seat's tap that would say who the witch, a wolf or the last to act was. `WolvesDecided` exists only
   for the system (a deadline, ⏭️). Since a confirmed pick is final for everyone, nobody's log line follows their own
-  confirmation.
+  confirmation. By day (P5) an event may name what it is when it is public the moment it happens — `Shot`,
+  `SelfDestructed`, `Dueled`, `BadgeMoved` — but a choice still secret is one event type whatever it is (`RunPicked`,
+  `WithdrawPicked`, `BadgePicked`), and `Shot` names no role (the hunter's and the wolf king's alike).
 - **The night is one phase** (`night:N`): the step doesn't move while the wolves pick, when they decide, or when the
   witch acts, so prompts are edited in place (an edit doesn't buzz: the witch's turn can't be heard). The board and
   the night prompt say publicly when the wolves have decided, like a narrator's "狼人請閉眼".
@@ -76,23 +83,62 @@ before the bot or the console sees it.
   never names anyone at night.
 - **Causes of night deaths are hidden until the end** (06 §4): views carry the seats, `cause: null`. The poisoned
   hunter learns he can't shoot in his own popup only.
-- **The board is public:** 💀, a hunter who shot, a revealed idiot, the speaker, who has voted — never how, never a
-  role before the end. The dead see every role only in their 👁 popup, and only at a 上帝視角 table (off in person).
-- **One day section, no news messages (the live check):** `sections` is one slot, `day` — the latest day's night
-  deaths, shots, vote seat by seat with its PK, the idiot's card — edited in place and silent; `announce` says only the
-  end. Dawn and a shot don't buzz: the next prompt does.
+- **The board is public:** 💀, ⭐ the sheriff, who shot and as what, a revealed idiot, the knight who duelled, a
+  werewolf that self-destructed or lost a duel, the speaker, who has voted — never how, never a hidden role before the
+  end. The dead see every role only in their 👁 popup, and only at a 上帝視角 table (off in person).
+- **One day section, no news messages (the live check):** `sections` is one slot, `day` — the latest day in the order
+  it happened: the election (P5), the night's deaths (told after it), shots, the badge, a self-destruct, a duel, the
+  vote seat by seat with its PK, the idiot's card — edited in place and silent; `announce` says only the end. Dawn and
+  a shot don't buzz: the next prompt does.
 - **Rules live in `decide` only**, the prompts are the allow-list a press is looked up in. Phases: `night:N`,
-  `death:<seat>` (a seat dies once), `speech:<day>:<day|pk>:<seat>`, `vote:<day>:<day|pk>`, `over`; `day` is only
-  ever a moment inside one command.
+  `enlist:<day>` (the 上警 choice), `death:<seat>` (a seat dies once), `badge:<seat>` (a seat holds the badge once),
+  `direction:<day>`, `speech:<day>:<day|pk|sheriff|sheriffPk>:<seat>`, `vote:<day>:<day|pk|sheriff|sheriffPk>`, `over`;
+  `day` is only ever a moment inside one command. Werewolf's callback namespaces: `nt` (night), `en` (上警), `cp` (the
+  campaign's 退水), `dt` (a death's step), `bd` (the badge), `dr` (the sheriff's order), `sp` (a speech), `v` (a vote).
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index.
-- **Rules version 3** (2: the night's confirmation; 3: the vote's, the witch's two questions, the night's defaults in
-  `DefaultsApplied`): a change to what the events mean is a new version, so a game in progress at the deploy ends with
-  a notice instead of replaying wrongly; the stats rebuild skips the older games.
+- **The role registry (P5):** `ROLE_DEFS` says what each role is — its side for the 屠邊 check (every kind of
+  werewolf is a wolf), its night task, the deaths after which it may shoot (the hunter: all but the poison; the wolf
+  king: an exile or the pack's kill, never a skill's death nor his own self-destruct), its self-destruct (`take`: the
+  white wolf king takes one along) and its duel (the knight). The rules ask the registry (`isWolf`, `ability`), not role
+  names. A new role is an entry there, its copy, its picture (every role needs one) and its tests; the special wolves
+  replace plain ones in the 自訂 count, and a role toggle goes at the end of `fields`.
+- **The sheriff election comes before the first night's deaths are told (P5, 06 §5):** at the first dawn (`electionDue`)
+  the night is **held** — `tonight` stays set, nobody's death is applied — so the night's dead decide, run and vote like
+  everyone; `DawnBroke` follows the election's end. Views never show a held death (`heldDawn` is public, the deaths
+  aren't). A 上警 choice is secret until everyone has decided (`RunPicked` is one event type either way); only who
+  never ran votes, a candidate who withdrew (`Withdrew`) has no vote; a tie gets one PK with the same voters; a second
+  tie, no votes, nobody or everyone running, or every candidate withdrawn loses the badge; a lone candidate is elected.
+- **The sheriff:** 1.5 votes in the exile vote and its PK (counted in half votes; `Reveal.sheriff` says whose); the
+  day's speeches from beside the lowest night death, or the sheriff on a quiet night, one way round, the sheriff last
+  (`DirectionAsked`, `dayOrder`); the badge passed or torn at their death — a `badge` stage before their step — or when
+  a sheriff idiot shows the card, never to a revealed idiot. Public, all of it: the sheriff's screens may differ from
+  others'.
+- **`/boom` and `/duel` are typed** (`commands`): a wolf-only or knight-only button would show (06 §9). Every refusal
+  that would say a role is secret — and the self-destruct's has the same words for a wolf at the wrong moment as for
+  anyone else. A self-destruct is allowed while the day talks or elects (not in the exile vote, nor at a step): the wolf
+  dies without last words, its step comes (the white wolf king's take; the same step for every boom), and the day ends;
+  in the election it loses the badge (or `campaignBoom: next_day` defers the election, keeping its candidates, once).
+  The duel only during the day's speeches (and a PK's), never in the election: a wolf duelled dies with no step (no
+  ability), night falls; else the knight dies and the speeches go on (`SpeechesResumed` after a sheriff knight's badge).
+- **The day is told in order (P5):** `log` is the public moments (the election, a dawn, a shot, the badge, a
+  self-destruct, a duel, an exile vote), and the board, the day section, `/history` and the review walk it. A sheriff
+  vote is told with its election.
+- **The campaign's prompts:** the speaker's speech prompt has 🏳️ too; every other candidate gets a `campaign` prompt
+  (🏳️ 退水 then ✅), **silent** — each speaker is a phase, so it comes again with every one, and only the speaker's turn
+  should buzz.
+- **Rules version 4** (2: the night's confirmation; 3: the vote's, the witch's two questions, the night's defaults in
+  `DefaultsApplied`; 4: the sheriff, the self-destruct, the advanced roles, `Aimed`/`Shot` for every shooter): a change
+  to what the events mean is a new version, so a game in progress at the deploy ends with a notice instead of replaying
+  wrongly; the stats rebuild skips the older games.
 - **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
   name) and `CREDITS.md`; every role in `ROLES` needs its picture (the bot's assets test checks).
 
 ## Tests
 
+`test/full.test.ts` is P5's: the registry and 自訂's special wolves, the election (held before the dawn, secret
+choices, 退水, the PK, every way it ends, the deadline), the sheriff (the order, 1.5 votes, the badge — the idiot's too),
+the self-destruct (refusals, the badge lost or the election deferred, the white wolf king's take), the wolf king's
+shots, the knight's duel both ways and a sheriff knight's, and the new stats; `test/ui-full.test.ts` P5's screens.
 `test/rules.test.ts` is 06 §13's matrix (the dawn table first: guard × save × poison × target, 空刀, 同守同救 both
 ways, the poisoned hunter; the witch's two questions, self-save, potions and sight; the guard's nights; picks changed
 until ✅ and final after it; the wolves' decision on the last confirmation, the tie it can't leave and the "agree"
@@ -102,8 +148,10 @@ standing — the witch's on either question — and an unconfirmed ballot counti
 `test/properties.test.ts` plays hundreds of random games with fast-check — termination, exact replay, determinism,
 consistent deaths, and secrecy: a flipped pick or confirmation (hidden from all but its maker, and a wolf's from all
 but the pack), the
-witch's decision and potions, last night's guard, a ballot, and roles swapped between seats a viewer can't tell
-apart; and the same night prompt (✅ by the seat's own pick only) and death step for everyone. `test/ui.test.ts`
+witch's decision and potions, last night's guard, a ballot, a 上警 choice, a 退水 not confirmed, the badge's pick,
+and roles swapped between seats a viewer can't tell apart (a werewolf that self-destructed or lost a duel shows its
+side, a shooter or the knight its role); and the same night prompt (✅ by the seat's own pick only) and death step for
+everyone. `test/ui.test.ts`
 checks that the board, the night
 prompt, the death step and the role card look the same for every role, popups fit 200 characters at twelve seats, and
 English has no Chinese left in it.

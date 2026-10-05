@@ -60,6 +60,10 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 - **Images (2026-10-05):** `GameDef.assets` is the game's folder (`manifest.json`: asset id → `{file, alt}`, PNG or
   JPEG); `GameUi.roleImage(view)` names the seat's role picture by id; `UiMessage.photo: {asset, file?, spoiler?}`
   sends one (the text is its caption, ≤ 1024 characters; the runtime fills in `file`). A picture is sent, never edited.
+- **Typed commands (P5):** `commands` lists the commands a game reads (lower-case, no slash: Werewolf's `boom`,
+  `duel`) and `command(state, seat, name, args)` turns one into an action or a `Rejection` — for a move that must not
+  be a button anyone could see on a phone (06 §9). The bot tries them after its own commands, for a seat at that game,
+  and masks them in its log there; a refusal that would tell a role is `secret`, like any other.
 - Optional: `parseText` (typed input: an action,
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),

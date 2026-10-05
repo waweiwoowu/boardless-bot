@@ -12,6 +12,33 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **狼人殺 complete (P5): the sheriff (警長).** On by default (⚙️ ⭐ 警長), the election comes on the first day
+  **before the night's deaths are told**, so everyone — the night's dead too — takes part: each player says whether
+  they run (🙋 上警 / 🙅 不上警, then ✅), the candidates speak round the table from one of them at random and may
+  withdraw at any speech (🏳️ 退水, then ✅: no vote then), those who never ran vote (a tap, then ✅), a tie goes to one
+  PK, and a second tie, no votes or every candidate gone leaves no sheriff (警徽流失); a lone candidate is elected. The
+  sheriff's exile vote counts **1.5** (⭐ on their ballot in the day section); each day they choose where the speeches
+  start — beside the night's dead, or beside themselves after a quiet night — and speak last; when they die (or a
+  sheriff idiot shows his card) they pass the badge to a living player or tear it up, before their last words. The day
+  section tells the election seat by seat, the night after it.
+- **Self-destruct (自爆, P5):** a living werewolf types **/boom** while the day talks or elects its sheriff — typed, so
+  no wolf-only button ever shows on a phone. The wolf is out at once, without last words, and the day ends (the
+  night's deaths are still told first when it happens in the election, which loses the badge — or, under the 📜 house
+  rule 競選時自爆：延到隔天, resumes the next day). Anyone else, or at the wrong moment, gets the same refusal.
+- **Three advanced roles under 自訂 (P5):** **狼王** (the Wolf King) shoots one player when exiled or killed by the pack
+  — not when poisoned, shot, duelled or self-destructed; **白狼王** (the White Wolf King) takes one player along when he
+  self-destructs (neither has last words; a hunter taken still shoots); **騎士** (the Knight) types **/duel 5** once a
+  game during the day's speeches (not in the election): a werewolf is out and night falls, else the knight is out and
+  the speeches go on. Each with a placeholder picture. A role registry (`ROLE_DEFS`) says what every role is, so the
+  rules ask it instead of naming roles.
+- **The Werewolf day in order (P5):** the board's log, the day section, `/history` and the review tell the election,
+  the night's deaths, shots, the badge, a self-destruct, a duel and the votes in the order they happened.
+- **Werewolf statistics (P5):** the badge (held, and won with), elections won, self-destructs, the knight's duels, the
+  wolf king's shots and the white wolf king's takes, and the average days survived, in `/stats 狼人殺`.
+- **Typed game commands (P5):** a game may read commands of its own (`commands`, `command` in the engine's contract);
+  the bot tries them after its own for a player seated at that game, suggests them for a typo ("did you mean
+  /boom?"), and masks them in its log at a playing table.
+- A third Werewolf golden transcript: twelve seats in person with the sheriff and the advanced roles.
 - **狼人殺 (Werewolf), with the bot as 主持人 (P4)**, offered in every profile — `/new 狼人殺` (also 狼人, `wolf`,
   `werewolves`). 6–12 players with the standard setups (預言家 and 女巫 from 6, 獵人 from 7, three wolves from 9, 守衛
   at 10, 白痴 at 11 and 12 — 預女獵白 with four wolves) or 自訂 (the number of wolves, each god in or out); 屠邊 or 屠城;
@@ -214,6 +241,9 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **Werewolf's rules version is 4 (P5):** the sheriff, self-destruct and the advanced roles; a shot's events are
+  `Aimed` and `Shot` (the wolf king shoots too). A Werewolf game in progress at the deploy ends with a notice. The two
+  P4 golden transcripts turn the sheriff and self-destruct off and play as before.
 - **Werewolf: every night pick is confirmed** (the owner's live check, 2026-10-05: a wolf didn't know how to choose,
   ties made empty nights, a witch's tap by mistake was final). A tap picks and can still change; **✅ 確定** makes it
   final — the same for every role, so every prompt still looks alike; a tap after it gets a popup. **The pack decides
