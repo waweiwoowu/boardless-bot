@@ -1,0 +1,30 @@
+{
+  "roles/wolf": {
+    "file": "roles/wolf.png",
+    "alt": "狼人 Werewolf"
+  },
+  "roles/villager": {
+    "file": "roles/villager.png",
+    "alt": "平民 Villager"
+  },
+  "roles/seer": {
+    "file": "roles/seer.png",
+    "alt": "預言家 Seer"
+  },
+  "roles/witch": {
+    "file": "roles/witch.png",
+    "alt": "女巫 Witch"
+  },
+  "roles/hunter": {
+    "file": "roles/hunter.png",
+    "alt": "獵人 Hunter"
+  },
+  "roles/guard": {
+    "file": "roles/guard.png",
+    "alt": "守衛 Guard"
+  },
+  "roles/idiot": {
+    "file": "roles/idiot.png",
+    "alt": "白痴 Idiot"
+  }
+}

@@ -1,0 +1,339 @@
+import type {Prompt} from '@boardless/engine';
+import {describe, expect, it} from 'vitest';
+import {werewolfRules, werewolfUi, type WerewolfAction, type WerewolfState} from '../src/index.js';
+import {lobbyLines, rejectionText} from '../src/copy.js';
+import {DEFAULT_SETTINGS} from '../src/settings.js';
+import {
+  ctxFor,
+  dawn,
+  dealt,
+  endSpeeches,
+  NINE,
+  night,
+  passSteps,
+  pickAt,
+  play,
+  TWELVE,
+  voteAll,
+} from './helpers.js';
+
+const cjk = /[㐀-鿿]/;
+const view = (s: WerewolfState, seat: number) => werewolfRules.view(s, {seat});
+const promptOf = (s: WerewolfState, seat: number): Prompt<WerewolfAction> =>
+  werewolfRules.prompts(s, seat)[0]!;
+const seats = (n: number) => Array.from({length: n}, (_, i) => i + 1);
+
+describe('the board is public (S4)', () => {
+  it('looks the same for every role, at night and by day: only （你） differs', () => {
+    const nightState = pickAt(dealt(NINE, {decoys: true}), 7, 4).state;
+    let day = night(dealt(NINE), {kill: 4, poison: 5}).state;
+    day = passSteps(day);
+    for (const s of [nightState, day, endSpeeches(day)]) {
+      const boards = seats(9).map((seat) =>
+        werewolfUi.board(view(s, seat), ctxFor(9, 'zh', seat)).text.replace('（你）', ''),
+      );
+      expect(new Set(boards).size).toBe(1);
+    }
+  });
+
+  it('shows who died each night, never how, and the wolves’ progress like a narrator', () => {
+    let s = dealt(NINE);
+    expect(werewolfUi.board(view(s, 1), ctxFor(9)).text).toContain('🐺 狼人：還在選…');
+    s = pickAt(pickAt(pickAt(s, 7, 5).state, 8, 5).state, 9, 5).state;
+    expect(werewolfUi.board(view(s, 1), ctxFor(9)).text).toContain('🐺 狼人：已經決定了');
+    s = pickAt(s, 1, 8).state; // the seer checks 8
+    s = dawn(pickAt(s, 2, 4).state).state; // the witch poisons 4: 4 and 5 die
+    const text = werewolfUi.board(view(s, 1), ctxFor(9)).text;
+    expect(text).toContain('💀 第 1 夜：4 號 Amy、5 號 Ken');
+    expect(text).not.toMatch(/毒|poison/);
+    expect(text).toContain(' 4 號 Amy　💀 💬');
+  });
+
+  it('shows every role, and who won, once it is over', () => {
+    let s = endSpeeches(night(dealt(NINE), {kill: 0}).state);
+    s = passSteps(voteAll(s, {1: 7, 2: 7, 3: 7}).state);
+    s = endSpeeches(night(s, {kill: 0}).state);
+    s = passSteps(voteAll(s, {1: 8, 2: 8, 3: 8}).state);
+    s = endSpeeches(night(s, {kill: 0}).state);
+    s = voteAll(s, {1: 9, 2: 9, 3: 9}).state;
+    expect(s.stage).toBe('over');
+    const text = werewolfUi.board(view(s, 1), ctxFor(9)).text;
+    expect(text).toContain(' 1 號 小明 🏠　預言家 🏆');
+    expect(text).toContain(' 7 號 大雄　💀 狼人');
+    expect(text).toContain('🏆 好人陣營獲勝！狼人全數出局。');
+  });
+});
+
+describe('the night prompt (S4, 06 §9)', () => {
+  it('is the same for every role in person — the text, the buttons, the 👁 row', () => {
+    const s = dealt(NINE, {decoys: true});
+    const rendered = seats(9).map((seat) =>
+      werewolfUi.prompt(promptOf(s, seat), view(s, seat), ctxFor(9, 'zh', seat)),
+    );
+    for (const r of rendered) expect(r).toEqual(rendered[0]);
+    expect(rendered[0]!.peek).toBe(true);
+    expect(rendered[0]!.text).not.toMatch(/你是|預言家|女巫|守衛|平民/);
+    const labels = rendered[0]!.buttons!.flat().map((b) => b.label);
+    expect(labels).toEqual([
+      ...seats(9).map((n) => `${n} ${ctxFor(9).seats[n - 1]!.name}`),
+      '🙅 不選',
+    ]);
+  });
+
+  it('marks the seat’s own pick only, and keeps every role’s prompt alike after a pick', () => {
+    let s = dealt(NINE, {decoys: true});
+    // A wolf, the seer and a villager all pick 4: their prompts are identical.
+    for (const seat of [7, 1, 5]) s = pickAt(s, seat, 4).state;
+    const after = [7, 1, 5].map((seat) =>
+      werewolfUi.prompt(promptOf(s, seat), view(s, seat), ctxFor(9, 'zh', seat)),
+    );
+    for (const r of after) expect(r).toEqual(after[0]);
+    expect(after[0]!.text).toContain('已選：4 號 Amy');
+    expect(after[0]!.buttons!.flat().find((b) => b.label.startsWith('4 '))!.label).toBe('4 Amy ✓');
+  });
+
+  it('acks every night pick the same, whatever it meant (a toast can be glimpsed)', () => {
+    expect(werewolfUi.ack!({type: 'night', target: 3}, 'zh')).toBe(
+      werewolfUi.ack!({type: 'night', target: 0}, 'zh'),
+    );
+  });
+});
+
+describe('the 👁 popup (no secret in a message’s text)', () => {
+  it('tells each role what it is and what a night pick means, in 200 characters at twelve seats', () => {
+    let s = dealt(TWELVE, {decoys: true, deadSeeAll: true});
+    s = pickAt(s, 9, 5).state;
+    for (const lang of ['zh', 'en'] as const) {
+      for (const seat of seats(12)) {
+        const text = werewolfUi.peek!(view(s, seat), ctxFor(12, lang, seat));
+        expect(text.length).toBeLessThanOrEqual(200);
+        if (lang === 'en') expect(text).not.toMatch(cjk);
+      }
+    }
+    const wolf = werewolfUi.peek!(view(s, 10), ctxFor(12, 'zh', 10));
+    expect(wolf).toContain('你是狼人（狼人陣營）｜狼隊友：9、11、12 號');
+    expect(wolf).toContain('今晚：9→5 號、10→未選、11→未選、12→未選');
+    expect(werewolfUi.peek!(view(s, 5), ctxFor(12, 'zh', 5))).toContain('晚上點的只是懷疑對象');
+    expect(werewolfUi.peek!(view(s, 1), ctxFor(12, 'zh', 1))).toContain('點座號＝查驗');
+  });
+
+  it('shows the seer every check, the witch the target and her potions, the guard last night', () => {
+    let s = night(dealt(TWELVE), {kill: 5, check: 9}).state;
+    expect(werewolfUi.peek!(view(s, 1), ctxFor(12, 'zh', 1))).toContain('查驗：9 號狼人');
+    s = passSteps(s);
+    s = voteAll(endSpeeches(s), {}).state;
+    s = pickAt(pickAt(pickAt(pickAt(s, 9, 6).state, 10, 6).state, 11, 6).state, 12, 6).state;
+    expect(werewolfUi.peek!(view(s, 2), ctxFor(12, 'zh', 2))).toBe(
+      '你是女巫（好人陣營）｜解藥 1・毒藥 1｜今晚被刀：6 號（點他＝救）｜點別人＝毒，🙅＝不用藥',
+    );
+  });
+
+  it('lets the dead see every role at a 上帝視角 table — in the popup, never on the board', () => {
+    const s = passSteps(night(dealt(NINE, {deadSeeAll: true}), {kill: 4}).state);
+    expect(werewolfUi.peek!(view(s, 4), ctxFor(9, 'zh', 4))).toContain(
+      '全部身分：1預 2女 3獵 4民 5民 6民 7狼 8狼 9狼',
+    );
+    expect(werewolfUi.board(view(s, 4), ctxFor(9, 'zh', 4)).text).not.toContain('預言家');
+    // Without it, the dead see their own role only.
+    const off = passSteps(night(dealt(NINE), {kill: 4}).state);
+    expect(werewolfUi.peek!(view(off, 4), ctxFor(9, 'zh', 4))).not.toContain('全部身分');
+  });
+
+  it('keeps the role card the same for every role: the setup and the rules, no secret', () => {
+    const s = dealt(NINE);
+    const cards = seats(9).map((seat) =>
+      werewolfUi.roleCard!(view(s, seat), ctxFor(9, 'zh', seat)),
+    );
+    for (const c of cards) expect(c).toEqual(cards[0]);
+    expect(cards[0]!.text).toContain('本局角色：預言家、女巫、獵人、平民×3｜狼人×3');
+    expect(cards[0]).toMatchObject({protect: true, silent: true});
+  });
+});
+
+describe('the day', () => {
+  it('announces the dawn in seat order, never how anyone died, and it buzzes', () => {
+    const s = dealt(NINE);
+    const {state} = night(s, {kill: 6, poison: 4});
+    const [dawn] = werewolfUi.announce(view(s, 1), view(state, 1), ctxFor(9));
+    expect(dawn).toEqual({text: '☀️ 第 1 天：天亮了！\n\n昨晚出局：4 號 Amy、6 號 小美'});
+    const quiet = night(s, {kill: 0}).state;
+    expect(werewolfUi.announce(view(s, 1), view(quiet, 1), ctxFor(9, 'en'))[0]!.text).toBe(
+      '☀️ Day 1: dawn!\n\nA quiet night: nobody died.',
+    );
+  });
+
+  it('gives every dying player the same step, and the hunter the confirm once he has aimed', () => {
+    let s = night(dealt(NINE), {kill: 3, poison: 4}).state;
+    const step3 = werewolfUi.prompt(promptOf(s, 3), view(s, 3), ctxFor(9, 'zh', 3));
+    s = play(s, {seat: 3}, {type: 'pass'}).state;
+    const step4 = werewolfUi.prompt(promptOf(s, 4), view(s, 4), ctxFor(9, 'zh', 4));
+    expect(step3).toEqual(step4);
+    expect(step3.text).toContain('💬 遺言時間');
+    let h = night(dealt(NINE), {kill: 3}).state;
+    h = play(h, {seat: 3}, {type: 'aim', target: 7}).state;
+    const aimed = werewolfUi.prompt(promptOf(h, 3), view(h, 3), ctxFor(9, 'zh', 3));
+    expect(aimed.buttons!.flat().at(-1)).toEqual({
+      label: '💥 確定開槍 7 號 大雄',
+      option: 'ok',
+      style: 'danger',
+    });
+    const shot = play(h, {seat: 3}, {type: 'shoot'}).state;
+    expect(werewolfUi.announce(view(h, 1), view(shot, 1), ctxFor(9))[0]!.text).toBe(
+      '💥 3 號 小王 是獵人！開槍帶走了 7 號 大雄。',
+    );
+  });
+
+  it('shows the vote seat by seat in the section once revealed, and a tie going to a PK', () => {
+    let s = endSpeeches(night(dealt(NINE), {kill: 0}).state);
+    s = voteAll(s, {1: 7, 2: 7, 3: 8, 4: 8, 5: 0}).state;
+    const [section] = werewolfUi.sections!(view(s, 1), ctxFor(9));
+    expect(section!.message!.text).toBe(
+      [
+        '📊 上次投票結果',
+        '',
+        '🗳️ 第 1 天放逐投票',
+        '7 號 大雄：2 票（1、2）',
+        '8 號 Lulu：2 票（3、4）',
+        '棄票：5、6、7、8、9 號',
+        '→ 7、8 號平票 → PK',
+      ].join('\n'),
+    );
+    s = voteAll(endSpeeches(s), {1: 7, 2: 7, 3: 8}).state;
+    const [after] = werewolfUi.sections!(view(s, 1), ctxFor(9));
+    expect(after!.message!.text).toContain(
+      '⚖️ 第 1 天 PK 投票（7、8 號）\n7 號 大雄：2 票（1、2）',
+    );
+    expect(after!.message!.text).toContain('→ 7 號 大雄 被放逐');
+    expect(werewolfUi.board(view(s, 1), ctxFor(9)).text).toContain(
+      '⚖️ 第 1 天 PK：7 號 大雄 被放逐',
+    );
+  });
+
+  it('says an idiot’s reveal, and a missed vote counted as abstaining', () => {
+    let s = endSpeeches(night(dealt(TWELVE, {timers: true}), {kill: 0}).state);
+    s = play(s, {seat: 1}, {type: 'vote', target: 4}).state;
+    s = play(s, {seat: 2}, {type: 'vote', target: 4}).state;
+    const before = view(s, 1);
+    s = play(s, 'system', {type: 'timeout', phase: werewolfRules.phase(s)}).state;
+    const [idiot] = werewolfUi.announce(before, view(s, 1), ctxFor(12));
+    expect(idiot!.text).toBe(
+      '🃏 4 號 Amy 翻牌：是白痴！免於放逐，但之後不能投票，也不會再被放逐。',
+    );
+    const section = werewolfUi.sections!(view(s, 1), ctxFor(12))[0]!.message!.text;
+    expect(section).toContain('⏰ 3、4、5、6、7、8、9、10、11、12 號沒投票（時間到）：算作棄票');
+    expect(section).toContain('→ 4 號 Amy 翻牌：是白痴，免於放逐');
+  });
+});
+
+describe('the end', () => {
+  it('reviews every role and every night’s actions, from the omniscient view', () => {
+    let s = night(dealt(NINE), {kill: 4, check: 7, save: true}).state;
+    s = passSteps(voteAll(endSpeeches(s), {1: 7, 2: 7, 3: 7}).state);
+    s = passSteps(night(s, {kill: 1, check: 8}).state);
+    s = passSteps(voteAll(endSpeeches(s), {2: 8, 3: 8, 4: 8}).state);
+    s = endSpeeches(night(s, {kill: 0}).state);
+    s = voteAll(s, {2: 9, 3: 9, 4: 9}).state;
+    expect(s.stage).toBe('over');
+    const [review] = werewolfUi.summary(werewolfRules.view(s, 'omniscient'), ctxFor(9));
+    expect(review!.text).toContain('🌙 第 1 夜：狼刀 4｜女巫救 4｜驗 7 = 狼');
+    expect(review!.text).toContain('☀️ 第 1 天：7 號 大雄 被放逐（3 票）');
+    expect(review!.text).toContain('好人陣營：1 號 小明（預言家）');
+    expect(review!.text).toContain('🔮 預言家 1 號 小明：查驗 2 次，查到 2 隻狼');
+  });
+
+  it('keeps the record to public facts during the game', () => {
+    let s = night(dealt(NINE), {kill: 4, check: 7}).state;
+    s = voteAll(endSpeeches(passSteps(s)), {1: 7, 2: 7, 3: 8}).state;
+    const [record] = werewolfUi.history!(view(s, 5), ctxFor(9, 'zh', 5));
+    expect(record!.text).toContain('🌙 第 1 夜：4 號出局');
+    expect(record!.text).toContain(' 🗳️ 放逐投票：7：2 票（1 2）｜8：1 票（3）｜棄票');
+    expect(record!.text).not.toMatch(/驗|刀|🐺/);
+  });
+});
+
+describe('the settings and the copy', () => {
+  it('describes the lobby: the roles at this count, the win condition, the house rules that differ', () => {
+    expect(lobbyLines(DEFAULT_SETTINGS, 9, 'zh')).toEqual([
+      '角色（9 人）：預言家、女巫、獵人、平民×3｜狼人×3',
+      '勝利條件：屠邊（狼人殺光神職或殺光平民就贏）',
+      '📜 本桌規則：標準（/rules 看細節）',
+    ]);
+    const changed = lobbyLines(
+      {...DEFAULT_SETTINGS, witchSelfSave: 'never', timers: true},
+      12,
+      'en',
+    );
+    expect(changed).toContain('📜 House rules (not the standard): Witch saves herself never');
+    expect(changed.at(-1)).toBe(
+      '⏱️ Timers: night 1 min · speech 1 min 30 s · vote 45 s · last words 1 min',
+    );
+  });
+
+  it('keeps every refusal within a popup’s 200 characters, and English free of Chinese', () => {
+    const codes = [
+      'game_over',
+      'not_a_seat',
+      'dead',
+      'no_task',
+      'not_alive',
+      'wolves_done',
+      'guard_repeat',
+      'seer_done',
+      'seer_self',
+      'witch_wait',
+      'witch_done',
+      'witch_no_antidote',
+      'witch_self',
+      'witch_no_poison',
+      'witch_poison_self',
+      'not_your_turn',
+      'no_ability',
+      'poisoned',
+      'no_aim',
+      'not_speaker',
+      'not_voter',
+      'idiot_no_vote',
+      'vote_target',
+      'stale',
+      'anything else',
+    ];
+    for (const code of codes) {
+      const r = {rejected: code, params: {seat: 12}};
+      expect(rejectionText(r, 'zh').length).toBeLessThanOrEqual(200);
+      expect(rejectionText(r, 'en')).not.toMatch(cjk);
+    }
+    expect(werewolfUi.rules('en')).not.toMatch(cjk);
+    expect(werewolfUi.rules('zh').length).toBeLessThan(4096);
+    for (const field of werewolfRules.settings.fields) {
+      expect(werewolfUi.settingLabel(field.key, 'en')).not.toMatch(cjk);
+      if (field.group) expect(werewolfUi.settingLabel(field.group, 'en')).not.toMatch(cjk);
+      for (const value of field.values) {
+        expect(werewolfUi.settingValue(field.key, value, 'en')).not.toMatch(cjk);
+        expect(werewolfUi.settingValue(field.key, value, 'zh')).not.toBe('');
+      }
+    }
+    for (const code of [
+      'too_many_wolves',
+      'too_many_roles',
+      'sides_needs_god',
+      'sides_needs_villager',
+    ]) {
+      expect(werewolfUi.issue({code, params: {players: 6, wolves: 3, gods: 4}}, 'en')).not.toMatch(
+        cjk,
+      );
+    }
+  });
+
+  it('explains ⏭️ to the host without naming anyone at night', () => {
+    const s = dealt(NINE);
+    expect(werewolfUi.skipText!(view(s, 1), ctxFor(9))).toBe(
+      '⏭️ 略過：還沒完成夜晚行動的人，今晚就當作不行動。',
+    );
+  });
+
+  it('labels the channels: the wolves, the dead, a speech, last words', () => {
+    expect(
+      ['wolves', 'dead', 'speech', 'lastwords', 'table'].map((c) => werewolfUi.channel!(c, 'zh')),
+    ).toEqual(['🐺 狼人', '👻 出局者', '🗣️', '💬 遺言', '💬']);
+  });
+});

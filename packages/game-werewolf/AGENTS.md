@@ -1,0 +1,67 @@
+# packages/game-werewolf — AGENTS.md
+
+`@boardless/game-werewolf`: 狼人殺 (Werewolf, the Chinese 屠邊 ruleset) with the bot as 主持人 — the core game (P4).
+Read the root [`AGENTS.md`](../../AGENTS.md) and the contract in [`packages/engine/AGENTS.md`](../engine/AGENTS.md)
+first. Design: [06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md).
+
+```
+src/roles.ts      the roles, the presets for 6–12, the 屠邊/屠城 win check
+src/settings.ts   the table's settings (zod): the roles (標準 / 自訂), the house rules (06 §3), decoys, the shortest
+                  night, the timers; validation; the ⚙️ menu (🎭 roles, 📜 house rules, ⏱️ timers as submenus)
+src/rules.ts      the decider: the night in parallel, dawn, the dead players' steps (last words, the hunter's shot),
+                  speeches (the engine's speech turns), the exile vote and its PK, the idiot, the win checks; views,
+                  prompts, deadlines and defaults, table talk, typed input, autoplay, stats
+src/copy.ts       role and team names, the settings' words, refusals, /rules, the lobby lines
+src/ui.ts         the screens: the public board (with the game's log), the uniform night prompt, the death step,
+                  speeches, votes, the vote section, announcements, the role card and 👁, the review, the record
+```
+
+It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
+before the bot or the console sees it.
+
+## Invariants
+
+- **No secret is ever in a message's text, and in person every screen looks alike (S4, the friends' game).** Every
+  living player gets **the same night prompt** while decoys are on (the in-person default): the same words, a button
+  per living seat and 🙅, and the 👁 row (`peek: true`). What a pick means — kill, protect, check, save or poison, or a
+  "suspect" that does nothing — is the role's, said only in the 👁 popup. A pick a role may not make (the seer twice,
+  the guard on last night's player, the witch before the wolves have decided) is refused by a **secret** popup, never
+  by a missing button. The toast is the same for every pick.
+- **Every death gets the same step** (last words when the rules give them, and the moment to use an ability): a
+  button per living seat and ⏭️. Only the hunter's aim (not poisoned) is accepted — then 💥 confirm shows — so a hunter
+  who doesn't shoot stays hidden, and the wolves never learn who wasn't the hunter.
+- **Every seat's move at night is one `NightMove`** (S6): the runtime logs a dispatch's seat and event types, so the
+  wolves' decision is folded from the last wolf's move, the witch's potion is a `NightMove` with `save`, and dawn
+  always comes from the system's own `dawn` deadline — never an event after a seat's tap that would say who the witch,
+  a wolf or the last to act was. `WolvesDecided` exists only for the system (a deadline, ⏭️).
+- **The night is one phase** (`night:N`): the step doesn't move while the wolves pick, when they decide, or when the
+  witch acts, so prompts are edited in place (an edit doesn't buzz: the witch's turn can't be heard). The board and
+  the night prompt say publicly when the wolves have decided, like a narrator's "狼人請閉眼".
+- **Dawn tells nothing in person:** it comes at the shortest night (plus up to 10 s, drawn at nightfall) or a few
+  seconds after the last move (drawn at nightfall too), whichever is later (06 §4). Online there is no wait.
+- **Who acts at night is never public:** `awaited` at night is only for the runtime (🔔, ⏭️, the halfway reminder) —
+  with decoys on it includes everyone who hasn't picked — and a night's `DefaultsApplied` is secret; ⏭️'s question
+  never names anyone at night.
+- **Causes of night deaths are hidden until the end** (06 §4): views carry the seats, `cause: null`. The poisoned
+  hunter learns he can't shoot in his own popup only.
+- **The board is public:** 💀, a hunter who shot, a revealed idiot, the speaker, who has voted — never how, never a
+  role before the end. The dead see every role only in their 👁 popup, and only at a 上帝視角 table (off in person).
+- **Rules live in `decide` only**, the prompts are the allow-list a press is looked up in. Phases: `night:N`,
+  `death:<seat>` (a seat dies once), `speech:<day>:<day|pk>:<seat>`, `vote:<day>:<day|pk>`, `over`; `day` is only
+  ever a moment inside one command.
+- **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index.
+- **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
+  name) and `CREDITS.md`; every role in `ROLES` needs its picture (the bot's assets test checks).
+
+## Tests
+
+`test/rules.test.ts` is 06 §13's matrix (the dawn table first: guard × save × poison × target, 空刀, 同守同救 both
+ways, the poisoned hunter; the witch's self-save, potions and sight; the guard's nights; the wolves' decision, ties
+and the "agree" rule; one `NightMove` per move; the shortest night; the day's steps, speeches, the vote, the PK, the
+idiot, the hunter; the win checks in action order; deadlines and defaults; table talk; typed input; stats).
+`test/properties.test.ts` plays hundreds of random games with fast-check — termination, exact replay, determinism,
+consistent deaths, and secrecy: a flipped pick (hidden from all but its maker, and a wolf's from all but the pack), the
+witch's decision and potions, last night's guard, a ballot, and roles swapped between seats a viewer can't tell
+apart; and the same night prompt and death step for everyone. `test/ui.test.ts` checks that the board, the night
+prompt, the death step and the role card look the same for every role, popups fit 200 characters at twelve seats, and
+English has no Chinese left in it.

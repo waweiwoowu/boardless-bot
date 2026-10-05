@@ -1,0 +1,306 @@
+import {createRng, type Viewer} from '@boardless/engine';
+import {assertHidden, deepEqual, playRandom, replay, viewersOf} from '@boardless/engine/testkit';
+import fc from 'fast-check';
+import {describe, expect, it} from 'vitest';
+import {werewolfGame, werewolfRules, type RoleId, type WerewolfState} from '../src/index.js';
+import {DEFAULT_SETTINGS, type WerewolfSettings} from '../src/settings.js';
+
+/**
+ * Random legal play over many seeds, counts and settings (03 §14, 06 §13): every game ends, its log replays to the
+ * same state, the same seed plays the same game, and no viewer can tell what it may not know — a wolf's pick, the
+ * guard's, a vote, the witch's potions, or roles it can't tell apart.
+ */
+
+const settingsArb: fc.Arbitrary<WerewolfSettings> = fc.record({
+  roles: fc.constantFrom<WerewolfSettings['roles']>('preset', 'custom'),
+  wolves: fc.constantFrom<WerewolfSettings['wolves']>(0, 1, 2, 3, 4),
+  seer: fc.boolean(),
+  witch: fc.boolean(),
+  hunter: fc.boolean(),
+  guard: fc.boolean(),
+  idiot: fc.boolean(),
+  win: fc.constantFrom<WerewolfSettings['win']>('sides', 'all'),
+  witchSelfSave: fc.constantFrom<WerewolfSettings['witchSelfSave']>(
+    'first_night',
+    'never',
+    'always',
+  ),
+  witchSeesAfterSave: fc.boolean(),
+  guardSaveClash: fc.constantFrom<WerewolfSettings['guardSaveClash']>('dies', 'survives'),
+  lastWords: fc.constantFrom<WerewolfSettings['lastWords']>('first_night', 'always', 'never'),
+  wolfSplit: fc.constantFrom<WerewolfSettings['wolfSplit']>('plurality', 'agree'),
+  exileTie: fc.constantFrom<WerewolfSettings['exileTie']>('pk', 'none'),
+  idiotImmune: fc.boolean(),
+  deadSeeAll: fc.boolean(),
+  decoys: fc.boolean(),
+  nightMin: fc.constantFrom(0, 20, 30, 45),
+  timers: fc.boolean(),
+  nightSeconds: fc.constantFrom(30, 60, 90, 120),
+  speechSeconds: fc.constantFrom(60, 90, 120, 180),
+  voteSeconds: fc.constantFrom(30, 45, 60, 90),
+  lastWordsSeconds: fc.constantFrom(30, 60, 90),
+});
+
+/** A count and settings the game accepts: a custom pick that can't be dealt falls back to the preset. */
+const gameArb = fc
+  .record({
+    players: fc.integer({min: 6, max: 12}),
+    settings: settingsArb,
+    seed: fc.string({minLength: 1, maxLength: 24}),
+  })
+  .map((g) =>
+    werewolfRules.settings.validate(g.settings, g.players, 'in_person').length > 0
+      ? {...g, settings: {...g.settings, roles: 'preset' as const}}
+      : g,
+  );
+
+/**
+ * A random game. Deadlines pass now and then — always some: a night whose picks are all in waits for its shortest
+ * length (the system's 'dawn' deadline) while the decoys' prompts stay open.
+ */
+const play = (g: {players: number; settings: WerewolfSettings; seed: string}, timeouts = 0.15) =>
+  playRandom(werewolfGame, {
+    players: g.players,
+    settings: {...g.settings},
+    seed: g.seed,
+    timeouts,
+  });
+
+describe('properties', () => {
+  it('every random game ends, and its log replays to the same state', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        const result = play(g);
+        expect(result.outcome.winners.length).toBeGreaterThan(0);
+        expect(deepEqual(replay(werewolfGame, result.events), result.state)).toBe(true);
+      }),
+      {numRuns: 300},
+    );
+  });
+
+  it('with the timers on and deadlines passing often, every game still ends, replays, and records its defaults', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        const result = play({...g, settings: {...g.settings, timers: true}}, 0.4);
+        expect(deepEqual(replay(werewolfGame, result.events), result.state)).toBe(true);
+        for (const lapse of (result.state as WerewolfState).lapses) {
+          expect(lapse.seats.length).toBeGreaterThan(0);
+        }
+      }),
+      {numRuns: 150},
+    );
+  });
+
+  it('the same seed plays the same game', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        expect(play(g).events).toEqual(play(g).events);
+      }),
+      {numRuns: 50},
+    );
+  });
+
+  it('keeps the counts consistent: the dead stay dead, and the game ends exactly when a side has won', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        playRandom(werewolfGame, {
+          players: g.players,
+          settings: {...g.settings},
+          seed: g.seed,
+          timeouts: 0.15,
+          onEvent: (state) => {
+            const s = state as WerewolfState;
+            expect(s.deaths.length).toBe(s.alive.filter((a) => !a).length);
+            expect(new Set(s.deaths.map((d) => d.seat)).size).toBe(s.deaths.length);
+            if (s.stage === 'over') expect(s.winner).not.toBeNull();
+          },
+        });
+      }),
+      {numRuns: 60},
+    );
+  });
+});
+
+// --- secrecy (S1, S4, S5) -------------------------------------------------------------------------------------------
+
+/**
+ * Which roles one viewer can tell apart: two seats in the same class look alike to it, so swapping their roles must
+ * change nothing it sees. A wolf knows the pack; the seer knows the side of everyone it checked; a dead viewer at a
+ * 上帝視角 table knows everything; everyone knows a hunter who shot and an idiot who showed the card.
+ */
+function classOf(state: WerewolfState, viewer: number | null, seat: number): string {
+  const role = state.roles[seat - 1]!;
+  if (state.shots.some((s) => s.hunter === seat) || state.idiot === seat) return `public:${seat}`;
+  if (viewer === null) return 'any';
+  const mine = state.roles[viewer - 1];
+  if (!state.alive[viewer - 1] && state.settings.deadSeeAll) return `role:${role}`;
+  if (mine === 'wolf') return role === 'wolf' ? 'wolf' : 'other';
+  if (mine === 'seer') {
+    const checked = state.checks.some((c) => c.seer === viewer && c.target === seat);
+    return checked ? (role === 'wolf' ? 'wolf' : 'good') : 'any';
+  }
+  return 'any';
+}
+
+const withRoles = (s: WerewolfState, a: number, b: number): WerewolfState => {
+  const roles = [...s.roles];
+  [roles[a - 1], roles[b - 1]] = [roles[b - 1]!, roles[a - 1]!];
+  return {...s, roles};
+};
+
+describe('secrecy', () => {
+  it('no viewer can tell a pick, a vote, the potions, last night’s guard, or roles it doesn’t know', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        const states: WerewolfState[] = [];
+        playRandom(werewolfGame, {
+          players: g.players,
+          settings: {...g.settings},
+          seed: g.seed,
+          timeouts: 0.15,
+          onEvent: (state, _e, i) => {
+            if (i % 4 === 0) states.push(state as WerewolfState);
+          },
+        });
+        const rng = createRng(`pairs/${g.seed}`);
+        for (const state of states) {
+          if (state.stage === 'setup' || state.stage === 'over') continue;
+          const viewers = viewersOf(werewolfGame, state, g.players);
+          const except = (...seats: number[]): Viewer[] =>
+            viewers.filter((v) => typeof v !== 'object' || !seats.includes(v.seat));
+          const wolves = state.roles.flatMap((r, i) => (r === 'wolf' ? [i + 1] : []));
+          const night = state.stage === 'night' ? state.tonight : null;
+          if (night) {
+            // A pick is its maker's — a wolf's is the pack's too (the live picks, until they decide).
+            night.picks.forEach((pick, i) => {
+              const seat = i + 1;
+              const flipped = pick === null ? 0 : pick === 0 ? null : 0;
+              const other = {...state, tonight: {...night, picks: night.picks.with(i, flipped)}};
+              const knows = night.tasks[i] === 'kill' && night.kill === null ? wolves : [seat];
+              assertHidden(werewolfGame, state, other, except(...knows));
+            });
+            // The witch's decision is hers alone.
+            if (night.witch) {
+              const witch = night.tasks.indexOf('witch') + 1;
+              const other = {
+                ...state,
+                tonight: {...night, witch: {save: !night.witch.save, poison: 0}},
+              };
+              assertHidden(werewolfGame, state, other, except(witch));
+            }
+          }
+          // A vote is its voter's until the reveal.
+          const vote = state.stage === 'vote' ? state.vote : null;
+          vote?.ballots.forEach((ballot, i) => {
+            if (ballot === null) return;
+            const flipped = ballot === 0 ? (vote.candidates[0] ?? 0) : 0;
+            if (flipped === ballot) return;
+            assertHidden(
+              werewolfGame,
+              state,
+              {...state, vote: {...vote, ballots: vote.ballots.with(i, flipped)}},
+              except(i + 1),
+            );
+          });
+          // The potions are the witch's; last night's guard is the guard's.
+          const witch = state.roles.indexOf('witch') + 1;
+          assertHidden(
+            werewolfGame,
+            state,
+            {...state, antidote: !state.antidote, poison: !state.poison},
+            except(witch),
+          );
+          const guard = state.roles.indexOf('guard') + 1;
+          assertHidden(
+            werewolfGame,
+            state,
+            {...state, guardLast: state.guardLast === null ? 1 : null},
+            except(guard),
+          );
+          // Roles: swapping two seats a viewer can't tell apart changes nothing it sees.
+          for (const viewer of viewers) {
+            const me = typeof viewer === 'object' ? viewer.seat : null;
+            if (viewer === 'omniscient') continue;
+            const seats = Array.from({length: g.players}, (_, i) => i + 1).filter((s) => s !== me);
+            for (let n = 0; n < 4; n++) {
+              const a = rng.pick(seats);
+              const b = rng.pick(seats);
+              if (a === b) continue;
+              if (classOf(state, me, a) !== classOf(state, me, b)) continue;
+              // A role that came with a night task tonight is the state's (the tasks were fixed at nightfall):
+              // swap only seats whose task tonight is the same, as a deal would have made them.
+              if (night && night.tasks[a - 1] !== night.tasks[b - 1]) continue;
+              assertHidden(werewolfGame, state, withRoles(state, a, b), [viewer]);
+            }
+          }
+        }
+      }),
+      {numRuns: 80},
+    );
+  });
+
+  it('gives every living player the same night prompt in person (S4)', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        playRandom(werewolfGame, {
+          players: g.players,
+          settings: {...g.settings, decoys: true},
+          seed: g.seed,
+          timeouts: 0.15,
+          onEvent: (state) => {
+            const s = state as WerewolfState;
+            if (s.stage !== 'night') return;
+            const living = s.alive.flatMap((a, i) => (a ? [i + 1] : []));
+            const prompts = living.map((seat) => werewolfRules.prompts(s, seat));
+            for (const p of prompts) expect(p).toEqual(prompts[0]);
+            expect(prompts[0]).toHaveLength(1);
+          },
+        });
+      }),
+      {numRuns: 50},
+    );
+  });
+
+  it('gives every dying player the same step, whatever their role, until a hunter aims', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        playRandom(werewolfGame, {
+          players: g.players,
+          settings: {...g.settings},
+          seed: g.seed,
+          timeouts: 0.15,
+          onEvent: (state) => {
+            const s = state as WerewolfState;
+            if (s.stage !== 'death' || !s.step || s.step.aim !== null) return;
+            const [prompt] = werewolfRules.prompts(s, s.step.seat);
+            expect(prompt!.options.map((o) => o.arg)).toEqual([
+              ...s.alive.flatMap((a, i) => (a ? [String(i + 1)] : [])),
+              'x',
+            ]);
+          },
+        });
+      }),
+      {numRuns: 50},
+    );
+  });
+});
+
+describe('the defaults', () => {
+  it('play a whole game at every count, in person and online', () => {
+    for (let players = 6; players <= 12; players++) {
+      for (const mode of ['in_person', 'online'] as const) {
+        const settings = werewolfRules.settings.defaults(players, mode);
+        const result = play({players, settings, seed: `count-${players}-${mode}`});
+        expect(['good', 'wolves']).toContain((result.state as WerewolfState).winner);
+      }
+    }
+    expect(DEFAULT_SETTINGS.win).toBe('sides');
+  });
+
+  it('never deal a seat two roles, and keep the setup in every view', () => {
+    const result = play({players: 12, settings: DEFAULT_SETTINGS, seed: 'twelve'});
+    const s = result.state as WerewolfState;
+    const sorted = (roles: RoleId[]) => [...roles].sort();
+    expect(sorted(s.roles)).toEqual(sorted(werewolfRules.view(s, 'public').inPlay));
+  });
+});
