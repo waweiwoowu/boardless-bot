@@ -101,9 +101,14 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **The outro** (the friends' game, 2026-10-04): when a game finishes, each chat gets the game's last announcement
   alone, with ▶️ 看復盤 (`h:<code>:<step>:outro`, answered by state) in a `section` slot keyed `outro`; the review is
   held and the table service skips the post-game card (`outroHeld`) until the press or `OUTRO_MS` (20 s, the
-  `outroMs` option, 0 in most tests). `releaseOutro` edits the result without ▶️, sends the review and calls
-  `onOutroDone` → `tables.outroDone` (the card, unpinned). A rematch or a closing table calls `flushOutro`: the
-  review, no card. In memory: a restart loses a pending review (`/history` has the record).
+  `outroMs` option, 0 in most tests). Two steps per chat, each with its own timer: `advanceOutro` from `result`
+  edits the result without ▶️ and sends the review with ▶️ 繼續 (`outro2`, slot `review`); from `review` it takes that
+  ▶️ off and calls `onOutroDone` → `tables.outroDone` (the card, unpinned). A press for a step already past does
+  nothing. A rematch or a closing table calls `flushOutro`: the review, no buttons, no card. In memory: a restart
+  loses a pending review (`/history` has the record).
+- **📜 on the last section:** when the game has a `history`, the runtime adds 📜 本局紀錄 (`h:…:rec`) to the last
+  section; a press (`showRecord`, answered by state) draws that slot as the record, with ⬅️ (`h:…:sec`) to go back —
+  per game and chat, in memory, redrawn with every dispatch like any section; the end draws it back without 📜.
 - **The 👁 row on any message:** a message the game marks `peek` gets the row (`withPeek`); the role card has it
   anyway. No secret goes in a message's text.
 - **Deadlines (P3):** `arm()` (after every dispatch and at boot) sets one timer per deadline, carrying the step, and

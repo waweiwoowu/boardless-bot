@@ -135,6 +135,9 @@ y
 :tap Name
 # The result alone first (the outro): Ken goes on with ▶️ See the review, the others' reviews come at 20 s.
 :tap See the review
+:tap Continue
+# The others: the review at 20 s (with its own ▶️), then the post-game card 20 s later.
+:wait 20
 :wait 20
 # After the game: the vote track from the post-game card (the review no longer sends it).
 :as 3

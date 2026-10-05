@@ -435,7 +435,7 @@ boardless[1 小明]> :wait 20
   │ 已選：還沒有（0/2）
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ 確認隊伍（0/2）]
+  │ [6 ✅ 確認隊伍（0/2） ✕]
 boardless[1 小明]> # Round 1: 3 小王 leads and taps two seats.
 boardless[1 小明]> :as 3
 now 3 小王
@@ -449,7 +449,7 @@ boardless[3 小王]> :tap 1 小明
   │ 已選：1 號 小明（1/2）
   │ [1 1 小明 ✓] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ 確認隊伍（1/2）]
+  │ [6 ✅ 確認隊伍（1/2） ✕]
 boardless[3 小王]> :tap 4 Amy
   · [game] 1000 g1 seat:3 -> DraftChanged
 [3 小王] ✏️ #20
@@ -1047,6 +1047,7 @@ boardless[5 Ken]> :tap Reject
   │ ❌ 2 阿華　5 Ken
   │ 
   │ → 1、4 號出任務
+  │ [1 📜 本局紀錄]
 [2 阿華] 📨 #28 🔕
   │ 📊 上次投票結果
   │ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
@@ -1058,6 +1059,7 @@ boardless[5 Ken]> :tap Reject
   │ ❌ 2 阿華　5 Ken
   │ 
   │ → 1、4 號出任務
+  │ [1 📜 本局紀錄]
 [3 小王] 📨 #29 🔕
   │ 📊 上次投票結果
   │ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
@@ -1069,6 +1071,7 @@ boardless[5 Ken]> :tap Reject
   │ ❌ 2 阿華　5 Ken
   │ 
   │ → 1、4 號出任務
+  │ [1 📜 本局紀錄]
 [4 Amy] 📨 #30 🔕
   │ 📊 The last vote
   │ Round 1 · proposal 1: approved (3–2)
@@ -1080,6 +1083,7 @@ boardless[5 Ken]> :tap Reject
   │ ❌ 2 阿華　5 Ken
   │ 
   │ → #1, #4 go on the quest
+  │ [1 📜 Game record]
 [5 Ken] 📨 #31 🔕
   │ 📊 The last vote
   │ Round 1 · proposal 1: approved (3–2)
@@ -1091,6 +1095,7 @@ boardless[5 Ken]> :tap Reject
   │ ❌ 2 阿華　5 Ken
   │ 
   │ → #1, #4 go on the quest
+  │ [1 📜 Game record]
 [1 小明] 📨 #32
   │ ⚔️ 第 1 輪任務
   │ 
@@ -1302,6 +1307,7 @@ boardless[1 小明]> :tap 失敗
   │ ❌ 2 阿華　5 Ken
   │ 
   │ → 1、4 號出任務：❌ 失敗（1 張失敗）
+  │ [1 📜 本局紀錄]
 [3 小王] ✏️ #29
   │ 📊 上次投票結果
   │ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
@@ -1313,6 +1319,7 @@ boardless[1 小明]> :tap 失敗
   │ ❌ 2 阿華　5 Ken
   │ 
   │ → 1、4 號出任務：❌ 失敗（1 張失敗）
+  │ [1 📜 本局紀錄]
 [4 Amy] 🗑 #33
 [5 Ken] ✏️ #31
   │ 📊 The last vote
@@ -1325,6 +1332,7 @@ boardless[1 小明]> :tap 失敗
   │ ❌ 2 阿華　5 Ken
   │ 
   │ → #1, #4 went on the quest: ❌ failed (1 Fail)
+  │ [1 📜 Game record]
 [1 小明] ✏️ #27
   │ 📊 上次投票結果
   │ 第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
@@ -1336,6 +1344,7 @@ boardless[1 小明]> :tap 失敗
   │ ❌ 2 阿華　5 Ken
   │ 
   │ → 1、4 號出任務：❌ 失敗（1 張失敗）
+  │ [1 📜 本局紀錄]
 [4 Amy] ✏️ #30
   │ 📊 The last vote
   │ Round 1 · proposal 1: approved (3–2)
@@ -1347,6 +1356,7 @@ boardless[1 小明]> :tap 失敗
   │ ❌ 2 阿華　5 Ken
   │ 
   │ → #1, #4 went on the quest: ❌ failed (1 Fail)
+  │ [1 📜 Game record]
 [4 Amy] 📨 #34
   │ 👑 You lead round 2: pick 3 players for the quest
   │ 
@@ -1355,7 +1365,7 @@ boardless[1 小明]> :tap 失敗
   │ Picked: nobody yet (0/3)
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ Confirm (0/3)]
+  │ [6 ✅ Confirm (0/3) ✕]
 boardless[1 小明]> # Round 2: Amy leads and types the team, a typo first. From here, an edit prints its first line only.
 boardless[1 小明]> :edits off
 edits one line each
@@ -1503,7 +1513,7 @@ boardless[4 Amy]> :tap Approve
   │ Picked: nobody yet (0/3)
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ Confirm (0/3)]
+  │ [6 ✅ Confirm (0/3) ✕]
 boardless[4 Amy]> # Rejected: Ken leads, and the bot restarts in the middle of the vote.
 boardless[4 Amy]> :as 5
 now 5 Ken
@@ -1745,7 +1755,7 @@ boardless[5 Ken]> :tap Approve
   │ 已選：還沒有（0/3）
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ 確認隊伍（0/3）]
+  │ [6 ✅ 確認隊伍（0/3） ✕]
 boardless[5 Ken]> # Rejected twice: 1 小明 leads. Mid-vote, 3 looks at the vote track and 2 at the role card again.
 boardless[5 Ken]> :as 1
 now 1 小明
@@ -1980,7 +1990,7 @@ boardless[3 小王]> :tap 成功
   │ 已選：還沒有（0/2）
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ 確認隊伍（0/2）]
+  │ [6 ✅ 確認隊伍（0/2） ✕]
 boardless[3 小王]> # Round 3: 2 阿華 leads.
 boardless[3 小王]> :as 2
 now 2 阿華
@@ -2162,7 +2172,7 @@ boardless[3 小王]> :tap 成功
   │ 已選：還沒有（0/3）
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ 確認隊伍（0/3）]
+  │ [6 ✅ 確認隊伍（0/3） ✕]
 boardless[3 小王]> # Round 4: 3 小王 leads; the third success calls the Assassin.
 boardless[3 小王]> :as 3
 now 3 小王
@@ -2543,7 +2553,62 @@ boardless[5 Ken]> :tap Name
   │ 　⚔️ Team: #2 阿華, #3 小王, #4 Amy
   │ 
   │ 🏆 Good wins! The Assassin missed Merlin.
+[1 小明] ✏️ #27
+  │ 📊 上次投票結果
+  │ 第 4 輪・第 1 次提案：通過（5 贊成／0 反對）
+  │ 
+  │ 👑 隊長：3 號 小王
+  │ ⚔️ 提名：2 號 阿華、3 號 小王、4 號 Amy
+  │ 
+  │ ✅ 1 小明　2 阿華　3 小王　4 Amy　5 Ken
+  │ ❌ （無）
+  │ 
+  │ → 2、3、4 號出任務：✅ 成功（0 張失敗）
+[2 阿華] ✏️ #28
+  │ 📊 上次投票結果
+  │ 第 4 輪・第 1 次提案：通過（5 贊成／0 反對）
+  │ 
+  │ 👑 隊長：3 號 小王
+  │ ⚔️ 提名：2 號 阿華、3 號 小王、4 號 Amy
+  │ 
+  │ ✅ 1 小明　2 阿華　3 小王　4 Amy　5 Ken
+  │ ❌ （無）
+  │ 
+  │ → 2、3、4 號出任務：✅ 成功（0 張失敗）
+[3 小王] ✏️ #29
+  │ 📊 上次投票結果
+  │ 第 4 輪・第 1 次提案：通過（5 贊成／0 反對）
+  │ 
+  │ 👑 隊長：3 號 小王
+  │ ⚔️ 提名：2 號 阿華、3 號 小王、4 號 Amy
+  │ 
+  │ ✅ 1 小明　2 阿華　3 小王　4 Amy　5 Ken
+  │ ❌ （無）
+  │ 
+  │ → 2、3、4 號出任務：✅ 成功（0 張失敗）
+[4 Amy] ✏️ #30
+  │ 📊 The last vote
+  │ Round 4 · proposal 1: approved (5–0)
+  │ 
+  │ 👑 Leader: #3 小王
+  │ ⚔️ Team: #2 阿華, #3 小王, #4 Amy
+  │ 
+  │ ✅ 1 小明　2 阿華　3 小王　4 Amy　5 Ken
+  │ ❌ (none)
+  │ 
+  │ → #2, #3, #4 went on the quest: ✅ success (0 Fails)
 [5 Ken] 🗑 #84
+[5 Ken] ✏️ #31
+  │ 📊 The last vote
+  │ Round 4 · proposal 1: approved (5–0)
+  │ 
+  │ 👑 Leader: #3 小王
+  │ ⚔️ Team: #2 阿華, #3 小王, #4 Amy
+  │ 
+  │ ✅ 1 小明　2 阿華　3 小王　4 Amy　5 Ken
+  │ ❌ (none)
+  │ 
+  │ → #2, #3, #4 went on the quest: ✅ success (0 Fails)
 [1 小明] 📨 #88
   │ 🗡️ 刺客 5 號 Ken 刺殺了 4 號 Amy：不是梅林。
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
@@ -2595,6 +2660,26 @@ boardless[5 Ken]> :tap See the review
   │ 
   │ Who played the Fail cards is never revealed.
   │ 📜 Who voted how on every team: send /history
+  │ 
+  │ Press "▶️ Continue" to go back to the table, or wait 20 s.
+  │ [1 ▶️ Continue]
+boardless[5 Ken]> :tap Continue
+[5 Ken] ✏️ #93
+  │ 📜 Review | Avalon 1000
+  │ 🏆 Good wins! The Assassin missed Merlin.
+  │ 
+  │ Good: #2 阿華 (Merlin), #3 小王 (Servant), #4 Amy (Percival)
+  │ Evil: #1 小明 (Morgana), #5 Ken (Assassin)
+  │ 
+  │ Quests: ❌ ✅ ✅ ✅ ⬜
+  │ 🗡️ The Assassin, #5 Ken, named #4 Amy (Percival)
+  │ 
+  │ ✨ Highlights
+  │ 👑 Best at building a team: #3 小王 (2 of 2 teams approved)
+  │ 🎯 Sharpest eye: #2 阿華 (5 of 6 votes right)
+  │ 
+  │ Who played the Fail cards is never revealed.
+  │ 📜 Who voted how on every team: send /history
 [5 Ken] 📨 #94 🔕
   │ 🏰 Avalon｜table 1000
   │ Host: 小明 · mode: in person
@@ -2611,6 +2696,7 @@ boardless[5 Ken]> :tap See the review
   │ Waiting for the host: another game, or close the table.
   │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
   │ [3 📜 Game record] [4 🚪 Leave]
+boardless[5 Ken]> # The others: the review at 20 s (with its own ▶️), then the post-game card 20 s later.
 boardless[5 Ken]> :wait 20
 [1 小明] ✏️ #88
   │ 🗡️ 刺客 5 號 Ken 刺殺了 4 號 Amy：不是梅林。
@@ -2641,6 +2727,9 @@ boardless[5 Ken]> :wait 20
   │ 
   │ 誰出了失敗，永遠不會公開。
   │ 📜 每一次提案誰贊成、誰反對：輸入 /history
+  │ 
+  │ 按「▶️ 繼續」回到牌桌，或等 20 秒。
+  │ [1 ▶️ 繼續]
 [2 阿華] 📨 #96 🔕
   │ 📜 復盤｜阿瓦隆 1000
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
@@ -2657,6 +2746,9 @@ boardless[5 Ken]> :wait 20
   │ 
   │ 誰出了失敗，永遠不會公開。
   │ 📜 每一次提案誰贊成、誰反對：輸入 /history
+  │ 
+  │ 按「▶️ 繼續」回到牌桌，或等 20 秒。
+  │ [1 ▶️ 繼續]
 [3 小王] 📨 #97 🔕
   │ 📜 復盤｜阿瓦隆 1000
   │ 🏆 正義方獲勝！刺客沒有找到梅林。
@@ -2673,7 +2765,79 @@ boardless[5 Ken]> :wait 20
   │ 
   │ 誰出了失敗，永遠不會公開。
   │ 📜 每一次提案誰贊成、誰反對：輸入 /history
+  │ 
+  │ 按「▶️ 繼續」回到牌桌，或等 20 秒。
+  │ [1 ▶️ 繼續]
 [4 Amy] 📨 #98 🔕
+  │ 📜 Review | Avalon 1000
+  │ 🏆 Good wins! The Assassin missed Merlin.
+  │ 
+  │ Good: #2 阿華 (Merlin), #3 小王 (Servant), #4 Amy (Percival)
+  │ Evil: #1 小明 (Morgana), #5 Ken (Assassin)
+  │ 
+  │ Quests: ❌ ✅ ✅ ✅ ⬜
+  │ 🗡️ The Assassin, #5 Ken, named #4 Amy (Percival)
+  │ 
+  │ ✨ Highlights
+  │ 👑 Best at building a team: #3 小王 (2 of 2 teams approved)
+  │ 🎯 Sharpest eye: #2 阿華 (5 of 6 votes right)
+  │ 
+  │ Who played the Fail cards is never revealed.
+  │ 📜 Who voted how on every team: send /history
+  │ 
+  │ Press "▶️ Continue" to go back to the table, or wait 20 s.
+  │ [1 ▶️ Continue]
+boardless[5 Ken]> :wait 20
+[1 小明] ✏️ #95
+  │ 📜 復盤｜阿瓦隆 1000
+  │ 🏆 正義方獲勝！刺客沒有找到梅林。
+  │ 
+  │ 正義方：2 號 阿華（梅林）、3 號 小王（忠臣）、4 號 Amy（派西維爾）
+  │ 邪惡方：1 號 小明（莫甘娜）、5 號 Ken（刺客）
+  │ 
+  │ 任務：❌ ✅ ✅ ✅ ⬜
+  │ 🗡️ 刺客 5 號 Ken 刺殺了 4 號 Amy（派西維爾）
+  │ 
+  │ ✨ 本局亮點
+  │ 👑 最會組隊：3 號 小王（提案 2 次，通過 2 次）
+  │ 🎯 最會看人：2 號 阿華（6 票裡 5 票看對）
+  │ 
+  │ 誰出了失敗，永遠不會公開。
+  │ 📜 每一次提案誰贊成、誰反對：輸入 /history
+(20 s later)
+[2 阿華] ✏️ #96
+  │ 📜 復盤｜阿瓦隆 1000
+  │ 🏆 正義方獲勝！刺客沒有找到梅林。
+  │ 
+  │ 正義方：2 號 阿華（梅林）、3 號 小王（忠臣）、4 號 Amy（派西維爾）
+  │ 邪惡方：1 號 小明（莫甘娜）、5 號 Ken（刺客）
+  │ 
+  │ 任務：❌ ✅ ✅ ✅ ⬜
+  │ 🗡️ 刺客 5 號 Ken 刺殺了 4 號 Amy（派西維爾）
+  │ 
+  │ ✨ 本局亮點
+  │ 👑 最會組隊：3 號 小王（提案 2 次，通過 2 次）
+  │ 🎯 最會看人：2 號 阿華（6 票裡 5 票看對）
+  │ 
+  │ 誰出了失敗，永遠不會公開。
+  │ 📜 每一次提案誰贊成、誰反對：輸入 /history
+[3 小王] ✏️ #97
+  │ 📜 復盤｜阿瓦隆 1000
+  │ 🏆 正義方獲勝！刺客沒有找到梅林。
+  │ 
+  │ 正義方：2 號 阿華（梅林）、3 號 小王（忠臣）、4 號 Amy（派西維爾）
+  │ 邪惡方：1 號 小明（莫甘娜）、5 號 Ken（刺客）
+  │ 
+  │ 任務：❌ ✅ ✅ ✅ ⬜
+  │ 🗡️ 刺客 5 號 Ken 刺殺了 4 號 Amy（派西維爾）
+  │ 
+  │ ✨ 本局亮點
+  │ 👑 最會組隊：3 號 小王（提案 2 次，通過 2 次）
+  │ 🎯 最會看人：2 號 阿華（6 票裡 5 票看對）
+  │ 
+  │ 誰出了失敗，永遠不會公開。
+  │ 📜 每一次提案誰贊成、誰反對：輸入 /history
+[4 Amy] ✏️ #98
   │ 📜 Review | Avalon 1000
   │ 🏆 Good wins! The Assassin missed Merlin.
   │ 

@@ -495,7 +495,16 @@ export class TableService {
         return {};
       case 'outro':
         // ▶️ 看復盤 on a finished game's result: the review and the post-game card, now.
-        this.o.runner.outroReady(table.id, chatId);
+        this.o.runner.outroReady(table.id, chatId, 'result');
+        return {};
+      case 'outro2':
+        // ▶️ 繼續 on the review: the post-game card, now.
+        this.o.runner.outroReady(table.id, chatId, 'review');
+        return {};
+      case 'rec':
+      case 'sec':
+        // 📜 / ⬅️ on the last section: the record or the section, edited in place, whatever the step.
+        this.o.runner.showRecord(table.id, chatId, cb.arg === 'rec');
         return {};
     }
     if (cb.step !== table.step) return expired;

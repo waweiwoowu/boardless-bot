@@ -32,3 +32,5 @@
 :tap 成功
 # The result alone first (the outro): ▶️ 看復盤 brings the owner the review and the post-game card.
 :tap 看復盤
+# The review comes with its own ▶️: the post-game card waits for it.
+:tap 繼續

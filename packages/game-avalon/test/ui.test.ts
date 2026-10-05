@@ -155,8 +155,13 @@ describe('prompts', () => {
         {label: '4 Amy ✓', option: '4'},
         {label: '5 Ken', option: '5'},
       ],
-      [{label: '✅ 確認隊伍（1/2）', option: 'ok'}],
+      // Disabled until the count is right (the friends' notes), then green and pressable.
+      [{label: '✅ 確認隊伍（1/2）', disabled: true}],
     ]);
+    const full = play(s, {seat: 3}, {type: 'toggle', seat: 5}).state;
+    expect(
+      avalonUi.prompt(promptOf(full, 3), view(full, 3), ctxFor(5, 'zh', 3)).buttons!.at(-1),
+    ).toEqual([{label: '✅ 確認隊伍（2/2）', option: 'ok', style: 'success'}]);
     const ten = dealt(TEN, {leader: 1});
     const rows = avalonUi.prompt(promptOf(ten, 1), view(ten, 1), ctxFor(10, 'zh', 1)).buttons!;
     expect(rows.map((r) => r.length)).toEqual([4, 4, 2, 1]);
@@ -218,11 +223,8 @@ describe('prompts', () => {
     expect(labels(2)).toEqual(['✅ 贊成', '❌ 反對']);
     const asked = promptOf(s, 2);
     s = play(s, {seat: 1}, {type: 'withdraw'}).state;
-    // The others' vote prompts are edited into why they went (not deleted): the votes don't count.
-    expect(avalonUi.retired!(asked, view(s, 2), ctxFor(5, 'zh', 2))).toEqual({
-      text: '↩️ 隊長 1 號 小明 撤回了這支隊伍（1、2 號），正在重選；剛才的票不算、也不公開。',
-      silent: true,
-    });
+    // The vote prompts go, like any finished prompt; the next vote says why (no message of its own).
+    expect(avalonUi.retired!(asked, view(s, 2), ctxFor(5, 'zh', 2))).toBeNull();
     expect(avalonUi.board(view(s, 2), ctxFor(5, 'zh', 2)).text).toMatch(
       /\n↩️ 隊長 1 號 小明 撤回了隊伍，正在重選 2 人…$/,
     );
@@ -233,6 +235,9 @@ describe('prompts', () => {
     // The record keeps it, before the team that took its number.
     s = propose(s, [1, 3]);
     expect(labels(1)).toEqual(['✅ 贊成', '❌ 反對']);
+    expect(avalonUi.prompt(promptOf(s, 2), view(s, 2), ctxFor(5, 'zh', 2)).text).toContain(
+      '\n↩️ 隊長撤回了原本的隊伍（1、2 號）後重選：剛才的票不算、也不公開。\n',
+    );
     s = voteAll(s, Array(5).fill(true)).state;
     expect(avalonUi.history!(view(s, 2), ctxFor(5, 'zh', 2))[0]!.text).toContain(
       '\n 1-1 👑1 → 1,2　↩️ 撤回\n 1-1 👑1 → 1,3　通過\n',

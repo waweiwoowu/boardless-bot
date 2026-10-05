@@ -15,3 +15,4 @@
 :wait 1
 # The result alone first (the outro): ▶️ 看復盤 brings the review and the post-game card.
 :tap 看復盤
+:tap 繼續

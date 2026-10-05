@@ -156,7 +156,15 @@ describe('a table of Avalon', () => {
     ]);
     expect(w.last(ming)).toContain('已選：3 號 小王（1/2）');
     expect(w.tableOf(ming)!.step).toBe(step);
-    expect(await w.tap(ming, '確認隊伍')).toEqual({text: '需要 2 人，你選了 1 人', alert: true});
+    // ✅ is shown disabled until the count is right; a forged press is still refused by the rules.
+    expect(w.buttonsOf(w.transport.last(ming.id)!).at(-1)).toEqual({
+      label: '✅ 確認隊伍（1/2）',
+      disabled: true,
+    });
+    expect(await w.pressData(ming, `t:4821:${step}:ok`)).toEqual({
+      text: '需要 2 人，你選了 1 人',
+      alert: true,
+    });
     await w.say(ming, '1 9');
     expect(w.transport.last(ming.id)!.message).toEqual({
       text: `沒有 9 號：這桌是 1–5 號\n${HINT}`,
@@ -226,7 +234,13 @@ describe('a table of Avalon', () => {
       '→ 本輪否決 1/5；下一任隊長：2 號 阿華',
     ].join('\n');
     expect(w.texts(wang).filter((t) => t.startsWith('📊'))).toEqual([vote]);
-    expect(w.transport.last(wang.id)!.message).toEqual({text: vote, silent: true});
+    expect(w.transport.last(wang.id)!.message).toEqual({
+      text: vote,
+      silent: true,
+      buttons: [
+        [{label: '📜 本局紀錄', data: expect.stringMatching(/^h:4821:\d+:rec$/) as unknown}],
+      ],
+    });
     expect(w.last(hua)).toMatch(/^👑 你是第 1 輪隊長/);
   });
 
@@ -929,21 +943,27 @@ describe('the outro: the result alone first, then the review (the friends’ gam
     }
     const result = w.transport.last(wang.id)!;
     expect(await w.tap(wang, '看復盤')).toEqual({});
-    // The result loses ▶️ and its line; the review, then the post-game card.
+    // The result loses ▶️ and its line; the review comes with a ▶️ of its own (the friends' notes: the card came
+    // right after it and pushed it away), then the post-game card on that press.
     const tidied = w.transport.get(wang.id, result.id)!;
     expect(tidied.message.text).toBe(END);
     expect(w.buttonsOf(tidied)).toEqual([]);
-    const [review, card] = w.texts(wang).slice(-2);
-    expect(review).toMatch(
-      /^📜 復盤｜阿瓦隆 4821\n[\s\S]*\n📜 每一次提案誰贊成、誰反對：輸入 \/history$/,
+    const review = w.transport.last(wang.id)!;
+    expect(review.message.text).toMatch(
+      /^📜 復盤｜阿瓦隆 4821\n[\s\S]*\n📜 每一次提案誰贊成、誰反對：輸入 \/history\n\n按「▶️ 繼續」回到牌桌，或等 20 秒。$/,
     );
-    expect(card).toContain('\n上一局：');
+    expect(w.texts(wang).some((t) => t.includes('上一局'))).toBe(false);
+    expect(await w.tap(wang, '繼續')).toEqual({});
+    expect(w.transport.get(wang.id, review.id)!.message.text).toMatch(/輸入 \/history$/);
+    expect(w.last(wang)).toContain('\n上一局：');
     // No vote track at the end any more: /history has it.
     expect(w.texts(wang).some((t) => t.startsWith('📜 投票紀錄'))).toBe(false);
     // The others are still on the result, until 20 s after the end.
     expect(w.last(hua)).toMatch(/或等 20 秒。$/);
     const late = w.find(hua, '看復盤').data;
-    await tick(w, OUTRO_MS);
+    await tick(w, OUTRO_MS); // the review, with ▶️ 繼續
+    for (const p of [ming, hua, amy, ken]) expect(w.last(p)).toMatch(/^📜 (復盤|Review)/);
+    await tick(w, OUTRO_MS); // the table
     for (const p of [ming, hua, amy, ken]) {
       expect(
         w.texts(p).filter((t) => t.startsWith('📜 復盤') || t.startsWith('📜 Review')),
@@ -961,6 +981,7 @@ describe('the outro: the result alone first, then the review (the friends’ gam
   it('a rematch before everyone is past the result sends the review first, and no post-game card', async () => {
     const w = await ended();
     await w.tap(ming, '看復盤');
+    await w.tap(ming, '繼續');
     await w.tap(ming, '再來一局');
     const texts = w.texts(hua);
     const review = texts.findIndex((t) => t.startsWith('📜 復盤'));
@@ -981,10 +1002,8 @@ describe('taking a team back through the core (the friends’ house rule, 2026-1
     await w.tap(hua, '贊成');
     const huaVote = w.transport.last(hua.id)!;
     expect(await w.tap(ming, '撤回重選')).toEqual({text: '↩️ 已撤回：重新選人'});
-    // Hua's vote prompt is edited into why it went; the board says so too.
-    expect(w.transport.get(hua.id, huaVote.id)!.message.text).toMatch(
-      /^↩️ 隊長 1 號 小明 撤回了這支隊伍（1、2 號），正在重選/,
-    );
+    // Hua's vote prompt goes (no message of its own); the board says why, and the next vote will.
+    expect(w.transport.get(hua.id, huaVote.id)!.deleted).toBe(true);
     expect(w.pinned(wang)[0]).toContain('↩️ 隊長 1 號 小明 撤回了隊伍，正在重選 2 人…');
     expect(w.last(ming)).toMatch(/^👑 你是第 1 輪隊長[\s\S]*↩️ 你撤回過一次了/);
     // The draft is the team taken back: confirm it as it is; no second ↩️.
@@ -992,7 +1011,43 @@ describe('taking a team back through the core (the friends’ house rule, 2026-1
     expect(() => w.find(ming, '撤回重選')).toThrow();
     expect(w.store.games.events(gameId).map((e) => e.type)).toContain('TeamWithdrawn');
     expect(w.logs).toContain('[game] 4821 g1 seat:1 -> TeamWithdrawn');
-    // Hua's earlier vote was dropped: the new vote waits for everyone.
+    // Hua's earlier vote was dropped: the new vote waits for everyone, and says what happened.
     expect(w.pinned(wang)[0]).toContain('🗳️ 投票中 0/5');
+    expect(w.last(hua)).toMatch(
+      /\n↩️ 隊長撤回了原本的隊伍（1、2 號）後重選：剛才的票不算、也不公開。\n/,
+    );
+  });
+});
+
+describe('📜 on the vote section: the record in place, and back (the friends’ notes, 2026-10-05)', () => {
+  it('turns the section into the record and back, edited in place, kept up to date, gone at the end', async () => {
+    const {w} = await started();
+    await w.say(ming, '1 2');
+    await w.tap(ming, '確認隊伍');
+    await voteAll(w, [false, false, false, false, false]);
+    const tableId = w.tableOf(ming)!.id;
+    const section = w.store.ui.live(hua.id, tableId, 'section', 'vote')!.message_id;
+    const count = w.transport.messages(hua.id).length;
+    expect(await w.tap(hua, '本局紀錄')).toEqual({});
+    const shown = () => w.transport.get(hua.id, section)!;
+    expect(shown().message.text).toMatch(/^📜 投票紀錄｜阿瓦隆 4821\n/);
+    expect(w.buttonsOf(shown()).map((b) => b.label)).toEqual(['⬅️ 回到最新結果']);
+    expect(w.transport.messages(hua.id)).toHaveLength(count); // no new message
+    // Only this chat: the others still see the vote section. And it keeps up as the game goes on.
+    const other = w.store.ui.live(wang.id, tableId, 'section', 'vote')!.message_id;
+    expect(w.transport.get(wang.id, other)!.message.text).toMatch(/^📊 上次投票結果/);
+    await w.say(hua, '1 3');
+    await w.tap(hua, '確認隊伍');
+    await voteAll(w, [true, true, true, true, true]);
+    expect(shown().message.text).toContain(' 1-2 👑2 → 1,3　通過');
+    expect(await w.tap(hua, '回到最新結果')).toEqual({});
+    expect(shown().message.text).toMatch(/^📊 上次投票結果\n第 1 輪・第 2 次提案：通過/);
+    expect(w.transport.messages(hua.id).length).toBeGreaterThanOrEqual(count);
+    // An early end leaves the section as the result, without 📜.
+    await w.tap(hua, '本局紀錄');
+    await w.say(ming, '/end');
+    await w.tap(ming, '確定結束');
+    expect(shown().message.text).toMatch(/^📊 上次投票結果/);
+    expect(w.buttonsOf(shown())).toEqual([]);
   });
 });

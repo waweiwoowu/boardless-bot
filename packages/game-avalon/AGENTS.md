@@ -51,9 +51,10 @@ before the bot or the console sees it.
   ↩️ (`withdraw`, arg `w`), once per leader's turn (`withdrawn`), until the last vote is in. `TeamWithdrawn` sends the
   stage back to `team:R-A` with the team as the draft: the proposal is dropped (the next keeps its number — no
   rejection), its votes are never revealed, and `withdrawals` keeps the public record (`/history`: "↩️ 撤回"). The
-  others' vote prompts are edited into why they went (`retired`'s one exception). Fake leaders never use it. A state
+  vote prompts are deleted like any finished prompt; the re-proposed team's vote prompt says what happened. Fake leaders never use it. A state
   from before has neither field and offers it.
 - **The end:** `summary` is the review alone, ending with the `/history` hint; the vote track is no longer sent.
+- **The team's ✅** is a disabled button until the draft has the team's size (`decide` still checks it).
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, so a menu still on screen
   after a deploy keeps pointing at the same fields.
 - **The evil channel (P3, 05 §8):** at an online table, during the assassination an evil player's typed text reaches

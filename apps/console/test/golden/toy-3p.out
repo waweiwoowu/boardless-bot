@@ -467,6 +467,15 @@ boardless[4 Amy]> :tap See the review
   │ Oracle: #1 小明 | lucky number: 2
   │ Round 1: 1 wins (Picked 1: #1 小明, #3 Amy; Picked 2: #2 阿華)
   │ Scores: #1 小明 1, #2 阿華 0, #3 Amy 1
+  │ 
+  │ Press "▶️ Continue" to go back to the table, or wait 20 s.
+  │ [1 ▶️ Continue]
+boardless[4 Amy]> :tap Continue
+[4 Amy] ✏️ #22
+  │ 📜 Review
+  │ Oracle: #1 小明 | lucky number: 2
+  │ Round 1: 1 wins (Picked 1: #1 小明, #3 Amy; Picked 2: #2 阿華)
+  │ Scores: #1 小明 1, #2 阿華 0, #3 Amy 1
 [4 Amy] 📨 #23 🔕
   │ 🧪 Majority (test)｜table 1000
   │ Host: 小明 · mode: in person
@@ -479,6 +488,7 @@ boardless[4 Amy]> :tap See the review
   │ Waiting for the host: another game, or close the table.
   │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
   │ [3 🚪 Leave]
+boardless[4 Amy]> # The others: the review at 20 s, then the table 20 s later.
 boardless[4 Amy]> :wait 20
 [1 小明] ✏️ #19
   │ 🏆 遊戲結束！贏家：1 號 小明、3 號 Amy（1 分）
@@ -490,7 +500,25 @@ boardless[4 Amy]> :wait 20
   │ 先知：1 號 小明｜幸運數字：2
   │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
   │ 得分：1 號 小明 1｜2 號 阿華 0｜3 號 Amy 1
+  │ 
+  │ 按「▶️ 繼續」回到牌桌，或等 20 秒。
+  │ [1 ▶️ 繼續]
 [2 阿華] 📨 #25 🔕
+  │ 📜 復盤
+  │ 先知：1 號 小明｜幸運數字：2
+  │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
+  │ 得分：1 號 小明 1｜2 號 阿華 0｜3 號 Amy 1
+  │ 
+  │ 按「▶️ 繼續」回到牌桌，或等 20 秒。
+  │ [1 ▶️ 繼續]
+boardless[4 Amy]> :wait 20
+[1 小明] ✏️ #24
+  │ 📜 復盤
+  │ 先知：1 號 小明｜幸運數字：2
+  │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
+  │ 得分：1 號 小明 1｜2 號 阿華 0｜3 號 Amy 1
+(20 s later)
+[2 阿華] ✏️ #25
   │ 📜 復盤
   │ 先知：1 號 小明｜幸運數字：2
   │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）

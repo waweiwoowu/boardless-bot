@@ -334,6 +334,16 @@ export function tableCopy(lang: Lang) {
     peekButton: () => t('👁 看身分', '👁 Show my role'),
     /** A finished game's result, alone in the chat until this is pressed or the outro runs out. */
     outroButton: () => t('▶️ 看復盤', '▶️ See the review'),
+    /** The review's own ▶️: the post-game card comes on it, so the review isn't pushed away (the friends' notes). */
+    reviewButton: () => t('▶️ 繼續', '▶️ Continue'),
+    reviewHint: (seconds: number) =>
+      t(
+        `按「▶️ 繼續」回到牌桌，或等 ${seconds} 秒。`,
+        `Press "▶️ Continue" to go back to the table, or wait ${seconds} s.`,
+      ),
+    /** The last section turns into the game's record and back, in place (no new message as /history sends). */
+    recordButton: () => t('📜 本局紀錄', '📜 Game record'),
+    recordBackButton: () => t('⬅️ 回到最新結果', '⬅️ Back to the latest'),
     outroHint: (seconds: number) =>
       t(
         `按「▶️ 看復盤」，或等 ${seconds} 秒。`,

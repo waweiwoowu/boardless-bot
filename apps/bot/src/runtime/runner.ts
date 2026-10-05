@@ -22,6 +22,7 @@ import type {GameRow} from '../store/games.js';
 import type {UiKind} from '../store/ui-messages.js';
 import {displayName, type UserRow} from '../store/users.js';
 import {tableCopy, type TableCopy} from '../tables/copy.js';
+import {langFor} from '../telegram/i18n.js';
 import {
   bindOptions,
   encodeCallback,
@@ -110,10 +111,13 @@ interface Intro {
 export const OUTRO_MS = 20_000;
 
 /** A finished game's outro, by table: the chats still on the result, and what each gets next. */
-interface Outro {
-  chats: Set<number>;
-  /** Per chat: the result as it reads without ▶️, and the review to send after it. */
-  pending: Map<number, {end: UiMessage; review: UiMessage[]}>;
+/** One chat's outro: on the result, then on the review, each with ▶️ and a timer of its own. */
+interface OutroChat {
+  stage: 'result' | 'review';
+  /** The result as it reads without ▶️. */
+  end: UiMessage;
+  /** The review: its last message carries ▶️ while the chat is on it. */
+  review: UiMessage[];
   timer: unknown;
 }
 
@@ -150,8 +154,10 @@ export class GameRunner {
   private readonly timers = new Map<number, unknown[]>();
   /** Games whose intro is still running (in memory: a restart lines every chat up anyway). */
   private readonly intros = new Map<number, Intro>();
+  /** Chats showing the game's record in place of its last section (📜), by game and chat (in memory). */
+  private readonly records = new Set<string>();
   /** Tables whose last game's outro is still running (in memory). */
-  private readonly outros = new Map<number, Outro>();
+  private readonly outros = new Map<number, Map<number, OutroChat>>();
   private readonly clock: Intl.DateTimeFormat;
 
   constructor(private readonly o: RunnerOptions) {
@@ -469,6 +475,8 @@ export class GameRunner {
           closedPrompt(ui.prompt(p, view, rc), copy),
         );
       }
+      // The sections as the game left them, without 📜 (and showing the result, not the record), then retired.
+      this.sections(live, ctx, a, {ended: true});
       this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
       if (reason !== 'table_closed') this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
     }
@@ -856,7 +864,9 @@ export class GameRunner {
     for (const id of [...this.live.keys()]) this.disarm(id);
     for (const intro of this.intros.values()) this.o.scheduler.clearTimeout(intro.timer);
     this.intros.clear();
-    for (const outro of this.outros.values()) this.o.scheduler.clearTimeout(outro.timer);
+    for (const chats of this.outros.values()) {
+      for (const o of chats.values()) this.o.scheduler.clearTimeout(o.timer);
+    }
     this.outros.clear();
     this.live.clear();
     this.byTable.clear();
@@ -971,6 +981,7 @@ export class GameRunner {
 
   private drop(gameId: number): void {
     this.disarm(gameId);
+    for (const key of [...this.records]) if (key.startsWith(`${gameId}:`)) this.records.delete(key);
     const live = this.live.get(gameId);
     this.live.delete(gameId);
     if (live && this.byTable.get(live.game.table_id) === gameId)
@@ -1321,7 +1332,7 @@ export class GameRunner {
     live: LiveGame,
     ctx: TableContext,
     a: Audience,
-    opts: {fresh?: boolean; view?: unknown; prior?: unknown} = {},
+    opts: {fresh?: boolean; view?: unknown; prior?: unknown; ended?: boolean} = {},
   ): void {
     const {module, ui} = live.def;
     if (!ui.sections) return;
@@ -1333,16 +1344,51 @@ export class GameRunner {
         : ui.sections(opts.prior, rc).flatMap((s) => (s.message ? [s.key] : [])),
     );
     const track = this.track(live, a, ctx.table.step);
+    const list = ui.sections(view, rc);
+    // The last section carries 📜: it turns into the game's record and back, in place (the owner's ask after the
+    // friends' game: /history sent a new message every time). Not once the game is over.
+    const toggle =
+      !opts.ended && ui.history ? list.filter((x) => x.message).at(-1)?.key : undefined;
     let below = opts.fresh ?? false;
-    for (const {key, message} of ui.sections(view, rc)) {
+    for (const {key, message} of list) {
       if (!message) continue;
+      const shownAs =
+        key === toggle ? this.recordToggle(live, ctx, a, view, message) : withoutButtons(message);
       this.o.outbox.show(
         this.slot(ctx, a, 'section', key),
-        {...withoutButtons(message), silent: true},
+        {...shownAs, silent: true},
         below ? {track, fresh: true, previous: 'delete'} : {track},
       );
       if (opts.prior !== undefined && !shown.has(key)) below = true;
     }
+  }
+
+  /** The toggling section as this chat wants it: the section with 📜, or the record with ⬅️. */
+  private recordToggle(
+    live: LiveGame,
+    ctx: TableContext,
+    a: Audience,
+    view: unknown,
+    message: UiMessage,
+  ): UiMessage {
+    const copy = tableCopy(a.lang);
+    const button = (label: string, arg: string) => ({
+      label,
+      data: encodeCallback({ns: 'h', code: ctx.table.code, step: live.game.start_step, arg}),
+    });
+    if (!this.records.has(this.recordKey(live.game.id, a.chatId))) {
+      return {...withoutButtons(message), buttons: [[button(copy.recordButton(), 'rec')]]};
+    }
+    const record = live.def.ui.history!(view, this.rc(ctx, a))
+      .map((m) => m.text)
+      .join('\n\n');
+    // One message can't grow past Telegram's 4096 characters: a very long record keeps its latest part.
+    const text = record.length > 4000 ? `…\n${record.slice(-3990)}` : record;
+    return {text, buttons: [[button(copy.recordBackButton(), 'sec')]]};
+  }
+
+  private recordKey(gameId: number, chatId: number): string {
+    return `${gameId}:${chatId}`;
   }
 
   /**
@@ -1414,7 +1460,7 @@ export class GameRunner {
         if (outcome === null) this.o.outbox.remove(slot);
         else this.o.outbox.retire(slot, outcome);
       }
-      this.sections(live, ctx, a, {view: after, prior});
+      this.sections(live, ctx, a, {view: after, prior, ended: opts.ended});
       const notes =
         prior === undefined
           ? []
@@ -1456,8 +1502,9 @@ export class GameRunner {
 
   // --- the outro ---------------------------------------------------------------------------------------------------
 
-  private outroSlot(tableId: number, chatId: number): Slot {
-    return {chatId, tableId, kind: 'section', key: 'outro'};
+  /** The outro's messages are tracked slots, so their ▶️ can be taken off: the result (`outro`) and the review. */
+  private outroSlot(tableId: number, chatId: number, key: 'outro' | 'review' = 'outro'): Slot {
+    return {chatId, tableId, kind: 'section', key};
   }
 
   /** The result, with what the button does and when the review comes anyway, and ▶️ (answered by state). */
@@ -1483,55 +1530,122 @@ export class GameRunner {
     ms: number,
   ): void {
     this.flushOutro(tableId); // a game ended right after another (never in practice): the last one's goes first
-    this.outros.set(tableId, {
-      chats: new Set(held.keys()),
-      pending: held,
-      timer: this.o.scheduler.setTimeout(() => {
-        try {
-          for (const chatId of [...(this.outros.get(tableId)?.chats ?? [])]) {
-            this.releaseOutro(tableId, chatId, true);
-          }
-        } catch (err) {
-          this.o.log(`[game] table ${tableId} outro failed: ${errorText(err)}`);
-        }
-      }, ms),
-    });
+    const chats = new Map<number, OutroChat>();
+    for (const [chatId, {end, review}] of held) {
+      chats.set(chatId, {
+        stage: 'result',
+        end,
+        review,
+        timer: this.o.scheduler.setTimeout(() => this.advanceOutro(tableId, chatId, 'result'), ms),
+      });
+    }
+    this.outros.set(tableId, chats);
   }
 
   /**
-   * One chat's outro ends: the result loses ▶️ (edited in place), the review follows and — with `card`, when the
-   * table goes on — the table service shows the post-game card.
+   * One chat's outro moves on from `from` (its ▶️, or its timer): from the result to the review — the result loses
+   * ▶️, the review comes with a ▶️ of its own — and from the review to the table: the review loses ▶️ and the table
+   * service shows the post-game card. A press or a timer for a stage already past does nothing.
    */
-  private releaseOutro(tableId: number, chatId: number, card: boolean): void {
-    const outro = this.outros.get(tableId);
-    if (!outro?.chats.delete(chatId)) return;
-    const pending = outro.pending.get(chatId);
-    outro.pending.delete(chatId);
-    if (outro.chats.size === 0) {
-      this.o.scheduler.clearTimeout(outro.timer);
-      this.outros.delete(tableId);
+  private advanceOutro(tableId: number, chatId: number, from: OutroChat['stage']): void {
+    try {
+      const chats = this.outros.get(tableId);
+      const o = chats?.get(chatId);
+      if (!chats || !o || o.stage !== from) return;
+      this.o.scheduler.clearTimeout(o.timer);
+      if (from === 'result') {
+        this.o.outbox.retire(this.outroSlot(tableId, chatId, 'outro'), withoutButtons(o.end));
+        const last = o.review.at(-1);
+        for (const message of o.review.slice(0, -1)) this.o.outbox.send(chatId, message);
+        if (last) {
+          this.o.outbox.show(
+            this.outroSlot(tableId, chatId, 'review'),
+            this.reviewMessage(tableId, chatId, last),
+            {
+              track: {gameId: null, seat: null, step: null},
+              fresh: true,
+            },
+          );
+          o.stage = 'review';
+          o.timer = this.o.scheduler.setTimeout(
+            () => this.advanceOutro(tableId, chatId, 'review'),
+            this.o.outroMs ?? OUTRO_MS,
+          );
+          return;
+        }
+      } else {
+        const last = o.review.at(-1);
+        if (last)
+          this.o.outbox.retire(this.outroSlot(tableId, chatId, 'review'), withoutButtons(last));
+      }
+      chats.delete(chatId);
+      if (chats.size === 0) this.outros.delete(tableId);
+      this.o.onOutroDone?.(tableId, chatId);
+    } catch (err) {
+      this.o.log(`[game] table ${tableId} outro failed: ${errorText(err)}`);
     }
-    if (pending) {
-      this.o.outbox.retire(this.outroSlot(tableId, chatId), withoutButtons(pending.end));
-      for (const message of pending.review) this.o.outbox.send(chatId, message);
-    }
-    if (card) this.o.onOutroDone?.(tableId, chatId);
+  }
+
+  /** The review's last message with what its ▶️ does and when the table comes back anyway (the friends' notes). */
+  private reviewMessage(tableId: number, chatId: number, last: UiMessage): UiMessage {
+    const table = this.o.store.tables.get(tableId)!;
+    const user = this.o.store.users.get(chatId);
+    const copy = tableCopy(
+      user ? langFor(user.lang, user.language_code, this.o.defaultLang) : this.o.defaultLang,
+    );
+    const data = encodeCallback({ns: 'h', code: table.code, step: table.step, arg: 'outro2'});
+    const seconds = Math.round((this.o.outroMs ?? OUTRO_MS) / 1000);
+    return {
+      ...last,
+      text: `${last.text}\n\n${copy.reviewHint(seconds)}`,
+      buttons: [...(last.buttons ?? []), [{label: copy.reviewButton(), data}]],
+    };
+  }
+
+  /**
+   * 📜 / ⬅️ on the last section: this chat's section shows the game's record (the seat's view: public facts only)
+   * or goes back to the section, edited in place. Answered by state; nothing happens without a live game.
+   */
+  showRecord(tableId: number, chatId: number, on: boolean): void {
+    const live = this.liveAt(tableId);
+    if (!live?.def.ui.history) return;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (!a || this.held(live, a)) return;
+    const key = this.recordKey(live.game.id, chatId);
+    if (on) this.records.add(key);
+    else this.records.delete(key);
+    this.sections(live, ctx, a);
   }
 
   /** Whether this chat is still on its last game's result (the table service holds its post-game card back). */
   outroHeld(tableId: number, chatId: number): boolean {
-    return this.outros.get(tableId)?.chats.has(chatId) ?? false;
+    return this.outros.get(tableId)?.has(chatId) ?? false;
   }
 
-  /** ▶️ 看復盤: this chat's outro ends now (answered by state: nothing happens once it is over). */
-  outroReady(tableId: number, chatId: number): void {
-    this.releaseOutro(tableId, chatId, true);
+  /**
+   * ▶️ on the result (`result`: 看復盤) or on the review (`review`: 繼續): this chat's outro moves on. Answered by
+   * state; a press for a stage already past (a double tap) does nothing.
+   */
+  outroReady(tableId: number, chatId: number, from: OutroChat['stage']): void {
+    this.advanceOutro(tableId, chatId, from);
   }
 
-  /** The table moves on (a rematch, closing): every outro ends at once, without a post-game card. */
+  /** The table moves on (a rematch, closing): every outro ends at once — the review, no buttons, no post-game card. */
   flushOutro(tableId: number): void {
-    for (const chatId of [...(this.outros.get(tableId)?.chats ?? [])]) {
-      this.releaseOutro(tableId, chatId, false);
+    const chats = this.outros.get(tableId);
+    if (!chats) return;
+    this.outros.delete(tableId);
+    for (const [chatId, o] of chats) {
+      this.o.scheduler.clearTimeout(o.timer);
+      if (o.stage === 'result') {
+        this.o.outbox.retire(this.outroSlot(tableId, chatId, 'outro'), withoutButtons(o.end));
+        for (const message of o.review) this.o.outbox.send(chatId, message);
+      } else {
+        const last = o.review.at(-1);
+        if (last)
+          this.o.outbox.retire(this.outroSlot(tableId, chatId, 'review'), withoutButtons(last));
+      }
     }
   }
 }

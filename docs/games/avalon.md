@@ -31,7 +31,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    **▶️ 看好了，繼續** (or wait 20 seconds): the **pinned board** follows, with 👑 on the first leader, then your
    prompt if it's your turn. With deadlines on, the first leader's clock starts when the role cards are done.
 5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
-   `134` at up to nine seats — then **✅ 確認隊伍**. Everyone else's board says "⏳ 隊長 … 正在選人…".
+   `134` at up to nine seats — then **✅ 確認隊伍** (greyed out until the team has the right number). Everyone else's board says "⏳ 隊長 … 正在選人…".
 6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or type it: 贊成 / 反對, approve / reject, y / n. A vote can be changed until the
    last one is in (unless the table locked votes). Then the vote prompt goes, and everyone's **vote section** shows
    the result, seat by seat — one message, titled 📊 上次投票結果 so it doesn't look like the next vote, edited in
@@ -53,8 +53,8 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 
    **The leader may take the team back once** (a house rule the friends asked for): under the leader's vote there is
    **↩️ 撤回重選（限一次）**. Until the last vote is in, it sends the team back to the leader to pick again — the votes
-   cast on it don't count and are never shown, the proposal keeps its number (no rejection), and everyone's vote
-   prompt says why it went. The next team can't be taken back; the next leader has their own once.
+   cast on it don't count and are never shown, the proposal keeps its number (no rejection), and the next vote says
+   what happened. The next team can't be taken back; the next leader has their own once.
 7. **The quest:** every member gets **the same two buttons**, ✅ 成功 / ❌ 失敗. A good player who taps ❌ gets a popup
    ("你是正義方，只能出成功") and taps again. A card is final once tapped, and the prompt then says only "你已出牌" —
    never which card — until the quest resolves and the prompt goes. The **board** then lists the quest under the
@@ -69,9 +69,11 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 9. **Three successes:** everyone gets the same call; evil players find the whole evil team (Oberon included) in
    their 👁 popup, and the Assassin gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
 10. **The end:** every role on the final board, and the result alone — who won and how — with **▶️ 看復盤**; the
-   review (復盤: every role, the Lady's results, the highlights) and the post-game card, with 🔁 再來一局 (host) and
-   📜 本局紀錄 (everyone), follow on the press or after 20 seconds. The vote track is `/history` (the review says
-   so) or 📜.
+   review (復盤: every role, the Lady's results, the highlights) follows on the press or after 20 seconds, with
+   **▶️ 繼續**; then the post-game card, with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone). The vote track is
+   `/history` (the review says so) or 📜.
+11. **📜 on the vote section, during the game:** turns that message into the record so far, and ⬅️ 回到最新結果 turns it
+   back — in place, no new message.
 
 ## Settings (⚙️)
 

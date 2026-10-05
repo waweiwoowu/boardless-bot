@@ -384,14 +384,21 @@ function teamPrompt(view: AvalonView, ctx: RenderContext): UiMessage {
     buttons: [
       ...seatRows(seats, ctx, (s) => draft.includes(s)),
       [
-        {
-          label: t(
-            `✅ 確認隊伍（${draft.length}/${size}）`,
-            `✅ Confirm (${draft.length}/${size})`,
-          ),
-          option: 'ok',
-          ...(draft.length === size ? {style: 'success' as const} : {}),
-        },
+        // Shown disabled until the count is right (the friends' game: two leaders pressed it short); `decide`
+        // still checks the size, and a client without disabled buttons gets the refusal as before.
+        draft.length === size
+          ? {
+              label: t(`✅ 確認隊伍（${size}/${size}）`, `✅ Confirm (${size}/${size})`),
+              option: 'ok',
+              style: 'success' as const,
+            }
+          : {
+              label: t(
+                `✅ 確認隊伍（${draft.length}/${size}）`,
+                `✅ Confirm (${draft.length}/${size})`,
+              ),
+              disabled: true as const,
+            },
       ],
     ],
   });
@@ -435,6 +442,16 @@ function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContex
   leaderAndTeam(b, view.leader, view.team, ctx);
   const filled = lapseOf(view, 'team', view.round, view.attempt);
   if (filled) b.line(lapseLine(filled, view, ctx));
+  // A team taken back this turn: said here, in the vote that replaces it, not in a message of its own.
+  const back = view.withdrawals.find((w) => w.round === view.round && w.attempt === view.attempt);
+  if (back) {
+    b.line(
+      t(
+        `↩️ 隊長撤回了原本的隊伍（${numbers(back.team, 'zh')}）後重選：剛才的票不算、也不公開。`,
+        `↩️ The leader took the first team (${numbers(back.team, 'en')}) back and picked again: the votes cast on it don't count and stay unseen.`,
+      ),
+    );
+  }
   if (view.attempt >= 5) b.line(fifthWarning(view, ctx.lang));
   const canVote = p.options.some((o) => o.arg === 'y');
   const canWithdraw = p.options.some((o) => o.arg === 'w');
@@ -628,23 +645,11 @@ function prompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): 
 
 /**
  * A prompt once its phase is over is deleted, not kept as a line of history: the vote section and the board show
- * the outcome, and the next prompt or the game over follows (the owner's ask after the live checks). The one
- * exception: a vote whose team the leader took back is edited into why it went, where everyone was looking.
+ * the outcome, and the next prompt or the game over follows (the owner's ask after the live checks). A vote whose team
+ * was taken back goes too: the next vote prompt says why (the friends' notes: an edited prompt was one message more).
  */
-function retired(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): UiMessage | null {
-  const w = view.withdrawals.at(-1);
-  const asked = p.context as {round?: number; attempt?: number} | undefined;
-  if (p.key !== 'vote' || !w || w.round !== asked?.round || w.attempt !== asked.attempt)
-    return null;
-  if (view.stage !== 'team' || view.round !== w.round || view.attempt !== w.attempt) return null;
-  const t = pick(ctx.lang);
-  return {
-    text: t(
-      `↩️ 隊長 ${seatLabel(w.leader, ctx)} 撤回了這支隊伍（${numbers(w.team, 'zh')}），正在重選；剛才的票不算、也不公開。`,
-      `↩️ The leader, ${seatLabel(w.leader, ctx)}, took this team (${numbers(w.team, 'en')}) back and is picking again; the votes cast on it don't count and stay unseen.`,
-    ),
-    silent: true,
-  };
+function retired(): null {
+  return null;
 }
 
 /**
