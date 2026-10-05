@@ -34,7 +34,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
   ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
   ├─ health.ts      /health (health-check.ts is the Docker probe)
-  └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts, reply.ts
+  └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts (stdout; in dev also DATA_DIR/logs/dev-<date>.log), reply.ts
 lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 ```
 
@@ -170,7 +170,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
   may move on while the player reads the question. So is 📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at
   the table: a record doesn't go stale with the seats, and ▶️ on a new game's role card (`h:…:ready`). The exception is ⏭️'s question (`skipok`): it is about
-  this phase, so it carries the step.
+  this phase, so it carries the step. **An answered question is deleted** (`settle`; the owner's second live check:
+  "好的。" after every ⏭️ was spam) — what it did shows on the board, the card or a message of its own; a cancel is a
+  popup, and a ⏭️ question its phase overtook goes too, with the expired popup.
 - **A seat that leaves mid-game** is marked 🚪 and the runner re-arms (`seatLeft`): in a game with defaults (`skip`),
   whenever everyone it waits for has left, their defaults apply at once — the game goes on, and everyone is told so.
   A 📵 seat might come back, so it waits for the deadline or the host's ⏭️ instead.
@@ -182,7 +184,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that
   table and still public. `/rules` alone, away from a table, is a picker (`r:0:0:<game>`) like `/new`'s.
 - **A settings group** (`SettingField.group`: Avalon's 自訂 roles) is one blue button on ⚙️ (`g<i>`, the group's
-  first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️.
+  first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️. Its
+  buttons go two a row only while every label fits half a phone's row (`labelWidth` ≤ 20: a CJK character counts
+  two), else one each (`fitted`) — Werewolf's house rules were cut short (the owner's second live check).
 - **The lobby card shows what the game makes of its settings** (`GameUi.lobby`: Avalon's roles and team sizes at the
   current count), only the settings fields that apply (`SettingField.shown`), and every problem `validate` finds for
   this count **and mode**; a tap on a field that no longer applies (a stale menu) changes nothing.

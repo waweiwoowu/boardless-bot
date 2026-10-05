@@ -77,12 +77,23 @@ export interface Night {
   endDelay: number;
   /** Each seat's task tonight (index = seat − 1), fixed at nightfall. */
   tasks: Array<NightTask | null>;
-  /** Each seat's pick tonight: the wolves', the guard's, the seer's, the decoys'. */
+  /** Each seat's pick tonight — the wolves', the guard's, the seer's, the witch's, the decoys' — changeable until ✅. */
   picks: Choice[];
-  /** The wolves' decision: null until every living wolf has picked (or the deadline); 0 = no kill. */
+  /** Whether each seat has confirmed its pick (✅ 確定): final, for every role (the live check, 2026-10-05). */
+  confirmed: boolean[];
+  /** The order of each seat's latest pick (1, 2, …; 0 = none yet): the fake wolves follow the latest. */
+  order: number[];
+  /** How many picks were made tonight (the next one's `order`). */
+  moves: number;
+  /** The wolves' decision: null until every living wolf has confirmed (or the deadline); 0 = no kill. */
   kill: Choice;
   /** When the wolves decided: the witch's turn begins. */
   killAt: number | null;
+  /**
+   * The witch said no to the antidote (her first question, ✅ on 🙅): her pick starts again, for the poison (the owner's
+   * live check, 2026-10-05 — the narrator asks "救嗎？" and then "毒嗎？").
+   */
+  saveDeclined: boolean;
   /** The witch's decision: saving the wolves' target, or a poison (0 = none). */
   witch: {save: boolean; poison: number} | null;
   /** Every pick is in: dawn comes at this time. */
@@ -125,14 +136,19 @@ export interface DeathStep {
 /** The round of speeches being held. */
 export type Speeches = Turns & {day: number; kind: Kind};
 
-/** The vote being held: whom it may exile, who votes, and the ballots so far (secret until the last is in). */
+/**
+ * The vote being held: whom it may exile, who votes, the ballots so far (secret until the reveal) and who has confirmed
+ * theirs (public: the board's ✅).
+ */
 export interface Vote {
   day: number;
   kind: Kind;
   candidates: Seat[];
   voters: Seat[];
-  /** Per seat: null = not cast (or not a voter); 0 = abstain; n = for seat n. */
+  /** Per seat: null = no pick yet (or not a voter); 0 = abstain; n = for seat n. Changeable until ✅. */
   ballots: Choice[];
+  /** Per seat: the ballot is confirmed (✅ 確定) and final (the owner's live check, 2026-10-05). */
+  confirmed: boolean[];
 }
 
 /** A vote, revealed (06 §5): every ballot, the most-voted candidates and whom it exiled. Public. */
@@ -149,6 +165,11 @@ export interface Reveal {
   exiled: Seat | null;
   /** The one voted out showed the idiot's card and lives. */
   idiot: boolean;
+  /**
+   * The voters who hadn't confirmed when a deadline or ⏭️ revealed the vote: a pick they made counted, no pick was an
+   * abstention. Absent in a game from before rules version 3.
+   */
+  late?: Seat[];
 }
 
 export interface Shot {
@@ -159,9 +180,9 @@ export interface Shot {
 
 /**
  * Seats that didn't act before a deadline (or the host's ⏭️, or that had left the table) and got the documented
- * default (06 §3, R-G4): at night no action (the wolves' picks that are in decide), a missing vote an abstention, a
- * speech or a last word ended, an ability not used — a hunter's unconfirmed aim stands. A night's are secret: who had
- * something to do at night would say who has a role.
+ * default (06 §3, R-G4): at night a pick made stands, else no action (the wolves' picks that are in decide); in a vote
+ * a pick made counts, else an abstention; a speech or a last word ended, an ability not used — a hunter's unconfirmed
+ * aim stands. A night's are secret: who had something to do at night would say who has a role.
  */
 export interface Lapse {
   stage: 'night' | 'death' | 'speech' | 'vote';
@@ -219,13 +240,18 @@ export interface WerewolfState {
 export type WerewolfAction =
   /** A night pick (0 = nobody): what it means is the seat's role's (kill, protect, check, potion, suspect). */
   | {type: 'night'; target: number}
+  /**
+   * ✅ 確定: the seat's pick is final — tonight's (the seer's check and the witch's answer happen now), or its ballot in
+   * the vote being held.
+   */
+  | {type: 'confirm'}
   /** The dying hunter aims, then confirms. */
   | {type: 'aim'; target: Seat}
   | {type: 'shoot'}
   /** The dying player's step ends: last words said, no ability used. */
   | {type: 'pass'}
   | {type: 'endSpeech'}
-  /** 0 = abstain. */
+  /** A ballot (0 = abstain), changeable until ✅. */
   | {type: 'vote'; target: number}
   /**
    * The defaults for whoever hasn't acted in `phase` (refused once it has moved on): `timeout` from the deadline,
@@ -236,18 +262,23 @@ export type WerewolfAction =
   | {type: 'dawn'; phase: string};
 
 /**
- * The game's events (08 §3 as built). **Every seat's move at night is one `NightMove`**, whatever the role — a wolf's
- * pick, the guard's, the seer's, a decoy's, the witch's potion — and the wolves' decision and the night's end are
- * folded from them, never events of their own after a seat's move: the dispatch's log line names the seat and the
- * event types (S6), and `WitchActed` or a `WolvesDecided` after a tap would say who the witch or a wolf is. Dawn
- * always comes from the system's own deadline, never with the last move.
+ * The game's events (08 §3 as built). **Every seat's move at night is one `NightMove`**, whatever the role — a pick,
+ * and then its ✅ confirmation (`confirm`), the wolves', the guard's, the seer's, a decoy's, the witch's potion — and
+ * the wolves' decision and the night's end are folded from them, never events of their own after a seat's move: the
+ * dispatch's log line names the seat and the event types (S6), and `WitchActed` or a `WolvesDecided` after a tap
+ * would say who the witch or a wolf is. Dawn always comes from the system's own deadline, never with the last move.
+ * The night's defaults are folded from `DefaultsApplied` itself, a system event: a `NightMove` for each seat it
+ * confirmed would have counted how many of the awaited were wolves.
  */
 export type WerewolfEvent =
   | {type: 'Dealt'; players: number; settings: WerewolfSettings; roles: RoleId[]}
   /** `endDelay`: how long after the last move dawn comes in person (06 §4), drawn at nightfall. */
   | {type: 'NightFell'; night: number; at: number; minEnd: number; endDelay: number}
-  /** A seat's move tonight (0 = nobody); `save`: the witch saves the wolves' target with it. Secret. */
-  | {type: 'NightMove'; seat: Seat; target: number; save: boolean; at: number}
+  /**
+   * A seat's move tonight (0 = nobody): a pick, or with `confirm` the pick made final; `save`: the witch's confirmed
+   * answer to the antidote saves the wolves' target (her 🙅 to it moves her on to the poison). Secret.
+   */
+  | {type: 'NightMove'; seat: Seat; target: number; confirm: boolean; save: boolean; at: number}
   /** The wolves' decision at a deadline or the host's ⏭️ (a system move), from the picks that are in. Secret. */
   | {type: 'WolvesDecided'; target: number; at: number}
   /** The night's deaths in action order — the wolves', then the poison — with their causes (secret). */
@@ -271,7 +302,10 @@ export type WerewolfEvent =
       voters: Seat[];
       at: number;
     }
+  /** A ballot picked (secret until the reveal), changeable until confirmed. */
   | {type: 'VoteCast'; seat: Seat; target: number}
+  /** ✅: the seat's ballot is final (who has confirmed is public, the board's ✅; what, not until the reveal). */
+  | {type: 'VoteConfirmed'; seat: Seat}
   | {
       type: 'VotesRevealed';
       day: number;
@@ -282,7 +316,8 @@ export type WerewolfEvent =
     }
   | {type: 'IdiotRevealed'; seat: Seat}
   | {type: 'Exiled'; seat: Seat}
-  | ({type: 'DefaultsApplied'} & Lapse)
+  /** `at`: when, so a night the defaults complete gets its dawn. */
+  | ({type: 'DefaultsApplied'; at: number} & Lapse)
   | {type: 'GameOver'; winner: Team; reason: EndReason};
 
 /** A death as a viewer knows it: a night death's cause stays hidden until the end. */
@@ -310,7 +345,10 @@ export interface WerewolfView {
   /** The current dead player's step (public: every death gets one). */
   step: {seat: Seat; lastWords: boolean} | null;
   speeches: {day: number; kind: Kind; order: Seat[]; at: number; speaker: Seat | null} | null;
-  /** The vote being held: who may be voted out, who votes, who has voted — never how, until the reveal. */
+  /**
+   * The vote being held: who may be voted out, who votes, who has voted (confirmed: ✅) — never how, nor who has only
+   * picked, until the reveal.
+   */
   vote: {day: number; kind: Kind; candidates: Seat[]; voters: Seat[]; voted: Seat[]} | null;
   reveals: Reveal[];
   shots: Shot[];
@@ -329,12 +367,14 @@ export interface WerewolfView {
   myTeam: Team | null;
   /** Tonight's task (the 👁 says what a pick means). */
   task: NightTask | null;
-  /** Tonight's pick (the witch's: whom she saved or poisoned; 0 = nobody). */
+  /** Tonight's pick (the witch's: whom she saves or poisons; 0 = nobody). */
   myPick: Choice;
+  /** Whether tonight's pick is final: confirmed (✅), or — a wolf's — overtaken by the pack's decision. */
+  myConfirmed: boolean;
   /** A wolf's pack: every wolf seat, the viewer's included. */
   pack: Seat[] | null;
-  /** A wolf, tonight: each living wolf's pick, live, until the wolves have decided. */
-  packPicks: Array<{seat: Seat; pick: Choice}> | null;
+  /** A wolf, tonight: each living wolf's pick and whether it is confirmed, live, until the wolves have decided. */
+  packPicks: Array<{seat: Seat; pick: Choice; confirmed: boolean}> | null;
   /** Tonight's target: to the wolves once decided, and to the witch while she may see it (0 = 空刀). */
   kill: Choice;
   /** The seer's checks and what each showed. */
@@ -342,14 +382,17 @@ export interface WerewolfView {
   /** The witch's potions, and whether her turn tonight is open, and what she did with it. */
   potions: {antidote: boolean; poison: boolean} | null;
   witchTurn: boolean;
+  /** The witch's question now: the antidote first (when she can save), then the poison. */
+  witchAsks: 'save' | 'poison' | null;
   witchDone: {save: boolean; poison: number} | null;
   /** The guard's pick of last night (not again tonight). */
   guardLast: Seat | null;
   /** A dying hunter: whether they may shoot (not if poisoned), and their aim before confirming. */
   canShoot: boolean | null;
   aim: Seat | null;
-  /** The viewer's ballot in the vote being held, until it is revealed. */
+  /** The viewer's ballot in the vote being held, until it is revealed, and whether it is confirmed. */
   myVote: Choice;
+  myVoteConfirmed: boolean;
   /** Every role, for a dead viewer when the table plays with 上帝視角 (in the 👁 popup only). */
   deadSight: RoleId[] | null;
 }
@@ -448,18 +491,36 @@ function selfSave(state: WerewolfState): boolean {
 const witchSees = (state: WerewolfState): boolean =>
   state.antidote || state.settings.witchSeesAfterSave;
 
-/** The living seats the night still waits for: the wolves until they decide, then the witch; the others' picks. */
+/**
+ * The witch's question now, in the narrator's order (the owner's live check, 2026-10-05: "救嗎？" then "毒嗎？"): the
+ * antidote while she can save tonight's target and hasn't said no, then the poison — she may use it on a night she
+ * still holds the antidote, on anyone but herself, the wolves' target too; one potion a night. Null before the wolves
+ * decide and once she is done.
+ */
+function witchAsks(state: WerewolfState): 'save' | 'poison' | null {
+  const night = state.tonight;
+  if (!night || night.kill === null || night.witch !== null) return null;
+  const witch = night.tasks.indexOf('witch') + 1;
+  if (witch === 0) return null;
+  const canSave = state.antidote && night.kill > 0 && (night.kill !== witch || selfSave(state));
+  return canSave && !night.saveDeclined ? 'save' : 'poison';
+}
+
+/**
+ * The living seats the night still waits for: the wolves until they decide, then the witch; the others until they
+ * have confirmed their pick.
+ */
 function pendingAtNight(state: WerewolfState): Seat[] {
   const night = state.tonight;
   if (!night || state.stage !== 'night') return [];
   return seatsOf(state.players).filter((seat) => {
     switch (night.tasks[seat - 1]) {
       case 'kill':
-        return night.kill === null && night.picks[seat - 1] === null;
+        return night.kill === null && !night.confirmed[seat - 1];
       case 'guard':
       case 'check':
       case 'decoy':
-        return night.picks[seat - 1] === null;
+        return !night.confirmed[seat - 1];
       case 'witch':
         return night.kill !== null && night.witch === null;
       default:
@@ -468,24 +529,36 @@ function pendingAtNight(state: WerewolfState): Seat[] {
   });
 }
 
-/**
- * The wolves' decision from the picks that are in (06 §4): the target most of them picked — 空刀 counts as a pick —
- * and a tie is no kill; or, under the 'agree' house rule, no kill unless every pick is the same.
- */
-function wolfKill(state: WerewolfState): number {
-  const night = state.tonight!;
-  const picks = livingWolves(state).flatMap((w) => {
-    const p = night.picks[w - 1];
-    return p === null || p === undefined ? [] : [p];
-  });
-  if (picks.length === 0) return 0;
-  if (state.settings.wolfSplit === 'agree')
-    return picks.every((p) => p === picks[0]) ? picks[0]! : 0;
+/** The picks most made (空刀 counts as a pick), from a list of picks: one target, or the tied ones. */
+function leaders(picks: readonly number[]): number[] {
+  if (picks.length === 0) return [];
   const tally = new Map<number, number>();
   for (const p of picks) tally.set(p, (tally.get(p) ?? 0) + 1);
   const best = Math.max(...tally.values());
-  const top = [...tally].filter(([, n]) => n === best);
-  return top.length === 1 ? top[0]![0] : 0;
+  return [...tally].filter(([, n]) => n === best).map(([p]) => p);
+}
+
+/** The living wolves' picks that are in (confirmed or not). */
+function packPicksIn(state: WerewolfState): number[] {
+  const night = state.tonight!;
+  return livingWolves(state).flatMap((w) => {
+    const p = night.picks[w - 1];
+    return p === null || p === undefined ? [] : [p];
+  });
+}
+
+/**
+ * The wolves' decision from the picks that are in (06 §4): the target most of them picked — 空刀 counts as a pick —
+ * and a tie is no kill; or, under the 'agree' house rule, no kill unless every pick is the same. Once every wolf has
+ * confirmed there is no tie to break: the last one to confirm can't leave one (`decide`).
+ */
+function wolfKill(state: WerewolfState): number {
+  const picks = packPicksIn(state);
+  if (picks.length === 0) return 0;
+  if (state.settings.wolfSplit === 'agree')
+    return picks.every((p) => p === picks[0]) ? picks[0]! : 0;
+  const top = leaders(picks);
+  return top.length === 1 ? top[0]! : 0;
 }
 
 /** Whether a dead player may use an ability now: the hunter, unless poisoned (06 §1). */
@@ -543,39 +616,85 @@ function settleNight(state: WerewolfState, at: number): WerewolfState {
 }
 
 /**
- * A seat's move tonight, folded by its task: the witch's is her potion (or none); anyone else's is their pick — the
- * seer's a check, recorded for good — and the last living wolf's completes the pack's decision, which opens the
- * witch's turn.
+ * A seat's move tonight, folded by its task. A pick only changes the seat's pick; a confirmation makes it final.
  */
 function nightMove(
   state: WerewolfState,
   event: Extract<WerewolfEvent, {type: 'NightMove'}>,
 ): WerewolfState {
   const night = state.tonight!;
-  const task = night.tasks[event.seat - 1];
+  const i = event.seat - 1;
+  if (event.confirm) return confirmPick(state, event.seat, event.target, event.at, false);
+  const moves = night.moves + 1;
+  return {
+    ...state,
+    tonight: {
+      ...night,
+      picks: night.picks.with(i, event.target),
+      order: night.order.with(i, moves),
+      moves,
+    },
+  };
+}
+
+/**
+ * A seat's pick made final, by its ✅ or by the night's defaults (`lapsed`): the seer's check is recorded for good; the
+ * witch's answer is taken — the antidote's save, or her 🙅 to it, after which her pick starts again for the poison
+ * (unless it is gone, or a deadline ends her night); and the last living wolf's confirmation completes the pack's
+ * decision, which opens the witch's turn.
+ */
+function confirmPick(
+  state: WerewolfState,
+  seat: Seat,
+  target: number,
+  at: number,
+  lapsed: boolean,
+): WerewolfState {
+  const night = state.tonight!;
+  const i = seat - 1;
+  const task = night.tasks[i];
+  const final: Night = {
+    ...night,
+    picks: night.picks.with(i, target),
+    confirmed: night.confirmed.with(i, true),
+  };
   if (task === 'witch') {
-    const poison = event.save ? 0 : event.target;
+    const asks = witchAsks(state);
+    const save = asks === 'save' && target > 0 && target === night.kill;
+    if (asks === 'save' && !save && state.poison && !lapsed) {
+      return {...state, tonight: {...night, saveDeclined: true, picks: night.picks.with(i, null)}};
+    }
+    const poison = asks === 'poison' ? target : 0;
     return {
       ...state,
-      antidote: state.antidote && !event.save,
+      antidote: state.antidote && !save,
       poison: state.poison && poison === 0,
-      tonight: {...night, witch: {save: event.save, poison}},
+      tonight: {...final, witch: {save, poison}},
     };
   }
-  const check =
-    task === 'check' && event.target > 0
-      ? [{night: night.n, seer: event.seat, target: event.target}]
-      : [];
-  const picked: WerewolfState = {
-    ...state,
-    checks: [...state.checks, ...check],
-    tonight: {...night, picks: night.picks.with(event.seat - 1, event.target)},
-  };
-  if (task !== 'kill' || night.kill !== null) return picked;
-  const decided = livingWolves(picked).every((w) => picked.tonight!.picks[w - 1] !== null);
+  const check = task === 'check' && target > 0 ? [{night: night.n, seer: seat, target}] : [];
+  const confirmed: WerewolfState = {...state, checks: [...state.checks, ...check], tonight: final};
+  if (task !== 'kill' || night.kill !== null) return confirmed;
+  const decided = livingWolves(confirmed).every((w) => final.confirmed[w - 1]);
   return decided
-    ? {...picked, tonight: {...picked.tonight!, kill: wolfKill(picked), killAt: event.at}}
-    : picked;
+    ? {...confirmed, tonight: {...final, kill: wolfKill(confirmed), killAt: at}}
+    : confirmed;
+}
+
+/**
+ * The night's defaults (a deadline, ⏭️, seats that left), folded from `DefaultsApplied`: whoever it names keeps the
+ * pick they made, confirmed, else makes none — the witch's night ends there, whichever question she was on. The
+ * wolves are left to the `WolvesDecided` that follows.
+ */
+function nightDefaults(state: WerewolfState, seats: readonly Seat[], at: number): WerewolfState {
+  let s = state;
+  for (const seat of seats) {
+    const task = s.tonight!.tasks[seat - 1];
+    if (task === null || task === undefined || task === 'kill') continue;
+    if (task === 'witch' && witchAsks(s) === null) continue;
+    s = confirmPick(s, seat, s.tonight!.picks[seat - 1] ?? 0, at, true);
+  }
+  return settleNight(s, at);
 }
 
 /**
@@ -745,17 +864,17 @@ function awaited(state: WerewolfState): Seat[] {
       return speaker === null ? [] : [speaker];
     }
     case 'vote':
-      return state.vote ? state.vote.voters.filter((s) => state.vote!.ballots[s - 1] === null) : [];
+      return state.vote ? state.vote.voters.filter((s) => !state.vote!.confirmed[s - 1]) : [];
     default:
       return [];
   }
 }
 
 /**
- * The documented defaults (06 §3, §12; R-G4) for whoever the game waits for: at night no action — the wolves decide
- * from the picks that are in, and the witch's turn then opens with a deadline of its own — a missing vote is an
- * abstention, a speech or a last word ends, and an ability goes unused unless the hunter had aimed (the aim stands,
- * like Avalon's Assassin's pick).
+ * The documented defaults (06 §3, §12; R-G4) for whoever the game waits for: at night a pick made stands, else no
+ * action — the wolves decide from the picks that are in, and the witch's turn then opens with a deadline of its own —
+ * in a vote a pick made counts and a missing one is an abstention, a speech or a last word ends, and an ability goes
+ * unused unless the hunter had aimed (the aim stands, like Avalon's Assassin's pick).
  */
 function defaults(
   state: WerewolfState,
@@ -772,20 +891,16 @@ function defaults(
     day: state.day,
     by,
     seats,
+    at: now,
   });
   switch (state.stage) {
     case 'night': {
-      // No move for whoever hasn't made one (a system move: no seat's tap is linked to it). A wolf who didn't pick
-      // counts out — the picks that are in decide — and then the witch's turn begins, with a deadline of its own.
-      const night = state.tonight!;
+      // Whoever hasn't confirmed: a pick made stands (like Avalon's Lady and Assassin), else no move — folded from the
+      // system's own event (`nightDefaults`), so no seat's tap is linked to it and nothing counts the wolves among
+      // them. A wolf who didn't pick counts out — the picks that are in decide — and then the witch's turn begins,
+      // with a deadline of its own.
       const events: WerewolfEvent[] = [lapse('night')];
-      for (const seat of seats) {
-        const task = night.tasks[seat - 1];
-        if (task === 'guard' || task === 'check' || task === 'decoy' || task === 'witch') {
-          events.push({type: 'NightMove', seat, target: 0, save: false, at: now});
-        }
-      }
-      if (night.kill === null)
+      if (state.tonight!.kill === null)
         events.push({type: 'WolvesDecided', target: wolfKill(state), at: now});
       return events;
     }
@@ -804,7 +919,8 @@ function defaults(
       return [lapse('speech'), ...endSpeech(after, seats[0]!, now, rng)];
     }
     case 'vote': {
-      // A missing vote counts as abstaining (06 §12); the ballot stays empty, so the reveal says it was missed.
+      // An unconfirmed pick counts; a missing vote counts as abstaining (06 §12) — the ballot stays empty, so the
+      // reveal says it was missed.
       const after = fold(state, [lapse('vote')]);
       return [lapse('vote'), ...reveal(after, now, rng)];
     }
@@ -831,9 +947,22 @@ function phaseOf(state: WerewolfState): string {
   }
 }
 
+/** A seat's ✅ tonight: its pick made final — `save` when it is the witch's yes to the antidote. */
+function confirmMove(state: WerewolfState, seat: Seat, now: number): WerewolfEvent {
+  const night = state.tonight!;
+  const target = night.picks[seat - 1] ?? 0;
+  const save =
+    night.tasks[seat - 1] === 'witch' &&
+    witchAsks(state) === 'save' &&
+    target > 0 &&
+    target === night.kill;
+  return {type: 'NightMove', seat, target, confirm: true, save, at: now};
+}
+
 /**
- * A night pick: its meaning is the seat's task tonight, and whatever it means it is one `NightMove` (S6). Every
- * refusal that would say a role is secret: never logged, a popup like any other.
+ * A night pick: its meaning is the seat's task tonight, and whatever it means it is one `NightMove` (S6). It can be
+ * changed until ✅; a confirmed pick is final for every role. Every refusal that would say a role is secret: never
+ * logged, a popup like any other.
  */
 function nightPick(
   state: WerewolfState,
@@ -846,42 +975,107 @@ function nightPick(
   if (!state.alive[me - 1]) return reject('dead');
   const task = night.tasks[me - 1] ?? null;
   if (task === null) return reject('no_task', undefined, true);
+  // The same refusal for every role: everyone confirms (in person, every prompt keeps its buttons all night).
+  if (night.confirmed[me - 1]) return reject('confirmed');
   if (target !== 0 && !isLiving(state, target)) return reject('not_alive', {seat: target});
-  const move = (save = false): WerewolfEvent[] => [
-    {type: 'NightMove', seat: me, target, save, at: now},
+  const move: WerewolfEvent[] = [
+    {type: 'NightMove', seat: me, target, confirm: false, save: false, at: now},
   ];
+  const same = night.picks[me - 1] === target;
   switch (task) {
     case 'kill':
-      // Until every living wolf has picked, a wolf may change their mind; then the pack has decided.
+      // A wolf past a deadline's decision (the pack decides at the last confirmation otherwise).
       if (night.kill !== null) return reject('wolves_done', undefined, true);
-      return night.picks[me - 1] === target ? [] : move();
+      return same ? [] : move;
     case 'guard':
       // "Not the same player two nights running" doesn't count a 空守 night (06 §12).
       if (target !== 0 && target === state.guardLast) {
         return reject('guard_repeat', {seat: target}, true);
       }
-      return night.picks[me - 1] === target ? [] : move();
+      return same ? [] : move;
     case 'check':
-      if (night.picks[me - 1] !== null) return reject('seer_done', undefined, true);
       if (target === me) return reject('seer_self', undefined, true);
-      return move();
+      return same ? [] : move;
     case 'witch': {
       if (night.kill === null) return reject('witch_wait', undefined, true);
-      if (night.witch !== null) return reject('witch_done', undefined, true);
-      if (target === 0) return move();
-      // Tapping the wolves' target saves them (when she sees it); tapping anyone else poisons them. One potion a night.
-      if (witchSees(state) && night.kill > 0 && target === night.kill) {
-        if (!state.antidote) return reject('witch_no_antidote', undefined, true);
-        if (target === me && !selfSave(state)) return reject('witch_self', undefined, true);
-        return move(true);
+      if (target !== 0) {
+        if (witchAsks(state) === 'save') {
+          // The antidote first: the wolves' target, or 🙅 — the poison is asked about next.
+          if (target !== night.kill) return reject('witch_save_only', {seat: night.kill}, true);
+        } else {
+          if (!state.poison) return reject('witch_no_poison', undefined, true);
+          if (target === me) return reject('witch_poison_self', undefined, true);
+        }
       }
-      if (!state.poison) return reject('witch_no_poison', undefined, true);
-      if (target === me) return reject('witch_poison_self', undefined, true);
-      return move();
+      return same ? [] : move;
     }
     case 'decoy':
-      return night.picks[me - 1] === target ? [] : move();
+      return same ? [] : move;
   }
+}
+
+/**
+ * ✅ 確定 at night (the live check, 2026-10-05): the seat's pick becomes final — the seer's check and the witch's answer
+ * take effect now. The pack decides once every living wolf has confirmed, so **the last wolf to confirm can't leave the
+ * pack split**: under 'plurality' not a tie (they join one of the tied picks — there always is one), under 'agree'
+ * not a pick that differs from one already confirmed. Both refusals are secret: only a wolf gets them.
+ */
+function nightConfirm(state: WerewolfState, me: Seat, now: number): WerewolfEvent[] | Rejection {
+  const night = state.tonight;
+  if (state.stage !== 'night' || !night) return reject('wrong_stage');
+  if (!state.alive[me - 1]) return reject('dead');
+  const task = night.tasks[me - 1] ?? null;
+  if (task === null) return reject('no_task', undefined, true);
+  if (night.confirmed[me - 1]) return reject('confirmed');
+  const mine = night.picks[me - 1] ?? null;
+  if (task === 'kill' && night.kill !== null) return reject('wolves_done', undefined, true);
+  if (task === 'witch' && night.kill === null) return reject('witch_wait', undefined, true);
+  if (mine === null) return reject('no_pick');
+  if (task === 'kill') {
+    const others = livingWolves(state).filter((w) => w !== me);
+    const confirmedPicks = others
+      .filter((w) => night.confirmed[w - 1])
+      .map((w) => night.picks[w - 1] ?? 0);
+    if (state.settings.wolfSplit === 'agree') {
+      const theirs = confirmedPicks.find((p) => p !== mine);
+      if (theirs !== undefined) return reject('wolf_agree', {target: theirs}, true);
+    } else if (confirmedPicks.length === others.length) {
+      const top = leaders([...confirmedPicks, mine]);
+      if (top.length > 1) {
+        return reject('wolf_tie', {tied: sortSeats(top).join(',')}, true);
+      }
+    }
+  }
+  return [confirmMove(state, me, now)];
+}
+
+/** Why a seat may not vote in the vote being held: a revealed idiot, a PK candidate, the dead. */
+function voterRejection(state: WerewolfState, me: Seat): Rejection | undefined {
+  const vote = state.vote!;
+  if (vote.voters.includes(me)) return undefined;
+  return reject(me === state.idiot ? 'idiot_no_vote' : state.alive[me - 1] ? 'not_voter' : 'dead');
+}
+
+/**
+ * ✅ 確定 in a vote (the owner's live check, 2026-10-05: a tap by mistake was a vote cast): the ballot is final, and the
+ * last confirmation reveals the vote.
+ */
+function voteConfirm(
+  state: WerewolfState,
+  me: Seat,
+  now: number,
+  rng: Rng,
+): WerewolfEvent[] | Rejection {
+  const vote = state.vote;
+  if (state.stage !== 'vote' || !vote) return reject('wrong_stage');
+  const refused = voterRejection(state, me);
+  if (refused) return refused;
+  if (vote.confirmed[me - 1]) return reject('vote_confirmed');
+  if (vote.ballots[me - 1] === null) return reject('no_pick');
+  const done: WerewolfEvent = {type: 'VoteConfirmed', seat: me};
+  const after = fold(state, [done]);
+  const last = after.vote!.voters.every((s) => after.vote!.confirmed[s - 1]);
+  return last ? [done, ...reveal(after, now, rng)] : [done];
 }
 
 function decide(
@@ -910,6 +1104,10 @@ function decide(
   switch (action.type) {
     case 'night':
       return nightPick(state, me, action.target, now);
+    case 'confirm':
+      return state.stage === 'vote'
+        ? voteConfirm(state, me, now, rng)
+        : nightConfirm(state, me, now);
     case 'aim':
     case 'shoot': {
       if (state.stage !== 'death' || state.step?.seat !== me) return reject('not_your_turn');
@@ -938,21 +1136,17 @@ function decide(
       }
       return endSpeech(state, me, now, rng);
     case 'vote': {
+      // A pick, changeable until ✅ (`voteConfirm`).
       const vote = state.vote;
       if (state.stage !== 'vote' || !vote) return reject('wrong_stage');
-      if (!vote.voters.includes(me)) {
-        return reject(
-          me === state.idiot ? 'idiot_no_vote' : state.alive[me - 1] ? 'not_voter' : 'dead',
-        );
-      }
+      const refused = voterRejection(state, me);
+      if (refused) return refused;
+      if (vote.confirmed[me - 1]) return reject('vote_confirmed');
       if (action.target !== 0 && !vote.candidates.includes(action.target)) {
         return reject('vote_target', {seat: action.target});
       }
       if (vote.ballots[me - 1] === action.target) return [];
-      const cast: WerewolfEvent = {type: 'VoteCast', seat: me, target: action.target};
-      const after = fold(state, [cast]);
-      const last = after.vote!.voters.every((s) => after.vote!.ballots[s - 1] !== null);
-      return last ? [cast, ...reveal(after, now, rng)] : [cast];
+      return [{type: 'VoteCast', seat: me, target: action.target}];
     }
     default:
       return reject('unknown_action');
@@ -1005,8 +1199,12 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
           endDelay: event.endDelay,
           tasks: seatsOf(state.players).map((s) => taskAtNightfall(state, s)),
           picks: Array<Choice>(state.players).fill(null),
+          confirmed: Array<boolean>(state.players).fill(false),
+          order: Array<number>(state.players).fill(0),
+          moves: 0,
           kill: null,
           killAt: null,
+          saveDeclined: false,
           witch: null,
           dawnAt: null,
         },
@@ -1110,6 +1308,7 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
           candidates: event.candidates,
           voters: event.voters,
           ballots: Array<Choice>(state.players).fill(null),
+          confirmed: Array<boolean>(state.players).fill(false),
         },
       };
     case 'VoteCast':
@@ -1119,7 +1318,15 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
             vote: {...state.vote, ballots: state.vote.ballots.with(event.seat - 1, event.target)},
           }
         : state;
-    case 'VotesRevealed':
+    case 'VoteConfirmed':
+      return state.vote
+        ? {
+            ...state,
+            vote: {...state.vote, confirmed: state.vote.confirmed.with(event.seat - 1, true)},
+          }
+        : state;
+    case 'VotesRevealed': {
+      const vote = state.vote;
       return {
         ...state,
         stage: 'day',
@@ -1129,15 +1336,17 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
           {
             day: event.day,
             kind: event.kind,
-            candidates: state.vote?.candidates ?? [],
-            voters: state.vote?.voters ?? [],
+            candidates: vote?.candidates ?? [],
+            voters: vote?.voters ?? [],
             ballots: event.ballots,
             top: event.top,
             exiled: event.exiled,
             idiot: false,
+            late: vote ? vote.voters.filter((s) => !vote.confirmed[s - 1]) : [],
           },
         ],
       };
+    }
     case 'IdiotRevealed': {
       const last = state.reveals.at(-1);
       return {
@@ -1156,7 +1365,11 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
       };
     case 'DefaultsApplied': {
       const {stage, night, day, by, seats} = event;
-      return {...state, lapses: [...state.lapses, {stage, night, day, by, seats}]};
+      const after =
+        stage === 'night' && state.stage === 'night'
+          ? nightDefaults(state, seats, event.at)
+          : state;
+      return {...after, lapses: [...state.lapses, {stage, night, day, by, seats}]};
     }
     case 'GameOver':
       return {
@@ -1185,16 +1398,12 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
   const wolf = myRole === 'wolf';
   const witch = myRole === 'witch';
   const witchTurn = witch && task === 'witch' && night !== null && night.kill !== null;
-  const myPick: Choice =
-    me === null || !night
-      ? null
-      : task === 'witch'
-        ? night.witch === null
-          ? null
-          : night.witch.save
-            ? night.kill
-            : night.witch.poison
-        : (night.picks[me - 1] ?? null);
+  const myPick: Choice = me === null || !night ? null : (night.picks[me - 1] ?? null);
+  // A wolf's pick is final once the pack has decided, confirmed or not (a deadline decides with the picks in).
+  const myConfirmed =
+    me !== null &&
+    night !== null &&
+    (night.confirmed[me - 1] === true || (task === 'kill' && night.kill !== null));
   const dead = me !== null && !state.alive[me - 1];
   const s = state.settings;
   return {
@@ -1246,7 +1455,7 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
             kind: state.vote.kind,
             candidates: state.vote.candidates,
             voters: state.vote.voters,
-            voted: state.vote.voters.filter((v) => state.vote!.ballots[v - 1] !== null),
+            voted: state.vote.voters.filter((v) => state.vote!.confirmed[v - 1]),
           }
         : null,
     reveals: state.reveals,
@@ -1262,10 +1471,15 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
     myTeam: myRole === null ? null : TEAM_OF[myRole],
     task,
     myPick,
+    myConfirmed,
     pack: wolf ? seatsWith(state.roles, 'wolf') : null,
     packPicks:
       wolf && night && night.kill === null
-        ? livingWolves(state).map((w) => ({seat: w, pick: night.picks[w - 1] ?? null}))
+        ? livingWolves(state).map((w) => ({
+            seat: w,
+            pick: night.picks[w - 1] ?? null,
+            confirmed: night.confirmed[w - 1] === true,
+          }))
         : null,
     kill:
       night && night.kill !== null && ((wolf && task === 'kill') || (witchTurn && witchSees(state)))
@@ -1283,6 +1497,7 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
         : null,
     potions: witch ? {antidote: state.antidote, poison: state.poison} : null,
     witchTurn,
+    witchAsks: witch && task === 'witch' && night ? witchAsks(state) : null,
     witchDone: witch && night ? night.witch : null,
     guardLast: myRole === 'guard' ? state.guardLast : null,
     canShoot:
@@ -1294,18 +1509,31 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
       me !== null && state.stage === 'vote' && state.vote
         ? (state.vote.ballots[me - 1] ?? null)
         : null,
+    myVoteConfirmed:
+      me !== null && state.stage === 'vote' && state.vote?.confirmed[me - 1] === true,
     deadSight: dead && s.deadSeeAll && !over ? state.roles : null,
   };
 }
 
-/** The same choices for every task, so every night prompt looks alike (S4): each living seat, and 🙅 nobody. */
-function nightOptions(state: WerewolfState): Array<PromptOption<WerewolfAction>> {
+/**
+ * The same choices for every task, so every night prompt looks alike (S4): each living seat, 🙅 nobody, and ✅ once
+ * the seat has a pick it may still confirm — which depends on the seat's own pick, never on its role (a wolf whose
+ * pack has decided shows as confirmed).
+ */
+function nightOptions(state: WerewolfState, seat: Seat): Array<PromptOption<WerewolfAction>> {
+  const night = state.tonight!;
+  const task = night.tasks[seat - 1];
+  const open =
+    night.picks[seat - 1] !== null &&
+    !night.confirmed[seat - 1] &&
+    !(task === 'kill' && night.kill !== null);
   return [
     ...livingSeats(state).map((s) => ({
       arg: String(s),
       action: {type: 'night', target: s} as const,
     })),
     {arg: '0', action: {type: 'night', target: 0}},
+    ...(open ? [{arg: 'ok', action: {type: 'confirm'} as const}] : []),
   ];
 }
 
@@ -1320,25 +1548,22 @@ function prompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[] {
         {
           key: 'night',
           ns: 'nt',
-          options: open ? nightOptions(state) : [],
+          options: open ? nightOptions(state, seat) : [],
           context: {night: night.n},
         },
       ];
-      // In person everyone alive has the same prompt, with the same buttons, all night (06 §9): a refusal comes as
-      // a popup, never as a missing button. Online only who can act has one, and a part done loses its buttons.
+      // In person everyone alive has the same prompt, with the same buttons, all night (06 §9): a refusal — a pick
+      // already confirmed included — comes as a popup, never as a missing button. Online only who can act has one,
+      // and a confirmed pick loses its buttons.
       if (state.settings.decoys) return prompt(true);
+      const done = night.confirmed[seat - 1];
       switch (task) {
         case 'kill':
-          return prompt(night.kill === null);
-        case 'guard':
-          // The guard may change their mind until dawn.
-          return prompt(true);
-        case 'check':
-          return prompt(night.picks[seat - 1] === null);
+          return prompt(night.kill === null && !done);
         case 'witch':
           return night.kill === null ? [] : prompt(night.witch === null);
         default:
-          return [];
+          return prompt(!done);
       }
     }
     case 'death': {
@@ -1367,22 +1592,22 @@ function prompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[] {
         },
       ];
     case 'vote': {
+      // A candidate or 🙅, then ✅ once there is a pick; a confirmed ballot is the seat's part done (no buttons).
       const vote = state.vote;
       if (!vote || !vote.voters.includes(seat)) return [];
-      return [
-        {
-          key: 'vote',
-          ns: 'v',
-          options: [
+      const options: Array<PromptOption<WerewolfAction>> = vote.confirmed[seat - 1]
+        ? []
+        : [
             ...vote.candidates.map((c) => ({
               arg: String(c),
               action: {type: 'vote', target: c} as const,
             })),
             {arg: '0', action: {type: 'vote', target: 0}},
-          ],
-          context: {day: vote.day},
-        },
-      ];
+            ...(vote.ballots[seat - 1] !== null
+              ? [{arg: 'ok', action: {type: 'confirm'} as const}]
+              : []),
+          ];
+      return [{key: 'vote', ns: 'v', options, context: {day: vote.day}}];
     }
     default:
       return [];
@@ -1489,122 +1714,84 @@ function talk(state: WerewolfState, seat: Seat): {channel: string; to: Seat[]} |
   }
 }
 
-/** Typed words that abstain from a vote, and that end a speech or a last word (04 §1: buttons first, typing works). */
-const ABSTAIN = new Set(['0', '棄票', '弃票', '棄權', '弃权', 'abstain', 'pass', 'skip', '🙅']);
-const DONE = new Set([
-  '過',
-  '过',
-  'pass',
-  '說完了',
-  '说完了',
-  '說完',
-  '说完',
-  '完畢',
-  '完毕',
-  '下一位',
-  'done',
-  'next',
-]);
-
 /**
- * Typed input: a vote (`5`, `5號`, `棄票`), and the speaker's or the dying player's "說完了". Never a night pick nor
- * the hunter's aim: the text would stay in the chat for a neighbour to read (S4).
+ * A fake wolf's pick (dev): the pick a packmate confirmed (the most confirmed, the latest of a tie), else the latest
+ * pick a packmate made — so a person playing a wolf leads the fakes, who follow whoever moved last — else a random
+ * prey (空刀 now and then).
  */
-function parseText(
-  state: WerewolfState,
-  seat: Seat,
-  text: string,
-): WerewolfAction | Rejection | undefined {
-  if (!isSeat(state, seat)) return undefined;
-  const typed = text
-    .normalize('NFKC')
-    .trim()
-    .toLowerCase()
-    .replace(/[!.。！]+$/u, '');
-  switch (state.stage) {
-    case 'vote': {
-      const vote = state.vote;
-      if (!vote || !vote.voters.includes(seat)) return undefined;
-      if (ABSTAIN.has(typed)) return {type: 'vote', target: 0};
-      const m = /^(\d{1,2})\s*(?:號|号)?$/u.exec(typed);
-      if (!m) return undefined;
-      const target = Number(m[1]);
-      return vote.candidates.includes(target)
-        ? {type: 'vote', target}
-        : reject('vote_target', {seat: target});
+function fakeWolfPick(state: WerewolfState, seat: Seat, rng: Rng): number {
+  const night = state.tonight!;
+  const latest = (seats: Seat[]): number | undefined => {
+    const by = [...seats].sort((a, b) => night.order[b - 1]! - night.order[a - 1]!);
+    return by.length > 0 ? (night.picks[by[0]! - 1] ?? undefined) : undefined;
+  };
+  const mates = livingWolves(state).filter((w) => w !== seat && night.picks[w - 1] !== null);
+  const sure = mates.filter((w) => night.confirmed[w - 1]);
+  if (sure.length > 0) {
+    const top = leaders(sure.map((w) => night.picks[w - 1]!));
+    return top.length === 1
+      ? top[0]!
+      : latest(sure.filter((w) => top.includes(night.picks[w - 1]!)))!;
+  }
+  const led = latest(mates);
+  if (led !== undefined) return led;
+  // Nobody else has picked: keep the pick made, or make one.
+  const mine = night.picks[seat - 1];
+  if (mine !== null && mine !== undefined) return mine;
+  const prey = livingSeats(state).filter((s) => !isWolf(state.roles[s - 1]));
+  return prey.length === 0 || rng.int(100) < 8 ? 0 : rng.pick(prey);
+}
+
+/** A fake player's night pick (dev), before confirming it. */
+function fakeNightPick(state: WerewolfState, seat: Seat, task: NightTask, rng: Rng): number {
+  const others = livingSeats(state).filter((s) => s !== seat);
+  switch (task) {
+    case 'kill':
+      return fakeWolfPick(state, seat, rng);
+    case 'guard': {
+      const allowed = livingSeats(state).filter((s) => s !== state.guardLast);
+      return rng.int(100) < 10 ? 0 : rng.pick(allowed);
     }
-    case 'speech':
-      return state.speeches && speakerOf(state.speeches) === seat && DONE.has(typed)
-        ? {type: 'endSpeech'}
-        : undefined;
-    case 'death':
-      return state.step?.seat === seat && DONE.has(typed) ? {type: 'pass'} : undefined;
-    default:
-      return undefined;
+    case 'check': {
+      const unchecked = others.filter((s) => !state.checks.some((c) => c.target === s));
+      return unchecked.length > 0 ? rng.pick(unchecked) : 0;
+    }
+    case 'witch': {
+      // The antidote's question: a save more often than not; then the poison's, now and then (never the target seen).
+      const kill = state.tonight!.kill ?? 0;
+      if (witchAsks(state) === 'save') return rng.int(100) < 60 ? kill : 0;
+      const victims = others.filter((s) => !(witchSees(state) && s === kill));
+      return state.poison && victims.length > 0 && rng.int(100) < 25 ? rng.pick(victims) : 0;
+    }
+    case 'decoy':
+      return others.length > 0 ? rng.pick(others) : 0;
   }
 }
 
 /**
- * A fake player's move (dev): the wolves follow the pack's first pick more often than not; the guard, the seer and
- * the decoys pick at random; the witch saves more often than she poisons; a dying hunter shoots; speeches end at once;
- * votes go at random (an abstention now and then). Nothing once the seat has done its part.
+ * A fake player's move (dev): at night a pick, then ✅ — the wolves follow the pack (`fakeWolfPick`) and confirm once
+ * every packmate has picked; the guard, the seer and the decoys pick at random; the witch saves more often than she
+ * poisons. A dying hunter shoots; speeches end at once; votes go at random (an abstention now and then), then ✅.
+ * Nothing once the seat has done its part.
  */
 function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | undefined {
   switch (state.stage) {
     case 'night': {
       const night = state.tonight;
       const task = taskOf(state, seat);
-      if (!night || task === null) return undefined;
-      const others = livingSeats(state).filter((s) => s !== seat);
-      const pick = night.picks[seat - 1];
-      switch (task) {
-        case 'kill': {
-          if (night.kill !== null || pick !== null) return undefined;
-          const pack = livingWolves(state)
-            .map((w) => night.picks[w - 1])
-            .find((p): p is number => p !== null && p !== undefined);
-          if (pack !== undefined && rng.int(100) < 80) return {type: 'night', target: pack};
-          const prey = others.filter((s) => !isWolf(state.roles[s - 1]));
-          return {
-            type: 'night',
-            target: prey.length === 0 || rng.int(100) < 8 ? 0 : rng.pick(prey),
-          };
-        }
-        case 'guard': {
-          if (pick !== null) return undefined;
-          const allowed = livingSeats(state).filter((s) => s !== state.guardLast);
-          return {type: 'night', target: rng.int(100) < 10 ? 0 : rng.pick(allowed)};
-        }
-        case 'check': {
-          if (pick !== null) return undefined;
-          const unchecked = others.filter((s) => !state.checks.some((c) => c.target === s));
-          return {type: 'night', target: unchecked.length > 0 ? rng.pick(unchecked) : 0};
-        }
-        case 'witch': {
-          const kill = night.kill;
-          if (kill === null || night.witch !== null) return undefined;
-          const sees = witchSees(state);
-          if (
-            sees &&
-            kill > 0 &&
-            state.antidote &&
-            (kill !== seat || selfSave(state)) &&
-            rng.int(100) < 60
-          ) {
-            return {type: 'night', target: kill};
-          }
-          const victims = others.filter((s) => !(sees && s === kill));
-          if (state.poison && victims.length > 0 && rng.int(100) < 25) {
-            return {type: 'night', target: rng.pick(victims)};
-          }
-          return {type: 'night', target: 0};
-        }
-        case 'decoy':
-          return pick !== null
-            ? undefined
-            : {type: 'night', target: rng.pick(others.length > 0 ? others : [0])};
+      if (!night || task === null || night.confirmed[seat - 1]) return undefined;
+      if (task === 'kill' && night.kill !== null) return undefined;
+      if (task === 'witch' && (night.kill === null || night.witch !== null)) return undefined;
+      const pick = night.picks[seat - 1] ?? null;
+      if (task === 'kill') {
+        const want = fakeWolfPick(state, seat, rng);
+        if (pick !== want) return {type: 'night', target: want};
+        const waiting = livingWolves(state).some((w) => w !== seat && night.picks[w - 1] === null);
+        return waiting ? undefined : {type: 'confirm'};
       }
-      return undefined;
+      return pick === null
+        ? {type: 'night', target: fakeNightPick(state, seat, task, rng)}
+        : {type: 'confirm'};
     }
     case 'death': {
       const step = state.step;
@@ -1620,7 +1807,8 @@ function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | 
       return state.speeches && speakerOf(state.speeches) === seat ? {type: 'endSpeech'} : undefined;
     case 'vote': {
       const vote = state.vote;
-      if (!vote || !vote.voters.includes(seat) || vote.ballots[seat - 1] !== null) return undefined;
+      if (!vote || !vote.voters.includes(seat) || vote.confirmed[seat - 1]) return undefined;
+      if (vote.ballots[seat - 1] !== null) return {type: 'confirm'};
       const others = vote.candidates.filter((c) => c !== seat);
       return {
         type: 'vote',
@@ -1695,7 +1883,10 @@ export const werewolfRules: GameModule<
   WerewolfView
 > = {
   id: 'werewolf',
-  rulesVersion: 1,
+  // 2: every night pick is confirmed (✅), and the pack decides on the last confirmation (the live check, 2026-10-05).
+  // 3: the vote is confirmed too; the witch is asked about the antidote, then the poison; the night's defaults are
+  // folded from DefaultsApplied (the second live check, 2026-10-05).
+  rulesVersion: 3,
   players: {min: 6, max: 12},
   // 09: the names `/new` and `/rules` accept.
   aliases: ['狼人殺', '狼人杀', '狼人', 'wolf', 'werewolves'],
@@ -1717,7 +1908,7 @@ export const werewolfRules: GameModule<
   skip,
   awaited,
   talk,
-  parseText,
+  // No parseText: every move is a button (the owner's live check, 2026-10-05) — typed text is table talk online.
   autoplay,
   secret: (event) =>
     event.type === 'Dealt' ||

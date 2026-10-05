@@ -180,7 +180,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       return {
         text: lines.join('\n'),
         silent: true,
-        buttons: [...pairs(fields.map(fieldButton)), [btn(copy.backButton(), 'ms')]],
+        buttons: [...fitted(fields.map(fieldButton)), [btn(copy.backButton(), 'ms')]],
       };
     }
     case 'seats': {
@@ -265,4 +265,28 @@ function pairs(buttons: UiButton[]): UiButton[][] {
   const rows: UiButton[][] = [];
   for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
   return rows;
+}
+
+/**
+ * How wide a label is on a phone, in half-width units: a CJK character or an emoji counts two. Half a row shows about
+ * 20 (「女巫自救：只有第一晚」 fits; 「解藥用完後看刀口：看得到」 is cut).
+ */
+export function labelWidth(label: string): number {
+  let width = 0;
+  for (const ch of label)
+    width += /[\p{Script=Han}\p{Emoji_Presentation}　-ヿ＀-￯]/u.test(ch) ? 2 : 1;
+  return width;
+}
+
+/** The widest label that still fits half a row. */
+const HALF_ROW = 20;
+
+/**
+ * Buttons two to a row while every label fits half a row, else one a row — all of them, so the menu stays even
+ * (the owner's live check, 2026-10-05: Werewolf's house rules were cut to 「解藥用完後看刀口：…」).
+ */
+function fitted(buttons: UiButton[]): UiButton[][] {
+  return buttons.every((b) => labelWidth(b.label) <= HALF_ROW)
+    ? pairs(buttons)
+    : buttons.map((b) => [b]);
 }

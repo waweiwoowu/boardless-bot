@@ -53,15 +53,26 @@ command; and Avalon's house rule, the leader taking a team back once (⚙️, on
 its own ▶️ before the post-game card, the take-back is said in the next vote, the team's ✅ is greyed out until the count
 is right, and 📜 on the vote section shows the record in place. Game images are built with placeholders ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#game-images-built-2026-10-05)): each game's
 `assets/` (PNG or JPEG, a manifest), and 🖼 on the role card — blurred, deleted after 15 s. All of it is merged (PR #14).
-**P4 (狼人殺, the bot as 主持人) is built** on `feat/p4-werewolf-core` (2026-10-05, [12 P4](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p4-outcome-2026-10-05)):
+**P4 (狼人殺, the bot as 主持人) is merged** (PR #15, 2026-10-05, [12 P4](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p4-outcome-2026-10-05)):
 `packages/game-werewolf` — presets for 6–12, the house rules as settings, a night played all at once with the same
 night prompt for every living player in person and a shortest night, dawn, the same death step for everyone (the
 hunter's shot), speeches through the engine's new speech turns, the exile vote with a PK and the idiot, win checks in
 action order, the wolves' and the dead's channels online, the review, `/history` and stats — offered in every profile,
-with two golden transcripts (nine seats in person, twelve online); 559 tests green, no schema change. **Still open:**
-the owner's live games on the test bot (nine and twelve seats with fakes), one real game and the house rules'
-confirmation (Q6), then `v0.1.0-alpha.3`; real role art; the friends' check of their notes; an online game with real
-players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+with two golden transcripts (nine seats in person, twelve online); no schema change. **The owner's live check**
+(2026-10-05, [12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p4-live-check-2026-10-05)): six, nine and
+twelve seats in person against fake players, to the end — and two changes, on `fix/p4-live-checks`: every night pick
+is confirmed with ✅ (the pack decides on the last confirmation, which can't leave a tie; rules version 2), and dawn,
+shots and the idiot's card go into one day section edited in place. **A second live check** the same day (the owner
+as wolf, hunter and witch; 🔔, ⏭️, typed moves, `/stats`, `/lang en`, [12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p4-second-live-check-2026-10-05))
+brought five more there: the exile vote is confirmed with ✅ too, the witch is asked about the antidote and then the
+poison (rules version 3), Werewolf reads no typed moves, an answered question (⏭️'s "好的。") is deleted, and a
+settings submenu with long labels gives each its own row; 565 tests green. A third check played the guard, the idiot
+voted out and 自訂 roles; the night prompt now says 👁 keeps up to date and, in person, that everyone ✅s (villagers
+too); the dev log is also saved to `data/logs/dev-<date>.log`; the owner confirmed the three open decisions. **Nothing
+technical blocks P5** ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#is-anything-blocking-p5-2026-10-05)):
+merge `fix/p4-live-checks`, tag `v0.1.0-alpha.3`. **Still open:** online play
+(timers, channels, the witch's late prompt), one real game and the house rules' confirmation (Q6), Q19 (online logs),
+then `v0.1.0-alpha.3`; real role art; the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 

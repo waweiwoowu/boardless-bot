@@ -31,47 +31,71 @@ every result, so nobody sits out to moderate.
    in the game ("本局角色：…"); `/role` sends it again. It comes alone at first: read it, then press
    **▶️ 看好了，繼續** (or wait 20 seconds) for the **pinned board** and the first night.
 5. **The night (🌙), everyone at once.** In person, **every living player gets the same night prompt** — a button per
-   living seat, 🙅 不選 and 👁 看身分 — and what a tap does is your role's, said only in your 👁 popup:
-   - **狼人:** the kill. The popup shows the pack's picks as they come ("今晚：3→5 號、4→5 號、9→未選"); once every
-     wolf has picked, it's decided — the most picked (a tie: no kill). 🙅 is 空刀, and a wolf may pick a wolf. A wolf
-     can change their pick until the pack has decided.
-   - **預言家:** checks one player; the popup says good or wolf. Final on the tap.
+   living seat, 🙅 不選, **✅ 確定** and 👁 看身分 — and what a tap does is your role's, said only in your 👁 popup.
+   **Every pick takes two taps:** a seat (or 🙅), which you can still change, then **✅ 確定**, after which it is
+   final (✅ is grey until you have a pick, and once it is confirmed; a tap after that gets "你今晚已經確定了"). Every
+   night prompt also says that 👁 keeps up to date — "👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），
+   預言家看查驗結果" — the same line for everyone, naming every role, so it gives nobody away. In person **everyone
+   must ✅, villagers too** — the night waits for every living player, and without timers only the host's ⏭️ would end
+   it; the prompt says so ("每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。"):
+   - **狼人:** the kill. The popup shows the pack's picks as they come, ✓ once confirmed ("今晚：3→5 號✓、4→5 號、
+     9→未選"). It's decided once **every wolf has confirmed** — the most picked — and **the last wolf to confirm can't
+     leave a tie**: their ✅ is refused with a popup naming the tied picks ("你最後確定，會平票（3 號、5 號）：改選其中
+     一個再按 ✅"), and joining one of them decides it. 🙅 is 空刀, and a wolf may pick a wolf. Under the 不刀 house
+     rule (the wolves must agree), a wolf can only confirm what a packmate already confirmed.
+   - **預言家:** checks one player; after ✅ the popup says good or wolf.
    - **守衛** (10 players, or 自訂): protects one player, themselves too, never the same one two nights running.
-   - **女巫:** waits until the wolves have decided — her prompt and every board then say "🐺 狼人：已經決定了" — and
-     the popup says whom they attacked. Tap that player to **save** them, anyone else to **poison** them, 🙅 for
-     neither. One antidote and one poison a game, one potion a night; final on the tap.
+   - **女巫:** waits until the wolves have decided — her prompt and every board then say "🐺 狼人：已經決定了" — then
+     gets the narrator's two questions, each a pick and ✅. **The antidote first:** the popup says whom they attacked;
+     tap that player to **save** them, or 🙅 and ✅ for no. **Then the poison** (if she said no and still has it):
+     tap anyone but herself — the attacked player too — or 🙅. The popup says which question it is and what the pick
+     will do ("已選：救 6 號", "已選：毒 3 號"), so a tap by mistake can be fixed before ✅. One antidote and one poison
+     a game, one potion a night: she can poison on a night she still holds the antidote, but a save ends her night.
+     With no antidote left, the attack a 空刀, or herself attacked where she can't save herself, only the poison is
+     asked.
    - **平民, 獵人, 白痴:** a "suspect" pick that does nothing (it's kept for the statistics) — so no screen shows who
      has a role.
 
    Online, only the players who act get a night prompt: the wolves, the seer and the guard at once, the witch once the
-   wolves have decided.
-6. **Dawn (☀️):** "☀️ 第 2 天：天亮了！ 昨晚出局：8 號 阿福", or "昨晚是平安夜" — who, never how (the review tells).
-   In person, dawn waits for the shortest night (20 seconds, plus up to 10 at random) and comes a few seconds after the
-   last pick, so its timing gives nobody away; online it comes with the last move.
+   wolves have decided; a confirmed pick loses its buttons.
+6. **Dawn (☀️)** is no message of its own: everyone's **day section** — one message, silent, edited in place every
+   day — says who died, never how (the review tells): "📊 第 2 天的結果 / 🌙 第 2 夜出局：8 號 阿福", or "平安夜". The
+   night's prompt goes, and the next prompt (a death's step, a speech) is what buzzes. In person, dawn waits for the
+   shortest night (20 seconds, plus up to 10 at random) and comes a few seconds after the last ✅, so its timing gives
+   nobody away; online it comes with the last move.
 7. **Each dead player's step:** every death, one after the other, gets **the same message** — 💀 你出局了, last words
    when the rules give them (the first night's dead, and everyone who dies by day), and a button per living seat with
-   **⏭️ 結束** (or type 說完了). Only the hunter's tap does something: then **💥 確定開槍** confirms, and everyone is told
-   ("💥 5 號 Nova 是獵人！開槍帶走了 4 號 Pixel。"). A poisoned hunter's tap gets a popup: he can't shoot. Everyone
-   else taps ⏭️ — and so does a hunter who keeps his gun, who looks like everyone else.
+   **⏭️ 結束**. Only the hunter's tap does something: then **💥 確定開槍** confirms, and the day
+   section says it ("💥 5 號 Nova（獵人）開槍帶走了 4 號 Pixel"; the board too). A poisoned hunter's tap gets a popup: he
+   can't shoot. Everyone else taps ⏭️ — and so does a hunter who keeps his gun, who looks like everyone else.
 8. **Speeches (🗣️):** clockwise from the seat after the lowest-numbered player who died in the night (from a random
    seat after a quiet night).
-   The speaker gets "🗣️ 輪到你發言（第 1 天，4/8）" with **⏭️ 結束發言** (or type 說完了); the board shows whose turn
-   it is. In person, just talk; online, what the speaker types goes to the table as their speech.
-9. **The exile vote (🗳️):** everyone alive taps a seat or **🙅 棄票** — or types a seat number, or 棄票 — and can
-   change it until the last vote is in. The **vote section** then shows it seat by seat, one message edited in place
-   (`/history` has the earlier ones):
+   The speaker gets "🗣️ 輪到你發言（第 1 天，4/8）" with **⏭️ 結束發言**; the board shows whose turn it is. In
+   person, just talk; online, what the speaker types goes to the table as their speech.
+9. **The exile vote (🗳️):** like a night pick, two taps — a seat or **🙅 棄票**, which can still change, then
+   **✅ 確定** (grey until there is a pick). Once confirmed the prompt says "✅ 你投了：…" without buttons, and the
+   board marks the seat ✅ (a pick alone shows nothing). The last ✅ reveals the vote, and the **day section** shows it
+   seat by seat under the night's deaths (`/history` and 📜 on the section have the earlier days):
    ```
-   📊 上次投票結果
+   📊 第 3 天的結果
 
-   🗳️ 第 1 天放逐投票
-   3 號 Lulu：3 票（2、6、8）
-   1 號 Kiki：1 票（5）
-   棄票：1 號
-   → 3 號 Lulu 被放逐
+   🌙 第 3 夜出局：1 號 Kiki
+
+   🗳️ 放逐投票
+   5 號 Nova：2 票（10、12）
+   7 號 小美：2 票（5、11）
+   棄票：6 號
+   → 5、7 號平票 → PK
+
+   ⚖️ PK 投票（5、7 號）
+   5 號 Nova：4 票（2、9、11、12）
+   7 號 小美：2 票（6、10）
+   → 5 號 Nova 被放逐
+   💥 5 號 Nova（獵人）開槍帶走了 4 號 Pixel
    ```
    The most voted is out — with last words, and the hunter's shot if it's him. **A tie:** the tied players speak again
    (**PK**) and the others vote among them; another tie and nobody is out. **The idiot**, voted out, shows the card and
-   stays — but votes no more.
+   stays — but votes no more (the day section says so).
 10. **Win checks** after every death, in the order the deaths happened (the wolves' kill, then the poison, then a
    shot): the game ends the moment a side has won.
 11. **The end:** every role on the final board (🏆 on the winners), and the result alone with **▶️ 看復盤**; the review
@@ -101,7 +125,7 @@ lobby card lists any the host changed:
 | 解藥用完後看刀口 (the target, once the antidote is gone) | 看不到 · 看得到 | 看不到 |
 | 同守同救 (guarded and saved) | 死亡 · 存活 | 死亡 |
 | 夜晚死者遺言 (last words at night) | 只有第一晚 · 每晚都有 · 都沒有 — the day's dead always have them | 只有第一晚 |
-| 狼人意見不同 (the wolves disagree) | 票多的刀 (a tie: no kill) · 不刀 (no kill unless they agree) | 票多的刀 |
+| 狼人意見不同 (the wolves disagree) | 票多的刀 (the most picked; the last to confirm can't leave a tie — at a deadline a tie is no kill) · 不刀 (they must agree: a wolf confirms only what a packmate confirmed — at a deadline, no kill unless they did) | 票多的刀 |
 | 放逐平票 (a tied exile vote) | PK 一次 · 沒人出局 | PK 一次 |
 | 翻牌的白痴 (a revealed idiot) | 不能再被放逐 · 可以再被放逐 | 不能再被放逐 |
 
@@ -127,9 +151,9 @@ A custom pick that can't be dealt is explained on the lobby card and blocks ▶�
 
 | Role | Knows |
 |---|---|
-| 狼人 Werewolf | the pack (a packmate who died is marked), and at night the pack's picks |
+| 狼人 Werewolf | the pack (a packmate who died is marked), and at night the pack's picks, ✓ once confirmed |
 | 預言家 Seer | each night's check: good or wolf |
-| 女巫 Witch | whom the wolves attacked, once they have decided — after her antidote is gone, only at a 看得到 table |
+| 女巫 Witch | whom the wolves attacked, once they have decided — after her antidote is gone, only at a 看得到 table — and which question (antidote, poison) she is on |
 | 守衛 · 獵人 · 白痴 · 平民 | their own role |
 
 All of it is in the 👁 popup, never in a message. At a 上帝視角 table the dead see every role there too.
@@ -146,33 +170,42 @@ The role card has **🖼 角色圖** beside 👁: your role's picture, **blurred
   idiot, the speaker, who has voted.
 - **No secret is ever in a message's text:** the role, the pack, the picks, the seer's result, the attacked player
   are in the 👁 popup, which closes on OK. Role cards have `protect_content` (no forwarding).
-- **In person every night screen is the same:** the same prompt for every living player, the same "✅ 已選" toast,
-  and the same edits; the witch's turn is an edit of the prompt she already has, and an edit doesn't buzz.
+- **In person every night screen is the same:** the same prompt for every living player, with ✅ grey or live by the
+  seat's own pick only, the same toasts ("✅ 已選", "✅ 已確定") and the same edits; a tap after ✅ gets the same
+  popup whatever the role; the witch's turn is an edit of the prompt she already has, and an edit doesn't buzz. One
+  thing differs: after her ✅ on 🙅 to the antidote, the witch's prompt asks for a pick again (the poison), where
+  everyone else's says "✅ 已確定" — someone watching her screen at that moment could tell.
 - **Every dead player gets the same step**, so a hunter who doesn't shoot stays hidden.
-- **Dawn's timing tells nothing** in person (the shortest night, and a few seconds after the last pick), and **night
+- **Dawn's timing tells nothing** in person (the shortest night, and a few seconds after the last ✅), and **night
   deaths come without their causes** until the review.
-- **The logs:** every night move is "seat 3 → NightMove", whatever it was. With 夜晚大家都點 off (online), only the
-  players who act have a night prompt, so the owner reading the logs could tell who acted at night.
+- **The logs:** every pick and every ✅ is "seat 3 → NightMove", whatever it was (the witch's two answers are two of
+  them); the defaults at a deadline or ⏭️ are one "system → DefaultsApplied", which counts nobody; a refusal that would
+  say a role (a wolf's tie, the witch's wait) isn't logged. With 夜晚大家都點 off (online), only the players who act
+  have a night prompt, so the owner reading the logs could tell who acted at night.
 
 ## Commands at a Werewolf table
 
 `/role` (the role card again) · `/history` (every vote, seat by seat, and who died each night; after the game, every
-role and every night's actions too) · `/table` (the board and your open prompt again) · `/rules` · `/leave`. Typed
-moves: a seat number or 棄票 votes; 說完了 (or done) ends your speech or your step. The host's board carries 🏁 to end
-a game early (after a confirmation).
+role and every night's actions too) · `/table` (the board and your open prompt again) · `/rules` · `/leave`. Every
+move is a button: typed text is no move (the owner's live check) — in person the bot points at the buttons, online
+it is table talk. The host's board carries 🏁 to end a game early (after a confirmation).
 
 ## Deadlines, 🔔 and ⏭️
 
 - **With ⏱️ on** (online, by default), the night's and the vote's prompts end with "⏰ 限時 1 分（12:01:20 截止）" and
   come again halfway (they buzz); a speech and a dead player's step say when they close ("⏰ 12:01:50 截止") without
   a second buzz. At a deadline:
-  - **the night:** whoever hasn't moved makes no move; the wolves' kill is decided from the picks that are in; the
-    witch's turn then gets time of its own (half the night's, 15 s at least);
-  - **a missing vote:** an abstention, and the vote section says so ("⏰ 12 號沒投票（時間到）：算作棄票");
+  - **the night:** a pick made but not confirmed stands (the seer's check is made; the witch's answer taken — a save,
+    or a poison if she was on that question — and her night ends there); no pick, no move; the wolves' kill is decided
+    from the picks that are in (a tie: no kill); the witch's turn then gets time of its own (half the night's, 15 s
+    at least);
+  - **the vote:** a pick not confirmed counts, a missing vote is an abstention, and the day section says both
+    ("⏰ 3 號沒按確定（時間到）：以選好的為準", "⏰ 12 號沒投票（時間到）：算作棄票");
   - **a speech** ends; **a dead player's step** ends — a hunter who had aimed shoots.
 - **The host's board** has **🔔 提醒** (the players the game waits for get their prompt again — at night everyone who
   hasn't moved, so it names nobody) and **⏭️ 略過** (the same defaults, now, after a question: at night "還沒完成夜晚行動
-  的人，今晚就當作不行動" — never a name), in person or online.
+  的人，今晚就當作不行動" — never a name), in person or online. The question goes once answered: nothing is left in the
+  chat.
 
 ## When something goes wrong
 
@@ -182,9 +215,10 @@ a game early (after a confirmation).
   ⏭️.
 - **The host went quiet** (nothing from them for 10 minutes): everyone else's board offers **👑 接手房主**.
 - **The bot restarted**: nothing is lost — a night carries on where it was, and every board says "🔄 已恢復".
-- **A short chat:** finished prompts are deleted and the vote section is edited in place, so the chat ends with the
-  role card, the last vote and whatever you have to do now; the board, pinned, lists every night's deaths and every
-  day's exile. `/table` brings it back to the bottom.
+- **A short chat:** finished prompts are deleted, and dawn, the shots and the votes go into the day section, edited in
+  place (the owner's live check: a message per dawn and per shot was too many), so the chat ends with the role card,
+  the latest day and whatever you have to do now; the board, pinned, lists every night's deaths and every day's exile.
+  `/table` brings them back to the bottom.
 - **A stale button** answers "這個按鈕已過期"; `/table` sends the board and your open prompt again.
 
 ## Online: talking

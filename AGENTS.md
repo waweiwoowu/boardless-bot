@@ -31,11 +31,19 @@ at online tables (Avalon's evil channel), `/stats` and `/top`, nightly backups a
 on the test bot and, on 2026-10-04, by six friends in person on `@BoardlessBot`; `v0.1.0-alpha.2` is tagged. The
 friends' notes are built (secrets in 👁 popups only, the end one message at a time, `/name`'s ✏️, "did you mean", the
 leader's one take-back). Online table talk with real players is still to play. **P4, 狼人殺 (Werewolf) with the bot as
-主持人, is built** (2026-10-05, on `feat/p4-werewolf-core`): presets for 6–12, the house rules as settings, a night
-played all at once (in person the same night prompt for every living player), dawn, each death's step with the
-hunter's shot, speeches round the table (the engine's speech turns), the exile vote with a PK and the idiot, the win
-checks, the review and stats — and golden transcripts at nine and twelve seats; the owner's live games and
-`v0.1.0-alpha.3` are next. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
+主持人, is merged** (PR #15, 2026-10-05): presets for 6–12, the house rules as settings, a night played all at once
+(in person the same night prompt for every living player), dawn, each death's step with the hunter's shot, speeches
+round the table (the engine's speech turns), the exile vote with a PK and the idiot, the win checks, the review and
+stats — and golden transcripts at nine and twelve seats. The owner's first live check (six and nine seats in person,
+twelve with fake players) brought two changes, on `fix/p4-live-checks`: every night pick is confirmed (✅), the pack
+deciding on the last confirmation without a tie; and dawn, shots and the idiot's card go into one day section edited
+in place. Their second check (the owner as wolf, hunter and witch; 🔔, ⏭️, typed moves, `/stats`, `/lang en`) brought
+more there: the exile vote is confirmed too, the witch is asked about the antidote and then the poison, Werewolf reads
+no typed moves, an answered question (⏭️'s) is deleted instead of left as "好的。", and a settings submenu with long
+labels gives each its own row. A third check played the guard, the idiot voted out and 自訂 roles; since then the
+in-person night prompt says every ✅ is awaited (villagers' too) and 👁 keeps up to date, and the dev log is saved to
+`data/logs`. Nothing technical blocks P5: merge the branch, tag `v0.1.0-alpha.3`; online play, one real game (Q6) and
+Q19 remain from P4's exit. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
 pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
@@ -190,9 +198,10 @@ decisions. A new initiative gets a new folder. Current:
 - **One active table per user** (`users.active_table_id`, set and cleared with the seat). Identity is `from.id`.
 - **Same screen for everyone** where alignment could leak: identical quest buttons (and the same "card played"
   prompt and toast afterwards, whichever card); Werewolf's **night prompt the same for every living player** in person
-  (a button per living seat, 🙅 and 👁 — what a tap does is the role's, said only in 👁; a refused pick is a secret
-  popup, never a missing button) and **its death step the same for every death** (a hunter who doesn't shoot stays
-  hidden); Werewolf self-destruct as a typed `/boom` (P5); role cards the same for every role with
+  (a button per living seat, 🙅, ✅ and 👁 — what a tap does is the role's, said only in 👁; ✅ shows by the seat's own
+  pick, never its role; a refused pick is a secret popup, never a missing button) and **its death step the same for
+  every death** (a hunter who doesn't shoot stays hidden); Werewolf self-destruct as a typed `/boom` (P5); role cards
+  the same for every role with
   `protect_content`. **No secret is
   ever in a message's text** — a role, what it knows, a Lady result, the evil team: they are in the 👁 popup, which
   closes on OK (a message marked `peek` gets the button). A spoiler once tapped stays open on a phone, and a borrowed
@@ -207,7 +216,8 @@ decisions. A new initiative gets a new folder. Current:
   the console runs the last build too.
 - **Typed input goes through the game's `parseText`**: an action, a `Rejection` that explains why the text can't be
   used (seat 12 at a ten-seat table), or undefined when the text isn't for the game. Never a quest card: typed text
-  stays readable in the chat.
+  stays readable in the chat. A game may read none — Werewolf doesn't (the owner's second live check: the buttons do
+  it all), so its text is table talk online and gets "請用按鈕操作" in person.
 - **The LLM never decides game state.** It only supplies word pairs, which code validates; games run from the pool or
   the static list when the LLM is down. Qwen3 on vLLM needs `chat_template_kwargs: {enable_thinking: false}`.
 - **Dev-only features** (fake players, `/dev`, the toy game, the console) are structurally absent in prod, behind two
@@ -229,8 +239,9 @@ decisions. A new initiative gets a new folder. Current:
   post-game card follow. The table service skips the card for a chat the runner still holds (`outroHeld`); a rematch
   or a closing table flushes the outro first. The review no longer carries the vote track: `/history` does.
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
-  **sections** (each game's last vote; Avalon's quests and Werewolf's nights are on the board) are edited in place, so
-  their results don't buzz: the next prompt does. Werewolf's dawn and a hunter's shot are results, and buzz.
+  **sections** (Avalon's last vote, Werewolf's latest day — dawn, shots, the vote; each game's history is on its
+  board) are edited in place, so their results don't buzz: the next prompt does. The owner's live check of Werewolf
+  (2026-10-05) found a message per dawn and per shot "spamming".
 - **A chat shouldn't grow by a message per result.** Status that changes goes in a slot edited in place (the board,
   a game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens
   once. Blank lines separate a message's blocks. A reply to something typed mid-game lands between the sections and
@@ -239,9 +250,11 @@ decisions. A new initiative gets a new folder. Current:
   choice (`v:4821:37:*`) and text typed at a playing table — or at any online table, where it is table talk — are
   masked, and a rejection a game marks `secret` isn't logged at all: its seat would say "this player is good", and
   even without one the line would follow the presser's own tap line (P2's live run). **The event types a seat's
-  dispatch appends are logged with its seat**, so they must not name a role: every Werewolf night move is one
-  `NightMove`, the wolves' decision is folded from the last wolf's move (never a `WolvesDecided` after a seat's tap),
-  and dawn comes from the system's own deadline. With decoys off (online) the tap lines still show who acts at night.
+  dispatch appends are logged with its seat**, so they must not name a role: every Werewolf night pick and ✅ is one
+  `NightMove`, the wolves' decision is folded from the last wolf's confirmation (never a `WolvesDecided` after a
+  seat's tap), and dawn comes from the system's own deadline. **Nor may a system move's event count say it:** the
+  night's defaults are folded from the one `DefaultsApplied`, not a `NightMove` per seat it confirmed. With decoys off
+  (online) the tap lines still show who acts at night.
 - **Table talk is relayed, never stored or logged** (04 §8): at an online table, text a seated player sends that the
   game doesn't read goes to the others, silently, at most one a second per player; the game's `talk` says who hears
   it (Avalon's evil channel during the assassination; Werewolf's pack at night, the speaker and the dying by day, the

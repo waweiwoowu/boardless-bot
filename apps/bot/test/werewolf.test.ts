@@ -53,6 +53,24 @@ const tick = async (w: World, ms: number) => {
   await w.settle();
 };
 
+/** A night move as a player makes it: the seat's button, then ✅ (the live check, 2026-10-05). */
+async function pick(w: World, who: Person, bySeat: readonly Person[], target: number) {
+  await w.tap(who, seatButton(bySeat, target));
+  await w.tap(who, who.lang === 'en' ? '✅ Confirm' : '✅ 確定');
+}
+
+/** These seats play their moves as fake players would, round after round, until none has anything left to do. */
+async function autoplayAll(w: World, gameId: number, seats: readonly number[]) {
+  for (let round = 0; round < 6; round++) {
+    let moved = false;
+    for (const seat of seats) {
+      if (w.runner.autoplay(gameId, seat, 0, w.scheduler.now()) === 'acted') moved = true;
+      await w.settle();
+    }
+    if (!moved) return;
+  }
+}
+
 describe('a table of 狼人殺', () => {
   it('describes the setup on the lobby card; the house rules are a submenu of their own', async () => {
     const w = world({codes: ['4821'], games});
@@ -67,6 +85,11 @@ describe('a table of 狼人殺', () => {
     expect(labels()).not.toContain('同守同救：死亡');
     await w.tap(ming, '本桌規則');
     expect(labels()).toContain('同守同救：死亡');
+    // Labels too long for half a row (「解藥用完後看刀口：看不到」): one a row, all of them (the owner's live check).
+    expect(labels()).toContain('解藥用完後看刀口：看不到');
+    expect(w.transport.pinned(ming.id)[0]!.message.buttons!.every((r) => r.length === 1)).toBe(
+      true,
+    );
     await w.tap(ming, '同守同救'); // dies → survives
     expect(card()).toContain('📜 本桌規則（和標準不同）：同守同救 存活');
     expect(labels()).toContain('同守同救：存活');
@@ -80,7 +103,7 @@ describe('a table of 狼人殺', () => {
     expect(card()).toContain('⏱️ 時限：夜晚 1 分・發言 1 分 30 秒・投票 45 秒・遺言 1 分');
   });
 
-  it('deals: the same role card for everyone; at night the same prompt for everyone, with 👁', async () => {
+  it('deals: the same role card for everyone; at night the same prompt for everyone, with ✅ and 👁', async () => {
     const {w, roles} = await started();
     for (const p of SIX) {
       const messages = w.transport.messages(p.id);
@@ -93,6 +116,7 @@ describe('a table of 狼人殺', () => {
       expect(w.buttonsOf(night).map((b) => b.label)).toEqual([
         ...SIX.map((x, i) => `${i + 1} ${x.name}`),
         p.lang === 'en' ? '🙅 Nobody' : '🙅 不選',
+        p.lang === 'en' ? '✅ Confirm' : '✅ 確定',
         p.lang === 'en' ? '👁 Show my role' : '👁 看身分',
       ]);
     }
@@ -106,36 +130,38 @@ describe('a table of 狼人殺', () => {
     expect(popup.text).toMatch(/你是狼人|You are the Werewolf/);
   });
 
-  it('plays a night in person: picks edit the prompts in place, the step stays, the log names no role', async () => {
+  it('plays a night in person: picks and ✅ edit the prompts in place, the step stays, the log names no role', async () => {
     const {w, table, gameId, roles, bySeat} = await started();
     const step = w.tableOf(ming)!.step;
     const wolves = seatsOf(roles, (r) => r === 'wolf');
     const witch = roles.indexOf('witch') + 1;
     const prey = seatsOf(roles, (r) => r === 'villager')[0]!;
     const others = [1, 2, 3, 4, 5, 6].filter((s) => s !== witch && !wolves.includes(s));
-    for (const seat of others)
-      await w.tap(bySeat[seat - 1]!, seatButton(bySeat, prey === seat ? 1 : prey));
-    // The first wolf's pick: only its own prompt changes.
-    await w.tap(bySeat[wolves[0]! - 1]!, seatButton(bySeat, prey));
-    // The last wolf's pick decides: the witch's prompt is edited (no new message: it doesn't buzz), and every
+    for (const seat of others) await pick(w, bySeat[seat - 1]!, bySeat, prey === seat ? 1 : prey);
+    // The first wolf's pick and ✅: only its own prompt changes, and a second tap is refused.
+    const first = bySeat[wolves[0]! - 1]!;
+    await pick(w, first, bySeat, prey);
+    expect(w.last(first)).toMatch(/✅ (已確定：|Confirmed: )/);
+    expect((await w.tap(first, seatButton(bySeat, 1))).text).toMatch(/已經確定|is confirmed/);
+    // The last wolf's ✅ decides: the witch's prompt is edited (no new message: it doesn't buzz), and every
     // prompt says the wolves have decided, like a narrator.
     const witchPerson = bySeat[witch - 1]!;
     const count = w.transport.messages(witchPerson.id).length;
-    await w.tap(bySeat[wolves[1]! - 1]!, seatButton(bySeat, prey));
+    await pick(w, bySeat[wolves[1]! - 1]!, bySeat, prey);
     expect(w.transport.messages(witchPerson.id)).toHaveLength(count);
     expect(w.last(witchPerson)).toMatch(/🐺 (狼人：已經決定了|The wolves: decided)/);
     expect(w.tableOf(ming)!.step).toBe(step);
     // The witch saves: every pick is in, but dawn waits for the shortest night.
-    await w.tap(witchPerson, seatButton(bySeat, prey));
+    await pick(w, witchPerson, bySeat, prey);
     expect(w.store.games.events(gameId).map((e) => e.type)).not.toContain('DawnBroke');
     await tick(w, 31_000);
     expect(w.store.games.events(gameId).map((e) => e.type)).toContain('DawnBroke');
+    // Dawn is no message of its own (the live check): every chat's day section says it, silently.
     for (const p of SIX) {
-      const dawn = w.transport.messages(p.id).find((m) => m.message.text.startsWith('☀️'))!;
-      expect(dawn.message.text).toMatch(
-        /^☀️ (第 1 天：天亮了！\n\n昨晚是平安夜|Day 1: dawn!\n\nA quiet night)/,
-      );
-      expect(dawn.message.silent).toBeUndefined();
+      expect(w.texts(p).some((t) => t.startsWith('☀️'))).toBe(false);
+      const day = w.transport.messages(p.id).find((m) => m.message.text.startsWith('📊'))!;
+      expect(day.message.text).toMatch(/(第 1 夜：平安夜|Night 1: a quiet night)/);
+      expect(day.message.silent).toBe(true);
     }
     // Every night move logged the same way, whoever made it: a seat, then NightMove (S6).
     const night = w.logs.filter((l) => / g\d+ seat:\d+ -> /.test(l));
@@ -145,17 +171,39 @@ describe('a table of 狼人殺', () => {
     expect(table.code).toBe('4821');
   });
 
-  it('runs the day: a death’s step, speeches round the table, the vote by tap and by typing', async () => {
+  it('lets the last wolf to confirm break a tie: a popup names it, and nothing is logged', async () => {
+    const {w, gameId, roles, bySeat} = await started();
+    const [a, b] = seatsOf(roles, (r) => r === 'wolf').map((s) => bySeat[s - 1]!);
+    const villagers = seatsOf(roles, (r) => r === 'villager');
+    await pick(w, a!, bySeat, villagers[0]!);
+    // The second (last) wolf picks someone else: ✅ would tie, so it is refused — a popup, and no log line.
+    await w.tap(b!, seatButton(bySeat, villagers[1]!));
+    const logged = w.logs.length;
+    const popup = await w.tap(b!, b!.lang === 'en' ? '✅ Confirm' : '✅ 確定');
+    expect(popup).toMatchObject({alert: true});
+    expect(popup.text).toMatch(/平票|tie/);
+    expect(w.logs.slice(logged).some((l) => / rejected|wolf_tie/.test(l))).toBe(false);
+    expect(w.store.games.events(gameId).at(-1)!.type).toBe('NightMove');
+    // 👁 shows the pack's picks, the confirmed one ✓: joining it decides.
+    expect((await w.tap(b!, b!.lang === 'en' ? 'Show my role' : '看身分')).text).toContain('✓');
+    await pick(w, b!, bySeat, villagers[0]!);
+    expect(w.last(a!)).toMatch(/🐺 (狼人：已經決定了|The wolves: decided)/);
+  });
+
+  it('runs the day: a death’s step, speeches round the table, the vote with ✅ — by tap, not by typing', async () => {
     const {w, gameId, roles, bySeat} = await started();
     const wolves = seatsOf(roles, (r) => r === 'wolf');
     const prey = seatsOf(roles, (r) => r === 'villager')[0]!;
     // Nobody but the wolves acts: the host's ⏭️ gives everyone still awaited their default — the witch included,
     // whose turn opened with the wolves' decision — and the question names nobody.
-    for (const wolf of wolves) await w.tap(bySeat[wolf - 1]!, seatButton(bySeat, prey));
+    for (const wolf of wolves) await pick(w, bySeat[wolf - 1]!, bySeat, prey);
+    const question = '⏭️ 略過：還沒完成夜晚行動的人，今晚就當作不行動。';
     await w.tap(ming, '略過');
-    expect(w.last(ming)).toBe('⏭️ 略過：還沒完成夜晚行動的人，今晚就當作不行動。');
+    expect(w.last(ming)).toBe(question);
     await w.tap(ming, '確定略過');
     expect(w.runner.awaited(gameId)).toEqual([]);
+    // The question goes once answered: no "好的。" left behind (the owner's live check).
+    expect(w.texts(ming)).not.toContain(question);
     await tick(w, 31_000);
     const dead = bySeat[prey - 1]!;
     // The dead player's step: the same for everyone, last words on the first night.
@@ -169,18 +217,25 @@ describe('a table of 狼人殺', () => {
       const speaker = bySeat.find((p) => /^🗣️ (輪到你發言|Your turn to speak)/.test(w.last(p)))!;
       // Seat prey + 1 first, then on round the table (the dead seat left out).
       expect(speaker).toBe(bySeat[(prey + i) % 6]);
-      if (i === 0) await w.say(speaker, speaker.lang === 'en' ? 'done' : '說完了');
-      else await w.tap(speaker, speaker.lang === 'en' ? 'Done' : '結束發言');
+      if (i === 0) {
+        // Typing isn't a move any more (the owner's live check): the speech goes on, and the reply points at the
+        // buttons.
+        await w.say(speaker, speaker.lang === 'en' ? 'done' : '說完了');
+        expect(speaking()).toBe(0);
+        expect(w.last(speaker)).toMatch(/請用按鈕操作|buttons/);
+      }
+      await w.tap(speaker, speaker.lang === 'en' ? 'Done' : '結束發言');
     }
     expect(speaking()).toBe(5);
-    // The vote: everyone alive, by tap or typed seat number.
+    // The vote: everyone alive taps the seat, then ✅; a typed seat number isn't a vote.
     const voters = bySeat.filter((_, i) => i + 1 !== prey);
     const target = wolves[0]!;
-    for (const [i, p] of voters.entries()) {
-      if (i === 0) await w.say(p, String(target));
-      else await w.tap(p, seatButton(bySeat, target));
-    }
-    const section = w.texts(ming).find((t) => t.startsWith('📊 上次投票結果'))!;
+    await w.say(voters[0]!, String(target));
+    expect(w.store.games.events(gameId).at(-1)!.type).toBe('VoteBegan');
+    for (const p of voters) await pick(w, p, bySeat, target);
+    // The day section, edited in place: the night's death above, the vote seat by seat below it.
+    const section = w.texts(ming).find((t) => t.startsWith('📊 第 1 天的結果'))!;
+    expect(section).toContain(`🌙 第 1 夜出局：${prey} 號 ${bySeat[prey - 1]!.name}`);
     expect(section).toContain(`→ ${target} 號 ${bySeat[target - 1]!.name} 被放逐`);
     expect(w.last(bySeat[target - 1]!)).toMatch(/^💀/);
   });
@@ -203,31 +258,35 @@ describe('a table of 狼人殺', () => {
     const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
     expect(again.runner.recover(again.scheduler.now())).toEqual({resumed: 1, ended: 0});
     await again.settle();
-    // Everyone's prompt is there again; the first wolf's pick is still in.
-    expect(again.last(bySeat[wolves[0]! - 1]!)).toMatch(/已選：1 號|Picked: #1/);
-    for (let seat = 1; seat <= 6; seat++) {
-      if (seat === wolves[0]) continue;
-      again.runner.autoplay(gameId, seat, 0, again.scheduler.now());
-      await again.settle();
-    }
-    // The witch's turn opened when the last wolf picked: she decides too.
-    again.runner.autoplay(gameId, roles.indexOf('witch') + 1, 0, again.scheduler.now());
-    await again.settle();
+    // Everyone's prompt is there again; the first wolf's pick is still in, unconfirmed: ✅ works after the restart.
+    const first = bySeat[wolves[0]! - 1]!;
+    expect(again.last(first)).toMatch(/已選：1 號|Picked: #1/);
+    await again.tap(first, first.lang === 'en' ? '✅ Confirm' : '✅ 確定');
+    // Everyone else plays as a fake would — the other wolf joins the confirmed pick, and the witch's turn opens
+    // when the pack has decided.
+    await autoplayAll(
+      again,
+      gameId,
+      [1, 2, 3, 4, 5, 6].filter((s) => s !== wolves[0]),
+    );
+    expect(again.runner.awaited(gameId)).toEqual([]);
     again.scheduler.advance(31_000);
     await again.settle();
     expect(again.store.games.events(gameId).map((e) => e.type)).toContain('DawnBroke');
   });
 });
 
-/** The owner does what the game waits for from their seat (the game's own move), and time passes otherwise. */
+/**
+ * The owner does what the game waits for from their seat (the game's own move: a pick, then ✅), and time passes
+ * otherwise — also while their move waits on the fakes (a wolf waits for the pack's picks).
+ */
 async function playThrough(w: World, gameId: number, seat: () => number): Promise<void> {
   for (let i = 0; i < 600 && w.store.games.get(gameId)!.status === 'playing'; i++) {
-    if (w.runner.awaited(gameId).includes(seat())) {
-      w.runner.autoplay(gameId, seat(), 0, w.scheduler.now());
-      await w.settle();
-    } else {
-      await tick(w, 31_000);
-    }
+    const acted =
+      w.runner.awaited(gameId).includes(seat()) &&
+      w.runner.autoplay(gameId, seat(), 0, w.scheduler.now()) === 'acted';
+    if (acted) await w.settle();
+    else await tick(w, 31_000);
   }
 }
 

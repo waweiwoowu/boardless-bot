@@ -178,6 +178,12 @@ describe('secrecy', () => {
               const other = {...state, tonight: {...night, picks: night.picks.with(i, flipped)}};
               const knows = night.tasks[i] === 'kill' && night.kill === null ? wolves : [seat];
               assertHidden(werewolfGame, state, other, except(...knows));
+              // Whether a seat has confirmed (✅) is as private as the pick: its own prompt, the pack's 👁.
+              const unsure = {
+                ...state,
+                tonight: {...night, confirmed: night.confirmed.with(i, !night.confirmed[i])},
+              };
+              assertHidden(werewolfGame, state, unsure, except(...knows));
             });
             // The witch's decision is hers alone.
             if (night.witch) {
@@ -239,7 +245,7 @@ describe('secrecy', () => {
     );
   });
 
-  it('gives every living player the same night prompt in person (S4)', () => {
+  it('gives every living player the same night prompt in person (S4), ✅ by its own pick only', () => {
     fc.assert(
       fc.property(gameArb, (g) => {
         playRandom(werewolfGame, {
@@ -251,9 +257,20 @@ describe('secrecy', () => {
             const s = state as WerewolfState;
             if (s.stage !== 'night') return;
             const living = s.alive.flatMap((a, i) => (a ? [i + 1] : []));
-            const prompts = living.map((seat) => werewolfRules.prompts(s, seat));
-            for (const p of prompts) expect(p).toEqual(prompts[0]);
-            expect(prompts[0]).toHaveLength(1);
+            for (const seat of living) {
+              const prompts = werewolfRules.prompts(s, seat);
+              expect(prompts).toHaveLength(1);
+              const [p] = prompts;
+              expect([p!.key, p!.ns, p!.context]).toEqual(['night', 'nt', {night: s.night}]);
+              // ✅ shows whenever the seat's own pick is made and not final — whatever the role behind it.
+              const v = werewolfRules.view(s, {seat});
+              const open = v.myPick !== null && !v.myConfirmed;
+              expect(p!.options.map((o) => o.arg)).toEqual([
+                ...living.map(String),
+                '0',
+                ...(open ? ['ok'] : []),
+              ]);
+            }
           },
         });
       }),

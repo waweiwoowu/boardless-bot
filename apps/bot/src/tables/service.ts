@@ -459,9 +459,12 @@ export class TableService {
     if (!seated || seated.table.code !== cb.code) return expired;
     const {table} = seated;
     const chatId = caller.user.telegram_id;
-    const settle = (text: string): Answer => {
-      if (messageId !== undefined) this.o.outbox.edit(chatId, messageId, {text});
-      return {};
+    // An answered question goes: what it did shows on the board, the card or a message of its own, and a "好的。"
+    // left behind for every ⏭️ was one more message per phase (the owner's live check, 2026-10-05). A cancel says so
+    // in a popup.
+    const settle = (toast?: string): Answer => {
+      if (messageId !== undefined) this.o.outbox.delete(chatId, messageId);
+      return toast === undefined ? {} : {text: toast};
     };
     // Confirmations answer a question the bot asked: they check the table's state, not the step (a game's phase
     // may well have moved on while the player was reading).
@@ -470,18 +473,18 @@ export class TableService {
         return settle(copy.cancelled());
       case 'leaveok':
         this.remove(seated, 'left');
-        return settle(copy.done());
+        return settle();
       case 'endok':
         if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
         if (table.status === 'playing') {
           const gameId = this.o.runner.gameOf(table.id);
           if (gameId !== undefined) this.o.runner.abort(gameId, 'host_ended', this.now());
         }
-        return settle(copy.done());
+        return settle();
       case 'closeok':
         if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
         this.close(table, 'host_closed');
-        return settle(copy.done());
+        return settle();
       case 'hist':
         // A record doesn't go stale with the seats: anyone at the table, whatever the step.
         this.history(caller);
@@ -507,7 +510,8 @@ export class TableService {
         this.o.runner.showRecord(table.id, chatId, cb.arg === 'rec');
         return {};
     }
-    if (cb.step !== table.step) return expired;
+    // ⏭️'s question is about the phase it was asked in: once that has moved on, the question goes, with the popup.
+    if (cb.step !== table.step) return cb.arg === 'skipok' ? settle(expired.text) : expired;
     if (cb.arg === 'leave') {
       this.leave(caller);
       return {};
@@ -527,7 +531,7 @@ export class TableService {
       return {};
     }
     if (cb.arg === 'skipok') {
-      return this.o.runner.skip(table.id, cb.step, this.now()).ok ? settle(copy.done()) : expired;
+      return this.o.runner.skip(table.id, cb.step, this.now()).ok ? settle() : settle(expired.text);
     }
     if (cb.arg === 'close') {
       this.confirm(caller, table, copy.confirmCloseTable(), copy.confirmCloseButton(), 'closeok');

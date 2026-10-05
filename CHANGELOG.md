@@ -22,20 +22,22 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   count and any house rule that differs. Guide: `docs/games/werewolf.md`.
 - **The night, all at once:** the wolves (their picks live in each wolf's 👁), the seer and the guard together, the
   witch once the wolves have decided; dawn resolves it (同守同救, a poison no guard stops, one death when the kill and
-  the poison land on one seat) and names who died, never how. **In person every living player gets the same night
-  prompt** — a button per living seat, 🙅 and 👁 — and what a tap does is said only in the 👁 popup (a villager's is a
-  "suspect", kept for the stats); the night lasts at least 20 seconds plus a few at random, dawn comes a few seconds
-  after the last pick, and every night move is one `NightMove` in the logs: no screen, buzz, timing or log line says
-  who has a role. Online only the players who act get a night prompt.
+  the poison land on one seat) and says who died, never how. **In person every living player gets the same night
+  prompt** — a button per living seat, 🙅, ✅ 確定 and 👁 — and what a tap does is said only in the 👁 popup (a
+  villager's is a "suspect", kept for the stats); every pick is confirmed with ✅; the night lasts at least 20 seconds
+  plus a few at random, dawn comes a few seconds after the last move, and every pick and confirmation is one
+  `NightMove` in the logs: no screen, buzz, timing or log line says who has a role. Online only the players who act
+  get a night prompt.
 - **The day:** each death's step, the same for everyone (last words when the rules give them, a button per living
-  seat and ⏭️ — only the hunter's tap does something: he aims, confirms 💥, and the table is told), speeches round the
-  table from the seat after the lowest-numbered night death (⏭️ 結束發言, or 說完了), the exile vote by tap or typed seat number,
-  shown seat by seat in the 📊 vote section, a tie's PK, and the idiot who shows his card and stays without his vote.
-  A win check after every death, in the order the deaths happened. The pinned board keeps every night's deaths and
-  every day's exile and shot.
+  seat and ⏭️ — only the hunter's tap does something: he aims and confirms 💥), speeches round the table from the seat
+  after the lowest-numbered night death (⏭️ 結束發言), the exile vote (a tap, then ✅), a tie's PK, and the idiot who
+  shows his card and stays without his vote — all of it, with the night's deaths and the shots,
+  in one day section edited in place (📊 第 N 天的結果). A win check after every death, in the order the deaths
+  happened. The pinned board keeps every night's deaths and every day's exile and shot.
 - **Werewolf online:** deadlines on every stage (night 1 min, speech 1 min 30 s, vote 45 s, last words 1 min, each on
-  a submenu; the night's and the vote's come again halfway), with defaults said aloud — no move at night, a missing
-  vote an abstention, a speech ended, an aimed hunter's shot standing; the wolves' own channel at night (🐺), the
+  a submenu; the night's and the vote's come again halfway), with defaults said aloud — a pick made stands, else no
+  move at night and an abstention in a vote, a speech ended, an aimed hunter's shot standing; the wolves' own channel
+  at night (🐺), the
   speaker's and the dying player's text relayed as their speech and last words, the dead among themselves (👻), and
   上帝視角 for the dead. In person the host's 🔔 and ⏭️ move a slow table on, naming nobody at night.
 - **The end of a Werewolf game:** every role on the final board, the review with every night's actions (the kill, the
@@ -48,6 +50,8 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   round the table, the current speaker, the speaker's relay and deadline, for any game with speeches (誰是臥底 next). A
   prompt can ask for the 👁 row (`peek`), as Werewolf's night prompt and death step do.
 - Two more golden transcripts: Werewolf at nine seats in person and at twelve online.
+- **The dev log is saved to a file** too, `data\logs\dev-<date>.log` (the console's masked lines), so a live check's
+  log can be read back instead of pasted.
 - **Role pictures.** The role card has **🖼 角色圖**: the seat's picture, blurred and protected, deleted again after 15
   seconds (a tapped picture stays visible on a phone). Avalon ships blank placeholders (PNG; JPEG works too) in
   `packages/game-avalon/assets/`, listed in its `manifest.json`, to be replaced with real art; the image copies them.
@@ -210,6 +214,34 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **Werewolf: every night pick is confirmed** (the owner's live check, 2026-10-05: a wolf didn't know how to choose,
+  ties made empty nights, a witch's tap by mistake was final). A tap picks and can still change; **✅ 確定** makes it
+  final — the same for every role, so every prompt still looks alike; a tap after it gets a popup. **The pack decides
+  once every wolf has confirmed**, and the last wolf to confirm can't leave a tie: a popup names the tied picks to join
+  (under the 不刀 house rule, a wolf confirms only what a packmate confirmed). Each wolf's 👁 shows the pack's picks
+  with ✓; the witch's says what her pick will do. At a deadline an unconfirmed pick stands. Fake wolves follow the
+  latest pick, so a person playing a wolf leads them. Werewolf's rules version is 2: a game in progress at the deploy
+  ends with a notice.
+- **Werewolf: dawn, a hunter's shot and the idiot's card are no longer a message each** (the live check: "these
+  messages are spamming"). One day section per chat, edited in place and silent — the night's deaths, the shots, the
+  vote seat by seat with its PK — replaces the vote section; only the end is announced.
+- **Werewolf: the exile vote is confirmed too** (the owner's second live check, 2026-10-05). A candidate or 🙅 can
+  change until **✅ 確定**; the board's ✅ is a confirmed ballot, and the last confirmation reveals the vote. At a
+  deadline or ⏭️ a pick not confirmed counts, and the day section says so.
+- **Werewolf: the witch is asked twice, like the narrator does** (the second live check): the antidote first — save
+  tonight's target, or 🙅 — then, if she said no, the poison, on anyone but herself, the target included. She may
+  poison on a night she still holds the antidote; a save is the night's one potion. Her 👁 says which question she is
+  on. Werewolf's rules version is 3: a game in progress at the deploy ends with a notice.
+- **Werewolf's night prompt says what 👁 keeps up to date** (the owner, after the second live check): "👁 看身分會隨時
+  更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果" — one line for everyone, naming every role.
+- **Werewolf in person says the night waits for every ✅** (the owner asked whether a villager has to confirm — yes,
+  or only ⏭️ ends the night): "每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。"
+- **Werewolf reads no typed moves** (the second live check: the buttons do it all): a seat number, 棄票 or 說完了 is
+  no longer a vote or the end of a speech — in person the bot points at the buttons, online it is table talk.
+- **An answered question is deleted** (the second live check): after ⏭️ — and ending a game, closing the table,
+  leaving — the bot no longer leaves "好的。" in the chat; a cancel says so in a popup.
+- **A settings submenu fits its labels:** two buttons a row only while every label fits half a row, else one each, so
+  Werewolf's house rules ("解藥用完後看刀口：看不到") are no longer cut short on a phone.
 - **The bot names Werewolf as playable:** the welcome and the bot's description ("支援：阿瓦隆、狼人殺、誰是臥底（陸續推出）"),
   and two lines that only fitted Avalon now fit every game — `/history` is "本局紀錄（投票與結果）" in the menu and
   `/help`, and the `/table` hint says it brings back "看板、結果和按鈕".

@@ -5,7 +5,7 @@ import {loadConfig, type BotConfig} from './config.js';
 import {buildCore} from './core.js';
 import {loadEnvFile, type EnvLoadResult} from './env.js';
 import {startHealthServer} from './health.js';
-import {errorText, log} from './log.js';
+import {errorText, log, logToFile} from './log.js';
 import {
   countApiCalls,
   installAutoRetry,
@@ -70,7 +70,10 @@ async function main(): Promise<void> {
   const env = loadEnvFile();
   const config = loadConfig({root: env.root});
   const build = buildInfo();
+  // Dev only: the log goes to a file too (DATA_DIR/logs), so a live check needn't be pasted from the console.
+  const logFile = config.appEnv === 'dev' ? logToFile(join(config.dataDir, 'logs')) : undefined;
   log(bootBanner(env, config, build));
+  if (logFile) log(`log file: ${logFile}`);
   // Fail-loud on dev/prod crossovers. On Windows a dev DATA_DIR=/data already failed in loadConfig.
   if (config.appEnv === 'dev' && config.dataDir === '/data') {
     log('WARNING: APP_ENV=dev but DATA_DIR=/data (a production value leaked onto the host?)');

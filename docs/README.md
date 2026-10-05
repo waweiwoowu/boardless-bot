@@ -41,12 +41,13 @@ online — with a reminder halfway and the defaults said aloud; the host's 🔔 
 leaves, and a quiet host who can be replaced; table talk at online tables (the evil team's own channel during the
 assassination); `/stats` and `/top`; nightly backups and the owner's `/admin` ([deployment](deployment.md)).
 
-**P4 brings 狼人殺 (Werewolf), with the bot as 主持人** ([how it plays](games/werewolf.md)), built and tested on
-`feat/p4-werewolf-core`: 6–12 players with the standard setups or a custom pick, the house rules groups disagree on as
-settings, a night played all at once (in person, the same night prompt for every living player), dawn, each death's
-step with the hunter's shot, speeches round the table, the exile vote with a PK and the idiot, the review and the
-statistics. Still to come: the owner's live games on the test bot (nine and twelve seats with fake players), one real
-game, and `v0.1.0-alpha.3`.
+**P4 brings 狼人殺 (Werewolf), with the bot as 主持人** ([how it plays](games/werewolf.md)), merged (PR #15): 6–12
+players with the standard setups or a custom pick, the house rules groups disagree on as settings, a night played all
+at once (in person, the same night prompt for every living player, each pick confirmed with ✅), dawn, each death's
+step with the hunter's shot, speeches round the table, the exile vote with a PK and the idiot — each day in one
+section edited in place — the review and the statistics. The owner's first live check on the test bot (six to twelve
+seats with fake players) brought the ✅ and the day section. Still to come: online play, one real game, and
+`v0.1.0-alpha.3`.
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases
