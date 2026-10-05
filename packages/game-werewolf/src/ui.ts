@@ -325,6 +325,16 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
         'What the pick does depends on your role: tap "👁 Show my role".',
       ),
     );
+    // In person the night waits for every living player's ✅ — a villager's too, or only the host's ⏭️ ends it (the
+    // owner's live check): said to everyone alike.
+    if (view.settings.decoys) {
+      b.line(
+        t(
+          '每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。',
+          'Everyone taps "✅ Confirm", villagers too: dawn comes once everyone has.',
+        ),
+      );
+    }
     b.line();
     b.line(t('已選：', 'Picked: ') + choiceText(view.myPick, ctx));
   }

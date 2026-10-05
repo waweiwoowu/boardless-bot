@@ -78,7 +78,12 @@ describe('the night prompt (S4, 06 §9)', () => {
     const hint =
       '👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。';
     expect(rendered[0]!.text).toContain(hint);
-    expect(rendered[0]!.text.replace(hint, '')).not.toMatch(/你是|預言家|女巫|守衛|平民/);
+    // In person the night waits for every ✅, a villager's too: everyone is told so, in the same words.
+    const everyone = '每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。';
+    expect(rendered[0]!.text).toContain(everyone);
+    expect(rendered[0]!.text.replace(hint, '').replace(everyone, '')).not.toMatch(
+      /你是|預言家|女巫|守衛|平民/,
+    );
     const labels = rendered[0]!.buttons!.flat().map((b) => b.label);
     expect(labels).toEqual([
       ...seats(9).map((n) => `${n} ${ctxFor(9).seats[n - 1]!.name}`),
