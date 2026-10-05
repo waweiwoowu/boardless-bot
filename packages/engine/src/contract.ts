@@ -212,6 +212,18 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
    */
   parseText?(state: State, seat: Seat, text: string): Action | Rejection | undefined;
   /**
+   * The typed commands the game reads (P5: Werewolf's `/boom`, `/duel 5`), lower-case and without the slash: moves
+   * that must not be a button anyone could see on a phone (06 §9: a wolf-only button would show). The bot tries them
+   * after its own commands, for a player seated at a table playing the game, and masks them in its log there (S6).
+   */
+  readonly commands?: readonly string[];
+  /**
+   * One of {@link commands}, typed by a seat (`/duel 5` → `duel`, `5`): the action, a {@link Rejection} that says why
+   * it can't be used now, or undefined when the command isn't the game's. A refusal that would tell what the seat is
+   * (a villager's `/boom`) is marked secret, like any other.
+   */
+  command?(state: State, seat: Seat, name: string, args: string): Action | Rejection | undefined;
+  /**
    * Table talk at an online table (04 §8): who hears what this seat types now, and on which channel (the UI labels
    * it); null = nobody (the seat can't talk now). Default: everyone else, on `table`. Avalon's evil players talk only
    * to each other during the assassination. The routing may follow secrets — it is acted on, never shown — but a

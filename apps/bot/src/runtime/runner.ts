@@ -400,6 +400,41 @@ export class GameRunner {
     const {live, seat} = seated;
     const action = live.def.module.parseText?.(live.state, seat, text);
     if (action === undefined) return false;
+    this.typedMove(user, live, seat, action, lang, now);
+    return true;
+  }
+
+  /**
+   * A typed game command from a seated player (P5: Werewolf's `/boom`, `/duel 5`) — a move no button may show (06 §9):
+   * handled like typed input when the player's game reads `name`; false otherwise, so the router answers as for an
+   * unknown command.
+   */
+  command(user: UserRow, name: string, args: string, lang: Lang, now: number): boolean {
+    const seated = this.seatOf(user);
+    if (!seated) return false;
+    const {live, seat} = seated;
+    const {module} = live.def;
+    if (!module.commands?.includes(name)) return false;
+    const action = module.command?.(live.state, seat, name, args);
+    if (action === undefined) return false;
+    this.typedMove(user, live, seat, action, lang, now);
+    return true;
+  }
+
+  /** The game commands a user may type now: their game's, while they are seated at it ("did you mean /boom?"). */
+  commandsOf(user: UserRow): readonly string[] {
+    return this.seatOf(user)?.live.def.module.commands ?? [];
+  }
+
+  /** A typed move (or the game's refusal of the text), dispatched with a short silent reply. */
+  private typedMove(
+    user: UserRow,
+    live: LiveGame,
+    seat: number,
+    action: unknown,
+    lang: Lang,
+    now: number,
+  ): void {
     // The reply lands below the sections, between them and the prompt: it says how to line them up again.
     const hint = tableCopy(lang).tableHint();
     if (isRejection(action)) {
@@ -408,7 +443,7 @@ export class GameRunner {
         text: `${live.def.ui.rejection(action, lang)}\n${hint}`,
         silent: true,
       });
-      return true;
+      return;
     }
     const say = (reply: string, ended: boolean) =>
       this.o.outbox.send(user.telegram_id, {
@@ -426,14 +461,13 @@ export class GameRunner {
         say(ack, ended);
       },
     });
-    if (acked) return true;
+    if (acked) return;
     const reply = result.ok
       ? ack
       : result.reason === 'rejected'
         ? live.def.ui.rejection(result.rejection, lang)
         : tableCopy(lang).gameMissing();
     say(reply, !this.live.has(live.game.id));
-    return true;
   }
 
   /** The 👁 popup (`pk:<code>:<step>:`): valid for the whole game the role card was dealt in. */
