@@ -1265,11 +1265,17 @@ export class GameRunner {
     // A timed prompt says when it closes (03 §7): a clock time and the time allowed, both fixed for the phase, so
     // a later edit of the prompt doesn't change them.
     const deadline = p.options.length > 0 ? this.deadlineOf(live, p.key) : undefined;
-    if (!deadline) return message;
     const seconds =
-      deadline.from === undefined ? undefined : Math.round((deadline.at - deadline.from) / 1000);
-    const note = tableCopy(a.lang).deadline(this.clock.format(deadline.at), seconds);
-    return {...message, text: `${message.text}\n\n${note}`};
+      deadline?.from === undefined ? undefined : Math.round((deadline.at - deadline.from) / 1000);
+    const timed = deadline
+      ? {
+          ...message,
+          text: `${message.text}\n\n${tableCopy(a.lang).deadline(this.clock.format(deadline.at), seconds)}`,
+        }
+      : message;
+    // A prompt about a secret (Werewolf's night, where the same buttons mean something else for each role) gets the
+    // 👁 row under its options: what this seat's choice means is in the popup, never in the text.
+    return this.withPeek(live, ctx, a, timed);
   }
 
   private deadlineOf(live: LiveGame, key: string): Deadline<unknown> | undefined {
