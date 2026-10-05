@@ -10,7 +10,7 @@ src/settings.ts   the table's settings (zod): the roles (標準 / 自訂), the h
                   night, the timers; validation; the ⚙️ menu (🎭 roles, 📜 house rules, ⏱️ timers as submenus)
 src/rules.ts      the decider: the night in parallel, dawn, the dead players' steps (last words, the hunter's shot),
                   speeches (the engine's speech turns), the exile vote and its PK, the idiot, the win checks; views,
-                  prompts, deadlines and defaults, table talk, typed input, autoplay, stats
+                  prompts, deadlines and defaults, table talk, autoplay, stats (no typed input)
 src/copy.ts       role and team names, the settings' words, refusals, /rules, the lobby lines
 src/ui.ts         the screens: the public board (with the game's log), the uniform night prompt with ✅, the death
                   step, speeches, votes, the day section, the end's announcement, the role card and 👁, the review,
@@ -33,7 +33,22 @@ before the bot or the console sees it.
   refusal — and in person the buttons stay all night. ✅ shows (the `ok` option) only while the seat has a pick it
   may still confirm: that depends on the seat's own pick, never its role (a wolf whose pack a deadline decided shows
   as confirmed: `myConfirmed`). The seer's check and the witch's potion happen at the confirmation. At a deadline
-  or ⏭️, an unconfirmed pick stands (`confirmMove`), like Avalon's Lady and Assassin.
+  or ⏭️, an unconfirmed pick stands, like Avalon's Lady and Assassin — **folded from `DefaultsApplied` itself**
+  (`nightDefaults`), never a `NightMove` per seat: their count after a system move would say how many of the awaited
+  were wolves.
+- **The witch gets the narrator's two questions** (the second live check, 2026-10-05; `witchAsks`), each a pick and ✅:
+  the antidote while she can save tonight's target (any other seat: the secret `witch_save_only`), and — after her ✅
+  on 🙅, which starts her pick again (`saveDeclined`) — the poison, on anyone but herself, the target too. A save is
+  the night's one potion; with the poison gone, 🙅 to the antidote ends her night, and so does a deadline on either
+  question. In person, the moment after that first ✅ her prompt asks for a pick again where everyone else's says
+  confirmed: an accepted glimpse, as visible as the narrator waking her.
+- **The exile vote is confirmed too** (the second live check): a candidate or 🙅 (`vote`, changeable), then ✅
+  (`confirm` in the vote stage → `VoteConfirmed`); a confirmed ballot is final and its prompt has no buttons; the
+  board's ✅ (`vote.voted`) is a confirmed ballot — a pick alone is secret; the last ✅ reveals. At a deadline or ⏭️
+  an unconfirmed pick counts and a missing one abstains; `Reveal.late` names the voters overtaken, so the day section
+  says which.
+- **No typed moves:** Werewolf has no `parseText` (the second live check) — every move is a button; online, text is
+  table talk.
 - **The pack decides once every living wolf has confirmed**, from the confirmed picks, and **the last wolf to confirm
   can't leave the pack split** — under 'plurality' not a tie (`wolf_tie`, naming the tied picks; joining one of them
   always resolves it), under 'agree' not a pick that differs from one confirmed (`wolf_agree`). Both refusals are
@@ -68,18 +83,20 @@ before the bot or the console sees it.
   `death:<seat>` (a seat dies once), `speech:<day>:<day|pk>:<seat>`, `vote:<day>:<day|pk>`, `over`; `day` is only
   ever a moment inside one command.
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index.
-- **Rules version 2** (the confirmation): a change to what the events mean is a new version, so a game in progress
-  at the deploy ends with a notice instead of replaying wrongly; the stats rebuild skips the older games.
+- **Rules version 3** (2: the night's confirmation; 3: the vote's, the witch's two questions, the night's defaults in
+  `DefaultsApplied`): a change to what the events mean is a new version, so a game in progress at the deploy ends with
+  a notice instead of replaying wrongly; the stats rebuild skips the older games.
 - **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
   name) and `CREDITS.md`; every role in `ROLES` needs its picture (the bot's assets test checks).
 
 ## Tests
 
 `test/rules.test.ts` is 06 §13's matrix (the dawn table first: guard × save × poison × target, 空刀, 同守同救 both
-ways, the poisoned hunter; the witch's self-save, potions and sight; the guard's nights; picks changed until ✅ and
-final after it; the wolves' decision on the last confirmation, the tie it can't leave and the "agree" rule; one
-`NightMove` per move; the shortest night; the day's steps, speeches, the vote, the PK, the
-idiot, the hunter; the win checks in action order; deadlines and defaults; table talk; typed input; stats).
+ways, the poisoned hunter; the witch's two questions, self-save, potions and sight; the guard's nights; picks changed
+until ✅ and final after it; the wolves' decision on the last confirmation, the tie it can't leave and the "agree"
+rule; one `NightMove` per move; the shortest night; the day's steps, speeches, the vote and its ✅, the PK, the
+idiot, the hunter; the win checks in action order; deadlines and defaults (one `DefaultsApplied` at night, a pick
+standing — the witch's on either question — and an unconfirmed ballot counting); table talk; no typed input; stats).
 `test/properties.test.ts` plays hundreds of random games with fast-check — termination, exact replay, determinism,
 consistent deaths, and secrecy: a flipped pick or confirmation (hidden from all but its maker, and a wolf's from all
 but the pack), the

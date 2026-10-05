@@ -37,7 +37,10 @@ round the table (the engine's speech turns), the exile vote with a PK and the id
 stats — and golden transcripts at nine and twelve seats. The owner's first live check (six and nine seats in person,
 twelve with fake players) brought two changes, on `fix/p4-live-checks`: every night pick is confirmed (✅), the pack
 deciding on the last confirmation without a tie; and dawn, shots and the idiot's card go into one day section edited
-in place. Online play, one real game and `v0.1.0-alpha.3` are next. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
+in place. Their second check (the owner as wolf, hunter and witch; 🔔, ⏭️, typed moves, `/stats`, `/lang en`) brought
+more there: the exile vote is confirmed too, the witch is asked about the antidote and then the poison, Werewolf reads
+no typed moves, an answered question (⏭️'s) is deleted instead of left as "好的。", and a settings submenu with long
+labels gives each its own row. Online play, one real game and `v0.1.0-alpha.3` are next. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
 pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
@@ -210,7 +213,8 @@ decisions. A new initiative gets a new folder. Current:
   the console runs the last build too.
 - **Typed input goes through the game's `parseText`**: an action, a `Rejection` that explains why the text can't be
   used (seat 12 at a ten-seat table), or undefined when the text isn't for the game. Never a quest card: typed text
-  stays readable in the chat.
+  stays readable in the chat. A game may read none — Werewolf doesn't (the owner's second live check: the buttons do
+  it all), so its text is table talk online and gets "請用按鈕操作" in person.
 - **The LLM never decides game state.** It only supplies word pairs, which code validates; games run from the pool or
   the static list when the LLM is down. Qwen3 on vLLM needs `chat_template_kwargs: {enable_thinking: false}`.
 - **Dev-only features** (fake players, `/dev`, the toy game, the console) are structurally absent in prod, behind two
@@ -245,8 +249,9 @@ decisions. A new initiative gets a new folder. Current:
   even without one the line would follow the presser's own tap line (P2's live run). **The event types a seat's
   dispatch appends are logged with its seat**, so they must not name a role: every Werewolf night pick and ✅ is one
   `NightMove`, the wolves' decision is folded from the last wolf's confirmation (never a `WolvesDecided` after a
-  seat's tap), and dawn comes from the system's own deadline. With decoys off (online) the tap lines still show who
-  acts at night.
+  seat's tap), and dawn comes from the system's own deadline. **Nor may a system move's event count say it:** the
+  night's defaults are folded from the one `DefaultsApplied`, not a `NightMove` per seat it confirmed. With decoys off
+  (online) the tap lines still show who acts at night.
 - **Table talk is relayed, never stored or logged** (04 §8): at an online table, text a seated player sends that the
   game doesn't read goes to the others, silently, at most one a second per player; the game's `talk` says who hears
   it (Avalon's evil channel during the assassination; Werewolf's pack at night, the speaker and the dying by day, the

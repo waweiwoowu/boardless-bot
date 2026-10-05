@@ -29,7 +29,8 @@ pin and log line every player got. Seven so far: a whole five-player Avalon game
 players (`avalon-10p`), an online seven-seat game with the Lady of the Lake and the timers — a reminder and a
 deadline's default included, time moved with `:wait` (`avalon-7p-online`, P3) — Werewolf at nine seats in person,
 the owner against eight fakes (`werewolf-9p`, P4), and at twelve online, four console players and eight fakes
-(`werewolf-12p-online`, P4; both re-recorded after the live check: ✅ on night picks, the day section) — and the toy
+(`werewolf-12p-online`, P4; both re-recorded after the live checks: ✅ on night picks and votes, the day section, no
+typed moves) — and the toy
 game's two. A long script prints edits one line each (`:edits off`) where the
 full boards add nothing, and in full where they matter (a restart, the final boards). After an intended change: `UPDATE_GOLDEN=1 pnpm --filter console test`, then
 review the diff like code. A missing golden file is written on a local run, and fails in CI.
@@ -47,7 +48,11 @@ review the diff like code. A missing golden file is written on a local run, and 
 - A picture prints as `🖼 roles/merlin (blurred)` — its asset id, never its file path (which differs per machine).
 - **A Werewolf night pick takes two taps:** the seat, then `:tap ✅ 確定` (`✅ Confirm` for English clients). Fake
   wolves (and `:auto` players) follow the latest pick of a packmate and confirm once every wolf has picked, so the
-  current player leads the pack — whatever the fakes picked first.
+  current player leads the pack — whatever the fakes picked first. **So does a vote** (and the witch's answer to
+  each of her two questions), and typed text is no move: `5` or `說完了` is not a vote nor the end of a speech.
+- **Fake votes are random** (seeded): a rule change that adds or moves a fake's move — a pick, then ✅ — sends a
+  scripted game another way. Steer with the console player's own votes (one vote breaks a tie) and the pack's kill,
+  and re-read the whole course before trusting the comments.
 - **A Werewolf night in person ends on its own clock:** the shortest night (20 s plus up to 10 at random, drawn at
   nightfall) counts from the night's start — and the first night starts after the intro's 20 s — so a script waits
   `:wait 60` for dawn; on a last night `:wait 30` (dawn comes within 30 s of nightfall), or the outro's 20 s pass too
