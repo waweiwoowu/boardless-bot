@@ -26,8 +26,69 @@ export interface AppOptions {
   now: () => number;
 }
 
-/** A command as typed: `/join 4821`, `/start@BoardlessTestBot join_4821`. */
-const COMMAND = /^\/([A-Za-z0-9_]{1,32})(?:@[A-Za-z0-9_]+)?(?:\s+([\s\S]*))?$/;
+/**
+ * A command as typed: `/join 4821`, `/start@BoardlessTestBot join_4821` — and `/name志明`, an argument right after
+ * the command when it can't be part of the command's name (the friends' game, 2026-10-04: no space, twice).
+ */
+const COMMAND =
+  /^\/([A-Za-z0-9_]{1,32})(?:@[A-Za-z0-9_]+)?(?:\s+([\s\S]*)|(?=[^\sA-Za-z0-9_@])([\s\S]+))?$/;
+
+/** The commands anyone may be pointed to when they mistype one; owner commands are never suggested to others. */
+const PUBLIC_COMMANDS = [
+  'start',
+  'help',
+  'new',
+  'join',
+  'table',
+  'leave',
+  'role',
+  'history',
+  'name',
+  'rules',
+  'stats',
+  'top',
+  'lang',
+  'go',
+  'end',
+  'kick',
+] as const;
+const OWNER_COMMANDS = ['whitelist', 'admin', 'dev'] as const;
+
+/** Edit distance with adjacent swaps (`histroy` → `history` is 1): a mistyped command's closeness to a real one. */
+export function typoDistance(a: string, b: string): number {
+  const d: number[][] = Array.from({length: a.length + 1}, (_, i) =>
+    Array.from({length: b.length + 1}, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
+  );
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i]![j] = Math.min(d[i]![j]!, d[i - 2]![j - 2]! + 1);
+      }
+    }
+  }
+  return d[a.length]![b.length]!;
+}
+
+/** The one command a mistyped name most likely meant: one edit away (two for longer names), and no tie. */
+export function meantCommand(typed: string, owner: boolean): string | undefined {
+  const names: readonly string[] = owner
+    ? [...PUBLIC_COMMANDS, ...OWNER_COMMANDS]
+    : PUBLIC_COMMANDS;
+  const limit = typed.length > 4 ? 2 : 1;
+  // Distance 0 is a real command that isn't open to this caller here (`/dev` with the dev tools off): no hint.
+  const scored = names
+    .map((name) => ({name, d: typoDistance(typed, name)}))
+    .filter((x) => x.d > 0 && x.d <= limit)
+    .sort((x, y) => x.d - y.d);
+  if (scored.length === 0) return undefined;
+  const best = scored.filter((x) => x.d === scored[0]!.d);
+  if (best.length === 1) return best[0]!.name;
+  // A tie (`/stat`: /stats or /start) goes to the one the typed name begins: a word cut short.
+  const cut = best.filter((x) => x.name.startsWith(typed));
+  return cut.length === 1 ? cut[0]!.name : undefined;
+}
 
 /** What `/lang` accepts (compared after NFKC and lower-casing): a language, or `auto` to follow Telegram again. */
 const LANG_WORDS: Readonly<Record<string, 'zh' | 'en' | 'auto'>> = {
@@ -63,8 +124,14 @@ export class BoardlessApp {
   text(caller: Caller, text: string): void {
     this.o.tables.userBack(caller.user);
     const m = COMMAND.exec(text.trim());
-    if (m) return this.command(caller, m[1]!.toLowerCase(), (m[2] ?? '').trim());
     const {runner, tables} = this.o;
+    if (m) {
+      // A command ends a pending ✏️ rename: the next text is a command, not the name.
+      tables.cancelRename(caller.user);
+      return this.command(caller, m[1]!.toLowerCase(), (m[2] ?? m[3] ?? '').trim());
+    }
+    // After ✏️ 改名字, the next text is the name — ahead of a move, table talk or anything else.
+    if (tables.renameTyped(caller, text)) return;
     if (runner.typed(this.fresh(caller), text, caller.lang, this.o.now())) return;
     const user = this.fresh(caller);
     if (user.active_table_id === null) {
@@ -88,7 +155,7 @@ export class BoardlessApp {
     const expired: Answer = {text: messages(caller.lang).buttonExpired()};
     const cb = decodeCallback(data);
     if (!cb) return expired;
-    if (cb.ns === 'h' || cb.ns === 'n' || cb.ns === 'j' || cb.ns === 'r') {
+    if (cb.ns === 'h' || cb.ns === 'n' || cb.ns === 'j' || cb.ns === 'r' || cb.ns === 'nm') {
       return this.o.tables.press(caller, cb, messageId);
     }
     if (cb.ns === 'ad') return this.o.admin.press(caller, cb, messageId);
@@ -103,6 +170,11 @@ export class BoardlessApp {
       return {};
     }
     const user = this.fresh(caller);
+    if (cb.ns === 'pk' && cb.arg === 'img') {
+      // 🖼 on the role card: the picture goes to the chat (deleted again soon); the toast says where.
+      const text = this.o.runner.roleImage(user, cb, caller.lang);
+      return text ? {text} : expired;
+    }
     if (cb.ns === 'pk') {
       const text = this.o.runner.peek(user, cb, caller.lang);
       return text ? {text: text.slice(0, 200), alert: true} : expired;
@@ -144,7 +216,8 @@ export class BoardlessApp {
       case 'history':
         return tables.history(caller);
       case 'name':
-        return tables.name(caller, args);
+        tables.name(caller, args);
+        return;
       case 'rules':
         return tables.rules(caller, args || undefined);
       case 'stats':
@@ -171,7 +244,10 @@ export class BoardlessApp {
           return this.o.dev.command(caller, args.split(/\s+/).filter(Boolean));
         break;
     }
-    this.reply(caller, m.unknownCommand());
+    // A mistyped command close to one this caller may use: say which (owner commands only to the owner, so
+    // they still answer like an unknown command for anyone else).
+    const meant = meantCommand(name, caller.owner);
+    this.reply(caller, meant ? m.didYouMean(name, meant) : m.unknownCommand());
   }
 
   /**

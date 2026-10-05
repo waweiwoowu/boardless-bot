@@ -274,6 +274,11 @@ export interface GameUi<View, Action, Settings = unknown> {
    * comes out anyway.
    */
   roleCard?(view: View, ctx: RenderContext): UiMessage;
+  /**
+   * The seat's role picture, as an asset id (`roles/merlin`): the runtime's 🖼 button on the role card sends it,
+   * blurred and protected, and deletes it again after a few seconds. Undefined: no picture for this seat.
+   */
+  roleImage?(view: View): string | undefined;
   /** The 👁 popup: the role again, ≤ 200 characters. */
   peek?(view: View, ctx: RenderContext): string;
   /** The post-game review (復盤), from the omniscient view. */
@@ -346,4 +351,9 @@ export interface GameDef<
 > {
   module: GameModule<State, Action, Event, Settings, View>;
   ui: GameUi<View, Action, Settings>;
+  /**
+   * The game's images: an absolute folder holding `manifest.json` (asset id → `{file, alt?}`) and the files (PNG or
+   * JPEG), shipped with the game's package (`packages/game-<id>/assets/`). Absent: a game without pictures.
+   */
+  assets?: string;
 }

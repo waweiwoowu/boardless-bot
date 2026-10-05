@@ -12,6 +12,10 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **Role pictures.** The role card has **🖼 角色圖**: the seat's picture, blurred and protected, deleted again after 15
+  seconds (a tapped picture stays visible on a phone). Avalon ships blank placeholders (PNG; JPEG works too) in
+  `packages/game-avalon/assets/`, listed in its `manifest.json`, to be replaced with real art; the image copies them.
+  A game declares its pictures (`GameDef.assets`) and names them by id; the bot uploads each once per run.
 - **The bot boots and answers in its private chat (P0).** `/start` welcomes a player and `/help` lists what works so
   far, in 繁體中文 for Chinese clients and English for English ones (`DEFAULT_LANG` for anyone else). An unknown
   command or plain text is pointed at `/help`, and a sticker, photo or voice note gets a "text and buttons only"
@@ -169,6 +173,22 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   unknown command; it is in the owner's menu.
 
 ### Changed
+
+- **No secret is shown in a message any more** (the friends' game: a tapped spoiler stays open on a phone, and a
+  borrowed phone showed a role). The role card reads the same for everyone; **👁 看身分** shows the role, what it
+  knows and what to keep in mind in a popup that closes on OK. The Lady's result and, at the assassination, the evil
+  team are in the same popup.
+- **The end comes one message at a time:** the result alone with **▶️ 看復盤**; the review, with its own
+  **▶️ 繼續**, on that press or after 20 seconds; then the post-game card, the same way. The vote track is no longer sent at the end — the review says to send
+  `/history`.
+- **`/name`:** a name is letters, digits, spaces and `- _ . ·` (no `/`, `*` or emoji); `/name` alone offers
+  **✏️ 改名字**, after which the next message is the name; `/name志明` without a space works. A mistyped command gets
+  "你是要 /history 嗎？".
+- **Avalon: the leader may take a team back once** (a house rule, ⚙️ ↩️ 隊長可撤回一次, on by default): until the last
+  vote is in, ↩️ 撤回重選 sends the team back to the leader; the votes cast on it don't count and are never shown,
+  and the next vote says what happened.
+- **The team's ✅ is greyed out** until the leader has picked the right number.
+- **📜 本局紀錄 on the vote section** turns it into the game's record and back (⬅️), in place: no new message.
 
 - **Public tables.** A table is private by default (joined with its code); the host's **📣 公開** on the lobby card
   makes it public (**🙈 改私人** back). **`/join` without a code** lists the public tables you could join now — a button

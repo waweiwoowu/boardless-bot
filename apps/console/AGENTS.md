@@ -39,4 +39,7 @@ review the diff like code. A missing golden file is written on a local run, and 
   the transcripts show it.
 - **After `:tap 開始` every chat is on its role card** (the intro): `:tap 看好了` lines up the current player,
   `:wait 20` everyone — until then `:tap 1` presses the card's 👁, not the prompt.
+- **At a game's end every chat is on the result** (the outro): `:tap 看復盤` (`See the review` for English clients)
+  or `:wait 20` for the review, then `:tap 繼續` (`Continue`) or another `:wait 20` for the post-game card.
+- A picture prints as `🖼 roles/merlin (blurred)` — its asset id, never its file path (which differs per machine).
 - `:tap` takes the rest of the line: `:tap 2 阿華` is a label with a space in it, `:tap 2` the second button.

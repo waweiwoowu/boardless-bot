@@ -13,14 +13,17 @@ import {
   type Rejection,
   type RenderContext,
   type SeatInfo,
+  type UiButton,
   type UiMessage,
 } from '@boardless/engine';
+import type {AssetCatalog} from '../assets.js';
 import {errorText, type Log} from '../log.js';
 import type {Store} from '../store/database.js';
 import type {GameRow} from '../store/games.js';
 import type {UiKind} from '../store/ui-messages.js';
 import {displayName, type UserRow} from '../store/users.js';
 import {tableCopy, type TableCopy} from '../tables/copy.js';
+import {langFor} from '../telegram/i18n.js';
 import {
   bindOptions,
   encodeCallback,
@@ -66,6 +69,8 @@ export interface GameEnd {
 
 export interface RunnerOptions {
   store: Store;
+  /** Every game's images (the 🖼 role picture). Absent: no pictures (some tests). */
+  assets?: AssetCatalog;
   games: GameRegistry;
   outbox: Outbox;
   scheduler: Scheduler;
@@ -81,6 +86,10 @@ export interface RunnerOptions {
   onAfterDispatch?: (gameId: number) => void;
   /** How long a new game shows each chat its role card alone ({@link INTRO_MS}); 0 = no intro (most tests). */
   introMs?: number;
+  /** How long a finished game shows each chat its result alone ({@link OUTRO_MS}); 0 = no outro (most tests). */
+  outroMs?: number;
+  /** A chat's outro is over: the table service shows it the post-game card. */
+  onOutroDone?: (tableId: number, chatId: number) => void;
 }
 
 /**
@@ -94,6 +103,30 @@ export const INTRO_MS = 20_000;
 interface Intro {
   chats: Set<number>;
   notes: Map<number, UiMessage[]>;
+  timer: unknown;
+}
+
+/**
+ * The end, the other way round (the friends' game, 2026-10-04: three long messages at once): each chat gets the
+ * game's last announcement — who won, how — alone, with ▶️ 看復盤; the review and the post-game card follow on the
+ * press or after this long.
+ */
+export const OUTRO_MS = 20_000;
+
+/**
+ * How long the 🖼 role picture stays in the chat. A photo spoiler, once tapped, stays open like a text one (the
+ * friends' game), so the secret picture is deleted again after this long, or when the game ends.
+ */
+export const ROLE_IMAGE_MS = 15_000;
+
+/** A finished game's outro, by table: the chats still on the result, and what each gets next. */
+/** One chat's outro: on the result, then on the review, each with ▶️ and a timer of its own. */
+interface OutroChat {
+  stage: 'result' | 'review';
+  /** The result as it reads without ▶️. */
+  end: UiMessage;
+  /** The review: its last message carries ▶️ while the chat is on it. */
+  review: UiMessage[];
   timer: unknown;
 }
 
@@ -130,6 +163,12 @@ export class GameRunner {
   private readonly timers = new Map<number, unknown[]>();
   /** Games whose intro is still running (in memory: a restart lines every chat up anyway). */
   private readonly intros = new Map<number, Intro>();
+  /** Chats showing the game's record in place of its last section (📜), by game and chat (in memory). */
+  private readonly records = new Set<string>();
+  /** The deletion timer of each chat's 🖼 role picture, while one is shown (in memory). */
+  private readonly imageTimers = new Map<number, unknown>();
+  /** Tables whose last game's outro is still running (in memory). */
+  private readonly outros = new Map<number, Map<number, OutroChat>>();
   private readonly clock: Intl.DateTimeFormat;
 
   constructor(private readonly o: RunnerOptions) {
@@ -398,6 +437,44 @@ export class GameRunner {
   }
 
   /** The 👁 popup (`pk:<code>:<step>:`): valid for the whole game the role card was dealt in. */
+  /**
+   * 🖼 on the role card (`pk:<code>:<step>:img`): the seat's role picture, blurred and protected, at the bottom of the
+   * chat — deleted again after {@link ROLE_IMAGE_MS} (a tapped photo spoiler stays open) or when the game ends. A
+   * second press replaces it. Returns the toast, or undefined for a stale press.
+   */
+  roleImage(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
+    const seated = this.seatOf(user, cb.code);
+    if (!seated || cb.step < seated.live.game.start_step) return undefined;
+    const {live, seat} = seated;
+    const copy = tableCopy(lang);
+    const found = this.roleImageFile(live, seat);
+    if (!found) return copy.noRoleImage();
+    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.seat === seat);
+    if (!a) return undefined;
+    const seconds = Math.round(ROLE_IMAGE_MS / 1000);
+    const slot = this.imageSlot(ctx.table.id, a.chatId);
+    this.o.outbox.show(
+      slot,
+      {
+        text: tableCopy(a.lang).roleImageCaption(seconds),
+        photo: {asset: found.asset, file: found.file, spoiler: true},
+        protect: true,
+        silent: true,
+      },
+      {track: this.track(live, a, ctx.table.step), fresh: true, previous: 'delete'},
+    );
+    this.o.scheduler.clearTimeout(this.imageTimers.get(a.chatId));
+    this.imageTimers.set(
+      a.chatId,
+      this.o.scheduler.setTimeout(() => {
+        this.imageTimers.delete(a.chatId);
+        this.o.outbox.remove(slot);
+      }, ROLE_IMAGE_MS),
+    );
+    return copy.roleImageSent(seconds);
+  }
+
   peek(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     const seated = this.seatOf(user, cb.code);
     if (!seated || cb.step < seated.live.game.start_step) return undefined;
@@ -447,6 +524,9 @@ export class GameRunner {
           closedPrompt(ui.prompt(p, view, rc), copy),
         );
       }
+      // The sections as the game left them, without 📜 (and showing the result, not the record), then retired.
+      this.sections(live, ctx, a, {ended: true});
+      this.dropImage(ctx.table.id, a.chatId);
       this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
       if (reason !== 'table_closed') this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
     }
@@ -582,6 +662,8 @@ export class GameRunner {
       }
       const track = this.track(live, a, step);
       const copy = tableCopy(a.lang);
+      // A role picture a restart left behind (its timer is gone): deleted now.
+      this.dropImage(tableId, a.chatId);
       const role = store.ui.live(a.chatId, tableId, 'role');
       if (ui.roleCard) {
         // Another game's or seat's card is replaced; this one is edited (a language, or ▶️ left by a restart).
@@ -834,6 +916,12 @@ export class GameRunner {
     for (const id of [...this.live.keys()]) this.disarm(id);
     for (const intro of this.intros.values()) this.o.scheduler.clearTimeout(intro.timer);
     this.intros.clear();
+    for (const timer of this.imageTimers.values()) this.o.scheduler.clearTimeout(timer);
+    this.imageTimers.clear();
+    for (const chats of this.outros.values()) {
+      for (const o of chats.values()) this.o.scheduler.clearTimeout(o.timer);
+    }
+    this.outros.clear();
     this.live.clear();
     this.byTable.clear();
   }
@@ -947,6 +1035,7 @@ export class GameRunner {
 
   private drop(gameId: number): void {
     this.disarm(gameId);
+    for (const key of [...this.records]) if (key.startsWith(`${gameId}:`)) this.records.delete(key);
     const live = this.live.get(gameId);
     this.live.delete(gameId);
     if (live && this.byTable.get(live.game.table_id) === gameId)
@@ -1095,24 +1184,42 @@ export class GameRunner {
   }
 
   /** The role card: spoilered and protected by the game's UI, plus the 👁 button when it can show a popup (S5). */
+  /** The 👁 row: the seat's popup, valid for the whole game (S5). None when the game's UI has no popup. */
+  private peekRow(live: LiveGame, ctx: TableContext, a: Audience): UiButton[][] {
+    if (!live.def.ui.peek) return [];
+    const data = encodeCallback({
+      ns: 'pk',
+      code: ctx.table.code,
+      step: live.game.start_step,
+      arg: '',
+    });
+    return [[{label: tableCopy(a.lang).peekButton(), data}]];
+  }
+
+  /** A message the game marked `peek` gets the 👁 row under it: its secret is in the popup, not the text. */
+  private withPeek(live: LiveGame, ctx: TableContext, a: Audience, m: UiMessage): UiMessage {
+    if (!m.peek) return m;
+    const {peek: _, ...rest} = m;
+    const row = this.peekRow(live, ctx, a);
+    return row.length > 0 ? {...rest, buttons: [...(m.buttons ?? []), ...row]} : rest;
+  }
+
   private roleCard(live: LiveGame, ctx: TableContext, a: Audience): UiMessage {
     const {ui, module} = live.def;
     const card = ui.roleCard!(module.view(live.state, {seat: a.seat}), this.rc(ctx, a));
-    const peek = ui.peek
-      ? [
-          [
-            {
-              label: tableCopy(a.lang).peekButton(),
-              data: encodeCallback({
-                ns: 'pk',
-                code: ctx.table.code,
-                step: live.game.start_step,
-                arg: '',
-              }),
-            },
-          ],
-        ]
-      : [];
+    // 👁, and 🖼 beside it when the game has a picture for this seat's role.
+    const peek = this.peekRow(live, ctx, a);
+    if (peek[0] && this.roleImageFile(live, a.seat)) {
+      peek[0].push({
+        label: tableCopy(a.lang).roleImageButton(),
+        data: encodeCallback({
+          ns: 'pk',
+          code: ctx.table.code,
+          step: live.game.start_step,
+          arg: 'img',
+        }),
+      });
+    }
     if (!this.held(live, a)) {
       return {
         ...withoutButtons(card),
@@ -1291,7 +1398,7 @@ export class GameRunner {
     live: LiveGame,
     ctx: TableContext,
     a: Audience,
-    opts: {fresh?: boolean; view?: unknown; prior?: unknown} = {},
+    opts: {fresh?: boolean; view?: unknown; prior?: unknown; ended?: boolean} = {},
   ): void {
     const {module, ui} = live.def;
     if (!ui.sections) return;
@@ -1303,16 +1410,51 @@ export class GameRunner {
         : ui.sections(opts.prior, rc).flatMap((s) => (s.message ? [s.key] : [])),
     );
     const track = this.track(live, a, ctx.table.step);
+    const list = ui.sections(view, rc);
+    // The last section carries 📜: it turns into the game's record and back, in place (the owner's ask after the
+    // friends' game: /history sent a new message every time). Not once the game is over.
+    const toggle =
+      !opts.ended && ui.history ? list.filter((x) => x.message).at(-1)?.key : undefined;
     let below = opts.fresh ?? false;
-    for (const {key, message} of ui.sections(view, rc)) {
+    for (const {key, message} of list) {
       if (!message) continue;
+      const shownAs =
+        key === toggle ? this.recordToggle(live, ctx, a, view, message) : withoutButtons(message);
       this.o.outbox.show(
         this.slot(ctx, a, 'section', key),
-        {...withoutButtons(message), silent: true},
+        {...shownAs, silent: true},
         below ? {track, fresh: true, previous: 'delete'} : {track},
       );
       if (opts.prior !== undefined && !shown.has(key)) below = true;
     }
+  }
+
+  /** The toggling section as this chat wants it: the section with 📜, or the record with ⬅️. */
+  private recordToggle(
+    live: LiveGame,
+    ctx: TableContext,
+    a: Audience,
+    view: unknown,
+    message: UiMessage,
+  ): UiMessage {
+    const copy = tableCopy(a.lang);
+    const button = (label: string, arg: string) => ({
+      label,
+      data: encodeCallback({ns: 'h', code: ctx.table.code, step: live.game.start_step, arg}),
+    });
+    if (!this.records.has(this.recordKey(live.game.id, a.chatId))) {
+      return {...withoutButtons(message), buttons: [[button(copy.recordButton(), 'rec')]]};
+    }
+    const record = live.def.ui.history!(view, this.rc(ctx, a))
+      .map((m) => m.text)
+      .join('\n\n');
+    // One message can't grow past Telegram's 4096 characters: a very long record keeps its latest part.
+    const text = record.length > 4000 ? `…\n${record.slice(-3990)}` : record;
+    return {text, buttons: [[button(copy.recordBackButton(), 'sec')]]};
+  }
+
+  private recordKey(gameId: number, chatId: number): string {
+    return `${gameId}:${chatId}`;
   }
 
   /**
@@ -1330,6 +1472,9 @@ export class GameRunner {
   ): void {
     const {module, ui} = live.def;
     const phaseChanged = !before || before.phase !== live.phase;
+    const outroMs = this.o.outroMs ?? OUTRO_MS;
+    // The chats whose result is shown alone (the outro), and what each gets next.
+    const held = new Map<number, {end: UiMessage; review: UiMessage[]}>();
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);
       const rc = this.rc(ctx, a);
@@ -1353,7 +1498,7 @@ export class GameRunner {
         // Still on its role card (the intro): what was announced waits for the board; the board, the sections and
         // the prompts are drawn from the state when the intro ends.
         if (prior !== undefined) {
-          const notes = ui.announce(prior, after, rc);
+          const notes = ui.announce(prior, after, rc).map((m) => this.withPeek(live, ctx, a, m));
           if (notes.length > 0) {
             const intro = this.intros.get(live.game.id)!;
             intro.notes.set(a.chatId, [...(intro.notes.get(a.chatId) ?? []), ...notes]);
@@ -1381,17 +1526,34 @@ export class GameRunner {
         if (outcome === null) this.o.outbox.remove(slot);
         else this.o.outbox.retire(slot, outcome);
       }
-      this.sections(live, ctx, a, {view: after, prior});
-      if (prior !== undefined) {
-        for (const message of ui.announce(prior, after, rc)) this.o.outbox.send(a.chatId, message);
+      this.sections(live, ctx, a, {view: after, prior, ended: opts.ended});
+      const notes =
+        prior === undefined
+          ? []
+          : ui
+              .announce(prior, after, rc)
+              .map((m) => (opts.ended ? m : this.withPeek(live, ctx, a, m)));
+      // S2: the omniscient view only now that the game has an outcome.
+      const review =
+        opts.ended && module.outcome(live.state)
+          ? ui.summary(module.view(live.state, 'omniscient'), rc)
+          : [];
+      const end = review.length > 0 && outroMs > 0 ? notes.at(-1) : undefined;
+      for (const message of end ? notes.slice(0, -1) : notes) this.o.outbox.send(a.chatId, message);
+      if (!end) for (const message of review) this.o.outbox.send(a.chatId, message);
+      if (opts.ended) {
+        this.dropImage(ctx.table.id, a.chatId);
+        this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
       }
-      if (opts.ended && module.outcome(live.state)) {
-        // S2: the omniscient view only now that the game has an outcome.
-        for (const message of ui.summary(module.view(live.state, 'omniscient'), rc)) {
-          this.o.outbox.send(a.chatId, message);
-        }
+      if (end) {
+        // The outro: the result alone, with ▶️; the review and the post-game card wait for it (after the sections
+        // were retired, so the result's slot isn't retired with them).
+        held.set(a.chatId, {end, review});
+        this.o.outbox.show(this.outroSlot(ctx.table.id, a.chatId), this.outroMessage(ctx, a, end), {
+          track,
+          fresh: true,
+        });
       }
-      if (opts.ended) this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
       for (const p of open) {
         const isNew = phaseChanged || !closed.some((q) => q.key === p.key);
         this.o.outbox.show(
@@ -1402,6 +1564,175 @@ export class GameRunner {
             fresh: isNew,
           },
         );
+      }
+    }
+    if (held.size > 0) this.startOutro(ctx.table.id, held, outroMs);
+  }
+
+  // --- the outro ---------------------------------------------------------------------------------------------------
+
+  /** The outro's messages are tracked slots, so their ▶️ can be taken off: the result (`outro`) and the review. */
+  private outroSlot(tableId: number, chatId: number, key: 'outro' | 'review' = 'outro'): Slot {
+    return {chatId, tableId, kind: 'section', key};
+  }
+
+  /** The result, with what the button does and when the review comes anyway, and ▶️ (answered by state). */
+  private outroMessage(ctx: TableContext, a: Audience, end: UiMessage): UiMessage {
+    const copy = tableCopy(a.lang);
+    const data = encodeCallback({
+      ns: 'h',
+      code: ctx.table.code,
+      step: ctx.table.step,
+      arg: 'outro',
+    });
+    const seconds = Math.round((this.o.outroMs ?? OUTRO_MS) / 1000);
+    return {
+      ...end,
+      text: `${end.text}\n\n${copy.outroHint(seconds)}`,
+      buttons: [...(end.buttons ?? []), [{label: copy.outroButton(), data}]],
+    };
+  }
+
+  private startOutro(
+    tableId: number,
+    held: Map<number, {end: UiMessage; review: UiMessage[]}>,
+    ms: number,
+  ): void {
+    this.flushOutro(tableId); // a game ended right after another (never in practice): the last one's goes first
+    const chats = new Map<number, OutroChat>();
+    for (const [chatId, {end, review}] of held) {
+      chats.set(chatId, {
+        stage: 'result',
+        end,
+        review,
+        timer: this.o.scheduler.setTimeout(() => this.advanceOutro(tableId, chatId, 'result'), ms),
+      });
+    }
+    this.outros.set(tableId, chats);
+  }
+
+  /**
+   * One chat's outro moves on from `from` (its ▶️, or its timer): from the result to the review — the result loses
+   * ▶️, the review comes with a ▶️ of its own — and from the review to the table: the review loses ▶️ and the table
+   * service shows the post-game card. A press or a timer for a stage already past does nothing.
+   */
+  private advanceOutro(tableId: number, chatId: number, from: OutroChat['stage']): void {
+    try {
+      const chats = this.outros.get(tableId);
+      const o = chats?.get(chatId);
+      if (!chats || !o || o.stage !== from) return;
+      this.o.scheduler.clearTimeout(o.timer);
+      if (from === 'result') {
+        this.o.outbox.retire(this.outroSlot(tableId, chatId, 'outro'), withoutButtons(o.end));
+        const last = o.review.at(-1);
+        for (const message of o.review.slice(0, -1)) this.o.outbox.send(chatId, message);
+        if (last) {
+          this.o.outbox.show(
+            this.outroSlot(tableId, chatId, 'review'),
+            this.reviewMessage(tableId, chatId, last),
+            {
+              track: {gameId: null, seat: null, step: null},
+              fresh: true,
+            },
+          );
+          o.stage = 'review';
+          o.timer = this.o.scheduler.setTimeout(
+            () => this.advanceOutro(tableId, chatId, 'review'),
+            this.o.outroMs ?? OUTRO_MS,
+          );
+          return;
+        }
+      } else {
+        const last = o.review.at(-1);
+        if (last)
+          this.o.outbox.retire(this.outroSlot(tableId, chatId, 'review'), withoutButtons(last));
+      }
+      chats.delete(chatId);
+      if (chats.size === 0) this.outros.delete(tableId);
+      this.o.onOutroDone?.(tableId, chatId);
+    } catch (err) {
+      this.o.log(`[game] table ${tableId} outro failed: ${errorText(err)}`);
+    }
+  }
+
+  /** The review's last message with what its ▶️ does and when the table comes back anyway (the friends' notes). */
+  private reviewMessage(tableId: number, chatId: number, last: UiMessage): UiMessage {
+    const table = this.o.store.tables.get(tableId)!;
+    const user = this.o.store.users.get(chatId);
+    const copy = tableCopy(
+      user ? langFor(user.lang, user.language_code, this.o.defaultLang) : this.o.defaultLang,
+    );
+    const data = encodeCallback({ns: 'h', code: table.code, step: table.step, arg: 'outro2'});
+    const seconds = Math.round((this.o.outroMs ?? OUTRO_MS) / 1000);
+    return {
+      ...last,
+      text: `${last.text}\n\n${copy.reviewHint(seconds)}`,
+      buttons: [...(last.buttons ?? []), [{label: copy.reviewButton(), data}]],
+    };
+  }
+
+  /**
+   * 📜 / ⬅️ on the last section: this chat's section shows the game's record (the seat's view: public facts only)
+   * or goes back to the section, edited in place. Answered by state; nothing happens without a live game.
+   */
+  showRecord(tableId: number, chatId: number, on: boolean): void {
+    const live = this.liveAt(tableId);
+    if (!live?.def.ui.history) return;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (!a || this.held(live, a)) return;
+    const key = this.recordKey(live.game.id, chatId);
+    if (on) this.records.add(key);
+    else this.records.delete(key);
+    this.sections(live, ctx, a);
+  }
+
+  /** The game's picture for this seat's role, if it has one on disk. */
+  private roleImageFile(live: LiveGame, seat: number): {asset: string; file: string} | undefined {
+    const asset = live.def.ui.roleImage?.(live.def.module.view(live.state, {seat}));
+    const file = asset === undefined ? undefined : this.o.assets?.file(live.def.module.id, asset);
+    return asset !== undefined && file !== undefined ? {asset, file} : undefined;
+  }
+
+  /** The role picture's slot: tracked, so it can be deleted (a section slot nothing else draws into). */
+  private imageSlot(tableId: number, chatId: number): Slot {
+    return {chatId, tableId, kind: 'section', key: 'role-image'};
+  }
+
+  /** A shown role picture goes now (the game ended, a restart left one behind). */
+  private dropImage(tableId: number, chatId: number): void {
+    this.o.scheduler.clearTimeout(this.imageTimers.get(chatId));
+    this.imageTimers.delete(chatId);
+    this.o.outbox.remove(this.imageSlot(tableId, chatId));
+  }
+
+  /** Whether this chat is still on its last game's result (the table service holds its post-game card back). */
+  outroHeld(tableId: number, chatId: number): boolean {
+    return this.outros.get(tableId)?.has(chatId) ?? false;
+  }
+
+  /**
+   * ▶️ on the result (`result`: 看復盤) or on the review (`review`: 繼續): this chat's outro moves on. Answered by
+   * state; a press for a stage already past (a double tap) does nothing.
+   */
+  outroReady(tableId: number, chatId: number, from: OutroChat['stage']): void {
+    this.advanceOutro(tableId, chatId, from);
+  }
+
+  /** The table moves on (a rematch, closing): every outro ends at once — the review, no buttons, no post-game card. */
+  flushOutro(tableId: number): void {
+    const chats = this.outros.get(tableId);
+    if (!chats) return;
+    this.outros.delete(tableId);
+    for (const [chatId, o] of chats) {
+      this.o.scheduler.clearTimeout(o.timer);
+      if (o.stage === 'result') {
+        this.o.outbox.retire(this.outroSlot(tableId, chatId, 'outro'), withoutButtons(o.end));
+        for (const message of o.review) this.o.outbox.send(chatId, message);
+      } else {
+        const last = o.review.at(-1);
+        if (last)
+          this.o.outbox.retire(this.outroSlot(tableId, chatId, 'review'), withoutButtons(last));
       }
     }
   }

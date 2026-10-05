@@ -359,6 +359,10 @@ export class ConsoleSession {
 
   private printMessage(head: string, message: UiMessage): void {
     this.o.print(head);
+    // A picture by its asset id (the file path differs per machine: the transcripts must not).
+    if (message.photo) {
+      this.o.print(`  │ 🖼 ${message.photo.asset}${message.photo.spoiler ? ' (blurred)' : ''}`);
+    }
     for (const line of withSpoilers(message).split('\n')) this.o.print(`  │ ${line}`);
     let n = 0;
     for (const row of message.buttons ?? []) {

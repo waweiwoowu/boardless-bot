@@ -98,6 +98,24 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   the role card again and deletes the old one.
 - **A rejection a game marks `secret` isn't logged at all**: its seat would say who is good, and even a line without
   one would follow the presser's own `tapped` line. Unlogged, a refused secret press looks like any stale tap.
+- **The outro** (the friends' game, 2026-10-04): when a game finishes, each chat gets the game's last announcement
+  alone, with ▶️ 看復盤 (`h:<code>:<step>:outro`, answered by state) in a `section` slot keyed `outro`; the review is
+  held and the table service skips the post-game card (`outroHeld`) until the press or `OUTRO_MS` (20 s, the
+  `outroMs` option, 0 in most tests). Two steps per chat, each with its own timer: `advanceOutro` from `result`
+  edits the result without ▶️ and sends the review with ▶️ 繼續 (`outro2`, slot `review`); from `review` it takes that
+  ▶️ off and calls `onOutroDone` → `tables.outroDone` (the card, unpinned). A press for a step already past does
+  nothing. A rematch or a closing table calls `flushOutro`: the review, no buttons, no card. In memory: a restart
+  loses a pending review (`/history` has the record).
+- **📜 on the last section:** when the game has a `history`, the runtime adds 📜 本局紀錄 (`h:…:rec`) to the last
+  section; a press (`showRecord`, answered by state) draws that slot as the record, with ⬅️ (`h:…:sec`) to go back —
+  per game and chat, in memory, redrawn with every dispatch like any section; the end draws it back without 📜.
+- **The 🖼 role picture** (game images): `AssetCatalog` (`assets.ts`) reads each game's manifest at boot and leaves
+  out a bad entry with one log line. The role card gets 🖼 beside 👁 when the seat has a picture; a press
+  (`pk:…:img`, `roleImage`) shows it in a section slot keyed `role-image` — blurred, protected, silent — and
+  `outbox.remove`s it after `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync. `TelegramTransport`
+  sends a `photo` with `sendPhoto`, uploading the file once and reusing Telegram's `file_id` (in memory).
+- **The 👁 row on any message:** a message the game marks `peek` gets the row (`withPeek`); the role card has it
+  anyway. No secret goes in a message's text.
 - **Deadlines (P3):** `arm()` (after every dispatch and at boot) sets one timer per deadline, carrying the step, and
   — for a deadline with `from` — a reminder halfway, only while halfway is still ahead (so re-arming never reminds
   twice). A timed prompt ends with "⏰ 限時 1 分 30 秒（12:03:30 截止）" (the clock in `TZ`; fixed for the phase, so an edit
@@ -182,6 +200,12 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
   gate. Then the app (`app.text`, `app.press`, `app.nonText`).
 - **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's
   answer (`answerCallbackQuery`) is the one call a handler makes itself.
+- **Commands:** an argument may follow the command without a space when it can't be part of its name (`/name志明`);
+  a mistyped one gets "did you mean" (`meantCommand`: one edit, two for longer names, adjacent swaps count as one,
+  ties go to the command it begins, never a command the caller can't use, never the exact name of one).
+- **`/name`** refuses anything but letters, marks, digits, spaces and `- _ . · ・ '` (no `/`, `*`, emoji) up to 16;
+  alone it shows the name with ✏️ 改名字 (`nm:0:0:edit`), after which the next text (within 5 minutes, before any
+  command) is the name — ahead of a move or table talk; a refused name keeps the wait.
 - **Owner commands answer like an unknown command** for anyone else (`/whitelist`, `/dev`, `/admin`), and the
   owner's `/admin` buttons (`ad:0:0:<verb>`) have expired for anyone else.
 - **`/lang`** (in `app.ts`, buttons in the `l` namespace) stores `users.lang`; `langFor` reads it before the client's

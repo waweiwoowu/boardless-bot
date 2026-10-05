@@ -27,8 +27,9 @@ picks by tap or typed seat numbers, votes, quests whose cards are never attribut
 friends' in-person test. **P3, Avalon complete, is merged** (PR #10, 2026-10-03): the Lady of
 the Lake, deadlines with a reminder and announced defaults, the host's 🔔 and ⏭️, leaving and a quiet host, table talk
 at online tables (Avalon's evil channel), `/stats` and `/top`, nightly backups and the owner's `/admin`; played live
-on the test bot and, on 2026-10-04, by six friends in person on `@BoardlessBot`; `v0.1.0-alpha.2` is tagged. Online
-table talk with real players is still to play. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
+on the test bot and, on 2026-10-04, by six friends in person on `@BoardlessBot`; `v0.1.0-alpha.2` is tagged. The
+friends' notes are built (secrets in 👁 popups only, the end one message at a time, `/name`'s ✏️, "did you mean", the
+leader's one take-back). Online table talk with real players is still to play. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
 pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
@@ -173,16 +174,18 @@ decisions. A new initiative gets a new folder. Current:
   press gets a popup, never an action, and a press only picks an option the seat is offered now: the action never
   comes from the button. One live prompt per kind per seat; prompts are retired visibly when their phase ends — or
   deleted, when the game's sections show the outcome (Avalon).
-- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r` and `ad` are the bot's own** (table actions, the 👁 peek,
+- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad` and `nm` are the bot's own** (`nm`: `/name`'s ✏️; table actions, the 👁 peek,
   the game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker, the owner's `/admin`); a
   game prompt's `ns` must be another one (the runtime refuses) — Avalon's Lady of the Lake is `ld`, not `l`.
 - **Rules live only in each game's `decide()`.** The UI may hide an illegal button but never decides legality.
 - **One active table per user** (`users.active_table_id`, set and cleared with the seat). Identity is `from.id`.
 - **Same screen for everyone** where alignment could leak: identical quest buttons (and the same "card played"
   prompt and toast afterwards, whichever card), decoy night prompts in person,
-  Werewolf self-destruct as a typed `/boom`, spoilered role cards with a 👁 popup and `protect_content`. **The board is
-  public:** a seat's own secret goes on its spoilered role card, never on its pinned board (P1's toy game leaked its
-  oracle that way until the console's transcript showed it).
+  Werewolf self-destruct as a typed `/boom`, role cards the same for every role with `protect_content`. **No secret is
+  ever in a message's text** — a role, what it knows, a Lady result, the evil team: they are in the 👁 popup, which
+  closes on OK (a message marked `peek` gets the button). A spoiler once tapped stays open on a phone, and a borrowed
+  phone showed a role that way (the friends' game, 2026-10-04). **The board is public:** a seat's own secret never
+  goes on its pinned board (P1's toy game leaked its oracle that way until the console's transcript showed it).
 - **Engines are pure:** no I/O, no `Date.now()`, no `Math.random()`; a crypto-seeded RNG per game whose seed is never
   shown. **State and events are plain JSON** — events are stored and the state snapshotted as JSON; the test kit
   checks it.
@@ -199,7 +202,8 @@ decisions. A new initiative gets a new folder. Current:
   game registry refuses a dev-only game in prod too). Without the dev tools `/dev` answers like an unknown command.
 - **Golden transcripts change only on purpose:** after an intended change, `UPDATE_GOLDEN=1 pnpm --filter console
   test`, then review the diff like code — it is every message every player got.
-- **Owner commands answer exactly like an unknown command** for everyone else, so they can't be discovered.
+- **Owner commands answer exactly like an unknown command** for everyone else, so they can't be discovered — and
+  "did you mean /history?" (a mistyped command) only ever suggests a command the caller may use.
 - **Telegram limits:** callback data ≤ 64 bytes, text ≤ 4096 characters (split longer output), popups ≤ 200
   characters, ~30 messages/s overall. `@grammyjs/auto-retry` with `rethrowHttpErrors: true`, and `sendChatAction`
   bypassing it.
@@ -208,6 +212,9 @@ decisions. A new initiative gets a new folder. Current:
 - **A new game opens with each chat's role card alone** (the intro: ▶️ 看好了，繼續, or 20 s): the board, the
   sections and the prompts follow, drawn from the state then. Anything sent to a held chat goes through the runner's
   `release`; a game's opening announcement waits for it (P3's live checks: the role card got lost in five messages).
+- **A finished game ends the same way round** (the outro: the result alone with ▶️ 看復盤, or 20 s): the review and the
+  post-game card follow. The table service skips the card for a chat the runner still holds (`outroHeld`); a rematch
+  or a closing table flushes the outro first. The review no longer carries the vote track: `/history` does.
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
   **sections** (Avalon's last vote; its quests are on its board) are edited in place, so their results don't buzz: the next prompt
   does.
@@ -226,4 +233,7 @@ decisions. A new initiative gets a new folder. Current:
   to fit the code outside dev (`pnpm db:reset` refuses).
 - **The runner image holds only what the process needs**: anything new read from disk at runtime needs its own `COPY`
   in `apps/bot/Dockerfile`, or it works in dev and fails in the image — a new game package needs its `package.json`
-  in the `base` stage and its `dist/` in the runner, as `game-avalon` has.
+  in the `base` stage, its `dist/` in the runner and, with pictures, its `assets/`, as `game-avalon` has.
+- **Game images live with their game** (`packages/game-<id>/assets/`: `manifest.json`, PNG or JPEG — not WebP): a UI
+  names one by id, the bot resolves and uploads it. A secret picture (a role) is sent blurred and deleted after 15 s:
+  a photo spoiler stays open once tapped, like a text one.

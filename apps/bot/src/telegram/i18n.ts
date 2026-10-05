@@ -121,6 +121,12 @@ export function messages(lang: Lang) {
         '我不認識這個指令。輸入 /help 看看能做什麼。',
         "I don't know that command. Send /help to see what I can do.",
       ),
+    /** A mistyped command close to a real one (`/histroy`): the friends' game, 2026-10-04. */
+    didYouMean: (typed: string, meant: string) =>
+      t(
+        `沒有 /${typed} 這個指令，你是要 /${meant} 嗎？`,
+        `There is no /${typed}. Did you mean /${meant}?`,
+      ),
     textFallback: () =>
       t(
         '看不懂這句話喔。輸入 /help 看能做什麼，或直接輸入桌號加入牌桌。',

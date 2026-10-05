@@ -45,9 +45,15 @@ before what it opens (a fourth run, which also checked maintenance mode) ([12 P3
 **`v0.1.0-alpha.2` is tagged** (`9d7c717`, the build `@BoardlessBot` runs), and on 2026-10-04 **six friends played it in
 person on `@BoardlessBot`**: three games to the end, two with the Lady, `/stats` for everyone, no failed send or
 handler error; both bots took their 04:00 backup ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#the-friends-game-on-boardlessbot-2026-10-04)).
-**Still open:** the friends' findings — `/name` (alone it only shows the usage; `/name志明` without a space isn't read;
-"/name" was accepted as a nickname), "did you mean" for a mistyped command, the team's ✅ before the count is right —
-and an online game with real players (table talk, the evil channel). No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+**Their notes are built** (2026-10-05, [12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#the-friends-notes-built-2026-10-05)): no secret in
+any message's text (👁 popups only — a tapped spoiler stays open on a phone); the end one message at a time (▶️ 看復盤),
+without the vote track; `/name` with ✏️ 改名字, a character rule and `/name志明`; "did you mean" for a mistyped
+command; and Avalon's house rule, the leader taking a team back once (⚙️, on by default). Then their second notes ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#the-friends-second-notes-built-2026-10-05)): the review has
+its own ▶️ before the post-game card, the take-back is said in the next vote, the team's ✅ is greyed out until the count
+is right, and 📜 on the vote section shows the record in place. Game images are built with placeholders ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#game-images-built-2026-10-05)): each game's
+`assets/` (PNG or JPEG, a manifest), and 🖼 on the role card — blurred, deleted after 15 s. The branch is
+`feat/playtest-feedback`. **Still open:** real role art, the friends' check of all this, and an online game with real
+players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 

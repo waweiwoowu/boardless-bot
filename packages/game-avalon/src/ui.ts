@@ -28,15 +28,7 @@ import {
   teamName,
 } from './copy.js';
 import {ROLES, TEAM_OF, type RoleId, type Team} from './roles.js';
-import type {
-  AvalonAction,
-  AvalonView,
-  EndReason,
-  LadyFinding,
-  Lapse,
-  Proposal,
-  QuestResult,
-} from './rules.js';
+import type {AvalonAction, AvalonView, EndReason, Lapse, Proposal, QuestResult} from './rules.js';
 import type {AvalonSettings} from './settings.js';
 
 /**
@@ -124,11 +116,6 @@ function ladyUseLine(use: {holder: Seat; target: Seat}, ctx: RenderContext): str
     `🌊 ${seatLabel(use.holder, ctx)} 查驗了 ${seatLabel(use.target, ctx)}，湖中女神交給 ${seatLabel(use.target, ctx)}`,
     `🌊 ${seatLabel(use.holder, ctx)} examined ${seatLabel(use.target, ctx)}, who takes the Lady`,
   );
-}
-
-/** "5 號 Ken：邪惡方": what the holder saw. */
-function findingText(f: LadyFinding, ctx: RenderContext): string {
-  return `${seatLabel(f.target, ctx)}${pick(ctx.lang)('：', ': ')}${teamName(f.team, ctx.lang)}`;
 }
 
 /** The default applied in a stage of a round (and proposal), if any. */
@@ -281,10 +268,15 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
   switch (view.stage) {
     case 'team':
       b.line(
-        t(
-          `⏳ 隊長 ${seatLabel(view.leader, ctx)} 正在選 ${sizeOf(view)} 人…`,
-          `⏳ The leader, ${seatLabel(view.leader, ctx)}, is picking ${sizeOf(view)}…`,
-        ),
+        view.withdrawn
+          ? t(
+              `↩️ 隊長 ${seatLabel(view.leader, ctx)} 撤回了隊伍，正在重選 ${sizeOf(view)} 人…`,
+              `↩️ The leader, ${seatLabel(view.leader, ctx)}, took the team back and is picking ${sizeOf(view)} again…`,
+            )
+          : t(
+              `⏳ 隊長 ${seatLabel(view.leader, ctx)} 正在選 ${sizeOf(view)} 人…`,
+              `⏳ The leader, ${seatLabel(view.leader, ctx)}, is picking ${sizeOf(view)}…`,
+            ),
       );
       break;
     case 'vote':
@@ -370,6 +362,14 @@ function teamPrompt(view: AvalonView, ctx: RenderContext): UiMessage {
     );
   if (view.twoFails === view.round) b.line(twoFailNote(ctx.lang));
   if (view.attempt >= 5) b.line(fifthWarning(view, ctx.lang));
+  if (view.withdrawn) {
+    b.line(
+      t(
+        '↩️ 你撤回過一次了：這次送出的隊伍就直接投票，不能再撤回。',
+        '↩️ You took a team back once: the next one goes to the vote for good.',
+      ),
+    );
+  }
   b.line();
   b.line(
     draft.length > 0
@@ -384,14 +384,21 @@ function teamPrompt(view: AvalonView, ctx: RenderContext): UiMessage {
     buttons: [
       ...seatRows(seats, ctx, (s) => draft.includes(s)),
       [
-        {
-          label: t(
-            `✅ 確認隊伍（${draft.length}/${size}）`,
-            `✅ Confirm (${draft.length}/${size})`,
-          ),
-          option: 'ok',
-          ...(draft.length === size ? {style: 'success' as const} : {}),
-        },
+        // Shown disabled until the count is right (the friends' game: two leaders pressed it short); `decide`
+        // still checks the size, and a client without disabled buttons gets the refusal as before.
+        draft.length === size
+          ? {
+              label: t(`✅ 確認隊伍（${size}/${size}）`, `✅ Confirm (${size}/${size})`),
+              option: 'ok',
+              style: 'success' as const,
+            }
+          : {
+              label: t(
+                `✅ 確認隊伍（${draft.length}/${size}）`,
+                `✅ Confirm (${draft.length}/${size})`,
+              ),
+              disabled: true as const,
+            },
       ],
     ],
   });
@@ -413,7 +420,15 @@ function leaderAndTeam(
   b.line(t(`⚔️ 提名：${names(team, ctx)}`, `⚔️ Team: ${names(team, ctx)}`));
 }
 
-/** The vote; once a locked vote is in (a prompt without options), the same text without buttons until the reveal. */
+/** The leader's way back to team building, once per turn, under their vote (the friends' house rule). */
+function withdrawButton(lang: Lang): UiButton {
+  return {label: pick(lang)('↩️ 撤回重選（限一次）', '↩️ Take it back (once)'), option: 'w'};
+}
+
+/**
+ * The vote; once a locked vote is in, the same text without the vote buttons until the reveal. The leader's also
+ * offers ↩️ — take the team back and pick again — until they have used it once this turn.
+ */
 function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const b = new TextBuilder()
@@ -427,8 +442,25 @@ function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContex
   leaderAndTeam(b, view.leader, view.team, ctx);
   const filled = lapseOf(view, 'team', view.round, view.attempt);
   if (filled) b.line(lapseLine(filled, view, ctx));
+  // A team taken back this turn: said here, in the vote that replaces it, not in a message of its own.
+  const back = view.withdrawals.find((w) => w.round === view.round && w.attempt === view.attempt);
+  if (back) {
+    b.line(
+      t(
+        `↩️ 隊長撤回了原本的隊伍（${numbers(back.team, 'zh')}）後重選：剛才的票不算、也不公開。`,
+        `↩️ The leader took the first team (${numbers(back.team, 'en')}) back and picked again: the votes cast on it don't count and stay unseen.`,
+      ),
+    );
+  }
   if (view.attempt >= 5) b.line(fifthWarning(view, ctx.lang));
-  if (p.options.length === 0) {
+  const canVote = p.options.some((o) => o.arg === 'y');
+  const canWithdraw = p.options.some((o) => o.arg === 'w');
+  const withdrawRow = canWithdraw ? [[withdrawButton(ctx.lang)]] : [];
+  const withdrawNote = t(
+    '（大家投完前，你可以撤回這支隊伍、重選一次）',
+    '(Until everyone has voted, you can take this team back and pick again, once.)',
+  );
+  if (!canVote) {
     if (view.myVote !== null) {
       b.line().line(
         t(
@@ -437,7 +469,8 @@ function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContex
         ),
       );
     }
-    return b.build();
+    if (canWithdraw) b.line(withdrawNote);
+    return withdrawRow.length > 0 ? b.build({buttons: withdrawRow}) : b.build();
   }
   b.line()
     .line(t('贊成這支隊伍出任務嗎？', 'Send this team on the quest?'))
@@ -451,6 +484,7 @@ function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContex
       ),
     );
   }
+  if (canWithdraw) b.line(withdrawNote);
   const mark = (approve: boolean) => (view.myVote === approve ? ' ✓' : '');
   return b.build({
     buttons: [
@@ -458,6 +492,7 @@ function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContex
         {label: voteLabel(true, ctx.lang) + mark(true), option: 'y', style: 'success'},
         {label: voteLabel(false, ctx.lang) + mark(false), option: 'n', style: 'danger'},
       ],
+      ...withdrawRow,
     ],
   });
 }
@@ -609,8 +644,9 @@ function prompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): 
 }
 
 /**
- * A prompt once its phase is over is deleted, not kept as a line of history: the sections show the outcome (the
- * vote, the quest), and the next prompt or the game over follows (the owner's ask after the live checks).
+ * A prompt once its phase is over is deleted, not kept as a line of history: the vote section and the board show
+ * the outcome, and the next prompt or the game over follows (the owner's ask after the live checks). A vote whose team
+ * was taken back goes too: the next vote prompt says why (the friends' notes: an edited prompt was one message more).
  */
 function retired(): null {
   return null;
@@ -767,36 +803,27 @@ function sections(view: AvalonView, ctx: RenderContext): Section[] {
  */
 function assassinationCall(after: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
-  let secret: string;
-  if (after.myTeam === 'evil' && after.evilTeam) {
-    secret =
+  // The same text for everyone; the evil team (Oberon included, 05 §8) is in each evil player's 👁 popup.
+  const lines = [
+    t(
+      '🗡️ 三個任務都成功了！最後一步：刺客要找出梅林。',
+      '🗡️ Three quests succeeded! One last step: the Assassin tries to find Merlin.',
+    ),
+    t(
+      '邪惡方：按「👁 看身分」看全隊名單，和刺客討論；正義方：等刺客決定。',
+      'Evil: press "👁 Show my role" for the whole evil team and help the Assassin; good: wait for the decision.',
+    ),
+  ];
+  // Online, what an evil player types now reaches the evil team only (04 §8) — a rule, not a secret.
+  if (ctx.mode === 'online') {
+    lines.push(
       t(
-        `邪惡方全員：${names(after.evilTeam, ctx)}。`,
-        `The evil team: ${names(after.evilTeam, ctx)}. `,
-      ) +
-      (after.myRole === 'assassin'
-        ? t('和夥伴討論後，由你決定誰是梅林。', 'Talk it over; you decide who is Merlin.')
-        : t('和刺客討論誰是梅林。', 'Help the Assassin find Merlin.')) +
-      // Online, what an evil player types now reaches the evil team only (04 §8).
-      (ctx.mode === 'online'
-        ? t(
-            '現在在這裡打字，只有邪惡方看得到。',
-            ' What you type here now reaches the evil team only.',
-          )
-        : '');
-  } else {
-    secret = t('你是正義方：等刺客做決定。', 'You are good: wait for the Assassin.');
-  }
-  return new TextBuilder()
-    .line(
-      t(
-        '🗡️ 三個任務都成功了！最後一步：刺客要找出梅林。',
-        '🗡️ Three quests succeeded! One last step: the Assassin tries to find Merlin.',
+        '（線上：這段時間邪惡方打的字，只有邪惡方看得到。）',
+        '(Online: until then, what evil players type reaches the evil team only.)',
       ),
-    )
-    .add(t('（點一下顯示）', '(tap to reveal) '))
-    .spoiler(secret)
-    .build();
+    );
+  }
+  return {text: lines.join('\n'), peek: true};
 }
 
 function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): UiMessage[] {
@@ -810,28 +837,20 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
       out.push({text: scriptText(after.inPlay, ctx.lang), silent: true});
     }
   }
-  // What the Lady showed: to the holder alone, spoilered and protected like the role card (S5). Everyone else
-  // learns who examined whom from the board's quest log.
+  // What the Lady showed: to the holder alone, and only in the 👁 popup, like the role (S5) — the message names whom
+  // they examined, which everyone learns from the board's quest log anyway.
   const seen = after.lady?.findings ?? [];
   if (after.stage !== 'over' && seen.length > (before.lady?.findings.length ?? 0)) {
-    out.push(
-      new TextBuilder()
-        .line(
-          t(
-            '🌊 湖中女神的查驗結果（點一下顯示）：',
-            '🌊 What the Lady showed you (tap to reveal):',
-          ),
-        )
-        .spoiler(findingText(seen.at(-1)!, ctx))
-        .line()
-        .line(
-          t(
-            '只有你看得到；要不要說、怎麼說都由你。/role 可以再看一次。',
-            'Only you see this; tell it or not, as you like. /role shows it again.',
-          ),
-        )
-        .build({protect: true, silent: true}),
-    );
+    const target = seatLabel(seen.at(-1)!.target, ctx);
+    out.push({
+      text: t(
+        `🌊 你用湖中女神查驗了 ${target}：結果按「👁 看身分」看（只會跳出小視窗）。\n要不要說、怎麼說都由你。`,
+        `🌊 You examined ${target} with the Lady: press "👁 Show my role" for what she showed (a popup only).\nTell it or not, as you like.`,
+      ),
+      protect: true,
+      silent: true,
+      peek: true,
+    });
   }
   // Votes and quests are not announced: their results are the sections, edited in place.
   if (before.stage !== 'assassin' && after.stage === 'assassin') {
@@ -861,92 +880,21 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
   return out;
 }
 
-/** What a role knows, in words (05 §7). The spoilered part of the role card. */
-function knowledgeLines(view: AvalonView, ctx: RenderContext): string[] {
-  const t = pick(ctx.lang);
-  const has = (r: RoleId) => view.inPlay.includes(r);
-  switch (view.myRole) {
-    case 'merlin':
-      return [
-        t('邪惡方：', 'The evil players: ') +
-          (view.seenEvil?.length ? names(view.seenEvil, ctx) : t('（沒有）', '(none)')) +
-          (has('mordred') ? t('（莫德雷德不在名單上）', ' (Mordred is not on the list)') : ''),
-        t('別讓刺客認出你！', "Don't let the Assassin spot you!"),
-      ];
-    case 'percival': {
-      const c = view.merlinCandidates ?? [];
-      return [
-        c.length === 2
-          ? t(
-              `梅林是 ${seatLabel(c[0]!, ctx)} 或 ${seatLabel(c[1]!, ctx)}：另一位是莫甘娜。`,
-              `Merlin is ${seatLabel(c[0]!, ctx)} or ${seatLabel(c[1]!, ctx)}; the other is Morgana.`,
-            )
-          : c.length === 1
-            ? t(`梅林是 ${seatLabel(c[0]!, ctx)}。`, `Merlin is ${seatLabel(c[0]!, ctx)}.`)
-            : t('梅林不在場。', 'Merlin is not in play.'),
-      ];
-    }
-    case 'servant':
-      return [t('你沒有額外資訊。', 'You have no extra knowledge.')];
-    case 'oberon':
-      return [
-        t(
-          '你不認識其他邪惡方，他們也不認識你',
-          "You don't know the other evil players, nor they you",
-        ) + (has('merlin') ? t('；但梅林看得到你。', '; but Merlin sees you.') : t('。', '.')),
-      ];
-    case 'assassin':
-    case 'morgana':
-    case 'mordred':
-    case 'minion': {
-      const partners = view.seenEvil ?? [];
-      const lines = [
-        (partners.length
-          ? t(
-              `你的邪惡夥伴：${names(partners, ctx)}`,
-              `Your evil partners: ${names(partners, ctx)}`,
-            )
-          : t('你沒有認得的邪惡夥伴', 'You recognize no evil partner')) +
-          (has('oberon') ? t('（奧伯倫不在名單上）', ' (Oberon is not on the list)') : ''),
-      ];
-      if (view.myRole === 'assassin') {
-        lines.push(t('三個任務成功後，由你刺殺梅林。', 'After three successes, you name Merlin.'));
-      }
-      if (view.myRole === 'morgana' && has('percival')) {
-        lines.push(
-          t('派西維爾會把你當成梅林的候選人。', 'Percival sees you as a Merlin candidate.'),
-        );
-      }
-      if (view.myRole === 'mordred' && has('merlin')) {
-        lines.push(t('梅林看不到你。', "Merlin can't see you."));
-      }
-      return lines;
-    }
-    default:
-      return [];
-  }
-}
-
 /**
- * The spoilered text of the role card: the role and team, then (bot mode) what the role knows, then what the Lady
- * showed this seat — the card is edited when that grows, so `/role` and 👁 keep it.
+ * The role card: the same text for every role (S4), and no secret in it — the role and what it knows are in the 👁
+ * popup (`peek`), which closes again. A spoiler once tapped stays open on a phone, and a friend who borrowed one read
+ * a role that way (the friends' game, 2026-10-04).
  */
-function roleText(view: AvalonView, ctx: RenderContext): string {
-  if (view.myRole === null || view.myTeam === null) return '';
-  const t = pick(ctx.lang);
-  const head = `${roleName(view.myRole, ctx.lang)}${t('・', ' · ')}${teamName(view.myTeam, ctx.lang)}`;
-  const lady = (view.lady?.findings ?? []).map(
-    (f) => t('🌊 湖中女神：', '🌊 Lady of the Lake: ') + findingText(f, ctx),
-  );
-  return [head, ...(view.knowledge === 'bot' ? knowledgeLines(view, ctx) : []), ...lady].join('\n');
-}
-
-/** The visible lines are the same for every role (S4): only the spoilered span differs. */
 function roleCard(view: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const b = new TextBuilder()
-    .line(t('🎭 你的身分（點一下顯示）：', '🎭 Your role (tap to reveal):'))
-    .spoiler(roleText(view, ctx))
+    .line(t('🎭 你的身分：按下面的「👁 看身分」', '🎭 Your role: press "👁 Show my role" below'))
+    .line(
+      t(
+        '（會跳出一個小視窗，按確定就關掉，畫面上不會留下）',
+        '(A small window pops up and closes on OK: nothing stays on the screen.)',
+      ),
+    )
     .line();
   // Every role in this game (public: the setup, not who has what) — whether Mordred or Oberon is about.
   b.line(t('本局角色：', 'Roles in this game: ') + rolesLine(view.inPlay, ctx.lang));
@@ -954,7 +902,10 @@ function roleCard(view: AvalonView, ctx: RenderContext): UiMessage {
     b.line(t('閉眼確認身分由房主唸稿帶領。', 'The host reads the eyes-closed script.'));
   }
   b.line(
-    t('只有你看得到這張卡；/role 可以再看一次。', 'Only you see this card; /role shows it again.'),
+    t(
+      '只有你能看；/role 可以再傳一次這張卡。',
+      'Only you can see it; /role sends this card again.',
+    ),
   );
   return b.build({protect: true, silent: true});
 }
@@ -978,17 +929,38 @@ function peek(view: AvalonView, ctx: RenderContext): string {
       ),
     );
   } else if (view.knowledge === 'bot') {
+    // What the role knows, then what it should keep in mind (05 §7) — the role card's lines until the friends'
+    // game moved every secret into this popup; seat numbers only, so it fits 200 characters at ten seats.
+    const has = (r: RoleId) => view.inPlay.includes(r);
     if (view.myRole === 'merlin' && view.seenEvil) {
       parts.push(
-        t(`邪惡方：${numbers(view.seenEvil, 'zh')}`, `evil: ${numbers(view.seenEvil, 'en')}`),
+        t(`邪惡方：${numbers(view.seenEvil, 'zh')}`, `evil: ${numbers(view.seenEvil, 'en')}`) +
+          (has('mordred') ? t('（莫德雷德不在名單上）', ' (Mordred is not on the list)') : ''),
       );
     } else if (view.myRole === 'percival' && view.merlinCandidates?.length) {
       const c = view.merlinCandidates;
       parts.push(t(`梅林：${c.join(' 或 ')} 號`, `Merlin: ${c.map((s) => `#${s}`).join(' or ')}`));
+    } else if (view.myRole === 'oberon') {
+      parts.push(
+        t('你不認識其他邪惡方', 'you know no other evil player') +
+          (has('merlin') ? t('；梅林看得到你', '; Merlin sees you') : ''),
+      );
     } else if (view.myTeam === 'evil' && view.seenEvil?.length) {
       parts.push(
-        t(`夥伴：${numbers(view.seenEvil, 'zh')}`, `partners: ${numbers(view.seenEvil, 'en')}`),
+        t(`夥伴：${numbers(view.seenEvil, 'zh')}`, `partners: ${numbers(view.seenEvil, 'en')}`) +
+          (has('oberon') ? t('（奧伯倫不在名單上）', ' (Oberon is not on the list)') : ''),
       );
+    } else if (view.myRole === 'servant') {
+      parts.push(t('沒有額外資訊', 'no extra knowledge'));
+    }
+    if (view.myRole === 'assassin') {
+      parts.push(t('三個任務成功後由你刺殺梅林', 'after three successes you name Merlin'));
+    }
+    if (view.myRole === 'morgana' && has('percival')) {
+      parts.push(t('派西維爾把你當成梅林候選', 'Percival sees you as a Merlin candidate'));
+    }
+    if (view.myRole === 'mordred' && has('merlin')) {
+      parts.push(t('梅林看不到你', "Merlin can't see you"));
     }
   }
   // What the Lady showed this seat (at most three uses: it still fits 200 characters).
@@ -1074,10 +1046,19 @@ function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
     lines.push(t('（還沒有任何提案）', '(No proposals yet.)'));
     return [{text: lines.join('\n'), silent: true}];
   }
+  const gap = t('　', '  ');
   for (let round = 1; round <= 5; round++) {
     const ps = view.proposals.filter((p) => p.round === round);
-    if (ps.length === 0) continue;
+    const ws = view.withdrawals.filter((w) => w.round === round);
+    if (ps.length === 0 && ws.length === 0) continue;
     lines.push(roundHeading(round, view, ctx.lang));
+    for (const w of ws) {
+      // A team its leader took back (↩️): shown before the proposal that took its number, never its votes.
+      const team = w.team.map((s) => `${s}${evil(s)}`).join(',');
+      lines.push(
+        ` ${w.round}-${w.attempt} 👑${w.leader}${evil(w.leader)} → ${team}${gap}${t('↩️ 撤回', '↩️ taken back')}`,
+      );
+    }
     for (const p of ps) {
       // ⏰: a team the system filled in when the leader's time ran out (or the host skipped).
       const [head, ...rest] = trackLines(p, evil, ctx.lang);
@@ -1342,7 +1323,14 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
   const best = highlights(view, ctx);
   if (best.length > 0) lines.push('', t('✨ 本局亮點', '✨ Highlights'), ...best);
   lines.push('', t('誰出了失敗，永遠不會公開。', 'Who played the Fail cards is never revealed.'));
-  return [{text: lines.join('\n'), silent: true}, ...history(view, ctx)];
+  // The vote track is no longer sent at the end (the friends' game: one message too many); it is a command away.
+  lines.push(
+    t(
+      '📜 每一次提案誰贊成、誰反對：輸入 /history',
+      '📜 Who voted how on every team: send /history',
+    ),
+  );
+  return [{text: lines.join('\n'), silent: true}];
 }
 
 /**
@@ -1388,6 +1376,8 @@ function skipText(view: AvalonView, ctx: RenderContext): string {
 }
 
 export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
+  // The 🖼 role picture: one per role, in assets/roles (placeholders until real art replaces them).
+  roleImage: (view) => (view.myRole ? `roles/${view.myRole}` : undefined),
   name: (lang) => pick(lang)('阿瓦隆', 'Avalon'),
   icon: ICON,
   board,
@@ -1421,6 +1411,8 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
       case 'vote':
         // The same for both votes: a toast can be glimpsed.
         return t('✅ 已投票', '✅ Voted');
+      case 'withdraw':
+        return t('↩️ 已撤回：重新選人', '↩️ Taken back: pick again');
       case 'card':
         // The same for both cards (D10, S4).
         return t('🃏 已出牌', '🃏 Card played');

@@ -102,6 +102,7 @@ async function main(): Promise<void> {
         .join(', ') || 'none'
     }` + (core.dev ? '; dev tools on (fake players, /dev)' : ''),
   );
+  for (const {game, images} of core.assets.counts()) log(`images: ${game} ${images}`);
   const {from, to, applied} = store.schema;
   log(
     applied.length === 0

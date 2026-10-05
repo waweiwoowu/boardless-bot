@@ -88,6 +88,17 @@ export interface Proposal {
   auto: boolean;
 }
 
+/**
+ * A team its leader took back during the vote (the friends' house rule, 2026-10-04): once per leader's turn, before
+ * the last vote is in. Public — everyone saw the team; the votes cast on it are never revealed.
+ */
+export interface Withdrawal {
+  round: number;
+  attempt: number;
+  leader: Seat;
+  team: Seat[];
+}
+
 /** One quest's public result: how many Fail cards were played, never by whom (D10). */
 export interface QuestResult {
   round: number;
@@ -166,6 +177,10 @@ export interface AvalonState {
   since?: number;
   /** Every default applied so far (05 §4). Absent in a state from before P3. */
   lapses?: Lapse[];
+  /** This leader has taken a team back already: the next one goes to the vote for good. Absent before 2026-10-04. */
+  withdrawn?: boolean;
+  /** Every team taken back so far (public). Absent before 2026-10-04. */
+  withdrawals?: Withdrawal[];
 }
 
 export type AvalonAction =
@@ -173,6 +188,8 @@ export type AvalonAction =
   | {type: 'draft'; team: Seat[]}
   | {type: 'propose'}
   | {type: 'vote'; approve: boolean}
+  /** The leader takes the team back before the last vote is in, once per turn, and picks again. */
+  | {type: 'withdraw'}
   | {type: 'card'; card: Card}
   | {type: 'ladyPick'; seat: Seat}
   | {type: 'ladyExamine'}
@@ -195,6 +212,15 @@ export type AvalonEvent =
   | {type: 'DraftChanged'; team: Seat[]}
   | {type: 'TeamProposed'; round: number; attempt: number; leader: Seat; team: Seat[]; at?: number}
   | {type: 'VoteCast'; seat: Seat; approve: boolean}
+  /** Back to team building for the same leader and proposal number, the team as their draft; its votes are dropped. */
+  | {
+      type: 'TeamWithdrawn';
+      round: number;
+      attempt: number;
+      leader: Seat;
+      team: Seat[];
+      at?: number;
+    }
   | {
       type: 'VotesRevealed';
       round: number;
@@ -268,6 +294,10 @@ export interface AvalonView {
   lady: LadyView | null;
   /** The defaults applied so far (05 §4): public, like the seats the board showed the table waiting for. */
   lapses: Lapse[];
+  /** The current leader has taken a team back already this turn (public). */
+  withdrawn: boolean;
+  /** Every team taken back so far (public). */
+  withdrawals: Withdrawal[];
 }
 
 export interface LadyView {
@@ -307,6 +337,8 @@ function initial(): AvalonState {
     winner: null,
     reason: null,
     lady: null,
+    withdrawn: false,
+    withdrawals: [],
   };
 }
 
@@ -627,6 +659,25 @@ function decide(
       const cast: AvalonEvent = {type: 'VoteCast', seat: me, approve: action.approve};
       return votes.includes(null) ? [cast] : [cast, ...reveal(state, votes, now)];
     }
+    case 'withdraw': {
+      // Until the last vote is in (that one reveals the votes and moves the stage on), once per leader's turn.
+      if (state.stage !== 'vote') return reject('wrong_stage');
+      if (me !== state.leader) return reject('not_leader');
+      if (state.settings.withdraw === false) return reject('withdraw_off');
+      if (state.withdrawn) return reject('withdrawn_once');
+      const team = current(state)?.team;
+      if (!team) return reject('wrong_stage');
+      return [
+        {
+          type: 'TeamWithdrawn',
+          round: state.round,
+          attempt: state.attempt,
+          leader: me,
+          team,
+          at: now,
+        },
+      ];
+    }
     case 'card': {
       if (state.stage !== 'quest') return reject('wrong_stage');
       const team = teamOf(state);
@@ -703,7 +754,25 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
         leader: event.leader,
         draft: [],
         votes: Array<boolean | null>(state.players).fill(null),
+        withdrawn: false,
         ...began(event.at),
+      };
+    case 'TeamWithdrawn':
+      // The proposal is gone (the next one takes its number); its votes are dropped unrevealed.
+      return {
+        ...state,
+        stage: 'team',
+        draft: event.team,
+        votes: Array<boolean | null>(state.players).fill(null),
+        withdrawn: true,
+        ...began(event.at),
+        proposals: state.proposals.filter(
+          (p) => !(p.round === event.round && p.attempt === event.attempt),
+        ),
+        withdrawals: [
+          ...(state.withdrawals ?? []),
+          {round: event.round, attempt: event.attempt, leader: event.leader, team: event.team},
+        ],
       };
     case 'DraftChanged':
       return {...state, draft: event.team};
@@ -873,6 +942,8 @@ function view(state: AvalonState, viewer: Viewer): AvalonView {
       me !== null && state.stage === 'assassin' && myRole === 'assassin' ? state.target : null,
     lady: ladyView(state, me, over),
     lapses: state.lapses ?? [],
+    withdrawn: state.withdrawn ?? false,
+    withdrawals: state.withdrawals ?? [],
   };
 }
 
@@ -907,6 +978,11 @@ const VOTE_OPTIONS = [
   {arg: 'n', action: {type: 'vote', approve: false}},
 ] as const satisfies ReadonlyArray<{arg: string; action: AvalonAction}>;
 
+const WITHDRAW_OPTION = {arg: 'w', action: {type: 'withdraw'}} as const satisfies {
+  arg: string;
+  action: AvalonAction;
+};
+
 /** The same two cards for every member, good or evil (S4): a good player's Fail is refused with a popup. */
 const QUEST_OPTIONS = [
   {arg: 's', action: {type: 'card', card: 'success'}},
@@ -937,7 +1013,12 @@ function prompts(state: AvalonState, seat: Seat): Prompt<AvalonAction>[] {
     // is deleted: the sections show the outcome.
     case 'vote': {
       const locked = state.settings.voteChanges === 'locked' && state.votes[seat - 1] !== null;
-      return [{key: 'vote', ns: 'v', options: locked ? [] : VOTE_OPTIONS, context}];
+      // The leader may take the team back once per turn, whether or not they have voted.
+      const options: Array<{arg: string; action: AvalonAction}> = locked ? [] : [...VOTE_OPTIONS];
+      if (seat === state.leader && !state.withdrawn && state.settings.withdraw !== false) {
+        options.push(WITHDRAW_OPTION);
+      }
+      return [{key: 'vote', ns: 'v', options, context}];
     }
     case 'quest': {
       if (!teamOf(state).includes(seat)) return [];

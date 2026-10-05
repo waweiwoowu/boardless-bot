@@ -76,40 +76,46 @@ describe('the board is public (S4)', () => {
 });
 
 describe('role cards and the 👁 popup (S4, S5)', () => {
-  it('spoil the role and its knowledge; the visible lines are the same for every role', () => {
+  it('keep every secret out of the card: the same text for every role, the role in 👁 (the friends’ game)', () => {
     const s = dealt(TEN);
     const cards = TEN.map((_, i) => avalonUi.roleCard!(view(s, i + 1), ctxFor(10, 'zh', i + 1)));
     for (const card of cards) {
       expect(card).toMatchObject({protect: true, silent: true});
-      expect(card.spoilers).toHaveLength(1);
+      // No spoiler: one tapped stays open on a phone, and a borrowed phone showed a role that way.
+      expect(card.spoilers ?? []).toEqual([]);
     }
-    expect(new Set(cards.map(visible)).size).toBe(1);
+    expect(new Set(cards.map((c) => c.text)).size).toBe(1);
+    expect(cards[0]!.text).toMatch(/^🎭 你的身分：按下面的「👁 看身分」\n/);
+    // Every role in play, for everyone (the setup is public): whether Mordred and Oberon are about.
+    expect(cards[0]!.text).toContain(
+      '\n本局角色：梅林、派西維爾、忠臣×4｜刺客、莫甘娜、莫德雷德、奧伯倫\n',
+    );
   });
 
-  it('tell each role what it knows (05 §7)', () => {
+  it('tell each role what it knows in the popup (05 §7), with what to keep in mind', () => {
     const s = dealt(TEN);
-    const card = (seat: number) => avalonUi.roleCard!(view(s, seat), ctxFor(10, 'zh', seat)).text;
-    expect(card(1)).toContain(
-      '梅林・正義方\n邪惡方：7 號 大雄、8 號 Lulu、10 號 Momo（莫德雷德不在名單上）',
+    const peek = (seat: number, lang: 'zh' | 'en' = 'zh') =>
+      avalonUi.peek!(view(s, seat), ctxFor(10, lang, seat));
+    expect(peek(1)).toBe('你是梅林（正義方）｜邪惡方：7、8、10 號（莫德雷德不在名單上）');
+    expect(peek(2)).toBe('你是派西維爾（正義方）｜梅林：1 或 8 號');
+    expect(peek(3)).toBe('你是亞瑟的忠臣（正義方）｜沒有額外資訊');
+    expect(peek(7)).toBe(
+      '你是刺客（邪惡方）｜夥伴：8、9 號（奧伯倫不在名單上）｜三個任務成功後由你刺殺梅林',
     );
-    expect(card(2)).toContain('梅林是 1 號 小明 或 8 號 Lulu：另一位是莫甘娜。');
-    expect(card(3)).toContain('亞瑟的忠臣・正義方\n你沒有額外資訊。');
-    expect(card(7)).toContain('你的邪惡夥伴：8 號 Lulu、9 號 阿土（奧伯倫不在名單上）');
-    expect(card(7)).toContain('三個任務成功後，由你刺殺梅林。');
-    expect(card(9)).toContain('梅林看不到你。');
-    expect(card(10)).toContain('你不認識其他邪惡方，他們也不認識你；但梅林看得到你。');
-    // Every role in play, for everyone (the setup is public): whether Mordred and Oberon are about.
-    expect(card(3)).toContain(
-      '\n本局角色：梅林、派西維爾、忠臣×4｜刺客、莫甘娜、莫德雷德、奧伯倫\n',
+    expect(peek(8)).toContain('｜派西維爾把你當成梅林候選');
+    expect(peek(9)).toContain('｜梅林看不到你');
+    expect(peek(10)).toBe('你是奧伯倫（邪惡方）｜你不認識其他邪惡方；梅林看得到你');
+    expect(peek(10, 'en')).toBe(
+      'You are Oberon (Evil) | you know no other evil player; Merlin sees you',
     );
   });
 
   it('carry the role only, under the eyes-closed script', () => {
     const s = dealt(FIVE, {settings: {knowledge: 'script'}});
-    const text = avalonUi.roleCard!(view(s, 1), ctxFor(5, 'zh', 1)).text;
-    expect(text).toContain('梅林・正義方');
-    expect(text).not.toContain('邪惡方：');
-    expect(text).toContain('閉眼確認身分由房主唸稿帶領。');
+    expect(avalonUi.roleCard!(view(s, 1), ctxFor(5, 'zh', 1)).text).toContain(
+      '閉眼確認身分由房主唸稿帶領。',
+    );
+    expect(avalonUi.peek!(view(s, 1), ctxFor(5, 'zh', 1))).toBe('你是梅林（正義方）');
   });
 
   it('fit the popup in 200 characters at ten seats with long names', () => {
@@ -126,7 +132,7 @@ describe('role cards and the 👁 popup (S4, S5)', () => {
       }
     }
     expect(avalonUi.peek!(view(s, 1), ctxFor(10, 'zh', 1))).toBe(
-      '你是梅林（正義方）｜邪惡方：7、8、10 號',
+      '你是梅林（正義方）｜邪惡方：7、8、10 號（莫德雷德不在名單上）',
     );
     expect(avalonUi.peek!(view(s, 2), ctxFor(10, 'en', 2))).toBe(
       'You are Percival (Good) | Merlin: #1 or #8',
@@ -149,8 +155,13 @@ describe('prompts', () => {
         {label: '4 Amy ✓', option: '4'},
         {label: '5 Ken', option: '5'},
       ],
-      [{label: '✅ 確認隊伍（1/2）', option: 'ok'}],
+      // Disabled until the count is right (the friends' notes), then green and pressable.
+      [{label: '✅ 確認隊伍（1/2）', disabled: true}],
     ]);
+    const full = play(s, {seat: 3}, {type: 'toggle', seat: 5}).state;
+    expect(
+      avalonUi.prompt(promptOf(full, 3), view(full, 3), ctxFor(5, 'zh', 3)).buttons!.at(-1),
+    ).toEqual([{label: '✅ 確認隊伍（2/2）', option: 'ok', style: 'success'}]);
     const ten = dealt(TEN, {leader: 1});
     const rows = avalonUi.prompt(promptOf(ten, 1), view(ten, 1), ctxFor(10, 'zh', 1)).buttons!;
     expect(rows.map((r) => r.length)).toEqual([4, 4, 2, 1]);
@@ -200,6 +211,41 @@ describe('prompts', () => {
     ]);
     s = voteAll(s, [true, true, false, true, true]).state;
     expect(avalonUi.retired!(p, view(s, 3), ctxFor(5, 'zh', 3))).toBeNull();
+  });
+
+  it('give the leader ↩️ under the vote, once, and say what happened when it is used', () => {
+    let s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    const labels = (seat: number) =>
+      (avalonUi.prompt(promptOf(s, seat), view(s, seat), ctxFor(5, 'zh', seat)).buttons ?? [])
+        .flat()
+        .map((b) => b.label);
+    expect(labels(1)).toEqual(['✅ 贊成', '❌ 反對', '↩️ 撤回重選（限一次）']);
+    expect(labels(2)).toEqual(['✅ 贊成', '❌ 反對']);
+    const asked = promptOf(s, 2);
+    s = play(s, {seat: 1}, {type: 'withdraw'}).state;
+    // The vote prompts go, like any finished prompt; the next vote says why (no message of its own).
+    expect(avalonUi.retired!(asked, view(s, 2), ctxFor(5, 'zh', 2))).toBeNull();
+    expect(avalonUi.board(view(s, 2), ctxFor(5, 'zh', 2)).text).toMatch(
+      /\n↩️ 隊長 1 號 小明 撤回了隊伍，正在重選 2 人…$/,
+    );
+    expect(avalonUi.prompt(promptOf(s, 1), view(s, 1), ctxFor(5, 'zh', 1)).text).toContain(
+      '↩️ 你撤回過一次了：這次送出的隊伍就直接投票，不能再撤回。',
+    );
+    expect(avalonUi.ack!({type: 'withdraw'}, 'zh')).toBe('↩️ 已撤回：重新選人');
+    // The record keeps it, before the team that took its number.
+    s = propose(s, [1, 3]);
+    expect(labels(1)).toEqual(['✅ 贊成', '❌ 反對']);
+    expect(avalonUi.prompt(promptOf(s, 2), view(s, 2), ctxFor(5, 'zh', 2)).text).toContain(
+      '\n↩️ 隊長撤回了原本的隊伍（1、2 號）後重選：剛才的票不算、也不公開。\n',
+    );
+    s = voteAll(s, Array(5).fill(true)).state;
+    expect(avalonUi.history!(view(s, 2), ctxFor(5, 'zh', 2))[0]!.text).toContain(
+      '\n 1-1 👑1 → 1,2　↩️ 撤回\n 1-1 👑1 → 1,3　通過\n',
+    );
+    // A vote that simply ended is still deleted.
+    const open = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    const over = voteAll(open, Array(5).fill(false)).state;
+    expect(avalonUi.retired!(promptOf(open, 2), view(over, 2), ctxFor(5, 'zh', 2))).toBeNull();
   });
 
   it('keeps a locked vote on screen, without buttons, until the reveal', () => {
@@ -363,9 +409,17 @@ describe('announcements (S3)', () => {
     const after = quest(before).state;
     const call = (seat: number) =>
       avalonUi.announce(view(before, seat), view(after, seat), ctxFor(5, 'zh', seat)).at(-1)!;
-    expect(new Set([1, 2, 3, 4, 5].map((seat) => visible(call(seat)))).size).toBe(1);
-    expect(call(2).text).toContain('邪惡方全員：2 號 阿華、5 號 Ken。');
-    expect(call(1).text).toContain('你是正義方：等刺客做決定。');
+    // The whole text is the same for everyone, and asks for the 👁 row: the evil team is in the popup.
+    expect(new Set([1, 2, 3, 4, 5].map((seat) => call(seat).text)).size).toBe(1);
+    expect(call(2)).toMatchObject({peek: true});
+    expect(call(2).spoilers ?? []).toEqual([]);
+    expect(avalonUi.peek!(view(after, 2), ctxFor(5, 'zh', 2))).toContain('邪惡方全員：2、5 號');
+    expect(avalonUi.peek!(view(after, 1), ctxFor(5, 'zh', 1))).not.toContain('邪惡方全員');
+    // Online, the evil channel is said aloud: a rule, not a secret.
+    const online = {...ctxFor(5, 'zh', 1), mode: 'online' as const};
+    expect(avalonUi.announce(view(before, 1), view(after, 1), online).at(-1)!.text).toContain(
+      '這段時間邪惡方打的字，只有邪惡方看得到',
+    );
   });
 });
 
@@ -391,7 +445,11 @@ describe('the record (05 §9)', () => {
     s = round(s, [1, 3, 4]);
     s = round(s, [2, 5], [5]);
     s = round(s, [2, 3, 5], [2]);
-    const [, track] = avalonUi.summary(avalonRules.view(s, 'omniscient'), ctxFor(5));
+    // The review alone at the end (the friends' game); the track is /history's, from the omniscient view then.
+    const review = avalonUi.summary(avalonRules.view(s, 'omniscient'), ctxFor(5));
+    expect(review).toHaveLength(1);
+    expect(review[0]!.text).toMatch(/\n📜 每一次提案誰贊成、誰反對：輸入 \/history$/);
+    const [track] = avalonUi.history!(avalonRules.view(s, 'omniscient'), ctxFor(5));
     expect(track!.text).toContain('😈 邪惡方：2 刺客、5 莫甘娜');
     expect(track!.text).toContain(' 1-1 👑1 → 1,2😈　否決\n    ✅ 4 5😈　❌ 1 2😈 3\n');
     expect(track!.text).toMatch(
@@ -444,14 +502,15 @@ describe('the Lady of the Lake', () => {
     expect(avalonUi.ack!({type: 'ladyExamine'}, 'zh')).toBe('🌊 已查驗');
   });
 
-  it('shows the holder alone what she saw: spoilered and protected, and on her role card and 👁', () => {
+  it('shows the holder alone what she saw, in the 👁 popup only — never in a message', () => {
     const before = atLady();
     const after = examined().state;
     const result = avalonUi.announce(view(before, 7), view(after, 7), ctxFor(7, 'zh', 7));
     expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({protect: true, silent: true});
-    expect(visible(result[0]!)).not.toContain('邪惡方');
-    expect(result[0]!.text).toContain('5 號 Ken：邪惡方');
+    expect(result[0]).toMatchObject({protect: true, silent: true, peek: true});
+    // Whom she examined (public anyway), not what she saw.
+    expect(result[0]!.text).toContain('你用湖中女神查驗了 5 號 Ken');
+    expect(result[0]!.text).not.toMatch(/邪惡方|正義方/);
     // Nobody else is told anything new: the board's quest log says who examined whom.
     for (let seat = 1; seat <= 6; seat++) {
       expect(
@@ -459,8 +518,7 @@ describe('the Lady of the Lake', () => {
       ).toEqual([]);
     }
     const card = avalonUi.roleCard!(view(after, 7), ctxFor(7, 'zh', 7));
-    expect(card.text).toContain('🌊 湖中女神：5 號 Ken：邪惡方');
-    expect(visible(card)).not.toContain('湖中女神：5 號');
+    expect(card.text).not.toContain('湖中女神');
     expect(avalonUi.peek!(view(after, 7), ctxFor(7, 'zh', 7))).toContain('湖中女神：5 號邪惡');
     expect(avalonUi.peek!(view(after, 7), ctxFor(7, 'en', 7))).toContain('Lady: #5 evil');
   });

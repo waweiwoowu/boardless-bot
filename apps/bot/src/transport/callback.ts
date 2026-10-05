@@ -20,7 +20,7 @@ export interface CallbackData {
  * `/lang` picker, `j` the public tables `/join` lists (the table's id in the step), `r` the `/rules` picker, `ad`
  * the owner's /admin.
  */
-export const RESERVED_NS: readonly string[] = ['h', 'pk', 'n', 'l', 'j', 'r', 'ad'];
+export const RESERVED_NS: readonly string[] = ['h', 'pk', 'n', 'l', 'j', 'r', 'ad', 'nm'];
 
 export const CALLBACK_MAX_BYTES = 64;
 

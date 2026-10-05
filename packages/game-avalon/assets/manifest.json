@@ -1,0 +1,34 @@
+{
+  "roles/merlin": {
+    "file": "roles/merlin.png",
+    "alt": "梅林 Merlin"
+  },
+  "roles/percival": {
+    "file": "roles/percival.png",
+    "alt": "派西維爾 Percival"
+  },
+  "roles/servant": {
+    "file": "roles/servant.png",
+    "alt": "亞瑟的忠臣 Loyal Servant"
+  },
+  "roles/assassin": {
+    "file": "roles/assassin.png",
+    "alt": "刺客 Assassin"
+  },
+  "roles/morgana": {
+    "file": "roles/morgana.png",
+    "alt": "莫甘娜 Morgana"
+  },
+  "roles/mordred": {
+    "file": "roles/mordred.png",
+    "alt": "莫德雷德 Mordred"
+  },
+  "roles/oberon": {
+    "file": "roles/oberon.png",
+    "alt": "奧伯倫 Oberon"
+  },
+  "roles/minion": {
+    "file": "roles/minion.png",
+    "alt": "莫德雷德的爪牙 Minion"
+  }
+}
