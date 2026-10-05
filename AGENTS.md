@@ -40,7 +40,10 @@ deciding on the last confirmation without a tie; and dawn, shots and the idiot's
 in place. Their second check (the owner as wolf, hunter and witch; 🔔, ⏭️, typed moves, `/stats`, `/lang en`) brought
 more there: the exile vote is confirmed too, the witch is asked about the antidote and then the poison, Werewolf reads
 no typed moves, an answered question (⏭️'s) is deleted instead of left as "好的。", and a settings submenu with long
-labels gives each its own row. Online play, one real game and `v0.1.0-alpha.3` are next. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
+labels gives each its own row. A third check played the guard, the idiot voted out and 自訂 roles; since then the
+in-person night prompt says every ✅ is awaited (villagers' too) and 👁 keeps up to date, and the dev log is saved to
+`data/logs`. Nothing technical blocks P5: merge the branch, tag `v0.1.0-alpha.3`; online play, one real game (Q6) and
+Q19 remain from P4's exit. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
 pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 

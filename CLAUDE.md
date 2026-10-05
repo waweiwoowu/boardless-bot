@@ -66,7 +66,11 @@ shots and the idiot's card go into one day section edited in place. **A second l
 as wolf, hunter and witch; 🔔, ⏭️, typed moves, `/stats`, `/lang en`, [12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p4-second-live-check-2026-10-05))
 brought five more there: the exile vote is confirmed with ✅ too, the witch is asked about the antidote and then the
 poison (rules version 3), Werewolf reads no typed moves, an answered question (⏭️'s "好的。") is deleted, and a
-settings submenu with long labels gives each its own row; 565 tests green. **Still open:** online play
+settings submenu with long labels gives each its own row; 565 tests green. A third check played the guard, the idiot
+voted out and 自訂 roles; the night prompt now says 👁 keeps up to date and, in person, that everyone ✅s (villagers
+too); the dev log is also saved to `data/logs/dev-<date>.log`; the owner confirmed the three open decisions. **Nothing
+technical blocks P5** ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#is-anything-blocking-p5-2026-10-05)):
+merge `fix/p4-live-checks`, tag `v0.1.0-alpha.3`. **Still open:** online play
 (timers, channels, the witch's late prompt), one real game and the house rules' confirmation (Q6), Q19 (online logs),
 then `v0.1.0-alpha.3`; real role art; the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 

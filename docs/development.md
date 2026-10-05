@@ -48,6 +48,7 @@ starting boardless 0.1.0 (env=dev, TZ=Asia/Taipei, lang=zh)
   health   : 127.0.0.1:8090/health
   telegram : token set; owner 123456789, 0 blocked, whitelist on
   tables   : 4-digit codes, idle close 120 min, idle game end 12 h, outbox 25/s
+log file: C:\…\boardless-bot\data\logs\dev-2026-10-05.log
 games: avalon, werewolf, toy; dev tools on (fake players, /dev)
 database C:\…\boardless-bot\data\boardless.db: schema v1 -> v2 (v2 tables, seats, games, the event log and ui messages)
 /health listening on 127.0.0.1:8090
@@ -56,6 +57,11 @@ telegram long polling started
 ```
 
 After a restart with a game in progress, a `recovery: 1 game(s) resumed, 0 ended` line follows.
+
+**In dev the log is saved too:** every line also goes to `data\logs\dev-<date>.log` (the UTC date at boot; `tsx
+watch` appends a new boot to the same day's file). After a live check, point the agent at that file instead of
+pasting the console — a long log gets cut off in a chat. The lines are masked as on the console; `data\` is
+git-ignored, and staging and prod don't write it (Docker keeps their output).
 
 **Any launcher works:** the bot loads `.env` from the repo root and resolves `./data` against it, whatever folder it
 starts in, so `scripts\dev.bat`, `pnpm dev` and `pnpm --filter bot dev` all boot the same dev stack. Saving a source

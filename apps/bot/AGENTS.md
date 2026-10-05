@@ -34,7 +34,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
   ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
   ├─ health.ts      /health (health-check.ts is the Docker probe)
-  └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts, reply.ts
+  └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts (stdout; in dev also DATA_DIR/logs/dev-<date>.log), reply.ts
 lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 ```
 

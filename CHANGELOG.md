@@ -50,6 +50,8 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   round the table, the current speaker, the speaker's relay and deadline, for any game with speeches (誰是臥底 next). A
   prompt can ask for the 👁 row (`peek`), as Werewolf's night prompt and death step do.
 - Two more golden transcripts: Werewolf at nine seats in person and at twelve online.
+- **The dev log is saved to a file** too, `data\logs\dev-<date>.log` (the console's masked lines), so a live check's
+  log can be read back instead of pasted.
 - **Role pictures.** The role card has **🖼 角色圖**: the seat's picture, blurred and protected, deleted again after 15
   seconds (a tapped picture stays visible on a phone). Avalon ships blank placeholders (PNG; JPEG works too) in
   `packages/game-avalon/assets/`, listed in its `manifest.json`, to be replaced with real art; the image copies them.
@@ -232,6 +234,8 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   on. Werewolf's rules version is 3: a game in progress at the deploy ends with a notice.
 - **Werewolf's night prompt says what 👁 keeps up to date** (the owner, after the second live check): "👁 看身分會隨時
   更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果" — one line for everyone, naming every role.
+- **Werewolf in person says the night waits for every ✅** (the owner asked whether a villager has to confirm — yes,
+  or only ⏭️ ends the night): "每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。"
 - **Werewolf reads no typed moves** (the second live check: the buttons do it all): a seat number, 棄票 or 說完了 is
   no longer a vote or the end of a speech — in person the bot points at the buttons, online it is table talk.
 - **An answered question is deleted** (the second live check): after ⏭️ — and ending a game, closing the table,

@@ -35,7 +35,9 @@ every result, so nobody sits out to moderate.
    **Every pick takes two taps:** a seat (or 🙅), which you can still change, then **✅ 確定**, after which it is
    final (✅ is grey until you have a pick, and once it is confirmed; a tap after that gets "你今晚已經確定了"). Every
    night prompt also says that 👁 keeps up to date — "👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），
-   預言家看查驗結果" — the same line for everyone, naming every role, so it gives nobody away:
+   預言家看查驗結果" — the same line for everyone, naming every role, so it gives nobody away. In person **everyone
+   must ✅, villagers too** — the night waits for every living player, and without timers only the host's ⏭️ would end
+   it; the prompt says so ("每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。"):
    - **狼人:** the kill. The popup shows the pack's picks as they come, ✓ once confirmed ("今晚：3→5 號✓、4→5 號、
      9→未選"). It's decided once **every wolf has confirmed** — the most picked — and **the last wolf to confirm can't
      leave a tie**: their ✅ is refused with a popup naming the tied picks ("你最後確定，會平票（3 號、5 號）：改選其中
