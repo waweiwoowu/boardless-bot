@@ -1,0 +1,2663 @@
+boardless[1 小明]> # 狼人殺 at twelve seats, in person, with P5's sheriff and advanced roles — 自訂: seer, witch, hunter, guard, knight,
+boardless[1 小明]> # three villagers, two werewolves, the wolf king and the white wolf king — four console players (Amy on an English
+boardless[1 小明]> # client; the other three play their own turns, :auto) and eight fake players. The fixed seed makes the owner (1) the
+boardless[1 小明]> # seer, 阿華 (2) a villager, 小王 (3) the knight and Amy (4) the guard; 9 is the white wolf king, 12 the wolf king.
+boardless[1 小明]> # The first night's deaths wait for the sheriff election (06 §5): everyone, the night's dead too, says whether they run
+boardless[1 小明]> # (上警, then ✅); the candidates speak (and may withdraw, 退水, at any speech: the others' prompt is silent), the others
+boardless[1 小明]> # vote, a tie goes to a PK. The sheriff chooses where each day's speeches start and speaks last; their exile ballot
+boardless[1 小明]> # counts 1.5 (⭐); out, they hand the badge on. The knight duels by typing /duel during anyone's speech; a werewolf
+boardless[1 小明]> # self-destructs with /boom — typed, since a wolf-only button would show on a glanced-at phone — and the white wolf king
+boardless[1 小明]> # takes one along.
+boardless[1 小明]> :new 狼人殺 4
+  · [table] 1000 created by 1001: werewolf
+[1 小明] 📨 #1 🔕
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 1 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ [1 ⚙️ 設定] [2 🔀 座位] [3 👥 玩家]
+  │ [4 ▶️ 開始遊戲（1 人）]
+  │ [5 📋 複製邀請連結 ⧉] [6 📤 分享 ↗]
+  │ [7 📣 公開] [8 🔒 鎖桌] [9 🏁 結束牌桌]
+[1 小明] 📌 #1
+  · [table] 1000 1002 joined (2)
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 2 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ [1 ⚙️ 設定] [2 🔀 座位] [3 👥 玩家]
+  │ [4 ▶️ 開始遊戲（2 人）]
+  │ [5 📋 複製邀請連結 ⧉] [6 📤 分享 ↗]
+  │ [7 📣 公開] [8 🔒 鎖桌] [9 🏁 結束牌桌]
+[2 阿華] 📨 #2 🔕
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 2 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華（你）
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 2 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[2 阿華] 📌 #2
+[1 小明] 📨 #3
+  │ ➕ 阿華 加入了（2 人）
+  · [table] 1000 1003 joined (3)
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 3 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ [1 ⚙️ 設定] [2 🔀 座位] [3 👥 玩家]
+  │ [4 ▶️ 開始遊戲（3 人）]
+  │ [5 📋 複製邀請連結 ⧉] [6 📤 分享 ↗]
+  │ [7 📣 公開] [8 🔒 鎖桌] [9 🏁 結束牌桌]
+[2 阿華] ✏️ #2
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 3 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華（你）
+  │  3 號 小王
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 2 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[3 小王] 📨 #4 🔕
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 3 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華
+  │  3 號 小王（你）
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 3 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[3 小王] 📌 #4
+[1 小明] 📨 #5
+  │ ➕ 小王 加入了（3 人）
+  · [table] 1000 1004 joined (4)
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ [1 ⚙️ 設定] [2 🔀 座位] [3 👥 玩家]
+  │ [4 ▶️ 開始遊戲（4 人）]
+  │ [5 📋 複製邀請連結 ⧉] [6 📤 分享 ↗]
+  │ [7 📣 公開] [8 🔒 鎖桌] [9 🏁 結束牌桌]
+[2 阿華] ✏️ #2
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華（你）
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 2 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[3 小王] ✏️ #4
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華
+  │  3 號 小王（你）
+  │  4 號 Amy
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 3 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[4 Amy] 📨 #6 🔕
+  │ 🐺 Werewolf｜table 1000
+  │ Host: 小明 · mode: in person
+  │ Players: 4 (needs 6–12)
+  │  #1 小明 🏠
+  │  #2 阿華
+  │  #3 小王
+  │  #4 Amy (you)
+  │ Settings: Roles: standard · 👻 The dead see all: off · 🌙 Everyone taps at night: on · 🌙 Shortest night: 20 s · ⏱️ Timers: off · ⭐ Sheriff: elected
+  │ Roles (6 players): Seer, Witch, 2 Villagers | 2 Werewolves
+  │ To win: sides (the wolves win once every god or every villager is dead)
+  │ ⭐ Sheriff: elected on the first day, before the night’s deaths are told
+  │ 📜 House rules: standard (/rules has them)
+  │ You are seat #4. Waiting for the host to start…
+  │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
+  │ [3 🚪 Leave]
+[4 Amy] 📌 #6
+[1 小明] 📨 #7
+  │ ➕ Amy 加入了（4 人）
+boardless[1 小明]> :tap 設定
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ 
+  │ ⚙️ 點一下切換設定：
+  │ （切換模式會套用該模式的預設設定）
+  │ [1 模式：面對面]
+  │ [2 角色：標準]
+  │ [3 📜 本桌規則 ›]
+  │ [4 👻 上帝視角：關]
+  │ [5 🌙 夜晚大家都點：開]
+  │ [6 🌙 夜晚最短：20 秒]
+  │ [7 ⏱️ 時限：關]
+  │ [8 ⭐ 警長：選]
+  │ [9 ⬅️ 返回]
+boardless[1 小明]> :tap 角色
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、獵人、平民｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ 
+  │ ⚙️ 點一下切換設定：
+  │ （切換模式會套用該模式的預設設定）
+  │ [1 模式：面對面]
+  │ [2 角色：自訂]
+  │ [3 🎭 選擇角色 ›]
+  │ [4 📜 本桌規則 ›]
+  │ [5 👻 上帝視角：關]
+  │ [6 🌙 夜晚大家都點：開]
+  │ [7 🌙 夜晚最短：20 秒]
+  │ [8 ⏱️ 時限：關]
+  │ [9 ⭐ 警長：選]
+  │ [10 ⬅️ 返回]
+[2 阿華] ✏️ #2
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華（你）
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、獵人、平民｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 2 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[3 小王] ✏️ #4
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華
+  │  3 號 小王（你）
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、獵人、平民｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 3 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[4 Amy] ✏️ #6
+  │ 🐺 Werewolf｜table 1000
+  │ Host: 小明 · mode: in person
+  │ Players: 4 (needs 6–12)
+  │  #1 小明 🏠
+  │  #2 阿華
+  │  #3 小王
+  │  #4 Amy (you)
+  │ Settings: Roles: custom · 👻 The dead see all: off · 🌙 Everyone taps at night: on · 🌙 Shortest night: 20 s · ⏱️ Timers: off · ⭐ Sheriff: elected
+  │ Roles (6 players): Seer, Witch, Hunter, Villager | 2 Werewolves
+  │ To win: sides (the wolves win once every god or every villager is dead)
+  │ ⭐ Sheriff: elected on the first day, before the night’s deaths are told
+  │ 📜 House rules: standard (/rules has them)
+  │ You are seat #4. Waiting for the host to start…
+  │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
+  │ [3 🚪 Leave]
+boardless[1 小明]> :tap 選擇角色
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、獵人、平民｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ 
+  │ 🎭 選擇角色：點一下切換
+  │ [1 狼人數：依人數] [2 預言家：有]
+  │ [3 女巫：有] [4 獵人：有]
+  │ [5 守衛：無] [6 白痴：無]
+  │ [7 騎士：無] [8 狼王：無]
+  │ [9 白狼王：無]
+  │ [10 ⬅️ 返回]
+boardless[1 小明]> :tap 守衛
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、獵人、守衛｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ 
+  │ 🎭 選擇角色：點一下切換
+  │ [1 狼人數：依人數] [2 預言家：有]
+  │ [3 女巫：有] [4 獵人：有]
+  │ [5 守衛：有] [6 白痴：無]
+  │ [7 騎士：無] [8 狼王：無]
+  │ [9 白狼王：無]
+  │ [10 ⬅️ 返回]
+[2 阿華] ✏️ #2
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華（你）
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、獵人、守衛｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 2 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[3 小王] ✏️ #4
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華
+  │  3 號 小王（你）
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（6 人）：預言家、女巫、獵人、守衛｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 3 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[4 Amy] ✏️ #6
+  │ 🐺 Werewolf｜table 1000
+  │ Host: 小明 · mode: in person
+  │ Players: 4 (needs 6–12)
+  │  #1 小明 🏠
+  │  #2 阿華
+  │  #3 小王
+  │  #4 Amy (you)
+  │ Settings: Roles: custom · 👻 The dead see all: off · 🌙 Everyone taps at night: on · 🌙 Shortest night: 20 s · ⏱️ Timers: off · ⭐ Sheriff: elected
+  │ Roles (6 players): Seer, Witch, Hunter, Guard | 2 Werewolves
+  │ To win: sides (the wolves win once every god or every villager is dead)
+  │ ⭐ Sheriff: elected on the first day, before the night’s deaths are told
+  │ 📜 House rules: standard (/rules has them)
+  │ You are seat #4. Waiting for the host to start…
+  │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
+  │ [3 🚪 Leave]
+boardless[1 小明]> :tap 騎士
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ 
+  │ 🎭 選擇角色：點一下切換
+  │ [1 狼人數：依人數] [2 預言家：有]
+  │ [3 女巫：有] [4 獵人：有]
+  │ [5 守衛：有] [6 白痴：無]
+  │ [7 騎士：有] [8 狼王：無]
+  │ [9 白狼王：無]
+  │ [10 ⬅️ 返回]
+[2 阿華] ✏️ #2
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華（你）
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 2 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[3 小王] ✏️ #4
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華
+  │  3 號 小王（你）
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 3 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[4 Amy] ✏️ #6
+  │ 🐺 Werewolf｜table 1000
+  │ Host: 小明 · mode: in person
+  │ Players: 4 (needs 6–12)
+  │  #1 小明 🏠
+  │  #2 阿華
+  │  #3 小王
+  │  #4 Amy (you)
+  │ Settings: Roles: custom · 👻 The dead see all: off · 🌙 Everyone taps at night: on · 🌙 Shortest night: 20 s · ⏱️ Timers: off · ⭐ Sheriff: elected
+  │ To win: sides (the wolves win once every god or every villager is dead)
+  │ ⭐ Sheriff: elected on the first day, before the night’s deaths are told
+  │ 📜 House rules: standard (/rules has them)
+  │ You are seat #4. Waiting for the host to start…
+  │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
+  │ [3 🚪 Leave]
+boardless[1 小明]> :tap 狼王：
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ 
+  │ 🎭 選擇角色：點一下切換
+  │ [1 狼人數：依人數] [2 預言家：有]
+  │ [3 女巫：有] [4 獵人：有]
+  │ [5 守衛：有] [6 白痴：無]
+  │ [7 騎士：有] [8 狼王：有]
+  │ [9 白狼王：無]
+  │ [10 ⬅️ 返回]
+boardless[1 小明]> :tap 白狼王
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ 
+  │ 🎭 選擇角色：點一下切換
+  │ [1 狼人數：依人數] [2 預言家：有]
+  │ [3 女巫：有] [4 獵人：有]
+  │ [5 守衛：有] [6 白痴：無]
+  │ [7 騎士：有] [8 狼王：有]
+  │ [9 白狼王：有]
+  │ [10 ⬅️ 返回]
+boardless[1 小明]> :tap 返回
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ 
+  │ ⚙️ 點一下切換設定：
+  │ （切換模式會套用該模式的預設設定）
+  │ [1 模式：面對面]
+  │ [2 角色：自訂]
+  │ [3 🎭 選擇角色 ›]
+  │ [4 📜 本桌規則 ›]
+  │ [5 👻 上帝視角：關]
+  │ [6 🌙 夜晚大家都點：開]
+  │ [7 🌙 夜晚最短：20 秒]
+  │ [8 ⏱️ 時限：關]
+  │ [9 ⭐ 警長：選]
+  │ [10 ⬅️ 返回]
+boardless[1 小明]> :tap 返回
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 4 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ [1 ⚙️ 設定] [2 🔀 座位] [3 👥 玩家]
+  │ [4 ▶️ 開始遊戲（4 人）]
+  │ [5 📋 複製邀請連結 ⧉] [6 📤 分享 ↗]
+  │ [7 📣 公開] [8 🔒 鎖桌] [9 🏁 結束牌桌]
+boardless[1 小明]> /dev fake 8
+  · [dev] 1000 +8 fake players
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 12 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │  5 號 🤖 阿福
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄
+  │  8 號 🤖 Nova
+  │  9 號 🤖 Pixel
+  │  10 號 🤖 Lulu
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（12 人）：預言家、女巫、獵人、守衛、騎士、平民×3｜狼人×2、狼王、白狼王
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ [1 ⚙️ 設定] [2 🔀 座位] [3 👥 玩家]
+  │ [4 ▶️ 開始遊戲（12 人）]
+  │ [5 📋 複製邀請連結 ⧉] [6 📤 分享 ↗]
+  │ [7 📣 公開] [8 🔒 鎖桌] [9 🏁 結束牌桌]
+[2 阿華] ✏️ #2
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 12 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華（你）
+  │  3 號 小王
+  │  4 號 Amy
+  │  5 號 🤖 阿福
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄
+  │  8 號 🤖 Nova
+  │  9 號 🤖 Pixel
+  │  10 號 🤖 Lulu
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（12 人）：預言家、女巫、獵人、守衛、騎士、平民×3｜狼人×2、狼王、白狼王
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 2 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[3 小王] ✏️ #4
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 12 人（需要 6–12 人）
+  │  1 號 小明 🏠
+  │  2 號 阿華
+  │  3 號 小王（你）
+  │  4 號 Amy
+  │  5 號 🤖 阿福
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄
+  │  8 號 🤖 Nova
+  │  9 號 🤖 Pixel
+  │  10 號 🤖 Lulu
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki
+  │ 設定：角色 自訂｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選
+  │ 角色（12 人）：預言家、女巫、獵人、守衛、騎士、平民×3｜狼人×2、狼王、白狼王
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：第一天先選警長（公布昨晚死訊前）
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 你是 3 號。等待房主開始…
+  │ [1 📋 複製邀請連結 ⧉] [2 📤 分享 ↗]
+  │ [3 🚪 離開]
+[4 Amy] ✏️ #6
+  │ 🐺 Werewolf｜table 1000
+  │ Host: 小明 · mode: in person
+  │ Players: 12 (needs 6–12)
+  │  #1 小明 🏠
+  │  #2 阿華
+  │  #3 小王
+  │  #4 Amy (you)
+  │  #5 🤖 阿福
+  │  #6 🤖 小美
+  │  #7 🤖 大雄
+  │  #8 🤖 Nova
+  │  #9 🤖 Pixel
+  │  #10 🤖 Lulu
+  │  #11 🤖 Momo
+  │  #12 🤖 Kiki
+  │ Settings: Roles: custom · 👻 The dead see all: off · 🌙 Everyone taps at night: on · 🌙 Shortest night: 20 s · ⏱️ Timers: off · ⭐ Sheriff: elected
+  │ Roles (12 players): Seer, Witch, Hunter, Guard, Knight, 3 Villagers | 2 Werewolves, Wolf King, White Wolf King
+  │ To win: sides (the wolves win once every god or every villager is dead)
+  │ ⭐ Sheriff: elected on the first day, before the night’s deaths are told
+  │ 📜 House rules: standard (/rules has them)
+  │ You are seat #4. Waiting for the host to start…
+  │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
+  │ [3 🚪 Leave]
+[1 小明] 📨 #8
+  │ 🤖 +8 (12/12)
+boardless[1 小明]> :edits off
+edits one line each
+boardless[1 小明]> :tap 開始
+  · [game] 1000 g1 started: werewolf, 12 players
+[1 小明] ✏️ #1: 🎲 遊戲開始！先看你的身分卡，看板會釘選在聊天室最上方。
+[2 阿華] ✏️ #2: 🎲 遊戲開始！先看你的身分卡，看板會釘選在聊天室最上方。
+[3 小王] ✏️ #4: 🎲 遊戲開始！先看你的身分卡，看板會釘選在聊天室最上方。
+[4 Amy] ✏️ #6: 🎲 The game is on! Read your role card first; the board gets pinned at the top of the chat.
+[1 小明] unpinned #1
+[2 阿華] unpinned #2
+[3 小王] unpinned #4
+[4 Amy] unpinned #6
+[1 小明] 📨 #9 🔕 🔒
+  │ 🎭 你的身分：按下面的「👁 看身分」
+  │ （會跳出一個小視窗，按確定就關掉，畫面上不會留下）
+  │ 
+  │ 本局角色：預言家、女巫、獵人、守衛、騎士、平民×3｜狼人×2、狼王、白狼王
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ 只有你能看；/role 可以再傳一次這張卡。
+  │ 
+  │ 看好了就按「▶️ 看好了，繼續」；20 秒後看板也會自動出現。
+  │ [1 👁 看身分] [2 🖼 角色圖]
+  │ [3 ▶️ 看好了，繼續]
+[2 阿華] 📨 #10 🔕 🔒
+  │ 🎭 你的身分：按下面的「👁 看身分」
+  │ （會跳出一個小視窗，按確定就關掉，畫面上不會留下）
+  │ 
+  │ 本局角色：預言家、女巫、獵人、守衛、騎士、平民×3｜狼人×2、狼王、白狼王
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ 只有你能看；/role 可以再傳一次這張卡。
+  │ 
+  │ 看好了就按「▶️ 看好了，繼續」；20 秒後看板也會自動出現。
+  │ [1 👁 看身分] [2 🖼 角色圖]
+  │ [3 ▶️ 看好了，繼續]
+[3 小王] 📨 #11 🔕 🔒
+  │ 🎭 你的身分：按下面的「👁 看身分」
+  │ （會跳出一個小視窗，按確定就關掉，畫面上不會留下）
+  │ 
+  │ 本局角色：預言家、女巫、獵人、守衛、騎士、平民×3｜狼人×2、狼王、白狼王
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ 只有你能看；/role 可以再傳一次這張卡。
+  │ 
+  │ 看好了就按「▶️ 看好了，繼續」；20 秒後看板也會自動出現。
+  │ [1 👁 看身分] [2 🖼 角色圖]
+  │ [3 ▶️ 看好了，繼續]
+[4 Amy] 📨 #12 🔕 🔒
+  │ 🎭 Your role: press "👁 Show my role" below
+  │ (A small window pops up and closes on OK: nothing stays on the screen.)
+  │ 
+  │ Roles in this game: Seer, Witch, Hunter, Guard, Knight, 3 Villagers | 2 Werewolves, Wolf King, White Wolf King
+  │ To win: sides (the wolves win once every god or every villager is dead)
+  │ Only you can see it; /role sends this card again.
+  │ 
+  │ Press "▶️ Got it, go on" when you are ready; the board shows up by itself in 20 s.
+  │ [1 👁 Show my role] [2 🖼 Role picture]
+  │ [3 ▶️ Got it, go on]
+  · [game] 1000 g1 seat:5 -> NightMove
+  · [game] 1000 g1 seat:6 -> NightMove
+  · [game] 1000 g1 seat:7 -> NightMove
+  · [game] 1000 g1 seat:8 -> NightMove
+  · [game] 1000 g1 seat:9 -> NightMove
+  · [game] 1000 g1 seat:11 -> NightMove
+  · [game] 1000 g1 seat:12 -> NightMove
+  · [game] 1000 g1 seat:5 -> NightMove
+  · [game] 1000 g1 seat:6 -> NightMove
+  · [game] 1000 g1 seat:7 -> NightMove
+  · [game] 1000 g1 seat:8 -> NightMove
+  · [game] 1000 g1 seat:9 -> NightMove
+  · [game] 1000 g1 seat:11 -> NightMove
+  · [game] 1000 g1 seat:12 -> NightMove
+  · [game] 1000 g1 seat:10 -> NightMove
+  · [game] 1000 g1 seat:10 -> NightMove
+  · [game] 1000 g1 seat:10 -> NightMove
+  · [game] 1000 g1 seat:10 -> NightMove
+boardless[1 小明]> :tap 看好了
+[1 小明] ✏️ #9: 🎭 你的身分：按下面的「👁 看身分」
+[1 小明] 📨 #13 🔕
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🌙 第 1 夜｜存活 12/12
+  │ 
+  │  1 號 小明 🏠（你）
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │  5 號 🤖 阿福
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄
+  │  8 號 🤖 Nova
+  │  9 號 🤖 Pixel
+  │  10 號 🤖 Lulu
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki
+  │ 
+  │ 🌙 天黑請閉眼：大家完成夜晚行動…
+  │ 🐺 狼人：已經決定了
+  │ [1 🔔 提醒] [2 ⏭️ 略過]
+  │ [3 🏁 結束本局]
+[1 小明] 📌 #13
+[1 小明] 📨 #14
+  │ 🌙 第 1 夜
+  │ 
+  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
+  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
+  │ 每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。
+  │ 
+  │ 已選：還沒有
+  │ 
+  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
+  │ 🐺 狼人：已經決定了
+  │ [1 1 小明] [2 2 阿華] [3 3 小王] [4 4 Amy]
+  │ [5 5 🤖 阿福] [6 6 🤖 小美] [7 7 🤖 大雄] [8 8 🤖 Nova]
+  │ [9 9 🤖 Pixel] [10 10 🤖 Lulu] [11 11 🤖 Momo] [12 12 🤖 Kiki]
+  │ [13 🙅 不選]
+  │ [14 ✅ 確定 ✕]
+  │ [15 👁 看身分]
+boardless[1 小明]> :wait 20
+[2 阿華] ✏️ #10: 🎭 你的身分：按下面的「👁 看身分」
+(20 s later)
+[3 小王] ✏️ #11: 🎭 你的身分：按下面的「👁 看身分」
+[4 Amy] ✏️ #12: 🎭 Your role: press "👁 Show my role" below
+[2 阿華] 📨 #15 🔕
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🌙 第 1 夜｜存活 12/12
+  │ 
+  │  1 號 小明 🏠
+  │  2 號 阿華（你）
+  │  3 號 小王
+  │  4 號 Amy
+  │  5 號 🤖 阿福
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄
+  │  8 號 🤖 Nova
+  │  9 號 🤖 Pixel
+  │  10 號 🤖 Lulu
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki
+  │ 
+  │ 🌙 天黑請閉眼：大家完成夜晚行動…
+  │ 🐺 狼人：已經決定了
+[3 小王] 📨 #16 🔕
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🌙 第 1 夜｜存活 12/12
+  │ 
+  │  1 號 小明 🏠
+  │  2 號 阿華
+  │  3 號 小王（你）
+  │  4 號 Amy
+  │  5 號 🤖 阿福
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄
+  │  8 號 🤖 Nova
+  │  9 號 🤖 Pixel
+  │  10 號 🤖 Lulu
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki
+  │ 
+  │ 🌙 天黑請閉眼：大家完成夜晚行動…
+  │ 🐺 狼人：已經決定了
+[4 Amy] 📨 #17 🔕
+  │ 🐺 Werewolf｜table 1000
+  │ 
+  │ 🌙 Night 1 · 12/12 alive
+  │ 
+  │  #1 小明 🏠
+  │  #2 阿華
+  │  #3 小王
+  │  #4 Amy (you)
+  │  #5 🤖 阿福
+  │  #6 🤖 小美
+  │  #7 🤖 大雄
+  │  #8 🤖 Nova
+  │  #9 🤖 Pixel
+  │  #10 🤖 Lulu
+  │  #11 🤖 Momo
+  │  #12 🤖 Kiki
+  │ 
+  │ 🌙 Night falls: everyone makes their night move…
+  │ 🐺 The wolves: decided
+[2 阿華] 📌 #15
+[3 小王] 📌 #16
+[4 Amy] 📌 #17
+[2 阿華] 📨 #18
+  │ 🌙 第 1 夜
+  │ 
+  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
+  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
+  │ 每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。
+  │ 
+  │ 已選：還沒有
+  │ 
+  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
+  │ 🐺 狼人：已經決定了
+  │ [1 1 小明] [2 2 阿華] [3 3 小王] [4 4 Amy]
+  │ [5 5 🤖 阿福] [6 6 🤖 小美] [7 7 🤖 大雄] [8 8 🤖 Nova]
+  │ [9 9 🤖 Pixel] [10 10 🤖 Lulu] [11 11 🤖 Momo] [12 12 🤖 Kiki]
+  │ [13 🙅 不選]
+  │ [14 ✅ 確定 ✕]
+  │ [15 👁 看身分]
+[3 小王] 📨 #19
+  │ 🌙 第 1 夜
+  │ 
+  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
+  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
+  │ 每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。
+  │ 
+  │ 已選：還沒有
+  │ 
+  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
+  │ 🐺 狼人：已經決定了
+  │ [1 1 小明] [2 2 阿華] [3 3 小王] [4 4 Amy]
+  │ [5 5 🤖 阿福] [6 6 🤖 小美] [7 7 🤖 大雄] [8 8 🤖 Nova]
+  │ [9 9 🤖 Pixel] [10 10 🤖 Lulu] [11 11 🤖 Momo] [12 12 🤖 Kiki]
+  │ [13 🙅 不選]
+  │ [14 ✅ 確定 ✕]
+  │ [15 👁 看身分]
+[4 Amy] 📨 #20
+  │ 🌙 Night 1
+  │ 
+  │ Pick a player (or "🙅 Nobody"), then tap "✅ Confirm".
+  │ What the pick does depends on your role: tap "👁 Show my role".
+  │ Everyone taps "✅ Confirm", villagers too: dawn comes once everyone has.
+  │ 
+  │ Picked: nobody yet
+  │ 
+  │ 👁 stays up to date: wolves see their packmates’ picks, the witch who was attacked (while she has the antidote), the seer what the checks showed.
+  │ 🐺 The wolves: decided
+  │ [1 1 小明] [2 2 阿華] [3 3 小王] [4 4 Amy]
+  │ [5 5 🤖 阿福] [6 6 🤖 小美] [7 7 🤖 大雄] [8 8 🤖 Nova]
+  │ [9 9 🤖 Pixel] [10 10 🤖 Lulu] [11 11 🤖 Momo] [12 12 🤖 Kiki]
+  │ [13 🙅 Nobody]
+  │ [14 ✅ Confirm ✕]
+  │ [15 👁 Show my role]
+boardless[1 小明]> # Night 1: the seer checks 12 — a werewolf, in 👁 — and Amy, the guard, protects the knight.
+boardless[1 小明]> :tap 看身分
+  💬 popup: 你是預言家（好人陣營）｜點座號＝查驗，再按 ✅ 看結果
+boardless[1 小明]> :tap 12
+  · [game] 1000 g1 seat:1 -> NightMove
+  💬 toast: ✅ 已選（再按「✅ 確定」）
+[1 小明] ✏️ #14: 🌙 第 1 夜
+boardless[1 小明]> :tap ✅ 確定
+  · [game] 1000 g1 seat:1 -> NightMove
+  💬 toast: ✅ 已確定
+[1 小明] ✏️ #14: 🌙 第 1 夜
+boardless[1 小明]> :as 4
+now 4 Amy
+boardless[4 Amy]> :tap Show my role
+  💬 popup: You are the Guard (Good) | tap a seat = guard (🙅 = none), then ✅
+boardless[4 Amy]> :tap 3 小王
+  · [game] 1000 g1 seat:4 -> NightMove
+  💬 toast: ✅ Picked (then "✅ Confirm")
+[4 Amy] ✏️ #20: 🌙 Night 1
+boardless[4 Amy]> :tap ✅ Confirm
+  · [game] 1000 g1 seat:4 -> NightMove
+  💬 toast: ✅ Confirmed
+[4 Amy] ✏️ #20: 🌙 Night 1
+boardless[4 Amy]> :as 1
+now 1 小明
+boardless[1 小明]> :auto on
+auto on: everyone but you plays their turns
+  · [game] 1000 g1 seat:2 -> NightMove
+  · [game] 1000 g1 seat:3 -> NightMove
+[2 阿華] ✏️ #18: 🌙 第 1 夜
+[3 小王] ✏️ #19: 🌙 第 1 夜
+  · [game] 1000 g1 seat:2 -> NightMove
+  · [game] 1000 g1 seat:3 -> NightMove
+[2 阿華] ✏️ #18: 🌙 第 1 夜
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #19: 🌙 第 1 夜
+boardless[1 小明]> # Dawn opens the sheriff election instead: the night's deaths are told after it.
+boardless[1 小明]> :wait 60
+  · [game] 1000 g1 system -> ElectionBegan
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+  · [game] 1000 g1 seat:5 -> RunPicked
+  · [game] 1000 g1 seat:6 -> RunPicked
+  · [game] 1000 g1 seat:7 -> RunPicked
+  · [game] 1000 g1 seat:8 -> RunPicked
+  · [game] 1000 g1 seat:9 -> RunPicked
+  · [game] 1000 g1 seat:10 -> RunPicked
+  · [game] 1000 g1 seat:11 -> RunPicked
+  · [game] 1000 g1 seat:12 -> RunPicked
+  · [game] 1000 g1 seat:5 -> RunConfirmed
+  · [game] 1000 g1 seat:6 -> RunConfirmed
+  · [game] 1000 g1 seat:7 -> RunConfirmed
+  · [game] 1000 g1 seat:8 -> RunConfirmed
+  · [game] 1000 g1 seat:9 -> RunConfirmed
+  · [game] 1000 g1 seat:10 -> RunConfirmed
+  · [game] 1000 g1 seat:11 -> RunConfirmed
+  · [game] 1000 g1 seat:12 -> RunConfirmed
+(60 s later)
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #14
+[2 阿華] 🗑 #18
+[3 小王] 🗑 #19
+[4 Amy] 🗑 #20
+[1 小明] 📨 #21 🔕
+  │ 📊 第 1 天的結果
+  │ 
+  │ ⭐ 警長競選
+  │ 大家在決定要不要上警（8/12）
+  │ 
+  │ 🌙 第 1 夜：死訊選完警長再公布
+  │ [1 📜 本局紀錄]
+[2 阿華] 📨 #22 🔕
+  │ 📊 第 1 天的結果
+  │ 
+  │ ⭐ 警長競選
+  │ 大家在決定要不要上警（8/12）
+  │ 
+  │ 🌙 第 1 夜：死訊選完警長再公布
+  │ [1 📜 本局紀錄]
+[3 小王] 📨 #23 🔕
+  │ 📊 第 1 天的結果
+  │ 
+  │ ⭐ 警長競選
+  │ 大家在決定要不要上警（8/12）
+  │ 
+  │ 🌙 第 1 夜：死訊選完警長再公布
+  │ [1 📜 本局紀錄]
+[4 Amy] 📨 #24 🔕
+  │ 📊 Day 1: what happened
+  │ 
+  │ ⭐ The sheriff election
+  │ Everyone is deciding whether to run (8/12)
+  │ 
+  │ 🌙 Night 1: told after the election
+  │ [1 📜 Game record]
+[1 小明] 📨 #25
+  │ ⭐ 警長競選（第 1 天）
+  │ 
+  │ 要上警競選警長嗎？上警的人輪流發言，沒上警的人投票選出警長。
+  │ 警長：放逐投票算 1.5 票，每天決定發言從哪邊開始、自己最後發言；出局時移交或撕毀警徽。
+  │ 選好再按「✅ 確定」。昨晚的死訊，選完警長再公布。
+  │ 
+  │ 已選：還沒有
+  │ [1 🙋 上警] [2 🙅 不上警]
+  │ [3 ✅ 確定 ✕]
+[2 阿華] 📨 #26
+  │ ⭐ 警長競選（第 1 天）
+  │ 
+  │ 要上警競選警長嗎？上警的人輪流發言，沒上警的人投票選出警長。
+  │ 警長：放逐投票算 1.5 票，每天決定發言從哪邊開始、自己最後發言；出局時移交或撕毀警徽。
+  │ 選好再按「✅ 確定」。昨晚的死訊，選完警長再公布。
+  │ 
+  │ 已選：還沒有
+  │ [1 🙋 上警] [2 🙅 不上警]
+  │ [3 ✅ 確定 ✕]
+[3 小王] 📨 #27
+  │ ⭐ 警長競選（第 1 天）
+  │ 
+  │ 要上警競選警長嗎？上警的人輪流發言，沒上警的人投票選出警長。
+  │ 警長：放逐投票算 1.5 票，每天決定發言從哪邊開始、自己最後發言；出局時移交或撕毀警徽。
+  │ 選好再按「✅ 確定」。昨晚的死訊，選完警長再公布。
+  │ 
+  │ 已選：還沒有
+  │ [1 🙋 上警] [2 🙅 不上警]
+  │ [3 ✅ 確定 ✕]
+[4 Amy] 📨 #28
+  │ ⭐ The sheriff election (Day 1)
+  │ 
+  │ Run for sheriff? The candidates speak in turn; everyone who doesn’t run votes.
+  │ The sheriff: 1.5 votes in the exile vote, chooses where each day’s speeches start and speaks last; when out, passes the badge on or tears it.
+  │ Then tap "✅ Confirm". Last night’s deaths are told after the election.
+  │ 
+  │ Picked: nothing yet
+  │ [1 🙋 Run] [2 🙅 Don’t run]
+  │ [3 ✅ Confirm ✕]
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+  · [game] 1000 g1 seat:2 -> RunPicked
+  · [game] 1000 g1 seat:3 -> RunPicked
+  · [game] 1000 g1 seat:4 -> RunPicked
+[2 阿華] ✏️ #26: ⭐ 警長競選（第 1 天）
+[3 小王] ✏️ #27: ⭐ 警長競選（第 1 天）
+[4 Amy] ✏️ #28: ⭐ The sheriff election (Day 1)
+  · [game] 1000 g1 seat:2 -> RunConfirmed
+  · [game] 1000 g1 seat:3 -> RunConfirmed
+  · [game] 1000 g1 seat:4 -> RunConfirmed
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #21: 📊 第 1 天的結果
+[2 阿華] ✏️ #22: 📊 第 1 天的結果
+[3 小王] ✏️ #23: 📊 第 1 天的結果
+[4 Amy] ✏️ #24: 📊 Day 1: what happened
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #26: ⭐ 警長競選（第 1 天）
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #27: ⭐ 警長競選（第 1 天）
+[4 Amy] ✏️ #28: ⭐ The sheriff election (Day 1)
+boardless[1 小明]> :tap 上警
+  · [game] 1000 g1 seat:1 -> RunPicked
+  💬 toast: ✅ 已選（再按「✅ 確定」）
+[1 小明] ✏️ #25: ⭐ 警長競選（第 1 天）
+boardless[1 小明]> :tap ✅ 確定
+  · [game] 1000 g1 seat:1 -> RunConfirmed, RunsRevealed, SpeechesBegan
+  💬 toast: ✅ 已確定
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #25
+[2 阿華] 🗑 #26
+[3 小王] 🗑 #27
+[4 Amy] 🗑 #28
+[1 小明] ✏️ #21: 📊 第 1 天的結果
+[2 阿華] ✏️ #22: 📊 第 1 天的結果
+[3 小王] ✏️ #23: 📊 第 1 天的結果
+[4 Amy] ✏️ #24: 📊 Day 1: what happened
+[1 小明] 📨 #29 🔕
+  │ ⭐ 你正在競選警長
+  │ 
+  │ 現在 12 號 🤖 Kiki 發言。
+  │ 想退出競選，就按「🏳️ 退水」再確定（退水的人不能投票）。
+  │ [1 🏳️ 退水（退出競選）]
+[4 Amy] 📨 #30 🔕
+  │ ⭐ You are running for sheriff
+  │ 
+  │ #12 🤖 Kiki is speaking now.
+  │ To leave the race, tap "🏳️ Withdraw" and confirm (no vote then).
+  │ [1 🏳️ Withdraw]
+  · [game] 1000 g1 seat:12 -> SpeechEnded
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #29
+[4 Amy] 🗑 #30
+[1 小明] 📨 #31
+  │ ⭐ 競選警長：輪到你發言（2/4）
+  │ 
+  │ 直接說給大家聽。
+  │ 說完按「⏭️ 結束發言」。
+  │ 想退出競選就按「🏳️ 退水」再確定（退水的人不能投票）。
+  │ [1 ⏭️ 結束發言]
+  │ [2 🏳️ 退水（退出競選）]
+[4 Amy] 📨 #32 🔕
+  │ ⭐ You are running for sheriff
+  │ 
+  │ #1 小明 is speaking now.
+  │ To leave the race, tap "🏳️ Withdraw" and confirm (no vote then).
+  │ [1 🏳️ Withdraw]
+boardless[1 小明]> :tap 結束發言
+  · [game] 1000 g1 seat:1 -> SpeechEnded
+  💬 toast: ✅ 發言結束
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #31
+[4 Amy] 🗑 #32
+[1 小明] 📨 #33 🔕
+  │ ⭐ 你正在競選警長
+  │ 
+  │ 現在 4 號 Amy 發言。
+  │ 想退出競選，就按「🏳️ 退水」再確定（退水的人不能投票）。
+  │ [1 🏳️ 退水（退出競選）]
+[4 Amy] 📨 #34
+  │ ⭐ The sheriff election: your turn to speak (3/4)
+  │ 
+  │ Just talk to the table.
+  │ Tap "⏭️ Done" when you have finished.
+  │ To leave the race, tap "🏳️ Withdraw" and confirm (no vote then).
+  │ [1 ⏭️ Done]
+  │ [2 🏳️ Withdraw]
+  · [game] 1000 g1 seat:4 -> SpeechEnded
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #33
+[4 Amy] 🗑 #34
+[1 小明] 📨 #35 🔕
+  │ ⭐ 你正在競選警長
+  │ 
+  │ 現在 5 號 🤖 阿福 發言。
+  │ 想退出競選，就按「🏳️ 退水」再確定（退水的人不能投票）。
+  │ [1 🏳️ 退水（退出競選）]
+[4 Amy] 📨 #36 🔕
+  │ ⭐ You are running for sheriff
+  │ 
+  │ #5 🤖 阿福 is speaking now.
+  │ To leave the race, tap "🏳️ Withdraw" and confirm (no vote then).
+  │ [1 🏳️ Withdraw]
+  · [game] 1000 g1 seat:5 -> SpeechEnded, VoteBegan
+  · [game] 1000 g1 seat:6 -> VoteCast
+  · [game] 1000 g1 seat:7 -> VoteCast
+  · [game] 1000 g1 seat:8 -> VoteCast
+  · [game] 1000 g1 seat:9 -> VoteCast
+  · [game] 1000 g1 seat:10 -> VoteCast
+  · [game] 1000 g1 seat:11 -> VoteCast
+  · [game] 1000 g1 seat:6 -> VoteConfirmed
+  · [game] 1000 g1 seat:7 -> VoteConfirmed
+  · [game] 1000 g1 seat:8 -> VoteConfirmed
+  · [game] 1000 g1 seat:9 -> VoteConfirmed
+  · [game] 1000 g1 seat:10 -> VoteConfirmed
+  · [game] 1000 g1 seat:11 -> VoteConfirmed
+  · [game] 1000 g1 seat:2 -> VoteCast
+  · [game] 1000 g1 seat:3 -> VoteCast
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #35
+[2 阿華] 📨 #37
+  │ ⭐ 警長投票：1 號 小明、4 號 Amy、5 號 🤖 阿福、12 號 🤖 Kiki
+  │ 
+  │ 投給你想選的警長，或按「🙅 棄票」，再按「✅ 確定」。
+  │ 確定前都可以改。
+  │ 
+  │ 已選：5 號 🤖 阿福
+  │ [1 1 小明] [2 4 Amy] [3 5 🤖 阿福 ✓]
+  │ [4 12 🤖 Kiki]
+  │ [5 🙅 棄票]
+  │ [6 ✅ 確定]
+[3 小王] 📨 #38
+  │ ⭐ 警長投票：1 號 小明、4 號 Amy、5 號 🤖 阿福、12 號 🤖 Kiki
+  │ 
+  │ 投給你想選的警長，或按「🙅 棄票」，再按「✅ 確定」。
+  │ 確定前都可以改。
+  │ 
+  │ 已選：1 號 小明
+  │ [1 1 小明 ✓] [2 4 Amy] [3 5 🤖 阿福]
+  │ [4 12 🤖 Kiki]
+  │ [5 🙅 棄票]
+  │ [6 ✅ 確定]
+[4 Amy] 🗑 #36
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+  · [game] 1000 g1 seat:2 -> VoteConfirmed
+  · [game] 1000 g1 seat:3 -> VoteConfirmed, VotesRevealed, SpeechesBegan
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #37: ⭐ 警長投票：1 號 小明、4 號 Amy、5 號 🤖 阿福、12 號 🤖 Kiki
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #21: 📊 第 1 天的結果
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] 🗑 #38
+[4 Amy] ✏️ #24: 📊 Day 1: what happened
+[1 小明] 📨 #39
+  │ ⭐ 警長 PK：輪到你發言（1/2）
+  │ 
+  │ 直接說給大家聽。
+  │ 說完按「⏭️ 結束發言」。
+  │ [1 ⏭️ 結束發言]
+[2 阿華] 🗑 #37
+[3 小王] ✏️ #23: 📊 第 1 天的結果
+[2 阿華] ✏️ #22: 📊 第 1 天的結果
+boardless[1 小明]> # 1 and 5 tie: a sheriff PK, the same voters (who never ran) — 5, the hunter (a fake), wins it. Then the night is told:
+boardless[1 小明]> # a quiet one, the guard's doing.
+boardless[1 小明]> :tap 結束發言
+  · [game] 1000 g1 seat:1 -> SpeechEnded
+  💬 toast: ✅ 發言結束
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #39
+  · [game] 1000 g1 seat:5 -> SpeechEnded, VoteBegan
+  · [game] 1000 g1 seat:6 -> VoteCast
+  · [game] 1000 g1 seat:7 -> VoteCast
+  · [game] 1000 g1 seat:8 -> VoteCast
+  · [game] 1000 g1 seat:9 -> VoteCast
+  · [game] 1000 g1 seat:10 -> VoteCast
+  · [game] 1000 g1 seat:11 -> VoteCast
+  · [game] 1000 g1 seat:6 -> VoteConfirmed
+  · [game] 1000 g1 seat:7 -> VoteConfirmed
+  · [game] 1000 g1 seat:8 -> VoteConfirmed
+  · [game] 1000 g1 seat:9 -> VoteConfirmed
+  · [game] 1000 g1 seat:10 -> VoteConfirmed
+  · [game] 1000 g1 seat:11 -> VoteConfirmed
+  · [game] 1000 g1 seat:2 -> VoteCast
+  · [game] 1000 g1 seat:3 -> VoteCast
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] 📨 #40
+  │ ⭐ 警長 PK 投票：1 號 小明、5 號 🤖 阿福
+  │ 
+  │ 投給你想選的警長，或按「🙅 棄票」，再按「✅ 確定」。
+  │ 確定前都可以改。
+  │ 
+  │ 已選：5 號 🤖 阿福
+  │ [1 1 小明] [2 5 🤖 阿福 ✓]
+  │ [3 🙅 棄票]
+  │ [4 ✅ 確定]
+[3 小王] 📨 #41
+  │ ⭐ 警長 PK 投票：1 號 小明、5 號 🤖 阿福
+  │ 
+  │ 投給你想選的警長，或按「🙅 棄票」，再按「✅ 確定」。
+  │ 確定前都可以改。
+  │ 
+  │ 已選：5 號 🤖 阿福
+  │ [1 1 小明] [2 5 🤖 阿福 ✓]
+  │ [3 🙅 棄票]
+  │ [4 ✅ 確定]
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+  · [game] 1000 g1 seat:2 -> VoteConfirmed
+  · [game] 1000 g1 seat:3 -> VoteConfirmed, VotesRevealed, ElectionEnded, DawnBroke, DirectionAsked
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #40: ⭐ 警長 PK 投票：1 號 小明、5 號 🤖 阿福
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #21: 📊 第 1 天的結果
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] 🗑 #41
+[4 Amy] ✏️ #24: 📊 Day 1: what happened
+[2 阿華] 🗑 #40
+[3 小王] ✏️ #23: 📊 第 1 天的結果
+[2 阿華] ✏️ #22: 📊 第 1 天的結果
+  · [game] 1000 g1 seat:5 -> SpeechesBegan
+  · [game] 1000 g1 seat:6 -> SpeechEnded
+  · [game] 1000 g1 seat:7 -> SpeechEnded
+  · [game] 1000 g1 seat:8 -> SpeechEnded
+  · [game] 1000 g1 seat:9 -> SpeechEnded
+  · [game] 1000 g1 seat:10 -> SpeechEnded
+  · [game] 1000 g1 seat:11 -> SpeechEnded
+  · [game] 1000 g1 seat:12 -> SpeechEnded
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 📨 #42
+  │ 🗣️ 輪到你發言（第 1 天，8/12）
+  │ 
+  │ 直接說給大家聽。
+  │ 說完按「⏭️ 結束發言」。
+  │ [1 ⏭️ 結束發言]
+boardless[1 小明]> /table
+[1 小明] 📨 #43 🔕
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ ☀️ 第 1 天｜存活 12/12
+  │ 
+  │  1 號 小明 🏠（你）　🗣️
+  │  2 號 阿華
+  │  3 號 小王
+  │  4 號 Amy
+  │  5 號 🤖 阿福　⭐ 警長
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄
+  │  8 號 🤖 Nova
+  │  9 號 🤖 Pixel
+  │  10 號 🤖 Lulu
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ 
+  │ 🗣️ 1 號 小明 發言中（8/12）
+  │ 接下來：2、3、4、5 號
+  │ [1 🔔 提醒] [2 ⏭️ 略過]
+  │ [3 🏁 結束本局]
+[1 小明] 🗑 #13
+[1 小明] 📌 #43
+[1 小明] 📨 #44 🔕
+  │ 📊 第 1 天的結果
+  │ 
+  │ ⭐ 警長競選
+  │ 上警：1 號 小明、4 號 Amy、5 號 🤖 阿福、12 號 🤖 Kiki
+  │ 
+  │ ⭐ 警長投票
+  │ 1 號 小明：3 票（3、9、11）
+  │ 5 號 🤖 阿福：3 票（2、7、8）
+  │ 12 號 🤖 Kiki：2 票（6、10）
+  │ → 1、5 號平票 → PK
+  │ 
+  │ ⭐ 警長 PK 投票（1、5 號）
+  │ 5 號 🤖 阿福：6 票（2、3、6、7、8、11）
+  │ 1 號 小明：2 票（9、10）
+  │ → 5 號 🤖 阿福 當選警長
+  │ 
+  │ 🌙 第 1 夜：平安夜，沒有人出局
+  │ [1 📜 本局紀錄]
+[1 小明] 🗑 #21
+[1 小明] 📨 #45
+  │ 🗣️ 輪到你發言（第 1 天，8/12）
+  │ 
+  │ 直接說給大家聽。
+  │ 說完按「⏭️ 結束發言」。
+  │ [1 ⏭️ 結束發言]
+[1 小明] 🗑 #42
+boardless[1 小明]> # Day 1: the sheriff chose clockwise from beside himself; the knight duels during the owner's speech: 12 is a werewolf —
+boardless[1 小明]> # out, without a shot (a duel is a skill's death), and night falls at once.
+boardless[1 小明]> :auto off
+auto off
+boardless[1 小明]> :as 3
+now 3 小王
+boardless[3 小王]> :tap 看身分
+  💬 popup: 你是騎士（好人陣營）｜白天發言時輸入 /duel 座號 決鬥一次（競選警長時不行）：是狼人就出局並天黑；是好人你就出局
+boardless[3 小王]> /duel 12
+  · [game] 1000 g1 seat:3 -> Dueled, NightFell
+[3 小王] 📨 #46 🔕
+  │ ⚔️ 決鬥！
+  │ 💡 輸入 /table，看板、結果和按鈕會重新排到最下面。
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[1 小明] 🗑 #45
+[2 阿華] ✏️ #22: 📊 第 1 天的結果
+[4 Amy] ✏️ #24: 📊 Day 1: what happened
+[3 小王] ✏️ #23: 📊 第 1 天的結果
+[2 阿華] 📨 #47
+  │ 🌙 第 2 夜
+  │ 
+  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
+  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
+  │ 每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。
+  │ 
+  │ 已選：還沒有
+  │ 
+  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
+  │ 🐺 狼人：還在選…
+  │ [1 1 小明] [2 2 阿華] [3 3 小王] [4 4 Amy]
+  │ [5 5 🤖 阿福] [6 6 🤖 小美] [7 7 🤖 大雄] [8 8 🤖 Nova]
+  │ [9 9 🤖 Pixel] [10 10 🤖 Lulu] [11 11 🤖 Momo]
+  │ [12 🙅 不選]
+  │ [13 ✅ 確定 ✕]
+  │ [14 👁 看身分]
+[4 Amy] 📨 #48
+  │ 🌙 Night 2
+  │ 
+  │ Pick a player (or "🙅 Nobody"), then tap "✅ Confirm".
+  │ What the pick does depends on your role: tap "👁 Show my role".
+  │ Everyone taps "✅ Confirm", villagers too: dawn comes once everyone has.
+  │ 
+  │ Picked: nobody yet
+  │ 
+  │ 👁 stays up to date: wolves see their packmates’ picks, the witch who was attacked (while she has the antidote), the seer what the checks showed.
+  │ 🐺 The wolves: still choosing…
+  │ [1 1 小明] [2 2 阿華] [3 3 小王] [4 4 Amy]
+  │ [5 5 🤖 阿福] [6 6 🤖 小美] [7 7 🤖 大雄] [8 8 🤖 Nova]
+  │ [9 9 🤖 Pixel] [10 10 🤖 Lulu] [11 11 🤖 Momo]
+  │ [12 🙅 Nobody]
+  │ [13 ✅ Confirm ✕]
+  │ [14 👁 Show my role]
+[1 小明] ✏️ #44: 📊 第 1 天的結果
+[3 小王] 📨 #49
+  │ 🌙 第 2 夜
+  │ 
+  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
+  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
+  │ 每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。
+  │ 
+  │ 已選：還沒有
+  │ 
+  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
+  │ 🐺 狼人：還在選…
+  │ [1 1 小明] [2 2 阿華] [3 3 小王] [4 4 Amy]
+  │ [5 5 🤖 阿福] [6 6 🤖 小美] [7 7 🤖 大雄] [8 8 🤖 Nova]
+  │ [9 9 🤖 Pixel] [10 10 🤖 Lulu] [11 11 🤖 Momo]
+  │ [12 🙅 不選]
+  │ [13 ✅ 確定 ✕]
+  │ [14 👁 看身分]
+[1 小明] 📨 #50
+  │ 🌙 第 2 夜
+  │ 
+  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
+  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
+  │ 每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。
+  │ 
+  │ 已選：還沒有
+  │ 
+  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
+  │ 🐺 狼人：還在選…
+  │ [1 1 小明] [2 2 阿華] [3 3 小王] [4 4 Amy]
+  │ [5 5 🤖 阿福] [6 6 🤖 小美] [7 7 🤖 大雄] [8 8 🤖 Nova]
+  │ [9 9 🤖 Pixel] [10 10 🤖 Lulu] [11 11 🤖 Momo]
+  │ [12 🙅 不選]
+  │ [13 ✅ 確定 ✕]
+  │ [14 👁 看身分]
+  · [game] 1000 g1 seat:5 -> NightMove
+  · [game] 1000 g1 seat:6 -> NightMove
+  · [game] 1000 g1 seat:7 -> NightMove
+  · [game] 1000 g1 seat:8 -> NightMove
+  · [game] 1000 g1 seat:9 -> NightMove
+  · [game] 1000 g1 seat:11 -> NightMove
+  · [game] 1000 g1 seat:5 -> NightMove
+  · [game] 1000 g1 seat:6 -> NightMove
+  · [game] 1000 g1 seat:7 -> NightMove
+  · [game] 1000 g1 seat:8 -> NightMove
+  · [game] 1000 g1 seat:9 -> NightMove
+  · [game] 1000 g1 seat:11 -> NightMove
+  · [game] 1000 g1 seat:10 -> NightMove
+  · [game] 1000 g1 seat:10 -> NightMove
+  · [game] 1000 g1 seat:10 -> NightMove
+  · [game] 1000 g1 seat:10 -> NightMove
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #50: 🌙 第 2 夜
+[2 阿華] ✏️ #47: 🌙 第 2 夜
+[3 小王] ✏️ #49: 🌙 第 2 夜
+[4 Amy] ✏️ #48: 🌙 Night 2
+boardless[3 小王]> # Night 2: the guard protects the owner; the seer checks 9 (a werewolf too).
+boardless[3 小王]> :as 4
+now 4 Amy
+boardless[4 Amy]> :tap 1 小明
+  · [game] 1000 g1 seat:4 -> NightMove
+  💬 toast: ✅ Picked (then "✅ Confirm")
+[4 Amy] ✏️ #48: 🌙 Night 2
+boardless[4 Amy]> :tap ✅ Confirm
+  · [game] 1000 g1 seat:4 -> NightMove
+  💬 toast: ✅ Confirmed
+[4 Amy] ✏️ #48: 🌙 Night 2
+boardless[4 Amy]> :as 1
+now 1 小明
+boardless[1 小明]> :tap 9 🤖 Pixel
+  · [game] 1000 g1 seat:1 -> NightMove
+  💬 toast: ✅ 已選（再按「✅ 確定」）
+[1 小明] ✏️ #50: 🌙 第 2 夜
+boardless[1 小明]> :tap ✅ 確定
+  · [game] 1000 g1 seat:1 -> NightMove
+  💬 toast: ✅ 已確定
+[1 小明] ✏️ #50: 🌙 第 2 夜
+boardless[1 小明]> :tap 看身分
+  💬 popup: 你是預言家（好人陣營）｜查驗：12 號狼人、9 號狼人
+boardless[1 小明]> :auto on
+auto on: everyone but you plays their turns
+  · [game] 1000 g1 seat:2 -> NightMove
+  · [game] 1000 g1 seat:3 -> NightMove
+[2 阿華] ✏️ #47: 🌙 第 2 夜
+[3 小王] ✏️ #49: 🌙 第 2 夜
+  · [game] 1000 g1 seat:2 -> NightMove
+  · [game] 1000 g1 seat:3 -> NightMove
+[2 阿華] ✏️ #47: 🌙 第 2 夜
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #49: 🌙 第 2 夜
+boardless[1 小明]> :wait 60
+  · [game] 1000 g1 system -> DawnBroke, StepBegan
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+(60 s later)
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #50
+[2 阿華] 🗑 #47
+[3 小王] 🗑 #49
+[4 Amy] 🗑 #48
+[1 小明] ✏️ #44: 📊 第 2 天的結果
+[2 阿華] ✏️ #22: 📊 第 2 天的結果
+[3 小王] ✏️ #23: 📊 第 2 天的結果
+[4 Amy] ✏️ #24: 📊 Day 2: what happened
+[3 小王] 📨 #51
+  │ 💀 你出局了。
+  │ 
+  │ （這次沒有遺言。）
+  │ 有出局時能發動的技能，就點一位玩家；沒有就按「⏭️ 結束」。
+  │ [1 1 小明] [2 2 阿華] [3 4 Amy] [4 5 🤖 阿福]
+  │ [5 6 🤖 小美] [6 7 🤖 大雄] [7 8 🤖 Nova] [8 9 🤖 Pixel]
+  │ [9 10 🤖 Lulu] [10 11 🤖 Momo]
+  │ [11 ⏭️ 結束]
+  │ [12 👁 看身分]
+  · [game] 1000 g1 seat:3 -> StepPassed, DirectionAsked
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[3 小王] 🗑 #51
+  · [game] 1000 g1 seat:5 -> SpeechesBegan
+  · [game] 1000 g1 seat:2 -> SpeechEnded
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] 📨 #52
+  │ 🗣️ 輪到你發言（第 2 天，1/10）
+  │ 
+  │ 直接說給大家聽。
+  │ 說完按「⏭️ 結束發言」。
+  │ [1 ⏭️ 結束發言]
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 📨 #53
+  │ 🗣️ 輪到你發言（第 2 天，2/10）
+  │ 
+  │ 直接說給大家聽。
+  │ 說完按「⏭️ 結束發言」。
+  │ [1 ⏭️ 結束發言]
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[2 阿華] 🗑 #52
+boardless[1 小明]> # Day 2 (the knight was killed in the night): the sheriff's ballot counts 1.5 — 7, a werewolf, is voted out.
+boardless[1 小明]> :tap 結束發言
+  · [game] 1000 g1 seat:1 -> SpeechEnded
+  💬 toast: ✅ 發言結束
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #53
+  · [game] 1000 g1 seat:11 -> SpeechEnded
+  · [game] 1000 g1 seat:10 -> SpeechEnded
+  · [game] 1000 g1 seat:9 -> SpeechEnded
+  · [game] 1000 g1 seat:8 -> SpeechEnded
+  · [game] 1000 g1 seat:7 -> SpeechEnded
+  · [game] 1000 g1 seat:6 -> SpeechEnded
+  · [game] 1000 g1 seat:4 -> SpeechEnded
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[4 Amy] 📨 #54
+  │ 🗣️ Your turn to speak (Day 2, 9/10)
+  │ 
+  │ Just talk to the table.
+  │ Tap "⏭️ Done" when you have finished.
+  │ [1 ⏭️ Done]
+[4 Amy] 🗑 #54
+  · [game] 1000 g1 seat:5 -> SpeechEnded, VoteBegan
+  · [game] 1000 g1 seat:5 -> VoteCast
+  · [game] 1000 g1 seat:6 -> VoteCast
+  · [game] 1000 g1 seat:7 -> VoteCast
+  · [game] 1000 g1 seat:8 -> VoteCast
+  · [game] 1000 g1 seat:9 -> VoteCast
+  · [game] 1000 g1 seat:10 -> VoteCast
+  · [game] 1000 g1 seat:11 -> VoteCast
+  · [game] 1000 g1 seat:5 -> VoteConfirmed
+  · [game] 1000 g1 seat:6 -> VoteConfirmed
+  · [game] 1000 g1 seat:7 -> VoteConfirmed
+  · [game] 1000 g1 seat:8 -> VoteConfirmed
+  · [game] 1000 g1 seat:9 -> VoteConfirmed
+  · [game] 1000 g1 seat:10 -> VoteConfirmed
+  · [game] 1000 g1 seat:11 -> VoteConfirmed
+  · [game] 1000 g1 seat:2 -> VoteCast
+  · [game] 1000 g1 seat:4 -> VoteCast
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 📨 #55
+  │ 🗳️ 第 2 天放逐投票
+  │ 
+  │ 投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。
+  │ 確定前都可以改。
+  │ 
+  │ 已選：還沒有
+  │ [1 1 小明] [2 2 阿華] [3 4 Amy] [4 5 🤖 阿福]
+  │ [5 6 🤖 小美] [6 7 🤖 大雄] [7 8 🤖 Nova] [8 9 🤖 Pixel]
+  │ [9 10 🤖 Lulu] [10 11 🤖 Momo]
+  │ [11 🙅 棄票]
+  │ [12 ✅ 確定 ✕]
+[2 阿華] 📨 #56
+  │ 🗳️ 第 2 天放逐投票
+  │ 
+  │ 投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。
+  │ 確定前都可以改。
+  │ 
+  │ 已選：7 號 🤖 大雄
+  │ [1 1 小明] [2 2 阿華] [3 4 Amy] [4 5 🤖 阿福]
+  │ [5 6 🤖 小美] [6 7 🤖 大雄 ✓] [7 8 🤖 Nova] [8 9 🤖 Pixel]
+  │ [9 10 🤖 Lulu] [10 11 🤖 Momo]
+  │ [11 🙅 棄票]
+  │ [12 ✅ 確定]
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] 📨 #57
+  │ 🗳️ Day 2: the exile vote
+  │ 
+  │ Vote for who should leave, or tap "🙅 Abstain", then "✅ Confirm".
+  │ You can change it until you confirm.
+  │ 
+  │ Picked: #7 🤖 大雄
+  │ [1 1 小明] [2 2 阿華] [3 4 Amy] [4 5 🤖 阿福]
+  │ [5 6 🤖 小美] [6 7 🤖 大雄 ✓] [7 8 🤖 Nova] [8 9 🤖 Pixel]
+  │ [9 10 🤖 Lulu] [10 11 🤖 Momo]
+  │ [11 🙅 Abstain]
+  │ [12 ✅ Confirm]
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+  · [game] 1000 g1 seat:2 -> VoteConfirmed
+  · [game] 1000 g1 seat:4 -> VoteConfirmed
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #56: 🗳️ 第 2 天放逐投票
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #57: 🗳️ Day 2: the exile vote
+boardless[1 小明]> :tap 9 🤖 Pixel
+  · [game] 1000 g1 seat:1 -> VoteCast
+  💬 toast: ✅ 已選（再按「✅ 確定」）
+[1 小明] ✏️ #55: 🗳️ 第 2 天放逐投票
+boardless[1 小明]> :tap ✅ 確定
+  · [game] 1000 g1 seat:1 -> VoteConfirmed, VotesRevealed, Exiled, StepBegan
+  💬 toast: ✅ 已確定
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #55
+[2 阿華] 🗑 #56
+[3 小王] ✏️ #23: 📊 第 2 天的結果
+[4 Amy] 🗑 #57
+[1 小明] ✏️ #44: 📊 第 2 天的結果
+[2 阿華] ✏️ #22: 📊 第 2 天的結果
+[4 Amy] ✏️ #24: 📊 Day 2: what happened
+  · [game] 1000 g1 seat:7 -> StepPassed, NightFell
+  · [game] 1000 g1 seat:5 -> NightMove
+  · [game] 1000 g1 seat:6 -> NightMove
+  · [game] 1000 g1 seat:8 -> NightMove
+  · [game] 1000 g1 seat:9 -> NightMove
+  · [game] 1000 g1 seat:11 -> NightMove
+  · [game] 1000 g1 seat:5 -> NightMove
+  · [game] 1000 g1 seat:6 -> NightMove
+  · [game] 1000 g1 seat:8 -> NightMove
+  · [game] 1000 g1 seat:9 -> NightMove
+  · [game] 1000 g1 seat:11 -> NightMove
+  · [game] 1000 g1 seat:10 -> NightMove
+  · [game] 1000 g1 seat:10 -> NightMove
+  · [game] 1000 g1 seat:2 -> NightMove
+  · [game] 1000 g1 seat:4 -> NightMove
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 📨 #58
+  │ 🌙 第 3 夜
+  │ 
+  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
+  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
+  │ 每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。
+  │ 
+  │ 已選：還沒有
+  │ 
+  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
+  │ 🐺 狼人：已經決定了
+  │ [1 1 小明] [2 2 阿華] [3 4 Amy]
+  │ [4 5 🤖 阿福] [5 6 🤖 小美] [6 8 🤖 Nova]
+  │ [7 9 🤖 Pixel] [8 10 🤖 Lulu] [9 11 🤖 Momo]
+  │ [10 🙅 不選]
+  │ [11 ✅ 確定 ✕]
+  │ [12 👁 看身分]
+[2 阿華] 📨 #59
+  │ 🌙 第 3 夜
+  │ 
+  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
+  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
+  │ 每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。
+  │ 
+  │ 已選：9 號 🤖 Pixel
+  │ 
+  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
+  │ 🐺 狼人：已經決定了
+  │ [1 1 小明] [2 2 阿華] [3 4 Amy]
+  │ [4 5 🤖 阿福] [5 6 🤖 小美] [6 8 🤖 Nova]
+  │ [7 9 🤖 Pixel ✓] [8 10 🤖 Lulu] [9 11 🤖 Momo]
+  │ [10 🙅 不選]
+  │ [11 ✅ 確定]
+  │ [12 👁 看身分]
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] 📨 #60
+  │ 🌙 Night 3
+  │ 
+  │ Pick a player (or "🙅 Nobody"), then tap "✅ Confirm".
+  │ What the pick does depends on your role: tap "👁 Show my role".
+  │ Everyone taps "✅ Confirm", villagers too: dawn comes once everyone has.
+  │ 
+  │ Picked: 🙅 nobody
+  │ 
+  │ 👁 stays up to date: wolves see their packmates’ picks, the witch who was attacked (while she has the antidote), the seer what the checks showed.
+  │ 🐺 The wolves: decided
+  │ [1 1 小明] [2 2 阿華] [3 4 Amy]
+  │ [4 5 🤖 阿福] [5 6 🤖 小美] [6 8 🤖 Nova]
+  │ [7 9 🤖 Pixel] [8 10 🤖 Lulu] [9 11 🤖 Momo]
+  │ [10 🙅 Nobody ✓]
+  │ [11 ✅ Confirm]
+  │ [12 👁 Show my role]
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+  · [game] 1000 g1 seat:2 -> NightMove
+  · [game] 1000 g1 seat:4 -> NightMove
+[2 阿華] ✏️ #59: 🌙 第 3 夜
+[4 Amy] ✏️ #60: 🌙 Night 3
+boardless[1 小明]> # Night 3: the seer checks 11; then the owner takes the white wolf king's seat (/dev as 9: seat 1 plays on as a fake).
+boardless[1 小明]> :tap 11 🤖 Momo
+  · [game] 1000 g1 seat:1 -> NightMove
+  💬 toast: ✅ 已選（再按「✅ 確定」）
+[1 小明] ✏️ #58: 🌙 第 3 夜
+boardless[1 小明]> :tap ✅ 確定
+  · [game] 1000 g1 seat:1 -> NightMove
+  💬 toast: ✅ 已確定
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #58: 🌙 第 3 夜
+boardless[1 小明]> :tap 看身分
+  💬 popup: 你是預言家（好人陣營）｜查驗：12 號狼人、9 號狼人、11 號狼人
+boardless[1 小明]> /dev as 9
+  · [dev] 1000 1001 takes seat 9 (was 1)
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 📨 #61 🔕 🔒
+  │ 🎭 你的身分：按下面的「👁 看身分」
+  │ （會跳出一個小視窗，按確定就關掉，畫面上不會留下）
+  │ 
+  │ 本局角色：預言家、女巫、獵人、守衛、騎士、平民×3｜狼人×2、狼王、白狼王
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ 只有你能看；/role 可以再傳一次這張卡。
+  │ [1 👁 看身分] [2 🖼 角色圖]
+[2 阿華] ✏️ #22: 📊 第 2 天的結果
+[3 小王] ✏️ #23: 📊 第 2 天的結果
+[4 Amy] ✏️ #24: 📊 Day 2: what happened
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #44: 📊 第 2 天的結果
+[1 小明] ✏️ #58: ⌛ 已結束
+[1 小明] 📨 #62
+  │ 🌙 第 3 夜
+  │ 
+  │ ✅ 已確定：10 號 🤖 Lulu
+  │ （等天亮…）
+  │ 
+  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
+  │ 🐺 狼人：已經決定了
+  │ [1 1 🤖 Pixel] [2 2 阿華] [3 4 Amy]
+  │ [4 5 🤖 阿福] [5 6 🤖 小美] [6 8 🤖 Nova]
+  │ [7 9 小明] [8 10 🤖 Lulu ✓] [9 11 🤖 Momo]
+  │ [10 🙅 不選]
+  │ [11 ✅ 已確定 ✕]
+  │ [12 👁 看身分]
+[1 小明] 📨 #63
+  │ 🎭 9
+boardless[1 小明]> :wait 60
+  · [game] 1000 g1 system -> DawnBroke, StepBegan
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+  · [game] 1000 g1 seat:10 -> StepPassed, DirectionAsked
+  · [game] 1000 g1 seat:5 -> SpeechesBegan
+(60 s later)
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] 🗑 #59
+[3 小王] ✏️ #23: 📊 第 3 天的結果
+[4 Amy] 🗑 #60
+[1 小明] 🗑 #62
+[2 阿華] ✏️ #22: 📊 第 3 天的結果
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #24: 📊 Day 3: what happened
+[1 小明] ✏️ #44: 📊 第 3 天的結果
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] 📨 #64
+  │ 🗣️ 輪到你發言（第 3 天，1/8）
+  │ 
+  │ 直接說給大家聽。
+  │ 說完按「⏭️ 結束發言」。
+  │ [1 ⏭️ 結束發言]
+boardless[1 小明]> # Day 3 (the witch died in the night): 9 speaks first and self-destructs — no last words — taking the sheriff along: 5
+boardless[1 小明]> # hands the badge to Amy, and, taken (not poisoned), the hunter still shoots. The day is over: night 4.
+boardless[1 小明]> :tap 看身分
+  💬 popup: 你是白狼王（狼人陣營）｜狼隊友：11 號（7、12 號已出局）｜白天發言或競選時輸入 /boom 自爆，可帶走一人
+boardless[1 小明]> /boom
+  · [game] 1000 g1 seat:9 -> SelfDestructed, StepBegan
+[1 小明] 📨 #65 🔕
+  │ 💥 你自爆了
+  │ 💡 輸入 /table，看板、結果和按鈕會重新排到最下面。
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #22: 📊 第 3 天的結果
+[3 小王] ✏️ #23: 📊 第 3 天的結果
+[4 Amy] ✏️ #24: 📊 Day 3: what happened
+[1 小明] 🗑 #64
+[1 小明] ✏️ #44: 📊 第 3 天的結果
+[1 小明] 📨 #66
+  │ 💀 你出局了。
+  │ 
+  │ （這次沒有遺言。）
+  │ 有出局時能發動的技能，就點一位玩家；沒有就按「⏭️ 結束」。
+  │ [1 1 🤖 Pixel] [2 2 阿華] [3 4 Amy]
+  │ [4 5 🤖 阿福] [5 6 🤖 小美] [6 8 🤖 Nova]
+  │ [7 11 🤖 Momo]
+  │ [8 ⏭️ 結束]
+  │ [9 👁 看身分]
+boardless[1 小明]> :tap 5 🤖 阿福
+  · [game] 1000 g1 seat:9 -> Aimed
+[1 小明] ✏️ #66: 💀 你出局了。
+boardless[1 小明]> :tap 確定帶走
+  · [game] 1000 g1 seat:9 -> Shot, BadgeBegan
+  💬 toast: 💥 已發動
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #22: 📊 第 3 天的結果
+[3 小王] ✏️ #23: 📊 第 3 天的結果
+[4 Amy] ✏️ #24: 📊 Day 3: what happened
+[1 小明] 🗑 #66
+[1 小明] ✏️ #44: 📊 第 3 天的結果
+  · [game] 1000 g1 seat:5 -> BadgePicked
+  · [game] 1000 g1 seat:5 -> BadgeMoved, StepBegan
+  · [game] 1000 g1 seat:5 -> Aimed
+  · [game] 1000 g1 seat:5 -> Shot, StepBegan
+  · [game] 1000 g1 seat:2 -> StepPassed, NightFell
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #22: 📊 第 3 天的結果
+[3 小王] ✏️ #23: 📊 第 3 天的結果
+[4 Amy] ✏️ #24: 📊 Day 3: what happened
+[1 小明] ✏️ #44: 📊 第 3 天的結果
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[2 阿華] 📨 #67
+  │ 💀 你出局了。
+  │ 
+  │ 💬 遺言時間：直接說給大家聽。
+  │ 有出局時能發動的技能，就點一位玩家；沒有就按「⏭️ 結束」。
+  │ [1 1 🤖 Pixel] [2 4 Amy] [3 6 🤖 小美]
+  │ [4 8 🤖 Nova] [5 11 🤖 Momo]
+  │ [6 ⏭️ 結束]
+  │ [7 👁 看身分]
+[4 Amy] 📨 #68
+  │ 🌙 Night 4
+  │ 
+  │ Pick a player (or "🙅 Nobody"), then tap "✅ Confirm".
+  │ What the pick does depends on your role: tap "👁 Show my role".
+  │ Everyone taps "✅ Confirm", villagers too: dawn comes once everyone has.
+  │ 
+  │ Picked: nobody yet
+  │ 
+  │ 👁 stays up to date: wolves see their packmates’ picks, the witch who was attacked (while she has the antidote), the seer what the checks showed.
+  │ 🐺 The wolves: still choosing…
+  │ [1 1 🤖 Pixel] [2 4 Amy] [3 6 🤖 小美]
+  │ [4 8 🤖 Nova] [5 11 🤖 Momo]
+  │ [6 🙅 Nobody]
+  │ [7 ✅ Confirm ✕]
+  │ [8 👁 Show my role]
+[2 阿華] 🗑 #67
+  · [game] 1000 g1 seat:1 -> NightMove
+  · [game] 1000 g1 seat:6 -> NightMove
+  · [game] 1000 g1 seat:8 -> NightMove
+  · [game] 1000 g1 seat:11 -> NightMove
+  · [game] 1000 g1 seat:1 -> NightMove
+  · [game] 1000 g1 seat:6 -> NightMove
+  · [game] 1000 g1 seat:8 -> NightMove
+  · [game] 1000 g1 seat:11 -> NightMove
+  · [game] 1000 g1 seat:4 -> NightMove
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #68: 🌙 Night 4
+  · [game] 1000 g1 seat:4 -> NightMove
+[4 Amy] ✏️ #68: 🌙 Night 4
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+boardless[1 小明]> /table
+[1 小明] 📨 #69 🔕
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🌙 第 4 夜｜存活 5/12
+  │ 
+  │  1 號 🤖 Pixel
+  │  2 號 阿華　💀
+  │  3 號 小王　💀 騎士
+  │  4 號 Amy　⭐ 警長
+  │  5 號 🤖 阿福　💀 獵人
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄　💀
+  │  8 號 🤖 Nova
+  │  9 號 小明 🏠（你）　💀 白狼王
+  │  10 號 🤖 Lulu　💀
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki　💀 🐺 狼人陣營
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ ⚔️ 3 號 小王（騎士）和 12 號 🤖 Kiki 決鬥：是狼人，出局，白天結束
+  │ 💀 第 2 夜：3 號 小王
+  │ 🗳️ 第 2 天：7 號 🤖 大雄 被放逐
+  │ 💀 第 3 夜：10 號 🤖 Lulu
+  │ 💥 第 3 天：9 號 小明 自爆
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ 
+  │ 🌙 天黑請閉眼：大家完成夜晚行動…
+  │ 🐺 狼人：已經決定了
+  │ [1 🏁 結束本局]
+[1 小明] 🗑 #43
+[1 小明] 📌 #69
+[1 小明] 📨 #70 🔕
+  │ 📊 第 3 天的結果
+  │ 
+  │ 🌙 第 3 夜出局：10 號 🤖 Lulu
+  │ 💥 9 號 小明 自爆（狼人陣營）：沒有遺言，白天結束
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ [1 📜 本局紀錄]
+[1 小明] 🗑 #44
+boardless[1 小明]> # Day 4: Amy, the sheriff now, chooses where the speeches start, speaks last and votes with 1.5 — but the table votes
+boardless[1 小明]> # her out: she hands the badge on before her last words. On night 5 the last werewolf takes a god or the last
+boardless[1 小明]> # villager: the wolves win (屠邊).
+boardless[1 小明]> :as 4
+now 4 Amy
+boardless[4 Amy]> :wait 60
+  · [game] 1000 g1 system -> DawnBroke, StepBegan
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+  · [game] 1000 g1 seat:8 -> StepPassed, DirectionAsked
+(60 s later)
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #22: 📊 第 4 天的結果
+[3 小王] ✏️ #23: 📊 第 4 天的結果
+[4 Amy] 🗑 #68
+[1 小明] ✏️ #70: 📊 第 4 天的結果
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #24: 📊 Day 4: what happened
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[4 Amy] 📨 #71
+  │ ⭐ You are the sheriff: where do today’s speeches start?
+  │ 
+  │ You speak last.
+  │ [1 ➡️ From #11 🤖 Momo (clockwise)]
+  │ [2 ⬅️ From #6 🤖 小美 (counterclockwise)]
+boardless[4 Amy]> :tap clockwise
+  · [game] 1000 g1 seat:4 -> SpeechesBegan
+  💬 toast: ✅ OK
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[4 Amy] 🗑 #71
+  · [game] 1000 g1 seat:11 -> SpeechEnded
+  · [game] 1000 g1 seat:1 -> SpeechEnded
+  · [game] 1000 g1 seat:6 -> SpeechEnded
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[4 Amy] 📨 #72
+  │ 🗣️ Your turn to speak (Day 4, 4/4)
+  │ 
+  │ Just talk to the table.
+  │ Tap "⏭️ Done" when you have finished.
+  │ [1 ⏭️ Done]
+boardless[4 Amy]> :tap Done
+  · [game] 1000 g1 seat:4 -> SpeechEnded, VoteBegan
+  💬 toast: ✅ Done
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[4 Amy] 🗑 #72
+[4 Amy] 📨 #73
+  │ 🗳️ Day 4: the exile vote
+  │ 
+  │ Vote for who should leave, or tap "🙅 Abstain", then "✅ Confirm".
+  │ You can change it until you confirm.
+  │ ⭐ You are the sheriff: your vote counts 1.5.
+  │ 
+  │ Picked: nobody yet
+  │ [1 1 🤖 Pixel] [2 4 Amy] [3 6 🤖 小美]
+  │ [4 11 🤖 Momo]
+  │ [5 🙅 Abstain]
+  │ [6 ✅ Confirm ✕]
+  · [game] 1000 g1 seat:1 -> VoteCast
+  · [game] 1000 g1 seat:6 -> VoteCast
+  · [game] 1000 g1 seat:11 -> VoteCast
+  · [game] 1000 g1 seat:1 -> VoteConfirmed
+  · [game] 1000 g1 seat:6 -> VoteConfirmed
+  · [game] 1000 g1 seat:11 -> VoteConfirmed
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+boardless[4 Amy]> :tap 11 🤖 Momo
+  · [game] 1000 g1 seat:4 -> VoteCast
+  💬 toast: ✅ Picked (then "✅ Confirm")
+[4 Amy] ✏️ #73: 🗳️ Day 4: the exile vote
+boardless[4 Amy]> :tap ✅ Confirm
+  · [game] 1000 g1 seat:4 -> VoteConfirmed, VotesRevealed, Exiled, BadgeBegan
+  💬 toast: ✅ Confirmed
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #22: 📊 第 4 天的結果
+[3 小王] ✏️ #23: 📊 第 4 天的結果
+[4 Amy] 🗑 #73
+[1 小明] ✏️ #70: 📊 第 4 天的結果
+[4 Amy] ✏️ #24: 📊 Day 4: what happened
+[4 Amy] 📨 #74
+  │ ⭐ Your badge
+  │ 
+  │ You are out: first, the badge.
+  │ Pass it to a player, or tap "🗑️ Tear it up", then "✅ Confirm".
+  │ 
+  │ Picked: nothing yet
+  │ [1 1 🤖 Pixel] [2 6 🤖 小美] [3 11 🤖 Momo]
+  │ [4 🗑️ Tear it up]
+  │ [5 ✅ Confirm ✕]
+boardless[4 Amy]> :tap 1 🤖 Pixel
+  · [game] 1000 g1 seat:4 -> BadgePicked
+  💬 toast: ✅ Picked (then "✅ Confirm")
+[4 Amy] ✏️ #74: ⭐ Your badge
+boardless[4 Amy]> :tap ✅ Confirm
+  · [game] 1000 g1 seat:4 -> BadgeMoved, StepBegan
+  💬 toast: ✅ Confirmed
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #22: 📊 第 4 天的結果
+[3 小王] ✏️ #23: 📊 第 4 天的結果
+[4 Amy] 🗑 #74
+[1 小明] ✏️ #70: 📊 第 4 天的結果
+[4 Amy] ✏️ #24: 📊 Day 4: what happened
+[4 Amy] 📨 #75
+  │ 💀 You are out.
+  │ 
+  │ 💬 Your last words: say them out loud.
+  │ If you have an ability to use now, tap a player; if not, tap "⏭️ Done".
+  │ [1 1 🤖 Pixel] [2 6 🤖 小美] [3 11 🤖 Momo]
+  │ [4 ⏭️ Done]
+  │ [5 👁 Show my role]
+boardless[4 Amy]> :edits on
+edits printed in full
+boardless[4 Amy]> :tap Done
+  · [game] 1000 g1 seat:4 -> StepPassed, NightFell
+  💬 toast: ✅ OK
+[2 阿華] ✏️ #15
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🌙 第 5 夜｜存活 3/12
+  │ 
+  │  1 號 🤖 Pixel　⭐ 警長
+  │  2 號 阿華（你）　💀
+  │  3 號 小王　💀 騎士
+  │  4 號 Amy　💀
+  │  5 號 🤖 阿福　💀 獵人
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄　💀
+  │  8 號 🤖 Nova　💀
+  │  9 號 小明 🏠　💀 白狼王
+  │  10 號 🤖 Lulu　💀
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki　💀 🐺 狼人陣營
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ ⚔️ 3 號 小王（騎士）和 12 號 🤖 Kiki 決鬥：是狼人，出局，白天結束
+  │ 💀 第 2 夜：3 號 小王
+  │ 🗳️ 第 2 天：7 號 🤖 大雄 被放逐
+  │ 💀 第 3 夜：10 號 🤖 Lulu
+  │ 💥 第 3 天：9 號 小明 自爆
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ 💀 第 4 夜：8 號 🤖 Nova
+  │ 🗳️ 第 4 天：4 號 Amy 被放逐
+  │ ⭐ 4 號 Amy 把警徽交給 1 號 🤖 Pixel
+  │ 
+  │ 🌙 天黑請閉眼：大家完成夜晚行動…
+  │ 🐺 狼人：還在選…
+[3 小王] ✏️ #16
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🌙 第 5 夜｜存活 3/12
+  │ 
+  │  1 號 🤖 Pixel　⭐ 警長
+  │  2 號 阿華　💀
+  │  3 號 小王（你）　💀 騎士
+  │  4 號 Amy　💀
+  │  5 號 🤖 阿福　💀 獵人
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄　💀
+  │  8 號 🤖 Nova　💀
+  │  9 號 小明 🏠　💀 白狼王
+  │  10 號 🤖 Lulu　💀
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki　💀 🐺 狼人陣營
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ ⚔️ 3 號 小王（騎士）和 12 號 🤖 Kiki 決鬥：是狼人，出局，白天結束
+  │ 💀 第 2 夜：3 號 小王
+  │ 🗳️ 第 2 天：7 號 🤖 大雄 被放逐
+  │ 💀 第 3 夜：10 號 🤖 Lulu
+  │ 💥 第 3 天：9 號 小明 自爆
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ 💀 第 4 夜：8 號 🤖 Nova
+  │ 🗳️ 第 4 天：4 號 Amy 被放逐
+  │ ⭐ 4 號 Amy 把警徽交給 1 號 🤖 Pixel
+  │ 
+  │ 🌙 天黑請閉眼：大家完成夜晚行動…
+  │ 🐺 狼人：還在選…
+[4 Amy] ✏️ #17
+  │ 🐺 Werewolf｜table 1000
+  │ 
+  │ 🌙 Night 5 · 3/12 alive
+  │ 
+  │  #1 🤖 Pixel　⭐ sheriff
+  │  #2 阿華　💀
+  │  #3 小王　💀 Knight
+  │  #4 Amy (you)　💀
+  │  #5 🤖 阿福　💀 Hunter
+  │  #6 🤖 小美
+  │  #7 🤖 大雄　💀
+  │  #8 🤖 Nova　💀
+  │  #9 小明 🏠　💀 White Wolf King
+  │  #10 🤖 Lulu　💀
+  │  #11 🤖 Momo
+  │  #12 🤖 Kiki　💀 🐺 a werewolf
+  │ 
+  │ ⭐ Day 1: #5 🤖 阿福 is the sheriff
+  │ ☀️ Night 1: nobody died
+  │ ⚔️ #3 小王 (the Knight) duelled #12 🤖 Kiki: a werewolf — out, and the day is over
+  │ 💀 Night 2: #3 小王
+  │ 🗳️ Day 2: #7 🤖 大雄 is exiled
+  │ 💀 Night 3: #10 🤖 Lulu
+  │ 💥 Day 3: #9 小明 self-destructed
+  │ 💥 #9 小明 (the White Wolf King) took #5 🤖 阿福 along
+  │ ⭐ #5 🤖 阿福 passed the badge to #4 Amy
+  │ 💥 #5 🤖 阿福 (the Hunter) shot #2 阿華
+  │ 💀 Night 4: #8 🤖 Nova
+  │ 🗳️ Day 4: #4 Amy is exiled
+  │ ⭐ #4 Amy passed the badge to #1 🤖 Pixel
+  │ 
+  │ 🌙 Night falls: everyone makes their night move…
+  │ 🐺 The wolves: still choosing…
+[1 小明] ✏️ #69
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🌙 第 5 夜｜存活 3/12
+  │ 
+  │  1 號 🤖 Pixel　⭐ 警長
+  │  2 號 阿華　💀
+  │  3 號 小王　💀 騎士
+  │  4 號 Amy　💀
+  │  5 號 🤖 阿福　💀 獵人
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄　💀
+  │  8 號 🤖 Nova　💀
+  │  9 號 小明 🏠（你）　💀 白狼王
+  │  10 號 🤖 Lulu　💀
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki　💀 🐺 狼人陣營
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ ⚔️ 3 號 小王（騎士）和 12 號 🤖 Kiki 決鬥：是狼人，出局，白天結束
+  │ 💀 第 2 夜：3 號 小王
+  │ 🗳️ 第 2 天：7 號 🤖 大雄 被放逐
+  │ 💀 第 3 夜：10 號 🤖 Lulu
+  │ 💥 第 3 天：9 號 小明 自爆
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ 💀 第 4 夜：8 號 🤖 Nova
+  │ 🗳️ 第 4 天：4 號 Amy 被放逐
+  │ ⭐ 4 號 Amy 把警徽交給 1 號 🤖 Pixel
+  │ 
+  │ 🌙 天黑請閉眼：大家完成夜晚行動…
+  │ 🐺 狼人：還在選…
+  │ [1 🔔 提醒] [2 ⏭️ 略過]
+  │ [3 🏁 結束本局]
+[4 Amy] 🗑 #75
+  · [game] 1000 g1 seat:1 -> NightMove
+  · [game] 1000 g1 seat:6 -> NightMove
+  · [game] 1000 g1 seat:11 -> NightMove
+  · [game] 1000 g1 seat:1 -> NightMove
+  · [game] 1000 g1 seat:6 -> NightMove
+  · [game] 1000 g1 seat:11 -> NightMove
+[2 阿華] ✏️ #15
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🌙 第 5 夜｜存活 3/12
+  │ 
+  │  1 號 🤖 Pixel　⭐ 警長
+  │  2 號 阿華（你）　💀
+  │  3 號 小王　💀 騎士
+  │  4 號 Amy　💀
+  │  5 號 🤖 阿福　💀 獵人
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄　💀
+  │  8 號 🤖 Nova　💀
+  │  9 號 小明 🏠　💀 白狼王
+  │  10 號 🤖 Lulu　💀
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki　💀 🐺 狼人陣營
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ ⚔️ 3 號 小王（騎士）和 12 號 🤖 Kiki 決鬥：是狼人，出局，白天結束
+  │ 💀 第 2 夜：3 號 小王
+  │ 🗳️ 第 2 天：7 號 🤖 大雄 被放逐
+  │ 💀 第 3 夜：10 號 🤖 Lulu
+  │ 💥 第 3 天：9 號 小明 自爆
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ 💀 第 4 夜：8 號 🤖 Nova
+  │ 🗳️ 第 4 天：4 號 Amy 被放逐
+  │ ⭐ 4 號 Amy 把警徽交給 1 號 🤖 Pixel
+  │ 
+  │ 🌙 天黑請閉眼：大家完成夜晚行動…
+  │ 🐺 狼人：已經決定了
+[3 小王] ✏️ #16
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🌙 第 5 夜｜存活 3/12
+  │ 
+  │  1 號 🤖 Pixel　⭐ 警長
+  │  2 號 阿華　💀
+  │  3 號 小王（你）　💀 騎士
+  │  4 號 Amy　💀
+  │  5 號 🤖 阿福　💀 獵人
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄　💀
+  │  8 號 🤖 Nova　💀
+  │  9 號 小明 🏠　💀 白狼王
+  │  10 號 🤖 Lulu　💀
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki　💀 🐺 狼人陣營
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ ⚔️ 3 號 小王（騎士）和 12 號 🤖 Kiki 決鬥：是狼人，出局，白天結束
+  │ 💀 第 2 夜：3 號 小王
+  │ 🗳️ 第 2 天：7 號 🤖 大雄 被放逐
+  │ 💀 第 3 夜：10 號 🤖 Lulu
+  │ 💥 第 3 天：9 號 小明 自爆
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ 💀 第 4 夜：8 號 🤖 Nova
+  │ 🗳️ 第 4 天：4 號 Amy 被放逐
+  │ ⭐ 4 號 Amy 把警徽交給 1 號 🤖 Pixel
+  │ 
+  │ 🌙 天黑請閉眼：大家完成夜晚行動…
+  │ 🐺 狼人：已經決定了
+[4 Amy] ✏️ #17
+  │ 🐺 Werewolf｜table 1000
+  │ 
+  │ 🌙 Night 5 · 3/12 alive
+  │ 
+  │  #1 🤖 Pixel　⭐ sheriff
+  │  #2 阿華　💀
+  │  #3 小王　💀 Knight
+  │  #4 Amy (you)　💀
+  │  #5 🤖 阿福　💀 Hunter
+  │  #6 🤖 小美
+  │  #7 🤖 大雄　💀
+  │  #8 🤖 Nova　💀
+  │  #9 小明 🏠　💀 White Wolf King
+  │  #10 🤖 Lulu　💀
+  │  #11 🤖 Momo
+  │  #12 🤖 Kiki　💀 🐺 a werewolf
+  │ 
+  │ ⭐ Day 1: #5 🤖 阿福 is the sheriff
+  │ ☀️ Night 1: nobody died
+  │ ⚔️ #3 小王 (the Knight) duelled #12 🤖 Kiki: a werewolf — out, and the day is over
+  │ 💀 Night 2: #3 小王
+  │ 🗳️ Day 2: #7 🤖 大雄 is exiled
+  │ 💀 Night 3: #10 🤖 Lulu
+  │ 💥 Day 3: #9 小明 self-destructed
+  │ 💥 #9 小明 (the White Wolf King) took #5 🤖 阿福 along
+  │ ⭐ #5 🤖 阿福 passed the badge to #4 Amy
+  │ 💥 #5 🤖 阿福 (the Hunter) shot #2 阿華
+  │ 💀 Night 4: #8 🤖 Nova
+  │ 🗳️ Day 4: #4 Amy is exiled
+  │ ⭐ #4 Amy passed the badge to #1 🤖 Pixel
+  │ 
+  │ 🌙 Night falls: everyone makes their night move…
+  │ 🐺 The wolves: decided
+[1 小明] ✏️ #69
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🌙 第 5 夜｜存活 3/12
+  │ 
+  │  1 號 🤖 Pixel　⭐ 警長
+  │  2 號 阿華　💀
+  │  3 號 小王　💀 騎士
+  │  4 號 Amy　💀
+  │  5 號 🤖 阿福　💀 獵人
+  │  6 號 🤖 小美
+  │  7 號 🤖 大雄　💀
+  │  8 號 🤖 Nova　💀
+  │  9 號 小明 🏠（你）　💀 白狼王
+  │  10 號 🤖 Lulu　💀
+  │  11 號 🤖 Momo
+  │  12 號 🤖 Kiki　💀 🐺 狼人陣營
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ ⚔️ 3 號 小王（騎士）和 12 號 🤖 Kiki 決鬥：是狼人，出局，白天結束
+  │ 💀 第 2 夜：3 號 小王
+  │ 🗳️ 第 2 天：7 號 🤖 大雄 被放逐
+  │ 💀 第 3 夜：10 號 🤖 Lulu
+  │ 💥 第 3 天：9 號 小明 自爆
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ 💀 第 4 夜：8 號 🤖 Nova
+  │ 🗳️ 第 4 天：4 號 Amy 被放逐
+  │ ⭐ 4 號 Amy 把警徽交給 1 號 🤖 Pixel
+  │ 
+  │ 🌙 天黑請閉眼：大家完成夜晚行動…
+  │ 🐺 狼人：已經決定了
+  │ [1 🏁 結束本局]
+boardless[4 Amy]> :wait 30
+  · [game] 1000 g1 system -> DawnBroke, GameOver
+[2 阿華] ✏️ #15
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🏁 遊戲結束｜存活 2/12
+  │ 
+  │  1 號 🤖 Pixel　💀 ⭐ 警長 預言家
+  │  2 號 阿華（你）　💀 平民
+  │  3 號 小王　💀 騎士
+  │  4 號 Amy　💀 守衛
+  │  5 號 🤖 阿福　💀 獵人
+  │  6 號 🤖 小美　平民
+  │  7 號 🤖 大雄　💀 狼人 🏆
+  │  8 號 🤖 Nova　💀 平民
+  │  9 號 小明 🏠　💀 白狼王 🏆
+  │  10 號 🤖 Lulu　💀 女巫
+  │  11 號 🤖 Momo　狼人 🏆
+  │  12 號 🤖 Kiki　💀 狼王 🏆
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ ⚔️ 3 號 小王（騎士）和 12 號 🤖 Kiki 決鬥：是狼人，出局，白天結束
+  │ 💀 第 2 夜：3 號 小王
+  │ 🗳️ 第 2 天：7 號 🤖 大雄 被放逐
+  │ 💀 第 3 夜：10 號 🤖 Lulu
+  │ 💥 第 3 天：9 號 小明 自爆
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ 💀 第 4 夜：8 號 🤖 Nova
+  │ 🗳️ 第 4 天：4 號 Amy 被放逐
+  │ ⭐ 4 號 Amy 把警徽交給 1 號 🤖 Pixel
+  │ 💀 第 5 夜：1 號 🤖 Pixel
+  │ 
+  │ 🐺 狼人陣營獲勝！神職全數出局。
+  · [game] 1000 g1 over: gods_dead
+(30 s later)
+[3 小王] ✏️ #16
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🏁 遊戲結束｜存活 2/12
+  │ 
+  │  1 號 🤖 Pixel　💀 ⭐ 警長 預言家
+  │  2 號 阿華　💀 平民
+  │  3 號 小王（你）　💀 騎士
+  │  4 號 Amy　💀 守衛
+  │  5 號 🤖 阿福　💀 獵人
+  │  6 號 🤖 小美　平民
+  │  7 號 🤖 大雄　💀 狼人 🏆
+  │  8 號 🤖 Nova　💀 平民
+  │  9 號 小明 🏠　💀 白狼王 🏆
+  │  10 號 🤖 Lulu　💀 女巫
+  │  11 號 🤖 Momo　狼人 🏆
+  │  12 號 🤖 Kiki　💀 狼王 🏆
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ ⚔️ 3 號 小王（騎士）和 12 號 🤖 Kiki 決鬥：是狼人，出局，白天結束
+  │ 💀 第 2 夜：3 號 小王
+  │ 🗳️ 第 2 天：7 號 🤖 大雄 被放逐
+  │ 💀 第 3 夜：10 號 🤖 Lulu
+  │ 💥 第 3 天：9 號 小明 自爆
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ 💀 第 4 夜：8 號 🤖 Nova
+  │ 🗳️ 第 4 天：4 號 Amy 被放逐
+  │ ⭐ 4 號 Amy 把警徽交給 1 號 🤖 Pixel
+  │ 💀 第 5 夜：1 號 🤖 Pixel
+  │ 
+  │ 🐺 狼人陣營獲勝！神職全數出局。
+[4 Amy] ✏️ #17
+  │ 🐺 Werewolf｜table 1000
+  │ 
+  │ 🏁 Game over · 2/12 alive
+  │ 
+  │  #1 🤖 Pixel　💀 ⭐ sheriff Seer
+  │  #2 阿華　💀 Villager
+  │  #3 小王　💀 Knight
+  │  #4 Amy (you)　💀 Guard
+  │  #5 🤖 阿福　💀 Hunter
+  │  #6 🤖 小美　Villager
+  │  #7 🤖 大雄　💀 Werewolf 🏆
+  │  #8 🤖 Nova　💀 Villager
+  │  #9 小明 🏠　💀 White Wolf King 🏆
+  │  #10 🤖 Lulu　💀 Witch
+  │  #11 🤖 Momo　Werewolf 🏆
+  │  #12 🤖 Kiki　💀 Wolf King 🏆
+  │ 
+  │ ⭐ Day 1: #5 🤖 阿福 is the sheriff
+  │ ☀️ Night 1: nobody died
+  │ ⚔️ #3 小王 (the Knight) duelled #12 🤖 Kiki: a werewolf — out, and the day is over
+  │ 💀 Night 2: #3 小王
+  │ 🗳️ Day 2: #7 🤖 大雄 is exiled
+  │ 💀 Night 3: #10 🤖 Lulu
+  │ 💥 Day 3: #9 小明 self-destructed
+  │ 💥 #9 小明 (the White Wolf King) took #5 🤖 阿福 along
+  │ ⭐ #5 🤖 阿福 passed the badge to #4 Amy
+  │ 💥 #5 🤖 阿福 (the Hunter) shot #2 阿華
+  │ 💀 Night 4: #8 🤖 Nova
+  │ 🗳️ Day 4: #4 Amy is exiled
+  │ ⭐ #4 Amy passed the badge to #1 🤖 Pixel
+  │ 💀 Night 5: #1 🤖 Pixel
+  │ 
+  │ 🐺 The wolves win! Every god is out.
+[1 小明] ✏️ #69
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ 🏁 遊戲結束｜存活 2/12
+  │ 
+  │  1 號 🤖 Pixel　💀 ⭐ 警長 預言家
+  │  2 號 阿華　💀 平民
+  │  3 號 小王　💀 騎士
+  │  4 號 Amy　💀 守衛
+  │  5 號 🤖 阿福　💀 獵人
+  │  6 號 🤖 小美　平民
+  │  7 號 🤖 大雄　💀 狼人 🏆
+  │  8 號 🤖 Nova　💀 平民
+  │  9 號 小明 🏠（你）　💀 白狼王 🏆
+  │  10 號 🤖 Lulu　💀 女巫
+  │  11 號 🤖 Momo　狼人 🏆
+  │  12 號 🤖 Kiki　💀 狼王 🏆
+  │ 
+  │ ⭐ 第 1 天：5 號 🤖 阿福 當選警長
+  │ ☀️ 第 1 夜：平安夜
+  │ ⚔️ 3 號 小王（騎士）和 12 號 🤖 Kiki 決鬥：是狼人，出局，白天結束
+  │ 💀 第 2 夜：3 號 小王
+  │ 🗳️ 第 2 天：7 號 🤖 大雄 被放逐
+  │ 💀 第 3 夜：10 號 🤖 Lulu
+  │ 💥 第 3 天：9 號 小明 自爆
+  │ 💥 9 號 小明（白狼王）自爆，帶走了 5 號 🤖 阿福
+  │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
+  │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
+  │ 💀 第 4 夜：8 號 🤖 Nova
+  │ 🗳️ 第 4 天：4 號 Amy 被放逐
+  │ ⭐ 4 號 Amy 把警徽交給 1 號 🤖 Pixel
+  │ 💀 第 5 夜：1 號 🤖 Pixel
+  │ 
+  │ 🐺 狼人陣營獲勝！神職全數出局。
+[2 阿華] ✏️ #22
+  │ 📊 第 5 天的結果
+  │ 
+  │ 🌙 第 5 夜出局：1 號 🤖 Pixel
+[3 小王] ✏️ #23
+  │ 📊 第 5 天的結果
+  │ 
+  │ 🌙 第 5 夜出局：1 號 🤖 Pixel
+[4 Amy] ✏️ #24
+  │ 📊 Day 5: what happened
+  │ 
+  │ 🌙 Night 5: #1 🤖 Pixel died
+[1 小明] ✏️ #70
+  │ 📊 第 5 天的結果
+  │ 
+  │ 🌙 第 5 夜出局：1 號 🤖 Pixel
+[2 阿華] 📨 #76
+  │ 🐺 狼人陣營獲勝！神職全數出局。
+  │ 
+  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ [1 ▶️ 看復盤]
+[3 小王] 📨 #77
+  │ 🐺 狼人陣營獲勝！神職全數出局。
+  │ 
+  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ [1 ▶️ 看復盤]
+[4 Amy] 📨 #78
+  │ 🐺 The wolves win! Every god is out.
+  │ 
+  │ Press "▶️ See the review", or wait 20 s.
+  │ [1 ▶️ See the review]
+[1 小明] 📨 #79
+  │ 🐺 狼人陣營獲勝！神職全數出局。
+  │ 
+  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ [1 ▶️ 看復盤]
+boardless[4 Amy]> # The result alone first (the outro): ▶️ brings the review — the election, the duel, the self-destruct, the badge — then
+boardless[4 Amy]> # its own ▶️ the post-game card.
+boardless[4 Amy]> :tap See the review
+[4 Amy] ✏️ #78
+  │ 🐺 The wolves win! Every god is out.
+[4 Amy] 📨 #80 🔕
+  │ 📜 Review | Werewolf 1000
+  │ 🐺 The wolves win! Every god is out.
+  │ 
+  │ Good: #1 🤖 Pixel (Seer), #2 阿華 (Villager), #3 小王 (Knight), #4 Amy (Guard), #5 🤖 阿福 (Hunter), #6 🤖 小美 (Villager), #8 🤖 Nova (Villager), #10 🤖 Lulu (Witch)
+  │ the Wolves: #7 🤖 大雄 (Werewolf), #9 小明 (White Wolf King), #11 🤖 Momo (Werewolf), #12 🤖 Kiki (Wolf King)
+  │ 
+  │ 🌙 Night 1: guard 3 | wolves 3 | check 12 = wolf
+  │ ⭐ #5 🤖 阿福 is the sheriff
+  │ ⚔️ #3 小王 (the Knight) duelled #12 🤖 Kiki: a werewolf — out, and the day is over
+  │ 🌙 Night 2: guard 1 | wolves 1 | witch poisons 3 | check 9 = wolf
+  │ ☀️ Day 2: #7 🤖 大雄 is exiled (4.5 votes)
+  │ 🌙 Night 3: no guard | wolves 10 | check 11 = wolf
+  │ 💥 #9 小明 self-destructed
+  │ 💥 #9 小明 (the White Wolf King) took #5 🤖 阿福 along
+  │ ⭐ #5 🤖 阿福 passed the badge to #4 Amy
+  │ 💥 #5 🤖 阿福 (the Hunter) shot #2 阿華
+  │ 🌙 Night 4: guard 11 | wolves 8 | check 6 = good
+  │ ☀️ Day 4: #4 Amy is exiled (2 votes)
+  │ ⭐ #4 Amy passed the badge to #1 🤖 Pixel
+  │ 🌙 Night 5: wolves 1
+  │ 
+  │ ✨ Highlights
+  │ 🔮 The seer, #1 🤖 Pixel: 4 checks, 3 wolves found
+  │ ⭐ The sheriff elected: #5 🤖 阿福 (the Hunter)
+  │ 🎯 Sharpest vote: #4 Amy (2 of 2 votes on wolves)
+  │ 🐺 The wolves still standing: #11 🤖 Momo
+  │ 
+  │ 📜 Who voted for whom each day, who died each night: send /history
+  │ 
+  │ Press "▶️ Continue" to go back to the table, or wait 20 s.
+  │ [1 ▶️ Continue]
+boardless[4 Amy]> :tap Continue
+[4 Amy] ✏️ #80
+  │ 📜 Review | Werewolf 1000
+  │ 🐺 The wolves win! Every god is out.
+  │ 
+  │ Good: #1 🤖 Pixel (Seer), #2 阿華 (Villager), #3 小王 (Knight), #4 Amy (Guard), #5 🤖 阿福 (Hunter), #6 🤖 小美 (Villager), #8 🤖 Nova (Villager), #10 🤖 Lulu (Witch)
+  │ the Wolves: #7 🤖 大雄 (Werewolf), #9 小明 (White Wolf King), #11 🤖 Momo (Werewolf), #12 🤖 Kiki (Wolf King)
+  │ 
+  │ 🌙 Night 1: guard 3 | wolves 3 | check 12 = wolf
+  │ ⭐ #5 🤖 阿福 is the sheriff
+  │ ⚔️ #3 小王 (the Knight) duelled #12 🤖 Kiki: a werewolf — out, and the day is over
+  │ 🌙 Night 2: guard 1 | wolves 1 | witch poisons 3 | check 9 = wolf
+  │ ☀️ Day 2: #7 🤖 大雄 is exiled (4.5 votes)
+  │ 🌙 Night 3: no guard | wolves 10 | check 11 = wolf
+  │ 💥 #9 小明 self-destructed
+  │ 💥 #9 小明 (the White Wolf King) took #5 🤖 阿福 along
+  │ ⭐ #5 🤖 阿福 passed the badge to #4 Amy
+  │ 💥 #5 🤖 阿福 (the Hunter) shot #2 阿華
+  │ 🌙 Night 4: guard 11 | wolves 8 | check 6 = good
+  │ ☀️ Day 4: #4 Amy is exiled (2 votes)
+  │ ⭐ #4 Amy passed the badge to #1 🤖 Pixel
+  │ 🌙 Night 5: wolves 1
+  │ 
+  │ ✨ Highlights
+  │ 🔮 The seer, #1 🤖 Pixel: 4 checks, 3 wolves found
+  │ ⭐ The sheriff elected: #5 🤖 阿福 (the Hunter)
+  │ 🎯 Sharpest vote: #4 Amy (2 of 2 votes on wolves)
+  │ 🐺 The wolves still standing: #11 🤖 Momo
+  │ 
+  │ 📜 Who voted for whom each day, who died each night: send /history
+[4 Amy] 📨 #81 🔕
+  │ 🐺 Werewolf｜table 1000
+  │ Host: 小明 · mode: in person
+  │ Players: 12 (needs 6–12)
+  │  #1 🤖 Pixel
+  │  #2 阿華
+  │  #3 小王
+  │  #4 Amy (you)
+  │  #5 🤖 阿福
+  │  #6 🤖 小美
+  │  #7 🤖 大雄
+  │  #8 🤖 Nova
+  │  #9 小明 🏠
+  │  #10 🤖 Lulu
+  │  #11 🤖 Momo
+  │  #12 🤖 Kiki
+  │ Settings: Roles: custom · 👻 The dead see all: off · 🌙 Everyone taps at night: on · 🌙 Shortest night: 20 s · ⏱️ Timers: off · ⭐ Sheriff: elected
+  │ Roles (12 players): Seer, Witch, Hunter, Guard, Knight, 3 Villagers | 2 Werewolves, Wolf King, White Wolf King
+  │ To win: sides (the wolves win once every god or every villager is dead)
+  │ ⭐ Sheriff: elected on the first day, before the night’s deaths are told
+  │ 📜 House rules: standard (/rules has them)
+  │ Last game: 🏆 #7 🤖 大雄, #9 小明, #11 🤖 Momo, #12 🤖 Kiki
+  │ Waiting for the host: another game, or close the table.
+  │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
+  │ [3 📜 Game record] [4 🚪 Leave]

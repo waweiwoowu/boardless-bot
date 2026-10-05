@@ -7,11 +7,15 @@
 # pack plays like fake wolves — they follow the latest pick and confirm once every wolf has picked — so the owner
 # leads it, and the owner's ✅, the last, decides. A vote is a tap and ✅ too; typed text is no move (the owner's live
 # check) — online it is table talk. Dawn, the idiot's card and the hunter's shot are in the day section (📊), edited in
-# place. Edits print one line each until the last night.
+# place. Edits print one line each until the last night. The core game: ⚙️ turns P5's sheriff and self-destruct off.
 :new 狼人殺 4
 /dev fake 8
 :tap 設定
 :tap 模式
+:tap ⭐ 警長
+:tap 本桌規則
+:tap 狼人自爆
+:tap 返回
 :tap 返回
 :edits off
 :auto on
