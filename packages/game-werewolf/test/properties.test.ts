@@ -2,7 +2,13 @@ import {createRng, type Viewer} from '@boardless/engine';
 import {assertHidden, deepEqual, playRandom, replay, viewersOf} from '@boardless/engine/testkit';
 import fc from 'fast-check';
 import {describe, expect, it} from 'vitest';
-import {werewolfGame, werewolfRules, type RoleId, type WerewolfState} from '../src/index.js';
+import {
+  isWolf,
+  werewolfGame,
+  werewolfRules,
+  type RoleId,
+  type WerewolfState,
+} from '../src/index.js';
 import {DEFAULT_SETTINGS, type WerewolfSettings} from '../src/settings.js';
 
 /**
@@ -39,6 +45,12 @@ const settingsArb: fc.Arbitrary<WerewolfSettings> = fc.record({
   speechSeconds: fc.constantFrom(60, 90, 120, 180),
   voteSeconds: fc.constantFrom(30, 45, 60, 90),
   lastWordsSeconds: fc.constantFrom(30, 60, 90),
+  sheriff: fc.boolean(),
+  boom: fc.boolean(),
+  campaignBoom: fc.constantFrom<WerewolfSettings['campaignBoom']>('lost', 'next_day'),
+  knight: fc.boolean(),
+  wolfKing: fc.boolean(),
+  whiteWolf: fc.boolean(),
 });
 
 /** A count and settings the game accepts: a custom pick that can't be dealt falls back to the preset. */
@@ -125,19 +137,31 @@ describe('properties', () => {
 
 /**
  * Which roles one viewer can tell apart: two seats in the same class look alike to it, so swapping their roles must
- * change nothing it sees. A wolf knows the pack; the seer knows the side of everyone it checked; a dead viewer at a
- * 上帝視角 table knows everything; everyone knows a hunter who shot and an idiot who showed the card.
+ * change nothing it sees. A wolf knows the pack (not which packmate is a special wolf); the seer knows the side of
+ * everyone it checked; a dead viewer at a 上帝視角 table knows everything; everyone knows a shooter, an idiot who
+ * showed the card and a knight who duelled — and the side of a werewolf that self-destructed or lost a duel (P5).
  */
 function classOf(state: WerewolfState, viewer: number | null, seat: number): string {
   const role = state.roles[seat - 1]!;
-  if (state.shots.some((s) => s.hunter === seat) || state.idiot === seat) return `public:${seat}`;
+  const shown =
+    state.shots.some((s) => s.seat === seat) ||
+    state.idiot === seat ||
+    state.duels.some((d) => d.seat === seat);
+  if (shown) return `public:${seat}`;
+  // The dead at a 上帝視角 table see every role: two werewolves that self-destructed are told apart there.
+  if (viewer !== null && !state.alive[viewer - 1] && state.settings.deadSeeAll) {
+    return `role:${role}`;
+  }
+  const wolfShown =
+    state.deaths.some((d) => d.seat === seat && d.cause === 'boom') ||
+    state.duels.some((d) => d.target === seat && d.wolf);
+  if (wolfShown) return 'shown-wolf';
   if (viewer === null) return 'any';
   const mine = state.roles[viewer - 1];
-  if (!state.alive[viewer - 1] && state.settings.deadSeeAll) return `role:${role}`;
-  if (mine === 'wolf') return role === 'wolf' ? 'wolf' : 'other';
+  if (isWolf(mine)) return isWolf(role) ? 'wolf' : 'other';
   if (mine === 'seer') {
     const checked = state.checks.some((c) => c.seer === viewer && c.target === seat);
-    return checked ? (role === 'wolf' ? 'wolf' : 'good') : 'any';
+    return checked ? (isWolf(role) ? 'wolf' : 'good') : 'any';
   }
   return 'any';
 }
@@ -168,7 +192,7 @@ describe('secrecy', () => {
           const viewers = viewersOf(werewolfGame, state, g.players);
           const except = (...seats: number[]): Viewer[] =>
             viewers.filter((v) => typeof v !== 'object' || !seats.includes(v.seat));
-          const wolves = state.roles.flatMap((r, i) => (r === 'wolf' ? [i + 1] : []));
+          const wolves = state.roles.flatMap((r, i) => (isWolf(r) ? [i + 1] : []));
           const night = state.stage === 'night' ? state.tonight : null;
           if (night) {
             // A pick is its maker's — a wolf's is the pack's too (the live picks, until they decide).
@@ -208,6 +232,27 @@ describe('secrecy', () => {
               except(i + 1),
             );
           });
+          // P5: a 上警 choice is its maker's until everyone has decided; a 退水 not confirmed and the badge's pick
+          // before ✅ too.
+          const e = state.election;
+          if (e && !e.revealed) {
+            e.runs.forEach((run, i) => {
+              const flipped = run === null ? true : run ? false : null;
+              const other = {...state, election: {...e, runs: e.runs.with(i, flipped)}};
+              assertHidden(werewolfGame, state, other, except(i + 1));
+            });
+          }
+          if (e) {
+            e.leaving.forEach((on, i) => {
+              const other = {...state, election: {...e, leaving: e.leaving.with(i, !on)}};
+              assertHidden(werewolfGame, state, other, except(i + 1));
+            });
+          }
+          if (state.badge) {
+            const pick = state.badge.pick === null ? 0 : null;
+            const other = {...state, badge: {...state.badge, pick}};
+            assertHidden(werewolfGame, state, other, except(state.badge.seat));
+          }
           // The potions are the witch's; last night's guard is the guard's.
           const witch = state.roles.indexOf('witch') + 1;
           assertHidden(

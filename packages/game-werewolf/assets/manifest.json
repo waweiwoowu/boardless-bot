@@ -26,5 +26,17 @@
   "roles/idiot": {
     "file": "roles/idiot.png",
     "alt": "白痴 Idiot"
+  },
+  "roles/wolfKing": {
+    "file": "roles/wolfKing.png",
+    "alt": "狼王 Wolf King"
+  },
+  "roles/whiteWolf": {
+    "file": "roles/whiteWolf.png",
+    "alt": "白狼王 White Wolf King"
+  },
+  "roles/knight": {
+    "file": "roles/knight.png",
+    "alt": "騎士 Knight"
   }
 }

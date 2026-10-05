@@ -22,11 +22,15 @@ import {
 } from '@boardless/engine';
 import {
   isWolf,
+  ROLE_DEFS,
   ROLES,
   seatsWith,
   TEAM_OF,
   winner,
+  wolfSeats,
+  type DeathCause,
   type EndReason,
+  type NightPower,
   type RoleId,
   type Team,
 } from './roles.js';
@@ -37,11 +41,19 @@ import {
   type WerewolfSettings,
 } from './settings.js';
 
+export type {DeathCause} from './roles.js';
+
 /**
  * 狼人殺 as a pure decider (06), with the bot as 主持人 so that nobody sits out. The night runs **in parallel** — the
  * guard, the wolves and the seer at once, the witch as soon as the wolves have decided — and dawn resolves it
  * deterministically (06 §4). The day: each death's last words and ability (the hunter's shot), speeches round the
  * table, the exile vote with one PK, the idiot's reveal, and a win check after every single death (06 §5, §6).
+ *
+ * **P5, the full game:** the sheriff election on the first day, before the night's deaths are told (上警 · the
+ * campaign's speeches and 退水 · the vote · its PK · 警徽流失), the sheriff's 1.5 votes, the day's speech order they
+ * choose and their last word, the badge passed or torn at their death; a werewolf's self-destruct (`/boom`, typed: no
+ * wolf-only button may show); and the first advanced roles from the registry — 狼王 (shoots when exiled or killed by
+ * the pack), 白狼王 (takes one player along when he self-destructs) and 騎士 (one duel a game, `/duel <seat>`).
  *
  * **What a glance at a phone may not tell (S4, the friends' game):** in person every living player gets the same night
  * prompt — the same text, the same buttons — and what their pick means is their role's, said only in the 👁 popup; the
@@ -52,19 +64,32 @@ import {
 
 /**
  * Where the game is. `day` is the moment between two of the day's steps — a dawn, a vote revealed, a death dealt with —
- * inside one command: the next event always moves it on, so no prompt, phase or deadline ever rests on it.
+ * inside one command: the next event always moves it on, so no prompt, phase or deadline ever rests on it. P5 adds
+ * the sheriff's: `enlist` (who runs, 上警), `badge` (the sheriff passing or tearing the badge) and `direction` (where
+ * the day's speeches start).
  */
-export type Stage = 'setup' | 'night' | 'day' | 'death' | 'speech' | 'vote' | 'over';
+export type Stage =
+  | 'setup'
+  | 'night'
+  | 'enlist'
+  | 'day'
+  | 'death'
+  | 'badge'
+  | 'direction'
+  | 'speech'
+  | 'vote'
+  | 'over';
 
-/** A round of speeches and its vote: the day's, or the PK between the players a vote tied. */
-export type Kind = 'day' | 'pk';
+/** A round of speeches and its vote: the day's and its PK, the sheriff election's (P5) and its PK. */
+export type Kind = 'day' | 'pk' | 'sheriff' | 'sheriffPk';
 
 /** What a seat does tonight — fixed at nightfall. `decoy`: a "suspect" pick that does nothing (in person only). */
-export type NightTask = 'kill' | 'guard' | 'check' | 'witch' | 'decoy';
+export type NightTask = NightPower | 'decoy';
 
-export type DeathCause = 'wolves' | 'poison' | 'exile' | 'shot';
+/** Which way round the table the day's speeches go, as the sheriff chooses: clockwise counts the seats up. */
+export type Direction = 'cw' | 'ccw';
 
-/** A choice: null = none yet; 0 = nobody (空刀, 空守, no check, no potion, abstain); n ≥ 1 = seat n. */
+/** A choice: null = none yet; 0 = nobody (空刀, 空守, no check, no potion, abstain, tear); n ≥ 1 = seat n. */
 export type Choice = number | null;
 
 /** The night being played. Everything but `n`, `since` and whether the wolves have decided is secret. */
@@ -106,7 +131,7 @@ export interface Death {
   cause: DeathCause;
   /** The night it happened in (night deaths), else null. */
   night: number | null;
-  /** The day it happened on (the exile, the hunter's shot), else null. */
+  /** The day it happened on (the exile, a shot, a self-destruct, a duel), else null. */
   day: number | null;
 }
 
@@ -129,7 +154,7 @@ export interface NightRecord {
 export interface DeathStep {
   seat: Seat;
   lastWords: boolean;
-  /** The hunter's target before confirming: the hunter's alone. */
+  /** The aim before confirming (the hunter's, the wolf king's, the white wolf king's): the dying player's alone. */
   aim: Seat | null;
 }
 
@@ -137,8 +162,8 @@ export interface DeathStep {
 export type Speeches = Turns & {day: number; kind: Kind};
 
 /**
- * The vote being held: whom it may exile, who votes, the ballots so far (secret until the reveal) and who has confirmed
- * theirs (public: the board's ✅).
+ * The vote being held: whom it may choose, who votes, the ballots so far (secret until the reveal) and who has
+ * confirmed theirs (public: the board's ✅).
  */
 export interface Vote {
   day: number;
@@ -151,7 +176,7 @@ export interface Vote {
   confirmed: boolean[];
 }
 
-/** A vote, revealed (06 §5): every ballot, the most-voted candidates and whom it exiled. Public. */
+/** A vote, revealed (06 §5): every ballot, the most-voted candidates and what came of it. Public. */
 export interface Reveal {
   day: number;
   kind: Kind;
@@ -161,7 +186,7 @@ export interface Reveal {
   ballots: Choice[];
   /** The candidates with the most votes; empty when nobody voted for anyone. */
   top: Seat[];
-  /** The one the vote put out (a revealed idiot included); null when nobody. */
+  /** The one an exile vote put out (a revealed idiot included); null when nobody — and in a sheriff vote. */
   exiled: Seat | null;
   /** The one voted out showed the idiot's card and lives. */
   idiot: boolean;
@@ -170,22 +195,81 @@ export interface Reveal {
    * abstention. Absent in a game from before rules version 3.
    */
   late?: Seat[];
+  /** The sheriff whose exile ballot counted 1.5 (P5); null without one, and in a sheriff vote. */
+  sheriff: Seat | null;
 }
 
+/** A shot at a death step: the hunter's, the wolf king's, or whom the white wolf king took along (P5). Public. */
 export interface Shot {
   day: number;
-  hunter: Seat;
+  seat: Seat;
   target: Seat;
+  /** The shooter's role: told with the shot (the card is shown to shoot). */
+  role: RoleId;
 }
+
+/** The knight's duel (P5): public — the knight shows the card to duel. */
+export interface Duel {
+  day: number;
+  seat: Seat;
+  target: Seat;
+  /** The target was a werewolf (who died, and night fell); else the knight died and the day went on. */
+  wolf: boolean;
+}
+
+/** The sheriff election being held (06 §5, P5). */
+export interface Election {
+  day: number;
+  /** Per seat: null = undecided, true = 上警, false = 不上警 — changeable until ✅, secret until everyone has decided. */
+  runs: Array<boolean | null>;
+  /** Per seat: the choice confirmed (public: the board's ✅). */
+  decided: boolean[];
+  /** Everyone has decided and the runs are told: the campaign is on. */
+  revealed: boolean;
+  /** Who ran (上警), in seat order, once told. */
+  ran: Seat[];
+  /** Who withdrew (退水): out of the race, and without a vote. */
+  withdrawn: Seat[];
+  /** Per seat: a candidate's 退水 picked but not confirmed yet — theirs alone. */
+  leaving: boolean[];
+}
+
+/** How an election ended (P5) — or that a self-destruct put it off to the next day (`deferred`). */
+export type ElectionEnd =
+  'vote' | 'alone' | 'nobody' | 'everyone' | 'withdrawn' | 'tie' | 'no_votes' | 'boom' | 'deferred';
+
+/** An election as the record keeps it: public. */
+export interface ElectionRecord {
+  day: number;
+  ran: Seat[];
+  withdrawn: Seat[];
+  /** The sheriff it made; null: nobody (警徽流失), or nobody yet when it was put off. */
+  sheriff: Seat | null;
+  why: ElectionEnd;
+}
+
+/**
+ * The day's public moments, in the order they happened (P5): what the board's log, the day section, `/history` and
+ * the review tell — so a self-destruct, a duel or the badge come where they belong. Each points at its record.
+ */
+export type Moment =
+  | {type: 'election'; day: number; index: number}
+  | {type: 'dawn'; day: number; night: number; deaths: Seat[]}
+  | {type: 'shot'; day: number; index: number}
+  | {type: 'badge'; day: number; seat: Seat; to: number}
+  | {type: 'boom'; day: number; seat: Seat}
+  | {type: 'duel'; day: number; index: number}
+  | {type: 'vote'; day: number; index: number};
 
 /**
  * Seats that didn't act before a deadline (or the host's ⏭️, or that had left the table) and got the documented
  * default (06 §3, R-G4): at night a pick made stands, else no action (the wolves' picks that are in decide); in a vote
  * a pick made counts, else an abstention; a speech or a last word ended, an ability not used — a hunter's unconfirmed
- * aim stands. A night's are secret: who had something to do at night would say who has a role.
+ * aim stands; not running for sheriff; the badge torn unless picked; the speeches clockwise. A night's are secret:
+ * who had something to do at night would say who has a role.
  */
 export interface Lapse {
-  stage: 'night' | 'death' | 'speech' | 'vote';
+  stage: 'night' | 'enlist' | 'death' | 'badge' | 'direction' | 'speech' | 'vote';
   night: number;
   day: number;
   by: 'timeout' | 'host' | 'absent';
@@ -206,6 +290,10 @@ export interface WerewolfState {
   day: number;
   /** When the current stage (or speech) began: its deadline counts from here. */
   since: number;
+  /**
+   * The night being played — and, until its deaths are told, the night whose dawn waits for the sheriff election
+   * (06 §5: the election comes first).
+   */
   tonight: Night | null;
   /** The witch's potions (secret). */
   antidote: boolean;
@@ -217,10 +305,13 @@ export interface WerewolfState {
   /** Every night so far, for the review (secret until the end). */
   nights: NightRecord[];
   deaths: Death[];
-  /** The dead players whose step is still to come; the first is the current one during a death step. */
+  /** The dead players whose step is still to come; the first is the current one during a death or badge step. */
   queue: Seat[];
-  /** What follows the steps: the day's speeches (after a dawn) or the night (after an exile). */
-  afterQueue: 'speeches' | 'night';
+  /**
+   * What follows the steps: the day's speeches (after a dawn), the night (after an exile, a self-destruct, a duel won),
+   * the held dawn's deaths (a self-destruct in the election), or the speeches again (the knight's duel lost).
+   */
+  afterQueue: 'speeches' | 'night' | 'dawn' | 'resume';
   step: DeathStep | null;
   /** Who died at the last dawn: the speeches start after the lowest of them (06 §5). */
   dawnDeaths: Seat[];
@@ -233,6 +324,20 @@ export interface WerewolfState {
   /** The decoys' last "suspect" picks of each night (secret: for the fun stats). */
   suspects: Array<{night: number; seat: Seat; target: Seat}>;
   lapses: Lapse[];
+  /** The sheriff (P5): the badge holder, public; null without one. */
+  sheriff: Seat | null;
+  /** The sheriff election being held, or null. */
+  election: Election | null;
+  /** An election is still to come: before the first dawn's deaths are told, and again after a self-destruct put it off. */
+  electionDue: boolean;
+  /** How many werewolves self-destructed during an election: after one the next election is the last. */
+  campaignBooms: number;
+  elections: ElectionRecord[];
+  /** The badge step: whose, and their pick (0 = tear), theirs until ✅. */
+  badge: {seat: Seat; pick: Choice} | null;
+  duels: Duel[];
+  /** The public moments, in order (P5). */
+  log: Moment[];
   winner: Team | null;
   reason: EndReason | null;
 }
@@ -241,11 +346,11 @@ export type WerewolfAction =
   /** A night pick (0 = nobody): what it means is the seat's role's (kill, protect, check, potion, suspect). */
   | {type: 'night'; target: number}
   /**
-   * ✅ 確定: the seat's pick is final — tonight's (the seer's check and the witch's answer happen now), or its ballot in
-   * the vote being held.
+   * ✅ 確定: the seat's pick is final — tonight's (the seer's check and the witch's answer happen now), its ballot, its
+   * 上警 choice, a candidate's 退水, or the sheriff's badge.
    */
   | {type: 'confirm'}
-  /** The dying hunter aims, then confirms. */
+  /** The dying player aims (the hunter, the wolf king; the white wolf king after his self-destruct), then confirms. */
   | {type: 'aim'; target: Seat}
   | {type: 'shoot'}
   /** The dying player's step ends: last words said, no ability used. */
@@ -253,6 +358,18 @@ export type WerewolfAction =
   | {type: 'endSpeech'}
   /** A ballot (0 = abstain), changeable until ✅. */
   | {type: 'vote'; target: number}
+  /** 上警 or not (P5), changeable until ✅. */
+  | {type: 'run'; run: boolean}
+  /** A candidate's 退水 (P5): picked, or picked again to keep running; final with ✅. */
+  | {type: 'leave'}
+  /** The sheriff's badge (P5): to a living player, or 0 to tear it; final with ✅. */
+  | {type: 'badge'; target: number}
+  /** Where the day's speeches start (P5): the sheriff's choice. */
+  | {type: 'direction'; dir: Direction}
+  /** A werewolf self-destructs (P5, typed `/boom`). */
+  | {type: 'boom'}
+  /** The knight duels a player (P5, typed `/duel 5`). */
+  | {type: 'duel'; target: number}
   /**
    * The defaults for whoever hasn't acted in `phase` (refused once it has moved on): `timeout` from the deadline,
    * `skip` from the host's ⏭️ (or the system, for seats that left); `dawn` when a finished night's shortest length is up.
@@ -268,7 +385,9 @@ export type WerewolfAction =
  * dispatch's log line names the seat and the event types (S6), and `WitchActed` or a `WolvesDecided` after a tap
  * would say who the witch or a wolf is. Dawn always comes from the system's own deadline, never with the last move.
  * The night's defaults are folded from `DefaultsApplied` itself, a system event: a `NightMove` for each seat it
- * confirmed would have counted how many of the awaited were wolves.
+ * confirmed would have counted how many of the awaited were wolves. The day's events (P5) may name what they are —
+ * a shot, a self-destruct, a duel are public the moment they happen — but a choice still secret (a 上警 pick, a 退水
+ * not confirmed, the badge before ✅) is one event type whatever it is.
  */
 export type WerewolfEvent =
   | {type: 'Dealt'; players: number; settings: WerewolfSettings; roles: RoleId[]}
@@ -281,19 +400,64 @@ export type WerewolfEvent =
   | {type: 'NightMove'; seat: Seat; target: number; confirm: boolean; save: boolean; at: number}
   /** The wolves' decision at a deadline or the host's ⏭️ (a system move), from the picks that are in. Secret. */
   | {type: 'WolvesDecided'; target: number; at: number}
-  /** The night's deaths in action order — the wolves', then the poison — with their causes (secret). */
+  /**
+   * The night's deaths in action order — the wolves', then the poison — with their causes (secret). `dayOver`: told
+   * after a self-destruct ended the sheriff election, so the night follows the steps.
+   */
   | {
       type: 'DawnBroke';
       night: number;
       deaths: Array<{seat: Seat; cause: 'wolves' | 'poison'}>;
       at: number;
+      dayOver: boolean;
     }
+  /**
+   * The sheriff election begins, the night's deaths held back until it ends (06 §5). `resume`: the one a
+   * self-destruct put off, its candidates kept.
+   */
+  | {type: 'ElectionBegan'; day: number; at: number; resume: boolean}
+  /** 上警 or not, picked (secret until everyone has decided). */
+  | {type: 'RunPicked'; seat: Seat; run: boolean}
+  /** The 上警 choice confirmed (public that it is, not what). */
+  | {type: 'RunConfirmed'; seat: Seat}
+  /** Everyone has decided: who runs. */
+  | {type: 'RunsRevealed'; day: number; ran: Seat[]}
+  /** A candidate's 退水 picked (`on`) or taken back — theirs until confirmed. */
+  | {type: 'WithdrawPicked'; seat: Seat; on: boolean}
+  /** 退水: out of the race, without a vote (public). */
+  | {type: 'Withdrew'; seat: Seat; at: number}
+  | {
+      type: 'ElectionEnded';
+      day: number;
+      sheriff: Seat | null;
+      why: Exclude<ElectionEnd, 'deferred'>;
+    }
+  /** A self-destruct put the election off to the next day (the `next_day` house rule). */
+  | {type: 'ElectionDeferred'; day: number}
+  /** A sheriff who died (or showed the idiot's card) hands on the badge (public). */
+  | {type: 'BadgeBegan'; seat: Seat; at: number}
+  /** The badge's pick (0 = tear), the sheriff's own until confirmed. */
+  | {type: 'BadgePicked'; seat: Seat; target: number}
+  /** The badge passed (`to`) or torn (0). `last`: the sheriff's turn ends with it (a duel's dead have no step). */
+  | {type: 'BadgeMoved'; seat: Seat; to: number; last: boolean}
+  /** The sheriff chooses where the day's speeches start. */
+  | {type: 'DirectionAsked'; seat: Seat; day: number; at: number}
   | {type: 'StepBegan'; seat: Seat; lastWords: boolean; at: number}
-  | {type: 'HunterAimed'; seat: Seat; target: Seat}
-  | {type: 'HunterShot'; seat: Seat; target: Seat}
+  | {type: 'Aimed'; seat: Seat; target: Seat}
+  | {type: 'Shot'; seat: Seat; target: Seat}
   | {type: 'StepPassed'; seat: Seat}
-  | {type: 'SpeechesBegan'; day: number; kind: Kind; order: Seat[]; at: number}
+  /** `dir`: the sheriff's choice for the day's speeches (null otherwise). */
+  | {
+      type: 'SpeechesBegan';
+      day: number;
+      kind: Kind;
+      order: Seat[];
+      at: number;
+      dir: Direction | null;
+    }
   | {type: 'SpeechEnded'; seat: Seat; at: number}
+  /** The speeches go on after a sheriff knight's lost duel and his badge. */
+  | {type: 'SpeechesResumed'; at: number}
   | {
       type: 'VoteBegan';
       day: number;
@@ -316,6 +480,10 @@ export type WerewolfEvent =
     }
   | {type: 'IdiotRevealed'; seat: Seat}
   | {type: 'Exiled'; seat: Seat}
+  /** A werewolf's self-destruct (public: the card is shown). */
+  | {type: 'SelfDestructed'; seat: Seat; at: number}
+  /** The knight's duel (public): the werewolf dies, or the knight. */
+  | {type: 'Dueled'; seat: Seat; target: Seat; wolf: boolean; at: number}
   /** `at`: when, so a night the defaults complete gets its dawn. */
   | ({type: 'DefaultsApplied'; at: number} & Lapse)
   | {type: 'GameOver'; winner: Team; reason: EndReason};
@@ -346,7 +514,7 @@ export interface WerewolfView {
   step: {seat: Seat; lastWords: boolean} | null;
   speeches: {day: number; kind: Kind; order: Seat[]; at: number; speaker: Seat | null} | null;
   /**
-   * The vote being held: who may be voted out, who votes, who has voted (confirmed: ✅) — never how, nor who has only
+   * The vote being held: who may be chosen, who votes, who has voted (confirmed: ✅) — never how, nor who has only
    * picked, until the reveal.
    */
   vote: {day: number; kind: Kind; candidates: Seat[]; voters: Seat[]; voted: Seat[]} | null;
@@ -355,6 +523,26 @@ export interface WerewolfView {
   idiot: Seat | null;
   /** The defaults applied by day (public); a night's only once the game is over. */
   lapses: Lapse[];
+  /** The sheriff (P5): public. */
+  sheriff: Seat | null;
+  /** The election being held: who has decided (✅) and, once told, who runs and who withdrew. Public. */
+  election: {
+    day: number;
+    decided: Seat[];
+    revealed: boolean;
+    ran: Seat[];
+    withdrawn: Seat[];
+  } | null;
+  elections: ElectionRecord[];
+  /** The night's deaths wait for the election to end (public: "told after the election"). */
+  heldDawn: boolean;
+  /** The badge step: whose (public). */
+  badge: {seat: Seat} | null;
+  /** The sheriff choosing where the day's speeches start: the first speaker each way round (public). */
+  direction: {seat: Seat; cw: Seat; ccw: Seat} | null;
+  duels: Duel[];
+  /** The public moments, in the order they happened. */
+  log: Moment[];
   winner: Team | null;
   reason: EndReason | null;
   /** Every seat's role: in the omniscient view, and in every view once the game is over. */
@@ -371,7 +559,7 @@ export interface WerewolfView {
   myPick: Choice;
   /** Whether tonight's pick is final: confirmed (✅), or — a wolf's — overtaken by the pack's decision. */
   myConfirmed: boolean;
-  /** A wolf's pack: every wolf seat, the viewer's included. */
+  /** A wolf's pack: every werewolf seat (the special ones too), the viewer's included. */
   pack: Seat[] | null;
   /** A wolf, tonight: each living wolf's pick and whether it is confirmed, live, until the wolves have decided. */
   packPicks: Array<{seat: Seat; pick: Choice; confirmed: boolean}> | null;
@@ -387,12 +575,22 @@ export interface WerewolfView {
   witchDone: {save: boolean; poison: number} | null;
   /** The guard's pick of last night (not again tonight). */
   guardLast: Seat | null;
-  /** A dying hunter: whether they may shoot (not if poisoned), and their aim before confirming. */
-  canShoot: boolean | null;
+  /**
+   * The dying player's ability now (their own, at their step): shoot (the hunter, the wolf king), take (the white
+   * wolf king after his self-destruct); `poisoned` / `lost`: a role with one that this death doesn't allow.
+   */
+  ability: 'shoot' | 'take' | 'poisoned' | 'lost' | null;
   aim: Seat | null;
   /** The viewer's ballot in the vote being held, until it is revealed, and whether it is confirmed. */
   myVote: Choice;
   myVoteConfirmed: boolean;
+  /** The viewer's 上警 choice and whether it is confirmed (P5). */
+  myRun: boolean | null;
+  myRunConfirmed: boolean;
+  /** A candidate's 退水, picked but not confirmed. */
+  myLeaving: boolean;
+  /** The sheriff's pick at the badge step (0 = tear). */
+  myBadgePick: Choice;
   /** Every role, for a dead viewer when the table plays with 上帝視角 (in the 👁 popup only). */
   deadSight: RoleId[] | null;
 }
@@ -411,6 +609,9 @@ export type TableRules = Pick<
   | 'deadSeeAll'
   | 'decoys'
   | 'timers'
+  | 'sheriff'
+  | 'boom'
+  | 'campaignBoom'
 >;
 
 const seatsOf = (players: number): Seat[] => Array.from({length: players}, (_, i) => i + 1);
@@ -425,6 +626,13 @@ const livingWolves = (state: WerewolfState): Seat[] =>
 const fold = (state: WerewolfState, events: readonly WerewolfEvent[]): WerewolfState =>
   events.reduce(evolve, state);
 const sortSeats = (seats: readonly Seat[]): Seat[] => [...seats].sort((a, b) => a - b);
+const deathOf = (state: WerewolfState, seat: Seat): Death | undefined =>
+  state.deaths.find((d) => d.seat === seat);
+/** An exile vote or its PK — not the sheriff's. */
+const isExile = (kind: Kind): boolean => kind === 'day' || kind === 'pk';
+/** The night whose deaths wait for the sheriff election (06 §5): over, and not told yet. */
+const heldDawn = (state: WerewolfState): boolean =>
+  state.stage !== 'night' && state.tonight !== null;
 
 function initial(): WerewolfState {
   return {
@@ -454,27 +662,28 @@ function initial(): WerewolfState {
     idiot: null,
     suspects: [],
     lapses: [],
+    sheriff: null,
+    election: null,
+    electionDue: false,
+    campaignBooms: 0,
+    elections: [],
+    badge: null,
+    duels: [],
+    log: [],
     winner: null,
     reason: null,
   };
 }
 
-/** What a living seat does tonight, from its role (and the witch's potions) at nightfall. */
+// --- the night ------------------------------------------------------------------------------------------------------
+
+/** What a living seat does tonight, from its role (and the witch's potions) at nightfall: the registry's night task. */
 function taskAtNightfall(state: WerewolfState, seat: Seat): NightTask | null {
   if (!state.alive[seat - 1]) return null;
-  switch (state.roles[seat - 1]) {
-    case 'wolf':
-      return 'kill';
-    case 'guard':
-      return 'guard';
-    case 'seer':
-      return 'check';
-    case 'witch':
-      if (state.antidote || state.poison) return 'witch';
-      break;
-    default:
-      break;
-  }
+  const role = state.roles[seat - 1];
+  const power = role === undefined ? null : ROLE_DEFS[role].night;
+  // The witch acts while she has a potion; after that her night is a decoy's.
+  if (power !== null && (power !== 'witch' || state.antidote || state.poison)) return power;
   return state.settings.decoys ? 'decoy' : null;
 }
 
@@ -559,29 +768,6 @@ function wolfKill(state: WerewolfState): number {
     return picks.every((p) => p === picks[0]) ? picks[0]! : 0;
   const top = leaders(picks);
   return top.length === 1 ? top[0]! : 0;
-}
-
-/** Whether a dead player may use an ability now: the hunter, unless poisoned (06 §1). */
-function canShoot(state: WerewolfState, seat: Seat): boolean {
-  if (state.roles[seat - 1] !== 'hunter') return false;
-  const death = state.deaths.find((d) => d.seat === seat);
-  return (
-    death !== undefined && death.cause !== 'poison' && !state.shots.some((s) => s.hunter === seat)
-  );
-}
-
-/** Whether a death comes with last words (06 §3): the night's by the house rule; every day death (exile, shot). */
-function hasLastWords(state: WerewolfState, seat: Seat): boolean {
-  const death = state.deaths.find((d) => d.seat === seat);
-  if (!death || death.night === null) return true;
-  switch (state.settings.lastWords) {
-    case 'always':
-      return true;
-    case 'never':
-      return false;
-    default:
-      return death.night === 1;
-  }
 }
 
 /**
@@ -697,28 +883,68 @@ function nightDefaults(state: WerewolfState, seats: readonly Seat[], at: number)
   return settleNight(s, at);
 }
 
+// --- dawn and the day's steps ---------------------------------------------------------------------------------------
+
+/**
+ * What a dead player may do at their step (06 §1, P5), once: shoot — the hunter after any death but the poison, the
+ * wolf king only when exiled or killed by the pack — or take one player along, the white wolf king after his own
+ * self-destruct.
+ */
+function ability(state: WerewolfState, seat: Seat): 'shoot' | 'take' | null {
+  const role = state.roles[seat - 1];
+  const death = deathOf(state, seat);
+  if (role === undefined || !death || state.shots.some((s) => s.seat === seat)) return null;
+  const def = ROLE_DEFS[role];
+  if (def.shoots.includes(death.cause)) return 'shoot';
+  return def.boom === 'take' && death.cause === 'boom' ? 'take' : null;
+}
+
+/** Whether a role has an ability at its death at all — the poisoned hunter has one, just not this time. */
+const hasAbility = (role: RoleId | undefined): boolean =>
+  role !== undefined && (ROLE_DEFS[role].shoots.length > 0 || ROLE_DEFS[role].boom === 'take');
+
+/**
+ * Whether a death comes with last words (06 §3): the night's by the house rule; an exile and a shot always; a
+ * self-destruct, the white wolf king's take and a duel never (P5: the card is shown and the day moves on).
+ */
+function hasLastWords(state: WerewolfState, seat: Seat): boolean {
+  const death = deathOf(state, seat);
+  if (!death) return true;
+  if (death.night === null) return death.cause === 'exile' || death.cause === 'shot';
+  switch (state.settings.lastWords) {
+    case 'always':
+      return true;
+    case 'never':
+      return false;
+    default:
+      return death.night === 1;
+  }
+}
+
 /**
  * Dawn (06 §4): the wolves' target dies unless guarded or saved — both at once (同守同救) kills by default — and the
  * poisoned dies whatever the guard did; the poison and the wolves on one seat are one death, by poison (the hunter
- * can't shoot). A win check after each death in action order: the wolves' kill first, then the poison.
+ * can't shoot). A win check after each death in action order: the wolves' kill first, then the poison. A seat that
+ * died since the night ended (a self-destruct, the white wolf king's take, during the election) dies once.
  */
-function dawn(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
+function dawn(state: WerewolfState, now: number, rng: Rng, dayOver = false): WerewolfEvent[] {
   const night = state.tonight!;
   const guard = seatsWith(state.roles, 'guard').find((s) => night.tasks[s - 1] === 'guard');
   const guarded = guard === undefined ? null : night.picks[guard - 1];
   const kill = night.kill ?? 0;
   const save = night.witch?.save ?? false;
   const poison = night.witch?.poison ?? 0;
+  const living = (seat: Seat) => state.alive[seat - 1] === true;
   const deaths: Array<{seat: Seat; cause: 'wolves' | 'poison'}> = [];
-  if (kill > 0) {
+  if (kill > 0 && living(kill)) {
     const protectedBy = guarded === kill;
     const dies =
       protectedBy && save ? state.settings.guardSaveClash === 'dies' : !protectedBy && !save;
     if (poison === kill) deaths.push({seat: kill, cause: 'poison'});
     else if (dies) deaths.push({seat: kill, cause: 'wolves'});
   }
-  if (poison > 0 && poison !== kill) deaths.push({seat: poison, cause: 'poison'});
-  const events: WerewolfEvent[] = [{type: 'DawnBroke', night: night.n, deaths, at: now}];
+  if (poison > 0 && poison !== kill && living(poison)) deaths.push({seat: poison, cause: 'poison'});
+  const events: WerewolfEvent[] = [{type: 'DawnBroke', night: night.n, deaths, at: now, dayOver}];
   const alive = [...state.alive];
   for (const d of deaths) {
     alive[d.seat - 1] = false;
@@ -729,22 +955,44 @@ function dawn(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
 }
 
 /**
- * What comes next once a death is dealt with: the next dead player's step, else the day's speeches (after a dawn) or
- * the night (after an exile).
+ * What comes next once a death is dealt with: the next dead player — a sheriff hands on the badge first (06 §5), then
+ * the step — else the day's speeches (after a dawn: the sheriff's choice of where they start), the night (after an
+ * exile, a self-destruct, a duel won), the held dawn (a self-destruct in the election), or the speeches again (a lost
+ * duel).
  */
 function proceed(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
   const next = state.queue[0];
   if (next !== undefined) {
+    if (state.sheriff === next) return [{type: 'BadgeBegan', seat: next, at: now}];
     return [{type: 'StepBegan', seat: next, lastWords: hasLastWords(state, next), at: now}];
   }
-  return state.afterQueue === 'speeches'
-    ? [beginSpeeches(state, now, rng)]
-    : [nightFalls(state, now, rng)];
+  switch (state.afterQueue) {
+    case 'speeches':
+      return beginDay(state, now, rng);
+    case 'night':
+      return [nightFalls(state, now, rng)];
+    case 'dawn':
+      return dawn(state, now, rng, true);
+    case 'resume': {
+      const events: WerewolfEvent[] = [{type: 'SpeechesResumed', at: now}];
+      const after = fold(state, events);
+      return turnsDone(after.speeches!) ? [...events, ...beginVote(after, now, rng)] : events;
+    }
+  }
+}
+
+/** The day's speeches begin — where the sheriff chooses (P5), or after the lowest-numbered dawn death. */
+function beginDay(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
+  const sheriff = state.sheriff;
+  if (sheriff !== null && state.alive[sheriff - 1]) {
+    return [{type: 'DirectionAsked', seat: sheriff, day: state.day, at: now}];
+  }
+  return [beginSpeeches(state, now, rng)];
 }
 
 /**
- * The day's speeches (06 §5): round the table clockwise, starting after the lowest-numbered seat that died in the
- * night — on a 平安夜, from a living seat at random.
+ * The day's speeches without a sheriff (06 §5): round the table clockwise, starting after the lowest-numbered seat that
+ * died in the night — on a 平安夜, from a living seat at random.
  */
 function beginSpeeches(state: WerewolfState, now: number, rng: Rng): WerewolfEvent {
   const living = (s: Seat) => state.alive[s - 1] === true;
@@ -758,45 +1006,85 @@ function beginSpeeches(state: WerewolfState, now: number, rng: Rng): WerewolfEve
     kind: 'day',
     order: aroundTable(state.players, start, living),
     at: now,
+    dir: null,
   };
 }
 
 /**
+ * The day's speaking order the sheriff chooses (06 §5, P5): from beside the lowest-numbered seat that died in the
+ * night (死左 / 死右) — on a 平安夜 from beside the sheriff (警左 / 警右) — one way round the table, the sheriff last
+ * (歸票).
+ */
+function dayOrder(state: WerewolfState, dir: Direction): Seat[] {
+  const sheriff = state.sheriff!;
+  const living = (s: Seat) => state.alive[s - 1] === true;
+  const way = dir === 'cw' ? 'clockwise' : 'counterclockwise';
+  const anchor = state.dawnDeaths.length > 0 ? Math.min(...state.dawnDeaths) : sheriff;
+  const start =
+    aroundTable(state.players, anchor, living, way).find((s) => s !== anchor) ?? sheriff;
+  const order = aroundTable(state.players, start, living, way);
+  return [...order.filter((s) => s !== sheriff), sheriff];
+}
+
+/**
  * The vote after a round of speeches (06 §5): every living player but a revealed idiot votes, for any living player
- * but a revealed idiot the table protects; in a PK only the tied are candidates, and they don't vote.
+ * but a revealed idiot the table protects; in a PK only the tied are candidates, and they don't vote. The sheriff's
+ * (P5): the candidates still running, and only those who never ran vote (警下) — a PK's voters the same.
  */
 function beginVote(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
   const round = state.speeches!;
   const living = livingSeats(state);
-  const voters = living.filter((s) => s !== state.idiot);
-  const candidates =
-    round.kind === 'pk'
-      ? sortSeats(round.order)
-      : living.filter((s) => !(s === state.idiot && state.settings.idiotImmune));
+  let candidates: Seat[];
+  let voters: Seat[];
+  switch (round.kind) {
+    case 'day':
+      candidates = living.filter((s) => !(s === state.idiot && state.settings.idiotImmune));
+      voters = living.filter((s) => s !== state.idiot);
+      break;
+    case 'pk':
+      candidates = sortSeats(round.order).filter((s) => state.alive[s - 1]);
+      voters = living.filter((s) => s !== state.idiot && !candidates.includes(s));
+      break;
+    case 'sheriff':
+      candidates = candidatesOf(state);
+      voters = electorsOf(state);
+      break;
+    case 'sheriffPk':
+      candidates = sortSeats(round.order).filter((s) => state.alive[s - 1]);
+      voters = electorsOf(state);
+      break;
+  }
   const began: WerewolfEvent = {
     type: 'VoteBegan',
     day: state.day,
     kind: round.kind,
     candidates,
-    voters: round.kind === 'pk' ? voters.filter((s) => !candidates.includes(s)) : voters,
+    voters,
     at: now,
   };
   const after = fold(state, [began]);
-  // A PK with nobody left to vote: nobody is exiled.
-  return after.vote!.voters.length === 0 ? [began, ...reveal(after, now, rng)] : [began];
+  // A PK with nobody left to vote: nobody is exiled (or elected).
+  return voters.length === 0 ? [began, ...reveal(after, now, rng)] : [began];
 }
 
 /**
- * The reveal (06 §5): the candidate with the most votes is exiled; a tie goes to one PK (the house rule), and a tie
- * there, or nobody voted for, exiles nobody. An idiot exiled shows the card and survives; anyone else dies — a win
- * check — and gets their last words.
+ * The reveal (06 §5). An exile vote: the candidate with the most votes is exiled — the sheriff's ballot counts 1.5
+ * (P5) — a tie goes to one PK (the house rule), and a tie there, or nobody voted for, exiles nobody; an idiot exiled
+ * shows the card and survives (a sheriff idiot hands on the badge: he votes no more); anyone else dies — a win check —
+ * and gets their last words. A sheriff vote: the most voted is sheriff, a tie goes to one PK, and a tie there, or
+ * nobody voted for, loses the badge (警徽流失).
  */
 function reveal(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
   const vote = state.vote!;
-  const counts = vote.candidates.map((c) => vote.ballots.filter((b) => b === c).length);
+  const exile = isExile(vote.kind);
+  // In half votes, so the sheriff's 1.5 stays whole.
+  const weight = (seat: Seat) => (exile && seat === state.sheriff ? 3 : 2);
+  const counts = vote.candidates.map((c) =>
+    vote.ballots.reduce<number>((n, b, i) => (b === c ? n + weight(i + 1) : n), 0),
+  );
   const best = Math.max(0, ...counts);
   const top = best > 0 ? vote.candidates.filter((_, i) => counts[i] === best) : [];
-  const exiled = top.length === 1 ? top[0]! : null;
+  const exiled = exile && top.length === 1 ? top[0]! : null;
   const events: WerewolfEvent[] = [
     {
       type: 'VotesRevealed',
@@ -807,9 +1095,31 @@ function reveal(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
       exiled,
     },
   ];
+  if (!exile) {
+    const after = fold(state, events);
+    if (top.length === 1) return [...events, ...endElection(after, top[0]!, 'vote', now, rng)];
+    if (top.length > 1 && vote.kind === 'sheriff') {
+      return [
+        ...events,
+        {
+          type: 'SpeechesBegan',
+          day: vote.day,
+          kind: 'sheriffPk',
+          order: sortSeats(top),
+          at: now,
+          dir: null,
+        },
+      ];
+    }
+    return [...events, ...endElection(after, null, top.length > 1 ? 'tie' : 'no_votes', now, rng)];
+  }
   if (exiled !== null) {
     if (state.roles[exiled - 1] === 'idiot' && state.idiot !== exiled) {
-      return [...events, {type: 'IdiotRevealed', seat: exiled}, nightFalls(state, now, rng)];
+      const shown: WerewolfEvent[] = [...events, {type: 'IdiotRevealed', seat: exiled}];
+      // A revealed idiot keeps no badge (P5): he hands it on, then the night falls.
+      return state.sheriff === exiled
+        ? [...shown, {type: 'BadgeBegan', seat: exiled, at: now}]
+        : [...shown, nightFalls(state, now, rng)];
     }
     events.push({type: 'Exiled', seat: exiled});
     const after = fold(state, events);
@@ -820,21 +1130,28 @@ function reveal(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
   if (top.length > 1 && vote.kind === 'day' && state.settings.exileTie === 'pk') {
     return [
       ...events,
-      {type: 'SpeechesBegan', day: vote.day, kind: 'pk', order: sortSeats(top), at: now},
+      {
+        type: 'SpeechesBegan',
+        day: vote.day,
+        kind: 'pk',
+        order: sortSeats(top),
+        at: now,
+        dir: null,
+      },
     ];
   }
   return [...events, nightFalls(state, now, rng)];
 }
 
-/** The hunter's shot: the target dies — a win check — and has their last words (a day death). */
+/** A shot at a death step: the target dies — a win check — then their own step, if any. */
 function shoot(
   state: WerewolfState,
-  hunter: Seat,
+  seat: Seat,
   target: Seat,
   now: number,
   rng: Rng,
 ): WerewolfEvent[] {
-  const events: WerewolfEvent[] = [{type: 'HunterShot', seat: hunter, target}];
+  const events: WerewolfEvent[] = [{type: 'Shot', seat, target}];
   const after = fold(state, events);
   const won = winner(after.roles, after.alive, after.settings.win);
   if (won) return [...events, {type: 'GameOver', ...won}];
@@ -852,13 +1169,212 @@ function endSpeech(state: WerewolfState, seat: Seat, now: number, rng: Rng): Wer
   return turnsDone(after.speeches!) ? [...events, ...beginVote(after, now, rng)] : events;
 }
 
+// --- the sheriff (P5) -----------------------------------------------------------------------------------------------
+
+/** The election's candidates now: who ran and hasn't withdrawn — alive (a self-destruct may have taken one). */
+function candidatesOf(state: WerewolfState): Seat[] {
+  const e = state.election;
+  if (!e) return [];
+  return e.ran.filter((s) => !e.withdrawn.includes(s) && state.alive[s - 1]);
+}
+
+/** Who elects the sheriff: the living who never ran (警下) — a candidate who withdrew has no vote. */
+function electorsOf(state: WerewolfState): Seat[] {
+  const e = state.election;
+  return e ? livingSeats(state).filter((s) => !e.ran.includes(s)) : [];
+}
+
+/**
+ * The sheriff election begins at the end of the first night, before its deaths are told (06 §5) — everyone the night
+ * killed still takes part, as at a real table, where nobody knows yet. The one a self-destruct put off resumes with
+ * its candidates (the `next_day` rule) — unless it was put off before anyone had said whether they run.
+ */
+function beginElection(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
+  const last = state.elections.at(-1);
+  const resume = last?.why === 'deferred' && last.ran.length > 0;
+  const events: WerewolfEvent[] = [{type: 'ElectionBegan', day: state.tonight!.n, at: now, resume}];
+  return resume ? [...events, ...campaign(fold(state, events), now, rng)] : events;
+}
+
+/**
+ * Who runs is told: the campaign — the candidates' speeches, from one of them at random, one way round at random
+ * (the narrator's 單順雙逆) — or the result at once: nobody ran or everyone withdrew (警徽流失), one candidate (elected),
+ * nobody left to vote (警徽流失).
+ */
+function campaign(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
+  const e = state.election!;
+  const candidates = candidatesOf(state);
+  if (e.ran.length === 0) return endElection(state, null, 'nobody', now, rng);
+  if (candidates.length === 0) return endElection(state, null, 'withdrawn', now, rng);
+  if (candidates.length === 1) return endElection(state, candidates[0]!, 'alone', now, rng);
+  if (electorsOf(state).length === 0) return endElection(state, null, 'everyone', now, rng);
+  const way = rng.int(2) === 0 ? 'clockwise' : 'counterclockwise';
+  const order = aroundTable(
+    state.players,
+    rng.pick(candidates),
+    (s) => candidates.includes(s),
+    way,
+  );
+  return [{type: 'SpeechesBegan', day: state.day, kind: 'sheriff', order, at: now, dir: null}];
+}
+
+/** Everyone has decided whether to run: who runs is told, and the campaign begins. */
+function revealRuns(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
+  const e = state.election!;
+  const ran = livingSeats(state).filter((s) => e.runs[s - 1] === true);
+  const events: WerewolfEvent[] = [{type: 'RunsRevealed', day: state.day, ran}];
+  return [...events, ...campaign(fold(state, events), now, rng)];
+}
+
+/**
+ * The election ends — a sheriff, or the badge lost — and the night's deaths are told (06 §5): the dead sheriff of a
+ * first night hands the badge on at their step.
+ */
+function endElection(
+  state: WerewolfState,
+  sheriff: Seat | null,
+  why: Exclude<ElectionEnd, 'deferred'>,
+  now: number,
+  rng: Rng,
+): WerewolfEvent[] {
+  const events: WerewolfEvent[] = [{type: 'ElectionEnded', day: state.day, sheriff, why}];
+  return [...events, ...dawn(fold(state, events), now, rng)];
+}
+
+/** After a candidate's 退水: one left is elected, none loses the badge; else the speeches go on, or the vote. */
+function afterWithdraw(state: WerewolfState, now: number, rng: Rng): WerewolfEvent[] {
+  const candidates = candidatesOf(state);
+  if (candidates.length === 0) return endElection(state, null, 'withdrawn', now, rng);
+  if (candidates.length === 1) return endElection(state, candidates[0]!, 'alone', now, rng);
+  return turnsDone(state.speeches!) ? beginVote(state, now, rng) : [];
+}
+
+/** Who may get the badge: the living, but not the one handing it on, nor a revealed idiot (he votes no more). */
+function badgeTargets(state: WerewolfState): Seat[] {
+  return livingSeats(state).filter((s) => s !== state.badge?.seat && s !== state.idiot);
+}
+
+/** The badge passed or torn (0); a duel's dead have no step to follow (`last`). */
+function badgeMoved(state: WerewolfState, seat: Seat, to: number): WerewolfEvent {
+  return {type: 'BadgeMoved', seat, to, last: deathOf(state, seat)?.cause === 'duel'};
+}
+
+/** The day's speeches in the order the sheriff chose. */
+function speechesFrom(state: WerewolfState, dir: Direction, now: number): WerewolfEvent {
+  return {
+    type: 'SpeechesBegan',
+    day: state.day,
+    kind: 'day',
+    order: dayOrder(state, dir),
+    at: now,
+    dir,
+  };
+}
+
+// --- self-destruct and the duel (P5) --------------------------------------------------------------------------------
+
+/**
+ * When a werewolf may self-destruct (06 §5): by day while people talk — the sheriff election (deciding, the
+ * campaign, its votes) and the day's speeches with their PK; not at night, nor at a dead player's step, nor in the
+ * exile vote.
+ */
+function boomWindow(state: WerewolfState): boolean {
+  if (state.stage === 'enlist' || state.stage === 'speech') return true;
+  return state.stage === 'vote' && state.vote !== null && !isExile(state.vote.kind);
+}
+
+/**
+ * `/boom` (06 §5, P5): the werewolf dies at once, without last words, and the day ends — the night falls after the
+ * dead's steps (theirs is the white wolf king's moment to take someone along). In the sheriff election the badge is
+ * lost — or, under the `next_day` house rule, the election waits for the next day (a second self-destruct loses it) —
+ * and the night's deaths are still told first. Every refusal but the table's rule is secret: it would say who is a
+ * werewolf.
+ */
+function boom(state: WerewolfState, me: Seat, now: number, rng: Rng): WerewolfEvent[] | Rejection {
+  if (!state.settings.boom) return reject('boom_off');
+  const role = state.roles[me - 1];
+  if (role === undefined || ROLE_DEFS[role].boom === null || !state.alive[me - 1]) {
+    return reject('boom_refused', undefined, true);
+  }
+  if (!boomWindow(state)) return reject('boom_refused', undefined, true);
+  const events: WerewolfEvent[] = [{type: 'SelfDestructed', seat: me, at: now}];
+  const after = fold(state, events);
+  const won = winner(after.roles, after.alive, after.settings.win);
+  if (won) return [...events, {type: 'GameOver', ...won}];
+  if (state.election) {
+    const putOff = state.settings.campaignBoom === 'next_day' && state.campaignBooms === 0;
+    events.push(
+      putOff
+        ? {type: 'ElectionDeferred', day: state.day}
+        : {type: 'ElectionEnded', day: state.day, sheriff: null, why: 'boom'},
+    );
+  }
+  return [...events, ...proceed(fold(state, events), now, rng)];
+}
+
+/** Whether the knight may duel now: by day, during the speeches (and a PK's) — never in the sheriff election. */
+const duelWindow = (state: WerewolfState): boolean =>
+  state.stage === 'speech' && state.speeches !== null && isExile(state.speeches.kind);
+
+/**
+ * `/duel <seat>` (P5): the knight, once a game, during the day's speeches. A werewolf dueled dies — no last words,
+ * no ability — and night falls; anyone else, and the knight dies (以死謝罪) and the speeches go on. A sheriff who dies
+ * hands the badge on first. Every refusal is secret: it would say who the knight is.
+ */
+function duel(
+  state: WerewolfState,
+  me: Seat,
+  target: number,
+  now: number,
+  rng: Rng,
+): WerewolfEvent[] | Rejection {
+  const role = state.roles[me - 1];
+  const used = state.duels.some((d) => d.seat === me);
+  if (role === undefined || !ROLE_DEFS[role].duel || !state.alive[me - 1] || used) {
+    return reject('duel_refused', undefined, true);
+  }
+  if (!duelWindow(state)) return reject('duel_refused', undefined, true);
+  if (target === me || !isLiving(state, target)) {
+    return reject('duel_target', {seat: target}, true);
+  }
+  const wolf = isWolf(state.roles[target - 1]);
+  const events: WerewolfEvent[] = [{type: 'Dueled', seat: me, target, wolf, at: now}];
+  const after = fold(state, events);
+  const won = winner(after.roles, after.alive, after.settings.win);
+  if (won) return [...events, {type: 'GameOver', ...won}];
+  const dead = wolf ? target : me;
+  if (state.sheriff === dead) return [...events, ...proceed(after, now, rng)];
+  if (wolf) return [...events, nightFalls(after, now, rng)];
+  return turnsDone(after.speeches!) ? [...events, ...beginVote(after, now, rng)] : events;
+}
+
+/** A round of speeches without one seat (a knight who lost his duel): the turn passes if it was theirs. */
+function withoutSpeaker(turns: Speeches, seat: Seat, now: number): Speeches {
+  const i = turns.order.indexOf(seat);
+  if (i < 0) return turns;
+  const order = turns.order.filter((s) => s !== seat);
+  if (i < turns.at) return {...turns, order, at: turns.at - 1};
+  if (i === turns.at) return {...turns, order, since: now};
+  return {...turns, order};
+}
+
+// --- who is awaited, the defaults, the phase ------------------------------------------------------------------------
+
 /** Who the game is waiting for now (06 §12). At night it is never shown: it would say who has a role. */
 function awaited(state: WerewolfState): Seat[] {
   switch (state.stage) {
     case 'night':
       return pendingAtNight(state);
+    case 'enlist':
+      return state.election
+        ? livingSeats(state).filter((s) => !state.election!.decided[s - 1])
+        : [];
     case 'death':
       return state.step ? [state.step.seat] : [];
+    case 'badge':
+      return state.badge ? [state.badge.seat] : [];
+    case 'direction':
+      return state.sheriff !== null ? [state.sheriff] : [];
     case 'speech': {
       const speaker = state.speeches ? speakerOf(state.speeches) : null;
       return speaker === null ? [] : [speaker];
@@ -874,7 +1390,8 @@ function awaited(state: WerewolfState): Seat[] {
  * The documented defaults (06 §3, §12; R-G4) for whoever the game waits for: at night a pick made stands, else no
  * action — the wolves decide from the picks that are in, and the witch's turn then opens with a deadline of its own —
  * in a vote a pick made counts and a missing one is an abstention, a speech or a last word ends, and an ability goes
- * unused unless the hunter had aimed (the aim stands, like Avalon's Assassin's pick).
+ * unused unless the hunter had aimed (the aim stands, like Avalon's Assassin's pick). P5: not deciding is not running,
+ * the badge goes where the sheriff picked or is torn, and the day's speeches go clockwise.
  */
 function defaults(
   state: WerewolfState,
@@ -904,16 +1421,27 @@ function defaults(
         events.push({type: 'WolvesDecided', target: wolfKill(state), at: now});
       return events;
     }
+    case 'enlist': {
+      const events = [lapse('enlist')];
+      return [...events, ...revealRuns(fold(state, events), now, rng)];
+    }
     case 'death': {
       const step = state.step!;
       const after = fold(state, [lapse('death')]);
       return [
         lapse('death'),
-        ...(step.aim !== null && canShoot(state, step.seat)
+        ...(step.aim !== null && ability(state, step.seat) !== null
           ? shoot(after, step.seat, step.aim, now, rng)
           : pass(after, step.seat, now, rng)),
       ];
     }
+    case 'badge': {
+      const badge = state.badge!;
+      const events = [lapse('badge'), badgeMoved(state, badge.seat, badge.pick ?? 0)];
+      return [...events, ...proceed(fold(state, events), now, rng)];
+    }
+    case 'direction':
+      return [lapse('direction'), speechesFrom(state, 'cw', now)];
     case 'speech': {
       const after = fold(state, [lapse('speech')]);
       return [lapse('speech'), ...endSpeech(after, seats[0]!, now, rng)];
@@ -929,13 +1457,22 @@ function defaults(
   }
 }
 
-/** The phase (the step moves when it changes): the night; each dead player's step; each speech; each vote. */
+/**
+ * The phase (the step moves when it changes): the night; the election's deciding; each dead player's step and a
+ * sheriff's badge; the sheriff's choice of the day's order; each speech; each vote.
+ */
 function phaseOf(state: WerewolfState): string {
   switch (state.stage) {
     case 'night':
       return `night:${state.night}`;
+    case 'enlist':
+      return `enlist:${state.day}`;
     case 'death':
       return `death:${state.step?.seat ?? 0}`;
+    case 'badge':
+      return `badge:${state.badge?.seat ?? 0}`;
+    case 'direction':
+      return `direction:${state.day}`;
     case 'speech': {
       const round = state.speeches;
       return `speech:${state.day}:${round?.kind ?? 'day'}:${round ? (speakerOf(round) ?? 0) : 0}`;
@@ -946,6 +1483,8 @@ function phaseOf(state: WerewolfState): string {
       return state.stage;
   }
 }
+
+// --- the moves ------------------------------------------------------------------------------------------------------
 
 /** A seat's ✅ tonight: its pick made final — `save` when it is the witch's yes to the antidote. */
 function confirmMove(state: WerewolfState, seat: Seat, now: number): WerewolfEvent {
@@ -1049,7 +1588,7 @@ function nightConfirm(state: WerewolfState, me: Seat, now: number): WerewolfEven
   return [confirmMove(state, me, now)];
 }
 
-/** Why a seat may not vote in the vote being held: a revealed idiot, a PK candidate, the dead. */
+/** Why a seat may not vote in the vote being held: a revealed idiot, a candidate, the dead. */
 function voterRejection(state: WerewolfState, me: Seat): Rejection | undefined {
   const vote = state.vote!;
   if (vote.voters.includes(me)) return undefined;
@@ -1078,6 +1617,81 @@ function voteConfirm(
   return last ? [done, ...reveal(after, now, rng)] : [done];
 }
 
+/** 上警 or not (P5): changeable until ✅, like a ballot. */
+function runPick(state: WerewolfState, me: Seat, run: boolean): WerewolfEvent[] | Rejection {
+  const e = state.election;
+  if (state.stage !== 'enlist' || !e) return reject('wrong_stage');
+  if (!state.alive[me - 1]) return reject('dead');
+  if (e.decided[me - 1]) return reject('run_confirmed');
+  return e.runs[me - 1] === run ? [] : [{type: 'RunPicked', seat: me, run}];
+}
+
+/** ✅ on the 上警 choice: final; the last one tells who runs. */
+function runConfirm(
+  state: WerewolfState,
+  me: Seat,
+  now: number,
+  rng: Rng,
+): WerewolfEvent[] | Rejection {
+  const e = state.election;
+  if (state.stage !== 'enlist' || !e) return reject('wrong_stage');
+  if (!state.alive[me - 1]) return reject('dead');
+  if (e.decided[me - 1]) return reject('run_confirmed');
+  if (e.runs[me - 1] === null) return reject('no_pick');
+  const events: WerewolfEvent[] = [{type: 'RunConfirmed', seat: me}];
+  const after = fold(state, events);
+  const all = livingSeats(after).every((s) => after.election!.decided[s - 1]);
+  return all ? [...events, ...revealRuns(after, now, rng)] : events;
+}
+
+/** A candidate's 退水 (P5), during the campaign's speeches: picked, or taken back; then ✅. */
+function leave(state: WerewolfState, me: Seat): WerewolfEvent[] | Rejection {
+  const e = state.election;
+  if (state.stage !== 'speech' || state.speeches?.kind !== 'sheriff' || !e) {
+    return reject('wrong_stage');
+  }
+  if (!candidatesOf(state).includes(me)) return reject('not_candidate');
+  return [{type: 'WithdrawPicked', seat: me, on: !e.leaving[me - 1]}];
+}
+
+/** ✅ on a 退水: out of the race (and without a vote); one candidate left is elected, none loses the badge. */
+function withdrawConfirm(
+  state: WerewolfState,
+  me: Seat,
+  now: number,
+  rng: Rng,
+): WerewolfEvent[] | Rejection {
+  const e = state.election;
+  if (state.speeches?.kind !== 'sheriff' || !e) return reject('wrong_stage');
+  if (!candidatesOf(state).includes(me)) return reject('not_candidate');
+  if (!e.leaving[me - 1]) return reject('no_pick');
+  const events: WerewolfEvent[] = [{type: 'Withdrew', seat: me, at: now}];
+  return [...events, ...afterWithdraw(fold(state, events), now, rng)];
+}
+
+/** The badge's pick (P5): a living player but the giver and a revealed idiot, or 0 to tear it; then ✅. */
+function badgePick(state: WerewolfState, me: Seat, target: number): WerewolfEvent[] | Rejection {
+  const badge = state.badge;
+  if (state.stage !== 'badge' || !badge || badge.seat !== me) return reject('not_your_turn');
+  if (target !== 0 && !badgeTargets(state).includes(target)) {
+    return reject('badge_target', {seat: target});
+  }
+  return badge.pick === target ? [] : [{type: 'BadgePicked', seat: me, target}];
+}
+
+function badgeConfirm(
+  state: WerewolfState,
+  me: Seat,
+  now: number,
+  rng: Rng,
+): WerewolfEvent[] | Rejection {
+  const badge = state.badge;
+  if (state.stage !== 'badge' || !badge || badge.seat !== me) return reject('not_your_turn');
+  if (badge.pick === null) return reject('no_pick');
+  const events = [badgeMoved(state, me, badge.pick)];
+  return [...events, ...proceed(fold(state, events), now, rng)];
+}
+
 function decide(
   state: WerewolfState,
   command: Command<WerewolfAction>,
@@ -1094,7 +1708,8 @@ function decide(
     if (action.type === 'dawn') {
       const night = state.tonight;
       if (state.stage !== 'night' || !night || night.dawnAt === null) return reject('stale');
-      return dawn(state, now, rng);
+      // The first night's deaths wait for the sheriff election (06 §5).
+      return state.electionDue ? beginElection(state, now, rng) : dawn(state, now, rng);
     }
     const by = action.type === 'timeout' ? 'timeout' : actor === 'host' ? 'host' : 'absent';
     return defaults(state, by, now, rng);
@@ -1105,24 +1720,35 @@ function decide(
     case 'night':
       return nightPick(state, me, action.target, now);
     case 'confirm':
-      return state.stage === 'vote'
-        ? voteConfirm(state, me, now, rng)
-        : nightConfirm(state, me, now);
+      switch (state.stage) {
+        case 'vote':
+          return voteConfirm(state, me, now, rng);
+        case 'enlist':
+          return runConfirm(state, me, now, rng);
+        case 'badge':
+          return badgeConfirm(state, me, now, rng);
+        case 'speech':
+          return withdrawConfirm(state, me, now, rng);
+        default:
+          return nightConfirm(state, me, now);
+      }
     case 'aim':
     case 'shoot': {
       if (state.stage !== 'death' || state.step?.seat !== me) return reject('not_your_turn');
-      if (!canShoot(state, me)) {
-        // Either refusal would say what the player is: neither is ever logged (S6).
-        return reject(
-          state.roles[me - 1] === 'hunter' ? 'poisoned' : 'no_ability',
-          undefined,
-          true,
-        );
+      if (ability(state, me) === null) {
+        // Any of these would say what the player is: never logged (S6).
+        const role = state.roles[me - 1];
+        const why = !hasAbility(role)
+          ? 'no_ability'
+          : deathOf(state, me)?.cause === 'poison'
+            ? 'poisoned'
+            : 'ability_lost';
+        return reject(why, undefined, true);
       }
       if (action.type === 'aim') {
         if (!isLiving(state, action.target)) return reject('not_alive', {seat: action.target});
         if (state.step.aim === action.target) return [];
-        return [{type: 'HunterAimed', seat: me, target: action.target}];
+        return [{type: 'Aimed', seat: me, target: action.target}];
       }
       if (state.step.aim === null) return reject('no_aim', undefined, true);
       return shoot(state, me, state.step.aim, now, rng);
@@ -1148,10 +1774,25 @@ function decide(
       if (vote.ballots[me - 1] === action.target) return [];
       return [{type: 'VoteCast', seat: me, target: action.target}];
     }
+    case 'run':
+      return runPick(state, me, action.run);
+    case 'leave':
+      return leave(state, me);
+    case 'badge':
+      return badgePick(state, me, action.target);
+    case 'direction':
+      if (state.stage !== 'direction' || state.sheriff !== me) return reject('not_your_turn');
+      return [speechesFrom(state, action.dir, now)];
+    case 'boom':
+      return boom(state, me, now, rng);
+    case 'duel':
+      return duel(state, me, action.target, now, rng);
     default:
       return reject('unknown_action');
   }
 }
+
+// --- evolve ---------------------------------------------------------------------------------------------------------
 
 /** The night just ended, as the review will tell it. */
 function nightRecord(state: WerewolfState, deaths: readonly Seat[]): NightRecord {
@@ -1170,6 +1811,30 @@ function nightRecord(state: WerewolfState, deaths: readonly Seat[]): NightRecord
   };
 }
 
+/** A day death (an exile, a shot, a self-destruct, a duel): who, how, and the day. */
+const dayDeath = (state: WerewolfState, seat: Seat, cause: DeathCause): Death => ({
+  seat,
+  cause,
+  night: null,
+  day: state.day,
+});
+
+/** The election's record as it ends (or is put off). */
+function electionRecord(
+  state: WerewolfState,
+  sheriff: Seat | null,
+  why: ElectionEnd,
+): ElectionRecord {
+  const e = state.election;
+  return {
+    day: state.day,
+    ran: e?.revealed ? e.ran : [],
+    withdrawn: e?.withdrawn ?? [],
+    sheriff,
+    why,
+  };
+}
+
 function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
   switch (event.type) {
     case 'Dealt':
@@ -1182,6 +1847,7 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
         // The witch's two potions, when she plays.
         antidote: event.roles.includes('witch'),
         poison: event.roles.includes('witch'),
+        electionDue: event.settings.sheriff,
       };
     case 'NightFell':
       return {
@@ -1192,6 +1858,7 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
         step: null,
         speeches: null,
         vote: null,
+        badge: null,
         tonight: {
           n: event.night,
           since: event.at,
@@ -1251,10 +1918,130 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
         suspects: [...state.suspects, ...suspects],
         dawnDeaths: sortSeats(dead),
         queue: sortSeats(dead),
-        afterQueue: 'speeches',
+        afterQueue: event.dayOver ? 'night' : 'speeches',
         tonight: null,
+        log: [
+          ...state.log,
+          {type: 'dawn', day: event.night, night: event.night, deaths: sortSeats(dead)},
+        ],
       };
     }
+    case 'ElectionBegan': {
+      const last = state.elections.at(-1);
+      const carried = event.resume && last ? last : null;
+      return {
+        ...state,
+        stage: 'enlist',
+        day: event.day,
+        since: event.at,
+        step: null,
+        speeches: null,
+        vote: null,
+        election: {
+          day: event.day,
+          runs: seatsOf(state.players).map((s) => (carried ? carried.ran.includes(s) : null)),
+          decided: Array<boolean>(state.players).fill(carried !== null),
+          revealed: carried !== null,
+          ran: carried?.ran ?? [],
+          withdrawn: carried?.withdrawn ?? [],
+          leaving: Array<boolean>(state.players).fill(false),
+        },
+      };
+    }
+    case 'RunPicked':
+      return state.election
+        ? {
+            ...state,
+            election: {
+              ...state.election,
+              runs: state.election.runs.with(event.seat - 1, event.run),
+            },
+          }
+        : state;
+    case 'RunConfirmed':
+      return state.election
+        ? {
+            ...state,
+            election: {
+              ...state.election,
+              decided: state.election.decided.with(event.seat - 1, true),
+            },
+          }
+        : state;
+    case 'RunsRevealed':
+      return state.election
+        ? {...state, election: {...state.election, revealed: true, ran: event.ran}}
+        : state;
+    case 'WithdrawPicked':
+      return state.election
+        ? {
+            ...state,
+            election: {
+              ...state.election,
+              leaving: state.election.leaving.with(event.seat - 1, event.on),
+            },
+          }
+        : state;
+    case 'Withdrew': {
+      const e = state.election;
+      if (!e) return state;
+      return {
+        ...state,
+        election: {
+          ...e,
+          withdrawn: [...e.withdrawn, event.seat],
+          leaving: e.leaving.with(event.seat - 1, false),
+        },
+        // A candidate who withdrew speaks no more: their turn, if it was, passes.
+        speeches: state.speeches ? withoutSpeaker(state.speeches, event.seat, event.at) : null,
+        since: state.speeches && speakerOf(state.speeches) === event.seat ? event.at : state.since,
+      };
+    }
+    case 'ElectionEnded':
+      return {
+        ...state,
+        stage: 'day',
+        speeches: null,
+        vote: null,
+        sheriff: event.sheriff,
+        election: null,
+        electionDue: false,
+        elections: [...state.elections, electionRecord(state, event.sheriff, event.why)],
+        log: [...state.log, {type: 'election', day: event.day, index: state.elections.length}],
+      };
+    case 'ElectionDeferred':
+      return {
+        ...state,
+        stage: 'day',
+        speeches: null,
+        vote: null,
+        election: null,
+        electionDue: true,
+        elections: [...state.elections, electionRecord(state, null, 'deferred')],
+        log: [...state.log, {type: 'election', day: event.day, index: state.elections.length}],
+      };
+    case 'BadgeBegan':
+      // The speeches are kept: a sheriff knight's lost duel goes back to them.
+      return {
+        ...state,
+        stage: 'badge',
+        since: event.at,
+        step: null,
+        badge: {seat: event.seat, pick: null},
+      };
+    case 'BadgePicked':
+      return state.badge ? {...state, badge: {...state.badge, pick: event.target}} : state;
+    case 'BadgeMoved':
+      return {
+        ...state,
+        stage: 'day',
+        sheriff: event.to > 0 ? event.to : null,
+        badge: null,
+        queue: event.last && state.queue[0] === event.seat ? state.queue.slice(1) : state.queue,
+        log: [...state.log, {type: 'badge', day: state.day, seat: event.seat, to: event.to}],
+      };
+    case 'DirectionAsked':
+      return {...state, stage: 'direction', since: event.at, step: null};
     case 'StepBegan':
       return {
         ...state,
@@ -1264,19 +2051,24 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
         vote: null,
         step: {seat: event.seat, lastWords: event.lastWords, aim: null},
       };
-    case 'HunterAimed':
+    case 'Aimed':
       return state.step ? {...state, step: {...state.step, aim: event.target}} : state;
-    case 'HunterShot':
+    case 'Shot': {
+      const role = state.roles[event.seat - 1]!;
+      // The white wolf king's self-destruct takes one along; any other shot is a shot.
+      const take = ROLE_DEFS[role].boom === 'take' && deathOf(state, event.seat)?.cause === 'boom';
       return {
         ...state,
         alive: state.alive.with(event.target - 1, false),
-        deaths: [...state.deaths, {seat: event.target, cause: 'shot', night: null, day: state.day}],
-        shots: [...state.shots, {day: state.day, hunter: event.seat, target: event.target}],
-        // The hunter's step is over; the one they shot is next.
+        deaths: [...state.deaths, dayDeath(state, event.target, take ? 'take' : 'shot')],
+        shots: [...state.shots, {day: state.day, seat: event.seat, target: event.target, role}],
+        log: [...state.log, {type: 'shot', day: state.day, index: state.shots.length}],
+        // The shooter's step is over; the one they shot is next.
         queue: [event.target, ...state.queue.slice(1)],
         stage: 'day',
         step: null,
       };
+    }
     case 'StepPassed':
       return {...state, stage: 'day', queue: state.queue.slice(1), step: null};
     case 'SpeechesBegan':
@@ -1295,6 +2087,15 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
             ...state,
             since: event.at,
             speeches: {...state.speeches, ...passTurn(state.speeches, event.at)},
+          }
+        : state;
+    case 'SpeechesResumed':
+      return state.speeches
+        ? {
+            ...state,
+            stage: 'speech',
+            since: event.at,
+            speeches: {...state.speeches, since: event.at},
           }
         : state;
     case 'VoteBegan':
@@ -1327,6 +2128,7 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
         : state;
     case 'VotesRevealed': {
       const vote = state.vote;
+      const exile = isExile(event.kind);
       return {
         ...state,
         stage: 'day',
@@ -1343,8 +2145,13 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
             exiled: event.exiled,
             idiot: false,
             late: vote ? vote.voters.filter((s) => !vote.confirmed[s - 1]) : [],
+            sheriff: exile ? state.sheriff : null,
           },
         ],
+        // A sheriff vote is told with the election it belongs to.
+        log: exile
+          ? [...state.log, {type: 'vote', day: event.day, index: state.reveals.length}]
+          : state.log,
       };
     }
     case 'IdiotRevealed': {
@@ -1353,22 +2160,75 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
         ...state,
         idiot: event.seat,
         reveals: last ? state.reveals.with(-1, {...last, idiot: true}) : state.reveals,
+        afterQueue: 'night',
       };
     }
     case 'Exiled':
       return {
         ...state,
         alive: state.alive.with(event.seat - 1, false),
-        deaths: [...state.deaths, {seat: event.seat, cause: 'exile', night: null, day: state.day}],
+        deaths: [...state.deaths, dayDeath(state, event.seat, 'exile')],
         queue: [event.seat],
         afterQueue: 'night',
       };
+    case 'SelfDestructed':
+      return {
+        ...state,
+        stage: 'day',
+        alive: state.alive.with(event.seat - 1, false),
+        deaths: [...state.deaths, dayDeath(state, event.seat, 'boom')],
+        log: [...state.log, {type: 'boom', day: state.day, seat: event.seat}],
+        campaignBooms: state.campaignBooms + (state.election ? 1 : 0),
+        speeches: null,
+        vote: null,
+        queue: [event.seat],
+        // The day ends: the night — or, in the election, the night's deaths told first.
+        afterQueue: heldDawn(state) ? 'dawn' : 'night',
+      };
+    case 'Dueled': {
+      const dead = event.wolf ? event.target : event.seat;
+      const badge = state.sheriff === dead;
+      const base: WerewolfState = {
+        ...state,
+        alive: state.alive.with(dead - 1, false),
+        deaths: [...state.deaths, dayDeath(state, dead, 'duel')],
+        duels: [
+          ...state.duels,
+          {day: state.day, seat: event.seat, target: event.target, wolf: event.wolf},
+        ],
+        log: [...state.log, {type: 'duel', day: state.day, index: state.duels.length}],
+        queue: badge ? [dead] : [],
+      };
+      if (event.wolf) {
+        return {...base, stage: 'day', speeches: null, vote: null, afterQueue: 'night'};
+      }
+      // The knight is out; the speeches go on without him (after his badge, if he held it).
+      const speeches = state.speeches ? withoutSpeaker(state.speeches, dead, event.at) : null;
+      return {
+        ...base,
+        stage: badge ? 'day' : 'speech',
+        speeches,
+        since: state.speeches && speakerOf(state.speeches) === dead ? event.at : state.since,
+        afterQueue: badge ? 'resume' : state.afterQueue,
+      };
+    }
     case 'DefaultsApplied': {
       const {stage, night, day, by, seats} = event;
-      const after =
-        stage === 'night' && state.stage === 'night'
-          ? nightDefaults(state, seats, event.at)
-          : state;
+      let after = state;
+      if (stage === 'night' && state.stage === 'night') {
+        after = nightDefaults(state, seats, event.at);
+      } else if (stage === 'enlist' && state.election) {
+        // Not deciding is not running; a choice made stands.
+        const e = state.election;
+        after = {
+          ...state,
+          election: {
+            ...e,
+            runs: e.runs.map((r, i) => (seats.includes(i + 1) ? (r ?? false) : r)),
+            decided: e.decided.map((d, i) => d || seats.includes(i + 1)),
+          },
+        };
+      }
       return {...after, lapses: [...state.lapses, {stage, night, day, by, seats}]};
     }
     case 'GameOver':
@@ -1381,9 +2241,13 @@ function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
         speeches: null,
         vote: null,
         tonight: null,
+        election: null,
+        badge: null,
       };
   }
 }
+
+// --- views ----------------------------------------------------------------------------------------------------------
 
 function view(state: WerewolfState, viewer: Viewer): WerewolfView {
   const over = state.stage === 'over';
@@ -1395,7 +2259,7 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
   const myRole = me === null ? null : (state.roles[me - 1] ?? null);
   const night = state.stage === 'night' ? state.tonight : null;
   const task = me !== null && night ? (night.tasks[me - 1] ?? null) : null;
-  const wolf = myRole === 'wolf';
+  const wolf = isWolf(myRole ?? undefined);
   const witch = myRole === 'witch';
   const witchTurn = witch && task === 'witch' && night !== null && night.kill !== null;
   const myPick: Choice = me === null || !night ? null : (night.picks[me - 1] ?? null);
@@ -1405,7 +2269,10 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
     night !== null &&
     (night.confirmed[me - 1] === true || (task === 'kill' && night.kill !== null));
   const dead = me !== null && !state.alive[me - 1];
+  const myStep = me !== null && state.stage === 'death' && state.step?.seat === me;
   const s = state.settings;
+  const e = state.election;
+  const sheriff = state.sheriff;
   return {
     players: state.players,
     stage: state.stage,
@@ -1424,6 +2291,9 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
       deadSeeAll: s.deadSeeAll,
       decoys: s.decoys,
       timers: s.timers,
+      sheriff: s.sheriff,
+      boom: s.boom,
+      campaignBoom: s.campaignBoom,
     },
     alive: state.alive,
     deaths: state.deaths.map((d) => ({
@@ -1462,6 +2332,25 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
     shots: state.shots,
     idiot: state.idiot,
     lapses: state.lapses.filter((l) => all || l.stage !== 'night'),
+    sheriff,
+    election: e
+      ? {
+          day: e.day,
+          decided: seatsOf(state.players).filter((x) => e.decided[x - 1]),
+          revealed: e.revealed,
+          ran: e.revealed ? e.ran : [],
+          withdrawn: e.withdrawn,
+        }
+      : null,
+    elections: state.elections,
+    heldDawn: heldDawn(state) && !over,
+    badge: state.stage === 'badge' && state.badge ? {seat: state.badge.seat} : null,
+    direction:
+      state.stage === 'direction' && sheriff !== null
+        ? {seat: sheriff, cw: dayOrder(state, 'cw')[0]!, ccw: dayOrder(state, 'ccw')[0]!}
+        : null,
+    duels: state.duels,
+    log: state.log,
     winner: state.winner,
     reason: state.reason,
     roles: all ? state.roles : null,
@@ -1472,7 +2361,7 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
     task,
     myPick,
     myConfirmed,
-    pack: wolf ? seatsWith(state.roles, 'wolf') : null,
+    pack: wolf ? wolfSeats(state.roles) : null,
     packPicks:
       wolf && night && night.kill === null
         ? livingWolves(state).map((w) => ({
@@ -1500,20 +2389,30 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
     witchAsks: witch && task === 'witch' && night ? witchAsks(state) : null,
     witchDone: witch && night ? night.witch : null,
     guardLast: myRole === 'guard' ? state.guardLast : null,
-    canShoot:
-      me !== null && state.stage === 'death' && state.step?.seat === me
-        ? canShoot(state, me)
-        : null,
-    aim: me !== null && state.stage === 'death' && state.step?.seat === me ? state.step.aim : null,
+    ability: myStep
+      ? (ability(state, me) ??
+        (hasAbility(myRole ?? undefined)
+          ? deathOf(state, me)?.cause === 'poison'
+            ? 'poisoned'
+            : 'lost'
+          : null))
+      : null,
+    aim: myStep ? state.step!.aim : null,
     myVote:
       me !== null && state.stage === 'vote' && state.vote
         ? (state.vote.ballots[me - 1] ?? null)
         : null,
     myVoteConfirmed:
       me !== null && state.stage === 'vote' && state.vote?.confirmed[me - 1] === true,
+    myRun: me !== null && e ? (e.runs[me - 1] ?? null) : null,
+    myRunConfirmed: me !== null && e !== null && e.decided[me - 1] === true,
+    myLeaving: me !== null && e !== null && e.leaving[me - 1] === true,
+    myBadgePick: me !== null && state.badge?.seat === me ? state.badge.pick : null,
     deadSight: dead && s.deadSeeAll && !over ? state.roles : null,
   };
 }
+
+// --- prompts --------------------------------------------------------------------------------------------------------
 
 /**
  * The same choices for every task, so every night prompt looks alike (S4): each living seat, 🙅 nobody, and ✅ once
@@ -1536,6 +2435,8 @@ function nightOptions(state: WerewolfState, seat: Seat): Array<PromptOption<Were
     ...(open ? [{arg: 'ok', action: {type: 'confirm'} as const}] : []),
   ];
 }
+
+const confirmOption: PromptOption<WerewolfAction> = {arg: 'ok', action: {type: 'confirm'}};
 
 function prompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[] {
   if (!isSeat(state, seat)) return [];
@@ -1566,10 +2467,23 @@ function prompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[] {
           return prompt(!done);
       }
     }
+    case 'enlist': {
+      // 上警 or not, then ✅ — the same prompt for every living player; a choice made is final.
+      const e = state.election;
+      if (!e || !state.alive[seat - 1]) return [];
+      const options: Array<PromptOption<WerewolfAction>> = e.decided[seat - 1]
+        ? []
+        : [
+            {arg: 'y', action: {type: 'run', run: true}},
+            {arg: 'n', action: {type: 'run', run: false}},
+            ...(e.runs[seat - 1] !== null ? [confirmOption] : []),
+          ];
+      return [{key: 'enlist', ns: 'en', options, context: {day: e.day}}];
+    }
     case 'death': {
       const step = state.step;
       if (!step || step.seat !== seat) return [];
-      // The same for every dead player: a seat to aim at, or ⏭️ — only the hunter's aim is ever accepted.
+      // The same for every dead player: a seat to aim at, or ⏭️ — only an ability's aim is ever accepted.
       const options: Array<PromptOption<WerewolfAction>> = [
         ...livingSeats(state).map((s) => ({
           arg: String(s),
@@ -1577,12 +2491,56 @@ function prompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[] {
         })),
         {arg: 'x', action: {type: 'pass'}},
       ];
-      if (step.aim !== null && canShoot(state, seat))
+      if (step.aim !== null && ability(state, seat) !== null)
         options.push({arg: 'ok', action: {type: 'shoot'}});
       return [{key: 'death', ns: 'dt', options, context: {seat}}];
     }
-    case 'speech':
-      if (!state.speeches || speakerOf(state.speeches) !== seat) return [];
+    case 'badge': {
+      const badge = state.badge;
+      if (!badge || badge.seat !== seat) return [];
+      const options: Array<PromptOption<WerewolfAction>> = [
+        ...badgeTargets(state).map((s) => ({
+          arg: String(s),
+          action: {type: 'badge', target: s} as const,
+        })),
+        {arg: '0', action: {type: 'badge', target: 0}},
+        ...(badge.pick !== null ? [confirmOption] : []),
+      ];
+      return [{key: 'badge', ns: 'bd', options, context: {seat}}];
+    }
+    case 'direction':
+      if (state.sheriff !== seat) return [];
+      return [
+        {
+          key: 'direction',
+          ns: 'dr',
+          options: [
+            {arg: 'cw', action: {type: 'direction', dir: 'cw'}},
+            {arg: 'ccw', action: {type: 'direction', dir: 'ccw'}},
+          ],
+          context: {day: state.day},
+        },
+      ];
+    case 'speech': {
+      const round = state.speeches;
+      if (!round) return [];
+      const speaking = speakerOf(round) === seat;
+      if (round.kind === 'sheriff') {
+        // The campaign: every candidate may withdraw (退水) at any speech; the speaker also ends theirs.
+        if (!candidatesOf(state).includes(seat)) return [];
+        const leaving = state.election!.leaving[seat - 1] === true;
+        const options: Array<PromptOption<WerewolfAction>> = [
+          ...(speaking ? [{arg: 'x', action: {type: 'endSpeech'} as const}] : []),
+          {arg: 'w', action: {type: 'leave'}},
+          ...(leaving ? [confirmOption] : []),
+        ];
+        return [
+          speaking
+            ? {key: 'speech', ns: 'sp', options, context: {day: state.day}}
+            : {key: 'campaign', ns: 'cp', options, context: {day: state.day}},
+        ];
+      }
+      if (!speaking) return [];
       return [
         {
           key: 'speech',
@@ -1591,6 +2549,7 @@ function prompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[] {
           context: {day: state.day},
         },
       ];
+    }
     case 'vote': {
       // A candidate or 🙅, then ✅ once there is a pick; a confirmed ballot is the seat's part done (no buttons).
       const vote = state.vote;
@@ -1603,9 +2562,7 @@ function prompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[] {
               action: {type: 'vote', target: c} as const,
             })),
             {arg: '0', action: {type: 'vote', target: 0}},
-            ...(vote.ballots[seat - 1] !== null
-              ? [{arg: 'ok', action: {type: 'confirm'} as const}]
-              : []),
+            ...(vote.ballots[seat - 1] !== null ? [confirmOption] : []),
           ];
       return [{key: 'vote', ns: 'v', options, context: {day: vote.day}}];
     }
@@ -1633,12 +2590,24 @@ function outcome(state: WerewolfState): Outcome | undefined {
 /**
  * The stage's deadline (03 §7), with the timers on. The night's is one for everyone — the same "⏰" on every night
  * prompt — and grows when the wolves decide late, so the witch still has half a night. A finished night's dawn is
- * the system's own deadline (the shortest night), timers or not.
+ * the system's own deadline (the shortest night), timers or not. P5: the election's deciding and its votes take a
+ * vote's time, the badge a last word's, the sheriff's choice of the order a vote's.
  */
 function deadlines(state: WerewolfState): Deadline<WerewolfAction>[] {
   const s = state.settings;
   const phase = phaseOf(state);
   const timeout: WerewolfAction = {type: 'timeout', phase};
+  const timed = (key: string, seconds: number, remind: boolean): Deadline<WerewolfAction>[] =>
+    s.timers
+      ? [
+          {
+            key,
+            at: state.since + seconds * 1000,
+            ...(remind ? {from: state.since} : {}),
+            action: timeout,
+          },
+        ]
+      : [];
   switch (state.stage) {
     case 'night': {
       const night = state.tonight;
@@ -1653,10 +2622,14 @@ function deadlines(state: WerewolfState): Deadline<WerewolfAction>[] {
       const at = witchOpen ? Math.max(end, night.killAt! + witchWindow) : end;
       return [{key: 'night', at, from: night.since, action: timeout}];
     }
+    case 'enlist':
+      return timed('enlist', s.voteSeconds, true);
     case 'death':
-      return s.timers
-        ? [{key: 'death', at: state.since + s.lastWordsSeconds * 1000, action: timeout}]
-        : [];
+      return timed('death', s.lastWordsSeconds, false);
+    case 'badge':
+      return timed('badge', s.lastWordsSeconds, false);
+    case 'direction':
+      return timed('direction', s.voteSeconds, false);
     case 'speech': {
       const d =
         s.timers && state.speeches
@@ -1665,16 +2638,7 @@ function deadlines(state: WerewolfState): Deadline<WerewolfAction>[] {
       return d ? [d] : [];
     }
     case 'vote':
-      return s.timers
-        ? [
-            {
-              key: 'vote',
-              at: state.since + s.voteSeconds * 1000,
-              from: state.since,
-              action: timeout,
-            },
-          ]
-        : [];
+      return timed('vote', s.voteSeconds, true);
     default:
       return [];
   }
@@ -1687,8 +2651,9 @@ function skip(state: WerewolfState): WerewolfAction | undefined {
 
 /**
  * Table talk at an online table (06 §8): at night the wolves talk among themselves and nobody else talks; by day only
- * the speaker is heard (their speech), and a dead player's last words reach everyone; the dead otherwise talk only to
- * the dead. During a vote nobody talks.
+ * the speaker is heard (their speech — a candidate's in the election too), and a dead player's last words reach
+ * everyone; the dead otherwise talk only to the dead. During a vote, the election's deciding, the badge and the
+ * sheriff's choice, nobody talks.
  */
 function talk(state: WerewolfState, seat: Seat): {channel: string; to: Seat[]} | null {
   if (!isSeat(state, seat)) return null;
@@ -1713,6 +2678,8 @@ function talk(state: WerewolfState, seat: Seat): {channel: string; to: Seat[]} |
       return null;
   }
 }
+
+// --- fake players (dev) ---------------------------------------------------------------------------------------------
 
 /**
  * A fake wolf's pick (dev): the pick a packmate confirmed (the most confirmed, the latest of a tie), else the latest
@@ -1768,10 +2735,26 @@ function fakeNightPick(state: WerewolfState, seat: Seat, task: NightTask, rng: R
   }
 }
 
+/** A fake speaker's turn (dev): the knight duels now and then, a werewolf seldom self-destructs, else the speech ends. */
+function fakeSpeech(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction {
+  const role = state.roles[seat - 1]!;
+  const def = ROLE_DEFS[role];
+  if (duelWindow(state) && def.duel && !state.duels.some((d) => d.seat === seat)) {
+    const others = livingSeats(state).filter((s) => s !== seat);
+    if (others.length > 0 && rng.int(100) < 25) return {type: 'duel', target: rng.pick(others)};
+  }
+  if (state.settings.boom && def.boom !== null && isExile(state.speeches!.kind)) {
+    if (rng.int(100) < 3) return {type: 'boom'};
+  }
+  return {type: 'endSpeech'};
+}
+
 /**
  * A fake player's move (dev): at night a pick, then ✅ — the wolves follow the pack (`fakeWolfPick`) and confirm once
  * every packmate has picked; the guard, the seer and the decoys pick at random; the witch saves more often than she
- * poisons. A dying hunter shoots; speeches end at once; votes go at random (an abstention now and then), then ✅.
+ * poisons. A dying hunter (or wolf king, or a white wolf king after his self-destruct) shoots; speeches end at once
+ * (the knight duels now and then, a wolf seldom self-destructs); votes go at random (an abstention now and then), then
+ * ✅. The election: a third run, a candidate withdraws now and then; a sheriff passes the badge more often than not.
  * Nothing once the seat has done its part.
  */
 function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | undefined {
@@ -1793,18 +2776,48 @@ function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | 
         ? {type: 'night', target: fakeNightPick(state, seat, task, rng)}
         : {type: 'confirm'};
     }
+    case 'enlist': {
+      const e = state.election;
+      if (!e || !state.alive[seat - 1] || e.decided[seat - 1]) return undefined;
+      return e.runs[seat - 1] === null ? {type: 'run', run: rng.int(100) < 35} : {type: 'confirm'};
+    }
     case 'death': {
       const step = state.step;
       if (!step || step.seat !== seat) return undefined;
-      if (canShoot(state, seat)) {
+      if (ability(state, seat) !== null) {
         return step.aim === null
           ? {type: 'aim', target: rng.pick(livingSeats(state))}
           : {type: 'shoot'};
       }
       return {type: 'pass'};
     }
-    case 'speech':
-      return state.speeches && speakerOf(state.speeches) === seat ? {type: 'endSpeech'} : undefined;
+    case 'badge': {
+      const badge = state.badge;
+      if (!badge || badge.seat !== seat) return undefined;
+      if (badge.pick !== null) return {type: 'confirm'};
+      const to = badgeTargets(state);
+      return {type: 'badge', target: to.length === 0 || rng.int(100) < 30 ? 0 : rng.pick(to)};
+    }
+    case 'direction':
+      return state.sheriff === seat
+        ? {type: 'direction', dir: rng.int(2) === 0 ? 'cw' : 'ccw'}
+        : undefined;
+    case 'speech': {
+      const round = state.speeches;
+      if (!round) return undefined;
+      if (round.kind === 'sheriff') {
+        if (!candidatesOf(state).includes(seat)) return undefined;
+        if (state.election!.leaving[seat - 1]) return {type: 'confirm'};
+        if (speakerOf(round) !== seat) return undefined;
+        // A werewolf candidate now and then self-destructs to swallow the badge (自爆吞警徽).
+        const role = state.roles[seat - 1]!;
+        if (state.settings.boom && ROLE_DEFS[role].boom !== null && rng.int(100) < 5) {
+          return {type: 'boom'};
+        }
+        return rng.int(100) < 8 ? {type: 'leave'} : {type: 'endSpeech'};
+      }
+      return speakerOf(round) === seat ? fakeSpeech(state, seat, rng) : undefined;
+    }
     case 'vote': {
       const vote = state.vote;
       if (!vote || !vote.voters.includes(seat) || vote.confirmed[seat - 1]) return undefined;
@@ -1820,26 +2833,42 @@ function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | 
   }
 }
 
+// --- statistics -----------------------------------------------------------------------------------------------------
+
 /**
- * Per-seat numbers for statistics (08 §4.3), from the final state: the first night's deaths, the seer's checks, the
- * witch's saves and poisons, the hunter's shots, the guard's protection, the exile votes, being exiled, and the decoys'
- * "suspect" picks that were wolves.
+ * Per-seat numbers for statistics (08 §4.3), from the final state: the first night's deaths and the days survived,
+ * the seer's checks, the witch's saves and poisons, the hunter's and the wolf king's shots, the guard's protection,
+ * the exile votes, being exiled, the decoys' "suspect" picks that were wolves — and P5's: the sheriff's badge (held,
+ * and won with), elections won, self-destructs, the white wolf king's takes, the knight's duels.
  */
 function stats(state: WerewolfState): Array<{seat: Seat; stats: Record<string, number>}> {
   const wolf = (seat: Seat) => isWolf(state.roles[seat - 1]);
+  const holders = new Set<Seat>([
+    ...state.elections.flatMap((e) => (e.sheriff !== null ? [e.sheriff] : [])),
+    ...state.log.flatMap((m) => (m.type === 'badge' && m.to > 0 ? [m.to] : [])),
+  ]);
   return seatsOf(state.players).map((seat) => {
-    const role = state.roles[seat - 1];
-    const death = state.deaths.find((d) => d.seat === seat);
+    const role = state.roles[seat - 1]!;
+    const death = deathOf(state, seat);
     const ballots = state.reveals.flatMap((r) => {
       const b = r.ballots[seat - 1];
-      return b !== null && b !== undefined && b > 0 ? [b] : [];
+      return isExile(r.kind) && b !== null && b !== undefined && b > 0 ? [b] : [];
     });
     const out: Record<string, number> = {
       votes: ballots.length,
       votesOnWolves: ballots.filter(wolf).length,
       exiled: death?.cause === 'exile' ? 1 : 0,
       diedNight1: death?.night === 1 ? 1 : 0,
+      // The days whose dawn the player saw: killed on night N, N − 1; out by day D, D; alive at the end, the last day.
+      daysSurvived: !death ? state.day : death.night !== null ? death.night - 1 : (death.day ?? 0),
     };
+    if (holders.has(seat)) {
+      out.sheriff = 1;
+      out.sheriffWins = state.winner === TEAM_OF[role] ? 1 : 0;
+    }
+    const elected = state.elections.filter((e) => e.sheriff === seat).length;
+    if (elected > 0) out.elected = elected;
+    if (death?.cause === 'boom') out.booms = 1;
     if (role === 'seer') {
       const mine = state.checks.filter((c) => c.seer === seat);
       out.checks = mine.length;
@@ -1853,10 +2882,23 @@ function stats(state: WerewolfState): Array<{seat: Seat; stats: Record<string, n
       out.poisons = poisoned.length;
       out.poisonsWolf = poisoned.filter((n) => wolf(n.poison)).length;
     }
+    const shots = state.shots.filter((s) => s.seat === seat);
     if (role === 'hunter') {
-      const shots = state.shots.filter((s) => s.hunter === seat);
       out.shots = shots.length;
       out.shotsWolf = shots.filter((s) => wolf(s.target)).length;
+    }
+    if (role === 'wolfKing') {
+      out.shots = shots.length;
+      out.shotsGood = shots.filter((s) => !wolf(s.target)).length;
+    }
+    if (role === 'whiteWolf') {
+      out.takes = shots.length;
+      out.takesGood = shots.filter((s) => !wolf(s.target)).length;
+    }
+    if (role === 'knight') {
+      const duels = state.duels.filter((d) => d.seat === seat);
+      out.duels = duels.length;
+      out.duelsWolf = duels.filter((d) => d.wolf).length;
     }
     if (role === 'guard') {
       const guarded = state.nights.filter((n) => n.guard !== null && n.guard > 0);
@@ -1875,6 +2917,36 @@ function stats(state: WerewolfState): Array<{seat: Seat; stats: Record<string, n
   });
 }
 
+// --- typed commands (P5) --------------------------------------------------------------------------------------------
+
+/**
+ * `/boom` and `/duel <seat>` (06 §5, §9): typed because a werewolf-only or knight-only button would show on a
+ * glanced-at phone. `/duel` reads a seat number (`5`, `５`, `5 號`).
+ */
+function command(
+  _state: WerewolfState,
+  _seat: Seat,
+  name: string,
+  args: string,
+): WerewolfAction | Rejection | undefined {
+  switch (name) {
+    case 'boom':
+      return {type: 'boom'};
+    case 'duel': {
+      const text = args
+        .normalize('NFKC')
+        .replace(/\s*(號|号|#)\s*/g, '')
+        .trim();
+      const target = /^\d{1,2}$/.test(text) ? Number(text) : NaN;
+      return Number.isInteger(target) && target > 0
+        ? {type: 'duel', target}
+        : reject('duel_usage', undefined, true);
+    }
+    default:
+      return undefined;
+  }
+}
+
 export const werewolfRules: GameModule<
   WerewolfState,
   WerewolfAction,
@@ -1886,7 +2958,8 @@ export const werewolfRules: GameModule<
   // 2: every night pick is confirmed (✅), and the pack decides on the last confirmation (the live check, 2026-10-05).
   // 3: the vote is confirmed too; the witch is asked about the antidote, then the poison; the night's defaults are
   // folded from DefaultsApplied (the second live check, 2026-10-05).
-  rulesVersion: 3,
+  // 4: P5 — the sheriff, self-destruct, the advanced roles; shots renamed (Aimed, Shot: the wolf king shoots too).
+  rulesVersion: 4,
   players: {min: 6, max: 12},
   // 09: the names `/new` and `/rules` accept.
   aliases: ['狼人殺', '狼人杀', '狼人', 'wolf', 'werewolves'],
@@ -1908,15 +2981,21 @@ export const werewolfRules: GameModule<
   skip,
   awaited,
   talk,
-  // No parseText: every move is a button (the owner's live check, 2026-10-05) — typed text is table talk online.
+  // No parseText: every move is a button (the owner's live check, 2026-10-05) — typed text is table talk online. The
+  // two moves no button may show are typed commands (P5).
+  commands: ['boom', 'duel'],
+  command,
   autoplay,
   secret: (event) =>
     event.type === 'Dealt' ||
     event.type === 'NightMove' ||
     event.type === 'WolvesDecided' ||
     event.type === 'DawnBroke' ||
-    event.type === 'HunterAimed' ||
+    event.type === 'Aimed' ||
     event.type === 'VoteCast' ||
+    event.type === 'RunPicked' ||
+    event.type === 'WithdrawPicked' ||
+    event.type === 'BadgePicked' ||
     (event.type === 'DefaultsApplied' && event.stage === 'night'),
   stats,
 };

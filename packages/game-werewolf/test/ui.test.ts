@@ -372,7 +372,31 @@ describe('the settings and the copy', () => {
     expect(lobbyLines(DEFAULT_SETTINGS, 9, 'zh')).toEqual([
       '角色（9 人）：預言家、女巫、獵人、平民×3｜狼人×3',
       '勝利條件：屠邊（狼人殺光神職或殺光平民就贏）',
+      '⭐ 警長：第一天先選警長（公布昨晚死訊前）',
       '📜 本桌規則：標準（/rules 看細節）',
+    ]);
+    // P5: the advanced roles under 自訂, a house rule that differs, no sheriff.
+    expect(
+      lobbyLines(
+        {
+          ...DEFAULT_SETTINGS,
+          roles: 'custom',
+          wolves: 4,
+          hunter: false,
+          guard: true,
+          knight: true,
+          whiteWolf: true,
+          sheriff: false,
+          boom: false,
+        },
+        12,
+        'zh',
+      ),
+    ).toEqual([
+      '角色（12 人）：預言家、女巫、守衛、騎士、平民×4｜狼人×3、白狼王',
+      '勝利條件：屠邊（狼人殺光神職或殺光平民就贏）',
+      '⭐ 警長：不選',
+      '📜 本桌規則（和標準不同）：狼人自爆 不行',
     ]);
     const changed = lobbyLines(
       {...DEFAULT_SETTINGS, witchSelfSave: 'never', timers: true},

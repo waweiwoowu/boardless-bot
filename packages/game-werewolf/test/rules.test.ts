@@ -572,7 +572,7 @@ describe('the day (06 §5)', () => {
     s = play(s, {seat: 3}, {type: 'aim', target: 7}).state;
     expect(werewolfRules.prompts(s, 3)[0]!.options.map((o) => o.arg)).toContain('ok');
     const r = play(s, {seat: 3}, {type: 'shoot'});
-    expect(types(r.events)).toEqual(['HunterShot', 'StepBegan']);
+    expect(types(r.events)).toEqual(['Shot', 'StepBegan']);
     expect(r.state.alive[6]).toBe(false);
     // The one shot has last words (a day death).
     expect(r.state.step).toEqual({seat: 7, lastWords: true, aim: null});
@@ -716,7 +716,7 @@ describe('deadlines and the host’s ⏭️ (06 §3, §12)', () => {
     const [d] = werewolfRules.deadlines!(s);
     expect(d).toMatchObject({key: 'death', at: s.since + 60_000});
     const r = play(s, 'system', d!.action, d!.at);
-    expect(r.events).toContainEqual({type: 'HunterShot', seat: 3, target: 8});
+    expect(r.events).toContainEqual({type: 'Shot', seat: 3, target: 8});
     s = passSteps(r.state);
     const [speech] = werewolfRules.deadlines!(s);
     expect(speech).toMatchObject({key: 'speech', at: s.since + 90_000});

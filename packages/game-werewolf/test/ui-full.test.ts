@@ -1,0 +1,333 @@
+import type {Prompt} from '@boardless/engine';
+import {describe, expect, it} from 'vitest';
+import {rejectionText} from '../src/copy.js';
+import {werewolfRules, werewolfUi, type RoleId, type WerewolfAction} from '../src/index.js';
+import type {WerewolfState} from '../src/rules.js';
+import {
+  ctxFor,
+  dealt,
+  endSpeeches,
+  NINE,
+  night,
+  passSteps,
+  pickAt,
+  play,
+  voteAll,
+} from './helpers.js';
+
+/**
+ * P5's screens (06 §5): the sheriff election — the same 上警 prompt for everyone, the campaign, the badge, where the
+ * speeches start — the day told in the order it happened (the election, the night, a shot, the badge, a self-destruct,
+ * a duel, the vote with the sheriff's 1.5), and the 👁 of the advanced roles. ui.test.ts has the core game's.
+ */
+
+const cjk = /[㐀-鿿]/;
+const view = (s: WerewolfState, seat: number) => werewolfRules.view(s, {seat});
+const promptOf = (s: WerewolfState, seat: number): Prompt<WerewolfAction> =>
+  werewolfRules.prompts(s, seat)[0]!;
+const draw = (s: WerewolfState, seat: number, lang: 'zh' | 'en' = 'zh') =>
+  werewolfUi.prompt(promptOf(s, seat), view(s, seat), ctxFor(s.players, lang, seat));
+const section = (s: WerewolfState, seat = 1, lang: 'zh' | 'en' = 'zh') =>
+  werewolfUi.sections!(view(s, seat), ctxFor(s.players, lang, seat))[0]!.message!.text;
+const boardOf = (s: WerewolfState, seat = 1) =>
+  werewolfUi.board(view(s, seat), ctxFor(s.players, 'zh', seat)).text;
+const labels = (s: WerewolfState, seat: number) =>
+  draw(s, seat)
+    .buttons!.flat()
+    .map((b) => b.label);
+const SHERIFF = {sheriff: true} as const;
+
+/** Everyone living says whether they run — the seats in `runs` do — and confirms, in seat order. */
+function enlist(state: WerewolfState, runs: readonly number[]): WerewolfState {
+  let s = state;
+  for (let seat = 1; seat <= s.players; seat++) {
+    if (s.stage !== 'enlist') break;
+    if (!s.alive[seat - 1] || s.election!.decided[seat - 1]) continue;
+    s = play(s, {seat}, {type: 'run', run: runs.includes(seat)}).state;
+    s = play(s, {seat}, {type: 'confirm'}).state;
+  }
+  return s;
+}
+
+describe('the sheriff election on screen (06 §5)', () => {
+  it('asks every living player the same 上警 question — the night’s dead too — before the deaths are told', () => {
+    const s = night(dealt(NINE, {...SHERIFF, decoys: true}), {kill: 4}).state;
+    expect(s.stage).toBe('enlist');
+    const rendered = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((seat) => draw(s, seat));
+    for (const r of rendered) expect(r).toEqual(rendered[0]);
+    expect(rendered[0]!.text).toContain('要上警競選警長嗎？');
+    expect(rendered[0]!.text).toContain('昨晚的死訊，選完警長再公布。');
+    expect(rendered[0]!.buttons).toEqual([
+      [
+        {label: '🙋 上警', option: 'y'},
+        {label: '🙅 不上警', option: 'n'},
+      ],
+      [{label: '✅ 確定', disabled: true}],
+    ]);
+    expect(boardOf(s)).toContain(' 4 號 Amy　⏳');
+    expect(boardOf(s)).toContain(
+      '⭐ 警長競選：要不要上警？（已決定 0/9）\n（昨晚的死訊，選完警長再公布）',
+    );
+    expect(section(s)).toBe(
+      [
+        '📊 第 1 天的結果',
+        '',
+        '⭐ 警長競選',
+        '大家在決定要不要上警（0/9）',
+        '',
+        '🌙 第 1 夜：死訊選完警長再公布',
+      ].join('\n'),
+    );
+  });
+
+  it('marks the choice, then shows it without buttons once confirmed', () => {
+    let s = night(dealt(NINE, SHERIFF), {kill: 4}).state;
+    s = play(s, {seat: 2}, {type: 'run', run: true}).state;
+    expect(labels(s, 2)).toEqual(['🙋 上警 ✓', '🙅 不上警', '✅ 確定']);
+    s = play(s, {seat: 2}, {type: 'confirm'}).state;
+    expect(draw(s, 2)).toEqual({
+      text: '⭐ 警長競選（第 1 天）\n\n✅ 你選了：🙋 上警\n（等大家決定…）',
+    });
+    // The board: who has decided, never what.
+    expect(boardOf(s)).toContain(' 2 號 阿華　✅');
+    expect(boardOf(s)).not.toContain('🙋');
+  });
+
+  it('runs the campaign: the speaker ends their speech or withdraws; every candidate may withdraw', () => {
+    let s = enlist(night(dealt(NINE, SHERIFF), {kill: 4}).state, [1, 4, 7]);
+    const [speaker, other] = s.speeches!.order as [number, number];
+    expect(promptOf(s, speaker).key).toBe('speech');
+    expect(labels(s, speaker)).toEqual(['⏭️ 結束發言', '🏳️ 退水（退出競選）']);
+    expect(draw(s, speaker).text).toMatch(/^⭐ 競選警長：輪到你發言（1\/3）/);
+    expect(promptOf(s, other).key).toBe('campaign');
+    expect(labels(s, other)).toEqual(['🏳️ 退水（退出競選）']);
+    expect(werewolfRules.prompts(s, 2)).toEqual([]);
+    s = play(s, {seat: other}, {type: 'leave'}).state;
+    expect(labels(s, other)).toEqual(['↩️ 不退了', '✅ 確定退水']);
+    expect(draw(s, other).text).toContain('確定要退水嗎？');
+    s = play(s, {seat: other}, {type: 'confirm'}).state;
+    expect(boardOf(s)).toContain(`${other} 號`);
+    expect(boardOf(s)).toMatch(/🏳️ 退水/);
+    expect(boardOf(s)).toMatch(/🙋 競選/);
+    expect(boardOf(s)).toContain('⭐ 競選發言：');
+  });
+
+  it('tells the election, then the night, in the day section — and the sheriff on the board', () => {
+    let s = enlist(night(dealt(NINE, SHERIFF), {kill: 4}).state, [1, 7]);
+    s = voteAll(endSpeeches(s), {2: 1, 3: 1, 4: 1, 5: 7}).state;
+    expect(section(s)).toBe(
+      [
+        '📊 第 1 天的結果',
+        '',
+        '⭐ 警長競選',
+        '上警：1 號 小明、7 號 大雄',
+        '',
+        '⭐ 警長投票',
+        '1 號 小明：3 票（2、3、4）',
+        '7 號 大雄：1 票（5）',
+        '棄票：6、8、9 號',
+        '→ 1 號 小明 當選警長',
+        '',
+        '🌙 第 1 夜出局：4 號 Amy',
+      ].join('\n'),
+    );
+    expect(boardOf(s, 2)).toContain(' 1 號 小明 🏠　⭐ 警長');
+    expect(boardOf(s)).toContain('⭐ 第 1 天：1 號 小明 當選警長\n💀 第 1 夜：4 號 Amy');
+  });
+
+  it('asks the sheriff where the speeches start, naming the first speaker each way', () => {
+    let s = enlist(night(dealt(NINE, SHERIFF), {kill: 4}).state, [1]);
+    s = passSteps(s);
+    expect(draw(s, 1)).toEqual({
+      text: '⭐ 你是警長：今天的發言從哪邊開始？\n\n你最後發言（歸票）。',
+      buttons: [
+        [{label: '➡️ 從 5 號 Ken 開始（順時針）', option: 'cw'}],
+        [{label: '⬅️ 從 3 號 小王 開始（逆時針）', option: 'ccw'}],
+      ],
+    });
+    expect(boardOf(s)).toContain('⭐ 警長 1 號 小明：決定今天的發言從哪邊開始…');
+  });
+
+  it('shows the sheriff’s 1.5 in the exile vote, the ballot marked ⭐', () => {
+    let s = enlist(night(dealt(NINE, SHERIFF), {kill: 4}).state, [1]);
+    s = endSpeeches(play(passSteps(s), {seat: 1}, {type: 'direction', dir: 'cw'}).state);
+    expect(draw(s, 1).text).toContain('⭐ 你是警長：你的票算 1.5 票。');
+    expect(draw(s, 2).text).not.toContain('1.5');
+    s = voteAll(s, {1: 7, 2: 7, 3: 8, 5: 8}).state;
+    expect(section(s)).toContain('7 號 大雄：2.5 票（1⭐、2）\n8 號 Lulu：2 票（3、5）');
+    expect(section(s)).toContain('→ 7 號 大雄 被放逐');
+    const [record] = werewolfUi.history!(view(s, 1), ctxFor(9, 'zh', 1));
+    expect(record!.text).toContain('7 號 2.5 票（1⭐ 2）');
+  });
+
+  it('asks a dead sheriff for the badge — pass it or tear it — and tells where it went', () => {
+    let s = night(dealt(NINE, SHERIFF), {kill: 1}).state;
+    s = enlist(s, [1]);
+    expect(s.stage).toBe('badge');
+    expect(draw(s, 1).text).toContain('你出局了，先處理警徽：');
+    expect(labels(s, 1)).toEqual([
+      '2 阿華',
+      '3 小王',
+      '4 Amy',
+      '5 Ken',
+      '6 小美',
+      '7 大雄',
+      '8 Lulu',
+      '9 阿土',
+      '🗑️ 撕毀警徽',
+      '✅ 確定',
+    ]);
+    expect(boardOf(s)).toContain('⭐ 1 號 小明（警長）：移交或撕毀警徽中…');
+    s = play(s, {seat: 1}, {type: 'badge', target: 6}).state;
+    expect(draw(s, 1).text).toContain('已選：交給 6 號 小美');
+    s = play(s, {seat: 1}, {type: 'confirm'}).state;
+    expect(section(s)).toContain('🌙 第 1 夜出局：1 號 小明\n⭐ 1 號 小明 把警徽交給 6 號 小美');
+    expect(boardOf(s)).toContain(' 6 號 小美　⭐ 警長');
+  });
+});
+
+describe('self-destruct and the duel on screen (P5)', () => {
+  const roles: RoleId[] = [
+    'seer',
+    'witch',
+    'knight',
+    'villager',
+    'villager',
+    'villager',
+    'wolf',
+    'wolfKing',
+    'whiteWolf',
+  ];
+
+  it('tells a self-destruct and the white wolf king’s take, and the same step for every boom', () => {
+    let s = night(dealt(roles), {kill: 0}).state;
+    s = play(s, {seat: 9}, {type: 'boom'}).state;
+    expect(draw(s, 9).text).toContain('（這次沒有遺言。）');
+    s = play(s, {seat: 9}, {type: 'aim', target: 1}).state;
+    expect(draw(s, 9).buttons!.flat().at(-1)).toEqual({
+      label: '💥 確定帶走 1 號 小明',
+      option: 'ok',
+      style: 'danger',
+    });
+    s = play(s, {seat: 9}, {type: 'shoot'}).state;
+    expect(section(s, 2)).toContain(
+      '💥 9 號 阿土 自爆（狼人陣營）：沒有遺言，白天結束\n💥 9 號 阿土（白狼王）自爆，帶走了 1 號 小明',
+    );
+    expect(boardOf(s, 2)).toContain(' 9 號 阿土　💀 白狼王');
+    expect(boardOf(s, 2)).toContain('💥 第 1 天：9 號 阿土 自爆');
+  });
+
+  it('tells the knight’s duel either way', () => {
+    const s = night(dealt(roles), {kill: 0}).state;
+    const won = play(s, {seat: 3}, {type: 'duel', target: 8}).state;
+    expect(section(won, 1)).toContain(
+      '⚔️ 3 號 小王（騎士）和 8 號 Lulu 決鬥：是狼人，出局，白天結束',
+    );
+    expect(boardOf(won, 1)).toContain(' 3 號 小王　騎士');
+    expect(boardOf(won, 1)).toContain(' 8 號 Lulu　💀 🐺 狼人陣營');
+    const lost = play(s, {seat: 3}, {type: 'duel', target: 4}).state;
+    expect(section(lost, 1, 'en')).toContain(
+      '⚔️ #3 小王 (the Knight) duelled #4 Amy: good — the Knight is out',
+    );
+  });
+
+  it('keeps every new role’s 👁 within 200 characters at twelve seats, day and night, English free of Chinese', () => {
+    const twelve: RoleId[] = [
+      'seer',
+      'witch',
+      'hunter',
+      'guard',
+      'idiot',
+      'knight',
+      'villager',
+      'villager',
+      'wolf',
+      'wolf',
+      'wolfKing',
+      'whiteWolf',
+    ];
+    let s = dealt(twelve, {decoys: true, deadSeeAll: true});
+    s = pickAt(s, 9, 5).state;
+    const day = passSteps(night(dealt(twelve), {kill: 7}).state);
+    for (const state of [s, day]) {
+      for (const lang of ['zh', 'en'] as const) {
+        for (let seat = 1; seat <= 12; seat++) {
+          const text = werewolfUi.peek!(view(state, seat), ctxFor(12, lang, seat));
+          expect(text.length).toBeLessThanOrEqual(200);
+          if (lang === 'en') expect(text).not.toMatch(cjk);
+        }
+      }
+    }
+    expect(werewolfUi.peek!(view(day, 11), ctxFor(12, 'zh', 11))).toBe(
+      '你是狼王（狼人陣營）｜狼隊友：9、10、12 號｜被放逐或被狼刀時可開槍帶走一人（被毒、被技能殺、自爆不行）｜白天發言或競選時可輸入 /boom 自爆',
+    );
+    expect(werewolfUi.peek!(view(day, 12), ctxFor(12, 'zh', 12))).toContain(
+      '白天發言或競選時輸入 /boom 自爆，可帶走一人',
+    );
+    expect(werewolfUi.peek!(view(day, 6), ctxFor(12, 'zh', 6))).toContain('/duel 座號');
+    // At night the self-destruct isn't offered: it is a day's move.
+    expect(werewolfUi.peek!(view(s, 9), ctxFor(12, 'zh', 9))).not.toContain('/boom');
+  });
+
+  it('words the new refusals in a popup’s 200 characters, English without Chinese', () => {
+    for (const code of [
+      'run_confirmed',
+      'not_candidate',
+      'badge_target',
+      'boom_off',
+      'boom_refused',
+      'duel_refused',
+      'duel_target',
+      'duel_usage',
+      'ability_lost',
+    ]) {
+      const r = {rejected: code, params: {seat: 12}};
+      expect(rejectionText(r, 'zh').length).toBeLessThanOrEqual(200);
+      expect(rejectionText(r, 'en')).not.toMatch(cjk);
+      expect(rejectionText(r, 'zh')).not.toBe('現在不能這樣做');
+    }
+    expect(
+      werewolfUi.issue({code: 'too_few_wolves', params: {wolves: 1, specials: 2}}, 'en'),
+    ).not.toMatch(cjk);
+  });
+});
+
+describe('the end with P5 (06 §11)', () => {
+  it('reviews the election, the badge and the special roles, and records them', () => {
+    const roles: RoleId[] = [
+      'seer',
+      'witch',
+      'knight',
+      'villager',
+      'villager',
+      'villager',
+      'wolf',
+      'wolf',
+      'wolfKing',
+    ];
+    let s = night(dealt(roles, SHERIFF), {kill: 4}).state;
+    s = enlist(s, [3]);
+    s = passSteps(s);
+    s = play(s, {seat: 3}, {type: 'direction', dir: 'cw'}).state;
+    s = play(s, {seat: 3}, {type: 'duel', target: 7}).state;
+    s = passSteps(night(s, {kill: 5}).state);
+    s = play(s, {seat: 3}, {type: 'direction', dir: 'cw'}).state;
+    s = passSteps(play(s, {seat: 8}, {type: 'boom'}).state);
+    s = passSteps(night(s, {kill: 1}).state);
+    s = endSpeeches(play(s, {seat: 3}, {type: 'direction', dir: 'cw'}).state);
+    s = voteAll(s, {2: 9, 3: 9, 6: 9}).state;
+    expect(s.stage).toBe('over');
+    const omniscient = werewolfRules.view(s, 'omniscient');
+    const [review] = werewolfUi.summary(omniscient, ctxFor(9));
+    expect(review!.text).toContain('🌙 第 1 夜：狼刀 4\n⭐ 只有 3 號 小王 在選：當選警長');
+    expect(review!.text).toContain('⚔️ 3 號 小王（騎士）和 7 號 大雄 決鬥：是狼人，出局，白天結束');
+    expect(review!.text).toContain('💥 8 號 Lulu 自爆');
+    expect(review!.text).toContain('⭐ 選出的警長：3 號 小王（騎士）');
+    const [record] = werewolfUi.history!(omniscient, ctxFor(9));
+    expect(record!.text).toContain(
+      '☀️ 第 1 天\n ⭐ 上警：3\n  → 只有 3 號 小王 在選：當選警長\n ⚔️ 3 → 7🐺：狼人出局',
+    );
+    expect(record!.text).toContain(' 💥 8🐺 自爆');
+    expect(record!.text).toContain(' 🗳️ 放逐投票：9 號🐺 3.5 票（2 3⭐ 6）');
+  });
+});

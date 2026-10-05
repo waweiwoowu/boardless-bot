@@ -16,6 +16,9 @@ const {ming, hua, wang, amy, ken, owner} = PEOPLE;
 const SIX: Person[] = [ming, hua, wang, amy, ken, owner];
 const games = [avalonGame as GameDef, werewolfGame as GameDef, toyGame as GameDef];
 
+/** ⚙️'s button that turns the sheriff off (P5): these tests play the core game's first day. */
+const NO_SHERIFF = '⭐ 警長';
+
 /** Six people at a 狼人殺 table (4821), started — in person unless `online`. */
 async function started(opts: {online?: boolean; settings?: string[]} = {}) {
   const w = world({codes: ['4821'], games});
@@ -79,12 +82,16 @@ describe('a table of 狼人殺', () => {
     expect(card()).toContain('角色（6 人）：預言家、女巫、平民×2｜狼人×2');
     expect(card()).toContain('勝利條件：屠邊（狼人殺光神職或殺光平民就贏）');
     expect(card()).toContain('📜 本桌規則：標準（/rules 看細節）');
+    // P5: the sheriff, on by default (06 §3), and its switch on ⚙️.
+    expect(card()).toContain('⭐ 警長：第一天先選警長（公布昨晚死訊前）');
     await w.tap(ming, '設定');
     const labels = () => w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label);
     expect(labels()).toContain('📜 本桌規則 ›');
+    expect(labels()).toContain('⭐ 警長：選');
     expect(labels()).not.toContain('同守同救：死亡');
     await w.tap(ming, '本桌規則');
     expect(labels()).toContain('同守同救：死亡');
+    expect(labels()).toEqual(expect.arrayContaining(['狼人自爆：可以', '競選時自爆：警徽流失']));
     // Labels too long for half a row (「解藥用完後看刀口：看不到」): one a row, all of them (the owner's live check).
     expect(labels()).toContain('解藥用完後看刀口：看不到');
     expect(w.transport.pinned(ming.id)[0]!.message.buttons!.every((r) => r.length === 1)).toBe(
@@ -131,7 +138,7 @@ describe('a table of 狼人殺', () => {
   });
 
   it('plays a night in person: picks and ✅ edit the prompts in place, the step stays, the log names no role', async () => {
-    const {w, table, gameId, roles, bySeat} = await started();
+    const {w, table, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
     const step = w.tableOf(ming)!.step;
     const wolves = seatsOf(roles, (r) => r === 'wolf');
     const witch = roles.indexOf('witch') + 1;
@@ -191,7 +198,7 @@ describe('a table of 狼人殺', () => {
   });
 
   it('runs the day: a death’s step, speeches round the table, the vote with ✅ — by tap, not by typing', async () => {
-    const {w, gameId, roles, bySeat} = await started();
+    const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
     const wolves = seatsOf(roles, (r) => r === 'wolf');
     const prey = seatsOf(roles, (r) => r === 'villager')[0]!;
     // Nobody but the wolves acts: the host's ⏭️ gives everyone still awaited their default — the witch included,
@@ -251,7 +258,7 @@ describe('a table of 狼人殺', () => {
   });
 
   it('keeps a night across a restart: the picks stay, and dawn still comes', async () => {
-    const {w, gameId, roles, bySeat} = await started();
+    const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
     const wolves = seatsOf(roles, (r) => r === 'wolf');
     await w.tap(bySeat[wolves[0]! - 1]!, seatButton(bySeat, 1));
     w.runner.stop();
@@ -314,5 +321,82 @@ describe('nine seats with fake players (dev)', () => {
     await w.say(owner, '/stats 狼人殺');
     expect(w.last(owner)).toMatch(/狼人殺/);
     expect(w.last(owner)).toMatch(/1 局/);
+  });
+});
+
+/** The seats a dawn killed, from the log (tests may look). */
+function dawnDeaths(w: World, gameId: number): number[] {
+  return w.store.games
+    .events(gameId)
+    .map((e) => JSON.parse(e.payload_json) as WerewolfEvent)
+    .flatMap((e) => (e.type === 'DawnBroke' ? e.deaths.map((d) => d.seat) : []));
+}
+
+/** Everyone plays the night as a fake would; then the shortest night passes. */
+async function playNight(w: World, gameId: number): Promise<void> {
+  await autoplayAll(w, gameId, [1, 2, 3, 4, 5, 6]);
+  await tick(w, 31_000);
+}
+
+describe('P5 at a table of 狼人殺', () => {
+  it('reads /boom as a typed move: refused alike to anyone at night, unlogged; by day the wolf is out', async () => {
+    const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
+    const wolves = seatsOf(roles, (r) => r === 'wolf');
+    const zh = bySeat.filter((p) => p.lang !== 'en');
+    const wolf = zh.find((p) => wolves.includes(bySeat.indexOf(p) + 1)) ?? bySeat[wolves[0]! - 1]!;
+    const villager = zh.find((p) => roles[bySeat.indexOf(p)] === 'villager')!;
+    const before = w.store.games.events(gameId).length;
+    const logged = w.logs.length;
+    await w.say(wolf, '/boom');
+    await w.say(villager, '/boom');
+    // The same words whoever types it (a refusal that said "you're no wolf" would be a secret), and no log line.
+    if (wolf.lang !== 'en') expect(w.last(wolf)).toBe(w.last(villager));
+    expect(w.last(villager)).toMatch(/^現在不能自爆/);
+    expect(w.store.games.events(gameId)).toHaveLength(before);
+    expect(w.logs.slice(logged).some((l) => /rejected|boom/.test(l))).toBe(false);
+    // A typo is pointed at the game's command while playing.
+    await w.say(villager, '/bom');
+    expect(w.last(villager)).toBe('沒有 /bom 這個指令，你是要 /boom 嗎？');
+    // By day: a living wolf types it, and is out at once.
+    await playNight(w, gameId);
+    const dead = dawnDeaths(w, gameId);
+    for (let i = 0; i < 10; i++) {
+      const [seat] = w.runner.awaited(gameId);
+      if (seat === undefined || /^🗣️/.test(w.last(bySeat[seat - 1]!))) break;
+      w.runner.autoplay(gameId, seat, 0, w.scheduler.now());
+      await w.settle();
+    }
+    const alive = wolves.find((s) => !dead.includes(s))!;
+    const boomer = bySeat[alive - 1]!;
+    await w.say(boomer, '/boom');
+    expect(w.store.games.events(gameId).map((e) => e.type)).toContain('SelfDestructed');
+    expect(w.logs).toContainEqual(
+      expect.stringMatching(new RegExp(` seat:${alive} -> SelfDestructed, StepBegan$`)),
+    );
+    expect(w.texts(boomer)).toContainEqual(
+      expect.stringMatching(/^💥 (你自爆了|You self-destructed)/),
+    );
+    const section = w.texts(ming).find((t) => t.startsWith('📊 第 1 天的結果'))!;
+    expect(section).toContain(`💥 ${alive} 號 ${boomer.name} 自爆（狼人陣營）`);
+  });
+
+  it('elects a sheriff before the first night’s deaths are told; the board shows the badge', async () => {
+    const {w, gameId, bySeat} = await started();
+    await playNight(w, gameId);
+    const types = () => w.store.games.events(gameId).map((e) => e.type);
+    expect(types()).toContain('ElectionBegan');
+    expect(types()).not.toContain('DawnBroke');
+    // Everyone, the night's dead too, is asked the same question; no section tells the night yet.
+    for (const p of SIX) expect(w.last(p)).toMatch(/^⭐ (警長競選|The sheriff election)/);
+    expect(w.texts(ming).find((t) => t.startsWith('📊'))).toContain('死訊選完警長再公布');
+    for (const p of bySeat) {
+      const en = p.lang === 'en';
+      await w.tap(p, p === ming ? (en ? '🙋 Run' : '🙋 上警') : en ? 'Don’t run' : '不上警');
+      await w.tap(p, en ? '✅ Confirm' : '✅ 確定');
+    }
+    // 小明 ran alone: the sheriff — then the night is told.
+    expect(types().indexOf('ElectionEnded')).toBeLessThan(types().indexOf('DawnBroke'));
+    expect(w.pinned(hua)[0]).toContain(' 1 號 小明 🏠　⭐ 警長');
+    expect(w.pinned(hua)[0]).toContain('⭐ 第 1 天：只有 1 號 小明 在選：當選警長');
   });
 });
