@@ -16,6 +16,7 @@ import {
   type UiButton,
   type UiMessage,
 } from '@boardless/engine';
+import type {AssetCatalog} from '../assets.js';
 import {errorText, type Log} from '../log.js';
 import type {Store} from '../store/database.js';
 import type {GameRow} from '../store/games.js';
@@ -68,6 +69,8 @@ export interface GameEnd {
 
 export interface RunnerOptions {
   store: Store;
+  /** Every game's images (the 🖼 role picture). Absent: no pictures (some tests). */
+  assets?: AssetCatalog;
   games: GameRegistry;
   outbox: Outbox;
   scheduler: Scheduler;
@@ -109,6 +112,12 @@ interface Intro {
  * press or after this long.
  */
 export const OUTRO_MS = 20_000;
+
+/**
+ * How long the 🖼 role picture stays in the chat. A photo spoiler, once tapped, stays open like a text one (the
+ * friends' game), so the secret picture is deleted again after this long, or when the game ends.
+ */
+export const ROLE_IMAGE_MS = 15_000;
 
 /** A finished game's outro, by table: the chats still on the result, and what each gets next. */
 /** One chat's outro: on the result, then on the review, each with ▶️ and a timer of its own. */
@@ -156,6 +165,8 @@ export class GameRunner {
   private readonly intros = new Map<number, Intro>();
   /** Chats showing the game's record in place of its last section (📜), by game and chat (in memory). */
   private readonly records = new Set<string>();
+  /** The deletion timer of each chat's 🖼 role picture, while one is shown (in memory). */
+  private readonly imageTimers = new Map<number, unknown>();
   /** Tables whose last game's outro is still running (in memory). */
   private readonly outros = new Map<number, Map<number, OutroChat>>();
   private readonly clock: Intl.DateTimeFormat;
@@ -426,6 +437,44 @@ export class GameRunner {
   }
 
   /** The 👁 popup (`pk:<code>:<step>:`): valid for the whole game the role card was dealt in. */
+  /**
+   * 🖼 on the role card (`pk:<code>:<step>:img`): the seat's role picture, blurred and protected, at the bottom of the
+   * chat — deleted again after {@link ROLE_IMAGE_MS} (a tapped photo spoiler stays open) or when the game ends. A
+   * second press replaces it. Returns the toast, or undefined for a stale press.
+   */
+  roleImage(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
+    const seated = this.seatOf(user, cb.code);
+    if (!seated || cb.step < seated.live.game.start_step) return undefined;
+    const {live, seat} = seated;
+    const copy = tableCopy(lang);
+    const found = this.roleImageFile(live, seat);
+    if (!found) return copy.noRoleImage();
+    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.seat === seat);
+    if (!a) return undefined;
+    const seconds = Math.round(ROLE_IMAGE_MS / 1000);
+    const slot = this.imageSlot(ctx.table.id, a.chatId);
+    this.o.outbox.show(
+      slot,
+      {
+        text: tableCopy(a.lang).roleImageCaption(seconds),
+        photo: {asset: found.asset, file: found.file, spoiler: true},
+        protect: true,
+        silent: true,
+      },
+      {track: this.track(live, a, ctx.table.step), fresh: true, previous: 'delete'},
+    );
+    this.o.scheduler.clearTimeout(this.imageTimers.get(a.chatId));
+    this.imageTimers.set(
+      a.chatId,
+      this.o.scheduler.setTimeout(() => {
+        this.imageTimers.delete(a.chatId);
+        this.o.outbox.remove(slot);
+      }, ROLE_IMAGE_MS),
+    );
+    return copy.roleImageSent(seconds);
+  }
+
   peek(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     const seated = this.seatOf(user, cb.code);
     if (!seated || cb.step < seated.live.game.start_step) return undefined;
@@ -477,6 +526,7 @@ export class GameRunner {
       }
       // The sections as the game left them, without 📜 (and showing the result, not the record), then retired.
       this.sections(live, ctx, a, {ended: true});
+      this.dropImage(ctx.table.id, a.chatId);
       this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
       if (reason !== 'table_closed') this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
     }
@@ -612,6 +662,8 @@ export class GameRunner {
       }
       const track = this.track(live, a, step);
       const copy = tableCopy(a.lang);
+      // A role picture a restart left behind (its timer is gone): deleted now.
+      this.dropImage(tableId, a.chatId);
       const role = store.ui.live(a.chatId, tableId, 'role');
       if (ui.roleCard) {
         // Another game's or seat's card is replaced; this one is edited (a language, or ▶️ left by a restart).
@@ -864,6 +916,8 @@ export class GameRunner {
     for (const id of [...this.live.keys()]) this.disarm(id);
     for (const intro of this.intros.values()) this.o.scheduler.clearTimeout(intro.timer);
     this.intros.clear();
+    for (const timer of this.imageTimers.values()) this.o.scheduler.clearTimeout(timer);
+    this.imageTimers.clear();
     for (const chats of this.outros.values()) {
       for (const o of chats.values()) this.o.scheduler.clearTimeout(o.timer);
     }
@@ -1153,7 +1207,19 @@ export class GameRunner {
   private roleCard(live: LiveGame, ctx: TableContext, a: Audience): UiMessage {
     const {ui, module} = live.def;
     const card = ui.roleCard!(module.view(live.state, {seat: a.seat}), this.rc(ctx, a));
+    // 👁, and 🖼 beside it when the game has a picture for this seat's role.
     const peek = this.peekRow(live, ctx, a);
+    if (peek[0] && this.roleImageFile(live, a.seat)) {
+      peek[0].push({
+        label: tableCopy(a.lang).roleImageButton(),
+        data: encodeCallback({
+          ns: 'pk',
+          code: ctx.table.code,
+          step: live.game.start_step,
+          arg: 'img',
+        }),
+      });
+    }
     if (!this.held(live, a)) {
       return {
         ...withoutButtons(card),
@@ -1475,7 +1541,10 @@ export class GameRunner {
       const end = review.length > 0 && outroMs > 0 ? notes.at(-1) : undefined;
       for (const message of end ? notes.slice(0, -1) : notes) this.o.outbox.send(a.chatId, message);
       if (!end) for (const message of review) this.o.outbox.send(a.chatId, message);
-      if (opts.ended) this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
+      if (opts.ended) {
+        this.dropImage(ctx.table.id, a.chatId);
+        this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
+      }
       if (end) {
         // The outro: the result alone, with ▶️; the review and the post-game card wait for it (after the sections
         // were retired, so the result's slot isn't retired with them).
@@ -1616,6 +1685,25 @@ export class GameRunner {
     if (on) this.records.add(key);
     else this.records.delete(key);
     this.sections(live, ctx, a);
+  }
+
+  /** The game's picture for this seat's role, if it has one on disk. */
+  private roleImageFile(live: LiveGame, seat: number): {asset: string; file: string} | undefined {
+    const asset = live.def.ui.roleImage?.(live.def.module.view(live.state, {seat}));
+    const file = asset === undefined ? undefined : this.o.assets?.file(live.def.module.id, asset);
+    return asset !== undefined && file !== undefined ? {asset, file} : undefined;
+  }
+
+  /** The role picture's slot: tracked, so it can be deleted (a section slot nothing else draws into). */
+  private imageSlot(tableId: number, chatId: number): Slot {
+    return {chatId, tableId, kind: 'section', key: 'role-image'};
+  }
+
+  /** A shown role picture goes now (the game ended, a restart left one behind). */
+  private dropImage(tableId: number, chatId: number): void {
+    this.o.scheduler.clearTimeout(this.imageTimers.get(chatId));
+    this.imageTimers.delete(chatId);
+    this.o.outbox.remove(this.imageSlot(tableId, chatId));
   }
 
   /** Whether this chat is still on its last game's result (the table service holds its post-game card back). */

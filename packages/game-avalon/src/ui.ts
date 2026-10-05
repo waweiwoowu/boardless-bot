@@ -1376,6 +1376,8 @@ function skipText(view: AvalonView, ctx: RenderContext): string {
 }
 
 export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
+  // The 🖼 role picture: one per role, in assets/roles (placeholders until real art replaces them).
+  roleImage: (view) => (view.myRole ? `roles/${view.myRole}` : undefined),
   name: (lang) => pick(lang)('阿瓦隆', 'Avalon'),
   icon: ICON,
   board,

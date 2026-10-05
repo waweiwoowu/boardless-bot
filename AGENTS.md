@@ -233,4 +233,7 @@ decisions. A new initiative gets a new folder. Current:
   to fit the code outside dev (`pnpm db:reset` refuses).
 - **The runner image holds only what the process needs**: anything new read from disk at runtime needs its own `COPY`
   in `apps/bot/Dockerfile`, or it works in dev and fails in the image — a new game package needs its `package.json`
-  in the `base` stage and its `dist/` in the runner, as `game-avalon` has.
+  in the `base` stage, its `dist/` in the runner and, with pictures, its `assets/`, as `game-avalon` has.
+- **Game images live with their game** (`packages/game-<id>/assets/`: `manifest.json`, PNG or JPEG — not WebP): a UI
+  names one by id, the bot resolves and uploads it. A secret picture (a role) is sent blurred and deleted after 15 s:
+  a photo spoiler stays open once tapped, like a text one.

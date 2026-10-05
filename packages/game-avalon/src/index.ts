@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import type {GameDef} from '@boardless/engine';
 import {
   avalonRules,
@@ -63,4 +64,6 @@ export const avalonGame: GameDef<
 > = {
   module: avalonRules,
   ui: avalonUi,
+  // packages/game-avalon/assets, beside dist/: the role pictures and their manifest (copied into the image too).
+  assets: fileURLToPath(new URL('../assets/', import.meta.url)),
 };

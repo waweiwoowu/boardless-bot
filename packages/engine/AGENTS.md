@@ -49,6 +49,9 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   revealed roles only.
 - **Table talk (P3):** `talk(state, seat)` says who hears a seat's typed text at an online table now, and on which
   channel (null: nobody); `GameUi.channel` labels a channel ("😈 邪惡方"). Default: everyone else, 💬.
+- **Images (2026-10-05):** `GameDef.assets` is the game's folder (`manifest.json`: asset id → `{file, alt}`, PNG or
+  JPEG); `GameUi.roleImage(view)` names the seat's role picture by id; `UiMessage.photo: {asset, file?, spoiler?}`
+  sends one (the text is its caption, ≤ 1024 characters; the runtime fills in `file`). A picture is sent, never edited.
 - Optional: `parseText` (typed input: an action,
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),

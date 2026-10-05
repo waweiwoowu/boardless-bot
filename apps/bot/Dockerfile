@@ -48,6 +48,8 @@ COPY --from=builder --chown=node:node /app/apps/bot/dist apps/bot/dist
 # The bot imports the workspace packages built (their package.json `exports` point at dist/).
 COPY --from=builder --chown=node:node /app/packages/engine/dist packages/engine/dist
 COPY --from=builder --chown=node:node /app/packages/game-avalon/dist packages/game-avalon/dist
+# A game's pictures and their manifest, read at runtime (the 🖼 role picture): beside its dist/, where the game says.
+COPY --from=builder --chown=node:node /app/packages/game-avalon/assets packages/game-avalon/assets
 
 # The database volume mounts at /data. Create it owned by `node` in the image so a fresh named volume inherits that
 # ownership; otherwise Docker mounts /data as root and the non-root process can't create the database

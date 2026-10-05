@@ -115,6 +115,13 @@ A custom pick that can't be dealt is explained on the lobby card and blocks ▶�
 With the Lady of the Lake, each holder also learns one player's loyalty (good or evil — Mordred and Oberon show as
 evil), and only they see it until the end.
 
+## Role pictures
+
+The role card has **🖼 角色圖** beside 👁: it sends your role's picture, **blurred** (tap to see) and protected, and
+deletes it after **15 seconds** — a tapped picture stays visible on a phone, so it doesn't stay. The pictures are
+placeholders for now (a pale card: blue for good, red for evil); they live in `packages/game-avalon/assets/roles/`
+as PNG (JPEG works too) and can be replaced file by file.
+
 ## Anti-peek, around one table
 
 - **The board is public:** every seat's board looks the same whatever the role; nothing on it is a secret.

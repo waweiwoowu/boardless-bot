@@ -5,6 +5,7 @@ import {toyGame} from '@boardless/engine/toy';
 import {avalonGame} from '@boardless/game-avalon';
 import {Admin} from './admin.js';
 import {BoardlessApp} from './app.js';
+import {AssetCatalog} from './assets.js';
 import {Backups} from './backup.js';
 import type {BotConfig} from './config.js';
 import {DevTools} from './dev/tools.js';
@@ -38,6 +39,8 @@ export interface Core {
   stats: StatsService;
   /** Nightly backups, when the process takes them (`backupDir`): index.ts ticks them every minute. */
   backups: Backups | undefined;
+  /** Every game's images, by game and asset id. */
+  assets: AssetCatalog;
   /** The dev tools, built only outside prod with DEV_FAKE_PLAYERS on (the first of two guards). */
   dev: DevTools | undefined;
   app: BoardlessApp;
@@ -96,6 +99,8 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     store = openStore(dbPath);
   }
   const games = createRegistry(opts.games ?? gamesFor(config), {prod: config.appEnv === 'prod'});
+  // Each game's pictures (its assets/manifest.json), read once (03 §3, game images).
+  const assets = new AssetCatalog(games.list(), log);
   // The services refer to each other through these late-bound hooks: the outbox reports a 403 to the tables, the
   // runner reports ends to the tables and every dispatch to the dev tools.
   let tables: TableService | undefined;
@@ -108,6 +113,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     ...opts.outbox,
   });
   const runner = new GameRunner({
+    assets,
     store,
     games,
     outbox,
@@ -185,6 +191,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     store,
     metrics: new Metrics(),
     games,
+    assets,
     scheduler,
     outbox,
     runner,

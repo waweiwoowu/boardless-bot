@@ -203,8 +203,8 @@ boardless[1 小明]> :tap 開始
   │ 只有你能看；/role 可以再傳一次這張卡。
   │ 
   │ 看好了就按「▶️ 看好了，繼續」；20 秒後看板也會自動出現。
-  │ [1 👁 看身分]
-  │ [2 ▶️ 看好了，繼續]
+  │ [1 👁 看身分] [2 🖼 角色圖]
+  │ [3 ▶️ 看好了，繼續]
   · [game] 1000 g1 seat:1 -> DraftChanged
   · [game] 1000 g1 seat:1 -> TeamProposed
   · [game] 1000 g1 seat:1 -> VoteCast

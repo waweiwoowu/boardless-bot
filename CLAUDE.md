@@ -50,8 +50,10 @@ any message's text (👁 popups only — a tapped spoiler stays open on a phone)
 without the vote track; `/name` with ✏️ 改名字, a character rule and `/name志明`; "did you mean" for a mistyped
 command; and Avalon's house rule, the leader taking a team back once (⚙️, on by default). Then their second notes ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#the-friends-second-notes-built-2026-10-05)): the review has
 its own ▶️ before the post-game card, the take-back is said in the next vote, the team's ✅ is greyed out until the count
-is right, and 📜 on the vote section shows the record in place. **Still open:** the friends' check of all this, and an
-online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+is right, and 📜 on the vote section shows the record in place. Game images are built with placeholders ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#game-images-built-2026-10-05)): each game's
+`assets/` (PNG or JPEG, a manifest), and 🖼 on the role card — blurred, deleted after 15 s. The branch is
+`feat/playtest-feedback`. **Still open:** real role art, the friends' check of all this, and an online game with real
+players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 

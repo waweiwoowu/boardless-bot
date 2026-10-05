@@ -332,6 +332,19 @@ export function tableCopy(lang: Lang) {
     promptClosed: () => t('⌛ 已結束', '⌛ Closed'),
     /** The popup with what this seat knows: no secret is ever in a message's text (S5). */
     peekButton: () => t('👁 看身分', '👁 Show my role'),
+    /** The role picture: blurred and protected, deleted again after a few seconds (a tapped spoiler stays open). */
+    roleImageButton: () => t('🖼 角色圖', '🖼 Role picture'),
+    roleImageCaption: (seconds: number) =>
+      t(
+        `🖼 你的角色（點一下顯示）｜${seconds} 秒後自動刪除`,
+        `🖼 Your role (tap to reveal) | deleted in ${seconds} s`,
+      ),
+    roleImageSent: (seconds: number) =>
+      t(
+        `🖼 角色圖在最下面，${seconds} 秒後刪除`,
+        `🖼 Your picture is at the bottom, gone in ${seconds} s`,
+      ),
+    noRoleImage: () => t('這局沒有角色圖', 'No role picture in this game'),
     /** A finished game's result, alone in the chat until this is pressed or the outro runs out. */
     outroButton: () => t('▶️ 看復盤', '▶️ See the review'),
     /** The review's own ▶️: the post-game card comes on it, so the review isn't pushed away (the friends' notes). */

@@ -53,6 +53,9 @@ before the bot or the console sees it.
   rejection), its votes are never revealed, and `withdrawals` keeps the public record (`/history`: "↩️ 撤回"). The
   vote prompts are deleted like any finished prompt; the re-proposed team's vote prompt says what happened. Fake leaders never use it. A state
   from before has neither field and offers it.
+- **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
+  name) and `CREDITS.md`; `index.ts` points `GameDef.assets` there, `roleImage` names `roles/<myRole>`. Every role in
+  `ROLES` needs its picture (a test checks).
 - **The end:** `summary` is the review alone, ending with the `/history` hint; the vote track is no longer sent.
 - **The team's ✅** is a disabled button until the draft has the team's size (`decide` still checks it).
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, so a menu still on screen

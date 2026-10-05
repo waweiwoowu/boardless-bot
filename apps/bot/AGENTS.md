@@ -109,6 +109,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **📜 on the last section:** when the game has a `history`, the runtime adds 📜 本局紀錄 (`h:…:rec`) to the last
   section; a press (`showRecord`, answered by state) draws that slot as the record, with ⬅️ (`h:…:sec`) to go back —
   per game and chat, in memory, redrawn with every dispatch like any section; the end draws it back without 📜.
+- **The 🖼 role picture** (game images): `AssetCatalog` (`assets.ts`) reads each game's manifest at boot and leaves
+  out a bad entry with one log line. The role card gets 🖼 beside 👁 when the seat has a picture; a press
+  (`pk:…:img`, `roleImage`) shows it in a section slot keyed `role-image` — blurred, protected, silent — and
+  `outbox.remove`s it after `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync. `TelegramTransport`
+  sends a `photo` with `sendPhoto`, uploading the file once and reusing Telegram's `file_id` (in memory).
 - **The 👁 row on any message:** a message the game marks `peek` gets the row (`withPeek`); the role card has it
   anyway. No secret goes in a message's text.
 - **Deadlines (P3):** `arm()` (after every dispatch and at boot) sets one timer per deadline, carrying the step, and

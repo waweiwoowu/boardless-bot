@@ -12,6 +12,10 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **Role pictures.** The role card has **🖼 角色圖**: the seat's picture, blurred and protected, deleted again after 15
+  seconds (a tapped picture stays visible on a phone). Avalon ships blank placeholders (PNG; JPEG works too) in
+  `packages/game-avalon/assets/`, listed in its `manifest.json`, to be replaced with real art; the image copies them.
+  A game declares its pictures (`GameDef.assets`) and names them by id; the bot uploads each once per run.
 - **The bot boots and answers in its private chat (P0).** `/start` welcomes a player and `/help` lists what works so
   far, in 繁體中文 for Chinese clients and English for English ones (`DEFAULT_LANG` for anyone else). An unknown
   command or plain text is pointed at `/help`, and a sticker, photo or voice note gets a "text and buttons only"

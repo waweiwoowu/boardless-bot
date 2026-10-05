@@ -123,7 +123,7 @@ describe('a table of Avalon', () => {
       // No spoiler (one tapped stays open on a phone): the secret is the 👁 popup's.
       expect(card!.message.spoilers ?? []).toEqual([]);
       expect(w.buttonsOf(card!).map((b) => b.label)).toEqual(
-        p.lang === 'en' ? ['👁 Show my role'] : ['👁 看身分'],
+        p.lang === 'en' ? ['👁 Show my role', '🖼 Role picture'] : ['👁 看身分', '🖼 角色圖'],
       );
       expect(board!.pinned).toBe(true);
     }
@@ -817,14 +817,18 @@ describe('the intro: a new game opens with the role card alone (the owner’s li
     expect(card.message.text).toMatch(
       /\n\n看好了就按「▶️ 看好了，繼續」；20 秒後看板也會自動出現。$/,
     );
-    expect(w.buttonsOf(card).map((b) => b.label)).toEqual(['👁 看身分', '▶️ 看好了，繼續']);
+    expect(w.buttonsOf(card).map((b) => b.label)).toEqual([
+      '👁 看身分',
+      '🖼 角色圖',
+      '▶️ 看好了，繼續',
+    ]);
     expect(w.last(amy)).toMatch(/the board shows up by itself in 20 s\.$/);
     // The leader goes on: the card loses ▶️ and its line (edited in place), the board is pinned, the prompt last.
     expect(await w.tap(ming, '看好了')).toEqual({});
     const tidied = w.transport.get(ming.id, card.id)!;
     expect(tidied.message.text).not.toContain('▶️');
     expect(tidied.message).toMatchObject({protect: true});
-    expect(w.buttonsOf(tidied).map((b) => b.label)).toEqual(['👁 看身分']);
+    expect(w.buttonsOf(tidied).map((b) => b.label)).toEqual(['👁 看身分', '🖼 角色圖']);
     expect(w.pinned(ming)[0]).toContain('⏳ 隊長 1 號 小明 正在選 2 人…');
     expect(w.last(ming)).toMatch(/^👑 你是第 1 輪隊長/);
     // The leader proposes while the others still read: their chats don't move.
@@ -869,7 +873,7 @@ describe('the intro: a new game opens with the role card alone (the owner’s li
     await w.tap(ming, '確定結束');
     const card = w.transport.messages(hua.id).find((m) => m.message.text.startsWith('🎭'))!;
     expect(card.message.text).not.toContain('▶️');
-    expect(w.buttonsOf(card).map((b) => b.label)).toEqual(['👁 看身分']);
+    expect(w.buttonsOf(card).map((b) => b.label)).toEqual(['👁 看身分', '🖼 角色圖']);
     expect(w.transport.pinned(hua.id)).toEqual([]);
     expect(w.texts(hua).some((t) => t.includes('正在選'))).toBe(false); // no board was ever sent
     expect(w.last(hua)).toContain('結束');
@@ -1049,5 +1053,42 @@ describe('📜 on the vote section: the record in place, and back (the friends�
     await w.tap(ming, '確定結束');
     expect(shown().message.text).toMatch(/^📊 上次投票結果/);
     expect(w.buttonsOf(shown())).toEqual([]);
+  });
+});
+
+describe('🖼 the role picture (game images, 2026-10-05)', () => {
+  it('sends the seat’s picture blurred and protected, replaces it on a second press, and deletes it soon', async () => {
+    const {w, roles} = await started();
+    const role = roles[1]!; // 阿華 sits at seat 2
+    expect(await w.tap(hua, '角色圖')).toEqual({text: '🖼 角色圖在最下面，15 秒後刪除'});
+    const first = w.transport.last(hua.id)!;
+    expect(first.message).toMatchObject({
+      text: '🖼 你的角色（點一下顯示）｜15 秒後自動刪除',
+      photo: {asset: `roles/${role}`, spoiler: true},
+      protect: true,
+      silent: true,
+    });
+    expect(first.message.photo!.file).toMatch(/assets[\\/]roles[\\/]\w+\.png$/);
+    expect(w.logs.some((l) => l.includes(role))).toBe(false); // the log line is pk:4821:N:img, no role
+    // A second press: the old one goes, a new one comes; 15 s after that, it goes too.
+    w.scheduler.advance(5000);
+    await w.tap(hua, '角色圖');
+    const second = w.transport.last(hua.id)!;
+    expect(w.transport.get(hua.id, first.id)!.deleted).toBe(true);
+    w.scheduler.advance(10_000);
+    await w.settle();
+    expect(w.transport.get(hua.id, second.id)!.deleted).toBe(false);
+    w.scheduler.advance(5000);
+    await w.settle();
+    expect(w.transport.get(hua.id, second.id)!.deleted).toBe(true);
+  });
+
+  it('deletes a picture still shown when the game ends', async () => {
+    const {w} = await started();
+    await w.tap(wang, '角色圖');
+    const shown = w.transport.last(wang.id)!;
+    await w.say(ming, '/end');
+    await w.tap(ming, '確定結束');
+    expect(w.transport.get(wang.id, shown.id)!.deleted).toBe(true);
   });
 });

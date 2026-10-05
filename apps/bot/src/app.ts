@@ -170,6 +170,11 @@ export class BoardlessApp {
       return {};
     }
     const user = this.fresh(caller);
+    if (cb.ns === 'pk' && cb.arg === 'img') {
+      // 🖼 on the role card: the picture goes to the chat (deleted again soon); the toast says where.
+      const text = this.o.runner.roleImage(user, cb, caller.lang);
+      return text ? {text} : expired;
+    }
     if (cb.ns === 'pk') {
       const text = this.o.runner.peek(user, cb, caller.lang);
       return text ? {text: text.slice(0, 200), alert: true} : expired;

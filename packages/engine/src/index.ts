@@ -42,4 +42,5 @@ export {
   type TextRange,
   type UiButton,
   type UiMessage,
+  type UiPhoto,
 } from './ui.js';

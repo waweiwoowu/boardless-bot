@@ -1,5 +1,5 @@
 import type {UiButton, UiMessage} from '@boardless/engine';
-import {GrammyError, HttpError, type Api} from 'grammy';
+import {GrammyError, HttpError, InputFile, type Api} from 'grammy';
 import type {InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity} from 'grammy/types';
 import {TransportError, type Transport, type TransportErrorKind} from '../transport/transport.js';
 import {splitMessageText, TELEGRAM_TEXT_LIMIT} from './message-limit.js';
@@ -49,6 +49,8 @@ export function telegramErrorKind(err: unknown): TransportErrorKind {
 }
 
 const LIMIT = TELEGRAM_TEXT_LIMIT;
+/** A photo's caption is shorter than a message (Bot API: 1024 characters). */
+const CAPTION_LIMIT = 1024;
 
 /**
  * The outbox's {@link Transport} over the Bot API (grammY), with auto-retry already installed on `api` (429s and
@@ -56,9 +58,13 @@ const LIMIT = TELEGRAM_TEXT_LIMIT;
  * part may buzz. A message with spoilers is kept whole (its offsets are the first part's).
  */
 export class TelegramTransport implements Transport {
+  /** Telegram's id for each picture once uploaded (by file on disk): sent again by id, not uploaded again. */
+  private readonly photoIds = new Map<string, string>();
+
   constructor(private readonly api: Api) {}
 
   async send(chatId: number, message: UiMessage): Promise<number> {
+    if (message.photo?.file) return this.sendPhoto(chatId, message, message.photo.file);
     const entities = spoilerEntities(message);
     const parts = entities ? [message.text.slice(0, LIMIT)] : splitMessageText(message.text);
     let messageId = 0;
@@ -78,6 +84,28 @@ export class TelegramTransport implements Transport {
       messageId = sent.message_id;
     }
     return messageId;
+  }
+
+  /**
+   * A picture with the text as its caption (≤ 1024 characters), blurred with `has_spoiler` when asked. Uploaded from
+   * disk the first time (PNG or JPEG), by Telegram's file id after that — in memory: a restart uploads once more.
+   */
+  private async sendPhoto(chatId: number, message: UiMessage, file: string): Promise<number> {
+    const entities = spoilerEntities(message);
+    const known = this.photoIds.get(file);
+    const sent = await this.call(() =>
+      this.api.sendPhoto(chatId, known ?? new InputFile(file), {
+        caption: message.text.slice(0, CAPTION_LIMIT),
+        ...(entities ? {caption_entities: entities} : {}),
+        ...(message.photo?.spoiler ? {has_spoiler: true} : {}),
+        ...(message.buttons?.length ? {reply_markup: inlineKeyboard(message.buttons)} : {}),
+        ...(message.silent ? {disable_notification: true} : {}),
+        ...(message.protect ? {protect_content: true} : {}),
+      }),
+    );
+    const id = sent.photo?.at(-1)?.file_id;
+    if (id && !known) this.photoIds.set(file, id);
+    return sent.message_id;
   }
 
   async edit(chatId: number, messageId: number, message: UiMessage): Promise<void> {

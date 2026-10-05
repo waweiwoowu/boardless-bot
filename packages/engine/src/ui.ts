@@ -22,8 +22,21 @@ export type UiButton = {label: string; style?: ButtonStyle} & (
  * A message as the bot means it, before any transport touches it (03 §3): Telegram renders it, the console prints it,
  * the tests compare it. Plain text — no Markdown, no parse mode, so a nickname never needs escaping.
  */
+/**
+ * A picture with a message (the text is its caption, ≤ 1024 characters): a game names it by `asset` — an id in its
+ * `assets/manifest.json` — and the runtime fills in `file`, the image on disk (PNG or JPEG). `spoiler` blurs it until
+ * tapped; it stays open after that, like a text spoiler, so a secret picture is deleted again soon (the role picture).
+ */
+export interface UiPhoto {
+  asset: string;
+  file?: string;
+  spoiler?: boolean;
+}
+
 export interface UiMessage {
   text: string;
+  /** A picture, the text its caption: sent, never edited (03 §3, game images). */
+  photo?: UiPhoto;
   /** Spans blurred until tapped (role names, words): Telegram spoiler entities, no parse mode needed. */
   spoilers?: TextRange[];
   /** Rows of buttons under the message. */
