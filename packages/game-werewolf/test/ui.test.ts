@@ -1,4 +1,4 @@
-import type {Prompt} from '@boardless/engine';
+import type {Prompt, RenderContext} from '@boardless/engine';
 import {describe, expect, it} from 'vitest';
 import {werewolfRules, werewolfUi, type WerewolfAction, type WerewolfState} from '../src/index.js';
 import {lobbyLines, rejectionText} from '../src/copy.js';
@@ -168,7 +168,7 @@ describe('the day', () => {
     s = play(s, {seat: 3}, {type: 'pass'}).state;
     const step4 = werewolfUi.prompt(promptOf(s, 4), view(s, 4), ctxFor(9, 'zh', 4));
     expect(step3).toEqual(step4);
-    expect(step3.text).toContain('💬 遺言時間');
+    expect(step3.text).toContain('💬 遺言時間：直接說給大家聽。');
     let h = night(dealt(NINE), {kill: 3}).state;
     h = play(h, {seat: 3}, {type: 'aim', target: 7}).state;
     const aimed = werewolfUi.prompt(promptOf(h, 3), view(h, 3), ctxFor(9, 'zh', 3));
@@ -181,6 +181,17 @@ describe('the day', () => {
     expect(werewolfUi.announce(view(h, 1), view(shot, 1), ctxFor(9))[0]!.text).toBe(
       '💥 3 號 小王 是獵人！開槍帶走了 7 號 大雄。',
     );
+  });
+
+  it('says how to speak at this table: out loud in person, typed online', () => {
+    const s = night(dealt(NINE), {kill: 0}).state;
+    const speaker = s.speeches!.order[0]!;
+    const speech = (mode: RenderContext['mode']) =>
+      werewolfUi.prompt(promptOf(s, speaker), view(s, speaker), {...ctxFor(9, 'zh', speaker), mode})
+        .text;
+    expect(speech('in_person')).toContain('直接說給大家聽。');
+    expect(speech('online')).toContain('你打的字會轉給同桌的每個人。');
+    expect(speech('online')).not.toContain('直接說');
   });
 
   it('shows the vote seat by seat in the section once revealed, and a tie going to a PK', () => {
@@ -241,12 +252,31 @@ describe('the end', () => {
     expect(review!.text).toContain('🔮 預言家 1 號 小明：查驗 2 次，查到 2 隻狼');
   });
 
+  it('puts an exiled hunter’s shot after the vote that exiled him, in the review and the record', () => {
+    let s = passSteps(night(dealt(NINE), {kill: 4, check: 7}).state);
+    s = voteAll(endSpeeches(s), {1: 3, 2: 3, 5: 3, 6: 3}).state;
+    s = play(s, {seat: 3}, {type: 'aim', target: 7}).state;
+    s = passSteps(play(s, {seat: 3}, {type: 'shoot'}).state);
+    s = passSteps(night(s, {kill: 5, poison: 8}).state);
+    s = voteAll(endSpeeches(s), {1: 9, 2: 9, 6: 9}).state;
+    expect(s.stage).toBe('over');
+    const omniscient = werewolfRules.view(s, 'omniscient');
+    const [review] = werewolfUi.summary(omniscient, ctxFor(9));
+    expect(review!.text).toContain(
+      '☀️ 第 1 天：3 號 小王 被放逐（4 票）\n💥 3 號 小王（獵人）開槍帶走了 7 號 大雄\n🌙 第 2 夜',
+    );
+    const [record] = werewolfUi.history!(omniscient, ctxFor(9));
+    expect(record!.text).toContain('  → 3 號 小王 被放逐\n 💥 3 → 7🐺\n');
+  });
+
   it('keeps the record to public facts during the game', () => {
     let s = night(dealt(NINE), {kill: 4, check: 7}).state;
     s = voteAll(endSpeeches(passSteps(s)), {1: 7, 2: 7, 3: 8}).state;
     const [record] = werewolfUi.history!(view(s, 5), ctxFor(9, 'zh', 5));
     expect(record!.text).toContain('🌙 第 1 夜：4 號出局');
-    expect(record!.text).toContain(' 🗳️ 放逐投票：7：2 票（1 2）｜8：1 票（3）｜棄票');
+    expect(record!.text).toContain(
+      ' 🗳️ 放逐投票：7 號 2 票（1 2）｜8 號 1 票（3）｜棄票（5 6 7 8 9）',
+    );
     expect(record!.text).not.toMatch(/驗|刀|🐺/);
   });
 });

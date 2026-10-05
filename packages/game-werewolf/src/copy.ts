@@ -42,6 +42,9 @@ export function teamName(team: Team, lang: Lang): string {
   return team === 'good' ? pick(lang)('好人陣營', 'Good') : pick(lang)('狼人陣營', 'the Wolves');
 }
 
+/** English plurals, where adding an "s" won't do (only the villagers and the wolves come more than once). */
+const PLURALS: Partial<Record<RoleId, string>> = {wolf: 'Werewolves', villager: 'Villagers'};
+
 /** "預言家、女巫、獵人、平民×3｜狼人×3": the roles in play, good then the wolves, repeats counted. */
 export function rolesLine(roles: readonly RoleId[], lang: Lang): string {
   const t = pick(lang);
@@ -50,7 +53,7 @@ export function rolesLine(roles: readonly RoleId[], lang: Lang): string {
       .map((r) => {
         const n = roles.filter((x) => x === r).length;
         const name = roleName(r, lang);
-        return n > 1 ? t(`${name}×${n}`, `${n} ${name}s`) : name;
+        return n > 1 ? t(`${name}×${n}`, `${n} ${PLURALS[r] ?? `${name}s`}`) : name;
       })
       .join(t('、', ', '));
   return `${side('good')}${t('｜', ' | ')}${side('wolves')}`;

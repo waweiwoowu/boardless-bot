@@ -27,7 +27,7 @@ import {
   winText,
 } from './copy.js';
 import {ROLES, TEAM_OF, type EndReason, type RoleId, type Team} from './roles.js';
-import type {Choice, Reveal, WerewolfAction, WerewolfView} from './rules.js';
+import type {Choice, Reveal, Shot, WerewolfAction, WerewolfView} from './rules.js';
 import type {WerewolfSettings} from './settings.js';
 
 /**
@@ -60,6 +60,13 @@ function compact(seat: Seat, ctx: RenderContext): string {
 const livingOf = (view: WerewolfView): Seat[] => view.alive.flatMap((a, i) => (a ? [i + 1] : []));
 
 const deathOf = (view: WerewolfView, seat: Seat) => view.deaths.find((d) => d.seat === seat);
+
+/** Day `n`'s shots in the order they happened: a hunter who died in the night shoots before the vote, an exiled one after it. */
+function shotsOf(view: WerewolfView, n: number): {dawn: Shot[]; exile: Shot[]} {
+  const shots = view.shots.filter((s) => s.day === n);
+  const exiled = (s: Shot) => deathOf(view, s.hunter)?.cause === 'exile';
+  return {dawn: shots.filter((s) => !exiled(s)), exile: shots.filter(exiled)};
+}
 
 function endText(reason: EndReason | null, lang: Lang): string {
   const t = pick(lang);
@@ -134,10 +141,8 @@ function gameLog(view: WerewolfView, ctx: RenderContext): string[] {
         ? `💀 ${nightName(n, ctx.lang)}${t('：', ': ')}${names(dead, ctx)}`
         : `☀️ ${nightName(n, ctx.lang)}${t('：平安夜', ': nobody died')}`,
     );
-    // A shot by a hunter who died in the night comes before the day's vote; an exiled hunter's after it.
-    const shots = view.shots.filter((s) => s.day === n);
-    const exiledHunter = (s: {hunter: Seat}) => deathOf(view, s.hunter)?.cause === 'exile';
-    for (const s of shots.filter((x) => !exiledHunter(x))) lines.push(shotLine(s, ctx));
+    const shots = shotsOf(view, n);
+    for (const s of shots.dawn) lines.push(shotLine(s, ctx));
     const reveals = view.reveals.filter((r) => r.day === n);
     reveals.forEach((r) => {
       lines.push(
@@ -145,7 +150,7 @@ function gameLog(view: WerewolfView, ctx: RenderContext): string[] {
           revealOutcome(r, view, ctx),
       );
     });
-    for (const s of shots.filter(exiledHunter)) lines.push(shotLine(s, ctx));
+    for (const s of shots.exile) lines.push(shotLine(s, ctx));
   }
   return lines;
 }
@@ -310,8 +315,8 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
         'What the pick does depends on your role: tap "👁 Show my role".',
       ),
     );
+    b.line();
   }
-  b.line();
   b.line(t('已選：', 'Picked: ') + choiceText(view.myPick, ctx));
   if (p.options.length === 0) b.line(t('（等天亮…）', '(Waiting for dawn…)'));
   b.line(
@@ -341,10 +346,12 @@ function deathPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
   const b = new TextBuilder().line(t('💀 你出局了。', '💀 You are out.')).line();
   if (step?.lastWords) {
     b.line(
-      t(
-        '💬 遺言時間：面對面就直接說；線上打的字會轉給大家。',
-        '💬 Your last words: say them out loud in person; online, what you type goes to everyone.',
-      ),
+      ctx.mode === 'online'
+        ? t(
+            '💬 遺言時間：你打的字會轉給同桌的每個人。',
+            '💬 Your last words: what you type goes to everyone at the table.',
+          )
+        : t('💬 遺言時間：直接說給大家聽。', '💬 Your last words: say them out loud.'),
     );
   } else {
     b.line(t('（這次沒有遺言。）', '(No last words this time.)'));
@@ -397,10 +404,9 @@ function speechPrompt(view: WerewolfView, ctx: RenderContext): UiMessage {
     .line(head)
     .line()
     .line(
-      t(
-        '面對面就直接說；線上打的字會轉給大家。',
-        'In person, just talk; online, what you type goes to everyone.',
-      ),
+      ctx.mode === 'online'
+        ? t('你打的字會轉給同桌的每個人。', 'What you type goes to everyone at the table.')
+        : t('直接說給大家聽。', 'Just talk to the table.'),
     )
     .line(
       t(
@@ -629,11 +635,19 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
   const night = view.stage === 'night' && view.task !== null;
   switch (role) {
     case 'wolf': {
+      // The pack, the dead ones said as such (they still count: a wolf knows whom it lost).
       const mates = (view.pack ?? []).filter((s) => s !== view.me);
+      const living = mates.filter((s) => view.alive[s - 1]);
+      const out = mates.filter((s) => !view.alive[s - 1]);
       parts.push(
-        mates.length > 0
-          ? t(`狼隊友：${numbers(mates, 'zh')}`, `pack: ${numbers(mates, 'en')}`)
-          : t('只有你一隻狼', 'the only werewolf'),
+        mates.length === 0
+          ? t('只有你一隻狼', 'the only werewolf')
+          : t(
+              `狼隊友：${living.length > 0 ? numbers(living, 'zh') : '都出局了'}` +
+                (out.length > 0 && living.length > 0 ? `（${numbers(out, 'zh')}已出局）` : ''),
+              `pack: ${living.length > 0 ? numbers(living, 'en') : 'all out'}` +
+                (out.length > 0 && living.length > 0 ? ` (${numbers(out, 'en')} out)` : ''),
+            ),
       );
       if (view.packPicks) {
         parts.push(
@@ -886,8 +900,10 @@ function summary(view: WerewolfView, ctx: RenderContext): UiMessage[] {
     const actions = nightActions(n, view, ctx);
     if (actions) lines.push(`🌙 ${nightName(n, ctx.lang)}${t('：', ': ')}${actions}`);
     if (n <= view.day) {
-      for (const s of view.shots.filter((x) => x.day === n)) lines.push(shotLine(s, ctx));
+      const shots = shotsOf(view, n);
+      for (const s of shots.dawn) lines.push(shotLine(s, ctx));
       for (const line of dayLine(n, view, ctx)) lines.push(`☀️ ${line}`);
+      for (const s of shots.exile) lines.push(shotLine(s, ctx));
     }
   }
   const best = highlights(view, ctx);
@@ -937,21 +953,24 @@ function history(view: WerewolfView, ctx: RenderContext): UiMessage[] {
     const actions = nightActions(n, view, ctx);
     if (actions) lines.push(`    ${actions}`);
     const reveals = view.reveals.filter((r) => r.day === n);
-    const shots = view.shots.filter((s) => s.day === n);
-    if (reveals.length > 0 || shots.length > 0) lines.push(`☀️ ${dayName(n, ctx.lang)}`);
-    const exiledHunter = (s: {hunter: Seat}) => deathOf(view, s.hunter)?.cause === 'exile';
-    for (const s of shots.filter((x) => !exiledHunter(x))) {
-      lines.push(` 💥 ${s.hunter}${wolf(s.hunter)} → ${s.target}${wolf(s.target)}`);
+    const shots = shotsOf(view, n);
+    const shot = (s: Shot) => ` 💥 ${s.hunter}${wolf(s.hunter)} → ${s.target}${wolf(s.target)}`;
+    if (reveals.length > 0 || shots.dawn.length > 0 || shots.exile.length > 0) {
+      lines.push(`☀️ ${dayName(n, ctx.lang)}`);
     }
+    for (const s of shots.dawn) lines.push(shot(s));
     reveals.forEach((r) => {
       const counts = r.candidates
         .map((c) => ({c, by: r.ballots.flatMap((b, j) => (b === c ? [j + 1] : []))}))
         .filter((x) => x.by.length > 0)
         .sort((a, b) => b.by.length - a.by.length || a.c - b.c)
-        .map(
-          ({c, by}) =>
-            `${c}${wolf(c)}${t(`：${by.length} 票（`, `: ${by.length} (`)}${by.map((s) => `${s}${wolf(s)}`).join(' ')}${t('）', ')')}`,
-        );
+        .map(({c, by}) => {
+          const from = by.map((s) => `${s}${wolf(s)}`).join(' ');
+          return t(
+            `${c} 號${wolf(c)} ${by.length} 票（${from}）`,
+            `#${c}${wolf(c)} ${by.length} (${from})`,
+          );
+        });
       const abstained = r.ballots.flatMap((b, j) => (b === 0 ? [j + 1] : []));
       const missed = missedVotes(r);
       const label =
@@ -960,17 +979,15 @@ function history(view: WerewolfView, ctx: RenderContext): UiMessage[] {
         label +
           (counts.length > 0 ? counts.join(t('｜', ' | ')) : t('沒有人得票', 'no votes')) +
           (abstained.length > 0
-            ? t(`｜棄票 ${abstained.join(' ')}`, ` | abstained ${abstained.join(' ')}`)
+            ? t(`｜棄票（${abstained.join(' ')}）`, ` | abstained (${abstained.join(' ')})`)
             : '') +
           (missed.length > 0
-            ? t(`｜沒投 ${missed.join(' ')}`, ` | no vote ${missed.join(' ')}`)
+            ? t(`｜沒投（${missed.join(' ')}）`, ` | no vote (${missed.join(' ')})`)
             : ''),
       );
       lines.push(`  → ${revealOutcome(r, view, ctx)}`);
     });
-    for (const s of shots.filter(exiledHunter)) {
-      lines.push(` 💥 ${s.hunter}${wolf(s.hunter)} → ${s.target}${wolf(s.target)}`);
-    }
+    for (const s of shots.exile) lines.push(shot(s));
     lines.push('');
   }
   return [{text: lines.join('\n').trimEnd(), silent: true}];
