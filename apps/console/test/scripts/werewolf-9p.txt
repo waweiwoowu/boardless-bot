@@ -1,0 +1,37 @@
+# 狼人殺 at nine seats, in person — the standard 預女獵: seer, witch, hunter, three villagers, three werewolves — the
+# owner and eight fake players. 🔀 🎲 seats the owner ninth (the scripted console reverses the order), and the fixed
+# seed makes the owner a werewolf with 3 and 4. In person every living player gets the same night prompt — a button per
+# living seat, 🙅 and 👁 — whatever their role (:views: every board alike too); what a pick means and the pack's live
+# picks are in the owner's 👁 popup only, and every night move is logged the same way (NightMove). Dawn waits for the
+# shortest night (:wait 60): the witch is dead, her step passes, and the speeches go round from seat 6. The owner ends
+# theirs, types a vote, and the vote section shows it seat by seat. The pack loses 3 and 4 to exiles; on day 3 the
+# owner is voted out and good wins: the final board shows every role, the review every night's actions.
+/new 狼人殺
+/dev fake 8
+:tap 座位
+:tap 隨機
+:edits off
+:tap 開始
+:tap 看好了
+:tap 看身分
+:views
+:tap 🤖 Nova
+:tap 看身分
+:wait 60
+:tap 結束發言
+6
+:tap 看身分
+:tap 🤖 Kiki
+:wait 60
+說完了
+:tap 🤖 Momo
+:tap 看身分
+:tap 🤖 Momo
+:wait 60
+/history
+:tap 結束發言
+:edits on
+:tap 🤖 大雄
+# The result alone first (the outro): ▶️ 看復盤 brings the review, then its own ▶️ the post-game card.
+:tap 看復盤
+:tap 繼續
