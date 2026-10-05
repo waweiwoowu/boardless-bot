@@ -5,8 +5,9 @@
 # a pick can change until ✅, and what it means is in the 👁 popup only. The fake wolves follow the latest pick and
 # confirm once every wolf has picked, so the owner leads the pack: 👁 shows their picks, ✓ once confirmed, and the
 # owner's ✅, the last, decides. Every night move is logged the same way (NightMove). Dawn waits for the shortest night
-# (:wait 60) and is no message of its own: the day section (📊, silent) says it, edited in place every day. The owner
-# types a vote; day 2 ties into a PK; on night 3 the pack kills the last villager and the wolves win (屠邊).
+# (:wait 60) and is no message of its own: the day section (📊, silent) says it, edited in place every day. A vote is a
+# tap and ✅ too (typing is no move: the owner's live check); day 1 ties into a PK; on night 3 the pack kills the last
+# villager and the wolves win (屠邊).
 /new 狼人殺
 /dev fake 8
 :tap 座位
@@ -20,17 +21,21 @@
 :tap 看身分
 :tap ✅ 確定
 :wait 60
+# Day 1: the owner's vote is a tap, then ✅, the last: it reveals the vote — a tie, so 2 and 6 speak again and the
+# others vote between them.
 :tap 結束發言
-6
-# Night 2: the fakes picked 8; the owner picks Kiki, and they follow.
+:tap 🤖 大雄
+:tap ✅ 確定
+:tap 🤖 Momo
+:tap ✅ 確定
+# Night 2: the fakes picked Kiki and wait for the owner's pick to confirm (no ✓ yet); the owner joins them.
 :tap 看身分
 :tap 🤖 Kiki
 :tap ✅ 確定
 :wait 60
-說完了
-:tap 🤖 Lulu
-# A tie: 3 and 8 speak again, and the others vote between them — the owner keeps the packmate.
+:tap 結束發言
 :tap 🤖 阿福
+:tap ✅ 確定
 /history
 :tap 看身分
 :edits on
