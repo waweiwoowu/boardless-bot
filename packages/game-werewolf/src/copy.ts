@@ -290,8 +290,31 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
         `不能連續兩晚守同一個人（昨晚守了 ${p.seat} 號）`,
         `You can't guard the same player two nights running (#${p.seat} last night)`,
       );
-    case 'seer_done':
-      return t('你今晚已經查驗過了', 'You have checked someone tonight');
+    case 'confirmed':
+      return t('你今晚已經確定了，等天亮', 'Your pick tonight is confirmed: wait for dawn');
+    case 'no_pick':
+      return t(
+        '先點一位玩家（或 🙅），再按 ✅ 確定',
+        'Tap a player (or 🙅) first, then ✅ Confirm',
+      );
+    case 'wolf_tie': {
+      const tied = String(p.tied ?? '')
+        .split(',')
+        .map((x) => (x === '0' ? t('空刀', 'no kill') : t(`${x} 號`, `#${x}`)))
+        .join(t('、', ', '));
+      return t(
+        `你最後確定，會平票（${tied}）：改選其中一個再按 ✅`,
+        `You confirm last and it would tie (${tied}): pick one of them, then ✅`,
+      );
+    }
+    case 'wolf_agree': {
+      const target = Number(p.target);
+      const what = target === 0 ? t('空刀', 'no kill') : t(`刀 ${target} 號`, `kill #${target}`);
+      return t(
+        `這桌狼人要一致：隊友已確定${what}`,
+        `This table’s wolves must agree: a packmate confirmed ${what}`,
+      );
+    }
     case 'seer_self':
       return t('不能查驗自己', "You can't check yourself");
     case 'witch_wait':
@@ -299,8 +322,6 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
         '狼人還沒決定：等一下再選（按 👁 看）',
         'The wolves haven’t decided yet: wait, then choose (see 👁)',
       );
-    case 'witch_done':
-      return t('你今晚已經決定了', 'You have decided for tonight');
     case 'witch_no_antidote':
       return t(
         '解藥已經用完了：點別人＝用毒，🙅＝不用藥',
@@ -350,11 +371,11 @@ export function rulesText(lang: Lang): string {
   return pick(lang)(
     '🐺 狼人殺（6–12 人）\n' +
       '好人陣營（神職＋平民）對抗狼人陣營。機器人當主持人：發身分、帶夜晚、算票、宣布結果，大家都能玩。\n\n' +
-      '夜晚（大家同時進行）：\n' +
-      '• 狼人：一起選一個人殺（可以空刀，也可以刀自己人）。每隻狼都選了就決定：選最多的那位，平手就空刀。按 👁 看隊友選了誰。\n' +
-      '• 預言家：查驗一人是好人還是狼人，結果在 👁。\n' +
+      '夜晚（大家同時進行）：每個人點一位（或 🙅），再按「✅ 確定」；確定前都可以改，確定後就不能改。\n' +
+      '• 狼人：一起選一個人殺（可以空刀，也可以刀自己人）。按 👁 看隊友選了誰（✓＝已確定）。每隻狼都確定了才決定：選最多的那位；最後確定的人不能造成平票，要改選其中一位。\n' +
+      '• 預言家：查驗一人是好人還是狼人，確定後結果在 👁。\n' +
       '• 守衛：守護一人（可以守自己），不能連續兩晚守同一人。\n' +
-      '• 女巫：狼人決定後，看到誰被殺；一瓶解藥、一瓶毒藥，整局各一次，一晚只能用一瓶。點被殺的人＝救，點別人＝毒。\n' +
+      '• 女巫：狼人決定後，看到誰被殺；一瓶解藥、一瓶毒藥，整局各一次，一晚只能用一瓶。點被殺的人＝救，點別人＝毒，確定後才算。\n' +
       '• 面對面時，每個活著的人都會收到一樣的夜晚按鈕：平民點的只是「懷疑對象」（賽後統計用），這樣看別人的手機也看不出誰有身分。\n\n' +
       '天亮：公布昨晚出局的人（不說原因）。同守同救的人會死；被毒的人一定死。\n' +
       '白天：\n' +
@@ -368,13 +389,15 @@ export function rulesText(lang: Lang): string {
     '🐺 Werewolf (6–12 players)\n' +
       'Good (the gods and the villagers) against the Wolves. The bot is the narrator: it deals, runs the night, ' +
       'counts the votes and tells the results, so everyone plays.\n\n' +
-      'The night (everyone at once):\n' +
-      '• The werewolves pick one player to kill together (no kill, or a wolf, is allowed). Once every wolf has ' +
-      'picked it is decided: the most picked, a tie meaning no kill. 👁 shows the pack’s picks.\n' +
-      '• The seer checks one player: good or a werewolf, shown in 👁.\n' +
+      'The night (everyone at once): tap a player (or 🙅), then "✅ Confirm"; a pick can change until it is ' +
+      'confirmed, and not after.\n' +
+      '• The werewolves pick one player to kill together (no kill, or a wolf, is allowed). 👁 shows the pack’s ' +
+      'picks (✓ = confirmed). It is decided once every wolf has confirmed: the most picked; the last to confirm ' +
+      'may not leave a tie, and joins one of the tied picks.\n' +
+      '• The seer checks one player: good or a werewolf, shown in 👁 once confirmed.\n' +
       '• The guard protects one player (themselves too), never the same one two nights running.\n' +
       '• The witch, once the wolves have decided, sees who they attacked. One antidote and one poison a game, one a ' +
-      'night: tap the attacked player to save them, anyone else to poison them.\n' +
+      'night: tap the attacked player to save them, anyone else to poison them, then confirm.\n' +
       '• In person every living player gets the same night buttons: a villager’s pick is only a "suspect" (for ' +
       'the stats), so no screen shows who has a role.\n\n' +
       'Dawn: who died in the night, without how. Guarded and saved at once dies; poisoned always dies.\n' +

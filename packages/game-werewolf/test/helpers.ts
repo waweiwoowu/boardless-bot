@@ -86,9 +86,20 @@ export function play(state: WerewolfState, actor: Actor, action: WerewolfAction,
   return {state: result.reduce(werewolfRules.evolve, state), events: result};
 }
 
-/** A seat's night pick (0 = nobody). */
-export const pickAt = (state: WerewolfState, seat: number, target: number) =>
+/** A seat's night pick (0 = nobody), not yet confirmed. */
+export const chooseAt = (state: WerewolfState, seat: number, target: number) =>
   play(state, {seat}, {type: 'night', target});
+
+/** ✅ 確定: the seat's pick made final. */
+export const confirmAt = (state: WerewolfState, seat: number) =>
+  play(state, {seat}, {type: 'confirm'});
+
+/** A seat's night move as players make it: the pick (0 = nobody), then ✅. */
+export function pickAt(state: WerewolfState, seat: number, target: number) {
+  const chosen = chooseAt(state, seat, target);
+  const confirmed = confirmAt(chosen.state, seat);
+  return {state: confirmed.state, events: [...chosen.events, ...confirmed.events]};
+}
 
 /**
  * A whole night, in order: the wolves (each living wolf picks `kill`), then the guard, the seer, and finally the

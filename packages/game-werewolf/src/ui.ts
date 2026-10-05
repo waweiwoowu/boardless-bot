@@ -300,15 +300,25 @@ function choiceText(choice: Choice, ctx: RenderContext): string {
 }
 
 /**
- * The night prompt: **the same for every role** (S4) — the same words and the same buttons, a living seat each and
- * 🙅 — so in person nobody can tell from a glance what anyone is doing. What the pick means (kill, protect, check,
- * save or poison, or just a "suspect") is in the 👁 popup the runtime puts under it.
+ * The night prompt: **the same for every role** (S4) — the same words and the same buttons, a living seat each, 🙅
+ * and ✅ — so in person nobody can tell from a glance what anyone is doing. A pick can be changed until ✅ 確定 (the
+ * live check, 2026-10-05: a tap by mistake, a wolves' tie); what it means (kill, protect, check, save or poison, or
+ * just a "suspect") is in the 👁 popup the runtime puts under it. ✅ is grey until there is a pick, and once it is
+ * confirmed — which depends on the seat's own pick, never on its role.
  */
 function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const b = new TextBuilder().line(`🌙 ${nightName(view.night, ctx.lang)}`).line();
-  if (p.options.length > 0) {
-    b.line(t('選一位玩家，或按「🙅 不選」。', 'Pick a player, or tap "🙅 Nobody".'));
+  if (view.myConfirmed) {
+    b.line(t('✅ 已確定：', '✅ Confirmed: ') + choiceText(view.myPick, ctx));
+    b.line(t('（等天亮…）', '(Waiting for dawn…)'));
+  } else {
+    b.line(
+      t(
+        '選一位玩家（或「🙅 不選」），再按「✅ 確定」。',
+        'Pick a player (or "🙅 Nobody"), then tap "✅ Confirm".',
+      ),
+    );
     b.line(
       t(
         '這一選是什麼意思，看你的身分：按「👁 看身分」。',
@@ -316,21 +326,26 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
       ),
     );
     b.line();
+    b.line(t('已選：', 'Picked: ') + choiceText(view.myPick, ctx));
   }
-  b.line(t('已選：', 'Picked: ') + choiceText(view.myPick, ctx));
-  if (p.options.length === 0) b.line(t('（等天亮…）', '(Waiting for dawn…)'));
   b.line(
     view.wolvesDecided
       ? t('🐺 狼人：已經決定了', '🐺 The wolves: decided')
       : t('🐺 狼人：還在選…', '🐺 The wolves: still choosing…'),
   );
   if (p.options.length === 0) return b.build({peek: true});
-  const living = livingOf(view);
+  const confirm: UiButton = p.options.some((o) => o.arg === 'ok')
+    ? {label: t('✅ 確定', '✅ Confirm'), option: 'ok', style: 'success'}
+    : {
+        label: view.myConfirmed ? t('✅ 已確定', '✅ Confirmed') : t('✅ 確定', '✅ Confirm'),
+        disabled: true,
+      };
   return b.build({
     peek: true,
     buttons: [
-      ...seatRows(living, ctx, (s) => view.myPick === s),
+      ...seatRows(livingOf(view), ctx, (s) => view.myPick === s),
       [{label: t('🙅 不選', '🙅 Nobody') + (view.myPick === 0 ? ' ✓' : ''), option: '0'}],
+      [confirm],
     ],
   });
 }
@@ -515,72 +530,72 @@ function revealLines(r: Reveal, view: WerewolfView, ctx: RenderContext): string[
 const missedVotes = (r: Reveal): Seat[] => r.voters.filter((s) => r.ballots[s - 1] === null);
 
 /**
- * The vote section (like Avalon's): the last vote of the day, revealed seat by seat and what came of it, edited in
- * place — a PK shows the vote that tied it above. Public facts, the same for every role (S4).
+ * The day section (the live check, 2026-10-05: a message for every dawn and every shot felt like spam): **one message
+ * for the latest day, edited in place** — the night's deaths (never how), a shot, the vote seat by seat with its PK,
+ * what came of it, the idiot's card, an exiled hunter's shot. Like Avalon's vote section it is silent: the next prompt
+ * buzzes. The board keeps every day's line; `/history` and 📜 every vote. Public facts, the same for every role (S4).
  */
 function sections(view: WerewolfView, ctx: RenderContext): Section[] {
-  const last = view.reveals.at(-1);
-  if (!last) return [{key: 'vote', message: null}];
+  const n = view.day;
+  if (n === 0) return [{key: 'day', message: null}];
   const t = pick(ctx.lang);
-  const b = new TextBuilder().line(t('📊 上次投票結果', '📊 The last vote'));
-  const day = view.reveals.filter((r) => r.day === last.day);
-  day.forEach((r) => {
+  const b = new TextBuilder()
+    .line(t(`📊 ${dayName(n, 'zh')}的結果`, `📊 ${dayName(n, 'en')}: what happened`))
+    .line();
+  const dead = view.deaths
+    .filter((d) => d.night === n)
+    .map((d) => d.seat)
+    .sort((a, b) => a - b);
+  b.line(
+    dead.length > 0
+      ? t(
+          `🌙 ${nightName(n, 'zh')}出局：${names(dead, ctx)}`,
+          `🌙 ${nightName(n, 'en')}: ${names(dead, ctx)} died`,
+        )
+      : t(
+          `🌙 ${nightName(n, 'zh')}：平安夜，沒有人出局`,
+          `🌙 ${nightName(n, 'en')}: a quiet night, nobody died`,
+        ),
+  );
+  const shots = shotsOf(view, n);
+  for (const s of shots.dawn) b.line(shotLine(s, ctx));
+  for (const r of view.reveals.filter((x) => x.day === n)) {
     b.line();
     b.line(
       r.kind === 'pk'
         ? t(
-            `⚖️ ${dayName(r.day, 'zh')} PK 投票（${numbers(r.candidates, 'zh')}）`,
-            `⚖️ ${dayName(r.day, 'en')}, the PK vote (${numbers(r.candidates, 'en')})`,
+            `⚖️ PK 投票（${numbers(r.candidates, 'zh')}）`,
+            `⚖️ The PK vote (${numbers(r.candidates, 'en')})`,
           )
-        : t(`🗳️ ${dayName(r.day, 'zh')}放逐投票`, `🗳️ ${dayName(r.day, 'en')}: the exile vote`),
+        : t('🗳️ 放逐投票', '🗳️ The exile vote'),
     );
     for (const line of revealLines(r, view, ctx)) b.line(line);
     b.line(`→ ${revealOutcome(r, view, ctx)}`);
-  });
-  return [{key: 'vote', message: b.build({silent: true})}];
+    if (r.idiot) {
+      b.line(
+        view.settings.idiotImmune
+          ? t(
+              '🃏 白痴之後不能投票，也不會再被放逐',
+              '🃏 The Idiot votes no more, and can’t be exiled now',
+            )
+          : t('🃏 白痴之後不能投票', '🃏 The Idiot votes no more'),
+      );
+    }
+  }
+  for (const s of shots.exile) b.line(shotLine(s, ctx));
+  return [{key: 'day', message: b.build({silent: true})}];
 }
 
 // --- announcements ------------------------------------------------------------------------------------------------
 
+/**
+ * The only announcement is the end. Dawn, a hunter's shot and the idiot's card are in the day section, edited in
+ * place (the live check, 2026-10-05): they no longer add a message each.
+ */
 function announce(before: WerewolfView, after: WerewolfView, ctx: RenderContext): UiMessage[] {
-  const t = pick(ctx.lang);
-  const out: UiMessage[] = [];
-  // Dawn (06 §5.1): who died in the night, in seat order, never how. It buzzes: everyone looks up.
-  if (after.day > before.day) {
-    const dead = after.deaths
-      .filter((d) => d.night === after.day)
-      .map((d) => d.seat)
-      .sort((a, b) => a - b);
-    out.push({
-      text:
-        `☀️ ${dayName(after.day, ctx.lang)}${t('：天亮了！', ': dawn!')}\n\n` +
-        (dead.length > 0
-          ? t(`昨晚出局：${names(dead, ctx)}`, `Out last night: ${names(dead, ctx)}`)
-          : t('昨晚是平安夜，沒有人出局。', 'A quiet night: nobody died.')),
-    });
-  }
-  for (const shot of after.shots.slice(before.shots.length)) {
-    out.push({
-      text: t(
-        `💥 ${seatLabel(shot.hunter, ctx)} 是獵人！開槍帶走了 ${seatLabel(shot.target, ctx)}。`,
-        `💥 ${seatLabel(shot.hunter, ctx)} is the Hunter, and shot ${seatLabel(shot.target, ctx)}!`,
-      ),
-    });
-  }
-  if (after.idiot !== null && before.idiot === null) {
-    out.push({
-      text: t(
-        `🃏 ${seatLabel(after.idiot, ctx)} 翻牌：是白痴！免於放逐，但之後不能投票` +
-          (after.settings.idiotImmune ? '，也不會再被放逐。' : '。'),
-        `🃏 ${seatLabel(after.idiot, ctx)} shows the card: the Idiot! Not exiled, but no more votes` +
-          (after.settings.idiotImmune ? ', and never exiled now.' : '.'),
-      ),
-    });
-  }
-  if (before.stage !== 'over' && after.stage === 'over') {
-    out.push({text: endText(after.reason, ctx.lang)});
-  }
-  return out;
+  return before.stage !== 'over' && after.stage === 'over'
+    ? [{text: endText(after.reason, ctx.lang)}]
+    : [];
 }
 
 // --- the role card and 👁 ------------------------------------------------------------------------------------------
@@ -650,13 +665,24 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
             ),
       );
       if (view.packPicks) {
+        // The pack's picks as they come, ✓ once confirmed: a tie is broken before the last wolf confirms.
         parts.push(
           t('今晚：', 'tonight: ') +
             view.packPicks
-              .map((p) => `${p.seat}→${shortChoice(p.pick, ctx.lang, ['空刀', 'no kill'])}`)
+              .map(
+                (p) =>
+                  `${p.seat}→${shortChoice(p.pick, ctx.lang, ['空刀', 'no kill'])}${p.confirmed ? '✓' : ''}`,
+              )
               .join(t('、', ', ')),
-          t('點座號＝刀人，🙅＝空刀', 'tap a seat = kill, 🙅 = no kill'),
         );
+        if (!view.myConfirmed) {
+          parts.push(
+            t(
+              '點座號＝刀人（🙅＝空刀），再按 ✅；狼人都確定才算數，最後確定的不能平票',
+              'tap a seat = kill, 🙅 = none, then ✅; decided once all wolves confirm (no tie)',
+            ),
+          );
+        }
       } else if (view.kill !== null) {
         parts.push(
           view.kill > 0
@@ -681,7 +707,9 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
               .join(t('、', ', ')),
         );
       }
-      if (night && view.myPick === null) parts.push(t('點座號＝查驗', 'tap a seat = check'));
+      if (night && !view.myConfirmed) {
+        parts.push(t('點座號＝查驗，再按 ✅ 看結果', 'tap a seat = check, then ✅ for the result'));
+      }
       break;
     }
     case 'witch': {
@@ -704,19 +732,35 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
               : t('今晚沒用藥', 'tonight: no potion'),
         );
       } else if (view.witchTurn) {
-        if (view.kill !== null) {
-          parts.push(
-            view.kill > 0
-              ? t(`今晚被刀：${view.kill} 號（點他＝救）`, `attacked: #${view.kill} (tap = save)`)
-              : t('今晚空刀', 'no one was attacked'),
-          );
-        } else {
-          parts.push(t('看不到刀口', 'you don’t see the target'));
-        }
+        const kill = view.kill;
         parts.push(
-          (p?.poison ? t('點別人＝毒，', 'tap another = poison, ') : '') +
-            t('🙅＝不用藥', '🙅 = none'),
+          kill === null
+            ? t('看不到刀口', 'you don’t see the target')
+            : kill > 0
+              ? t(`今晚被刀：${kill} 號`, `attacked: #${kill}`)
+              : t('今晚空刀', 'no one was attacked'),
         );
+        const save = kill !== null && kill > 0 && p?.antidote === true;
+        parts.push(
+          [
+            save ? t(`點 ${kill} 號＝救`, `tap #${kill} = save`) : '',
+            p?.poison ? t('點別人＝毒', 'another = poison') : '',
+            t('🙅＝不用藥', '🙅 = none'),
+          ]
+            .filter((x) => x !== '')
+            .join(t('，', ', ')) + t('，再按 ✅', ', then ✅'),
+        );
+        // What the pick will do once confirmed, so a tap by mistake is seen before ✅.
+        const mine = view.myPick;
+        if (mine !== null) {
+          parts.push(
+            mine === 0
+              ? t('已選：不用藥', 'picked: no potion')
+              : mine === kill
+                ? t(`已選：救 ${mine} 號`, `picked: save #${mine}`)
+                : t(`已選：毒 ${mine} 號`, `picked: poison #${mine}`),
+          );
+        }
       } else if (night) {
         parts.push(t('等狼人決定後再選', 'wait for the wolves, then choose'));
       }
@@ -733,14 +777,11 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
       }
       if (night) {
         parts.push(
-          view.myPick === null
-            ? t('點座號＝守護，🙅＝空守', 'tap a seat = guard, 🙅 = none')
+          !view.myConfirmed
+            ? t('點座號＝守護（🙅＝空守），再按 ✅', 'tap a seat = guard (🙅 = none), then ✅')
             : view.myPick === 0
-              ? t('今晚空守（天亮前可改）', 'tonight: nobody (can change until dawn)')
-              : t(
-                  `今晚守 ${view.myPick} 號（天亮前可改）`,
-                  `tonight: guard #${view.myPick} (can change until dawn)`,
-                ),
+              ? t('今晚空守', 'tonight: nobody')
+              : t(`今晚守 ${view.myPick} 號`, `tonight: guard #${view.myPick}`),
         );
       }
       break;
@@ -770,7 +811,10 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
   }
   if (night && view.task === 'decoy') {
     parts.push(
-      t('晚上點的只是懷疑對象（賽後統計）', 'at night your pick is only a suspect (for the stats)'),
+      t(
+        '晚上點的只是懷疑對象（賽後統計），選好按 ✅',
+        'at night your pick is only a suspect (for the stats); then ✅',
+      ),
     );
   }
   if (view.deadSight) {
@@ -1196,7 +1240,9 @@ export const werewolfUi: GameUi<WerewolfView, WerewolfAction, WerewolfSettings> 
     switch (action.type) {
       case 'night':
         // The same for every role and every pick: a toast can be glimpsed (S4).
-        return t('✅ 已選', '✅ Picked');
+        return t('✅ 已選（再按「✅ 確定」）', '✅ Picked (then "✅ Confirm")');
+      case 'confirm':
+        return t('✅ 已確定', '✅ Confirmed');
       case 'shoot':
         return t('💥 已開槍', '💥 Shot');
       case 'pass':
