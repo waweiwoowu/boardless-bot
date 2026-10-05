@@ -8,6 +8,8 @@ src/contract.ts   GameModule (the rules) and GameUi (the screens), Command, Prom
 src/rng.ts        createRng / deriveRng: xoshiro128** seeded by cyrb128 — pinned by a test
 src/ui.ts         UiMessage, UiButton, TextBuilder (spoiler spans), pick(), seatLabel(), SeatInfo, RenderContext
 src/seats.ts      parseSeatList: typed seat numbers (`1 3 4`, `1、3、4`, `１３４`, `134`)
+src/speech.ts     speech turns (P4): aroundTable, nextAround, startTurns, speakerOf, passTurn, turnsDone, upcoming,
+                  speechTalk, turnDeadline — Werewolf's day and PK now, 誰是臥底's descriptions in P6
 src/registry.ts   GameRegistry: games by id and alias; refuses a dev-only game in prod
 src/testkit/      @boardless/engine/testkit: playRandom, replay, assertHidden, assertPlainJson, deepEqual
 src/toy/          @boardless/engine/toy: 多數決, the dev-only toy game (decision Q9)
@@ -49,6 +51,12 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   revealed roles only.
 - **Table talk (P3):** `talk(state, seat)` says who hears a seat's typed text at an online table now, and on which
   channel (null: nobody); `GameUi.channel` labels a channel ("😈 邪惡方"). Default: everyone else, 💬.
+- **Speech turns (P4, `speech.ts`):** a round of speeches is a plain-JSON `Turns` (`order`, `at`, `since`) kept in the
+  game's own state: `aroundTable(players, start, keep)` is the order clockwise from a seat (skipping whoever `keep`
+  refuses — the dead), `startTurns` / `passTurn` / `speakerOf` / `turnsDone` / `upcoming` walk it, `speechTalk` relays
+  the speaker to the table on a channel of the game's naming, and `turnDeadline` times the current speech from when it
+  began (`since`) — **without `from` unless asked**, so a speech isn't buzzed halfway. The game still decides who
+  speaks and when a round begins; Werewolf's day and PK use it, and 誰是臥底's descriptions will (P6).
 - **Images (2026-10-05):** `GameDef.assets` is the game's folder (`manifest.json`: asset id → `{file, alt}`, PNG or
   JPEG); `GameUi.roleImage(view)` names the seat's role picture by id; `UiMessage.photo: {asset, file?, spoiler?}`
   sends one (the text is its caption, ≤ 1024 characters; the runtime fills in `file`). A picture is sent, never edited.
@@ -77,7 +85,8 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   `null`**: the prompt is deleted when it closes, because a section already shows the outcome.
 - **The board is public.** Anything only this seat knows goes in the 👁 popup (`peek`) — never on the board, whose
   layout must not differ by role (S4), and never in a message's text: a message about a secret sets `peek: true` and
-  the runtime adds the 👁 row (the role card has it anyway). A spoiler, once tapped, stays open on a phone (the friends'
+  the runtime adds the 👁 row (the role card has it anyway) — **a prompt too** (P4: Werewolf's night prompt and death
+  step, the same buttons for every role, whose meaning is in the popup). A spoiler, once tapped, stays open on a phone (the friends'
   game, 2026-10-04), so a UI keeps them for what may be read, not for what must stay hidden. The toy game's first version showed the oracle the lucky number
   on its board; the console's golden transcript caught it.
 - Buttons: `{option: arg}` for a prompt's options (the runtime binds them to step-checked callback data); the

@@ -2,7 +2,8 @@
 
 Contributor and agent guide for **Boardless**. This is the **canonical, tool-neutral** guide; each package has its
 own `AGENTS.md` with scoped invariants ([`apps/bot`](apps/bot/AGENTS.md), [`packages/engine`](packages/engine/AGENTS.md),
-[`packages/game-avalon`](packages/game-avalon/AGENTS.md), [`apps/console`](apps/console/AGENTS.md)).
+[`packages/game-avalon`](packages/game-avalon/AGENTS.md), [`packages/game-werewolf`](packages/game-werewolf/AGENTS.md),
+[`apps/console`](apps/console/AGENTS.md)).
 [`CLAUDE.md`](CLAUDE.md) keeps the Claude-Code harness notes, the quick reference and the release procedure. Operator docs live in
 [`docs/`](docs/README.md); design rationale in [`.tasks/analysis/`](.tasks/analysis/).
 
@@ -29,8 +30,13 @@ the Lake, deadlines with a reminder and announced defaults, the host's 🔔 and 
 at online tables (Avalon's evil channel), `/stats` and `/top`, nightly backups and the owner's `/admin`; played live
 on the test bot and, on 2026-10-04, by six friends in person on `@BoardlessBot`; `v0.1.0-alpha.2` is tagged. The
 friends' notes are built (secrets in 👁 popups only, the end one message at a time, `/name`'s ✏️, "did you mean", the
-leader's one take-back). Online table talk with real players is still to play. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
-pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete). The plan and its progress:
+leader's one take-back). Online table talk with real players is still to play. **P4, 狼人殺 (Werewolf) with the bot as
+主持人, is built** (2026-10-05, on `feat/p4-werewolf-core`): presets for 6–12, the house rules as settings, a night
+played all at once (in person the same night prompt for every living player), dawn, each death's step with the
+hunter's shot, speeches round the table (the engine's speech turns), the exile vote with a PK and the idiot, the win
+checks, the review and stats — and golden transcripts at nine and twelve seats; the owner's live games and
+`v0.1.0-alpha.3` are next. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
+pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
 ## Hard rules
@@ -55,21 +61,23 @@ apps/bot           the process: grammY adapter (private chats only) → app rout
                    powers) → GameRunner.dispatch() (synchronous) → SQLite (event log, snapshots) → Outbox → Bot API
 apps/console       dev-only multi-seat simulator over the same core (never shipped)                ✅ P1
 packages/engine    game contract (decide / evolve / view / prompts / deadlines), seeded RNG, test kit,
-                   and the dev-only toy game (多數決)                                                ✅ P1
+                   speech turns (P4), and the dev-only toy game (多數決)                             ✅ P1
 packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens, 05's whole MVP                  ✅ P2
-packages/game-*    werewolf, spy: one package per game, the same shape                             — P4, P6
+packages/game-werewolf 狼人殺: the core game with the bot as 主持人, the same shape                  ✅ P4
+packages/game-spy  誰是臥底: one package per game, the same shape                                   — P6
 packages/wordgen   誰是臥底 word pairs: static list + optional LLM pool                               — P6
 ```
 
-**What exists after P3:** `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
+**What exists after P4:** `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
 `tables/` (TableService and the lobby card, table talk), `runtime/` (GameRunner: dispatch, effects, deadlines and
 reminders, recovery, the record), `transport/` (the Outbox, the callback codec, the Transport interface),
 `telegram/` (the thin grammY shell and its transport), `stats/` (`/stats`, `/top`, the rebuild), `admin.ts` and
 `backup.ts` (the owner's `/admin`, nightly backups), `dev/` (fake players, `/dev as`) and `store/` (schema v3). `packages/engine` holds the
-contracts every game implements; `packages/game-avalon` is the first game on it; `apps/console` drives the same core
-from a terminal. The layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract in
-[`packages/engine/AGENTS.md`](packages/engine/AGENTS.md), Avalon's invariants in
-[`packages/game-avalon/AGENTS.md`](packages/game-avalon/AGENTS.md); the target design in
+contracts every game implements; `packages/game-avalon` and `packages/game-werewolf` are the games on it;
+`apps/console` drives the same core from a terminal. The layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md),
+the contract in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md), each game's invariants in
+[`packages/game-avalon/AGENTS.md`](packages/game-avalon/AGENTS.md) and
+[`packages/game-werewolf/AGENTS.md`](packages/game-werewolf/AGENTS.md); the target design in
 [03](.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md).
 
 Key ideas: **pure game engines**; renderers only ever see `view(state, seat)`; every action goes through one
@@ -176,12 +184,16 @@ decisions. A new initiative gets a new folder. Current:
   deleted, when the game's sections show the outcome (Avalon).
 - **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad` and `nm` are the bot's own** (`nm`: `/name`'s ✏️; table actions, the 👁 peek,
   the game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker, the owner's `/admin`); a
-  game prompt's `ns` must be another one (the runtime refuses) — Avalon's Lady of the Lake is `ld`, not `l`.
+  game prompt's `ns` must be another one (the runtime refuses) — Avalon's Lady of the Lake is `ld`, not `l`;
+  Werewolf's night is `nt`, a death's step `dt`, a speech `sp`.
 - **Rules live only in each game's `decide()`.** The UI may hide an illegal button but never decides legality.
 - **One active table per user** (`users.active_table_id`, set and cleared with the seat). Identity is `from.id`.
 - **Same screen for everyone** where alignment could leak: identical quest buttons (and the same "card played"
-  prompt and toast afterwards, whichever card), decoy night prompts in person,
-  Werewolf self-destruct as a typed `/boom`, role cards the same for every role with `protect_content`. **No secret is
+  prompt and toast afterwards, whichever card); Werewolf's **night prompt the same for every living player** in person
+  (a button per living seat, 🙅 and 👁 — what a tap does is the role's, said only in 👁; a refused pick is a secret
+  popup, never a missing button) and **its death step the same for every death** (a hunter who doesn't shoot stays
+  hidden); Werewolf self-destruct as a typed `/boom` (P5); role cards the same for every role with
+  `protect_content`. **No secret is
   ever in a message's text** — a role, what it knows, a Lady result, the evil team: they are in the 👁 popup, which
   closes on OK (a message marked `peek` gets the button). A spoiler once tapped stays open on a phone, and a borrowed
   phone showed a role that way (the friends' game, 2026-10-04). **The board is public:** a seat's own secret never
@@ -189,7 +201,8 @@ decisions. A new initiative gets a new folder. Current:
 - **Engines are pure:** no I/O, no `Date.now()`, no `Math.random()`; a crypto-seeded RNG per game whose seed is never
   shown. **State and events are plain JSON** — events are stored and the state snapshotted as JSON; the test kit
   checks it.
-- **The apps import the workspace packages built** (`@boardless/engine`, `@boardless/game-avalon`: `dist/`, like
+- **The apps import the workspace packages built** (`@boardless/engine`, `@boardless/game-avalon`,
+  `@boardless/game-werewolf`: `dist/`, like
   the reference's packages): run `pnpm build` before `typecheck` or the tests, and again after changing a package —
   the console runs the last build too.
 - **Typed input goes through the game's `parseText`**: an action, a `Rejection` that explains why the text can't be
@@ -216,8 +229,8 @@ decisions. A new initiative gets a new folder. Current:
   post-game card follow. The table service skips the card for a chat the runner still holds (`outroHeld`); a rematch
   or a closing table flushes the outro first. The review no longer carries the vote track: `/history` does.
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
-  **sections** (Avalon's last vote; its quests are on its board) are edited in place, so their results don't buzz: the next prompt
-  does.
+  **sections** (each game's last vote; Avalon's quests and Werewolf's nights are on the board) are edited in place, so
+  their results don't buzz: the next prompt does. Werewolf's dawn and a hunter's shot are results, and buzz.
 - **A chat shouldn't grow by a message per result.** Status that changes goes in a slot edited in place (the board,
   a game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens
   once. Blank lines separate a message's blocks. A reply to something typed mid-game lands between the sections and
@@ -225,15 +238,20 @@ decisions. A new initiative gets a new folder. Current:
 - **Mask secrets in logs** — the owner plays too. A dispatch logs event types, never payloads; a game button's
   choice (`v:4821:37:*`) and text typed at a playing table — or at any online table, where it is table talk — are
   masked, and a rejection a game marks `secret` isn't logged at all: its seat would say "this player is good", and
-  even without one the line would follow the presser's own tap line (P2's live run).
+  even without one the line would follow the presser's own tap line (P2's live run). **The event types a seat's
+  dispatch appends are logged with its seat**, so they must not name a role: every Werewolf night move is one
+  `NightMove`, the wolves' decision is folded from the last wolf's move (never a `WolvesDecided` after a seat's tap),
+  and dawn comes from the system's own deadline. With decoys off (online) the tap lines still show who acts at night.
 - **Table talk is relayed, never stored or logged** (04 §8): at an online table, text a seated player sends that the
   game doesn't read goes to the others, silently, at most one a second per player; the game's `talk` says who hears
-  it (Avalon's evil channel during the assassination). In person, people talk out loud.
+  it (Avalon's evil channel during the assassination; Werewolf's pack at night, the speaker and the dying by day, the
+  dead among themselves — and nobody, "💬 現在不能聊天", the rest of the time). In person, people talk out loud.
 - **Migrations are additive.** A shipped migration is never edited; a change is a new one. A database is never reset
   to fit the code outside dev (`pnpm db:reset` refuses).
 - **The runner image holds only what the process needs**: anything new read from disk at runtime needs its own `COPY`
   in `apps/bot/Dockerfile`, or it works in dev and fails in the image — a new game package needs its `package.json`
-  in the `base` stage, its `dist/` in the runner and, with pictures, its `assets/`, as `game-avalon` has.
+  in the `base` stage, its `dist/` in the runner and, with pictures, its `assets/`, as `game-avalon` and
+  `game-werewolf` have.
 - **Game images live with their game** (`packages/game-<id>/assets/`: `manifest.json`, PNG or JPEG — not WebP): a UI
   names one by id, the bot resolves and uploads it. A secret picture (a role) is sent blurred and deleted after 15 s:
   a photo spoiler stays open once tapped, like a text one.
