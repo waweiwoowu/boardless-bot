@@ -93,6 +93,10 @@ describe('a table of Avalon', () => {
       '奧伯倫：無',
       '⬅️ 返回',
     ]);
+    // Short labels: two to a row.
+    expect(w.transport.pinned(ming.id)[0]!.message.buttons!.map((r) => r.length)).toEqual([
+      2, 2, 1, 1,
+    ]);
     await w.tap(ming, '梅林與刺客'); // Percival without Merlin: explained, not fixed
     expect(w.pinned(ming)[0]).toContain('⚠️ 派西維爾需要梅林');
     expect(labels()).toContain('梅林與刺客：無'); // still on the roles' menu

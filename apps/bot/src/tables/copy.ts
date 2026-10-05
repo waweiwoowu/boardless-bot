@@ -156,8 +156,7 @@ export function tableCopy(lang: Lang) {
       ),
     confirmLeaveButton: () => t('🚪 確定離開', '🚪 Leave'),
     cancelButton: () => t('取消', 'Cancel'),
-    cancelled: () => t('已取消。', 'Cancelled.'),
-    done: () => t('好的。', 'Done.'),
+    cancelled: () => t('已取消', 'Cancelled'),
 
     // --- joining, leaving, closing ---------------------------------------------------------------------------
     joinedNotice: (name: string, count: number) =>

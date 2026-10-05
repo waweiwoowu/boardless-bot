@@ -257,8 +257,9 @@ describe('leaving', () => {
     await lobby(w, [ming, hua, wang]);
     await w.say(ming, '/go');
     await w.say(wang, '/leave');
-    await w.tap(wang, '取消');
-    expect(w.last(wang)).toBe('已取消。');
+    // The question goes; a popup says it was cancelled.
+    expect(await w.tap(wang, '取消')).toEqual({text: '已取消'});
+    expect(w.texts(wang)).not.toContain('確定要離開嗎？本局會無法正常進行。');
     expect(w.tableOf(wang)).toBeDefined();
   });
 });
