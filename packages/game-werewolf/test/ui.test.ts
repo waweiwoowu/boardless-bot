@@ -112,12 +112,19 @@ describe('the night prompt (S4, 06 §9)', () => {
       option: 'ok',
       style: 'success',
     });
-    // Confirmed: still alike — the buttons stay (a tap gets a popup), ✅ plain.
+    // Confirmed: still alike — the buttons stay (a tap gets a popup), ✅ plain — and whom is no longer on screen
+    // (the review before P6, F6): no name in the text, no ✓ on a button. Each role's 👁 says it.
     for (const seat of [7, 1, 5]) s = confirmAt(s, seat).state;
     const done = render(s);
     for (const r of done) expect(r).toEqual(done[0]);
-    expect(done[0]!.text).toContain('✅ 已確定：4 號 Amy');
+    expect(done[0]!.text).toContain('✅ 已確定（選了誰：按 👁 看）');
+    expect(done[0]!.text).not.toMatch(/4 號|Amy/);
+    expect(done[0]!.buttons!.flat().some((b) => b.label.includes('✓'))).toBe(false);
     expect(done[0]!.buttons!.flat().at(-1)).toEqual({label: '✅ 已確定', option: 'ok'});
+    const peekOf = (seat: number) => werewolfUi.peek!(view(s, seat), ctxFor(9, 'zh', seat));
+    expect(peekOf(7)).toContain('7→4 號✓');
+    expect(peekOf(1)).toContain('查驗：4 號');
+    expect(peekOf(5)).toContain('今晚懷疑 4 號');
   });
 
   it('acks every night pick the same, whatever it meant (a toast can be glimpsed)', () => {

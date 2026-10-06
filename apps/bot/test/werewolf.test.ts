@@ -148,7 +148,9 @@ describe('a table of 狼人殺', () => {
     // The first wolf's pick and ✅: only its own prompt changes, and a second tap is refused.
     const first = bySeat[wolves[0]! - 1]!;
     await pick(w, first, bySeat, prey);
-    expect(w.last(first)).toMatch(/✅ (已確定：|Confirmed: )/);
+    // Confirmed, without whom: the pick is in 👁 only (the review before P6, F6).
+    expect(w.last(first)).toMatch(/✅ (已確定（選了誰：按 👁 看）|Confirmed \(whom: see 👁\))/);
+    expect(w.buttonsOf(w.transport.last(first.id)!).some((b) => b.label.includes('✓'))).toBe(false);
     expect((await w.tap(first, seatButton(bySeat, 1))).text).toMatch(/已經確定|is confirmed/);
     // The last wolf's ✅ decides: the witch's prompt is edited (no new message: it doesn't buzz), and every
     // prompt says the wolves have decided, like a narrator.

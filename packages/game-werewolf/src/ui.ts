@@ -538,7 +538,9 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
   const t = pick(ctx.lang);
   const b = new TextBuilder().line(`🌙 ${nightName(view.night, ctx.lang)}`).line();
   if (view.myConfirmed) {
-    b.line(t('✅ 已確定：', '✅ Confirmed: ') + choiceText(view.myPick, ctx));
+    // Not whom (the review before P6, F6): "已確定：3 號" glimpsed at night and 3 dead at dawn tells a neighbour who
+    // the wolf or the witch was. The pick is in 👁, for every role; the buttons lose their ✓ too.
+    b.line(t('✅ 已確定（選了誰：按 👁 看）', '✅ Confirmed (whom: see 👁)'));
     b.line(t('（等天亮…）', '(Waiting for dawn…)'));
   } else {
     b.line(
@@ -585,11 +587,13 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
     ctx,
     view.myConfirmed ? ['✅ 已確定', '✅ Confirmed'] : undefined,
   );
+  // ✓ marks the pick only while it can still change: once confirmed it would stay on screen all night (F6).
+  const mine = (choice: number) => !view.myConfirmed && view.myPick === choice;
   return b.build({
     peek: true,
     buttons: [
-      ...seatRows(livingOf(view), ctx, (s) => view.myPick === s),
-      [{label: t('🙅 不選', '🙅 Nobody') + (view.myPick === 0 ? ' ✓' : ''), option: '0'}],
+      ...seatRows(livingOf(view), ctx, mine),
+      [{label: t('🙅 不選', '🙅 Nobody') + (mine(0) ? ' ✓' : ''), option: '0'}],
       [confirm],
     ],
   });
@@ -1667,11 +1671,17 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
       break;
   }
   if (night && view.task === 'decoy') {
+    // Once confirmed, what was picked: the prompt no longer says it (F6), so 👁 does — like every role's.
+    const suspect = view.myPick;
     parts.push(
-      t(
-        '晚上點的只是懷疑對象（賽後統計），選好按 ✅',
-        'at night your pick is only a suspect (for the stats); then ✅',
-      ),
+      view.myConfirmed && suspect !== null
+        ? suspect === 0
+          ? t('今晚沒有懷疑誰', 'tonight: no suspect')
+          : t(`今晚懷疑 ${suspect} 號`, `tonight: you suspect #${suspect}`)
+        : t(
+            '晚上點的只是懷疑對象（賽後統計），選好按 ✅',
+            'at night your pick is only a suspect (for the stats); then ✅',
+          ),
     );
   }
   if (view.deadSight) {
