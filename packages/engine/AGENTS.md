@@ -64,6 +64,10 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   `duel`) and `command(state, seat, name, args)` turns one into an action or a `Rejection` — for a move that must not
   be a button anyone could see on a phone (06 §9). The bot tries them after its own commands, for a seat at that game,
   and masks them in its log there; a refusal that would tell a role is `secret`, like any other.
+- **Aside options (P5's live check):** a `PromptOption` with `aside: true` is a button nobody is expected to press —
+  Werewolf's ⚡ 發動技能 on every living player's latest prompt by day. Fake players and the test kit never pick one,
+  and a prompt whose options are all aside counts as done (`isOpen(prompt)` is false): no deadline note, no reminder,
+  not in the runner's `waiting()`. Use `isOpen`, never `options.length`, to ask whether a prompt waits on its seat.
 - Optional: `parseText` (typed input: an action,
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),

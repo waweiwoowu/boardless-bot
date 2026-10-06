@@ -71,5 +71,8 @@ review the diff like code. A missing golden file is written on a local run, and 
   players (everyone but the current one) act then — `:auto off` keeps a speech from ending while the knight duels, and
   keeps a console player's night pick their own. To play a fake's seat (the white wolf king's `/boom`), the owner uses
   the bot's own `/dev as 9` (seat 1 plays on as a fake) — before the day that seat should speak first.
+- **⚡ 發動技能 is an event:** `:tap 發動技能` then `:tap ⚔️ 12` (or `:tap 💥`) plays the same move as `/duel 12`
+  (or `/boom`), but opening ⚡ appends `AbilityOpened`, so every later fake move draws differently and the course
+  changes. `werewolf-12p-sheriff` types its duel and self-destruct to keep its reviewed course; the bot's tests press ⚡.
 - **The sheriff is on by default (P5):** a script for the core game turns it (⭐ 警長) and 狼人自爆 off in ⚙️; with it
   on, the first dawn opens the election (`:tap 上警` / `:tap 不上警`, then ✅) before the night is told.

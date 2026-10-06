@@ -94,7 +94,8 @@ before the bot or the console sees it.
   `enlist:<day>` (the 上警 choice), `death:<seat>` (a seat dies once), `badge:<seat>` (a seat holds the badge once),
   `direction:<day>`, `speech:<day>:<day|pk|sheriff|sheriffPk>:<seat>`, `vote:<day>:<day|pk|sheriff|sheriffPk>`, `over`;
   `day` is only ever a moment inside one command. Werewolf's callback namespaces: `nt` (night), `en` (上警), `cp` (the
-  campaign's 退水), `dt` (a death's step), `bd` (the badge), `dr` (the sheriff's order), `sp` (a speech), `v` (a vote).
+  campaign's 退水), `dt` (a death's step), `bd` (the badge), `dr` (the sheriff's order), `sp` (a speech), `v` (a vote),
+  `ab` (⚡ 發動技能's own prompt).
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index.
 - **The role registry (P5):** `ROLE_DEFS` says what each role is — its side for the 屠邊 check (every kind of
   werewolf is a wolf), its night task, the deaths after which it may shoot (the hunter: all but the poison; the wolf
@@ -113,7 +114,15 @@ before the bot or the console sees it.
   (`DirectionAsked`, `dayOrder`); the badge passed or torn at their death — a `badge` stage before their step — or when
   a sheriff idiot shows the card, never to a revealed idiot. Public, all of it: the sheriff's screens may differ from
   others'.
-- **`/boom` and `/duel` are typed** (`commands`): a wolf-only or knight-only button would show (06 §9). Every refusal
+- **⚡ 發動技能 (the owner's P5 live check):** while a day ability could be used (`dayAbilities`: the self-destruct
+  while the day talks, with the house rule on; the duel in the day's speeches while the table's knight hasn't
+  duelled — public facts only), every living player's latest message carries ⚡ — the prompt they have (上警, a speech,
+  the campaign's 退水, a sheriff vote), else a silent `ability` prompt of its own saying who speaks — **the same for every
+  role**. Its options are `aside` (nobody waits for them). A press (`ability`, `AbilityOpened`: one event type for
+  anyone) opens the same screen for anyone — a ⚔️ per other living player, 💥, ↩️ (`AbilityClosed`) — whose buttons are
+  `/duel`'s and `/boom`'s own actions, so the role answers exactly as for the typed command. `armed` closes when the
+  day stops talking (in `evolve`). Opening it adds an event, so it shifts every later draw of a seeded game.
+- **`/boom` and `/duel` are typed too** (`commands`): no wolf-only or knight-only button (06 §9). Every refusal
   that would say a role is secret — and the self-destruct's has the same words for a wolf at the wrong moment as for
   anyone else. A self-destruct is allowed while the day talks or elects (not in the exile vote, nor at a step): the wolf
   dies without last words, its step comes (the white wolf king's take; the same step for every boom), and the day ends;

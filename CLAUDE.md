@@ -74,8 +74,12 @@ branch is merged (PR #16) and **`v0.1.0-alpha.3` is tagged** on it (`2f78849`). 
 the sheriff election before the first night's deaths are told (上警, the campaign and 退水, the vote, its PK), the
 sheriff's 1.5 votes, the order of each day's speeches and the badge passed or torn; the self-destruct and the knight's
 duel as typed commands (`/boom`, `/duel 5`: the engine's contract gains `commands`); a role registry with 狼王, 白狼王 and
-騎士 under 自訂; the day told in order; Werewolf's rules version 4; a golden transcript at twelve seats with the sheriff;
-609 tests green. Q19 is decided: online stays without decoys by default, and the owner turns 🌙 夜晚大家都點 on at tables
+騎士 under 自訂; the day told in order; Werewolf's rules version 4; a golden transcript at twelve seats with the sheriff.
+The owner's live check (2026-10-06: the election, 退水, the white wolf king, the wolf king, the knight; every log read
+and correct) brought **⚡ 發動技能**: by day every living player's latest message has it, the same for every role, and
+its screen offers the self-destruct and the duel (`aside` options in the contract: nobody waits for them); 616 tests
+green ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p5-live-check-2026-10-06)).
+Telegram Web shows a prompt with a grey (`disabled`, Bot API 10.3) button as "not supported": the owner's call. Q19 is decided: online stays without decoys by default, and the owner turns 🌙 夜晚大家都點 on at tables
 they play at. **Still open:** P5's live check on the test bot, then `v0.1.0-alpha.4`; from P4, online play (timers,
 channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role art; the
 friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan**

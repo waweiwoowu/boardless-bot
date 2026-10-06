@@ -51,9 +51,9 @@ online play and one real game.
 
 **P5 completes Werewolf** ([how it plays](games/werewolf.md)), on `feat/p5-werewolf-full`: the sheriff (警長) —
 elected on the first day before the night's deaths are told, 1.5 votes, the order of each day's speeches, the badge
-passed or torn — a werewolf's self-destruct (`/boom`) and the knight's duel (`/duel 5`), typed so no role-only button
-ever shows, and three advanced roles under 自訂: 狼王, 白狼王 and 騎士. Next: the owner's live check, then
-`v0.1.0-alpha.4`.
+passed or torn — a werewolf's self-destruct and the knight's duel, behind **⚡ 發動技能** (the same button and screen
+for everyone by day, since the owner's live check) or typed (`/boom`, `/duel 5`), so no role-only button ever shows,
+and three advanced roles under 自訂: 狼王, 白狼王 and 騎士. Next: `v0.1.0-alpha.4`.
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases

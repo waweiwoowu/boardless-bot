@@ -86,6 +86,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   the action or a refusal, handled like typed input (`typedMove`: the same quiet reply and `/table` hint). Not the
   game's: the usual unknown-command answer, whose "did you mean" also knows the seated game's commands
   (`commandsOf`). A refusal the game marks `secret` is never logged.
+- **Aside options** (P5's live check: Werewolf's ⚡ 發動技能): a prompt whose options are all `aside` waits on nobody
+  (`isOpen`): `waiting()` leaves its seat out (no fake move), it gets no deadline note, and the halfway reminder and
+  🔔 don't send it again. Its buttons work like any other's.
 - **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
   first view, so a game can announce its opening (Avalon's eyes-closed script for the host).
 - **The intro** (after P3's live checks): a game with a role card opens with **each chat's role card alone**, with

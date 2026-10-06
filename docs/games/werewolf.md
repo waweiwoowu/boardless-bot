@@ -113,7 +113,12 @@ the election, counts the votes and announces every result, so nobody sits out to
    speak last. Without one, clockwise from the seat after the lowest-numbered night death (a random seat after a quiet
    night). The speaker gets "🗣️ 輪到你發言（第 1 天，4/8）" with **⏭️ 結束發言**; the board shows whose turn it is. In
    person, just talk; online, what the speaker types goes to the table as their speech.
-10. **Typed moves by day** — no button may show them on a phone a neighbour could glance at:
+10. **Abilities by day: ⚡ 發動技能** — while the self-destruct or the duel could be used, **every living player's
+    latest message carries ⚡ 發動技能** (under 上警, a speech, 退水 or a sheriff vote; else a quiet message of its own:
+    "🗣️ 現在 5 號 Ken 發言（3/9）"). It is the same for every role. A tap opens the same screen for anyone: **💥 自爆**
+    (when the self-destruct may be used), a **⚔️** per other living player (while the knight hasn't duelled) and
+    **↩️ 返回**. A werewolf's 💥 and the knight's ⚔️ do what /boom and /duel do; anyone else gets the same answer as
+    the typed command, so tapping gives nobody away — a villager can open it too. The moves can also be typed:
     - **/boom** (a living werewolf, while the day talks or elects its sheriff — not in the exile vote, nor during
       someone's last words): **自爆**. The wolf is out at once, without last words, and **the day ends** — the night
       falls after the dead's steps. A wolf that self-destructs in the election ends it without a sheriff (or, under
@@ -210,7 +215,7 @@ explained on the lobby card and blocks ▶️ ("9 人局最多 4 個狼人，選
 | 狼人 Werewolf · 狼王 Wolf King · 白狼王 White Wolf King | the pack's seats (a packmate who died is marked; not who is which kind of wolf), and at night the pack's picks, ✓ once confirmed; by day, that /boom is theirs to type — and the wolf king when he may shoot |
 | 預言家 Seer | each night's check: good or wolf |
 | 女巫 Witch | whom the wolves attacked, once they have decided — after her antidote is gone, only at a 看得到 table — and which question (antidote, poison) she is on |
-| 騎士 Knight | by day, that /duel is theirs (and once it is used) |
+| 騎士 Knight | by day, that the duel is theirs — ⚡ 發動技能 or /duel (and once it is used) |
 | 守衛 · 獵人 · 白痴 · 平民 | their own role |
 
 All of it is in the 👁 popup, never in a message. At a 上帝視角 table the dead see every role there too.
@@ -240,8 +245,8 @@ The role card has **🖼 角色圖** beside 👁: your role's picture, **blurred
   deaths come without their causes** until the review.
 - **The logs:** every pick and every ✅ is "seat 3 → NightMove", whatever it was (the witch's two answers are two of
   them); the defaults at a deadline or ⏭️ are one "system → DefaultsApplied", which counts nobody; a refusal that would
-  say a role (a wolf's tie, the witch's wait, a /boom or /duel without the role) isn't logged, and a typed /boom or
-  /duel shows as "(command at a playing table)". With 夜晚大家都點 off (online), only the players who act have a night
+  say a role (a wolf's tie, the witch's wait, a /boom or /duel without the role) isn't logged, a typed /boom or
+  /duel shows as "(command at a playing table)", and opening ⚡ 發動技能 is "seat 3 → AbilityOpened" for anyone. With 夜晚大家都點 off (online), only the players who act have a night
   prompt, so the owner reading the logs could tell who acted at night: **at a table the owner plays at online, turn
   🌙 夜晚大家都點 on** (the owner's decision, Q19 — off stays the online default).
 
@@ -249,8 +254,8 @@ The role card has **🖼 角色圖** beside 👁: your role's picture, **blurred
 
 `/role` (the role card again) · `/history` (every vote, seat by seat, and who died each night; after the game, every
 role and every night's actions too) · `/table` (the board and your open prompt again) · `/rules` · `/leave`; and the
-two typed moves, **/boom** (a werewolf's self-destruct) and **/duel <seat>** (the knight's duel). Every other move is a
-button: typed text is no move (the owner's live check) — in person the bot points at the buttons, online it is table
+two typed moves, **/boom** (a werewolf's self-destruct) and **/duel <seat>** (the knight's duel) — also behind
+**⚡ 發動技能** on your latest message by day. Every other move is a button: typed text is no move (the owner's live check) — in person the bot points at the buttons, online it is table
 talk. The host's board carries 🏁 to end a game early (after a confirmation).
 
 ## Deadlines, 🔔 and ⏭️

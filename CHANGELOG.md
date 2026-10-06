@@ -31,6 +31,14 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   game during the day's speeches (not in the election): a werewolf is out and night falls, else the knight is out and
   the speeches go on. Each with a placeholder picture. A role registry (`ROLE_DEFS`) says what every role is, so the
   rules ask it instead of naming roles.
+- **⚡ 發動技能 (the owner's P5 live check):** typing /boom or /duel 5 in time was awkward, so by day — while the
+  self-destruct or the duel could be used — every living player's latest message carries **⚡ 發動技能**: under the
+  prompt they have (上警, a speech, 退水, a sheriff vote), else in a silent message of its own that says who is
+  speaking. It looks the same for every role, and a tap opens the same screen for anyone: 💥 自爆, a ⚔️ per other
+  living player (while the knight hasn't duelled), ↩️ 返回. A werewolf's 💥 self-destructs and the knight's ⚔️ duels,
+  exactly as typed; anyone else gets the same answer as the typed command, so a tap gives nobody away (the log
+  shows "AbilityOpened" for anyone who opens it). The typed commands still work. In the engine, a prompt option may be
+  `aside` — a button nobody waits for: fake players, the test kit, reminders and deadlines leave it alone.
 - **The Werewolf day in order (P5):** the board's log, the day section, `/history` and the review tell the election,
   the night's deaths, shots, the badge, a self-destruct, a duel and the votes in the order they happened.
 - **Werewolf statistics (P5):** the badge (held, and won with), elections won, self-destructs, the knight's duels, the
