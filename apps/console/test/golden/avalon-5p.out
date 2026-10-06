@@ -1112,11 +1112,15 @@ boardless[5 Ken]> :tap Reject
   │ Play your card: good can only play Success; evil may play either.
   │ A card is final. Only the number of Fails is shown, never who played them.
   │ [1 ✅ Success] [2 ❌ Fail]
-boardless[5 Ken]> # The quest: the same two buttons for both members. Amy is good, so her Fail is refused.
+boardless[5 Ken]> # The quest: the same two buttons for both members. Amy is good, so her Fail is refused: in person with the words
+boardless[5 Ken]> # anyone gets for a secret refusal, the reason in her 👁 (once).
 boardless[5 Ken]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Fail
-  💬 popup: You are good: you can only play Success
+  💬 popup: That didn't do anything: tap 👁 to see why
+boardless[4 Amy]> :tap 👁
+  💬 popup: ⛔ What you just tapped: You are good: you can only play Success
+(Tap 👁 again for your role.)
 boardless[4 Amy]> :tap Success
   · [game] 1000 g1 seat:4 -> QuestCardPlayed
   💬 toast: 🃏 Card played

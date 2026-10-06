@@ -329,6 +329,19 @@ export function tableCopy(lang: Lang) {
         "⏭️ Skip the players who haven't acted? They get this stage's default.",
       ),
     promptClosed: () => t('⌛ 已結束', '⌛ Closed'),
+    /**
+     * In person, any refusal whose reason would tell a role (the witch's "wait for the wolves", the guard's "not the
+     * same player twice"): the same words for everyone, on a screen a neighbour may glance at (the review before P6,
+     * F7). The reason is in the seat's next 👁.
+     */
+    secretRefusal: () =>
+      t('這一下沒有作用：按 👁 看為什麼', "That didn't do anything: tap 👁 to see why"),
+    /** That next 👁: the reason, once, then the popup is the role again. */
+    secretRefusalPeek: (reason: string) =>
+      t(
+        `⛔ 剛才那一下：${reason}\n（再按一次 👁 看身分）`,
+        `⛔ What you just tapped: ${reason}\n(Tap 👁 again for your role.)`,
+      ),
     /** The popup with what this seat knows: no secret is ever in a message's text (S5). */
     peekButton: () => t('👁 看身分', '👁 Show my role'),
     /** The role picture: blurred and protected, deleted again after a few seconds (a tapped spoiler stays open). */

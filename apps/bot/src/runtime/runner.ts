@@ -170,6 +170,11 @@ export class GameRunner {
   private readonly imageTimers = new Map<number, unknown>();
   /** Tables whose last game's outro is still running (in memory). */
   private readonly outros = new Map<number, Map<number, OutroChat>>();
+  /**
+   * In person, each seat's last secret refusal, by `gameId:seat` (in memory): its reason is said in the seat's next
+   * 👁, not in the alert ({@link refusalText}). Gone with the phase, the seat's next accepted move, or once shown.
+   */
+  private readonly refusals = new Map<string, Rejection>();
   private readonly clock: Intl.DateTimeFormat;
 
   constructor(private readonly o: RunnerOptions) {
@@ -342,6 +347,9 @@ export class GameRunner {
       }
       if (outcome) this.finishInStore(live, state, outcome, opts.now);
     });
+    // A refusal kept for 👁 is moot once its phase is over, or once its seat has moved since.
+    if (phase !== live.phase) this.forgetRefusals(gameId);
+    else if (typeof actor === 'object') this.refusals.delete(`${gameId}:${actor.seat}`);
     live.state = state;
     live.seq = fromSeq + decided.length;
     live.phase = phase;
@@ -386,9 +394,30 @@ export class GameRunner {
     const result = this.dispatch(live.game.id, {seat}, option.action, {now, step: cb.step});
     if (result.ok) return {kind: 'ok', toast: live.def.ui.ack?.(option.action, lang) ?? '✅'};
     if (result.reason === 'rejected') {
-      return {kind: 'rejected', text: live.def.ui.rejection(result.rejection, lang)};
+      return {kind: 'rejected', text: this.refusalText(live, seat, result.rejection, lang)};
     }
     return {kind: 'stale'};
+  }
+
+  /**
+   * A refusal's words for its seat. In person, one the game marks secret reads the same for everyone: its reason
+   * would name a role on a phone a neighbour may glance at — the witch's "wait for the wolves", the guard's "not the
+   * same player twice", Avalon's "good plays Success" — in an alert that stays until OK (the review before P6, F7).
+   * The reason waits in the seat's next 👁, opened on purpose. Online, where nobody looks over a shoulder, the game's
+   * own words.
+   */
+  private refusalText(live: LiveGame, seat: number, rejection: Rejection, lang: Lang): string {
+    if (!rejection.secret || live.game.mode !== 'in_person') {
+      return live.def.ui.rejection(rejection, lang);
+    }
+    this.refusals.set(`${live.game.id}:${seat}`, rejection);
+    return tableCopy(lang).secretRefusal();
+  }
+
+  private forgetRefusals(gameId: number): void {
+    for (const key of [...this.refusals.keys()]) {
+      if (key.startsWith(`${gameId}:`)) this.refusals.delete(key);
+    }
   }
 
   /**
@@ -439,9 +468,10 @@ export class GameRunner {
     // The reply lands below the sections, between them and the prompt: it says how to line them up again.
     const hint = tableCopy(lang).tableHint();
     if (isRejection(action)) {
-      // The text was for the game but can't be used as it is (`12` at a ten-seat table): say why.
+      // The text was for the game but can't be used as it is (`12` at a ten-seat table): say why — in person, a
+      // secret reason in 👁 only, since the reply stays in the chat.
       this.o.outbox.send(user.telegram_id, {
-        text: `${live.def.ui.rejection(action, lang)}\n${hint}`,
+        text: `${this.refusalText(live, seat, action, lang)}\n${hint}`,
         silent: true,
       });
       return;
@@ -466,12 +496,11 @@ export class GameRunner {
     const reply = result.ok
       ? ack
       : result.reason === 'rejected'
-        ? live.def.ui.rejection(result.rejection, lang)
+        ? this.refusalText(live, seat, result.rejection, lang)
         : tableCopy(lang).gameMissing();
     say(reply, !this.live.has(live.game.id));
   }
 
-  /** The 👁 popup (`pk:<code>:<step>:`): valid for the whole game the role card was dealt in. */
   /**
    * 🖼 on the role card (`pk:<code>:<step>:img`): the seat's role picture, blurred and protected, at the bottom of the
    * chat — deleted again after {@link ROLE_IMAGE_MS} (a tapped photo spoiler stays open) or when the game ends. A
@@ -510,10 +539,20 @@ export class GameRunner {
     return copy.roleImageSent(seconds);
   }
 
+  /**
+   * The 👁 popup (`pk:<code>:<step>:`): valid for the whole game the role card was dealt in. Right after a secret
+   * refusal in person, it says that refusal's reason once instead ({@link refusalText}).
+   */
   peek(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     const seated = this.seatOf(user, cb.code);
     if (!seated || cb.step < seated.live.game.start_step) return undefined;
     const {live, seat} = seated;
+    const key = `${live.game.id}:${seat}`;
+    const refused = this.refusals.get(key);
+    if (refused) {
+      this.refusals.delete(key);
+      return tableCopy(lang).secretRefusalPeek(live.def.ui.rejection(refused, lang));
+    }
     const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
     return live.def.ui.peek?.(
       live.def.module.view(live.state, {seat}),
@@ -1082,6 +1121,7 @@ export class GameRunner {
 
   private drop(gameId: number): void {
     this.disarm(gameId);
+    this.forgetRefusals(gameId);
     for (const key of [...this.records]) if (key.startsWith(`${gameId}:`)) this.records.delete(key);
     const live = this.live.get(gameId);
     this.live.delete(gameId);

@@ -3,6 +3,7 @@ import {toyGame} from '@boardless/engine/toy';
 import {avalonGame} from '@boardless/game-avalon';
 import {werewolfGame, type RoleId, type WerewolfEvent} from '@boardless/game-werewolf';
 import {describe, expect, it} from 'vitest';
+import {tableCopy} from '../src/tables/copy.js';
 import {PEOPLE, world, type Person, type World} from './helpers/world.js';
 
 /**
@@ -180,23 +181,55 @@ describe('a table of 狼人殺', () => {
     expect(table.code).toBe('4821');
   });
 
-  it('lets the last wolf to confirm break a tie: a popup names it, and nothing is logged', async () => {
+  it('lets the last wolf to confirm break a tie: 👁 names it, and nothing is logged', async () => {
     const {w, gameId, roles, bySeat} = await started();
     const [a, b] = seatsOf(roles, (r) => r === 'wolf').map((s) => bySeat[s - 1]!);
     const villagers = seatsOf(roles, (r) => r === 'villager');
     await pick(w, a!, bySeat, villagers[0]!);
-    // The second (last) wolf picks someone else: ✅ would tie, so it is refused — a popup, and no log line.
+    // The second (last) wolf picks someone else: ✅ would tie, so it is refused — a popup, and no log line. In
+    // person the popup is the one anyone gets for a secret refusal; 👁 says why (the review before P6, F7).
     await w.tap(b!, seatButton(bySeat, villagers[1]!));
     const logged = w.logs.length;
     const popup = await w.tap(b!, b!.lang === 'en' ? '✅ Confirm' : '✅ 確定');
-    expect(popup).toMatchObject({alert: true});
-    expect(popup.text).toMatch(/平票|tie/);
+    expect(popup).toEqual({
+      text: tableCopy(b!.lang === 'en' ? 'en' : 'zh').secretRefusal(),
+      alert: true,
+    });
     expect(w.logs.slice(logged).some((l) => / rejected|wolf_tie/.test(l))).toBe(false);
     expect(w.store.games.events(gameId).at(-1)!.type).toBe('NightMove');
-    // 👁 shows the pack's picks, the confirmed one ✓: joining it decides.
-    expect((await w.tap(b!, b!.lang === 'en' ? 'Show my role' : '看身分')).text).toContain('✓');
+    const peek = () => w.tap(b!, b!.lang === 'en' ? 'Show my role' : '看身分');
+    expect((await peek()).text).toMatch(/^⛔ .*(平票|tie)/);
+    // 👁 again shows the pack's picks, the confirmed one ✓: joining it decides.
+    expect((await peek()).text).toContain('✓');
     await pick(w, b!, bySeat, villagers[0]!);
     expect(w.last(a!)).toMatch(/🐺 (狼人：已經決定了|The wolves: decided)/);
+  });
+
+  it('words a secret refusal alike for everyone in person, its reason in 👁 once; online, the game’s own words', async () => {
+    const {w, roles, bySeat} = await started();
+    const witch = bySeat[roles.indexOf('witch')]!;
+    const seerSeat = roles.indexOf('seer') + 1;
+    const seer = bySeat[seerSeat - 1]!;
+    const zhOf = (p: Person) => tableCopy(p.lang === 'en' ? 'en' : 'zh');
+    const logged = w.logs.length;
+    // The witch taps before the wolves have decided; the seer taps their own seat: the same alert, on any phone.
+    const early = await w.tap(witch, seatButton(bySeat, 1));
+    const self = await w.tap(seer, seatButton(bySeat, seerSeat));
+    expect(early).toEqual({text: zhOf(witch).secretRefusal(), alert: true});
+    expect(self).toEqual({text: zhOf(seer).secretRefusal(), alert: true});
+    expect(w.logs.slice(logged).filter((l) => l.includes('rejected'))).toEqual([]);
+    // 👁, opened on purpose: the reason once, then the role again.
+    const peek = (p: Person) => w.tap(p, p.lang === 'en' ? 'Show my role' : '看身分');
+    expect((await peek(witch)).text).toMatch(/^⛔ .*(狼人還沒決定|haven’t decided)/);
+    expect((await peek(witch)).text).toMatch(/你是女巫|You are the Witch/);
+    expect((await peek(seer)).text).toMatch(/^⛔ .*(不能查驗自己|can't check yourself)/);
+    // Online, nobody looks over a shoulder: the game's own words.
+    const online = await started({online: true});
+    const onlineSeer = online.roles.indexOf('seer') + 1;
+    const who = online.bySeat[onlineSeer - 1]!;
+    expect((await online.w.tap(who, seatButton(online.bySeat, onlineSeer))).text).toMatch(
+      /不能查驗自己|can't check yourself/,
+    );
   });
 
   it('runs the day: a death’s step, speeches round the table, the vote with ✅ — by tap, not by typing', async () => {
@@ -351,9 +384,11 @@ describe('P5 at a table of 狼人殺', () => {
     const logged = w.logs.length;
     await w.say(wolf, '/boom');
     await w.say(villager, '/boom');
-    // The same words whoever types it (a refusal that said "you're no wolf" would be a secret), and no log line.
+    // The same words whoever types it (a refusal that said "you're no wolf" would be a secret), and no log line —
+    // in person the words anyone gets for a secret refusal, the reason in 👁 (the review before P6, F7).
     if (wolf.lang !== 'en') expect(w.last(wolf)).toBe(w.last(villager));
-    expect(w.last(villager)).toMatch(/^現在不能自爆/);
+    expect(w.last(villager)).toMatch(/^這一下沒有作用：按 👁 看為什麼\n/);
+    expect((await w.tap(villager, '看身分')).text).toMatch(/^⛔ 剛才那一下：現在不能自爆/);
     expect(w.store.games.events(gameId)).toHaveLength(before);
     expect(w.logs.slice(logged).some((l) => /rejected|boom/.test(l))).toBe(false);
     // A typo is pointed at the game's command while playing.
