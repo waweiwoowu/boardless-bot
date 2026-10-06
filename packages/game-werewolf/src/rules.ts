@@ -1874,6 +1874,13 @@ function decide(
     case 'aim':
     case 'shoot': {
       if (state.stage !== 'death' || state.step?.seat !== me) return reject('not_your_turn');
+      if (action.type === 'aim') {
+        // Anyone's aim is taken, whatever their role (the review before P6, F10): the log names the seat and the
+        // event type, so an `Aimed` only a hunter could make named one who aimed and then passed. 💥 asks.
+        if (!isLiving(state, action.target)) return reject('not_alive', {seat: action.target});
+        if (state.step.aim === action.target) return [];
+        return [{type: 'Aimed', seat: me, target: action.target}];
+      }
       if (ability(state, me) === null) {
         // Any of these would say what the player is: never logged (S6).
         const role = state.roles[me - 1];
@@ -1883,11 +1890,6 @@ function decide(
             ? 'poisoned'
             : 'ability_lost';
         return reject(why, undefined, true);
-      }
-      if (action.type === 'aim') {
-        if (!isLiving(state, action.target)) return reject('not_alive', {seat: action.target});
-        if (state.step.aim === action.target) return [];
-        return [{type: 'Aimed', seat: me, target: action.target}];
       }
       if (state.step.aim === null) return reject('no_aim', undefined, true);
       return shoot(state, me, state.step.aim, now, rng);
@@ -2636,7 +2638,8 @@ function stagePrompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[
     case 'death': {
       const step = state.step;
       if (!step || step.seat !== seat) return [];
-      // The same for every dead player: a seat to aim at, or ⏭️ — only an ability's aim is ever accepted.
+      // The same for every dead player: a seat to aim at, or ⏭️ — and once aimed, 💥, whose press only an ability's
+      // holder gets accepted (F10: the aim itself is anyone's).
       const options: Array<PromptOption<WerewolfAction>> = [
         ...livingSeats(state).map((s) => ({
           arg: String(s),
@@ -2644,8 +2647,7 @@ function stagePrompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[
         })),
         {arg: 'x', action: {type: 'pass'}},
       ];
-      if (step.aim !== null && ability(state, seat) !== null)
-        options.push({arg: 'ok', action: {type: 'shoot'}});
+      if (step.aim !== null) options.push({arg: 'ok', action: {type: 'shoot'}});
       return [{key: 'death', ns: 'dt', options, context: {seat}}];
     }
     case 'badge': {

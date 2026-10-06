@@ -149,11 +149,11 @@ describe('dawn (06 §4): every combination of guard, save, poison and target', (
     expect(s.stage).toBe('night');
     const {events, state} = night(s, {kill: 3, poison: 3});
     expect(deathsAt(events)).toEqual([{seat: 3, cause: 'poison'}]);
-    // The hunter's step: aiming is refused (a secret popup), only ⏭️ ends it.
+    // The hunter's step: he may aim, like anyone (F10), but 💥 is refused (a secret popup); only ⏭️ ends it.
     expect(state.stage).toBe('death');
     expect(state.step).toMatchObject({seat: 3});
-    const aim = decide(state, {seat: 3}, {type: 'aim', target: 8});
-    expect(aim).toEqual({rejected: 'poisoned', secret: true});
+    const aimed = play(state, {seat: 3}, {type: 'aim', target: 8}).state;
+    expect(decide(aimed, {seat: 3}, {type: 'shoot'})).toEqual({rejected: 'poisoned', secret: true});
   });
 });
 
@@ -578,12 +578,18 @@ describe('the day (06 §5)', () => {
     expect(r.state.step).toEqual({seat: 7, lastWords: true, aim: null});
   });
 
-  it('refuses an ability to anyone without one, secretly', () => {
+  it('takes anyone’s aim alike, and refuses 💥 to anyone without an ability, secretly (the review before P6, F10)', () => {
     const s = night(dealt(NINE), {kill: 4}).state;
-    expect(decide(s, {seat: 4}, {type: 'aim', target: 7})).toEqual({
+    // A villager's aim is an Aimed like the hunter's: the log line `seat:4 -> Aimed` names no role, and neither does a
+    // StepPassed after it. The screen is the same too: 💥 shows once aimed.
+    const aimed = play(s, {seat: 4}, {type: 'aim', target: 7});
+    expect(types(aimed.events)).toEqual(['Aimed']);
+    expect(werewolfRules.prompts(aimed.state, 4)[0]!.options.map((o) => o.arg)).toContain('ok');
+    expect(decide(aimed.state, {seat: 4}, {type: 'shoot'})).toEqual({
       rejected: 'no_ability',
       secret: true,
     });
+    expect(types(play(aimed.state, {seat: 4}, {type: 'pass'}).events)[0]).toBe('StepPassed');
   });
 });
 

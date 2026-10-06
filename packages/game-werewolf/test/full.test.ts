@@ -447,8 +447,12 @@ describe('the wolf king (P5)', () => {
     const own = night(dealt(roles), {kill: 9}).state;
     expect(own.step).toMatchObject({seat: 9});
     expect(werewolfRules.view(own, {seat: 9}).ability).toBe('shoot');
-    const poisoned = night(dealt(roles), {kill: 0, poison: 9}).state;
-    expect(decide(poisoned, {seat: 9}, {type: 'aim', target: 1})).toEqual({
+    const poisoned = play(
+      night(dealt(roles), {kill: 0, poison: 9}).state,
+      {seat: 9},
+      {type: 'aim', target: 1},
+    ).state;
+    expect(decide(poisoned, {seat: 9}, {type: 'shoot'})).toEqual({
       rejected: 'poisoned',
       secret: true,
     });
@@ -460,7 +464,8 @@ describe('the wolf king (P5)', () => {
     ).state;
     shot = play(shot, {seat: 3}, {type: 'shoot'}).state;
     expect(shot.step).toMatchObject({seat: 9, lastWords: true});
-    expect(decide(shot, {seat: 9}, {type: 'aim', target: 1})).toEqual({
+    const lost = play(shot, {seat: 9}, {type: 'aim', target: 1}).state;
+    expect(decide(lost, {seat: 9}, {type: 'shoot'})).toEqual({
       rejected: 'ability_lost',
       secret: true,
     });

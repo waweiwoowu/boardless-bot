@@ -92,6 +92,25 @@ describe('playRandom and a game’s scrub (D10)', () => {
         : [],
   };
 
+  it('hands every decided command and its answer to onCommand, as the runner would log it', () => {
+    const seen: Array<{actor: unknown; types: string[]}> = [];
+    playRandom(hide, {
+      players: 1,
+      seed: 'x',
+      onCommand: (_state, command, result) => {
+        seen.push({
+          actor: command.actor,
+          types: Array.isArray(result) ? result.map((e) => e.type) : [],
+        });
+      },
+    });
+    expect(seen).toEqual([
+      {actor: {seat: 1}, types: ['Played']},
+      {actor: {seat: 1}, types: ['Played']},
+      {actor: {seat: 1}, types: ['Played', 'Done']},
+    ]);
+  });
+
   it('returns the log as the store keeps it, erased, and it still replays', () => {
     const result = playRandom(hide, {players: 1, seed: 'x'});
     expect(result.events).toEqual([

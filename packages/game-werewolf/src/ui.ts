@@ -712,8 +712,9 @@ function campaignPrompt(
 
 /**
  * A dead player's step: **the same for everyone who dies** — their last words (when they have them), and the moment
- * to use an ability. Only an ability's aim is ever accepted; everyone else's tap gets a popup and they tap ⏭️, so a
- * hunter who doesn't shoot stays hidden. Once aimed, the confirm button shows.
+ * to use an ability. Anyone may aim, and then the 💥 button shows — the same screen for everyone — but only an
+ * ability's 💥 is accepted (anyone else's gets a popup and they tap ⏭️), so a hunter who doesn't shoot stays hidden,
+ * on screen and in the log (the review before P6, F10).
  */
 function deathPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);

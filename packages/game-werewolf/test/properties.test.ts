@@ -1,4 +1,4 @@
-import {createRng, type Viewer} from '@boardless/engine';
+import {createRng, isRejection, type Command, type Viewer} from '@boardless/engine';
 import {assertHidden, deepEqual, playRandom, replay, viewersOf} from '@boardless/engine/testkit';
 import fc from 'fast-check';
 import {describe, expect, it} from 'vitest';
@@ -7,6 +7,7 @@ import {
   werewolfGame,
   werewolfRules,
   type RoleId,
+  type WerewolfAction,
   type WerewolfState,
 } from '../src/index.js';
 import {ROLE_DEFS} from '../src/roles.js';
@@ -173,6 +174,53 @@ const withRoles = (s: WerewolfState, a: number, b: number): WerewolfState => {
   [roles[a - 1], roles[b - 1]] = [roles[b - 1]!, roles[a - 1]!];
   return {...s, roles};
 };
+
+/** What a seat's dispatch may name the moment it happens: the card is shown (a shot, a self-destruct, a duel). */
+const PUBLIC_ON_SIGHT = new Set(['Shot', 'SelfDestructed', 'Dueled']);
+
+describe('the log (S6; the review before P6, C3)', () => {
+  it('logs a seat’s own move alike whatever its role: one NightMove at night, by day the same event type', () => {
+    // The runner logs a dispatch as `seat:N -> <event types>`, and the owner plays (R20). A move only some role could
+    // make, logged under a name of its own, would say who that seat is — a hunter's aim was one (14 F10).
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        playRandom(werewolfGame, {
+          players: g.players,
+          settings: {...g.settings, decoys: true},
+          seed: g.seed,
+          timeouts: 0.15,
+          onCommand: (before, command, result) => {
+            const s = before as WerewolfState;
+            if (typeof command.actor !== 'object' || isRejection(result) || result.length === 0) {
+              return;
+            }
+            const me = command.actor.seat;
+            if (s.stage === 'night') {
+              expect(result.map((e) => e.type)).toEqual(['NightMove']);
+              return;
+            }
+            const first = result[0]!.type;
+            if (PUBLIC_ON_SIGHT.has(first)) return;
+            // The same move from the same seat holding any other role in play: logged the same.
+            for (let other = 1; other <= s.players; other++) {
+              if (s.roles[other - 1] === s.roles[me - 1]) continue;
+              const swapped = werewolfRules.decide(
+                withRoles(s, me, other),
+                command as Command<WerewolfAction>,
+                createRng('swap'),
+              );
+              const logged = isRejection(swapped)
+                ? `refused: ${swapped.rejected}`
+                : (swapped[0]?.type ?? 'nothing');
+              expect(logged, `${first} as ${s.roles[other - 1]}`).toBe(first);
+            }
+          },
+        });
+      }),
+      {numRuns: 60},
+    );
+  });
+});
 
 describe('secrecy', () => {
   it('no viewer can tell a pick, a vote, the potions, last night’s guard, or roles it doesn’t know', () => {

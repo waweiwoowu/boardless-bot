@@ -5,6 +5,7 @@ import {
   type GameEvent,
   type GameModule,
   type Outcome,
+  type Rejection,
   type Viewer,
 } from '../contract.js';
 import {deriveRng} from '../rng.js';
@@ -52,6 +53,11 @@ export interface PlayOptions {
   timeouts?: number;
   /** Called after every event: invariant checks. */
   onEvent?(state: unknown, event: GameEvent, index: number): void;
+  /**
+   * Called for every command `decide` answered, with the state it was decided in and the answer: checks on what a
+   * command's dispatch would log — its actor and the event types it appends (S6, the review before P6's C3).
+   */
+  onCommand?(state: unknown, command: Command<unknown>, result: GameEvent[] | Rejection): void;
 }
 
 export interface PlayResult<State = unknown, Event extends GameEvent = GameEvent> {
@@ -141,6 +147,7 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
       throw new Error(`stuck after ${commands} commands: no seat can act and no deadline is open`);
     }
     const result = module.decide(state, command, deriveRng(opts.seed, `cmd:${events.length + 1}`));
+    opts.onCommand?.(state, command, result);
     now += 1000 + rng.int(4000);
     if (isRejection(result)) {
       rejections += 1;
