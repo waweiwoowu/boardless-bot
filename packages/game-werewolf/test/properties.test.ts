@@ -9,6 +9,7 @@ import {
   type RoleId,
   type WerewolfState,
 } from '../src/index.js';
+import {ROLE_DEFS} from '../src/roles.js';
 import {dayAbilities} from '../src/rules.js';
 import {DEFAULT_SETTINGS, type WerewolfSettings} from '../src/settings.js';
 
@@ -324,7 +325,7 @@ describe('secrecy', () => {
     );
   });
 
-  it('gives every living player ⚡ alike by day — and the same screen once opened — whatever their role', () => {
+  it('gives every living player ⚡ alike by day, and once opened their own role’s abilities only', () => {
     fc.assert(
       fc.property(gameArb, (g) => {
         playRandom(werewolfGame, {
@@ -342,12 +343,16 @@ describe('secrecy', () => {
                 .flatMap((p) => p.options.filter((o) => o.aside).map((o) => o.arg));
               expect(aside).toEqual(can.boom || can.duel ? ['ab'] : []);
               if (aside.length === 0) continue;
-              // Opened: a ⚔️ per other living player when the duel may be used, 💥 when the self-destruct may.
+              // Opened: a ⚔️ per other living player for the knight while the duel may be used, 💥 for a werewolf
+              // while the self-destruct may — and nothing for anyone else.
               const opened = werewolfRules.evolve(s, {type: 'AbilityOpened', seat});
               const screen = werewolfRules.prompts(opened, seat).find((p) => p.key === 'ability')!;
+              const def = ROLE_DEFS[s.roles[seat - 1]!];
               expect(screen.options.map((o) => o.arg)).toEqual([
-                ...(can.duel ? living.filter((x) => x !== seat).map((x) => `d${x}`) : []),
-                ...(can.boom ? ['b'] : []),
+                ...(can.duel && def.duel
+                  ? living.filter((x) => x !== seat).map((x) => `d${x}`)
+                  : []),
+                ...(can.boom && def.boom !== null ? ['b'] : []),
                 'c',
               ]);
             }

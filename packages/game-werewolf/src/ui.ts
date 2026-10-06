@@ -986,9 +986,9 @@ function votePrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderCo
 
 /**
  * ⚡ 發動技能's own prompt (P5's live check). Closed, it is the latest message of a living player who has no other
- * prompt while a day ability could be used — who speaks now, and ⚡. Open, the same screen for anyone who pressed ⚡,
- * whatever their role (S4): 💥 自爆 and a ⚔️ per other living player, as the moment allows, and ↩️. What a press does is
- * the role's: a werewolf self-destructs, the knight duels, anyone else gets the same popup as `/boom` or `/duel`.
+ * prompt while a day ability could be used — who speaks now, and ⚡ — the same for every role. Opened (after the
+ * player's own tap), it is theirs: a werewolf's 💥 自爆, the knight's ⚔️ per other living player, or why not now, or
+ * "no ability by day" — and ↩️ (the owner's second look, 2026-10-06: the knight saw only 💥 in the election).
  * Silent, like the campaign's prompt: it comes again with every speaker, and only the speaker's turn should buzz.
  */
 function abilityPrompt(
@@ -1001,29 +1001,62 @@ function abilityPrompt(
   const duels = p.options.flatMap((o) => (/^d\d+$/.test(o.arg) ? [Number(o.arg.slice(1))] : []));
   const boom = p.options.some((o) => o.arg === 'b');
   if (p.options.some((o) => o.arg === 'c')) {
+    // Opened: this seat's own abilities (the owner's live check: the knight saw only 💥 in the election).
     b.line(t('⚡ 發動技能', '⚡ Use an ability')).line();
-    if (boom) {
-      b.line(
-        t(
-          '💥 狼人自爆：直接出局、沒有遺言，然後天黑。',
-          '💥 A werewolf self-destructs: out at once, no last words, and night falls.',
-        ),
-      );
+    const mine = String(p.context?.['mine'] ?? 'none').split(',');
+    for (const note of mine) {
+      switch (note) {
+        case 'boom':
+          b.line(
+            t(
+              '💥 你可以自爆：直接出局、沒有遺言，然後天黑。',
+              '💥 You may self-destruct: out at once, no last words, and night falls.',
+            ),
+          );
+          break;
+        case 'take':
+          b.line(
+            t(
+              '💥 你可以自爆，並帶走一人（自爆後再選）：沒有遺言，然後天黑。',
+              '💥 You may self-destruct and take one along (picked after): no last words, and night falls.',
+            ),
+          );
+          break;
+        case 'boom_off':
+          b.line(t('💥 這桌不能自爆。', '💥 Self-destruct is off at this table.'));
+          break;
+        case 'boom_later':
+          b.line(
+            t(
+              '💥 自爆要等白天發言或競選時。',
+              '💥 Self-destruct waits for the day’s speeches or the election.',
+            ),
+          );
+          break;
+        case 'duel':
+          b.line(
+            t(
+              '⚔️ 點一位玩家決鬥（一局一次）：他是狼人就出局並天黑；是好人你就出局。',
+              '⚔️ Tap a player to duel (once a game): a werewolf is out and night falls; anyone else, you are.',
+            ),
+          );
+          break;
+        case 'duel_later':
+          b.line(
+            t(
+              '⚔️ 決鬥要等白天發言時（競選警長時不行）。',
+              '⚔️ The duel waits for the day’s speeches (not in the sheriff election).',
+            ),
+          );
+          break;
+        case 'duel_used':
+          b.line(t('⚔️ 你已經決鬥過了。', '⚔️ Your duel is used.'));
+          break;
+        default:
+          b.line(t('你沒有白天能發動的技能。', 'You have no ability to use by day.'));
+      }
     }
-    if (duels.length > 0) {
-      b.line(
-        t(
-          '⚔️ 騎士決鬥（一局一次）：點一位玩家，他是狼人就出局並天黑；是好人就騎士出局。',
-          '⚔️ The knight duels (once a game): tap a player — a werewolf is out and night falls; anyone else, the knight is.',
-        ),
-      );
-    }
-    b.line(
-      t(
-        '沒有這個技能的人按了不會怎樣。按「↩️ 返回」關掉。',
-        'Without that ability a tap does nothing. "↩️ Back" closes this.',
-      ),
-    );
+    b.line(t('按「↩️ 返回」關掉。', '"↩️ Back" closes this.'));
     const rows: UiButton[][] = [];
     for (let i = 0; i < duels.length; i += 3) {
       rows.push(

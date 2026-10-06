@@ -115,10 +115,11 @@ the election, counts the votes and announces every result, so nobody sits out to
    person, just talk; online, what the speaker types goes to the table as their speech.
 10. **Abilities by day: ⚡ 發動技能** — while the self-destruct or the duel could be used, **every living player's
     latest message carries ⚡ 發動技能** (under 上警, a speech, 退水 or a sheriff vote; else a quiet message of its own:
-    "🗣️ 現在 5 號 Ken 發言（3/9）"). It is the same for every role. A tap opens the same screen for anyone: **💥 自爆**
-    (when the self-destruct may be used), a **⚔️** per other living player (while the knight hasn't duelled) and
-    **↩️ 返回**. A werewolf's 💥 and the knight's ⚔️ do what /boom and /duel do; anyone else gets the same answer as
-    the typed command, so tapping gives nobody away — a villager can open it too. The moves can also be typed:
+    "🗣️ 現在 5 號 Ken 發言（3/9）"). The button is the same for every role; a tap opens **your own** abilities: a
+    werewolf's **💥 自爆**, the knight's **⚔️** per other living player, or why not now (the duel waits for the day's
+    speeches, not the election; a duel already used; a table without 自爆) — or "你沒有白天能發動的技能" — and
+    **↩️ 返回**. 💥 and ⚔️ do what /boom and /duel do. Opening it is logged the same for everyone, but an opened screen
+    shows your role to anyone looking at your phone: open it when you mean to use it. The moves can also be typed:
     - **/boom** (a living werewolf, while the day talks or elects its sheriff — not in the exile vote, nor during
       someone's last words): **自爆**. The wolf is out at once, without last words, and **the day ends** — the night
       falls after the dead's steps. A wolf that self-destructs in the election ends it without a sheriff (or, under

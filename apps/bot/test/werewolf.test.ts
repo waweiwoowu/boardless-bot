@@ -380,7 +380,7 @@ describe('P5 at a table of 狼人殺', () => {
     expect(section).toContain(`💥 ${alive} 號 ${boomer.name} 自爆（狼人陣營）`);
   });
 
-  it('⚡ 發動技能 opens the same screen for anyone; 💥 is a living wolf’s self-destruct, a popup for anyone else', async () => {
+  it('⚡ 發動技能 is the same for anyone; opened, a villager has nothing to use and a werewolf’s 💥 self-destructs', async () => {
     const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
     await playNight(w, gameId);
     const dead = dawnDeaths(w, gameId);
@@ -399,13 +399,12 @@ describe('P5 at a table of 狼人殺', () => {
     const wolf = bySeat[wolfSeat - 1]!;
     const before = w.store.games.events(gameId).length;
     expect(await w.tap(villager, '⚡ 發動技能')).toEqual({text: '⚡ 技能'});
-    expect(w.last(villager)).toMatch(/^⚡ 發動技能\n\n💥 狼人自爆/);
+    // Opened, the villager's own: nothing to use by day.
+    expect(w.last(villager)).toBe('⚡ 發動技能\n\n你沒有白天能發動的技能。\n按「↩️ 返回」關掉。');
     // One event type for anyone who opens it: the log says nothing of a role.
     expect(w.logs).toContainEqual(
       expect.stringMatching(new RegExp(` seat:${villagerSeat} -> AbilityOpened$`)),
     );
-    const refused = await w.tap(villager, '💥 自爆');
-    expect(refused?.text).toMatch(/^現在不能自爆/);
     expect(w.store.games.events(gameId)).toHaveLength(before + 1);
     await w.tap(villager, '↩️ 返回');
     expect(w.store.games.events(gameId).at(-1)!.type).toBe('AbilityClosed');

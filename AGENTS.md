@@ -50,8 +50,9 @@ or torn at death; a werewolf's self-destruct and the knight's duel as typed comm
 new `commands`); a role registry and three roles under 自訂 — 狼王, 白狼王, 騎士; the day told in order; and a golden
 transcript at twelve seats with the sheriff. The owner's live check of it (2026-10-06) played the election (退水, a
 lone candidate, nobody but one running), the white wolf king, the wolf king and the knight, and brought **⚡ 發動技能**:
-by day every living player's latest message carries it, the same for every role, and its screen holds the
-self-destruct's and the duel's buttons (the engine's options can be `aside` now: nobody waits for them). Q19 is decided: the online default stays (no decoys), and the owner turns
+by day every living player's latest message carries it, the same for every role, and the screen it opens holds the
+opener's own abilities — a werewolf's self-destruct, the knight's duel, or none (the engine's options can be `aside`
+now: nobody waits for them). Q19 is decided: the online default stays (no decoys), and the owner turns
 🌙 夜晚大家都點 on at tables they play at. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2
 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` =
 Werewolf complete). The plan and its progress:
@@ -212,9 +213,10 @@ decisions. A new initiative gets a new folder. Current:
   (a button per living seat, 🙅, ✅ and 👁 — what a tap does is the role's, said only in 👁; ✅ shows by the seat's own
   pick, never its role; a refused pick is a secret popup, never a missing button) and **its death step the same for
   every death** (a hunter who doesn't shoot stays hidden); Werewolf's self-destruct and the knight's duel behind
-  **⚡ 發动技能**, on every living player's latest message by day and opening the same screen for anyone (💥, a ⚔️ per
-  seat, ↩️), or typed (`/boom`, `/duel 5`) — never a wolf-only or knight-only button — refused with the same words to
-  anyone; role cards
+  **⚡ 發動技能**, the same button on every living player's latest message by day (the screen it opens is the opener's
+  own: their role's abilities, the owner's choice — a glance at an opened screen shows the role), or typed (`/boom`,
+  `/duel 5`) — never a wolf-only or knight-only button on a closed screen — refused with the same words to anyone; role
+  cards
   the same for every role with
   `protect_content`. **No secret is
   ever in a message's text** — a role, what it knows, a Lady result, the evil team: they are in the 👁 popup, which

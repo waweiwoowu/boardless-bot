@@ -34,10 +34,11 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 - **⚡ 發動技能 (the owner's P5 live check):** typing /boom or /duel 5 in time was awkward, so by day — while the
   self-destruct or the duel could be used — every living player's latest message carries **⚡ 發動技能**: under the
   prompt they have (上警, a speech, 退水, a sheriff vote), else in a silent message of its own that says who is
-  speaking. It looks the same for every role, and a tap opens the same screen for anyone: 💥 自爆, a ⚔️ per other
-  living player (while the knight hasn't duelled), ↩️ 返回. A werewolf's 💥 self-destructs and the knight's ⚔️ duels,
-  exactly as typed; anyone else gets the same answer as the typed command, so a tap gives nobody away (the log
-  shows "AbilityOpened" for anyone who opens it). The typed commands still work. In the engine, a prompt option may be
+  speaking. The button looks the same for every role; a tap opens **your own** abilities: a werewolf's 💥 自爆 (the
+  white wolf king's says he takes one along), the knight's ⚔️ per other living player — or why not now ("決鬥要等白天
+  發言時（競選警長時不行）", "你已經決鬥過了", "這桌不能自爆") — or "你沒有白天能發動的技能", and ↩️ 返回. 💥 and ⚔️ do
+  exactly what the typed commands do, which still work. The log shows "AbilityOpened" for anyone who opens it, so it
+  names no role; an opened screen does show its owner's role to whoever looks at that phone. In the engine, a prompt option may be
   `aside` — a button nobody waits for: fake players, the test kit, reminders and deadlines leave it alone.
 - **The Werewolf day in order (P5):** the board's log, the day section, `/history` and the review tell the election,
   the night's deaths, shots, the badge, a self-destruct, a duel and the votes in the order they happened.

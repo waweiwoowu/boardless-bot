@@ -1406,6 +1406,41 @@ function abilityScreen(state: WerewolfState, me: Seat, open: boolean): WerewolfE
   return [open ? {type: 'AbilityOpened', seat: me} : {type: 'AbilityClosed', seat: me}];
 }
 
+/**
+ * What ⚡'s screen says to this seat once opened (the owner's live check, 2026-10-06: the knight saw only 💥 in the
+ * election): its own role's day abilities — `boom` (`take` for the white wolf king) or `duel` when usable now, else why
+ * not (`boom_off`, `duel_later` in the election, `duel_used`) — or `none`. The ⚡ button and the event that opens the
+ * screen are the same for everyone; only what the opener reads differs, on their own phone, after their own tap.
+ */
+function ownAbilities(state: WerewolfState, seat: Seat): string[] {
+  const role = state.roles[seat - 1];
+  if (role === undefined) return ['none'];
+  const def = ROLE_DEFS[role];
+  const now = dayAbilities(state);
+  const notes: string[] = [];
+  if (def.boom !== null) {
+    notes.push(
+      !state.settings.boom
+        ? 'boom_off'
+        : !now.boom
+          ? 'boom_later'
+          : def.boom === 'take'
+            ? 'take'
+            : 'boom',
+    );
+  }
+  if (def.duel) {
+    notes.push(
+      state.duels.some((d) => d.seat === seat)
+        ? 'duel_used'
+        : duelWindow(state)
+          ? 'duel'
+          : 'duel_later',
+    );
+  }
+  return notes.length > 0 ? notes : ['none'];
+}
+
 /** ⚡ on a prompt: an option nobody waits for. */
 const ARM: PromptOption<WerewolfAction> = {
   arg: 'ab',
@@ -1432,16 +1467,22 @@ function withAbility(
     abilities: [now.boom ? 'boom' : '', now.duel ? 'duel' : ''].filter(Boolean).join(','),
   };
   if (armedOf(state).includes(seat)) {
+    const mine = ownAbilities(state, seat);
     const options: Array<PromptOption<WerewolfAction>> = [
-      ...(now.duel
+      ...(mine.includes('duel')
         ? livingSeats(state)
             .filter((s) => s !== seat)
             .map((s) => ({arg: `d${s}`, action: {type: 'duel', target: s} as const, aside: true}))
         : []),
-      ...(now.boom ? [{arg: 'b', action: {type: 'boom'} as const, aside: true}] : []),
+      ...(mine.includes('boom') || mine.includes('take')
+        ? [{arg: 'b', action: {type: 'boom'} as const, aside: true}]
+        : []),
       {arg: 'c', action: {type: 'ability', open: false}, aside: true},
     ];
-    return [...base, {key: 'ability', ns: 'ab', options, context}];
+    return [
+      ...base,
+      {key: 'ability', ns: 'ab', options, context: {...context, mine: mine.join(',')}},
+    ];
   }
   const last = base[base.length - 1];
   if (last) return [...base.slice(0, -1), {...last, options: [...last.options, ARM]}];

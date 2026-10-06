@@ -593,34 +593,31 @@ describe('⚡ 發動技能 (P5’s live check)', () => {
     expect(werewolfRules.awaited!(s)).toEqual([speaker]);
   });
 
-  it('opens the same screen for anyone — 💥, a ⚔️ per other living player, ↩️ — and closes it', () => {
+  const mineOf = (s: WerewolfState, seat: number) =>
+    werewolfRules.prompts(s, seat).find((p) => p.key === 'ability')?.context?.['mine'];
+
+  it('opens a screen of the seat’s own abilities — the knight’s ⚔️, a werewolf’s 💥, nothing else — and closes it', () => {
     const s = speeches();
     const r = play(s, {seat: 4}, {type: 'ability', open: true});
+    // The same event whoever opens it: the log names no role.
     expect(types(r.events)).toEqual(['AbilityOpened']);
-    expect(args(r.state, 4, 'ability')).toEqual([
+    expect(args(r.state, 4, 'ability')).toEqual(['c']);
+    expect(mineOf(r.state, 4)).toBe('none');
+    expect(args(open(s, 3), 3, 'ability')).toEqual([
       'd1',
       'd2',
-      'd3',
-      'd5',
-      'd6',
-      'd7',
-      'd8',
-      'd9',
-      'b',
-      'c',
-    ]);
-    expect(args(open(s, 9), 9, 'ability')).toEqual([
-      'd1',
-      'd2',
-      'd3',
       'd4',
       'd5',
       'd6',
       'd7',
       'd8',
-      'b',
+      'd9',
       'c',
     ]);
+    expect(mineOf(open(s, 3), 3)).toBe('duel');
+    expect(args(open(s, 7), 7, 'ability')).toEqual(['b', 'c']);
+    expect(mineOf(open(s, 7), 7)).toBe('boom');
+    expect(mineOf(open(s, 9), 9)).toBe('take');
     expect(werewolfRules.view(r.state, 'public')).toEqual(werewolfRules.view(s, 'public'));
     expect(decide(r.state, {seat: 4}, {type: 'ability', open: true})).toEqual([]);
     const closed = play(r.state, {seat: 4}, {type: 'ability', open: false});
@@ -638,7 +635,7 @@ describe('⚡ 發動技能 (P5’s live check)', () => {
     ).toBe('not_alive');
   });
 
-  it('does what /boom and /duel do: the role answers, with the same secret refusals for anyone else', () => {
+  it('does what /boom and /duel do, and still refuses them secretly to anyone else', () => {
     const s = speeches();
     expect(decide(open(s, 4), {seat: 4}, {type: 'boom'})).toEqual({
       rejected: 'boom_refused',
@@ -656,7 +653,7 @@ describe('⚡ 發動技能 (P5’s live check)', () => {
     expect(duel.state.armed).toEqual([]);
   });
 
-  it('closes every open screen when the day stops talking, and offers only what the moment allows', () => {
+  it('closes every open screen when the day stops talking, and says why an ability waits', () => {
     let s = open(open(speeches(), 4), 5);
     expect(s.armed).toEqual([4, 5]);
     s = endSpeeches(s);
@@ -668,16 +665,19 @@ describe('⚡ 發動技能 (P5’s live check)', () => {
         expect(p.options.some((o) => o.aside)).toBe(false);
     }
     expect(rejected(decide(s, {seat: 4}, {type: 'ability', open: true}))).toBe('stale');
-    // The self-destruct off: the duel only — until it is used.
+    // The self-destruct off: a werewolf reads so; the knight duels until it is used.
     const noBoom = speeches({boom: false});
-    expect(args(open(noBoom, 4), 4, 'ability')).not.toContain('b');
+    expect(args(open(noBoom, 7), 7, 'ability')).toEqual(['c']);
+    expect(mineOf(open(noBoom, 7), 7)).toBe('boom_off');
     const used = play(noBoom, {seat: 3}, {type: 'duel', target: 4}).state;
     expect(used.stage).toBe('speech');
     expect(werewolfRules.prompts(used, 5).some((p) => p.key === 'ability')).toBe(false);
-    // In the election: the self-destruct only (no duel then).
+    // In the election (the live check): the knight reads that the duel waits; a werewolf may self-destruct.
     const enlisting = night(dealt(roles, SHERIFF), {kill: 0}).state;
     expect(enlisting.stage).toBe('enlist');
-    expect(args(open(enlisting, 4), 4, 'ability')).toEqual(['b', 'c']);
+    expect(args(open(enlisting, 3), 3, 'ability')).toEqual(['c']);
+    expect(mineOf(open(enlisting, 3), 3)).toBe('duel_later');
+    expect(args(open(enlisting, 8), 8, 'ability')).toEqual(['b', 'c']);
     expect(args(enlisting, 5, 'enlist')).toEqual(['y', 'n', 'ab']);
     // At night, nothing.
     expect(

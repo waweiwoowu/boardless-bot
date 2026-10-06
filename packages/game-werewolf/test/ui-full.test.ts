@@ -211,7 +211,7 @@ describe('self-destruct and the duel on screen (P5)', () => {
       ctxFor(st.players, lang, seat),
     );
 
-  it('puts ⚡ 發動技能 on every living player’s latest message, and opens the same screen for anyone', () => {
+  it('puts ⚡ 發動技能 on every living player’s latest message alike; opened, it shows the seat’s own abilities', () => {
     const s = night(dealt(roles), {kill: 0}).state;
     const speaker = s.speeches!.order[0]!;
     expect(draw(s, speaker).buttons!.at(-1)).toEqual([{label: '⚡ 發動技能', option: 'ab'}]);
@@ -230,21 +230,27 @@ describe('self-destruct and the duel on screen (P5)', () => {
     for (const seat of [3, 7, 9].filter((x) => x !== speaker)) {
       expect(ability(s, seat)).toEqual(closed);
     }
-    const opened = ability(play(s, {seat: 4}, {type: 'ability', open: true}).state, 4);
-    expect(opened.text).toBe(
+    const opened = (seat: number, lang: 'zh' | 'en' = 'zh', st = s) =>
+      ability(play(st, {seat}, {type: 'ability', open: true}).state, seat, lang);
+    // The live check: the knight saw only 💥. Opened, each seat reads its own role's abilities.
+    expect(opened(4)).toEqual({
+      text: ['⚡ 發動技能', '', '你沒有白天能發動的技能。', '按「↩️ 返回」關掉。'].join('\n'),
+      buttons: [[{label: '↩️ 返回', option: 'c'}]],
+      silent: true,
+    });
+    expect(opened(3).text).toBe(
       [
         '⚡ 發動技能',
         '',
-        '💥 狼人自爆：直接出局、沒有遺言，然後天黑。',
-        '⚔️ 騎士決鬥（一局一次）：點一位玩家，他是狼人就出局並天黑；是好人就騎士出局。',
-        '沒有這個技能的人按了不會怎樣。按「↩️ 返回」關掉。',
+        '⚔️ 點一位玩家決鬥（一局一次）：他是狼人就出局並天黑；是好人你就出局。',
+        '按「↩️ 返回」關掉。',
       ].join('\n'),
     );
-    expect(opened.buttons).toEqual([
+    expect(opened(3).buttons).toEqual([
       [
         {label: '⚔️ 1 小明', option: 'd1'},
         {label: '⚔️ 2 阿華', option: 'd2'},
-        {label: '⚔️ 3 小王', option: 'd3'},
+        {label: '⚔️ 4 Amy', option: 'd4'},
       ],
       [
         {label: '⚔️ 5 Ken', option: 'd5'},
@@ -255,27 +261,38 @@ describe('self-destruct and the duel on screen (P5)', () => {
         {label: '⚔️ 8 Lulu', option: 'd8'},
         {label: '⚔️ 9 阿土', option: 'd9'},
       ],
-      [{label: '💥 自爆', option: 'b', style: 'danger'}],
       [{label: '↩️ 返回', option: 'c'}],
     ]);
-    for (const seat of [4, 7]) {
-      const en = ability(play(s, {seat}, {type: 'ability', open: true}).state, seat, 'en');
+    expect(opened(7)).toEqual({
+      text: [
+        '⚡ 發動技能',
+        '',
+        '💥 你可以自爆：直接出局、沒有遺言，然後天黑。',
+        '按「↩️ 返回」關掉。',
+      ].join('\n'),
+      buttons: [
+        [{label: '💥 自爆', option: 'b', style: 'danger'}],
+        [{label: '↩️ 返回', option: 'c'}],
+      ],
+      silent: true,
+    });
+    expect(opened(9).text).toContain('💥 你可以自爆，並帶走一人（自爆後再選）');
+    for (const seat of [3, 4, 7, 9]) {
+      const en = opened(seat, 'en');
       expect(en.text).not.toMatch(cjk);
-      // The players' names are theirs: only the button words are checked.
-      expect(en.buttons!.slice(-2)).toEqual([
-        [{label: '💥 Self-destruct', option: 'b', style: 'danger'}],
-        [{label: '↩️ Back', option: 'c'}],
-      ]);
+      expect(en.buttons!.at(-1)).toEqual([{label: '↩️ Back', option: 'c'}]);
     }
     expect(ability(s, listener, 'en').text).toBe(
       `🗣️ #${speaker} 阿土 is speaking (1/9)\n\nTo use an ability (a werewolf’s self-destruct, the knight’s duel), tap "⚡ Use an ability".`,
     );
     expect(werewolfUi.ack!({type: 'ability', open: true}, 'zh')).toBe('⚡ 技能');
-    // In the election: the campaign said as such, and only the self-destruct (no duel then).
+    // In the election: the campaign said as such, and only the self-destruct (no duel then) — the knight reads why.
     const campaign = enlist(night(dealt(roles, SHERIFF), {kill: 0}).state, [1, 4]);
     expect(ability(campaign, 2).text).toMatch(
       /^⭐ 競選警長：現在 [14] 號 \S+ 發言（1\/2）\n\n要發動技能（狼人自爆），按「⚡ 發動技能」。$/,
     );
+    expect(opened(3, 'zh', campaign).text).toContain('⚔️ 決鬥要等白天發言時（競選警長時不行）。');
+    expect(opened(3, 'zh', campaign).buttons).toEqual([[{label: '↩️ 返回', option: 'c'}]]);
   });
 
   it('tells a self-destruct and the white wolf king’s take, and the same step for every boom', () => {

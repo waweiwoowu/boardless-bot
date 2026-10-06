@@ -119,9 +119,13 @@ before the bot or the console sees it.
   duelled — public facts only), every living player's latest message carries ⚡ — the prompt they have (上警, a speech,
   the campaign's 退水, a sheriff vote), else a silent `ability` prompt of its own saying who speaks — **the same for every
   role**. Its options are `aside` (nobody waits for them). A press (`ability`, `AbilityOpened`: one event type for
-  anyone) opens the same screen for anyone — a ⚔️ per other living player, 💥, ↩️ (`AbilityClosed`) — whose buttons are
-  `/duel`'s and `/boom`'s own actions, so the role answers exactly as for the typed command. `armed` closes when the
-  day stops talking (in `evolve`). Opening it adds an event, so it shifts every later draw of a seeded game.
+  anyone, so the log names no role) opens **the opener's own** screen (the owner's second look, 2026-10-06: the knight
+  saw only 💥 in the election): `ownAbilities` — the knight's ⚔️ per other living player while he may duel, a
+  werewolf's 💥 while it may self-destruct (`take` for the white wolf king), else why not (`duel_later`, `duel_used`,
+  `boom_off`), or `none` — in the prompt's `context.mine`, and ↩️ (`AbilityClosed`). The buttons are `/duel`'s and
+  `/boom`'s own actions, and `decide` still checks them. An opened screen shows its owner's role on their phone: the
+  owner's choice, after the player's own tap. `armed` closes when the day stops talking (in `evolve`). Opening it adds
+  an event, so it shifts every later draw of a seeded game.
 - **`/boom` and `/duel` are typed too** (`commands`): no wolf-only or knight-only button (06 §9). Every refusal
   that would say a role is secret — and the self-destruct's has the same words for a wolf at the wrong moment as for
   anyone else. A self-destruct is allowed while the day talks or elects (not in the exile vote, nor at a step): the wolf
