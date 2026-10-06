@@ -71,13 +71,16 @@ Without a token the bot still boots and serves `/health` (503, `telegram: "disab
 
 ## Playing a test table
 
-The dev bot offers **阿瓦隆** (Avalon, P2; [how it plays](games/avalon.md)) and **狼人殺** (Werewolf, P4;
+The dev bot offers **阿瓦隆** (Avalon, P2–P3; [how it plays](games/avalon.md)) and **狼人殺** (Werewolf, P4–P5;
 [how it plays](games/werewolf.md)) — the games prod offers too — and **多數決** (Majority), the dev-only toy that P1
 built the framework with (it never appears in prod). The steps below are Avalon's; a Werewolf table is the same
 up to ▶️ (`/new 狼人殺`, `/dev fake 8` for nine seats or `/dev fake 11` for twelve), and fake players pick and
 confirm at night, pass their steps, end their speeches and vote at once. Your own night pick is a seat, then ✅ 確定.
 As a wolf you lead the fake wolves: they follow your pick (👁 shows theirs, ✓ once confirmed), and your ✅, the last,
-decides. In person the night lasts at least 20 seconds, so dawn comes on its own a little after your ✅.
+decides. In person the night lasts at least 20 seconds, so dawn comes on its own a little after your ✅. With the
+sheriff on (the default) the first dawn opens the election — fake players run now and then, withdraw and vote — and
+by day ⚡ 發動技能 on your latest message opens your own abilities (the knight's and the special wolves come with
+⚙️ 角色 自訂); `/dev as 9` puts you in a fake's seat to play its role.
 
 1. In the test bot's chat: `/new` → 🏰 阿瓦隆 (or `/new 阿瓦隆`, `/new avalon`). The lobby card is pinned, with your
    host buttons, the roles at the current size and the team sizes.
@@ -128,8 +131,9 @@ Every message, edit and pin each player gets is printed as it arrives, spoilers 
 protected. **A piped script runs unattended** with fixed seeds, table codes and clock, so the same script always
 prints the same transcript: `pnpm console < apps\console\test\scripts\avalon-5p.txt`. That is how the **golden
 transcripts** work (`apps/console/test/golden/`): the console's tests replay every script — a whole five-player
-Avalon game, ten seats with fake players, seven online with the Lady and the timers, Werewolf at nine seats in person
-and at twelve online, and the toy game's two — and compare the output byte for byte. After an
+Avalon game, ten seats with fake players, seven online with the Lady and the timers, Werewolf at nine seats in person,
+at twelve online and at twelve in person with the sheriff and the advanced roles, and the toy game's two — and compare
+the output byte for byte. After an
 intended change to what players see, rewrite them and review the diff like code (`pnpm build` first: the console runs
 the games built):
 
@@ -171,8 +175,9 @@ packages built).
 | engine · `toy`, `testkit`, `rng`, `helpers` | the toy game's rules table; **properties** with fast-check over hundreds of seeds — every random game ends, a replayed log rebuilds the same state, the same seed plays the same game, and no viewer can tell another seat's secret; a game's scrub applied as the store does; the pinned RNG; seat-list parsing; the registry |
 | game-avalon · `rules`, `properties`, `ui` | 05 §11's matrix: the tables and presets, who knows what, team picks, vote math, five rejections and the auto-approve variant, the two-Fail quest, the Lady of the Lake (eligibility, a result the holder alone sees), deadlines and every default, the assassination, table talk, typed input, fake players' moves, the D10 erasure, stats; **properties** over hundreds of random games — termination, exact replay of the erased log (with deadlines passing too), determinism, and secrecy (votes; quest cards, hidden from everyone; the leader's draft; the Lady's pick and findings; the Assassin's pick; roles a viewer can't tell apart); the board and role cards the same for every role, popups ≤ 200 characters, English with no Chinese left, the record and the highlights |
 | game-werewolf · `rules`, `properties`, `ui` | 06 §13's matrix: the dawn table (guard × save × poison × target, 空刀, 同守同救 both ways, the poisoned hunter), the witch's two questions (the antidote, then the poison), self-save, potions and sight, the guard's nights, the wolves' decision, ties and the "agree" rule, one `NightMove` per move, the shortest night, the death steps, speeches, the vote and its ✅, the PK, the idiot, the hunter, the win checks in action order, deadlines and defaults (one `DefaultsApplied` at night; a pick standing, an unconfirmed ballot counting), table talk, no typed input, stats; **properties** over hundreds of random games — termination, exact replay, determinism, consistent deaths, secrecy (a pick, the witch's potions, last night's guard, a ballot, roles a viewer can't tell apart) and the same night prompt and death step for everyone; the board, the prompts and the role card the same for every role, popups ≤ 200 characters at twelve seats, English with no Chinese left, the record and the review |
+| game-werewolf · `full`, `ui-full` | P5: the role registry and 自訂's special wolves; the sheriff election (held before the dawn, secret choices, 退水, the PK, every way it ends, its deadline); the sheriff's order, 1.5 votes and the badge (an idiot sheriff's too); the self-destruct (refusals, the badge lost or the election deferred, the white wolf king's take); the wolf king's shots; the knight's duel both ways and as sheriff; the new stats; their screens, ⚡'s included, alike for everyone and within 200 characters |
 | engine · `speech` | the speech turns: the order round the table, passing, the speaker's relay and deadline |
-| bot · `werewolf` | Werewolf through the whole core: the lobby and its house-rules menu (one button a row), the same night prompt with ✅ and the 👁 row in every chat, picks and ✅ edited in place without moving the step, the last wolf's tie refused with a popup and no log line, a log that names no role at night, dawn after the shortest night in the day section (no message of its own), ⏭️'s question deleted once answered, a death's step, speeches, votes by tap and ✅ (typing is no move), the wolves' channel online, a night across a restart, a whole nine-seat game against fake players with the review, the record and `/stats` |
+| bot · `werewolf` | Werewolf through the whole core: the lobby and its house-rules menu (one button a row), the same night prompt with ✅ and the 👁 row in every chat, picks and ✅ edited in place without moving the step, the last wolf's tie refused with a popup and no log line, a log that names no role at night, dawn after the shortest night in the day section (no message of its own), ⏭️'s question deleted once answered, a death's step, speeches, votes by tap and ✅ (typing is no move), the wolves' channel online, a night across a restart, a whole nine-seat game against fake players with the review, the record and `/stats`; P5's `/boom` refused alike and unlogged then accepted (the day section moved to the bottom), ⚡ 發動技能 alike for everyone, and the election before the first dawn |
 | bot · `runtime` | a game end to end with exact chat contents; stale presses; the step token and snapshots; deadlines; **recovery** after a restart (same state, 🔄 boards, nothing sent twice); fake players and `/dev`; the D10 erasure hook |
 | bot · `avalon` | Avalon through the whole core: the lobby's roles line and settings, the deal, team picks (taps, typed, refused), votes, a quest with a good player's Fail refused and both cards erased from the log and the snapshot, five rejections, `/role`, `/history` and 📜, a restart mid-quest, a rematch, the Lady with the owner as holder, an online game timed, reminded and defaulted (and across a restart), the host's 🔔 and ⏭️, a seat that left, a quiet host taken over, the evil channel, a whole ten-seat game against nine fake players |
 | bot · `relay`, `stats`, `admin` | table talk at an online table (and none in person, the one-a-second guard, never logged); `/stats` and `/top` against fixture games, the stats rebuild; nightly backups (backup days across time zones, rotation) and the owner's `/admin` (maintenance mode, ending a table, a backup now) |
@@ -181,6 +186,11 @@ packages built).
 | bot · `bot`, `bot-setup` | the offline bot over the full core: `/start`, `/help`, fallbacks, the deny-list, other bots, groups, the invite gate, `/whitelist`, a table played through Telegram, an Avalon team typed as `1 3 4` and voted on, log masking, `TelegramTransport`; menus, the profile sync, auto-retry, the API call counter |
 | bot · `config`, `env`, `store`, `store-tables`, `health`, `access`, `i18n`, `copy`, `message-limit` | every env key and its fail-loud cases, `.env` loading, the migration runner and every repository, `/health`, access rules, copy limits and translations, message splitting |
 | console · `golden`, `session` | the golden transcripts, the meta-commands, the dev guard |
+
+616 tests in 36 files at `v0.1.0-alpha.4`. What they don't reach yet — a recovery that meets an undrawable game, the
+host's board at night, the runner's log lines as a property, the refusal alerts, Werewolf online and leaving through
+the core — is listed in [the review before P6](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)
+(§4, C1–C11).
 
 **The world** (`apps/bot/test/helpers/world.ts`) is the whole core over an in-memory database, the memory transport
 and a hand-driven clock: `await w.say(ming, '/new toy')`, `await w.tap(hua, '開始')`, `w.texts(wang)`,

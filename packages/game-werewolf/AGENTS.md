@@ -148,6 +148,18 @@ before the bot or the console sees it.
 - **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
   name) and `CREDITS.md`; every role in `ROLES` needs its picture (the bot's assets test checks).
 
+**Known gaps** (the review before P6, [14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md),
+2026-10-06 — to fix on `fix/p5-review`, not invariants to keep):
+- After ✅ the night prompt still says the pick ("✅ 已確定：3 號…") and keeps its ✓ all night in person (F6).
+- Secret refusals are alerts with role-specific words — `witch_wait`, `witch_save_only` (it names tonight's target),
+  `guard_repeat`, `seer_self`, `no_ability` at a death step (F7).
+- The night's `awaited` drives the host's 🔔/⏭️ and 🔔's count, and a night ⏭️ is told to nobody (F2, F5); its
+  `skipText` says "今晚就當作不行動" though an unconfirmed pick stands and the witch may still get her turn (F4).
+- A hunter's (or wolf king's) accepted aim is a seat's `Aimed`, so one who aims and then passes is named in the log
+  (F10).
+- A seat that leaves stays alive until exiled (F9, Q22); every exile vote lets a voter choose themselves (F15, Q24);
+  the election runs even when the held night has decided the game (F16).
+
 ## Tests
 
 `test/full.test.ts` is P5's: the registry and 自訂's special wolves, the election (held before the dawn, secret

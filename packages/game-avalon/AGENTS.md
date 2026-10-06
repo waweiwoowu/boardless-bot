@@ -76,6 +76,17 @@ before the bot or the console sees it.
 - **Rules live in `decide` only.** The prompts are the allow-list a press is looked up in; the UI never decides
   legality (the 🗡️ confirm shows once a target is picked, but `decide` refuses `assassinate` without one).
 
+**Known gaps** (the review before P6, [14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md),
+2026-10-06):
+- Online, `parseText` reads "ok", "好", "no", "y"… during a vote before the text could be table talk — the last such
+  word reveals the vote (F8; Q23 proposes no typed votes online).
+- A departed Assassin forfeits the assassination (`assassin_timeout`: good wins) (F9; Q22 proposes the evil team's next
+  seat names Merlin).
+- `good_must_succeed`'s alert says "你是正義方" on screen until OK (F7), and the vote prompt shows the seat's own vote
+  before the reveal (F17).
+- `evolve` has no default branch: an event type a build doesn't know folds to `undefined`, which recovery can't draw
+  (F3) — roll back only with no game in flight.
+
 ## Tests
 
 `test/rules.test.ts` is 05 §11's matrix (tables, presets, knowledge per role, vote math, five rejections and the

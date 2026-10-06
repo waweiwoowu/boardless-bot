@@ -5,7 +5,7 @@ The one running process. Read the root [`AGENTS.md`](../../AGENTS.md) first; the
 [`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/)
 (03 is the architecture, 04 the tables and chat UX).
 
-## Layer map (after P4)
+## Layer map (after P5)
 
 ```
 index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile)
@@ -137,11 +137,16 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   doesn't change it). A reminder, like the host's 🔔 (`remind`), sends the **awaited** seats' open prompts again at the
   bottom — new messages, so they buzz — with the old ones deleted. The host's board has 🔔 and ⏭️ while someone is
   awaited; ⏭️ (`skip`) asks first (the game's `skipText`) and its answer carries the step, so a phase that moved on
-  makes it stale; 🔔 cools down 30 s per table.
+  makes it stale; 🔔 cools down 30 s per table. *Known gap ([14 F2, F5](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)):*
+  where `awaited` is a secret (Werewolf's night), the buttons' coming and going and 🔔's "已提醒 N 位" tell the host
+  something about it, and a night ⏭️ applies at once without telling the table (Q21).
 - **Recovery** (`recover()`, at boot): every game still `playing` is rebuilt from its snapshot plus the events after
   it, its deadlines re-armed, and every chat resynced (role card if missing, board edited with "🔄 已恢復", exactly the
   prompts the seat has now). A game whose module is missing or whose `rules_version` changed is ended
-  (`rules_changed`, `game_unavailable`, `replay_failed`), never guessed at.
+  (`rules_changed`, `game_unavailable`, `replay_failed`), never guessed at. *Known gap
+  ([14 F3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)):* only the rebuild is inside
+  the per-game `try` — a throw in `phase()` or the resync escapes `recover()`, which `index.ts` doesn't guard, so one such
+  game stops the boot (Docker restarts it into the same failure).
 - The runner never changes a table's lobby state: it sets `playing` at the start and `finished` at the end, and calls
   the table service's `onGameEnded` hook.
 
@@ -185,7 +190,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   popup, and a ⏭️ question its phase overtook goes too, with the expired popup.
 - **A seat that leaves mid-game** is marked 🚪 and the runner re-arms (`seatLeft`): in a game with defaults (`skip`),
   whenever everyone it waits for has left, their defaults apply at once — the game goes on, and everyone is told so.
-  A 📵 seat might come back, so it waits for the deadline or the host's ⏭️ instead.
+  A 📵 seat might come back, so it waits for the deadline or the host's ⏭️ instead. The seat stays in the game (a
+  living Werewolf seat counts for the win checks) and `game_players` records its result like any other — the review's
+  F9 and Q22.
 - **A host who went quiet** (no update for `HOST_CLAIM_AFTER_MS`, 10 minutes, from `users.last_seen_at`): everyone
   else's lobby card and board get 👑 接手房主 when drawn (`/table` draws it); a press is answered by state (the host
   still quiet now), moves the host (audited `host_claim`) and tells the table.
