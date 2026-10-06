@@ -1,6 +1,15 @@
 import type {Issue, Mode, SettingField, SettingsSpec} from '@boardless/engine';
 import {z} from 'zod';
-import {GODS, PRESETS, presetWolves, supported, type GodId, type RoleId} from './roles.js';
+import {
+  GODS,
+  PRESETS,
+  presetWolves,
+  SPECIAL_WOLVES,
+  supported,
+  type GodId,
+  type RoleId,
+  type SpecialWolfId,
+} from './roles.js';
 
 /**
  * A table's 狼人殺 settings (06 §2, §3), edited in the host's ⚙️ menu. Like Avalon's, the roles are a **choice**: which
@@ -10,7 +19,7 @@ import {GODS, PRESETS, presetWolves, supported, type GodId, type RoleId} from '.
 export interface WerewolfSettings {
   /** `preset`: the standard setup for the count (06 §2); `custom` (自訂): the gods below and the wolves. */
   roles: 'preset' | 'custom';
-  /** 自訂: how many werewolves — 0 = as many as the preset deals at this count. */
+  /** 自訂: how many werewolves — 0 = as many as the preset deals at this count — the special ones included. */
   wolves: 0 | 1 | 2 | 3 | 4;
   /** 自訂: each god in or out (one of each at most); the rest are villagers. */
   seer: boolean;
@@ -47,6 +56,22 @@ export interface WerewolfSettings {
   voteSeconds: number;
   /** A dead player's last words, and the moment to use an ability (the hunter's shot). */
   lastWordsSeconds: number;
+  /**
+   * 警長 (P5, 06 §5): an election on the first day, before the night's deaths are told; the sheriff's exile vote
+   * counts 1.5, they choose where the day's speeches start and speak last, and pass or tear the badge when they die.
+   */
+  sheriff: boolean;
+  /** 自爆 (P5): a werewolf may self-destruct by day (`/boom`) — dying at once, without last words; night falls. */
+  boom: boolean;
+  /**
+   * A werewolf self-destructs during the sheriff election: the badge is lost (the default, the official rule), or the
+   * election waits for the next day (a second self-destruct loses it).
+   */
+  campaignBoom: 'lost' | 'next_day';
+  /** 自訂: the knight (a god), and the special werewolves — each in place of a plain one. */
+  knight: boolean;
+  wolfKing: boolean;
+  whiteWolf: boolean;
 }
 
 export const DEFAULT_SETTINGS: WerewolfSettings = {
@@ -74,6 +99,13 @@ export const DEFAULT_SETTINGS: WerewolfSettings = {
   speechSeconds: 90,
   voteSeconds: 45,
   lastWordsSeconds: 60,
+  // 06 §3: the sheriff and self-destruct are on once P5 ships.
+  sheriff: true,
+  boom: true,
+  campaignBoom: 'lost',
+  knight: false,
+  wolfKing: false,
+  whiteWolf: false,
 };
 
 /** A stage's deadline as stored: whole seconds within reason (a value from another build falls back). */
@@ -107,6 +139,12 @@ export const settingsSchema = z.object({
   speechSeconds: seconds(DEFAULT_SETTINGS.speechSeconds),
   voteSeconds: seconds(DEFAULT_SETTINGS.voteSeconds),
   lastWordsSeconds: seconds(DEFAULT_SETTINGS.lastWordsSeconds),
+  sheriff: z.boolean().catch(DEFAULT_SETTINGS.sheriff),
+  boom: z.boolean().catch(DEFAULT_SETTINGS.boom),
+  campaignBoom: z.enum(['lost', 'next_day']).catch(DEFAULT_SETTINGS.campaignBoom),
+  knight: z.boolean().catch(DEFAULT_SETTINGS.knight),
+  wolfKing: z.boolean().catch(DEFAULT_SETTINGS.wolfKing),
+  whiteWolf: z.boolean().catch(DEFAULT_SETTINGS.whiteWolf),
 });
 
 /** The gods a setting asks for, in the game's order. */
@@ -115,25 +153,35 @@ export function godsOf(settings: WerewolfSettings, players: number): GodId[] {
   return GODS.filter((g) => settings[g]);
 }
 
-/** How many werewolves a setting deals at this count. */
+/** The special werewolves a setting deals (自訂 only), each in place of a plain one. */
+export function specialsOf(settings: WerewolfSettings): SpecialWolfId[] {
+  if (settings.roles === 'preset') return [];
+  return SPECIAL_WOLVES.filter((w) => settings[w]);
+}
+
+/** How many werewolves a setting deals at this count, the special ones included. */
 export function wolvesOf(settings: WerewolfSettings, players: number): number {
   if (settings.roles === 'preset') return PRESETS[players]?.wolves ?? presetWolves(players);
   return settings.wolves === 0 ? presetWolves(players) : settings.wolves;
 }
 
 /**
- * The roles in play for this many players, gods first, then the villagers, then the wolves: the preset, or the host's
- * pick filled up with villagers. Null when there is no such setup (outside 6–12, or a pick that doesn't fit).
+ * The roles in play for this many players, gods first, then the villagers, then the wolves (the special ones last):
+ * the preset, or the host's pick filled up with villagers. Null when there is no such setup (outside 6–12, or a pick
+ * that doesn't fit).
  */
 export function composition(settings: WerewolfSettings, players: number): RoleId[] | null {
   if (!supported(players)) return null;
   const gods = godsOf(settings, players);
   const wolves = wolvesOf(settings, players);
+  const specials = specialsOf(settings);
   if (wolves < 1 || wolves * 2 >= players || wolves + gods.length > players) return null;
+  if (specials.length > wolves) return null;
   return [
     ...gods,
     ...Array<RoleId>(players - wolves - gods.length).fill('villager'),
-    ...Array<RoleId>(wolves).fill('wolf'),
+    ...Array<RoleId>(wolves - specials.length).fill('wolf'),
+    ...specials,
   ];
 }
 
@@ -155,6 +203,8 @@ function validate(settings: WerewolfSettings, players: number, _mode: Mode): Iss
     issues.push({code: 'too_many_roles', params: {players, wolves, gods}});
     return issues;
   }
+  const specials = specialsOf(settings).length;
+  if (specials > wolves) issues.push({code: 'too_few_wolves', params: {wolves, specials}});
   if (settings.win === 'sides') {
     if (gods === 0) issues.push({code: 'sides_needs_god'});
     if (players - wolves - gods < 1) issues.push({code: 'sides_needs_villager'});
@@ -164,6 +214,7 @@ function validate(settings: WerewolfSettings, players: number, _mode: Mode): Iss
 
 const custom = (s: WerewolfSettings): boolean => s.roles === 'custom';
 const timed = (s: WerewolfSettings): boolean => s.timers;
+const campaignBooms = (s: WerewolfSettings): boolean => s.sheriff && s.boom;
 
 /**
  * The host's ⚙️ menu, in order: a tap moves a setting to its next value. Three submenus keep it short: 🎭 the roles
@@ -194,6 +245,13 @@ const fields: SettingField<WerewolfSettings>[] = [
   {key: 'speechSeconds', values: [60, 90, 120, 180], shown: timed, group: 'timerset'},
   {key: 'voteSeconds', values: [30, 45, 60, 90], shown: timed, group: 'timerset'},
   {key: 'lastWordsSeconds', values: [30, 60, 90], shown: timed, group: 'timerset'},
+  // P5: the sheriff, self-destruct, and the advanced roles under 自訂.
+  {key: 'sheriff', values: [true, false]},
+  {key: 'boom', values: [true, false], group: 'houserules'},
+  {key: 'campaignBoom', values: ['lost', 'next_day'], shown: campaignBooms, group: 'houserules'},
+  {key: 'knight', values: [false, true], shown: custom, group: 'roleset'},
+  {key: 'wolfKing', values: [false, true], shown: custom, group: 'roleset'},
+  {key: 'whiteWolf', values: [false, true], shown: custom, group: 'roleset'},
 ];
 
 export const werewolfSettings: SettingsSpec<WerewolfSettings> = {

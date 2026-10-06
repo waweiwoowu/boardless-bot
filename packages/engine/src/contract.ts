@@ -68,6 +68,12 @@ export interface StoredEvent<E> {
 export interface PromptOption<A> {
   arg: string;
   action: A;
+  /**
+   * An option nobody waits for (P5's live check: Werewolf's ⚡ 發動技能, on every living player's latest prompt by
+   * day): it is a button like any other, but fake players and the test kit leave it, and a prompt whose options are
+   * all aside counts as done — no deadline note, no reminder, not awaited.
+   */
+  aside?: boolean;
 }
 
 /**
@@ -83,6 +89,9 @@ export interface Prompt<A> {
   /** What the UI needs to draw the prompt, and its retired form later: the round it belongs to, … */
   context?: Readonly<Record<string, string | number>>;
 }
+
+/** Whether a prompt waits on its seat: it offers something that isn't {@link PromptOption.aside}. */
+export const isOpen = (prompt: Prompt<unknown>): boolean => prompt.options.some((o) => !o.aside);
 
 /**
  * A deadline (03 §7): at `at`, the runtime dispatches `action` as the system, checked against the step it was set in.
@@ -212,6 +221,18 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
    */
   parseText?(state: State, seat: Seat, text: string): Action | Rejection | undefined;
   /**
+   * The typed commands the game reads (P5: Werewolf's `/boom`, `/duel 5`), lower-case and without the slash: moves
+   * that must not be a button anyone could see on a phone (06 §9: a wolf-only button would show). The bot tries them
+   * after its own commands, for a player seated at a table playing the game, and masks them in its log there (S6).
+   */
+  readonly commands?: readonly string[];
+  /**
+   * One of {@link commands}, typed by a seat (`/duel 5` → `duel`, `5`): the action, a {@link Rejection} that says why
+   * it can't be used now, or undefined when the command isn't the game's. A refusal that would tell what the seat is
+   * (a villager's `/boom`) is marked secret, like any other.
+   */
+  command?(state: State, seat: Seat, name: string, args: string): Action | Rejection | undefined;
+  /**
    * Table talk at an online table (04 §8): who hears what this seat types now, and on which channel (the UI labels
    * it); null = nobody (the seat can't talk now). Default: everyone else, on `table`. Avalon's evil players talk only
    * to each other during the assassination. The routing may follow secrets — it is acted on, never shown — but a
@@ -336,6 +357,12 @@ export interface PlayerRecord {
 export interface Section {
   key: string;
   message: UiMessage | null;
+  /**
+   * News everyone should see (P5's live check: a shot, a duel, a self-destruct edited into a section far up the chat
+   * went unnoticed): when it differs from the section's `bump` in the seat's previous view, the section is sent again
+   * at the bottom of the chat — the old one deleted, still silent — instead of edited in place. The chat doesn't grow.
+   */
+  bump?: string;
 }
 
 /**

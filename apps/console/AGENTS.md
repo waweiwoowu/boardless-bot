@@ -25,12 +25,15 @@ it is in [`docs/development.md`](../../docs/development.md#the-console).
 ## Golden transcripts
 
 `test/scripts/*.txt` play through `runScript` and must match `test/golden/*.out` byte for byte: every message, edit,
-pin and log line every player got. Seven so far: a whole five-player Avalon game (`avalon-5p`), ten seats with fake
+pin and log line every player got. Eight so far: a whole five-player Avalon game (`avalon-5p`), ten seats with fake
 players (`avalon-10p`), an online seven-seat game with the Lady of the Lake and the timers — a reminder and a
 deadline's default included, time moved with `:wait` (`avalon-7p-online`, P3) — Werewolf at nine seats in person,
 the owner against eight fakes (`werewolf-9p`, P4), and at twelve online, four console players and eight fakes
 (`werewolf-12p-online`, P4; both re-recorded after the live checks: ✅ on night picks and votes, the day section, no
-typed moves) — and the toy
+typed moves — and both turn P5's sheriff and self-destruct off in ⚙️, so they stay the core game), Werewolf at twelve
+in person with the sheriff and the advanced roles (`werewolf-12p-sheriff`, P5: the election and its PK before the
+first dawn, a duel, a self-destruct and its take, the badge twice, 1.5 votes, the sheriff's order on an English
+client) — and the toy
 game's two. A long script prints edits one line each (`:edits off`) where the
 full boards add nothing, and in full where they matter (a restart, the final boards). After an intended change: `UPDATE_GOLDEN=1 pnpm --filter console test`, then
 review the diff like code. A missing golden file is written on a local run, and fails in CI.
@@ -63,3 +66,13 @@ review the diff like code. A missing golden file is written on a local run, and 
 - **Ten console players make a long transcript** (every chat's edits): a Werewolf script uses four players and fakes
   for the rest, and `:auto on` lets the other three play their turns.
 - `:tap` takes the rest of the line: `:tap 2 阿華` is a label with a space in it, `:tap 2` the second button.
+- **Typed game commands** (`/boom`, `/duel 5`) are typed as the current player: `:as 3` first to play the knight's
+  duel from a console player's seat. `:as` itself doesn't move anyone; the next command settles, and the `:auto`
+  players (everyone but the current one) act then — `:auto off` keeps a speech from ending while the knight duels, and
+  keeps a console player's night pick their own. To play a fake's seat (the white wolf king's `/boom`), the owner uses
+  the bot's own `/dev as 9` (seat 1 plays on as a fake) — before the day that seat should speak first.
+- **⚡ 發動技能 is an event:** `:tap 發動技能` then `:tap ⚔️ 12` (or `:tap 💥`) plays the same move as `/duel 12`
+  (or `/boom`), but opening ⚡ appends `AbilityOpened`, so every later fake move draws differently and the course
+  changes. `werewolf-12p-sheriff` types its duel and self-destruct to keep its reviewed course; the bot's tests press ⚡.
+- **The sheriff is on by default (P5):** a script for the core game turns it (⭐ 警長) and 狼人自爆 off in ⚙️; with it
+  on, the first dawn opens the election (`:tap 上警` / `:tap 不上警`, then ✅) before the night is told.

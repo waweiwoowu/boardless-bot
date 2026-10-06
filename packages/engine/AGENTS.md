@@ -60,6 +60,14 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 - **Images (2026-10-05):** `GameDef.assets` is the game's folder (`manifest.json`: asset id → `{file, alt}`, PNG or
   JPEG); `GameUi.roleImage(view)` names the seat's role picture by id; `UiMessage.photo: {asset, file?, spoiler?}`
   sends one (the text is its caption, ≤ 1024 characters; the runtime fills in `file`). A picture is sent, never edited.
+- **Typed commands (P5):** `commands` lists the commands a game reads (lower-case, no slash: Werewolf's `boom`,
+  `duel`) and `command(state, seat, name, args)` turns one into an action or a `Rejection` — for a move that must not
+  be a button anyone could see on a phone (06 §9). The bot tries them after its own commands, for a seat at that game,
+  and masks them in its log there; a refusal that would tell a role is `secret`, like any other.
+- **Aside options (P5's live check):** a `PromptOption` with `aside: true` is a button nobody is expected to press —
+  Werewolf's ⚡ 發動技能 on every living player's latest prompt by day. Fake players and the test kit never pick one,
+  and a prompt whose options are all aside counts as done (`isOpen(prompt)` is false): no deadline note, no reminder,
+  not in the runner's `waiting()`. Use `isOpen`, never `options.length`, to ask whether a prompt waits on its seat.
 - Optional: `parseText` (typed input: an action,
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
@@ -81,7 +89,9 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   quests are on its board) — **edited in place** instead of a new message per result, drawn from the view so the runtime can redraw
   them; `null` = nothing to show yet. Public like the board (S4), silent, no buttons. **The list is the chat's order,
   top to bottom**: a section that first appears sends the later ones again below it, so put the one that changes most
-  often last. **`retired` may return
+  often last. **`bump`** (P5's live check): when it differs from the section's `bump` in the seat's previous view,
+  the section is sent again at the bottom (the old one deleted, still silent) instead of edited — news that must be
+  seen (Werewolf's shots, duels, self-destructs), without a new message. **`retired` may return
   `null`**: the prompt is deleted when it closes, because a section already shows the outcome.
 - **The board is public.** Anything only this seat knows goes in the 👁 popup (`peek`) — never on the board, whose
   layout must not differ by role (S4), and never in a message's text: a message about a secret sets `peek: true` and

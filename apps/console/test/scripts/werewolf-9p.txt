@@ -7,8 +7,15 @@
 # owner's ✅, the last, decides. Every night move is logged the same way (NightMove). Dawn waits for the shortest night
 # (:wait 60) and is no message of its own: the day section (📊, silent) says it, edited in place every day. A vote is a
 # tap and ✅ too (typing is no move: the owner's live check); day 1 ties into a PK; on night 3 the pack kills the last
-# villager and the wolves win (屠邊).
+# villager and the wolves win (屠邊). The core game: ⚙️ turns P5's sheriff and self-destruct off (werewolf-12p-sheriff
+# plays them).
 /new 狼人殺
+:tap 設定
+:tap ⭐ 警長
+:tap 本桌規則
+:tap 狼人自爆
+:tap 返回
+:tap 返回
 /dev fake 8
 :tap 座位
 :tap 隨機

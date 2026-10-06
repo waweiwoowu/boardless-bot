@@ -42,9 +42,20 @@ more there: the exile vote is confirmed too, the witch is asked about the antido
 no typed moves, an answered question (⏭️'s) is deleted instead of left as "好的。", and a settings submenu with long
 labels gives each its own row. A third check played the guard, the idiot voted out and 自訂 roles; since then the
 in-person night prompt says every ✅ is awaited (villagers' too) and 👁 keeps up to date, and the dev log is saved to
-`data/logs`. Nothing technical blocks P5: merge the branch, tag `v0.1.0-alpha.3`; online play, one real game (Q6) and
-Q19 remain from P4's exit. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2 ends with a
-pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf). The plan and its progress:
+`data/logs`. The live checks' branch is merged (PR #16) and **`v0.1.0-alpha.3` is tagged** on it (`2f78849`); online
+play and one real game (Q6) remain from P4's exit. **P5, Werewolf complete, is built** (2026-10-06, on
+`feat/p5-werewolf-full`): the sheriff election before the first night's deaths are told (上警, the campaign with 退水,
+the vote and its PK), the sheriff's 1.5 votes, their choice of where each day's speeches start and their badge passed
+or torn at death; a werewolf's self-destruct and the knight's duel as typed commands (`/boom`, `/duel 5`, the engine's
+new `commands`); a role registry and three roles under 自訂 — 狼王, 白狼王, 騎士; the day told in order; and a golden
+transcript at twelve seats with the sheriff. The owner's live check of it (2026-10-06) played the election (退水, a
+lone candidate, nobody but one running), the white wolf king, the wolf king and the knight, and brought **⚡ 發動技能**:
+by day every living player's latest message carries it, the same for every role, and the screen it opens holds the
+opener's own abilities — a werewolf's self-destruct, the knight's duel, or none (the engine's options can be `aside`
+now: nobody waits for them). Q19 is decided: the online default stays (no decoys), and the owner turns
+🌙 夜晚大家都點 on at tables they play at. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2
+ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` =
+Werewolf complete). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
 ## Hard rules
@@ -69,9 +80,9 @@ apps/bot           the process: grammY adapter (private chats only) → app rout
                    powers) → GameRunner.dispatch() (synchronous) → SQLite (event log, snapshots) → Outbox → Bot API
 apps/console       dev-only multi-seat simulator over the same core (never shipped)                ✅ P1
 packages/engine    game contract (decide / evolve / view / prompts / deadlines), seeded RNG, test kit,
-                   speech turns (P4), and the dev-only toy game (多數決)                             ✅ P1
+                   speech turns (P4), typed game commands (P5), the dev-only toy game (多數決)      ✅ P1
 packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens, 05's whole MVP                  ✅ P2
-packages/game-werewolf 狼人殺: the core game with the bot as 主持人, the same shape                  ✅ P4
+packages/game-werewolf 狼人殺: the bot as 主持人, the sheriff, the advanced roles, the same shape    ✅ P4–P5
 packages/game-spy  誰是臥底: one package per game, the same shape                                   — P6
 packages/wordgen   誰是臥底 word pairs: static list + optional LLM pool                               — P6
 ```
@@ -193,14 +204,19 @@ decisions. A new initiative gets a new folder. Current:
 - **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad` and `nm` are the bot's own** (`nm`: `/name`'s ✏️; table actions, the 👁 peek,
   the game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker, the owner's `/admin`); a
   game prompt's `ns` must be another one (the runtime refuses) — Avalon's Lady of the Lake is `ld`, not `l`;
-  Werewolf's night is `nt`, a death's step `dt`, a speech `sp`.
+  Werewolf's night is `nt`, a death's step `dt`, a speech `sp`, and P5's 上警 `en`, the campaign's 退水 `cp`, the
+  badge `bd`, the sheriff's order `dr`, ⚡ 發動技能's own prompt `ab`.
 - **Rules live only in each game's `decide()`.** The UI may hide an illegal button but never decides legality.
 - **One active table per user** (`users.active_table_id`, set and cleared with the seat). Identity is `from.id`.
 - **Same screen for everyone** where alignment could leak: identical quest buttons (and the same "card played"
   prompt and toast afterwards, whichever card); Werewolf's **night prompt the same for every living player** in person
   (a button per living seat, 🙅, ✅ and 👁 — what a tap does is the role's, said only in 👁; ✅ shows by the seat's own
   pick, never its role; a refused pick is a secret popup, never a missing button) and **its death step the same for
-  every death** (a hunter who doesn't shoot stays hidden); Werewolf self-destruct as a typed `/boom` (P5); role cards
+  every death** (a hunter who doesn't shoot stays hidden); Werewolf's self-destruct and the knight's duel behind
+  **⚡ 發動技能**, the same button on every living player's latest message by day (the screen it opens is the opener's
+  own: their role's abilities, the owner's choice — a glance at an opened screen shows the role), or typed (`/boom`,
+  `/duel 5`) — never a wolf-only or knight-only button on a closed screen — refused with the same words to anyone; role
+  cards
   the same for every role with
   `protect_content`. **No secret is
   ever in a message's text** — a role, what it knows, a Lady result, the evil team: they are in the 👁 popup, which
@@ -217,7 +233,10 @@ decisions. A new initiative gets a new folder. Current:
 - **Typed input goes through the game's `parseText`**: an action, a `Rejection` that explains why the text can't be
   used (seat 12 at a ten-seat table), or undefined when the text isn't for the game. Never a quest card: typed text
   stays readable in the chat. A game may read none — Werewolf doesn't (the owner's second live check: the buttons do
-  it all), so its text is table talk online and gets "請用按鈕操作" in person.
+  it all), so its text is table talk online and gets "請用按鈕操作" in person. **A game's typed commands** (P5: a
+  game's `commands` and `command`, Werewolf's `/boom` and `/duel`) are moves no role-only button may show: the router
+  tries them after its own, for a seat at that game, and the log masks them there ("(command at a playing table)").
+  Werewolf's ⚡ 發動技能 offers the same moves as buttons everyone gets alike.
 - **The LLM never decides game state.** It only supplies word pairs, which code validates; games run from the pool or
   the static list when the LLM is down. Qwen3 on vLLM needs `chat_template_kwargs: {enable_thinking: false}`.
 - **Dev-only features** (fake players, `/dev`, the toy game, the console) are structurally absent in prod, behind two
@@ -241,7 +260,9 @@ decisions. A new initiative gets a new folder. Current:
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
   **sections** (Avalon's last vote, Werewolf's latest day — dawn, shots, the vote; each game's history is on its
   board) are edited in place, so their results don't buzz: the next prompt does. The owner's live check of Werewolf
-  (2026-10-05) found a message per dawn and per shot "spamming".
+  (2026-10-05) found a message per dawn and per shot "spamming". **News a section's `bump` marks** (Werewolf's shots,
+  takes, duels, self-destructs — P5's live check: edited far up the chat, they went unnoticed) moves that section to
+  the bottom instead — the old one deleted, the new one silent: seen, without a message more.
 - **A chat shouldn't grow by a message per result.** Status that changes goes in a slot edited in place (the board,
   a game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens
   once. Blank lines separate a message's blocks. A reply to something typed mid-game lands between the sections and
@@ -253,8 +274,11 @@ decisions. A new initiative gets a new folder. Current:
   dispatch appends are logged with its seat**, so they must not name a role: every Werewolf night pick and ✅ is one
   `NightMove`, the wolves' decision is folded from the last wolf's confirmation (never a `WolvesDecided` after a
   seat's tap), and dawn comes from the system's own deadline. **Nor may a system move's event count say it:** the
-  night's defaults are folded from the one `DefaultsApplied`, not a `NightMove` per seat it confirmed. With decoys off
-  (online) the tap lines still show who acts at night.
+  night's defaults are folded from the one `DefaultsApplied`, not a `NightMove` per seat it confirmed. A game's typed
+  command (`/boom`, `/duel 5`) is masked like a move, and its secret refusals aren't logged; opening ⚡ 發動技能 is
+  `AbilityOpened` for anyone who taps it, whatever their role. With decoys off (online)
+  the tap lines still show who acts at night: the owner turns 🌙 夜晚大家都點 on at an online table they play at (Q19,
+  decided 2026-10-06; off stays the online default).
 - **Table talk is relayed, never stored or logged** (04 §8): at an online table, text a seated player sends that the
   game doesn't read goes to the others, silently, at most one a second per player; the game's `talk` says who hears
   it (Avalon's evil channel during the assassination; Werewolf's pack at night, the speaker and the dying by day, the

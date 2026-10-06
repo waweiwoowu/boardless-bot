@@ -4,6 +4,7 @@
  * games. The test kit is `@boardless/engine/testkit`; the dev-only toy game is `@boardless/engine/toy`.
  */
 export {
+  isOpen,
   isRejection,
   reject,
   type Actor,

@@ -1,7 +1,7 @@
 import {autoRetry} from '@grammyjs/auto-retry';
 import {GrammyError, type Api, type Bot, type Context} from 'grammy';
 import {inviteOnlyReply, isBlocked, isOwner, needsApproval} from '../access.js';
-import type {BoardlessApp} from '../app.js';
+import {commandName, isBotCommand, type BoardlessApp} from '../app.js';
 import type {Caller} from '../caller.js';
 import {LANGS, type BotConfig, type Lang} from '../config.js';
 import {log as processLog, type Log} from '../log.js';
@@ -110,13 +110,18 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
     const tapped = ctx.callbackQuery?.data;
     if (text !== undefined) {
       // What a player types at a playing table may be a move or table talk, and at an online table it is talk
-      // relayed to the others (Avalon's evil channel included): masked (S6).
-      const tableId = text.startsWith('/') ? null : store.users.get(id)?.active_table_id;
+      // relayed to the others (Avalon's evil channel included): masked (S6). So is a command the bot doesn't read
+      // itself at a playing table: a game's move (Werewolf's `/boom`, `/duel 5`).
+      const command = commandName(text);
+      const own = command !== undefined && isBotCommand(command);
+      const tableId = own ? null : store.users.get(id)?.active_table_id;
       const table = tableId == null ? undefined : store.tables.get(tableId);
       const masked =
         table?.status === 'playing'
-          ? '(text at a playing table)'
-          : table && table.status !== 'closed' && table.mode === 'online'
+          ? command !== undefined
+            ? '(command at a playing table)'
+            : '(text at a playing table)'
+          : command === undefined && table && table.status !== 'closed' && table.mode === 'online'
             ? '(text at an online table)'
             : undefined;
       log(`[bot] ${id} -> ${masked ?? oneLine(text)}`);

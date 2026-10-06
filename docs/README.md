@@ -46,15 +46,21 @@ players with the standard setups or a custom pick, the house rules groups disagr
 at once (in person, the same night prompt for every living player, each pick confirmed with ✅), dawn, each death's
 step with the hunter's shot, speeches round the table, the exile vote with a PK and the idiot — each day in one
 section edited in place — the review and the statistics. The owner's first live check on the test bot (six to twelve
-seats with fake players) brought the ✅ and the day section. Still to come: online play, one real game, and
-`v0.1.0-alpha.3`.
+seats with fake players) brought the ✅ and the day section; `v0.1.0-alpha.3` is tagged. Still to come from it:
+online play and one real game.
+
+**P5 completes Werewolf** ([how it plays](games/werewolf.md)), on `feat/p5-werewolf-full`: the sheriff (警長) —
+elected on the first day before the night's deaths are told, 1.5 votes, the order of each day's speeches, the badge
+passed or torn — a werewolf's self-destruct and the knight's duel, behind **⚡ 發動技能** (the same button and screen
+for everyone by day, since the owner's live check) or typed (`/boom`, `/duel 5`), so no role-only button ever shows,
+and three advanced roles under 自訂: 狼王, 白狼王 and 騎士. Next: `v0.1.0-alpha.4`.
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases
 
 No release yet. **`v0.1.0` is the whole plan** (P0–P7); on the way, each phase from P2 is tagged as a pre-release
 for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `v0.1.0-alpha.2` after P3 (tagged),
-`v0.1.0-alpha.3` after P4, and so on. Release notes will be listed here, newest first. Per-change detail is in
+`v0.1.0-alpha.3` after P4 (tagged), `v0.1.0-alpha.4` after P5, and so on. Release notes will be listed here, newest first. Per-change detail is in
 [`../CHANGELOG.md`](../CHANGELOG.md).
 
 ## Design analysis (rationale)

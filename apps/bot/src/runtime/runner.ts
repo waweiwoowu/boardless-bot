@@ -1,6 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {
   deriveRng,
+  isOpen,
   isRejection,
   type Actor,
   type Deadline,
@@ -400,6 +401,41 @@ export class GameRunner {
     const {live, seat} = seated;
     const action = live.def.module.parseText?.(live.state, seat, text);
     if (action === undefined) return false;
+    this.typedMove(user, live, seat, action, lang, now);
+    return true;
+  }
+
+  /**
+   * A typed game command from a seated player (P5: Werewolf's `/boom`, `/duel 5`) — a move no button may show (06 §9):
+   * handled like typed input when the player's game reads `name`; false otherwise, so the router answers as for an
+   * unknown command.
+   */
+  command(user: UserRow, name: string, args: string, lang: Lang, now: number): boolean {
+    const seated = this.seatOf(user);
+    if (!seated) return false;
+    const {live, seat} = seated;
+    const {module} = live.def;
+    if (!module.commands?.includes(name)) return false;
+    const action = module.command?.(live.state, seat, name, args);
+    if (action === undefined) return false;
+    this.typedMove(user, live, seat, action, lang, now);
+    return true;
+  }
+
+  /** The game commands a user may type now: their game's, while they are seated at it ("did you mean /boom?"). */
+  commandsOf(user: UserRow): readonly string[] {
+    return this.seatOf(user)?.live.def.module.commands ?? [];
+  }
+
+  /** A typed move (or the game's refusal of the text), dispatched with a short silent reply. */
+  private typedMove(
+    user: UserRow,
+    live: LiveGame,
+    seat: number,
+    action: unknown,
+    lang: Lang,
+    now: number,
+  ): void {
     // The reply lands below the sections, between them and the prompt: it says how to line them up again.
     const hint = tableCopy(lang).tableHint();
     if (isRejection(action)) {
@@ -408,7 +444,7 @@ export class GameRunner {
         text: `${live.def.ui.rejection(action, lang)}\n${hint}`,
         silent: true,
       });
-      return true;
+      return;
     }
     const say = (reply: string, ended: boolean) =>
       this.o.outbox.send(user.telegram_id, {
@@ -426,14 +462,13 @@ export class GameRunner {
         say(ack, ended);
       },
     });
-    if (acked) return true;
+    if (acked) return;
     const reply = result.ok
       ? ack
       : result.reason === 'rejected'
         ? live.def.ui.rejection(result.rejection, lang)
         : tableCopy(lang).gameMissing();
     say(reply, !this.live.has(live.game.id));
-    return true;
   }
 
   /** The 👁 popup (`pk:<code>:<step>:`): valid for the whole game the role card was dealt in. */
@@ -853,7 +888,7 @@ export class GameRunner {
     const seats: number[] = [];
     for (let seat = 1; seat <= live.game.player_count; seat++) {
       const prompts = live.def.module.prompts(live.state, seat);
-      if (prompts.some((p) => p.options.length > 0)) seats.push(seat);
+      if (prompts.some((p) => isOpen(p))) seats.push(seat);
     }
     return seats;
   }
@@ -888,8 +923,9 @@ export class GameRunner {
     if (module.autoplay) {
       action = module.autoplay(live.state, seat, rng);
     } else {
-      const prompts = module.prompts(live.state, seat).filter((p) => p.options.length > 0);
-      if (prompts.length > 0) action = rng.pick(rng.pick(prompts).options).action;
+      const prompts = module.prompts(live.state, seat).filter(isOpen);
+      if (prompts.length > 0)
+        action = rng.pick(rng.pick(prompts).options.filter((o) => !o.aside)).action;
     }
     if (action === undefined) return 'idle';
     const result = this.dispatch(gameId, {seat}, action, {now});
@@ -1119,7 +1155,7 @@ export class GameRunner {
     const table = live && this.o.store.tables.get(live.game.table_id);
     if (!live || table?.step !== step) return;
     const seats = this.awaited(gameId).filter((seat) =>
-      live.def.module.prompts(live.state, seat).some((p) => p.key === key && p.options.length > 0),
+      live.def.module.prompts(live.state, seat).some((p) => p.key === key && isOpen(p)),
     );
     const reminded = this.sendAgain(live, seats);
     if (reminded > 0) this.o.log(`[game] ${table.code} g${gameId} reminded ${reminded} (${key})`);
@@ -1264,7 +1300,7 @@ export class GameRunner {
     });
     // A timed prompt says when it closes (03 §7): a clock time and the time allowed, both fixed for the phase, so
     // a later edit of the prompt doesn't change them.
-    const deadline = p.options.length > 0 ? this.deadlineOf(live, p.key) : undefined;
+    const deadline = isOpen(p) ? this.deadlineOf(live, p.key) : undefined;
     const seconds =
       deadline?.from === undefined ? undefined : Math.round((deadline.at - deadline.from) / 1000);
     const timed = deadline
@@ -1291,7 +1327,7 @@ export class GameRunner {
     let reminded = 0;
     for (const a of ctx.audience) {
       if (!seats.includes(a.seat)) continue;
-      const open = live.def.module.prompts(live.state, a.seat).filter((p) => p.options.length > 0);
+      const open = live.def.module.prompts(live.state, a.seat).filter((p) => isOpen(p));
       if (this.held(live, a)) {
         // Still on its role card: the intro ends for it, and its prompts arrive as new messages anyway.
         this.release(live, a.chatId);
@@ -1398,7 +1434,9 @@ export class GameRunner {
    * The game's status sections for one seat, from its view: each edited in place, or sent once it first has
    * something to show — or, `fresh`, sent again at the bottom of the chat with the old one deleted (`/table`).
    * The game's order is the chat's: a section that first appears (nothing in `prior`, something now) lands at the
-   * bottom, so the ones after it are sent again below it. Silent and without buttons, whatever the game's UI returns.
+   * bottom, so the ones after it are sent again below it — and so does one whose `bump` changed (news: Werewolf's
+   * shots, duels, self-destructs), sent again at the bottom with the old one deleted. Silent and without buttons,
+   * whatever the game's UI returns.
    */
   private sections(
     live: LiveGame,
@@ -1410,11 +1448,9 @@ export class GameRunner {
     if (!ui.sections) return;
     const rc = this.rc(ctx, a);
     const view = opts.view ?? module.view(live.state, {seat: a.seat});
-    const shown = new Set(
-      opts.prior === undefined
-        ? []
-        : ui.sections(opts.prior, rc).flatMap((s) => (s.message ? [s.key] : [])),
-    );
+    const before = opts.prior === undefined ? [] : ui.sections(opts.prior, rc);
+    const shown = new Set(before.flatMap((s) => (s.message ? [s.key] : [])));
+    const bumped = new Map(before.map((s) => [s.key, s.bump]));
     const track = this.track(live, a, ctx.table.step);
     const list = ui.sections(view, rc);
     // The last section carries 📜: it turns into the game's record and back, in place (the owner's ask after the
@@ -1422,8 +1458,9 @@ export class GameRunner {
     const toggle =
       !opts.ended && ui.history ? list.filter((x) => x.message).at(-1)?.key : undefined;
     let below = opts.fresh ?? false;
-    for (const {key, message} of list) {
+    for (const {key, message, bump} of list) {
       if (!message) continue;
+      if (opts.prior !== undefined && shown.has(key) && bump !== bumped.get(key)) below = true;
       const shownAs =
         key === toggle ? this.recordToggle(live, ctx, a, view, message) : withoutButtons(message);
       this.o.outbox.show(

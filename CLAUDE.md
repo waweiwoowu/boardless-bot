@@ -68,11 +68,25 @@ brought five more there: the exile vote is confirmed with ✅ too, the witch is 
 poison (rules version 3), Werewolf reads no typed moves, an answered question (⏭️'s "好的。") is deleted, and a
 settings submenu with long labels gives each its own row; 565 tests green. A third check played the guard, the idiot
 voted out and 自訂 roles; the night prompt now says 👁 keeps up to date and, in person, that everyone ✅s (villagers
-too); the dev log is also saved to `data/logs/dev-<date>.log`; the owner confirmed the three open decisions. **Nothing
-technical blocks P5** ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#is-anything-blocking-p5-2026-10-05)):
-merge `fix/p4-live-checks`, tag `v0.1.0-alpha.3`. **Still open:** online play
-(timers, channels, the witch's late prompt), one real game and the house rules' confirmation (Q6), Q19 (online logs),
-then `v0.1.0-alpha.3`; real role art; the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+too); the dev log is also saved to `data/logs/dev-<date>.log`; the owner confirmed the three open decisions. That
+branch is merged (PR #16) and **`v0.1.0-alpha.3` is tagged** on it (`2f78849`). **P5 (Werewolf complete) is built**
+(2026-10-06, on `feat/p5-werewolf-full`, [12 P5](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p5-outcome-2026-10-06)):
+the sheriff election before the first night's deaths are told (上警, the campaign and 退水, the vote, its PK), the
+sheriff's 1.5 votes, the order of each day's speeches and the badge passed or torn; the self-destruct and the knight's
+duel as typed commands (`/boom`, `/duel 5`: the engine's contract gains `commands`); a role registry with 狼王, 白狼王 and
+騎士 under 自訂; the day told in order; Werewolf's rules version 4; a golden transcript at twelve seats with the sheriff.
+The owner's live check (2026-10-06: the election, 退水, the white wolf king, the wolf king, the knight; every log read
+and correct) brought **⚡ 發動技能**: by day every living player's latest message has it, the same for every role, and
+the screen it opens offers the opener's own abilities — a werewolf's self-destruct, the knight's duel, or none (`aside`
+options in the contract: nobody waits for them); and a shot, a take, a self-destruct or a duel moves the day section
+to the bottom of every chat (a section's `bump`: no new message); 616 tests
+green ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p5-live-check-2026-10-06)).
+Telegram Web shows a prompt with a grey (`disabled`, Bot API 10.3) button as "not supported": the owner's call. Q19 is decided: online stays without decoys by default, and the owner turns 🌙 夜晚大家都點 on at tables
+they play at. P5's live checks passed (the last on 2026-10-06): the branch is ready to merge. **Still open:** the
+merge and `v0.1.0-alpha.4`; Telegram Web's grey buttons (the owner's call); from P4, online play (timers,
+channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role art; the
+friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan**
+(P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 
@@ -120,8 +134,8 @@ SemVer with one shared version string (every `package.json` reads `0.1.0`), tags
 the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
 
 **Current release target: `0.1.0`** — the whole plan, P0–P7 (the owner's decision, 2026-10-03). Each phase from P2
-ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `-alpha.2` after P3 (tagged), `-alpha.3` after P4,
-and so on. No release yet.
+ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `-alpha.2` after P3 (tagged), `-alpha.3` after P4
+(tagged), `-alpha.4` after P5, and so on. No release yet.
 
 **Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase, tested by
 the owner and invited friends, `-beta.N` = the finished plan shared more widely (a trip, a bigger game night),

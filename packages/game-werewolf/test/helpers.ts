@@ -9,9 +9,15 @@ export const T0 = TEST_EPOCH;
 
 /**
  * The rules tests' table: online-like by default — no decoys and no shortest night, so a night ends with its last
- * pick and only the roles act — unless a test asks for the in-person settings.
+ * pick and only the roles act — and no sheriff (P5's tests ask for one), unless a test asks for the in-person
+ * settings.
  */
-export const TEST_SETTINGS: WerewolfSettings = {...DEFAULT_SETTINGS, decoys: false, nightMin: 0};
+export const TEST_SETTINGS: WerewolfSettings = {
+  ...DEFAULT_SETTINGS,
+  decoys: false,
+  nightMin: 0,
+  sheriff: false,
+};
 
 /** A game just dealt, night 1 fallen, with the roles chosen by the test (index = seat − 1). */
 export function dealt(roles: RoleId[], settings: Partial<WerewolfSettings> = {}): WerewolfState {

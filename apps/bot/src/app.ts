@@ -54,6 +54,23 @@ const PUBLIC_COMMANDS = [
 ] as const;
 const OWNER_COMMANDS = ['whitelist', 'admin', 'dev'] as const;
 
+/** Every command the bot itself reads, aliases included: anything else typed at a playing table is a game's. */
+const BOT_COMMANDS: ReadonlySet<string> = new Set<string>([
+  ...PUBLIC_COMMANDS,
+  ...OWNER_COMMANDS,
+  'create',
+  'open',
+  'language',
+]);
+
+/** The command a message is (`/Join 4821` → `join`), or undefined when it isn't one. */
+export function commandName(text: string): string | undefined {
+  return COMMAND.exec(text.trim())?.[1]?.toLowerCase();
+}
+
+/** Whether the bot reads this command itself (its own, an alias, the owner's): never a game's move. */
+export const isBotCommand = (name: string): boolean => BOT_COMMANDS.has(name);
+
 /** Edit distance with adjacent swaps (`histroy` → `history` is 1): a mistyped command's closeness to a real one. */
 export function typoDistance(a: string, b: string): number {
   const d: number[][] = Array.from({length: a.length + 1}, (_, i) =>
@@ -71,11 +88,16 @@ export function typoDistance(a: string, b: string): number {
   return d[a.length]![b.length]!;
 }
 
-/** The one command a mistyped name most likely meant: one edit away (two for longer names), and no tie. */
-export function meantCommand(typed: string, owner: boolean): string | undefined {
-  const names: readonly string[] = owner
-    ? [...PUBLIC_COMMANDS, ...OWNER_COMMANDS]
-    : PUBLIC_COMMANDS;
+/**
+ * The one command a mistyped name most likely meant: one edit away (two for longer names), and no tie. `game`: the
+ * commands of the game the caller is playing (`/bom` → /boom).
+ */
+export function meantCommand(
+  typed: string,
+  owner: boolean,
+  game: readonly string[] = [],
+): string | undefined {
+  const names: readonly string[] = [...PUBLIC_COMMANDS, ...(owner ? OWNER_COMMANDS : []), ...game];
   const limit = typed.length > 4 ? 2 : 1;
   // Distance 0 is a real command that isn't open to this caller here (`/dev` with the dev tools off): no hint.
   const scored = names
@@ -244,9 +266,14 @@ export class BoardlessApp {
           return this.o.dev.command(caller, args.split(/\s+/).filter(Boolean));
         break;
     }
+    // A command of the game the caller is playing (Werewolf's `/boom`, `/duel 5`): a move, typed.
+    const user = this.fresh(caller);
+    if (!isBotCommand(name) && this.o.runner.command(user, name, args, caller.lang, this.o.now())) {
+      return;
+    }
     // A mistyped command close to one this caller may use: say which (owner commands only to the owner, so
     // they still answer like an unknown command for anyone else).
-    const meant = meantCommand(name, caller.owner);
+    const meant = meantCommand(name, caller.owner, this.o.runner.commandsOf(user));
     this.reply(caller, meant ? m.didYouMean(name, meant) : m.unknownCommand());
   }
 

@@ -209,6 +209,13 @@ describe('secrets stay out of the log (S6)', () => {
     expect(t.logs).toContain(`[bot] ${BOB.id} -> (text at a playing table)`);
     expect(t.logs).not.toContain(`[bot] ${BOB.id} -> 2`);
     expect(t.logs).toContain(`[game] 4821 g1 seat:2 -> Voted`);
+    // A command the bot doesn't read itself is a game's move there (Werewolf's /boom, /duel 5): masked too. The
+    // bot's own commands stay readable.
+    await t.send(textUpdate('/duel 3', BOB));
+    expect(t.logs).toContain(`[bot] ${BOB.id} -> (command at a playing table)`);
+    expect(t.logs.some((l) => l.includes('/duel'))).toBe(false);
+    await t.send(textUpdate('/table', BOB));
+    expect(t.logs).toContain(`[bot] ${BOB.id} -> /table`);
   });
 
   it('masks table talk at an online table, in the lobby too (it is relayed, never logged)', async () => {
