@@ -78,7 +78,8 @@ duel as typed commands (`/boom`, `/duel 5`: the engine's contract gains `command
 The owner's live check (2026-10-06: the election, 退水, the white wolf king, the wolf king, the knight; every log read
 and correct) brought **⚡ 發動技能**: by day every living player's latest message has it, the same for every role, and
 the screen it opens offers the opener's own abilities — a werewolf's self-destruct, the knight's duel, or none (`aside`
-options in the contract: nobody waits for them); 616 tests
+options in the contract: nobody waits for them); and a shot, a take, a self-destruct or a duel moves the day section
+to the bottom of every chat (a section's `bump`: no new message); 616 tests
 green ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p5-live-check-2026-10-06)).
 Telegram Web shows a prompt with a grey (`disabled`, Bot API 10.3) button as "not supported": the owner's call. Q19 is decided: online stays without decoys by default, and the owner turns 🌙 夜晚大家都點 on at tables
 they play at. **Still open:** P5's live check on the test bot, then `v0.1.0-alpha.4`; from P4, online play (timers,

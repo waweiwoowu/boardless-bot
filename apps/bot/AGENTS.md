@@ -73,7 +73,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   place (a prompt without options is a part done: no buttons, and nobody waits on it — `waiting()` skips it).
 - **Sections are redrawn wherever the board is** (`refresh`, `resync` — a restart, `/lang`, `/dev as` — and
   `resend`, which sends them again at the bottom) and **retired as they are when a game ends** (`retireKind`, also
-  on an early end), so a rematch starts its own instead of editing the last game's.
+  on an early end), so a rematch starts its own instead of editing the last game's. A section whose `bump` changed
+  between the seat's two views is sent again at the bottom (`fresh`, the old one deleted) instead of edited, and the
+  sections after it follow below it; the prompts that open come after them.
 - **A press never carries its action:** `press()` checks the presser's table code and step, then looks the `arg` up
   in the seat's **current** prompts. Typed input goes through the game's `parseText`, which may also return a
   `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table). An accepted move's reply is

@@ -89,7 +89,9 @@ before the bot or the console sees it.
 - **One day section, no news messages (the live check):** `sections` is one slot, `day` — the latest day in the order
   it happened: the election (P5), the night's deaths (told after it), shots, the badge, a self-destruct, a duel, the
   vote seat by seat with its PK, the idiot's card — edited in place and silent; `announce` says only the end. Dawn and
-  a shot don't buzz: the next prompt does.
+  a shot don't buzz: the next prompt does. **A shot (the hunter's, the wolf king's, the white wolf king's take), a
+  self-destruct or a duel moves it to the bottom** of every chat (`bump`: how many the log has; P5's live check — "there
+  should be some messages after 白狼王, 騎士, or even 獵人 activated their 技能", without spamming the room).
 - **Rules live in `decide` only**, the prompts are the allow-list a press is looked up in. Phases: `night:N`,
   `enlist:<day>` (the 上警 choice), `death:<seat>` (a seat dies once), `badge:<seat>` (a seat holds the badge once),
   `direction:<day>`, `speech:<day>:<day|pk|sheriff|sheriffPk>:<seat>`, `vote:<day>:<day|pk|sheriff|sheriffPk>`, `over`;

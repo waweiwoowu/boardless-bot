@@ -89,7 +89,9 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   quests are on its board) — **edited in place** instead of a new message per result, drawn from the view so the runtime can redraw
   them; `null` = nothing to show yet. Public like the board (S4), silent, no buttons. **The list is the chat's order,
   top to bottom**: a section that first appears sends the later ones again below it, so put the one that changes most
-  often last. **`retired` may return
+  often last. **`bump`** (P5's live check): when it differs from the section's `bump` in the seat's previous view,
+  the section is sent again at the bottom (the old one deleted, still silent) instead of edited — news that must be
+  seen (Werewolf's shots, duels, self-destructs), without a new message. **`retired` may return
   `null`**: the prompt is deleted when it closes, because a section already shows the outcome.
 - **The board is public.** Anything only this seat knows goes in the 👁 popup (`peek`) — never on the board, whose
   layout must not differ by role (S4), and never in a message's text: a message about a secret sets `peek: true` and

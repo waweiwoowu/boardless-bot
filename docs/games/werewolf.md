@@ -99,7 +99,9 @@ the election, counts the votes and announces every result, so nobody sits out to
    last words. A revealed idiot can't receive it.
 7. **Dawn (☀️)** is no message of its own: everyone's **day section** — one message, silent, edited in place every
    day — says who died, never how (the review tells): "📊 第 2 天的結果 / 🌙 第 2 夜出局：8 號 阿福", or "平安夜". The
-   night's prompt goes, and the next prompt (a death's step, a speech) is what buzzes. In person, dawn waits for the
+   night's prompt goes, and the next prompt (a death's step, a speech) is what buzzes. **When an ability is used** —
+   a shot, the white wolf king's take, a self-destruct, a duel — the day section moves to the bottom of every chat
+   (the old one is deleted), so the news sits just above the next prompt: still one message, still silent. In person, dawn waits for the
    shortest night (20 seconds, plus up to 10 at random) and comes a few seconds after the last ✅, so its timing gives
    nobody away; online it comes with the last move.
 8. **Each dead player's step:** every death, one after the other, gets **the same message** — 💀 你出局了, last words

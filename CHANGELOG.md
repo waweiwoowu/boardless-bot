@@ -40,6 +40,10 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   exactly what the typed commands do, which still work. The log shows "AbilityOpened" for anyone who opens it, so it
   names no role; an opened screen does show its owner's role to whoever looks at that phone. In the engine, a prompt option may be
   `aside` — a button nobody waits for: fake players, the test kit, reminders and deadlines leave it alone.
+- **Abilities you can't miss (the owner's P5 live check):** when a hunter or the wolf king shoots, the white wolf king
+  takes someone along, a werewolf self-destructs or the knight duels, the day section moves to the bottom of every
+  chat — the old one deleted, the new one silent — so the news sits right above the next prompt instead of being edited
+  far up the chat. No message more. (In the engine: a section's `bump`.)
 - **The Werewolf day in order (P5):** the board's log, the day section, `/history` and the review tell the election,
   the night's deaths, shots, the badge, a self-destruct, a duel and the votes in the order they happened.
 - **Werewolf statistics (P5):** the badge (held, and won with), elections won, self-destructs, the knight's duels, the

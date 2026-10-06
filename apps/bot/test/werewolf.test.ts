@@ -368,6 +368,9 @@ describe('P5 at a table of 狼人殺', () => {
     }
     const alive = wolves.find((s) => !dead.includes(s))!;
     const boomer = bySeat[alive - 1]!;
+    const sectionId = (p: (typeof bySeat)[number]) =>
+      w.transport.messages(p.id).find((m) => m.message.text.startsWith('📊'))?.id;
+    const sectionsBefore = bySeat.map(sectionId);
     await w.say(boomer, '/boom');
     expect(w.store.games.events(gameId).map((e) => e.type)).toContain('SelfDestructed');
     expect(w.logs).toContainEqual(
@@ -378,6 +381,17 @@ describe('P5 at a table of 狼人殺', () => {
     );
     const section = w.texts(ming).find((t) => t.startsWith('📊 第 1 天的結果'))!;
     expect(section).toContain(`💥 ${alive} 號 ${boomer.name} 自爆（狼人陣營）`);
+    // News moves the day section to the bottom of every chat (the old one deleted), never a message of its own: the
+    // live check found a shot or a duel edited far up the chat went unnoticed.
+    for (const [i, p] of bySeat.entries()) {
+      const messages = w.transport.messages(p.id);
+      const days = messages.filter((m) => m.message.text.startsWith('📊'));
+      expect(days).toHaveLength(1);
+      expect(days[0]!.id).not.toBe(sectionsBefore[i]);
+      const after = messages.slice(messages.indexOf(days[0]!) + 1).map((m) => m.message.text);
+      // Below it only what the self-destruct opened: the white step's prompt, and the boomer's own toast.
+      for (const t of after) expect(t).toMatch(/^(💀|💥)/);
+    }
   });
 
   it('⚡ 發動技能 is the same for anyone; opened, a villager has nothing to use and a werewolf’s 💥 self-destructs', async () => {

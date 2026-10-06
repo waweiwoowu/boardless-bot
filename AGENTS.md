@@ -260,7 +260,9 @@ decisions. A new initiative gets a new folder. Current:
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
   **sections** (Avalon's last vote, Werewolf's latest day — dawn, shots, the vote; each game's history is on its
   board) are edited in place, so their results don't buzz: the next prompt does. The owner's live check of Werewolf
-  (2026-10-05) found a message per dawn and per shot "spamming".
+  (2026-10-05) found a message per dawn and per shot "spamming". **News a section's `bump` marks** (Werewolf's shots,
+  takes, duels, self-destructs — P5's live check: edited far up the chat, they went unnoticed) moves that section to
+  the bottom instead — the old one deleted, the new one silent: seen, without a message more.
 - **A chat shouldn't grow by a message per result.** Status that changes goes in a slot edited in place (the board,
   a game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens
   once. Blank lines separate a message's blocks. A reply to something typed mid-game lands between the sections and
