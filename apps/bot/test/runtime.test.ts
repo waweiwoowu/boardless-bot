@@ -374,6 +374,72 @@ describe('recovery after a restart (03 §6)', () => {
     expect(again.runner.recover(again.scheduler.now())).toEqual({resumed: 0, ended: 1});
     expect(again.store.games.get(gameId)?.abort_reason).toBe('game_unavailable');
   });
+
+  it('ends a game it cannot fold or cannot draw, alone: the boot goes on (the review before P6, F3)', async () => {
+    const w = world();
+    const tables: Array<{code: string; gameId: number}> = [];
+    for (const people of [
+      [ming, hua],
+      [wang, amy],
+      [PEOPLE.ken, owner],
+    ]) {
+      await lobby(w, people);
+      // Two players: no oracle (it needs three).
+      await w.tap(people[0]!, /設定|Settings/);
+      await w.tap(people[0]!, /先知|Oracle/);
+      await w.say(people[0]!, '/go');
+      const table = w.tableOf(people[0]!)!;
+      tables.push({code: table.code, gameId: w.runner.gameOf(table.id)!});
+    }
+    const [unfolded, undrawn, fine] = tables as [
+      (typeof tables)[0],
+      (typeof tables)[0],
+      (typeof tables)[0],
+    ];
+    // The first game's log ends in an event this build doesn't know (a rollback across a new event type).
+    const seq = w.store.games.events(unfolded.gameId).length + 1;
+    w.store.games.append(unfolded.gameId, [
+      {seq, ts: T0, actor: 'system', type: 'Later', payloadJson: '{"type":"Later"}', secret: false},
+    ]);
+    w.runner.stop();
+    // The second one replays, but its board can't be drawn: the throw came after the replay's `try`.
+    const fragile: GameDef = {
+      module: toyRules,
+      ui: {
+        ...toyUi,
+        board: (view, ctx) => {
+          if (ctx.code === undrawn.code) throw new Error('cannot draw this board');
+          return toyUi.board(view, ctx);
+        },
+      },
+    };
+    const again = world({
+      store: w.store,
+      scheduler: w.scheduler,
+      transport: w.transport,
+      games: [fragile],
+    });
+    expect(again.runner.recover(again.scheduler.now())).toEqual({resumed: 1, ended: 2});
+    await again.settle();
+    for (const {gameId} of [unfolded, undrawn]) {
+      expect(again.store.games.get(gameId)).toMatchObject({
+        status: 'aborted',
+        abort_reason: 'replay_failed',
+      });
+    }
+    expect(again.logs).toContain(
+      `[game] g${unfolded.gameId} does not recover: the toy game can't fold an unknown event: Later`,
+    );
+    expect(again.logs).toContain(
+      `[game] g${undrawn.gameId} does not recover: cannot draw this board`,
+    );
+    expect(again.texts(wang)).toContain('⚙️ 系統更新，本局提前結束。');
+    // The third game plays on.
+    expect(again.store.games.get(fine.gameId)?.status).toBe('playing');
+    expect(again.runner.gameOf(again.tableOf(owner)!.id)).toBe(fine.gameId);
+    await again.tap(owner, '1');
+    expect(again.store.games.events(fine.gameId).at(-1)?.type).toBe('Voted');
+  });
 });
 
 describe('the intro (the role card alone first, 2026-10-03)', () => {

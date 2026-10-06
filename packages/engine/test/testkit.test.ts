@@ -4,6 +4,7 @@ import type {GameModule} from '../src/contract.js';
 import {
   assertHidden,
   assertPlainJson,
+  assertStrictEvolve,
   deepEqual,
   playRandom,
   replay,
@@ -21,7 +22,10 @@ const idle: GameModule<Counter, never, {type: 'Tick'}, Record<string, never>, Co
   initial: () => ({n: 0}),
   setup: () => [{type: 'Tick'}],
   decide: () => [],
-  evolve: (s) => ({n: s.n + 1}),
+  evolve: (s, e) => {
+    if (e.type !== 'Tick') throw new Error(`unknown event: ${e.type as string}`);
+    return {n: s.n + 1};
+  },
   phase: () => 'idle',
   view: (s) => s,
   prompts: () => [],
@@ -44,6 +48,14 @@ describe('playRandom', () => {
       /is a Date, not a plain object/,
     );
   });
+
+  it('refuses a game whose evolve folds an event type it does not know (the review before P6, F3)', () => {
+    const lax = {...idle, evolve: (s: Counter) => ({n: s.n + 1})};
+    expect(() => playRandom(lax, {players: 2, seed: 'x'})).toThrow(
+      /idle: evolve folded an unknown event type/,
+    );
+    expect(() => assertStrictEvolve(idle)).not.toThrow();
+  });
 });
 
 describe('playRandom and a game’s scrub (D10)', () => {
@@ -64,7 +76,11 @@ describe('playRandom and a game’s scrub (D10)', () => {
       s.secrets + 1 >= 3
         ? [{type: 'Played', secret: 7}, {type: 'Done'}]
         : [{type: 'Played', secret: 7}],
-    evolve: (s, e) => (e.type === 'Played' ? {...s, secrets: s.secrets + 1} : {...s, done: true}),
+    evolve: (s, e) => {
+      if (e.type === 'Played') return {...s, secrets: s.secrets + 1};
+      if (e.type === 'Done') return {...s, done: true};
+      throw new Error(`unknown event: ${(e as {type: string}).type}`);
+    },
     view: (s) => ({done: s.done}),
     prompts: (s) => (s.done ? [] : [{key: 'x', ns: 'x', options: [{arg: 'a', action: {n: 1}}]}]),
     outcome: (s) => (s.done ? {winners: [], reason: 'done', results: []} : undefined),

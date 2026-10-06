@@ -2389,6 +2389,10 @@ function evolveEvent(state: WerewolfState, event: WerewolfEvent): WerewolfState 
         election: null,
         badge: null,
       };
+    default:
+      // An event a newer build added (a rollback with a game in flight): recovery ends the game instead of folding
+      // it to undefined (the review before P6, F3).
+      throw new Error(`Werewolf can't fold an unknown event: ${(event as {type: string}).type}`);
   }
 }
 

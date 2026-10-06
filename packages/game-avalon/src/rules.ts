@@ -893,6 +893,10 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
     }
     case 'GameOver':
       return {...state, stage: 'over', winner: event.winner, reason: event.reason};
+    default:
+      // An event a newer build added (a rollback with a game in flight): recovery ends the game instead of folding
+      // it to undefined (the review before P6, F3).
+      throw new Error(`Avalon can't fold an unknown event: ${(event as {type: string}).type}`);
   }
 }
 

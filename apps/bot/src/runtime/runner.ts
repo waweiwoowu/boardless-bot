@@ -744,7 +744,10 @@ export class GameRunner {
   /**
    * Boot recovery (03 §6): every game still marked playing is rebuilt from its snapshot and the events after it,
    * its deadlines re-armed and every chat brought back in line ("🔄 已恢復"). A game whose rules this build doesn't
-   * have, or whose log no longer replays, is ended gracefully instead of guessed at.
+   * have, or whose log no longer replays — or whose rebuilt state can't be drawn — is ended gracefully instead of
+   * guessed at. **Each game is recovered on its own** (the review before P6, F3): one that throws anywhere, from the
+   * replay to its redrawn chats, ends as `replay_failed` and the boot goes on, instead of stopping the process and
+   * leaving Docker to restart it into the same failure.
    */
   recover(now: number): {resumed: number; ended: number} {
     const {store} = this.o;
@@ -752,36 +755,27 @@ export class GameRunner {
     let ended = 0;
     for (const game of store.games.playing()) {
       const def = this.o.games.get(game.game_type);
-      let why: string | undefined;
-      let rebuilt: {state: unknown; seq: number} | undefined;
+      let why: string;
       if (!def) why = 'game_unavailable';
       else if (def.module.rulesVersion !== game.rules_version) why = 'rules_changed';
       else {
         try {
-          rebuilt = this.rebuild(def, game);
+          this.resume(def, game);
+          resumed += 1;
+          continue;
         } catch (err) {
-          this.o.log(`[game] g${game.id} does not replay: ${errorText(err)}`);
+          this.o.log(`[game] g${game.id} does not recover: ${errorText(err)}`);
+          // Whatever got as far as memory (the cache, timers) goes again: the game is ended instead.
+          this.drop(game.id);
           why = 'replay_failed';
         }
       }
-      if (why || !def || !rebuilt) {
-        this.endUnloaded(game, why ?? 'replay_failed', now);
-        ended += 1;
-        continue;
+      try {
+        this.endUnloaded(game, why, now);
+      } catch (err) {
+        this.o.log(`[game] g${game.id} could not be ended at boot: ${errorText(err)}`);
       }
-      const live: LiveGame = {
-        game,
-        def,
-        state: rebuilt.state,
-        seq: rebuilt.seq,
-        phase: def.module.phase(rebuilt.state),
-      };
-      this.live.set(game.id, live);
-      this.byTable.set(game.table_id, game.id);
-      this.resync(game.table_id, {recovered: true});
-      this.arm(live);
-      this.o.onAfterDispatch?.(game.id);
-      resumed += 1;
+      ended += 1;
     }
     // A table left marked playing without a game (a crash between two commits) is finished.
     for (const table of store.tables.open()) {
@@ -997,6 +991,23 @@ export class GameRunner {
             : String(p.user_id);
       return {seat: p.seat_no, name, host: false, fake: p.kind === 'fake', status: 'active'};
     });
+  }
+
+  /** One game back in play at boot: rebuilt, cached, its chats lined up and its deadlines re-armed. Throws as it can. */
+  private resume(def: GameDef, game: GameRow): void {
+    const rebuilt = this.rebuild(def, game);
+    const live: LiveGame = {
+      game,
+      def,
+      state: rebuilt.state,
+      seq: rebuilt.seq,
+      phase: def.module.phase(rebuilt.state),
+    };
+    this.live.set(game.id, live);
+    this.byTable.set(game.table_id, game.id);
+    this.resync(game.table_id, {recovered: true});
+    this.arm(live);
+    this.o.onAfterDispatch?.(game.id);
   }
 
   private rebuild(def: GameDef, game: GameRow): {state: unknown; seq: number} {
