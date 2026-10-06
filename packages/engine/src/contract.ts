@@ -357,6 +357,12 @@ export interface PlayerRecord {
 export interface Section {
   key: string;
   message: UiMessage | null;
+  /**
+   * News everyone should see (P5's live check: a shot, a duel, a self-destruct edited into a section far up the chat
+   * went unnoticed): when it differs from the section's `bump` in the seat's previous view, the section is sent again
+   * at the bottom of the chat — the old one deleted, still silent — instead of edited in place. The chat doesn't grow.
+   */
+  bump?: string;
 }
 
 /**

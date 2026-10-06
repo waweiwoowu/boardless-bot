@@ -1434,7 +1434,9 @@ export class GameRunner {
    * The game's status sections for one seat, from its view: each edited in place, or sent once it first has
    * something to show — or, `fresh`, sent again at the bottom of the chat with the old one deleted (`/table`).
    * The game's order is the chat's: a section that first appears (nothing in `prior`, something now) lands at the
-   * bottom, so the ones after it are sent again below it. Silent and without buttons, whatever the game's UI returns.
+   * bottom, so the ones after it are sent again below it — and so does one whose `bump` changed (news: Werewolf's
+   * shots, duels, self-destructs), sent again at the bottom with the old one deleted. Silent and without buttons,
+   * whatever the game's UI returns.
    */
   private sections(
     live: LiveGame,
@@ -1446,11 +1448,9 @@ export class GameRunner {
     if (!ui.sections) return;
     const rc = this.rc(ctx, a);
     const view = opts.view ?? module.view(live.state, {seat: a.seat});
-    const shown = new Set(
-      opts.prior === undefined
-        ? []
-        : ui.sections(opts.prior, rc).flatMap((s) => (s.message ? [s.key] : [])),
-    );
+    const before = opts.prior === undefined ? [] : ui.sections(opts.prior, rc);
+    const shown = new Set(before.flatMap((s) => (s.message ? [s.key] : [])));
+    const bumped = new Map(before.map((s) => [s.key, s.bump]));
     const track = this.track(live, a, ctx.table.step);
     const list = ui.sections(view, rc);
     // The last section carries 📜: it turns into the game's record and back, in place (the owner's ask after the
@@ -1458,8 +1458,9 @@ export class GameRunner {
     const toggle =
       !opts.ended && ui.history ? list.filter((x) => x.message).at(-1)?.key : undefined;
     let below = opts.fresh ?? false;
-    for (const {key, message} of list) {
+    for (const {key, message, bump} of list) {
       if (!message) continue;
+      if (opts.prior !== undefined && shown.has(key) && bump !== bumped.get(key)) below = true;
       const shownAs =
         key === toggle ? this.recordToggle(live, ctx, a, view, message) : withoutButtons(message);
       this.o.outbox.show(
