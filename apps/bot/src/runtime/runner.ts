@@ -1,6 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {
   deriveRng,
+  isOpen,
   isRejection,
   type Actor,
   type Deadline,
@@ -887,7 +888,7 @@ export class GameRunner {
     const seats: number[] = [];
     for (let seat = 1; seat <= live.game.player_count; seat++) {
       const prompts = live.def.module.prompts(live.state, seat);
-      if (prompts.some((p) => p.options.length > 0)) seats.push(seat);
+      if (prompts.some((p) => isOpen(p))) seats.push(seat);
     }
     return seats;
   }
@@ -922,8 +923,9 @@ export class GameRunner {
     if (module.autoplay) {
       action = module.autoplay(live.state, seat, rng);
     } else {
-      const prompts = module.prompts(live.state, seat).filter((p) => p.options.length > 0);
-      if (prompts.length > 0) action = rng.pick(rng.pick(prompts).options).action;
+      const prompts = module.prompts(live.state, seat).filter(isOpen);
+      if (prompts.length > 0)
+        action = rng.pick(rng.pick(prompts).options.filter((o) => !o.aside)).action;
     }
     if (action === undefined) return 'idle';
     const result = this.dispatch(gameId, {seat}, action, {now});
@@ -1153,7 +1155,7 @@ export class GameRunner {
     const table = live && this.o.store.tables.get(live.game.table_id);
     if (!live || table?.step !== step) return;
     const seats = this.awaited(gameId).filter((seat) =>
-      live.def.module.prompts(live.state, seat).some((p) => p.key === key && p.options.length > 0),
+      live.def.module.prompts(live.state, seat).some((p) => p.key === key && isOpen(p)),
     );
     const reminded = this.sendAgain(live, seats);
     if (reminded > 0) this.o.log(`[game] ${table.code} g${gameId} reminded ${reminded} (${key})`);
@@ -1298,7 +1300,7 @@ export class GameRunner {
     });
     // A timed prompt says when it closes (03 §7): a clock time and the time allowed, both fixed for the phase, so
     // a later edit of the prompt doesn't change them.
-    const deadline = p.options.length > 0 ? this.deadlineOf(live, p.key) : undefined;
+    const deadline = isOpen(p) ? this.deadlineOf(live, p.key) : undefined;
     const seconds =
       deadline?.from === undefined ? undefined : Math.round((deadline.at - deadline.from) / 1000);
     const timed = deadline
@@ -1325,7 +1327,7 @@ export class GameRunner {
     let reminded = 0;
     for (const a of ctx.audience) {
       if (!seats.includes(a.seat)) continue;
-      const open = live.def.module.prompts(live.state, a.seat).filter((p) => p.options.length > 0);
+      const open = live.def.module.prompts(live.state, a.seat).filter((p) => isOpen(p));
       if (this.held(live, a)) {
         // Still on its role card: the intro ends for it, and its prompts arrive as new messages anyway.
         this.release(live, a.chatId);

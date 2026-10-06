@@ -21,9 +21,15 @@ type AnyModule = GameModule<any, any, any, any, any>;
 
 const moduleOf = (game: AnyModule | GameDef): AnyModule => ('module' in game ? game.module : game);
 
-/** A seat's prompts that offer something: one without options is a finished part, shown until the phase ends. */
+/**
+ * A seat's prompts that wait on it: one without options is a finished part, shown until the phase ends, and one
+ * with only `aside` options (Werewolf's ⚡) waits on nobody. Only those options are played.
+ */
 const open = (module: AnyModule, state: unknown, seat: Seat) =>
-  module.prompts(state, seat).filter((p) => p.options.length > 0);
+  module
+    .prompts(state, seat)
+    .map((p) => ({...p, options: p.options.filter((o) => !o.aside)}))
+    .filter((p) => p.options.length > 0);
 
 /** 2026-10-02 12:00 in Taipei: the default start of a test game's clock. */
 export const TEST_EPOCH = Date.UTC(2026, 9, 2, 4, 0);

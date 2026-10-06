@@ -68,6 +68,12 @@ export interface StoredEvent<E> {
 export interface PromptOption<A> {
   arg: string;
   action: A;
+  /**
+   * An option nobody waits for (P5's live check: Werewolf's ⚡ 發動技能, on every living player's latest prompt by
+   * day): it is a button like any other, but fake players and the test kit leave it, and a prompt whose options are
+   * all aside counts as done — no deadline note, no reminder, not awaited.
+   */
+  aside?: boolean;
 }
 
 /**
@@ -83,6 +89,9 @@ export interface Prompt<A> {
   /** What the UI needs to draw the prompt, and its retired form later: the round it belongs to, … */
   context?: Readonly<Record<string, string | number>>;
 }
+
+/** Whether a prompt waits on its seat: it offers something that isn't {@link PromptOption.aside}. */
+export const isOpen = (prompt: Prompt<unknown>): boolean => prompt.options.some((o) => !o.aside);
 
 /**
  * A deadline (03 §7): at `at`, the runtime dispatches `action` as the system, checked against the step it was set in.
