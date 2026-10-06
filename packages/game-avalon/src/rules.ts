@@ -5,6 +5,7 @@ import {
   type Command,
   type Deadline,
   type GameModule,
+  type Mode,
   type Outcome,
   type Prompt,
   type Rejection,
@@ -181,6 +182,8 @@ export interface AvalonState {
   withdrawn?: boolean;
   /** Every team taken back so far (public). Absent before 2026-10-04. */
   withdrawals?: Withdrawal[];
+  /** How the table plays: online, typed text is table talk, not a vote (Q23). Absent before 2026-10-06: in person. */
+  mode?: Mode;
 }
 
 export type AvalonAction =
@@ -207,7 +210,8 @@ export type AvalonAction =
  * from it (absent in a log from before P3, whose games had no deadlines).
  */
 export type AvalonEvent =
-  | {type: 'Dealt'; players: number; settings: AvalonSettings; roles: RoleId[]}
+  /** `mode`: how the table plays (absent in a log from before the review before P6: in person). */
+  | {type: 'Dealt'; players: number; settings: AvalonSettings; roles: RoleId[]; mode?: Mode}
   | {type: 'TeamBuilding'; round: number; attempt: number; leader: Seat; at?: number}
   | {type: 'DraftChanged'; team: Seat[]}
   | {type: 'TeamProposed'; round: number; attempt: number; leader: Seat; team: Seat[]; at?: number}
@@ -742,6 +746,7 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
         players: event.players,
         settings: event.settings,
         roles: event.roles,
+        ...(event.mode ? {mode: event.mode} : {}),
         votes: Array<boolean | null>(event.players).fill(null),
         cards: Array<Card | null>(event.players).fill(null),
       };
@@ -1206,6 +1211,9 @@ function parseText(
       return {type: 'draft', team: got.seats};
     }
     case 'vote': {
+      // Online a word is table talk, never a vote (Q23, decided 2026-10-06): "ok" said to a friend cast an approval,
+      // and the last one revealed the vote at once (the review before P6, F8). The buttons vote.
+      if (state.mode === 'online') return undefined;
       const word = typed.replace(/[!.。！]+$/u, '');
       if (APPROVE.has(word)) return {type: 'vote', approve: true};
       if (REJECT.has(word)) return {type: 'vote', approve: false};
@@ -1341,12 +1349,12 @@ export const avalonRules: GameModule<
   aliases: ['阿瓦隆', '抵抗組織', '抵抗组织', 'resistance', 'the resistance'],
   settings: avalonSettings,
   initial,
-  setup({players, settings, rng, now}: SetupInput<AvalonSettings>): AvalonEvent[] {
+  setup({players, settings, mode, rng, now}: SetupInput<AvalonSettings>): AvalonEvent[] {
     const roles = composition(settings, players);
     if (!roles) throw new Error(`no Avalon setup for ${players} players with these settings`);
     const leader = settings.firstLeader === 'seat1' ? 1 : 1 + rng.int(players);
     return [
-      {type: 'Dealt', players, settings, roles: rng.shuffle(roles)},
+      {type: 'Dealt', players, settings, roles: rng.shuffle(roles), mode},
       {type: 'TeamBuilding', round: 1, attempt: 1, leader, at: now},
       // The Lady starts at the first leader's right (05 §1).
       ...(settings.lady

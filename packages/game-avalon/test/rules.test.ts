@@ -1053,6 +1053,33 @@ describe('typed input (05 §6)', () => {
     for (const text of ['成功', '失敗', 'fail', 's', 'f'])
       expect(parse(q, 1, text)).toBeUndefined();
   });
+
+  it('reads no vote online: a word there is table talk (Q23; the review before P6, F8)', () => {
+    const v = propose(dealt(FIVE, {leader: 1, mode: 'online'}), [1, 2]);
+    expect(v.mode).toBe('online');
+    for (const text of ['ok', '好', '贊成', 'no', 'y', '不要'])
+      expect(parse(v, 3, text)).toBeUndefined();
+    // The leader's typed team and the Assassin's typed seat stay: nobody says a bare seat list in passing.
+    const online = dealt(SEVEN, {leader: 3, mode: 'online'});
+    expect(parse(online, 3, '1 2')).toMatchObject({type: 'draft'});
+    // A log from before this build has no mode: it plays as in person.
+    expect(dealt(FIVE).mode).toBeUndefined();
+    expect(parse(propose(dealt(FIVE, {leader: 1}), [1, 2]), 3, 'ok')).toEqual({
+      type: 'vote',
+      approve: true,
+    });
+  });
+
+  it('deals the mode it is played in', () => {
+    const events = avalonRules.setup({
+      players: 5,
+      settings: avalonRules.settings.defaults(5, 'online'),
+      mode: 'online',
+      rng: createRng('deal'),
+      now: T0,
+    });
+    expect(events[0]).toMatchObject({type: 'Dealt', mode: 'online'});
+  });
 });
 
 describe('fake players (autoplay)', () => {

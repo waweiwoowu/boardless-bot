@@ -533,6 +533,27 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     expect(w.logs.filter((l) => l.includes('DefaultsApplied'))).toHaveLength(2);
   });
 
+  it('relays "ok" typed during an online vote as table talk, not a vote (Q23; 14 F8, C9)', async () => {
+    const {w, gameId} = await online();
+    await w.tap(ken, '1 Ken');
+    await w.tap(ken, '2 Amy');
+    await w.tap(ken, 'Confirm');
+    // Everyone but 小明 votes; then 小明 answers a friend with "ok" — the last vote, had it been read as one.
+    await w.tap(ken, 'Approve');
+    await w.tap(amy, 'Reject');
+    await w.tap(wang, '贊成');
+    await w.tap(hua, '反對');
+    const before = w.store.games.events(gameId).length;
+    await w.say(ming, 'ok');
+    expect(w.store.games.events(gameId)).toHaveLength(before);
+    expect(w.last(wang)).toBe('💬 5 號 小明：ok');
+    // The prompt says so: online the buttons vote.
+    expect(w.texts(ming)).toContainEqual(
+      expect.stringContaining('（請按按鈕投票：打的字會轉給同桌）'),
+    );
+    expect(w.texts(ming).join('\n')).not.toContain('也可以輸入「贊成」');
+  });
+
   it('relays table talk, and opens the evil channel during the assassination (04 §8, 05 §8)', async () => {
     const {w, gameId} = await online();
     const bySeat = [ken, amy, wang, hua, ming];

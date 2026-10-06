@@ -470,7 +470,15 @@ function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContex
   }
   b.line()
     .line(t('贊成這支隊伍出任務嗎？', 'Send this team on the quest?'))
-    .line(t('（也可以輸入「贊成」或「反對」）', '(You can also type approve or reject.)'));
+    .line(
+      // Online a typed word is table talk, never a vote (Q23): only in person is typing one.
+      ctx.mode === 'online'
+        ? t(
+            '（請按按鈕投票：打的字會轉給同桌）',
+            '(Vote with the buttons: what you type goes to the table.)',
+          )
+        : t('（也可以輸入「贊成」或「反對」）', '(You can also type approve or reject.)'),
+    );
   if (view.myVote !== null) {
     b.line();
     b.line(

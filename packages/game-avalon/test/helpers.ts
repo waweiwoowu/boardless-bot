@@ -1,4 +1,4 @@
-import {createRng, isRejection, type Actor, type RenderContext} from '@boardless/engine';
+import {createRng, isRejection, type Actor, type Mode, type RenderContext} from '@boardless/engine';
 import {TEST_EPOCH} from '@boardless/engine/testkit';
 import {avalonRules, rightOf} from '../src/rules.js';
 import type {AvalonAction, AvalonEvent, AvalonState} from '../src/rules.js';
@@ -10,12 +10,18 @@ export const T0 = TEST_EPOCH;
 /** A game just dealt, with the roles and the first leader chosen by the test (index = seat − 1). */
 export function dealt(
   roles: RoleId[],
-  opts: {leader?: number; settings?: Partial<AvalonSettings>} = {},
+  opts: {leader?: number; settings?: Partial<AvalonSettings>; mode?: Mode} = {},
 ): AvalonState {
   const settings: AvalonSettings = {...DEFAULT_SETTINGS, ...opts.settings};
   const leader = opts.leader ?? 1;
   const events: AvalonEvent[] = [
-    {type: 'Dealt', players: roles.length, settings, roles},
+    {
+      type: 'Dealt',
+      players: roles.length,
+      settings,
+      roles,
+      ...(opts.mode ? {mode: opts.mode} : {}),
+    },
     {type: 'TeamBuilding', round: 1, attempt: 1, leader},
     // As setup does: the Lady starts at the first leader's right.
     ...(settings.lady
