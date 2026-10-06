@@ -45,6 +45,14 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   `awaited` says whom the game waits for (public), for 🔔, reminders and ⏭️ — needed where a seat that acted may still
   change its mind (an Avalon vote). Put the time a stage began **in its events** (Avalon's `at`): `decide` reads the
   clock only from the command. The UI's `skipText` words ⏭️ for the host's confirmation, from the host's view.
+- **The host's controls and a secret wait (the review's fixes, Q21):** `waitSecret(state)` says whom the game awaits
+  is a secret now (Werewolf's night) — the host's 🔔/⏭️ then stay all phase, 🔔 says no count, and a ⏭️ with nobody
+  left looks like one that skipped; `awaited` still steers the reminders. `skipAfter(state)` is ⏭️'s grace (the
+  shortest night plus 30 s); the bot also lets it through 20 s after a 🔔 of the same phase.
+- **Leaving (Q22):** `leave(state, seat)` is the action recording that a seat left the table — the system dispatches
+  it at once, so the log has it and the outcome can mark the seat `left` (`SeatResult.left`: no result in the
+  statistics); `remove(state, seat)` is the host's 🚪 for a departed seat (Werewolf: out, as a death), undefined when
+  it can't be taken out now. A game without them still works: the seat gets its defaults, and is credited.
 - **Statistics (P3):** `stats(state)` writes each seat's numbers at the end; the bot sums them per player into a
   `PlayerRecord` (games, wins, per team and role, every number summed — overall, per team, per role) and the UI's
   `record(record, lang, detail)` words it for `/stats` (a line or two, or the whole card). Public facts and the
@@ -100,15 +108,21 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   game, 2026-10-04), so a UI keeps them for what may be read, not for what must stay hidden. The toy game's first version showed the oracle the lucky number
   on its board; the console's golden transcript caught it.
 - Buttons: `{option: arg}` for a prompt's options (the runtime binds them to step-checked callback data); the
-  `disabled`, `copyText` and `url` buttons pass through. Every coloured button also says what it does in words.
+  `copyText` and `url` buttons pass through. Every coloured button also says what it does in words. **There is no
+  grey (`disabled`) button** (Q20): Telegram Web shows a message with one as "not supported". A button that can't act
+  yet stays a plain option whose press `decide` refuses with words that say why — the same for every role, so put
+  such an option (Werewolf's ✅) on every open prompt and order its refusals so none names a role.
 - Copy: zh-TW and en through `pick(lang)`, plain text, seat first then the name (`seatLabel`).
 
 ## The test kit (`@boardless/engine/testkit`)
 
-`playRandom(game, {players, seed, settings?, timeouts?, onEvent?})` plays a whole game with random legal moves (the
-game's `autoplay`, else random options; deadlines pass now and then) and throws when it gets stuck or doesn't end. It
-applies the game's `scrub` after every command, as the store does, so `events` is the log as stored and a replay of
-it must rebuild the same state.
+`playRandom(game, {players, seed, settings?, timeouts?, onEvent?, onCommand?})` plays a whole game with random legal
+moves (the game's `autoplay`, else random options; deadlines pass now and then) and throws when it gets stuck or
+doesn't end. It applies the game's `scrub` after every command, as the store does, so `events` is the log as stored and
+a replay of it must rebuild the same state; it checks once that `evolve` throws on an unknown event type
+(`assertStrictEvolve`); and `onCommand(state, command, result)` sees every decided command — what the runner would log
+(Werewolf's log property re-decides each seat's command under every other role: one `NightMove` at night, the same
+first event type by day unless the card is shown).
 `replay` folds a log; `assertHidden(game, state, other, viewers)` checks that two states differing only in a secret
 look the same to every listed viewer (views and prompts). Property tests drive it with fast-check: termination,
 determinism (same seed → same events) and secrecy, over many seeds and player counts.
@@ -126,7 +140,7 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
 - zod schemas parse **stored** settings: give every field a `.catch(default)` so a value from another build falls back
   instead of breaking a table.
 - **An unknown event type:** give `evolve` a default branch that throws, so an older build replaying a newer log fails
-  inside recovery's `try` (ended `replay_failed`) instead of folding to `undefined` — Avalon's doesn't yet
-  ([14 F3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)).
+  inside recovery's `try` (ended `replay_failed`) instead of folding to `undefined` — every game's does since the
+  review's fixes, and `playRandom` checks it ([14 F3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)).
 - **`setup` takes no outside content** (players, settings, mode, an RNG and the time): 誰是臥底's word pair, drawn from
   a pool in SQLite, needs a new input — a content hook run before the start and recorded in the deal (14 §7).

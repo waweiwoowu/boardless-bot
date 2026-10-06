@@ -37,9 +37,12 @@ before the bot or the console sees it.
   role, the same for everyone (a line naming only the reader's role would be a secret in a message's text).
 - **Every night pick is confirmed (✅, the owner's live check, 2026-10-05):** a pick (`night`) can change until the
   seat's `confirm`; a confirmed pick is final for every role — a tap after it gets the same, non-secret `confirmed`
-  refusal — and in person the buttons stay all night. ✅ shows (the `ok` option) only while the seat has a pick it
-  may still confirm: that depends on the seat's own pick, never its role (a wolf whose pack a deadline decided shows
-  as confirmed: `myConfirmed`). The seer's check and the witch's potion happen at the confirmation. At a deadline
+  refusal — and in person the buttons stay all night. **✅ is on every open prompt** (the `ok` option, never grey —
+  Q20): green while the seat has a pick it may still confirm, plain before and after — which depends on the seat's own
+  pick, never its role (a wolf whose pack a deadline decided shows as confirmed: `myConfirmed`, `pickFinal`). Its
+  refusals read alike for every role: `confirmed` (a decided wolf too), then `no_pick` (the witch before the wolves
+  too). **Once confirmed, the prompt says no name and no button keeps its ✓** ("✅ 已確定（選了誰：按 👁 看）", the
+  review's F6): the pick is in every role's 👁 — a decoy's says whom it suspected. The seer's check and the witch's potion happen at the confirmation. At a deadline
   or ⏭️, an unconfirmed pick stands, like Avalon's Lady and Assassin — **folded from `DefaultsApplied` itself**
   (`nightDefaults`), never a `NightMove` per seat: their count after a system move would say how many of the awaited
   were wolves.
@@ -63,8 +66,9 @@ before the bot or the console sees it.
   tie: no kill). Fake wolves (`autoplay`) follow the latest pick of a packmate (`order`) and confirm once every wolf
   has picked, so a person playing a wolf leads the fakes.
 - **Every death gets the same step** (last words when the rules give them, and the moment to use an ability): a
-  button per living seat and ⏭️. Only the hunter's aim (not poisoned) is accepted — then 💥 confirm shows — so a hunter
-  who doesn't shoot stays hidden, and the wolves never learn who wasn't the hunter.
+  button per living seat and ⏭️. **Anyone's aim is accepted** (`Aimed`, the review's F10) and 💥 then shows for
+  everyone; only an ability's 💥 is accepted (anyone else's: the secret `no_ability`, `poisoned`, `ability_lost`) — so
+  a hunter who doesn't shoot stays hidden, on screen and in the log, and the wolves never learn who wasn't the hunter.
 - **Every seat's move at night is one `NightMove`** (S6) — a pick, and its confirmation (`confirm: true`): the runtime
   logs a dispatch's seat and event types, so the wolves' decision is folded from the last wolf's confirmation, the
   witch's potion is her confirmation with `save`, and dawn always comes from the system's own `dawn` deadline — never
@@ -80,7 +84,10 @@ before the bot or the console sees it.
   seconds after the last move (drawn at nightfall too), whichever is later (06 §4). Online there is no wait.
 - **Who acts at night is never public:** `awaited` at night is only for the runtime (🔔, ⏭️, the halfway reminder) —
   with decoys on it includes everyone who hasn't picked — and a night's `DefaultsApplied` is secret; ⏭️'s question
-  never names anyone at night.
+  never names anyone at night. **`waitSecret` is the whole night** (Q21): the host's 🔔/⏭️ stay all night and 🔔 says no
+  count. **`skipAfter`**: ⏭️ waits for the shortest night plus `NIGHT_SKIP_GRACE_MS` (30 s). A host's night skip is
+  public at dawn without its seats (the view's `hostSkips`: "⏭️ 房主略過了夜晚"), and its question says what it does
+  (a pick made stands; the witch still gets her turn).
 - **Causes of night deaths are hidden until the end** (06 §4): views carry the seats, `cause: null`. The poisoned
   hunter learns he can't shoot in his own popup only.
 - **The board is public:** 💀, ⭐ the sheriff, who shot and as what, a revealed idiot, the knight who duelled, a
@@ -111,6 +118,18 @@ before the bot or the console sees it.
   aren't). A 上警 choice is secret until everyone has decided (`RunPicked` is one event type either way); only who
   never ran votes, a candidate who withdrew (`Withdrew`) has no vote; a tie gets one PK with the same voters; a second
   tie, no votes, nobody or everyone running, or every candidate withdrawn loses the badge; a lone candidate is elected.
+  **When the held night's deaths decide the game, there is no election** (`nightDecides`, the review's F16): dawn is
+  told at once.
+- **A seat that leaves (Q22):** `leave` → `SeatLeft` (public, `departed`): the seat plays on as an empty chair (its
+  defaults) until the host's 🚪 (`remove`, a living departed seat) → `SeatRemoved`: dead, cause `left` — no step, no
+  last words, no ability, the role told at the end, the badge lost (the `left` moment says so) — then the win check and
+  `withoutSeat`: the night forgets its move (a pack waiting only for it decides), the speeches pass its turn (the last
+  one opens the vote), the vote drops it as voter and candidate (a ballot for it is cast again; the last ✅ reveals),
+  the election reveals the runs or elects a lone candidate, a sheriff gone at the order's choice starts the speeches,
+  an idiot sheriff gone at his badge step loses it. The outcome marks it `left`: no result in the statistics.
+- **Self-votes are each table's custom** (`selfVote`, 投給自己, a house rule at the end of `fields`; Q24): allowed by
+  default; when not, `choicesOf` leaves the voter's own seat out of an exile vote's buttons and `decide` refuses it
+  (`vote_self`). A deal without the setting plays as allowed.
 - **The sheriff:** 1.5 votes in the exile vote and its PK (counted in half votes; `Reveal.sheriff` says whose); the
   day's speeches from beside the lowest night death, or the sheriff on a quiet night, one way round, the sheriff last
   (`DirectionAsked`, `dayOrder`); the badge passed or torn at their death — a `badge` stage before their step — or when
@@ -148,17 +167,11 @@ before the bot or the console sees it.
 - **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
   name) and `CREDITS.md`; every role in `ROLES` needs its picture (the bot's assets test checks).
 
-**Known gaps** (the review before P6, [14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md),
-2026-10-06 — to fix on `fix/p5-review`, not invariants to keep):
-- After ✅ the night prompt still says the pick ("✅ 已確定：3 號…") and keeps its ✓ all night in person (F6).
-- Secret refusals are alerts with role-specific words — `witch_wait`, `witch_save_only` (it names tonight's target),
-  `guard_repeat`, `seer_self`, `no_ability` at a death step (F7).
-- The night's `awaited` drives the host's 🔔/⏭️ and 🔔's count, and a night ⏭️ is told to nobody (F2, F5); its
-  `skipText` says "今晚就當作不行動" though an unconfirmed pick stands and the witch may still get her turn (F4).
-- A hunter's (or wolf king's) accepted aim is a seat's `Aimed`, so one who aims and then passes is named in the log
-  (F10).
-- A seat that leaves stays alive until exiled (F9, Q22); every exile vote lets a voter choose themselves (F15, Q24);
-  the election runs even when the held night has decided the game (F16).
+**The review before P6's gaps** ([14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md),
+2026-10-06) are **fixed on `fix/p5-review`** — the invariants above: the confirmed pick off the prompt (F6), the host's
+night controls (F2, F4, F5), anyone's aim (F10), leaving (F9), self-votes (F15) and no election after a decided night
+(F16). The role-specific refusal words (F7) stay in `copy.ts`, marked `secret`: the runner shows them online only, and
+in person in the seat's 👁.
 
 ## Tests
 
@@ -172,7 +185,8 @@ until ✅ and final after it; the wolves' decision on the last confirmation, the
 rule; one `NightMove` per move; the shortest night; the day's steps, speeches, the vote and its ✅, the PK, the
 idiot, the hunter; the win checks in action order; deadlines and defaults (one `DefaultsApplied` at night, a pick
 standing — the witch's on either question — and an unconfirmed ballot counting); table talk; no typed input; stats).
-`test/properties.test.ts` plays hundreds of random games with fast-check — termination, exact replay, determinism,
+`test/full.test.ts` also holds the review's fixes (a seat that leaves at each stage, self-votes, no election
+after a decided night). `test/properties.test.ts` plays hundreds of random games with fast-check — the log a seat's move makes, whatever its role (C3), termination, exact replay, determinism,
 consistent deaths, and secrecy: a flipped pick or confirmation (hidden from all but its maker, and a wolf's from all
 but the pack), the
 witch's decision and potions, last night's guard, a ballot, a 上警 choice, a 退水 not confirmed, the badge's pick,

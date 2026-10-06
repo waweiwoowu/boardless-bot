@@ -31,8 +31,8 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    **▶️ 看好了，繼續** (or wait 20 seconds): the **pinned board** follows, with 👑 on the first leader, then your
    prompt if it's your turn. With deadlines on, the first leader's clock starts when the role cards are done.
 5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
-   `134` at up to nine seats — then **✅ 確認隊伍** (greyed out until the team has the right number). Everyone else's board says "⏳ 隊長 … 正在選人…".
-6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or type it: 贊成 / 反對, approve / reject, y / n. A vote can be changed until the
+   `134` at up to nine seats — then **✅ 確認隊伍** (green once the team has the right number; before that a press says how many are missing). Everyone else's board says "⏳ 隊長 … 正在選人…".
+6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or — in person only — type it: 贊成 / 反對, approve / reject, y / n (online, typed words are table talk). A vote can be changed until the
    last one is in (unless the table locked votes). Then the vote prompt goes, and everyone's **vote section** shows
    the result, seat by seat — one message, titled 📊 上次投票結果 so it doesn't look like the next vote, edited in
    place with each new vote and when the quest is over (`/history` has the earlier ones):
@@ -159,7 +159,7 @@ The host's board carries 🏁 to end a game early (after a confirmation).
 
 - **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on without them —
   whenever it waits only for seats that left, their defaults apply at once ("🚪 2 號沒投票（已離開）：算作不贊成"; as
-  leader, their team is filled in). If the **Assassin** has left, the assassination misses and good wins. The host can
+  leader, their team is filled in). If the **Assassin** has left, the evil team's lowest-numbered seat still at the table names Merlin instead (its 👁 says so); with no evil player left, the three successes win for good. A player who leaves gets no result in the statistics. The host can
   still end the game with 🏁 on the board (after a confirmation); the post-game card offers 🔁 with the seats that are
   left.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; it's back as soon as that player writes again.
@@ -189,18 +189,15 @@ relayed: people talk out loud.
 
 ## Known issues (2026-10-06)
 
-From [the review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); each is
-due to be fixed, and meanwhile:
+[The review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)'s findings are
+fixed (on `fix/p5-review`, 14 §10): **online, a typed "ok" or "好" is table talk**, never a vote — vote with the buttons
+(in person typing still votes); the team's ✅ is never grey (plain until the team is full; a press says how many are
+missing); in person a good player's ❌ gets the popup anyone gets for a refused tap — "這一下沒有作用：按 👁 看為什麼" — and
+👁 then says why, once; **a departed Assassin's call passes** to the evil team's lowest-numbered seat still at the table
+(its 👁 says so), and a player who leaves gets no result in the statistics. What remains:
 
-- **Online, during a vote, a typed "ok", "好", "no" or "y" is your vote**, not table talk — and if it is the last vote,
-  the result comes at once. Say "yes" in other words while a vote is open.
-- **Telegram Web** (web.telegram.org) may show the leader's team prompt — its ✅ grey until the team is full — as "This
-  message is currently not supported". Play on the phone app.
-- **A good player's ❌ on a quest** gets a popup "你是正義方，只能出成功", on screen until OK: tap OK at once (better,
-  don't tap ❌ as good).
+- **Telegram Web** (web.telegram.org) is yet to be checked with the plain ✅ — until then, play on the phone app.
 - **The vote prompt shows your own vote** ("你投了：✅ 贊成") until the reveal: keep your phone to yourself.
-- **A player who leaves** still gets the game's win or loss in their statistics; a departed Assassin hands good the
-  win (above).
 
 ## Statistics
 

@@ -55,10 +55,13 @@ a werewolf's self-destruct and the knight's duel, behind **⚡ 發動技能** (t
 your own abilities) or typed (`/boom`, `/duel 5`), so no role-only button ever shows, and three advanced roles under
 自訂: 狼王, 白狼王 and 騎士. `v0.1.0-alpha.4` is tagged and runs on `@BoardlessBot`.
 
-**Next: P6, 誰是臥底 (Who's the Spy)** — after a short round of fixes from
-[the review of both games](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md) (2026-10-06);
-each game's guide lists what a host should know meanwhile ([Avalon](games/avalon.md#known-issues-2026-10-06),
-[Werewolf](games/werewolf.md#known-issues-2026-10-06)).
+**The review's fixes are built** (`fix/p5-review`, 2026-10-06) after
+[the review of both games](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md): no grey
+buttons, a confirmed night pick off the screen, refusals worded alike in person, the host's 🔔/⏭️ at night with a
+grace, no typed votes online, a seat that leaves recorded (Werewolf's host takes it out with 🚪; Avalon's evil team
+names Merlin for a departed Assassin) and left out of the statistics, self-votes a house rule. Each game's guide
+lists what remains ([Avalon](games/avalon.md#known-issues-2026-10-06),
+[Werewolf](games/werewolf.md#known-issues-2026-10-06)). **Next: P6, 誰是臥底 (Who's the Spy).**
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases
