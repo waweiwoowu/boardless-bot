@@ -387,6 +387,116 @@ async function playThrough(w: World, gameId: number, seat: () => number): Promis
   }
 }
 
+describe('online through the core (the review before P6, C5)', () => {
+  it('times the night: only the roles act, a halfway reminder, the witch’s turn as a new message, defaults', async () => {
+    const {w, gameId, roles, bySeat} = await started({online: true, settings: [NO_SHERIFF]});
+    const at = (r: RoleId) => roles.indexOf(r) + 1;
+    const person = (s: number) => bySeat[s - 1]!;
+    const nightPrompts = (s: number) =>
+      w.transport
+        .messages(person(s).id)
+        .filter((m) => !m.deleted && /^🌙 (第 1 夜|Night 1)/.test(m.message.text));
+    const wolves = seatsOf(roles, (r) => r === 'wolf');
+    const villagers = seatsOf(roles, (r) => r === 'villager');
+    // Online only who can act gets a night prompt (no decoys): the seer and the wolves — the witch not yet.
+    for (const s of [at('seer'), ...wolves]) expect(nightPrompts(s)).toHaveLength(1);
+    for (const s of [at('witch'), ...villagers]) expect(nightPrompts(s)).toHaveLength(0);
+    // Halfway through the night's minute, the awaited get their prompt again (it buzzes); the log says no number.
+    const seerPrompt = nightPrompts(at('seer'))[0]!.id;
+    await tick(w, 30_000);
+    expect(w.logs).toContain(`[game] 4821 g${gameId} reminded (night)`);
+    expect(w.transport.get(person(at('seer')).id, seerPrompt)!.deleted).toBe(true);
+    expect(nightPrompts(at('seer'))).toHaveLength(1);
+    // The wolves decide: the witch's turn comes as a new message in her chat alone (she had no prompt to edit).
+    const witch = person(at('witch'));
+    const before = w.transport.messages(witch.id).length;
+    for (const s of wolves) await pick(w, person(s), bySeat, villagers[0]!);
+    expect(w.transport.messages(witch.id)).toHaveLength(before + 1);
+    expect(w.transport.last(witch.id)!.message.text).toMatch(/^🌙 (第 1 夜|Night 1)/);
+    expect(w.transport.last(witch.id)!.message.text).toMatch(/⏰/);
+    // Nobody else moves: at the deadline the night's defaults apply, and dawn follows at once online.
+    await tick(w, 30_000);
+    const events = w.store.games.events(gameId).map((e) => e.type);
+    expect(events).toContain('DefaultsApplied');
+    expect(events).toContain('DawnBroke');
+    // The night's dead has last words: what they type reaches everyone; the living can't talk meanwhile.
+    const dead = person(villagers[0]!);
+    expect(w.last(dead)).toMatch(/^💀/);
+    await w.say(dead, 'I was only a villager');
+    for (const p of bySeat.filter((x) => x !== dead)) {
+      expect(w.last(p)).toContain('I was only a villager');
+    }
+    const living = person(at('seer'));
+    await w.say(living, 'hello?');
+    expect(w.last(living)).toBe(tableCopy(living.lang === 'en' ? 'en' : 'zh').cantTalkNow());
+    // Afterwards the dead talk only among the dead: nobody living reads it.
+    await w.tap(dead, dead.lang === 'en' ? 'Done' : '結束');
+    w.scheduler.advance(1000);
+    await w.say(dead, 'still here');
+    for (const p of bySeat.filter((x) => x !== dead)) {
+      expect(w.texts(p).some((t) => t.includes('still here'))).toBe(false);
+    }
+  });
+});
+
+describe('restarts at P5’s stages (the review before P6, C7)', () => {
+  /** The bot dies and comes back on the same database and chats; the game must resume as it was. */
+  async function restart(w: World): Promise<World> {
+    w.runner.stop();
+    const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
+    expect(again.runner.recover(again.scheduler.now())).toEqual({resumed: 1, ended: 0});
+    await again.settle();
+    return again;
+  }
+  const en = (p: Person) => p.lang === 'en';
+
+  it('resumes a held dawn mid-election with ⚡ open, then a dead sheriff’s badge step', async () => {
+    let {w, gameId, roles, bySeat} = await started();
+    const [ming1, hua2] = [bySeat[0]!, bySeat[1]!];
+    // Night 1: the wolves kill seat 1; the witch says no to both potions; everyone else as a fake would.
+    const wolves = seatsOf(roles, (r) => r === 'wolf');
+    const witch = roles.indexOf('witch') + 1;
+    for (const s of wolves) await pick(w, bySeat[s - 1]!, bySeat, 1);
+    const witchPerson = bySeat[witch - 1]!;
+    for (let i = 0; i < 2; i++) {
+      await w.tap(witchPerson, en(witchPerson) ? '🙅 Nobody' : '🙅 不選');
+      await w.tap(witchPerson, en(witchPerson) ? '✅ Confirm' : '✅ 確定');
+    }
+    await autoplayAll(
+      w,
+      gameId,
+      [1, 2, 3, 4, 5, 6].filter((s) => !wolves.includes(s) && s !== witch),
+    );
+    await tick(w, 31_000);
+    expect(w.store.games.events(gameId).at(-1)?.type).toBe('ElectionBegan');
+    // The election, the night's deaths held: seat 1 runs; seat 2 opens ⚡.
+    await w.tap(ming1, '上警');
+    await w.tap(ming1, '✅ 確定');
+    await w.tap(hua2, '發動技能');
+    expect(w.last(hua2)).toContain('↩️ 返回');
+    w = await restart(w);
+    expect(w.pinned(hua2)[0]).toContain('（昨晚的死訊，選完警長再公布）');
+    expect(w.pinned(hua2)[0]).toMatch(/🔄 已恢復/);
+    expect(w.texts(ming1)).toContainEqual(expect.stringContaining('✅ 你選了：🙋 上警'));
+    expect(w.last(hua2)).toContain('↩️ 返回');
+    await w.tap(hua2, '返回');
+    // Nobody else runs: seat 1 is elected alone, and then the held night is told — seat 1 died: the badge first.
+    for (const p of bySeat.slice(1)) {
+      await w.tap(p, en(p) ? 'Don’t run' : '不上警');
+      await w.tap(p, en(p) ? '✅ Confirm' : '✅ 確定');
+    }
+    const types = () => w.store.games.events(gameId).map((e) => e.type);
+    expect(types()).toContain('DawnBroke');
+    expect(types().at(-1)).toBe('BadgeBegan');
+    w = await restart(w);
+    expect(w.last(ming1)).toMatch(/^⭐ 你的警徽/);
+    await w.tap(ming1, seatButton(bySeat, 2));
+    await w.tap(ming1, '✅ 確定');
+    expect(types()).toContain('BadgeMoved');
+    expect(w.pinned(hua2)[0]).toMatch(/2 號 阿華.*⭐ 警長/);
+  });
+});
+
 describe('a seat that leaves (Q22; the review before P6, F9 and C6)', () => {
   it('stays an empty chair until the host takes it out with 🚪; then it is out, and gets no result', async () => {
     const {w, table, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
@@ -404,6 +514,11 @@ describe('a seat that leaves (Q22; the review before P6, F9 and C6)', () => {
       await w.tap(host, label);
       await w.tap(host, host.lang === 'en' ? '🚪 Take them out' : '確定出局');
     };
+    // A 📵 seat (it can't be reached) may come back: it is never offered to be taken out.
+    const villager = seatsOf(roles, (r) => r === 'villager')[0]!;
+    w.store.seats.setStatus(table.id, villager, 'unreachable', w.scheduler.now());
+    expect(w.runner.removable(table.id)).toEqual([]);
+    w.store.seats.setStatus(table.id, villager, 'active', w.scheduler.now());
     // The first wolf leaves at night: recorded (public), alive, and the host is told about 🚪.
     await leave(wolves[0]!);
     expect(w.logs).toContain(`[game] 4821 g${gameId} system -> SeatLeft`);
