@@ -82,7 +82,8 @@ options in the contract: nobody waits for them); and a shot, a take, a self-dest
 to the bottom of every chat (a section's `bump`: no new message); 616 tests
 green ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p5-live-check-2026-10-06)).
 Telegram Web shows a prompt with a grey (`disabled`, Bot API 10.3) button as "not supported": the owner's call. Q19 is decided: online stays without decoys by default, and the owner turns 🌙 夜晚大家都點 on at tables
-they play at. **Still open:** P5's live check on the test bot, then `v0.1.0-alpha.4`; from P4, online play (timers,
+they play at. P5's live checks passed (the last on 2026-10-06): the branch is ready to merge. **Still open:** the
+merge and `v0.1.0-alpha.4`; Telegram Web's grey buttons (the owner's call); from P4, online play (timers,
 channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role art; the
 friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan**
 (P0–P7), with an alpha tag at the end of each phase.
