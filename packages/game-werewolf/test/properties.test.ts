@@ -9,6 +9,7 @@ import {
   type RoleId,
   type WerewolfState,
 } from '../src/index.js';
+import {dayAbilities} from '../src/rules.js';
 import {DEFAULT_SETTINGS, type WerewolfSettings} from '../src/settings.js';
 
 /**
@@ -314,6 +315,40 @@ describe('secrecy', () => {
                 ...living.map(String),
                 '0',
                 ...(open ? ['ok'] : []),
+              ]);
+            }
+          },
+        });
+      }),
+      {numRuns: 50},
+    );
+  });
+
+  it('gives every living player ⚡ alike by day — and the same screen once opened — whatever their role', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        playRandom(werewolfGame, {
+          players: g.players,
+          settings: {...g.settings},
+          seed: g.seed,
+          timeouts: 0.15,
+          onEvent: (state) => {
+            const s = state as WerewolfState;
+            const living = s.alive.flatMap((a, i) => (a ? [i + 1] : []));
+            const can = dayAbilities(s);
+            for (const seat of living) {
+              const aside = werewolfRules
+                .prompts(s, seat)
+                .flatMap((p) => p.options.filter((o) => o.aside).map((o) => o.arg));
+              expect(aside).toEqual(can.boom || can.duel ? ['ab'] : []);
+              if (aside.length === 0) continue;
+              // Opened: a ⚔️ per other living player when the duel may be used, 💥 when the self-destruct may.
+              const opened = werewolfRules.evolve(s, {type: 'AbilityOpened', seat});
+              const screen = werewolfRules.prompts(opened, seat).find((p) => p.key === 'ability')!;
+              expect(screen.options.map((o) => o.arg)).toEqual([
+                ...(can.duel ? living.filter((x) => x !== seat).map((x) => `d${x}`) : []),
+                ...(can.boom ? ['b'] : []),
+                'c',
               ]);
             }
           },

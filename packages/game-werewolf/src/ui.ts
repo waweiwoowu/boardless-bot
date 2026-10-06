@@ -510,6 +510,23 @@ function confirmButton(
     : {label: text, disabled: true};
 }
 
+/** ⚡ 發動技能 under a prompt that offers it (P5's live check): the same row for every living player by day. */
+function abilityRows(p: Prompt<WerewolfAction>, ctx: RenderContext): UiButton[][] {
+  return p.options.some((o) => o.arg === 'ab')
+    ? [[{label: pick(ctx.lang)('⚡ 發動技能', '⚡ Use an ability'), option: 'ab'}]]
+    : [];
+}
+
+/** A prompt's buttons with ⚡ under them, or no keyboard at all when there are none. */
+function withAbilityRows(
+  rows: UiButton[][],
+  p: Prompt<WerewolfAction>,
+  ctx: RenderContext,
+): {buttons?: UiButton[][]} {
+  const all = [...rows, ...abilityRows(p, ctx)];
+  return all.length > 0 ? {buttons: all} : {};
+}
+
 /**
  * The night prompt: **the same for every role** (S4) — the same words and the same buttons, a living seat each, 🙅
  * and ✅ — so in person nobody can tell from a glance what anyone is doing. A pick can be changed until ✅ 確定 (the
@@ -606,7 +623,7 @@ function enlistPrompt(
     return b
       .line(t('✅ 你選了：', '✅ Your choice: ') + chosen)
       .line(t('（等大家決定…）', '(Waiting for the others…)'))
-      .build();
+      .build(withAbilityRows([], p, ctx));
   }
   b.line(
     t(
@@ -628,15 +645,19 @@ function enlistPrompt(
     )
     .line()
     .line(t('已選：', 'Picked: ') + chosen);
-  return b.build({
-    buttons: [
+  return b.build(
+    withAbilityRows(
       [
-        {label: t('🙋 上警', '🙋 Run') + (view.myRun === true ? ' ✓' : ''), option: 'y'},
-        {label: t('🙅 不上警', '🙅 Don’t run') + (view.myRun === false ? ' ✓' : ''), option: 'n'},
+        [
+          {label: t('🙋 上警', '🙋 Run') + (view.myRun === true ? ' ✓' : ''), option: 'y'},
+          {label: t('🙅 不上警', '🙅 Don’t run') + (view.myRun === false ? ' ✓' : ''), option: 'n'},
+        ],
+        [confirmButton(p, ctx)],
       ],
-      [confirmButton(p, ctx)],
-    ],
-  });
+      p,
+      ctx,
+    ),
+  );
 }
 
 /** 退水's buttons: 🏳️ (a pick), then ✅ to confirm or ↩️ to keep running. */
@@ -683,7 +704,7 @@ function campaignPrompt(
         ),
   );
   // Silent: it comes again with every speaker (a new phase), and only the speaker's own turn should buzz.
-  return b.build({buttons: withdrawRows(p, view, ctx), silent: true});
+  return b.build({...withAbilityRows(withdrawRows(p, view, ctx), p, ctx), silent: true});
 }
 
 /**
@@ -876,12 +897,16 @@ function speechPrompt(
           ),
     );
   }
-  return b.build({
-    buttons: [
-      [{label: t('⏭️ 結束發言', '⏭️ Done'), option: 'x'}],
-      ...(campaign ? withdrawRows(p, view, ctx) : []),
-    ],
-  });
+  return b.build(
+    withAbilityRows(
+      [
+        [{label: t('⏭️ 結束發言', '⏭️ Done'), option: 'x'}],
+        ...(campaign ? withdrawRows(p, view, ctx) : []),
+      ],
+      p,
+      ctx,
+    ),
+  );
 }
 
 /**
@@ -928,7 +953,7 @@ function votePrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderCo
     return b
       .line(t('✅ 你投了：', '✅ Your vote: ') + ballot)
       .line(t('（等大家投完…）', '(Waiting for the others…)'))
-      .build();
+      .build(withAbilityRows([], p, ctx));
   }
   const sheriffVote = !isExile(v.kind);
   b.line(
@@ -946,13 +971,104 @@ function votePrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderCo
     b.line(t('⭐ 你是警長：你的票算 1.5 票。', '⭐ You are the sheriff: your vote counts 1.5.'));
   }
   b.line().line(t('已選：', 'Picked: ') + ballot);
-  return b.build({
-    buttons: [
-      ...seatRows(v.candidates, ctx, (s) => view.myVote === s),
-      [{label: t('🙅 棄票', '🙅 Abstain') + (view.myVote === 0 ? ' ✓' : ''), option: '0'}],
-      [confirmButton(p, ctx)],
-    ],
-  });
+  return b.build(
+    withAbilityRows(
+      [
+        ...seatRows(v.candidates, ctx, (s) => view.myVote === s),
+        [{label: t('🙅 棄票', '🙅 Abstain') + (view.myVote === 0 ? ' ✓' : ''), option: '0'}],
+        [confirmButton(p, ctx)],
+      ],
+      p,
+      ctx,
+    ),
+  );
+}
+
+/**
+ * ⚡ 發動技能's own prompt (P5's live check). Closed, it is the latest message of a living player who has no other
+ * prompt while a day ability could be used — who speaks now, and ⚡. Open, the same screen for anyone who pressed ⚡,
+ * whatever their role (S4): 💥 自爆 and a ⚔️ per other living player, as the moment allows, and ↩️. What a press does is
+ * the role's: a werewolf self-destructs, the knight duels, anyone else gets the same popup as `/boom` or `/duel`.
+ * Silent, like the campaign's prompt: it comes again with every speaker, and only the speaker's turn should buzz.
+ */
+function abilityPrompt(
+  p: Prompt<WerewolfAction>,
+  view: WerewolfView,
+  ctx: RenderContext,
+): UiMessage {
+  const t = pick(ctx.lang);
+  const b = new TextBuilder();
+  const duels = p.options.flatMap((o) => (/^d\d+$/.test(o.arg) ? [Number(o.arg.slice(1))] : []));
+  const boom = p.options.some((o) => o.arg === 'b');
+  if (p.options.some((o) => o.arg === 'c')) {
+    b.line(t('⚡ 發動技能', '⚡ Use an ability')).line();
+    if (boom) {
+      b.line(
+        t(
+          '💥 狼人自爆：直接出局、沒有遺言，然後天黑。',
+          '💥 A werewolf self-destructs: out at once, no last words, and night falls.',
+        ),
+      );
+    }
+    if (duels.length > 0) {
+      b.line(
+        t(
+          '⚔️ 騎士決鬥（一局一次）：點一位玩家，他是狼人就出局並天黑；是好人就騎士出局。',
+          '⚔️ The knight duels (once a game): tap a player — a werewolf is out and night falls; anyone else, the knight is.',
+        ),
+      );
+    }
+    b.line(
+      t(
+        '沒有這個技能的人按了不會怎樣。按「↩️ 返回」關掉。',
+        'Without that ability a tap does nothing. "↩️ Back" closes this.',
+      ),
+    );
+    const rows: UiButton[][] = [];
+    for (let i = 0; i < duels.length; i += 3) {
+      rows.push(
+        duels.slice(i, i + 3).map((s) => ({label: `⚔️ ${compact(s, ctx)}`, option: `d${s}`})),
+      );
+    }
+    if (boom) rows.push([{label: t('💥 自爆', '💥 Self-destruct'), option: 'b', style: 'danger'}]);
+    rows.push([{label: t('↩️ 返回', '↩️ Back'), option: 'c'}]);
+    return b.build({buttons: rows, silent: true});
+  }
+  const sp = view.speeches;
+  const speaker = sp?.speaker;
+  if (view.stage === 'enlist' || !sp) {
+    b.line(
+      view.vote && !isExile(view.vote.kind)
+        ? t('⭐ 警長投票中，等結果…', '⭐ The sheriff vote is on: wait for the result…')
+        : t('⭐ 警長競選中…', '⭐ The sheriff election is on…'),
+    );
+  } else if (speaker !== null && speaker !== undefined) {
+    const where = `${sp.at + 1}/${sp.order.length}`;
+    const who = seatLabel(speaker, ctx);
+    b.line(
+      sp.kind === 'sheriff' || sp.kind === 'sheriffPk'
+        ? t(
+            `⭐ 競選警長：現在 ${who} 發言（${where}）`,
+            `⭐ The election: ${who} is speaking (${where})`,
+          )
+        : sp.kind === 'pk'
+          ? t(`⚖️ PK：現在 ${who} 發言（${where}）`, `⚖️ The PK: ${who} is speaking (${where})`)
+          : t(`🗣️ 現在 ${who} 發言（${where}）`, `🗣️ ${who} is speaking (${where})`),
+    );
+  }
+  // Only what the moment allows: no duel in the election, no self-destruct at a table without it.
+  const can = String(p.context?.['abilities'] ?? 'boom,duel').split(',');
+  const what = [
+    ...(can.includes('boom') ? [t('狼人自爆', 'a werewolf’s self-destruct')] : []),
+    ...(can.includes('duel') ? [t('騎士決鬥', 'the knight’s duel')] : []),
+  ].join(t('、', ', '));
+  b.line().line(
+    t(
+      `要發動技能（${what}），按「⚡ 發動技能」。`,
+      `To use an ability (${what}), tap "⚡ Use an ability".`,
+    ),
+  );
+  return b.build({buttons: abilityRows(p, ctx), silent: true});
 }
 
 function prompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderContext): UiMessage {
@@ -971,6 +1087,8 @@ function prompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderContex
       return directionPrompt(view, ctx);
     case 'speech':
       return speechPrompt(p, view, ctx);
+    case 'ability':
+      return abilityPrompt(p, view, ctx);
     default:
       return votePrompt(p, view, ctx);
   }
@@ -1311,10 +1429,13 @@ function wolfLines(view: WerewolfView, role: RoleId, ctx: RenderContext): string
       parts.push(
         role === 'whiteWolf'
           ? t(
-              '白天發言或競選時輸入 /boom 自爆，可帶走一人',
-              'by day, /boom self-destructs and takes one along',
+              '白天發言或競選時可自爆（⚡ 發動技能或 /boom），帶走一人',
+              'by day, ⚡ or /boom self-destructs and takes one along',
             )
-          : t('白天發言或競選時可輸入 /boom 自爆', 'by day, /boom self-destructs'),
+          : t(
+              '白天發言或競選時可自爆（⚡ 發動技能或 /boom）',
+              'by day, ⚡ or /boom self-destructs',
+            ),
       );
     }
   }
@@ -1495,8 +1616,8 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
       else if (!night) {
         parts.push(
           t(
-            '白天發言時輸入 /duel 座號 決鬥一次（競選警長時不行）：是狼人就出局並天黑；是好人你就出局',
-            'by day, /duel <seat> once (not in the election): a wolf is out and night falls; else you are',
+            '白天發言時可決鬥一次（⚡ 發動技能或 /duel 座號，競選時不行）：是狼人就出局並天黑；是好人你就出局',
+            'by day, ⚡ or /duel <seat> once (not in the election): a wolf is out and night falls; else you are',
           ),
         );
       }
@@ -2112,6 +2233,9 @@ export const werewolfUi: GameUi<WerewolfView, WerewolfAction, WerewolfSettings> 
         return t('💥 你自爆了', '💥 You self-destructed');
       case 'duel':
         return t('⚔️ 決鬥！', '⚔️ A duel!');
+      case 'ability':
+        // The same for anyone who opens or closes it.
+        return action.open ? t('⚡ 技能', '⚡ Abilities') : t('↩️ 好的', '↩️ OK');
       default:
         // The aim and the 退水 pick: the prompt itself shows them.
         return '';

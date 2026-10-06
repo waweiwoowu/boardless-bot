@@ -5,9 +5,10 @@ boardless[1 小明]> # seer, 阿華 (2) a villager, 小王 (3) the knight and Am
 boardless[1 小明]> # The first night's deaths wait for the sheriff election (06 §5): everyone, the night's dead too, says whether they run
 boardless[1 小明]> # (上警, then ✅); the candidates speak (and may withdraw, 退水, at any speech: the others' prompt is silent), the others
 boardless[1 小明]> # vote, a tie goes to a PK. The sheriff chooses where each day's speeches start and speaks last; their exile ballot
-boardless[1 小明]> # counts 1.5 (⭐); out, they hand the badge on. The knight duels by typing /duel during anyone's speech; a werewolf
-boardless[1 小明]> # self-destructs with /boom — typed, since a wolf-only button would show on a glanced-at phone — and the white wolf king
-boardless[1 小明]> # takes one along.
+boardless[1 小明]> # counts 1.5 (⭐); out, they hand the badge on. By day every living player's latest message has ⚡ 發動技能, the same
+boardless[1 小明]> # for every role (its screen: 💥, a ⚔️ per seat, ↩️); here the knight types /duel during anyone's speech and a werewolf
+boardless[1 小明]> # /boom — the same moves — and the white wolf king takes one along. (Opening ⚡ is an event: it would draw every later
+boardless[1 小明]> # fake move differently, so this course types them; the bot's tests press ⚡.)
 boardless[1 小明]> :new 狼人殺 4
   · [table] 1000 created by 1001: werewolf
 [1 小明] 📨 #1 🔕
@@ -977,6 +978,7 @@ boardless[1 小明]> :wait 60
   │ 已選：還沒有
   │ [1 🙋 上警] [2 🙅 不上警]
   │ [3 ✅ 確定 ✕]
+  │ [4 ⚡ 發動技能]
 [2 阿華] 📨 #26
   │ ⭐ 警長競選（第 1 天）
   │ 
@@ -987,6 +989,7 @@ boardless[1 小明]> :wait 60
   │ 已選：還沒有
   │ [1 🙋 上警] [2 🙅 不上警]
   │ [3 ✅ 確定 ✕]
+  │ [4 ⚡ 發動技能]
 [3 小王] 📨 #27
   │ ⭐ 警長競選（第 1 天）
   │ 
@@ -997,6 +1000,7 @@ boardless[1 小明]> :wait 60
   │ 已選：還沒有
   │ [1 🙋 上警] [2 🙅 不上警]
   │ [3 ✅ 確定 ✕]
+  │ [4 ⚡ 發動技能]
 [4 Amy] 📨 #28
   │ ⭐ The sheriff election (Day 1)
   │ 
@@ -1007,6 +1011,7 @@ boardless[1 小明]> :wait 60
   │ Picked: nothing yet
   │ [1 🙋 Run] [2 🙅 Don’t run]
   │ [3 ✅ Confirm ✕]
+  │ [4 ⚡ Use an ability]
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
@@ -1060,20 +1065,34 @@ boardless[1 小明]> :tap ✅ 確定
   │ 現在 12 號 🤖 Kiki 發言。
   │ 想退出競選，就按「🏳️ 退水」再確定（退水的人不能投票）。
   │ [1 🏳️ 退水（退出競選）]
-[4 Amy] 📨 #30 🔕
+  │ [2 ⚡ 發動技能]
+[2 阿華] 📨 #30 🔕
+  │ ⭐ 競選警長：現在 12 號 🤖 Kiki 發言（1/4）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #31 🔕
+  │ ⭐ 競選警長：現在 12 號 🤖 Kiki 發言（1/4）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #32 🔕
   │ ⭐ You are running for sheriff
   │ 
   │ #12 🤖 Kiki is speaking now.
   │ To leave the race, tap "🏳️ Withdraw" and confirm (no vote then).
   │ [1 🏳️ Withdraw]
+  │ [2 ⚡ Use an ability]
   · [game] 1000 g1 seat:12 -> SpeechEnded
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
 [1 小明] 🗑 #29
-[4 Amy] 🗑 #30
-[1 小明] 📨 #31
+[2 阿華] 🗑 #30
+[3 小王] 🗑 #31
+[4 Amy] 🗑 #32
+[1 小明] 📨 #33
   │ ⭐ 競選警長：輪到你發言（2/4）
   │ 
   │ 直接說給大家聽。
@@ -1081,12 +1100,24 @@ boardless[1 小明]> :tap ✅ 確定
   │ 想退出競選就按「🏳️ 退水」再確定（退水的人不能投票）。
   │ [1 ⏭️ 結束發言]
   │ [2 🏳️ 退水（退出競選）]
-[4 Amy] 📨 #32 🔕
+  │ [3 ⚡ 發動技能]
+[2 阿華] 📨 #34 🔕
+  │ ⭐ 競選警長：現在 1 號 小明 發言（2/4）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #35 🔕
+  │ ⭐ 競選警長：現在 1 號 小明 發言（2/4）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #36 🔕
   │ ⭐ You are running for sheriff
   │ 
   │ #1 小明 is speaking now.
   │ To leave the race, tap "🏳️ Withdraw" and confirm (no vote then).
   │ [1 🏳️ Withdraw]
+  │ [2 ⚡ Use an ability]
 boardless[1 小明]> :tap 結束發言
   · [game] 1000 g1 seat:1 -> SpeechEnded
   💬 toast: ✅ 發言結束
@@ -1094,15 +1125,28 @@ boardless[1 小明]> :tap 結束發言
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 🗑 #31
-[4 Amy] 🗑 #32
-[1 小明] 📨 #33 🔕
+[1 小明] 🗑 #33
+[2 阿華] 🗑 #34
+[3 小王] 🗑 #35
+[4 Amy] 🗑 #36
+[1 小明] 📨 #37 🔕
   │ ⭐ 你正在競選警長
   │ 
   │ 現在 4 號 Amy 發言。
   │ 想退出競選，就按「🏳️ 退水」再確定（退水的人不能投票）。
   │ [1 🏳️ 退水（退出競選）]
-[4 Amy] 📨 #34
+  │ [2 ⚡ 發動技能]
+[2 阿華] 📨 #38 🔕
+  │ ⭐ 競選警長：現在 4 號 Amy 發言（3/4）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #39 🔕
+  │ ⭐ 競選警長：現在 4 號 Amy 發言（3/4）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #40
   │ ⭐ The sheriff election: your turn to speak (3/4)
   │ 
   │ Just talk to the table.
@@ -1110,25 +1154,40 @@ boardless[1 小明]> :tap 結束發言
   │ To leave the race, tap "🏳️ Withdraw" and confirm (no vote then).
   │ [1 ⏭️ Done]
   │ [2 🏳️ Withdraw]
+  │ [3 ⚡ Use an ability]
   · [game] 1000 g1 seat:4 -> SpeechEnded
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 🗑 #33
-[4 Amy] 🗑 #34
-[1 小明] 📨 #35 🔕
+[1 小明] 🗑 #37
+[2 阿華] 🗑 #38
+[3 小王] 🗑 #39
+[4 Amy] 🗑 #40
+[1 小明] 📨 #41 🔕
   │ ⭐ 你正在競選警長
   │ 
   │ 現在 5 號 🤖 阿福 發言。
   │ 想退出競選，就按「🏳️ 退水」再確定（退水的人不能投票）。
   │ [1 🏳️ 退水（退出競選）]
-[4 Amy] 📨 #36 🔕
+  │ [2 ⚡ 發動技能]
+[2 阿華] 📨 #42 🔕
+  │ ⭐ 競選警長：現在 5 號 🤖 阿福 發言（4/4）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #43 🔕
+  │ ⭐ 競選警長：現在 5 號 🤖 阿福 發言（4/4）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #44 🔕
   │ ⭐ You are running for sheriff
   │ 
   │ #5 🤖 阿福 is speaking now.
   │ To leave the race, tap "🏳️ Withdraw" and confirm (no vote then).
   │ [1 🏳️ Withdraw]
+  │ [2 ⚡ Use an ability]
   · [game] 1000 g1 seat:5 -> SpeechEnded, VoteBegan
   · [game] 1000 g1 seat:6 -> VoteCast
   · [game] 1000 g1 seat:7 -> VoteCast
@@ -1148,8 +1207,16 @@ boardless[1 小明]> :tap 結束發言
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 🗑 #35
-[2 阿華] 📨 #37
+[1 小明] 🗑 #41
+[2 阿華] 🗑 #42
+[3 小王] 🗑 #43
+[4 Amy] 🗑 #44
+[1 小明] 📨 #45 🔕
+  │ ⭐ 警長投票中，等結果…
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #46
   │ ⭐ 警長投票：1 號 小明、4 號 Amy、5 號 🤖 阿福、12 號 🤖 Kiki
   │ 
   │ 投給你想選的警長，或按「🙅 棄票」，再按「✅ 確定」。
@@ -1160,7 +1227,8 @@ boardless[1 小明]> :tap 結束發言
   │ [4 12 🤖 Kiki]
   │ [5 🙅 棄票]
   │ [6 ✅ 確定]
-[3 小王] 📨 #38
+  │ [7 ⚡ 發動技能]
+[3 小王] 📨 #47
   │ ⭐ 警長投票：1 號 小明、4 號 Amy、5 號 🤖 阿福、12 號 🤖 Kiki
   │ 
   │ 投給你想選的警長，或按「🙅 棄票」，再按「✅ 確定」。
@@ -1171,7 +1239,12 @@ boardless[1 小明]> :tap 結束發言
   │ [4 12 🤖 Kiki]
   │ [5 🙅 棄票]
   │ [6 ✅ 確定]
-[4 Amy] 🗑 #36
+  │ [7 ⚡ 發動技能]
+[4 Amy] 📨 #48 🔕
+  │ ⭐ The sheriff vote is on: wait for the result…
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
@@ -1183,22 +1256,40 @@ boardless[1 小明]> :tap 結束發言
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
-[2 阿華] ✏️ #37: ⭐ 警長投票：1 號 小明、4 號 Amy、5 號 🤖 阿福、12 號 🤖 Kiki
+[2 阿華] ✏️ #46: ⭐ 警長投票：1 號 小明、4 號 Amy、5 號 🤖 阿福、12 號 🤖 Kiki
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #21: 📊 第 1 天的結果
+[1 小明] 🗑 #45
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
-[3 小王] 🗑 #38
+[3 小王] 🗑 #47
+[4 Amy] 🗑 #48
+[2 阿華] 🗑 #46
+[1 小明] ✏️ #21: 📊 第 1 天的結果
+[3 小王] ✏️ #23: 📊 第 1 天的結果
 [4 Amy] ✏️ #24: 📊 Day 1: what happened
-[1 小明] 📨 #39
+[1 小明] 📨 #49
   │ ⭐ 警長 PK：輪到你發言（1/2）
   │ 
   │ 直接說給大家聽。
   │ 說完按「⏭️ 結束發言」。
   │ [1 ⏭️ 結束發言]
-[2 阿華] 🗑 #37
-[3 小王] ✏️ #23: 📊 第 1 天的結果
+  │ [2 ⚡ 發動技能]
 [2 阿華] ✏️ #22: 📊 第 1 天的結果
+[3 小王] 📨 #50 🔕
+  │ ⭐ 競選警長：現在 1 號 小明 發言（1/2）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #51 🔕
+  │ ⭐ The election: #1 小明 is speaking (1/2)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[2 阿華] 📨 #52 🔕
+  │ ⭐ 競選警長：現在 1 號 小明 發言（1/2）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
 boardless[1 小明]> # 1 and 5 tie: a sheriff PK, the same voters (who never ran) — 5, the hunter (a fake), wins it. Then the night is told:
 boardless[1 小明]> # a quiet one, the guard's doing.
 boardless[1 小明]> :tap 結束發言
@@ -1208,7 +1299,30 @@ boardless[1 小明]> :tap 結束發言
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 🗑 #39
+[1 小明] 🗑 #49
+[2 阿華] 🗑 #52
+[3 小王] 🗑 #50
+[4 Amy] 🗑 #51
+[1 小明] 📨 #53 🔕
+  │ ⭐ 競選警長：現在 5 號 🤖 阿福 發言（2/2）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #54 🔕
+  │ ⭐ 競選警長：現在 5 號 🤖 阿福 發言（2/2）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #55 🔕
+  │ ⭐ 競選警長：現在 5 號 🤖 阿福 發言（2/2）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #56 🔕
+  │ ⭐ The election: #5 🤖 阿福 is speaking (2/2)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
   · [game] 1000 g1 seat:5 -> SpeechEnded, VoteBegan
   · [game] 1000 g1 seat:6 -> VoteCast
   · [game] 1000 g1 seat:7 -> VoteCast
@@ -1228,30 +1342,46 @@ boardless[1 小明]> :tap 結束發言
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 🗑 #53
+[2 阿華] 🗑 #54
+[3 小王] 🗑 #55
+[4 Amy] 🗑 #56
+[1 小明] 📨 #57 🔕
+  │ ⭐ 警長投票中，等結果…
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #58
+  │ ⭐ 警長 PK 投票：1 號 小明、5 號 🤖 阿福
+  │ 
+  │ 投給你想選的警長，或按「🙅 棄票」，再按「✅ 確定」。
+  │ 確定前都可以改。
+  │ 
+  │ 已選：5 號 🤖 阿福
+  │ [1 1 小明] [2 5 🤖 阿福 ✓]
+  │ [3 🙅 棄票]
+  │ [4 ✅ 確定]
+  │ [5 ⚡ 發動技能]
+[3 小王] 📨 #59
+  │ ⭐ 警長 PK 投票：1 號 小明、5 號 🤖 阿福
+  │ 
+  │ 投給你想選的警長，或按「🙅 棄票」，再按「✅ 確定」。
+  │ 確定前都可以改。
+  │ 
+  │ 已選：5 號 🤖 阿福
+  │ [1 1 小明] [2 5 🤖 阿福 ✓]
+  │ [3 🙅 棄票]
+  │ [4 ✅ 確定]
+  │ [5 ⚡ 發動技能]
+[4 Amy] 📨 #60 🔕
+  │ ⭐ The sheriff vote is on: wait for the result…
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
-[2 阿華] 📨 #40
-  │ ⭐ 警長 PK 投票：1 號 小明、5 號 🤖 阿福
-  │ 
-  │ 投給你想選的警長，或按「🙅 棄票」，再按「✅ 確定」。
-  │ 確定前都可以改。
-  │ 
-  │ 已選：5 號 🤖 阿福
-  │ [1 1 小明] [2 5 🤖 阿福 ✓]
-  │ [3 🙅 棄票]
-  │ [4 ✅ 確定]
-[3 小王] 📨 #41
-  │ ⭐ 警長 PK 投票：1 號 小明、5 號 🤖 阿福
-  │ 
-  │ 投給你想選的警長，或按「🙅 棄票」，再按「✅ 確定」。
-  │ 確定前都可以改。
-  │ 
-  │ 已選：5 號 🤖 阿福
-  │ [1 1 小明] [2 5 🤖 阿福 ✓]
-  │ [3 🙅 棄票]
-  │ [4 ✅ 確定]
-[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
   · [game] 1000 g1 seat:2 -> VoteConfirmed
   · [game] 1000 g1 seat:3 -> VoteConfirmed, VotesRevealed, ElectionEnded, DawnBroke, DirectionAsked
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
@@ -1259,15 +1389,17 @@ boardless[1 小明]> :tap 結束發言
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
-[2 阿華] ✏️ #40: ⭐ 警長 PK 投票：1 號 小明、5 號 🤖 阿福
+[2 阿華] ✏️ #58: ⭐ 警長 PK 投票：1 號 小明、5 號 🤖 阿福
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #21: 📊 第 1 天的結果
+[1 小明] 🗑 #57
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
-[3 小王] 🗑 #41
-[4 Amy] ✏️ #24: 📊 Day 1: what happened
-[2 阿華] 🗑 #40
+[3 小王] 🗑 #59
+[4 Amy] 🗑 #60
+[2 阿華] 🗑 #58
+[1 小明] ✏️ #21: 📊 第 1 天的結果
 [3 小王] ✏️ #23: 📊 第 1 天的結果
+[4 Amy] ✏️ #24: 📊 Day 1: what happened
 [2 阿華] ✏️ #22: 📊 第 1 天的結果
   · [game] 1000 g1 seat:5 -> SpeechesBegan
   · [game] 1000 g1 seat:6 -> SpeechEnded
@@ -1281,18 +1413,202 @@ boardless[1 小明]> :tap 結束發言
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
+[1 小明] 📨 #61 🔕
+  │ 🗣️ 現在 6 號 🤖 小美 發言（1/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #62 🔕
+  │ 🗣️ 現在 6 號 🤖 小美 發言（1/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #63 🔕
+  │ 🗣️ 現在 6 號 🤖 小美 發言（1/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #64 🔕
+  │ 🗣️ #6 🤖 小美 is speaking (1/12)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct, the knight’s duel), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 📨 #42
+[1 小明] 🗑 #61
+[2 阿華] 🗑 #62
+[3 小王] 🗑 #63
+[4 Amy] 🗑 #64
+[1 小明] 📨 #65 🔕
+  │ 🗣️ 現在 7 號 🤖 大雄 發言（2/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #66 🔕
+  │ 🗣️ 現在 7 號 🤖 大雄 發言（2/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #67 🔕
+  │ 🗣️ 現在 7 號 🤖 大雄 發言（2/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #68 🔕
+  │ 🗣️ #7 🤖 大雄 is speaking (2/12)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct, the knight’s duel), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 🗑 #65
+[2 阿華] 🗑 #66
+[3 小王] 🗑 #67
+[4 Amy] 🗑 #68
+[1 小明] 📨 #69 🔕
+  │ 🗣️ 現在 8 號 🤖 Nova 發言（3/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #70 🔕
+  │ 🗣️ 現在 8 號 🤖 Nova 發言（3/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #71 🔕
+  │ 🗣️ 現在 8 號 🤖 Nova 發言（3/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #72 🔕
+  │ 🗣️ #8 🤖 Nova is speaking (3/12)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct, the knight’s duel), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 🗑 #69
+[2 阿華] 🗑 #70
+[3 小王] 🗑 #71
+[4 Amy] 🗑 #72
+[1 小明] 📨 #73 🔕
+  │ 🗣️ 現在 9 號 🤖 Pixel 發言（4/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #74 🔕
+  │ 🗣️ 現在 9 號 🤖 Pixel 發言（4/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #75 🔕
+  │ 🗣️ 現在 9 號 🤖 Pixel 發言（4/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #76 🔕
+  │ 🗣️ #9 🤖 Pixel is speaking (4/12)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct, the knight’s duel), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 🗑 #73
+[2 阿華] 🗑 #74
+[3 小王] 🗑 #75
+[4 Amy] 🗑 #76
+[1 小明] 📨 #77 🔕
+  │ 🗣️ 現在 10 號 🤖 Lulu 發言（5/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #78 🔕
+  │ 🗣️ 現在 10 號 🤖 Lulu 發言（5/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #79 🔕
+  │ 🗣️ 現在 10 號 🤖 Lulu 發言（5/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #80 🔕
+  │ 🗣️ #10 🤖 Lulu is speaking (5/12)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct, the knight’s duel), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 🗑 #77
+[2 阿華] 🗑 #78
+[3 小王] 🗑 #79
+[4 Amy] 🗑 #80
+[1 小明] 📨 #81 🔕
+  │ 🗣️ 現在 11 號 🤖 Momo 發言（6/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #82 🔕
+  │ 🗣️ 現在 11 號 🤖 Momo 發言（6/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #83 🔕
+  │ 🗣️ 現在 11 號 🤖 Momo 發言（6/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #84 🔕
+  │ 🗣️ #11 🤖 Momo is speaking (6/12)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct, the knight’s duel), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 🗑 #81
+[2 阿華] 🗑 #82
+[3 小王] 🗑 #83
+[4 Amy] 🗑 #84
+[1 小明] 📨 #85 🔕
+  │ 🗣️ 現在 12 號 🤖 Kiki 發言（7/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #86 🔕
+  │ 🗣️ 現在 12 號 🤖 Kiki 發言（7/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #87 🔕
+  │ 🗣️ 現在 12 號 🤖 Kiki 發言（7/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #88 🔕
+  │ 🗣️ #12 🤖 Kiki is speaking (7/12)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct, the knight’s duel), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 🗑 #85
+[2 阿華] 🗑 #86
+[3 小王] 🗑 #87
+[4 Amy] 🗑 #88
+[1 小明] 📨 #89
   │ 🗣️ 輪到你發言（第 1 天，8/12）
   │ 
   │ 直接說給大家聽。
   │ 說完按「⏭️ 結束發言」。
   │ [1 ⏭️ 結束發言]
+  │ [2 ⚡ 發動技能]
+[2 阿華] 📨 #90 🔕
+  │ 🗣️ 現在 1 號 小明 發言（8/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[3 小王] 📨 #91 🔕
+  │ 🗣️ 現在 1 號 小明 發言（8/12）
+  │ 
+  │ 要發動技能（狼人自爆、騎士決鬥），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #92 🔕
+  │ 🗣️ #1 小明 is speaking (8/12)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct, the knight’s duel), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
 boardless[1 小明]> /table
-[1 小明] 📨 #43 🔕
+[1 小明] 📨 #93 🔕
   │ 🐺 狼人殺｜桌號 1000
   │ 
   │ ☀️ 第 1 天｜存活 12/12
@@ -1318,8 +1634,8 @@ boardless[1 小明]> /table
   │ [1 🔔 提醒] [2 ⏭️ 略過]
   │ [3 🏁 結束本局]
 [1 小明] 🗑 #13
-[1 小明] 📌 #43
-[1 小明] 📨 #44 🔕
+[1 小明] 📌 #93
+[1 小明] 📨 #94 🔕
   │ 📊 第 1 天的結果
   │ 
   │ ⭐ 警長競選
@@ -1339,13 +1655,14 @@ boardless[1 小明]> /table
   │ 🌙 第 1 夜：平安夜，沒有人出局
   │ [1 📜 本局紀錄]
 [1 小明] 🗑 #21
-[1 小明] 📨 #45
+[1 小明] 📨 #95
   │ 🗣️ 輪到你發言（第 1 天，8/12）
   │ 
   │ 直接說給大家聽。
   │ 說完按「⏭️ 結束發言」。
   │ [1 ⏭️ 結束發言]
-[1 小明] 🗑 #42
+  │ [2 ⚡ 發動技能]
+[1 小明] 🗑 #89
 boardless[1 小明]> # Day 1: the sheriff chose clockwise from beside himself; the knight duels during the owner's speech: 12 is a werewolf —
 boardless[1 小明]> # out, without a shot (a duel is a skill's death), and night falls at once.
 boardless[1 小明]> :auto off
@@ -1353,21 +1670,25 @@ auto off
 boardless[1 小明]> :as 3
 now 3 小王
 boardless[3 小王]> :tap 看身分
-  💬 popup: 你是騎士（好人陣營）｜白天發言時輸入 /duel 座號 決鬥一次（競選警長時不行）：是狼人就出局並天黑；是好人你就出局
+  💬 popup: 你是騎士（好人陣營）｜白天發言時可決鬥一次（⚡ 發動技能或 /duel 座號，競選時不行）：是狼人就出局並天黑；是好人你就出局
 boardless[3 小王]> /duel 12
   · [game] 1000 g1 seat:3 -> Dueled, NightFell
-[3 小王] 📨 #46 🔕
+[3 小王] 📨 #96 🔕
   │ ⚔️ 決鬥！
   │ 💡 輸入 /table，看板、結果和按鈕會重新排到最下面。
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
-[1 小明] 🗑 #45
+[1 小明] 🗑 #95
+[2 阿華] 🗑 #90
+[4 Amy] 🗑 #92
+[3 小王] 🗑 #91
+[1 小明] ✏️ #94: 📊 第 1 天的結果
 [2 阿華] ✏️ #22: 📊 第 1 天的結果
 [4 Amy] ✏️ #24: 📊 Day 1: what happened
 [3 小王] ✏️ #23: 📊 第 1 天的結果
-[2 阿華] 📨 #47
+[1 小明] 📨 #97
   │ 🌙 第 2 夜
   │ 
   │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
@@ -1384,7 +1705,24 @@ boardless[3 小王]> /duel 12
   │ [12 🙅 不選]
   │ [13 ✅ 確定 ✕]
   │ [14 👁 看身分]
-[4 Amy] 📨 #48
+[2 阿華] 📨 #98
+  │ 🌙 第 2 夜
+  │ 
+  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
+  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
+  │ 每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。
+  │ 
+  │ 已選：還沒有
+  │ 
+  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
+  │ 🐺 狼人：還在選…
+  │ [1 1 小明] [2 2 阿華] [3 3 小王] [4 4 Amy]
+  │ [5 5 🤖 阿福] [6 6 🤖 小美] [7 7 🤖 大雄] [8 8 🤖 Nova]
+  │ [9 9 🤖 Pixel] [10 10 🤖 Lulu] [11 11 🤖 Momo]
+  │ [12 🙅 不選]
+  │ [13 ✅ 確定 ✕]
+  │ [14 👁 看身分]
+[4 Amy] 📨 #99
   │ 🌙 Night 2
   │ 
   │ Pick a player (or "🙅 Nobody"), then tap "✅ Confirm".
@@ -1401,25 +1739,7 @@ boardless[3 小王]> /duel 12
   │ [12 🙅 Nobody]
   │ [13 ✅ Confirm ✕]
   │ [14 👁 Show my role]
-[1 小明] ✏️ #44: 📊 第 1 天的結果
-[3 小王] 📨 #49
-  │ 🌙 第 2 夜
-  │ 
-  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
-  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
-  │ 每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。
-  │ 
-  │ 已選：還沒有
-  │ 
-  │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
-  │ 🐺 狼人：還在選…
-  │ [1 1 小明] [2 2 阿華] [3 3 小王] [4 4 Amy]
-  │ [5 5 🤖 阿福] [6 6 🤖 小美] [7 7 🤖 大雄] [8 8 🤖 Nova]
-  │ [9 9 🤖 Pixel] [10 10 🤖 Lulu] [11 11 🤖 Momo]
-  │ [12 🙅 不選]
-  │ [13 ✅ 確定 ✕]
-  │ [14 👁 看身分]
-[1 小明] 📨 #50
+[3 小王] 📨 #100
   │ 🌙 第 2 夜
   │ 
   │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
@@ -1452,64 +1772,64 @@ boardless[3 小王]> /duel 12
   · [game] 1000 g1 seat:10 -> NightMove
   · [game] 1000 g1 seat:10 -> NightMove
   · [game] 1000 g1 seat:10 -> NightMove
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #50: 🌙 第 2 夜
-[2 阿華] ✏️ #47: 🌙 第 2 夜
-[3 小王] ✏️ #49: 🌙 第 2 夜
-[4 Amy] ✏️ #48: 🌙 Night 2
+[1 小明] ✏️ #97: 🌙 第 2 夜
+[2 阿華] ✏️ #98: 🌙 第 2 夜
+[3 小王] ✏️ #100: 🌙 第 2 夜
+[4 Amy] ✏️ #99: 🌙 Night 2
 boardless[3 小王]> # Night 2: the guard protects the owner; the seer checks 9 (a werewolf too).
 boardless[3 小王]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap 1 小明
   · [game] 1000 g1 seat:4 -> NightMove
   💬 toast: ✅ Picked (then "✅ Confirm")
-[4 Amy] ✏️ #48: 🌙 Night 2
+[4 Amy] ✏️ #99: 🌙 Night 2
 boardless[4 Amy]> :tap ✅ Confirm
   · [game] 1000 g1 seat:4 -> NightMove
   💬 toast: ✅ Confirmed
-[4 Amy] ✏️ #48: 🌙 Night 2
+[4 Amy] ✏️ #99: 🌙 Night 2
 boardless[4 Amy]> :as 1
 now 1 小明
 boardless[1 小明]> :tap 9 🤖 Pixel
   · [game] 1000 g1 seat:1 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #50: 🌙 第 2 夜
+[1 小明] ✏️ #97: 🌙 第 2 夜
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:1 -> NightMove
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #50: 🌙 第 2 夜
+[1 小明] ✏️ #97: 🌙 第 2 夜
 boardless[1 小明]> :tap 看身分
   💬 popup: 你是預言家（好人陣營）｜查驗：12 號狼人、9 號狼人
 boardless[1 小明]> :auto on
 auto on: everyone but you plays their turns
   · [game] 1000 g1 seat:2 -> NightMove
   · [game] 1000 g1 seat:3 -> NightMove
-[2 阿華] ✏️ #47: 🌙 第 2 夜
-[3 小王] ✏️ #49: 🌙 第 2 夜
+[2 阿華] ✏️ #98: 🌙 第 2 夜
+[3 小王] ✏️ #100: 🌙 第 2 夜
   · [game] 1000 g1 seat:2 -> NightMove
   · [game] 1000 g1 seat:3 -> NightMove
-[2 阿華] ✏️ #47: 🌙 第 2 夜
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[3 小王] ✏️ #49: 🌙 第 2 夜
+[2 阿華] ✏️ #98: 🌙 第 2 夜
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[3 小王] ✏️ #100: 🌙 第 2 夜
 boardless[1 小明]> :wait 60
   · [game] 1000 g1 system -> DawnBroke, StepBegan
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 (60 s later)
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 🗑 #50
-[2 阿華] 🗑 #47
-[3 小王] 🗑 #49
-[4 Amy] 🗑 #48
-[1 小明] ✏️ #44: 📊 第 2 天的結果
+[1 小明] 🗑 #97
+[2 阿華] 🗑 #98
+[3 小王] 🗑 #100
+[4 Amy] 🗑 #99
+[1 小明] ✏️ #94: 📊 第 2 天的結果
 [2 阿華] ✏️ #22: 📊 第 2 天的結果
 [3 小王] ✏️ #23: 📊 第 2 天的結果
 [4 Amy] ✏️ #24: 📊 Day 2: what happened
-[3 小王] 📨 #51
+[3 小王] 📨 #101
   │ 💀 你出局了。
   │ 
   │ （這次沒有遺言。）
@@ -1520,43 +1840,84 @@ boardless[1 小明]> :wait 60
   │ [11 ⏭️ 結束]
   │ [12 👁 看身分]
   · [game] 1000 g1 seat:3 -> StepPassed, DirectionAsked
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[3 小王] 🗑 #51
+[3 小王] 🗑 #101
   · [game] 1000 g1 seat:5 -> SpeechesBegan
   · [game] 1000 g1 seat:2 -> SpeechEnded
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[2 阿華] 📨 #52
+[1 小明] 📨 #102 🔕
+  │ 🗣️ 現在 2 號 阿華 發言（1/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #103
   │ 🗣️ 輪到你發言（第 2 天，1/10）
   │ 
   │ 直接說給大家聽。
   │ 說完按「⏭️ 結束發言」。
   │ [1 ⏭️ 結束發言]
+  │ [2 ⚡ 發動技能]
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] 📨 #104 🔕
+  │ 🗣️ #2 阿華 is speaking (1/10)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 📨 #53
+[1 小明] 🗑 #102
+[2 阿華] 🗑 #103
+[4 Amy] 🗑 #104
+[1 小明] 📨 #105
   │ 🗣️ 輪到你發言（第 2 天，2/10）
   │ 
   │ 直接說給大家聽。
   │ 說完按「⏭️ 結束發言」。
   │ [1 ⏭️ 結束發言]
-[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
-[2 阿華] 🗑 #52
+  │ [2 ⚡ 發動技能]
+[2 阿華] 📨 #106 🔕
+  │ 🗣️ 現在 1 號 小明 發言（2/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #107 🔕
+  │ 🗣️ #1 小明 is speaking (2/10)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
 boardless[1 小明]> # Day 2 (the knight was killed in the night): the sheriff's ballot counts 1.5 — 7, a werewolf, is voted out.
 boardless[1 小明]> :tap 結束發言
   · [game] 1000 g1 seat:1 -> SpeechEnded
   💬 toast: ✅ 發言結束
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 🗑 #53
+[1 小明] 🗑 #105
+[2 阿華] 🗑 #106
+[4 Amy] 🗑 #107
+[1 小明] 📨 #108 🔕
+  │ 🗣️ 現在 11 號 🤖 Momo 發言（3/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #109 🔕
+  │ 🗣️ 現在 11 號 🤖 Momo 發言（3/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #110 🔕
+  │ 🗣️ #11 🤖 Momo is speaking (3/10)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
   · [game] 1000 g1 seat:11 -> SpeechEnded
   · [game] 1000 g1 seat:10 -> SpeechEnded
   · [game] 1000 g1 seat:9 -> SpeechEnded
@@ -1564,21 +1925,142 @@ boardless[1 小明]> :tap 結束發言
   · [game] 1000 g1 seat:7 -> SpeechEnded
   · [game] 1000 g1 seat:6 -> SpeechEnded
   · [game] 1000 g1 seat:4 -> SpeechEnded
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
+[1 小明] 🗑 #108
+[2 阿華] 🗑 #109
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] 🗑 #110
+[1 小明] 📨 #111 🔕
+  │ 🗣️ 現在 10 號 🤖 Lulu 發言（4/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #112 🔕
+  │ 🗣️ 現在 10 號 🤖 Lulu 發言（4/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #113 🔕
+  │ 🗣️ #10 🤖 Lulu is speaking (4/10)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[4 Amy] 📨 #54
+[1 小明] 🗑 #111
+[2 阿華] 🗑 #112
+[4 Amy] 🗑 #113
+[1 小明] 📨 #114 🔕
+  │ 🗣️ 現在 9 號 🤖 Pixel 發言（5/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #115 🔕
+  │ 🗣️ 現在 9 號 🤖 Pixel 發言（5/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #116 🔕
+  │ 🗣️ #9 🤖 Pixel is speaking (5/10)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 🗑 #114
+[2 阿華] 🗑 #115
+[4 Amy] 🗑 #116
+[1 小明] 📨 #117 🔕
+  │ 🗣️ 現在 8 號 🤖 Nova 發言（6/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #118 🔕
+  │ 🗣️ 現在 8 號 🤖 Nova 發言（6/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #119 🔕
+  │ 🗣️ #8 🤖 Nova is speaking (6/10)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 🗑 #117
+[2 阿華] 🗑 #118
+[4 Amy] 🗑 #119
+[1 小明] 📨 #120 🔕
+  │ 🗣️ 現在 7 號 🤖 大雄 發言（7/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #121 🔕
+  │ 🗣️ 現在 7 號 🤖 大雄 發言（7/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #122 🔕
+  │ 🗣️ #7 🤖 大雄 is speaking (7/10)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 🗑 #120
+[2 阿華] 🗑 #121
+[4 Amy] 🗑 #122
+[1 小明] 📨 #123 🔕
+  │ 🗣️ 現在 6 號 🤖 小美 發言（8/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #124 🔕
+  │ 🗣️ 現在 6 號 🤖 小美 發言（8/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #125 🔕
+  │ 🗣️ #6 🤖 小美 is speaking (8/10)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 🗑 #123
+[2 阿華] 🗑 #124
+[4 Amy] 🗑 #125
+[1 小明] 📨 #126 🔕
+  │ 🗣️ 現在 4 號 Amy 發言（9/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #127 🔕
+  │ 🗣️ 現在 4 號 Amy 發言（9/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #128
   │ 🗣️ Your turn to speak (Day 2, 9/10)
   │ 
   │ Just talk to the table.
   │ Tap "⏭️ Done" when you have finished.
   │ [1 ⏭️ Done]
-[4 Amy] 🗑 #54
+  │ [2 ⚡ Use an ability]
+[1 小明] 🗑 #126
+[2 阿華] 🗑 #127
+[4 Amy] 🗑 #128
+[1 小明] 📨 #129 🔕
+  │ 🗣️ 現在 5 號 🤖 阿福 發言（10/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[2 阿華] 📨 #130 🔕
+  │ 🗣️ 現在 5 號 🤖 阿福 發言（10/10）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #131 🔕
+  │ 🗣️ #5 🤖 阿福 is speaking (10/10)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
   · [game] 1000 g1 seat:5 -> SpeechEnded, VoteBegan
   · [game] 1000 g1 seat:5 -> VoteCast
   · [game] 1000 g1 seat:6 -> VoteCast
@@ -1596,11 +2078,15 @@ boardless[1 小明]> :tap 結束發言
   · [game] 1000 g1 seat:11 -> VoteConfirmed
   · [game] 1000 g1 seat:2 -> VoteCast
   · [game] 1000 g1 seat:4 -> VoteCast
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 📨 #55
+[1 小明] 🗑 #129
+[2 阿華] 🗑 #130
+[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] 🗑 #131
+[1 小明] 📨 #132
   │ 🗳️ 第 2 天放逐投票
   │ 
   │ 投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。
@@ -1612,7 +2098,7 @@ boardless[1 小明]> :tap 結束發言
   │ [9 10 🤖 Lulu] [10 11 🤖 Momo]
   │ [11 🙅 棄票]
   │ [12 ✅ 確定 ✕]
-[2 阿華] 📨 #56
+[2 阿華] 📨 #133
   │ 🗳️ 第 2 天放逐投票
   │ 
   │ 投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。
@@ -1624,8 +2110,7 @@ boardless[1 小明]> :tap 結束發言
   │ [9 10 🤖 Lulu] [10 11 🤖 Momo]
   │ [11 🙅 棄票]
   │ [12 ✅ 確定]
-[3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
-[4 Amy] 📨 #57
+[4 Amy] 📨 #134
   │ 🗳️ Day 2: the exile vote
   │ 
   │ Vote for who should leave, or tap "🙅 Abstain", then "✅ Confirm".
@@ -1637,37 +2122,37 @@ boardless[1 小明]> :tap 結束發言
   │ [9 10 🤖 Lulu] [10 11 🤖 Momo]
   │ [11 🙅 Abstain]
   │ [12 ✅ Confirm]
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
   · [game] 1000 g1 seat:2 -> VoteConfirmed
   · [game] 1000 g1 seat:4 -> VoteConfirmed
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[2 阿華] ✏️ #56: 🗳️ 第 2 天放逐投票
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[2 阿華] ✏️ #133: 🗳️ 第 2 天放逐投票
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
-[4 Amy] ✏️ #57: 🗳️ Day 2: the exile vote
+[4 Amy] ✏️ #134: 🗳️ Day 2: the exile vote
 boardless[1 小明]> :tap 9 🤖 Pixel
   · [game] 1000 g1 seat:1 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #55: 🗳️ 第 2 天放逐投票
+[1 小明] ✏️ #132: 🗳️ 第 2 天放逐投票
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:1 -> VoteConfirmed, VotesRevealed, Exiled, StepBegan
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 🗑 #55
-[2 阿華] 🗑 #56
+[1 小明] 🗑 #132
+[2 阿華] 🗑 #133
 [3 小王] ✏️ #23: 📊 第 2 天的結果
-[4 Amy] 🗑 #57
-[1 小明] ✏️ #44: 📊 第 2 天的結果
+[4 Amy] 🗑 #134
+[1 小明] ✏️ #94: 📊 第 2 天的結果
 [2 阿華] ✏️ #22: 📊 第 2 天的結果
 [4 Amy] ✏️ #24: 📊 Day 2: what happened
   · [game] 1000 g1 seat:7 -> StepPassed, NightFell
@@ -1685,11 +2170,11 @@ boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:10 -> NightMove
   · [game] 1000 g1 seat:2 -> NightMove
   · [game] 1000 g1 seat:4 -> NightMove
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 📨 #58
+[1 小明] 📨 #135
   │ 🌙 第 3 夜
   │ 
   │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
@@ -1706,7 +2191,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ [10 🙅 不選]
   │ [11 ✅ 確定 ✕]
   │ [12 👁 看身分]
-[2 阿華] 📨 #59
+[2 阿華] 📨 #136
   │ 🌙 第 3 夜
   │ 
   │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
@@ -1724,7 +2209,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ [11 ✅ 確定]
   │ [12 👁 看身分]
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
-[4 Amy] 📨 #60
+[4 Amy] 📨 #137
   │ 🌙 Night 3
   │ 
   │ Pick a player (or "🙅 Nobody"), then tap "✅ Confirm".
@@ -1741,23 +2226,23 @@ boardless[1 小明]> :tap ✅ 確定
   │ [10 🙅 Nobody ✓]
   │ [11 ✅ Confirm]
   │ [12 👁 Show my role]
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
   · [game] 1000 g1 seat:2 -> NightMove
   · [game] 1000 g1 seat:4 -> NightMove
-[2 阿華] ✏️ #59: 🌙 第 3 夜
-[4 Amy] ✏️ #60: 🌙 Night 3
+[2 阿華] ✏️ #136: 🌙 第 3 夜
+[4 Amy] ✏️ #137: 🌙 Night 3
 boardless[1 小明]> # Night 3: the seer checks 11; then the owner takes the white wolf king's seat (/dev as 9: seat 1 plays on as a fake).
 boardless[1 小明]> :tap 11 🤖 Momo
   · [game] 1000 g1 seat:1 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #58: 🌙 第 3 夜
+[1 小明] ✏️ #135: 🌙 第 3 夜
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:1 -> NightMove
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[1 小明] ✏️ #58: 🌙 第 3 夜
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #135: 🌙 第 3 夜
 boardless[1 小明]> :tap 看身分
   💬 popup: 你是預言家（好人陣營）｜查驗：12 號狼人、9 號狼人、11 號狼人
 boardless[1 小明]> /dev as 9
@@ -1765,7 +2250,7 @@ boardless[1 小明]> /dev as 9
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] 📨 #61 🔕 🔒
+[1 小明] 📨 #138 🔕 🔒
   │ 🎭 你的身分：按下面的「👁 看身分」
   │ （會跳出一個小視窗，按確定就關掉，畫面上不會留下）
   │ 
@@ -1776,10 +2261,10 @@ boardless[1 小明]> /dev as 9
 [2 阿華] ✏️ #22: 📊 第 2 天的結果
 [3 小王] ✏️ #23: 📊 第 2 天的結果
 [4 Amy] ✏️ #24: 📊 Day 2: what happened
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[1 小明] ✏️ #44: 📊 第 2 天的結果
-[1 小明] ✏️ #58: ⌛ 已結束
-[1 小明] 📨 #62
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #94: 📊 第 2 天的結果
+[1 小明] ✏️ #135: ⌛ 已結束
+[1 小明] 📨 #139
   │ 🌙 第 3 夜
   │ 
   │ ✅ 已確定：10 號 🤖 Lulu
@@ -1793,7 +2278,7 @@ boardless[1 小明]> /dev as 9
   │ [10 🙅 不選]
   │ [11 ✅ 已確定 ✕]
   │ [12 👁 看身分]
-[1 小明] 📨 #63
+[1 小明] 📨 #140
   │ 🎭 9
 boardless[1 小明]> :wait 60
   · [game] 1000 g1 system -> DawnBroke, StepBegan
@@ -1803,43 +2288,56 @@ boardless[1 小明]> :wait 60
 (60 s later)
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[2 阿華] 🗑 #59
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[2 阿華] 🗑 #136
 [3 小王] ✏️ #23: 📊 第 3 天的結果
-[4 Amy] 🗑 #60
-[1 小明] 🗑 #62
+[4 Amy] 🗑 #137
+[1 小明] 🗑 #139
 [2 阿華] ✏️ #22: 📊 第 3 天的結果
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #24: 📊 Day 3: what happened
-[1 小明] ✏️ #44: 📊 第 3 天的結果
+[1 小明] ✏️ #94: 📊 第 3 天的結果
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[1 小明] 📨 #64
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[2 阿華] 📨 #141 🔕
+  │ 🗣️ 現在 9 號 小明 發言（1/8）
+  │ 
+  │ 要發動技能（狼人自爆），按「⚡ 發動技能」。
+  │ [1 ⚡ 發動技能]
+[4 Amy] 📨 #142 🔕
+  │ 🗣️ #9 小明 is speaking (1/8)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[1 小明] 📨 #143
   │ 🗣️ 輪到你發言（第 3 天，1/8）
   │ 
   │ 直接說給大家聽。
   │ 說完按「⏭️ 結束發言」。
   │ [1 ⏭️ 結束發言]
+  │ [2 ⚡ 發動技能]
 boardless[1 小明]> # Day 3 (the witch died in the night): 9 speaks first and self-destructs — no last words — taking the sheriff along: 5
 boardless[1 小明]> # hands the badge to Amy, and, taken (not poisoned), the hunter still shoots. The day is over: night 4.
 boardless[1 小明]> :tap 看身分
-  💬 popup: 你是白狼王（狼人陣營）｜狼隊友：11 號（7、12 號已出局）｜白天發言或競選時輸入 /boom 自爆，可帶走一人
+  💬 popup: 你是白狼王（狼人陣營）｜狼隊友：11 號（7、12 號已出局）｜白天發言或競選時可自爆（⚡ 發動技能或 /boom），帶走一人
 boardless[1 小明]> /boom
   · [game] 1000 g1 seat:9 -> SelfDestructed, StepBegan
-[1 小明] 📨 #65 🔕
+[1 小明] 📨 #144 🔕
   │ 💥 你自爆了
   │ 💡 輸入 /table，看板、結果和按鈕會重新排到最下面。
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[2 阿華] ✏️ #22: 📊 第 3 天的結果
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[2 阿華] 🗑 #141
 [3 小王] ✏️ #23: 📊 第 3 天的結果
+[4 Amy] 🗑 #142
+[1 小明] 🗑 #143
+[2 阿華] ✏️ #22: 📊 第 3 天的結果
 [4 Amy] ✏️ #24: 📊 Day 3: what happened
-[1 小明] 🗑 #64
-[1 小明] ✏️ #44: 📊 第 3 天的結果
-[1 小明] 📨 #66
+[1 小明] ✏️ #94: 📊 第 3 天的結果
+[1 小明] 📨 #145
   │ 💀 你出局了。
   │ 
   │ （這次沒有遺言。）
@@ -1851,19 +2349,19 @@ boardless[1 小明]> /boom
   │ [9 👁 看身分]
 boardless[1 小明]> :tap 5 🤖 阿福
   · [game] 1000 g1 seat:9 -> Aimed
-[1 小明] ✏️ #66: 💀 你出局了。
+[1 小明] ✏️ #145: 💀 你出局了。
 boardless[1 小明]> :tap 確定帶走
   · [game] 1000 g1 seat:9 -> Shot, BadgeBegan
   💬 toast: 💥 已發動
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #22: 📊 第 3 天的結果
 [3 小王] ✏️ #23: 📊 第 3 天的結果
 [4 Amy] ✏️ #24: 📊 Day 3: what happened
-[1 小明] 🗑 #66
-[1 小明] ✏️ #44: 📊 第 3 天的結果
+[1 小明] 🗑 #145
+[1 小明] ✏️ #94: 📊 第 3 天的結果
   · [game] 1000 g1 seat:5 -> BadgePicked
   · [game] 1000 g1 seat:5 -> BadgeMoved, StepBegan
   · [game] 1000 g1 seat:5 -> Aimed
@@ -1872,16 +2370,16 @@ boardless[1 小明]> :tap 確定帶走
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #22: 📊 第 3 天的結果
 [3 小王] ✏️ #23: 📊 第 3 天的結果
 [4 Amy] ✏️ #24: 📊 Day 3: what happened
-[1 小明] ✏️ #44: 📊 第 3 天的結果
+[1 小明] ✏️ #94: 📊 第 3 天的結果
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[2 阿華] 📨 #67
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[2 阿華] 📨 #146
   │ 💀 你出局了。
   │ 
   │ 💬 遺言時間：直接說給大家聽。
@@ -1890,7 +2388,7 @@ boardless[1 小明]> :tap 確定帶走
   │ [4 8 🤖 Nova] [5 11 🤖 Momo]
   │ [6 ⏭️ 結束]
   │ [7 👁 看身分]
-[4 Amy] 📨 #68
+[4 Amy] 📨 #147
   │ 🌙 Night 4
   │ 
   │ Pick a player (or "🙅 Nobody"), then tap "✅ Confirm".
@@ -1906,7 +2404,7 @@ boardless[1 小明]> :tap 確定帶走
   │ [6 🙅 Nobody]
   │ [7 ✅ Confirm ✕]
   │ [8 👁 Show my role]
-[2 阿華] 🗑 #67
+[2 阿華] 🗑 #146
   · [game] 1000 g1 seat:1 -> NightMove
   · [game] 1000 g1 seat:6 -> NightMove
   · [game] 1000 g1 seat:8 -> NightMove
@@ -1919,13 +2417,13 @@ boardless[1 小明]> :tap 確定帶走
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
-[4 Amy] ✏️ #68: 🌙 Night 4
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #147: 🌙 Night 4
   · [game] 1000 g1 seat:4 -> NightMove
-[4 Amy] ✏️ #68: 🌙 Night 4
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[4 Amy] ✏️ #147: 🌙 Night 4
+[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 boardless[1 小明]> /table
-[1 小明] 📨 #69 🔕
+[1 小明] 📨 #148 🔕
   │ 🐺 狼人殺｜桌號 1000
   │ 
   │ 🌙 第 4 夜｜存活 5/12
@@ -1957,9 +2455,9 @@ boardless[1 小明]> /table
   │ 🌙 天黑請閉眼：大家完成夜晚行動…
   │ 🐺 狼人：已經決定了
   │ [1 🏁 結束本局]
-[1 小明] 🗑 #43
-[1 小明] 📌 #69
-[1 小明] 📨 #70 🔕
+[1 小明] 🗑 #93
+[1 小明] 📌 #148
+[1 小明] 📨 #149 🔕
   │ 📊 第 3 天的結果
   │ 
   │ 🌙 第 3 夜出局：10 號 🤖 Lulu
@@ -1968,7 +2466,7 @@ boardless[1 小明]> /table
   │ ⭐ 5 號 🤖 阿福 把警徽交給 4 號 Amy
   │ 💥 5 號 🤖 阿福（獵人）開槍帶走了 2 號 阿華
   │ [1 📜 本局紀錄]
-[1 小明] 🗑 #44
+[1 小明] 🗑 #94
 boardless[1 小明]> # Day 4: Amy, the sheriff now, chooses where the speeches start, speaks last and votes with 1.5 — but the table votes
 boardless[1 小明]> # her out: she hands the badge on before her last words. On night 5 the last werewolf takes a god or the last
 boardless[1 小明]> # villager: the wolves win (屠邊).
@@ -1981,17 +2479,17 @@ boardless[4 Amy]> :wait 60
 (60 s later)
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #148: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #22: 📊 第 4 天的結果
 [3 小王] ✏️ #23: 📊 第 4 天的結果
-[4 Amy] 🗑 #68
-[1 小明] ✏️ #70: 📊 第 4 天的結果
+[4 Amy] 🗑 #147
+[1 小明] ✏️ #149: 📊 第 4 天的結果
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
-[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #148: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #24: 📊 Day 4: what happened
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[4 Amy] 📨 #71
+[4 Amy] 📨 #150
   │ ⭐ You are the sheriff: where do today’s speeches start?
   │ 
   │ You speak last.
@@ -2003,34 +2501,53 @@ boardless[4 Amy]> :tap clockwise
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
-[4 Amy] 🗑 #71
+[1 小明] ✏️ #148: 🐺 狼人殺｜桌號 1000
+[4 Amy] 🗑 #150
+[4 Amy] 📨 #151 🔕
+  │ 🗣️ #11 🤖 Momo is speaking (1/4)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
   · [game] 1000 g1 seat:11 -> SpeechEnded
   · [game] 1000 g1 seat:1 -> SpeechEnded
   · [game] 1000 g1 seat:6 -> SpeechEnded
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #148: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
+[4 Amy] 🗑 #151
+[1 小明] ✏️ #148: 🐺 狼人殺｜桌號 1000
+[4 Amy] 📨 #152 🔕
+  │ 🗣️ #1 🤖 Pixel is speaking (2/4)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
-[4 Amy] 📨 #72
+[4 Amy] 🗑 #152
+[4 Amy] 📨 #153 🔕
+  │ 🗣️ #6 🤖 小美 is speaking (3/4)
+  │ 
+  │ To use an ability (a werewolf’s self-destruct), tap "⚡ Use an ability".
+  │ [1 ⚡ Use an ability]
+[4 Amy] 🗑 #153
+[4 Amy] 📨 #154
   │ 🗣️ Your turn to speak (Day 4, 4/4)
   │ 
   │ Just talk to the table.
   │ Tap "⏭️ Done" when you have finished.
   │ [1 ⏭️ Done]
+  │ [2 ⚡ Use an ability]
 boardless[4 Amy]> :tap Done
   · [game] 1000 g1 seat:4 -> SpeechEnded, VoteBegan
   💬 toast: ✅ Done
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
-[4 Amy] 🗑 #72
-[4 Amy] 📨 #73
+[1 小明] ✏️ #148: 🐺 狼人殺｜桌號 1000
+[4 Amy] 🗑 #154
+[4 Amy] 📨 #155
   │ 🗳️ Day 4: the exile vote
   │ 
   │ Vote for who should leave, or tap "🙅 Abstain", then "✅ Confirm".
@@ -2051,28 +2568,28 @@ boardless[4 Amy]> :tap Done
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #148: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #148: 🐺 狼人殺｜桌號 1000
 boardless[4 Amy]> :tap 11 🤖 Momo
   · [game] 1000 g1 seat:4 -> VoteCast
   💬 toast: ✅ Picked (then "✅ Confirm")
-[4 Amy] ✏️ #73: 🗳️ Day 4: the exile vote
+[4 Amy] ✏️ #155: 🗳️ Day 4: the exile vote
 boardless[4 Amy]> :tap ✅ Confirm
   · [game] 1000 g1 seat:4 -> VoteConfirmed, VotesRevealed, Exiled, BadgeBegan
   💬 toast: ✅ Confirmed
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #148: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #22: 📊 第 4 天的結果
 [3 小王] ✏️ #23: 📊 第 4 天的結果
-[4 Amy] 🗑 #73
-[1 小明] ✏️ #70: 📊 第 4 天的結果
+[4 Amy] 🗑 #155
+[1 小明] ✏️ #149: 📊 第 4 天的結果
 [4 Amy] ✏️ #24: 📊 Day 4: what happened
-[4 Amy] 📨 #74
+[4 Amy] 📨 #156
   │ ⭐ Your badge
   │ 
   │ You are out: first, the badge.
@@ -2085,20 +2602,20 @@ boardless[4 Amy]> :tap ✅ Confirm
 boardless[4 Amy]> :tap 1 🤖 Pixel
   · [game] 1000 g1 seat:4 -> BadgePicked
   💬 toast: ✅ Picked (then "✅ Confirm")
-[4 Amy] ✏️ #74: ⭐ Your badge
+[4 Amy] ✏️ #156: ⭐ Your badge
 boardless[4 Amy]> :tap ✅ Confirm
   · [game] 1000 g1 seat:4 -> BadgeMoved, StepBegan
   💬 toast: ✅ Confirmed
 [2 阿華] ✏️ #15: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #17: 🐺 Werewolf｜table 1000
-[1 小明] ✏️ #69: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #148: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #22: 📊 第 4 天的結果
 [3 小王] ✏️ #23: 📊 第 4 天的結果
-[4 Amy] 🗑 #74
-[1 小明] ✏️ #70: 📊 第 4 天的結果
+[4 Amy] 🗑 #156
+[1 小明] ✏️ #149: 📊 第 4 天的結果
 [4 Amy] ✏️ #24: 📊 Day 4: what happened
-[4 Amy] 📨 #75
+[4 Amy] 📨 #157
   │ 💀 You are out.
   │ 
   │ 💬 Your last words: say them out loud.
@@ -2213,7 +2730,7 @@ boardless[4 Amy]> :tap Done
   │ 
   │ 🌙 Night falls: everyone makes their night move…
   │ 🐺 The wolves: still choosing…
-[1 小明] ✏️ #69
+[1 小明] ✏️ #148
   │ 🐺 狼人殺｜桌號 1000
   │ 
   │ 🌙 第 5 夜｜存活 3/12
@@ -2249,7 +2766,7 @@ boardless[4 Amy]> :tap Done
   │ 🐺 狼人：還在選…
   │ [1 🔔 提醒] [2 ⏭️ 略過]
   │ [3 🏁 結束本局]
-[4 Amy] 🗑 #75
+[4 Amy] 🗑 #157
   · [game] 1000 g1 seat:1 -> NightMove
   · [game] 1000 g1 seat:6 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
@@ -2358,7 +2875,7 @@ boardless[4 Amy]> :tap Done
   │ 
   │ 🌙 Night falls: everyone makes their night move…
   │ 🐺 The wolves: decided
-[1 小明] ✏️ #69
+[1 小明] ✏️ #148
   │ 🐺 狼人殺｜桌號 1000
   │ 
   │ 🌙 第 5 夜｜存活 3/12
@@ -2499,7 +3016,7 @@ boardless[4 Amy]> :wait 30
   │ 💀 Night 5: #1 🤖 Pixel
   │ 
   │ 🐺 The wolves win! Every god is out.
-[1 小明] ✏️ #69
+[1 小明] ✏️ #148
   │ 🐺 狼人殺｜桌號 1000
   │ 
   │ 🏁 遊戲結束｜存活 2/12
@@ -2545,26 +3062,26 @@ boardless[4 Amy]> :wait 30
   │ 📊 Day 5: what happened
   │ 
   │ 🌙 Night 5: #1 🤖 Pixel died
-[1 小明] ✏️ #70
+[1 小明] ✏️ #149
   │ 📊 第 5 天的結果
   │ 
   │ 🌙 第 5 夜出局：1 號 🤖 Pixel
-[2 阿華] 📨 #76
+[2 阿華] 📨 #158
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
   │ 按「▶️ 看復盤」，或等 20 秒。
   │ [1 ▶️ 看復盤]
-[3 小王] 📨 #77
+[3 小王] 📨 #159
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
   │ 按「▶️ 看復盤」，或等 20 秒。
   │ [1 ▶️ 看復盤]
-[4 Amy] 📨 #78
+[4 Amy] 📨 #160
   │ 🐺 The wolves win! Every god is out.
   │ 
   │ Press "▶️ See the review", or wait 20 s.
   │ [1 ▶️ See the review]
-[1 小明] 📨 #79
+[1 小明] 📨 #161
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
   │ 按「▶️ 看復盤」，或等 20 秒。
@@ -2572,9 +3089,9 @@ boardless[4 Amy]> :wait 30
 boardless[4 Amy]> # The result alone first (the outro): ▶️ brings the review — the election, the duel, the self-destruct, the badge — then
 boardless[4 Amy]> # its own ▶️ the post-game card.
 boardless[4 Amy]> :tap See the review
-[4 Amy] ✏️ #78
+[4 Amy] ✏️ #160
   │ 🐺 The wolves win! Every god is out.
-[4 Amy] 📨 #80 🔕
+[4 Amy] 📨 #162 🔕
   │ 📜 Review | Werewolf 1000
   │ 🐺 The wolves win! Every god is out.
   │ 
@@ -2607,7 +3124,7 @@ boardless[4 Amy]> :tap See the review
   │ Press "▶️ Continue" to go back to the table, or wait 20 s.
   │ [1 ▶️ Continue]
 boardless[4 Amy]> :tap Continue
-[4 Amy] ✏️ #80
+[4 Amy] ✏️ #162
   │ 📜 Review | Werewolf 1000
   │ 🐺 The wolves win! Every god is out.
   │ 
@@ -2636,7 +3153,7 @@ boardless[4 Amy]> :tap Continue
   │ 🐺 The wolves still standing: #11 🤖 Momo
   │ 
   │ 📜 Who voted for whom each day, who died each night: send /history
-[4 Amy] 📨 #81 🔕
+[4 Amy] 📨 #163 🔕
   │ 🐺 Werewolf｜table 1000
   │ Host: 小明 · mode: in person
   │ Players: 12 (needs 6–12)

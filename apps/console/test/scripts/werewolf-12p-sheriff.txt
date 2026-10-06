@@ -5,9 +5,10 @@
 # The first night's deaths wait for the sheriff election (06 §5): everyone, the night's dead too, says whether they run
 # (上警, then ✅); the candidates speak (and may withdraw, 退水, at any speech: the others' prompt is silent), the others
 # vote, a tie goes to a PK. The sheriff chooses where each day's speeches start and speaks last; their exile ballot
-# counts 1.5 (⭐); out, they hand the badge on. The knight duels by typing /duel during anyone's speech; a werewolf
-# self-destructs with /boom — typed, since a wolf-only button would show on a glanced-at phone — and the white wolf king
-# takes one along.
+# counts 1.5 (⭐); out, they hand the badge on. By day every living player's latest message has ⚡ 發動技能, the same
+# for every role (its screen: 💥, a ⚔️ per seat, ↩️); here the knight types /duel during anyone's speech and a werewolf
+# /boom — the same moves — and the white wolf king takes one along. (Opening ⚡ is an event: it would draw every later
+# fake move differently, so this course types them; the bot's tests press ⚡.)
 :new 狼人殺 4
 :tap 設定
 :tap 角色

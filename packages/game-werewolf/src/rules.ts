@@ -338,6 +338,11 @@ export interface WerewolfState {
   duels: Duel[];
   /** The public moments, in order (P5). */
   log: Moment[];
+  /**
+   * Who has ⚡ 發動技能's screen open (P5's live check): anyone living may open it while a day ability could be used,
+   * whatever their role, so it says nothing; it closes with ↩️ or when the day stops talking.
+   */
+  armed: Seat[];
   winner: Team | null;
   reason: EndReason | null;
 }
@@ -370,6 +375,8 @@ export type WerewolfAction =
   | {type: 'boom'}
   /** The knight duels a player (P5, typed `/duel 5`). */
   | {type: 'duel'; target: number}
+  /** ⚡ 發動技能 (P5's live check): opens the day abilities' screen — `/boom`'s and `/duel`'s buttons — or closes it. */
+  | {type: 'ability'; open: boolean}
   /**
    * The defaults for whoever hasn't acted in `phase` (refused once it has moved on): `timeout` from the deadline,
    * `skip` from the host's ⏭️ (or the system, for seats that left); `dawn` when a finished night's shortest length is up.
@@ -484,6 +491,9 @@ export type WerewolfEvent =
   | {type: 'SelfDestructed'; seat: Seat; at: number}
   /** The knight's duel (public): the werewolf dies, or the knight. */
   | {type: 'Dueled'; seat: Seat; target: Seat; wolf: boolean; at: number}
+  /** ⚡'s screen opened or closed: one event type for anyone, whatever their role (S6). */
+  | {type: 'AbilityOpened'; seat: Seat}
+  | {type: 'AbilityClosed'; seat: Seat}
   /** `at`: when, so a night the defaults complete gets its dawn. */
   | ({type: 'DefaultsApplied'; at: number} & Lapse)
   | {type: 'GameOver'; winner: Team; reason: EndReason};
@@ -670,6 +680,7 @@ function initial(): WerewolfState {
     badge: null,
     duels: [],
     log: [],
+    armed: [],
     winner: null,
     reason: null,
   };
@@ -1358,6 +1369,85 @@ function withoutSpeaker(turns: Speeches, seat: Seat, now: number): Speeches {
   return {...turns, order};
 }
 
+// --- ⚡ 發動技能 (P5's live check) ------------------------------------------------------------------------------------
+
+/** The day abilities a button may offer now, from public facts only: the table's rules, the moment, a duel used. */
+export interface DayAbilities {
+  boom: boolean;
+  duel: boolean;
+}
+
+/**
+ * What ⚡ may offer now: the self-destruct while the day talks (with the house rule on), the duel during the day's
+ * speeches while the table has a knight who hasn't duelled (a duel is public). Who may use them is never asked.
+ */
+export function dayAbilities(state: WerewolfState): DayAbilities {
+  return {
+    boom: state.settings.boom && boomWindow(state),
+    duel:
+      duelWindow(state) && state.roles.some((r) => ROLE_DEFS[r].duel) && state.duels.length === 0,
+  };
+}
+
+/** Who has ⚡'s screen open (a state saved before it has none). */
+const armedOf = (state: WerewolfState): Seat[] => state.armed ?? [];
+
+/**
+ * ⚡ 發動技能 opens the screen with the self-destruct's and the duel's buttons, ↩️ closes it — for any living player
+ * while a day ability could be used, so neither says anything (S4, S6): the role is asked only when 💥 or ⚔️ is
+ * pressed, as for `/boom` and `/duel`.
+ */
+function abilityScreen(state: WerewolfState, me: Seat, open: boolean): WerewolfEvent[] | Rejection {
+  if (!state.alive[me - 1]) return reject('not_alive', {seat: me});
+  const now = dayAbilities(state);
+  if (!now.boom && !now.duel) return reject('stale');
+  const armed = armedOf(state).includes(me);
+  if (open === armed) return [];
+  return [open ? {type: 'AbilityOpened', seat: me} : {type: 'AbilityClosed', seat: me}];
+}
+
+/** ⚡ on a prompt: an option nobody waits for. */
+const ARM: PromptOption<WerewolfAction> = {
+  arg: 'ab',
+  action: {type: 'ability', open: true},
+  aside: true,
+};
+
+/**
+ * ⚡ on every living player's latest message while a day ability could be used (the owner's live check: typing
+ * `/boom` or `/duel 5` in time was awkward): on the prompt the seat has (上警, a speech, the campaign's 退水, a sheriff
+ * vote), else on a prompt of its own that says who speaks. Once opened, the screen — 💥, a ⚔️ per other living
+ * player, ↩️ — is that prompt of its own. Every option is aside: nobody waits for it.
+ */
+function withAbility(
+  state: WerewolfState,
+  seat: Seat,
+  base: Prompt<WerewolfAction>[],
+): Prompt<WerewolfAction>[] {
+  const now = dayAbilities(state);
+  if ((!now.boom && !now.duel) || !state.alive[seat - 1]) return base;
+  // What the moment allows (public), for the prompt's words: `boom`, `duel` or both.
+  const context = {
+    day: state.day,
+    abilities: [now.boom ? 'boom' : '', now.duel ? 'duel' : ''].filter(Boolean).join(','),
+  };
+  if (armedOf(state).includes(seat)) {
+    const options: Array<PromptOption<WerewolfAction>> = [
+      ...(now.duel
+        ? livingSeats(state)
+            .filter((s) => s !== seat)
+            .map((s) => ({arg: `d${s}`, action: {type: 'duel', target: s} as const, aside: true}))
+        : []),
+      ...(now.boom ? [{arg: 'b', action: {type: 'boom'} as const, aside: true}] : []),
+      {arg: 'c', action: {type: 'ability', open: false}, aside: true},
+    ];
+    return [...base, {key: 'ability', ns: 'ab', options, context}];
+  }
+  const last = base[base.length - 1];
+  if (last) return [...base.slice(0, -1), {...last, options: [...last.options, ARM]}];
+  return [{key: 'ability', ns: 'ab', options: [ARM], context}];
+}
+
 // --- who is awaited, the defaults, the phase ------------------------------------------------------------------------
 
 /** Who the game is waiting for now (06 §12). At night it is never shown: it would say who has a role. */
@@ -1787,6 +1877,8 @@ function decide(
       return boom(state, me, now, rng);
     case 'duel':
       return duel(state, me, action.target, now, rng);
+    case 'ability':
+      return abilityScreen(state, me, action.open);
     default:
       return reject('unknown_action');
   }
@@ -1835,8 +1927,20 @@ function electionRecord(
   };
 }
 
+/** An event folded in; ⚡'s open screens close when the day stops talking (the exile vote, a step, the night). */
 function evolve(state: WerewolfState, event: WerewolfEvent): WerewolfState {
+  const next = evolveEvent(state, event);
+  return armedOf(next).length > 0 && !boomWindow(next) && !duelWindow(next)
+    ? {...next, armed: []}
+    : next;
+}
+
+function evolveEvent(state: WerewolfState, event: WerewolfEvent): WerewolfState {
   switch (event.type) {
+    case 'AbilityOpened':
+      return {...state, armed: sortSeats([...armedOf(state), event.seat])};
+    case 'AbilityClosed':
+      return {...state, armed: armedOf(state).filter((s) => s !== event.seat)};
     case 'Dealt':
       return {
         ...initial(),
@@ -2440,6 +2544,11 @@ const confirmOption: PromptOption<WerewolfAction> = {arg: 'ok', action: {type: '
 
 function prompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[] {
   if (!isSeat(state, seat)) return [];
+  return withAbility(state, seat, stagePrompts(state, seat));
+}
+
+/** The stage's own prompts for a seat, before ⚡. */
+function stagePrompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[] {
   switch (state.stage) {
     case 'night': {
       const night = state.tonight!;

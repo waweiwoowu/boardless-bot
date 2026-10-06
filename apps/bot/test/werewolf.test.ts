@@ -380,6 +380,44 @@ describe('P5 at a table of 狼人殺', () => {
     expect(section).toContain(`💥 ${alive} 號 ${boomer.name} 自爆（狼人陣營）`);
   });
 
+  it('⚡ 發動技能 opens the same screen for anyone; 💥 is a living wolf’s self-destruct, a popup for anyone else', async () => {
+    const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
+    await playNight(w, gameId);
+    const dead = dawnDeaths(w, gameId);
+    for (let i = 0; i < 10; i++) {
+      const [seat] = w.runner.awaited(gameId);
+      if (seat === undefined || /^🗣️/.test(w.last(bySeat[seat - 1]!))) break;
+      w.runner.autoplay(gameId, seat, 0, w.scheduler.now());
+      await w.settle();
+    }
+    const alive = (s: number) => !dead.includes(s);
+    const villagerSeat = seatsOf(roles, (r) => r === 'villager').find(
+      (s) => alive(s) && bySeat[s - 1]!.lang !== 'en',
+    )!;
+    const wolfSeat = seatsOf(roles, (r) => r === 'wolf').find(alive)!;
+    const villager = bySeat[villagerSeat - 1]!;
+    const wolf = bySeat[wolfSeat - 1]!;
+    const before = w.store.games.events(gameId).length;
+    expect(await w.tap(villager, '⚡ 發動技能')).toEqual({text: '⚡ 技能'});
+    expect(w.last(villager)).toMatch(/^⚡ 發動技能\n\n💥 狼人自爆/);
+    // One event type for anyone who opens it: the log says nothing of a role.
+    expect(w.logs).toContainEqual(
+      expect.stringMatching(new RegExp(` seat:${villagerSeat} -> AbilityOpened$`)),
+    );
+    const refused = await w.tap(villager, '💥 自爆');
+    expect(refused?.text).toMatch(/^現在不能自爆/);
+    expect(w.store.games.events(gameId)).toHaveLength(before + 1);
+    await w.tap(villager, '↩️ 返回');
+    expect(w.store.games.events(gameId).at(-1)!.type).toBe('AbilityClosed');
+    expect(w.last(villager)).not.toMatch(/^⚡ 發動技能/);
+    await w.tap(wolf, wolf.lang === 'en' ? '⚡ Use an ability' : '⚡ 發動技能');
+    await w.tap(wolf, wolf.lang === 'en' ? '💥 Self-destruct' : '💥 自爆');
+    expect(w.store.games.events(gameId).map((e) => e.type)).toContain('SelfDestructed');
+    expect(w.logs).toContainEqual(
+      expect.stringMatching(new RegExp(` seat:${wolfSeat} -> SelfDestructed, StepBegan$`)),
+    );
+  });
+
   it('elects a sheriff before the first night’s deaths are told; the board shows the badge', async () => {
     const {w, gameId, bySeat} = await started();
     await playNight(w, gameId);

@@ -1,4 +1,4 @@
-import {isRejection} from '@boardless/engine';
+import {isOpen, isRejection} from '@boardless/engine';
 import {describe, expect, it} from 'vitest';
 import {ROLE_DEFS, type RoleId} from '../src/roles.js';
 import {werewolfRules, type WerewolfEvent, type WerewolfState} from '../src/rules.js';
@@ -175,7 +175,8 @@ describe('the sheriff election (06 §5)', () => {
     s = play(s, {seat: leaver}, {type: 'confirm'}).state;
     expect(s.election!.withdrawn).toEqual([leaver]);
     expect(s.speeches!.order).not.toContain(leaver);
-    expect(werewolfRules.prompts(s, leaver)).toEqual([]);
+    // Out of the race, alive: only ⚡'s own prompt, like anyone else who listens.
+    expect(werewolfRules.prompts(s, leaver).map((p) => p.key)).toEqual(['ability']);
     s = endSpeeches(s);
     expect(s.vote).toMatchObject({kind: 'sheriff'});
     expect(s.vote!.candidates).toEqual(order.filter((x) => x !== leaver).sort((a, b) => a - b));
@@ -550,6 +551,141 @@ describe('the knight (P5)', () => {
     expect(types(after.events).at(-1)).toBe('SpeechesResumed');
     expect(after.state.stage).toBe('speech');
     expect(after.state.sheriff).toBe(1);
+  });
+});
+
+describe('⚡ 發動技能 (P5’s live check)', () => {
+  const roles: RoleId[] = [
+    'seer',
+    'witch',
+    'knight',
+    'villager',
+    'villager',
+    'villager',
+    'wolf',
+    'wolf',
+    'whiteWolf',
+  ];
+  /** Day 1's speeches, nobody dead (a quiet night). */
+  const speeches = (settings = {}) => night(dealt(roles, settings), {kill: 0}).state;
+  const args = (s: WerewolfState, seat: number, key: string) =>
+    werewolfRules
+      .prompts(s, seat)
+      .find((p) => p.key === key)
+      ?.options.map((o) => o.arg);
+  const open = (s: WerewolfState, seat: number) =>
+    play(s, {seat}, {type: 'ability', open: true}).state;
+
+  it('is on every living player’s latest prompt by day, the same whatever the role, and nobody waits on it', () => {
+    const s = speeches();
+    const speaker = s.speeches!.order[0]!;
+    for (const seat of living(s)) {
+      const prompts = werewolfRules.prompts(s, seat);
+      const last = prompts.at(-1)!;
+      expect(last.options.at(-1)).toMatchObject({arg: 'ab', aside: true});
+      expect(last.key).toBe(seat === speaker ? 'speech' : 'ability');
+      if (seat !== speaker) expect(prompts.some(isOpen)).toBe(false);
+    }
+    // A villager's, the knight's and a werewolf's are the same prompt.
+    const listeners = [4, 3, 9].filter((x) => x !== speaker);
+    const seen = listeners.map((seat) => werewolfRules.prompts(s, seat));
+    for (const p of seen) expect(p).toEqual(seen[0]);
+    expect(werewolfRules.awaited!(s)).toEqual([speaker]);
+  });
+
+  it('opens the same screen for anyone — 💥, a ⚔️ per other living player, ↩️ — and closes it', () => {
+    const s = speeches();
+    const r = play(s, {seat: 4}, {type: 'ability', open: true});
+    expect(types(r.events)).toEqual(['AbilityOpened']);
+    expect(args(r.state, 4, 'ability')).toEqual([
+      'd1',
+      'd2',
+      'd3',
+      'd5',
+      'd6',
+      'd7',
+      'd8',
+      'd9',
+      'b',
+      'c',
+    ]);
+    expect(args(open(s, 9), 9, 'ability')).toEqual([
+      'd1',
+      'd2',
+      'd3',
+      'd4',
+      'd5',
+      'd6',
+      'd7',
+      'd8',
+      'b',
+      'c',
+    ]);
+    expect(werewolfRules.view(r.state, 'public')).toEqual(werewolfRules.view(s, 'public'));
+    expect(decide(r.state, {seat: 4}, {type: 'ability', open: true})).toEqual([]);
+    const closed = play(r.state, {seat: 4}, {type: 'ability', open: false});
+    expect(types(closed.events)).toEqual(['AbilityClosed']);
+    expect(args(closed.state, 4, 'ability')).toEqual(['ab']);
+    // The dead have no ⚡.
+    expect(
+      rejected(
+        decide(
+          passSteps(night(dealt(roles), {kill: 4}).state),
+          {seat: 4},
+          {type: 'ability', open: true},
+        ),
+      ),
+    ).toBe('not_alive');
+  });
+
+  it('does what /boom and /duel do: the role answers, with the same secret refusals for anyone else', () => {
+    const s = speeches();
+    expect(decide(open(s, 4), {seat: 4}, {type: 'boom'})).toEqual({
+      rejected: 'boom_refused',
+      secret: true,
+    });
+    expect(decide(open(s, 7), {seat: 7}, {type: 'duel', target: 9})).toEqual({
+      rejected: 'duel_refused',
+      secret: true,
+    });
+    const boom = play(open(s, 9), {seat: 9}, {type: 'boom'});
+    expect(types(boom.events)).toEqual(['SelfDestructed', 'StepBegan']);
+    expect(boom.state.armed).toEqual([]);
+    const duel = play(open(s, 3), {seat: 3}, {type: 'duel', target: 8});
+    expect(types(duel.events)).toEqual(['Dueled', 'NightFell']);
+    expect(duel.state.armed).toEqual([]);
+  });
+
+  it('closes every open screen when the day stops talking, and offers only what the moment allows', () => {
+    let s = open(open(speeches(), 4), 5);
+    expect(s.armed).toEqual([4, 5]);
+    s = endSpeeches(s);
+    expect(s.stage).toBe('vote');
+    expect(s.armed).toEqual([]);
+    // The exile vote: no ⚡ (no ability may be used then).
+    for (const seat of living(s)) {
+      for (const p of werewolfRules.prompts(s, seat))
+        expect(p.options.some((o) => o.aside)).toBe(false);
+    }
+    expect(rejected(decide(s, {seat: 4}, {type: 'ability', open: true}))).toBe('stale');
+    // The self-destruct off: the duel only — until it is used.
+    const noBoom = speeches({boom: false});
+    expect(args(open(noBoom, 4), 4, 'ability')).not.toContain('b');
+    const used = play(noBoom, {seat: 3}, {type: 'duel', target: 4}).state;
+    expect(used.stage).toBe('speech');
+    expect(werewolfRules.prompts(used, 5).some((p) => p.key === 'ability')).toBe(false);
+    // In the election: the self-destruct only (no duel then).
+    const enlisting = night(dealt(roles, SHERIFF), {kill: 0}).state;
+    expect(enlisting.stage).toBe('enlist');
+    expect(args(open(enlisting, 4), 4, 'ability')).toEqual(['b', 'c']);
+    expect(args(enlisting, 5, 'enlist')).toEqual(['y', 'n', 'ab']);
+    // At night, nothing.
+    expect(
+      werewolfRules
+        .prompts(dealt(roles), 4)
+        .flatMap((p) => p.options)
+        .some((o) => o.aside),
+    ).toBe(false);
   });
 });
 
