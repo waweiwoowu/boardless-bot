@@ -1005,7 +1005,14 @@ function votePrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderCo
   return b.build(
     withAbilityRows(
       [
-        ...seatRows(v.candidates, ctx, (s) => view.myVote === s),
+        // The prompt's own choices: a voter's own seat is left out where the table forbids it (Q24).
+        ...seatRows(
+          p.options.flatMap((o) =>
+            o.action.type === 'vote' && o.action.target > 0 ? [o.action.target] : [],
+          ),
+          ctx,
+          (s) => view.myVote === s,
+        ),
         [{label: t('🙅 棄票', '🙅 Abstain') + (view.myVote === 0 ? ' ✓' : ''), option: '0'}],
         [confirmButton(view.myVote !== null, ctx)],
       ],

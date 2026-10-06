@@ -878,3 +878,34 @@ describe('a seat that leaves (Q22; the review before P6, F9)', () => {
     expect(r.state.sheriff).toBeNull();
   });
 });
+
+describe('the review before P6’s rules questions (Q24, F16)', () => {
+  it('lets a voter vote for themselves — unless the table’s custom says not (Q24)', () => {
+    const at = (settings: Partial<WerewolfSettings>) =>
+      endSpeeches(night(dealt(NINE, settings), {kill: 0}).state);
+    const args = (s: WerewolfState, seat: number) =>
+      werewolfRules.prompts(s, seat)[0]!.options.map((o) => o.arg);
+    expect(args(at({}), 4)).toContain('4');
+    const strict = at({selfVote: false});
+    expect(args(strict, 4)).not.toContain('4');
+    expect(args(strict, 4)).toContain('5');
+    expect(rejected(decide(strict, {seat: 4}, {type: 'vote', target: 4}))).toBe('vote_self');
+    expect(werewolfRules.view(strict, 'public').settings.selfVote).toBe(false);
+    // A deal from before the setting existed plays as it did: allowed.
+    const old = at({});
+    const {selfVote: _, ...settings} = old.settings;
+    expect(args({...old, settings: settings as WerewolfSettings}, 4)).toContain('4');
+    expect(werewolfSettings.fields.at(-1)).toMatchObject({key: 'selfVote', group: 'houserules'});
+  });
+
+  it('skips the sheriff election when the held night’s deaths decide the game (F16)', () => {
+    // 屠邊 with one god: the wolves kill the seer, and every god is dead at dawn.
+    const roles: RoleId[] = ['seer', 'villager', 'villager', 'villager', 'wolf', 'wolf'];
+    const r = night(dealt(roles, SHERIFF), {kill: 1});
+    expect(types(r.events)).not.toContain('ElectionBegan');
+    expect(r.events.at(-1)).toEqual({type: 'GameOver', winner: 'wolves', reason: 'gods_dead'});
+    // A night that decides nothing still holds the election first.
+    const quiet = night(dealt(roles, SHERIFF), {kill: 2});
+    expect(types(quiet.events)).toContain('ElectionBegan');
+  });
+});

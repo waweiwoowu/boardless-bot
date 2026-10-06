@@ -97,6 +97,7 @@ function houseRuleChanges(settings: WerewolfSettings, lang: Lang): string[] {
     'idiotImmune',
     'boom',
     'campaignBoom',
+    'selfVote',
   ] as const;
   return keys
     .filter((k) => settings[k] !== DEFAULT_SETTINGS[k])
@@ -192,6 +193,8 @@ export function settingLabel(key: string, lang: Lang): string {
       return t('放逐平票', 'A tied exile vote');
     case 'idiotImmune':
       return t('翻牌的白痴', 'A revealed idiot');
+    case 'selfVote':
+      return t('投給自己', 'Voting for yourself');
     case 'boom':
       return t('狼人自爆', 'Wolves self-destruct');
     case 'campaignBoom':
@@ -261,6 +264,8 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
       return value === 'none' ? t('沒人出局', 'nobody out') : t('PK 一次', 'one PK');
     case 'idiotImmune':
       return value ? t('不能再被放逐', 'can’t be exiled') : t('可以再被放逐', 'can be exiled');
+    case 'selfVote':
+      return value ? t('可以', 'allowed') : t('不行', 'not allowed');
     case 'boom':
       return value ? t('可以', 'allowed') : t('不行', 'not allowed');
     case 'campaignBoom':
@@ -399,6 +404,8 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
       return t('翻牌的白痴不能投票', 'A revealed idiot can’t vote');
     case 'vote_target':
       return t(`不能投給 ${p.seat} 號`, `You can't vote for #${p.seat}`);
+    case 'vote_self':
+      return t('這桌不能投給自己', 'At this table you can’t vote for yourself');
     case 'vote_confirmed':
       return t('你已經確定了，等大家投完', 'Your vote is confirmed: wait for the others');
     case 'run_confirmed':

@@ -641,6 +641,7 @@ export type TableRules = Pick<
   | 'wolfSplit'
   | 'exileTie'
   | 'idiotImmune'
+  | 'selfVote'
   | 'deadSeeAll'
   | 'decoys'
   | 'timers'
@@ -667,6 +668,11 @@ const deathOf = (state: WerewolfState, seat: Seat): Death | undefined =>
   state.deaths.find((d) => d.seat === seat);
 /** An exile vote or its PK — not the sheriff's. */
 const isExile = (kind: Kind): boolean => kind === 'day' || kind === 'pk';
+/** Whom a voter may choose in the vote being held: any candidate — themselves too, unless the table forbids it (Q24). */
+const choicesOf = (state: WerewolfState, vote: Vote, seat: Seat): Seat[] =>
+  isExile(vote.kind) && state.settings.selfVote === false
+    ? vote.candidates.filter((c) => c !== seat)
+    : vote.candidates;
 /** The night whose deaths wait for the sheriff election (06 §5): over, and not told yet. */
 const heldDawn = (state: WerewolfState): boolean =>
   state.stage !== 'night' && state.tonight !== null;
@@ -975,6 +981,33 @@ function hasLastWords(state: WerewolfState, seat: Seat): boolean {
  * died since the night ended (a self-destruct, the white wolf king's take, during the election) dies once.
  */
 function dawn(state: WerewolfState, now: number, rng: Rng, dayOver = false): WerewolfEvent[] {
+  const deaths = nightDeaths(state);
+  const events: WerewolfEvent[] = [
+    {type: 'DawnBroke', night: state.tonight!.n, deaths, at: now, dayOver},
+  ];
+  const alive = [...state.alive];
+  for (const d of deaths) {
+    alive[d.seat - 1] = false;
+    const won = winner(state.roles, alive, state.settings.win);
+    if (won) return [...events, {type: 'GameOver', ...won}];
+  }
+  return [...events, ...proceed(fold(state, events), now, rng)];
+}
+
+/**
+ * Whether the night's deaths, told now, would decide the game — then there is no sheriff election to hold first (the
+ * review before P6, F16: it was played, and the game ended at the dawn after it).
+ */
+function nightDecides(state: WerewolfState): boolean {
+  const alive = [...state.alive];
+  return nightDeaths(state).some((d) => {
+    alive[d.seat - 1] = false;
+    return winner(state.roles, alive, state.settings.win) !== null;
+  });
+}
+
+/** The night's deaths in action order — the wolves', then the poison — with their causes. */
+function nightDeaths(state: WerewolfState): Array<{seat: Seat; cause: 'wolves' | 'poison'}> {
   const night = state.tonight!;
   const guard = seatsWith(state.roles, 'guard').find((s) => night.tasks[s - 1] === 'guard');
   const guarded = guard === undefined ? null : night.picks[guard - 1];
@@ -991,14 +1024,7 @@ function dawn(state: WerewolfState, now: number, rng: Rng, dayOver = false): Wer
     else if (dies) deaths.push({seat: kill, cause: 'wolves'});
   }
   if (poison > 0 && poison !== kill && living(poison)) deaths.push({seat: poison, cause: 'poison'});
-  const events: WerewolfEvent[] = [{type: 'DawnBroke', night: night.n, deaths, at: now, dayOver}];
-  const alive = [...state.alive];
-  for (const d of deaths) {
-    alive[d.seat - 1] = false;
-    const won = winner(state.roles, alive, state.settings.win);
-    if (won) return [...events, {type: 'GameOver', ...won}];
-  }
-  return [...events, ...proceed(fold(state, events), now, rng)];
+  return deaths;
 }
 
 /**
@@ -1993,8 +2019,10 @@ function decide(
     if (action.type === 'dawn') {
       const night = state.tonight;
       if (state.stage !== 'night' || !night || night.dawnAt === null) return reject('stale');
-      // The first night's deaths wait for the sheriff election (06 §5).
-      return state.electionDue ? beginElection(state, now, rng) : dawn(state, now, rng);
+      // The first night's deaths wait for the sheriff election (06 §5) — unless they decide the game (F16).
+      return state.electionDue && !nightDecides(state)
+        ? beginElection(state, now, rng)
+        : dawn(state, now, rng);
     }
     const by = action.type === 'timeout' ? 'timeout' : actor === 'host' ? 'host' : 'absent';
     return defaults(state, by, now, rng);
@@ -2068,6 +2096,9 @@ function decide(
       if (vote.confirmed[me - 1]) return reject('vote_confirmed');
       if (action.target !== 0 && !vote.candidates.includes(action.target)) {
         return reject('vote_target', {seat: action.target});
+      }
+      if (action.target !== 0 && !choicesOf(state, vote, me).includes(action.target)) {
+        return reject('vote_self');
       }
       if (vote.ballots[me - 1] === action.target) return [];
       return [{type: 'VoteCast', seat: me, target: action.target}];
@@ -2605,6 +2636,8 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
       wolfSplit: s.wolfSplit,
       exileTie: s.exileTie,
       idiotImmune: s.idiotImmune,
+      // A deal from before Q24 has no such setting: allowed, as it was played.
+      selfVote: s.selfVote !== false,
       deadSeeAll: s.deadSeeAll,
       decoys: s.decoys,
       timers: s.timers,
@@ -2879,7 +2912,7 @@ function stagePrompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[
       const options: Array<PromptOption<WerewolfAction>> = vote.confirmed[seat - 1]
         ? []
         : [
-            ...vote.candidates.map((c) => ({
+            ...choicesOf(state, vote, seat).map((c) => ({
               arg: String(c),
               action: {type: 'vote', target: c} as const,
             })),

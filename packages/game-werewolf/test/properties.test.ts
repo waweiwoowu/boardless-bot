@@ -54,6 +54,7 @@ const settingsArb: fc.Arbitrary<WerewolfSettings> = fc.record({
   knight: fc.boolean(),
   wolfKing: fc.boolean(),
   whiteWolf: fc.boolean(),
+  selfVote: fc.boolean(),
 });
 
 /** A count and settings the game accepts: a custom pick that can't be dealt falls back to the preset. */
