@@ -9,12 +9,14 @@ import {
   type WerewolfSettings,
 } from '../src/settings.js';
 import {
+  castAt,
   dealt,
   decide,
   endSpeeches,
   NINE,
   night,
   passSteps,
+  pickAt,
   play,
   TWELVE,
   voteAll,
@@ -447,8 +449,12 @@ describe('the wolf king (P5)', () => {
     const own = night(dealt(roles), {kill: 9}).state;
     expect(own.step).toMatchObject({seat: 9});
     expect(werewolfRules.view(own, {seat: 9}).ability).toBe('shoot');
-    const poisoned = night(dealt(roles), {kill: 0, poison: 9}).state;
-    expect(decide(poisoned, {seat: 9}, {type: 'aim', target: 1})).toEqual({
+    const poisoned = play(
+      night(dealt(roles), {kill: 0, poison: 9}).state,
+      {seat: 9},
+      {type: 'aim', target: 1},
+    ).state;
+    expect(decide(poisoned, {seat: 9}, {type: 'shoot'})).toEqual({
       rejected: 'poisoned',
       secret: true,
     });
@@ -460,7 +466,8 @@ describe('the wolf king (P5)', () => {
     ).state;
     shot = play(shot, {seat: 3}, {type: 'shoot'}).state;
     expect(shot.step).toMatchObject({seat: 9, lastWords: true});
-    expect(decide(shot, {seat: 9}, {type: 'aim', target: 1})).toEqual({
+    const lost = play(shot, {seat: 9}, {type: 'aim', target: 1}).state;
+    expect(decide(lost, {seat: 9}, {type: 'shoot'})).toEqual({
       rejected: 'ability_lost',
       secret: true,
     });
@@ -678,7 +685,7 @@ describe('⚡ 發動技能 (P5’s live check)', () => {
     expect(args(open(enlisting, 3), 3, 'ability')).toEqual(['c']);
     expect(mineOf(open(enlisting, 3), 3)).toBe('duel_later');
     expect(args(open(enlisting, 8), 8, 'ability')).toEqual(['b', 'c']);
-    expect(args(enlisting, 5, 'enlist')).toEqual(['y', 'n', 'ab']);
+    expect(args(enlisting, 5, 'enlist')).toEqual(['y', 'n', 'ok', 'ab']);
     // At night, nothing.
     expect(
       werewolfRules
@@ -737,5 +744,168 @@ describe('statistics (P5, 08 §4.3)', () => {
     s = play(play(s, {seat: 9}, {type: 'aim', target: 6}).state, {seat: 9}, {type: 'shoot'}).state;
     const stats = new Map(werewolfRules.stats!(s).map((x) => [x.seat, x.stats]));
     expect(stats.get(9)).toMatchObject({shots: 1, shotsGood: 1, exiled: 1});
+  });
+});
+
+describe('a seat that leaves (Q22; the review before P6, F9)', () => {
+  const left = (s: WerewolfState, seat: number) => play(s, 'system', {type: 'left', seat}).state;
+  const remove = (s: WerewolfState, seat: number) => play(s, 'host', {type: 'remove', seat});
+  /** Everyone living but `skip` says whether they run (the seats in `runs` do) and confirms. */
+  const decideRuns = (state: WerewolfState, runs: number[], skip: number) => {
+    let s = state;
+    for (const seat of living(s).filter((x) => x !== skip)) {
+      s = play(s, {seat}, {type: 'run', run: runs.includes(seat)}).state;
+      s = play(s, {seat}, {type: 'confirm'}).state;
+    }
+    return s;
+  };
+
+  it('stays alive until the host takes it out: then dead, cause left, no step, its role hidden', () => {
+    const s = left(dealt(NINE), 5);
+    expect(werewolfRules.view(s, 'public').departed).toEqual([5]);
+    expect(s.alive[4]).toBe(true);
+    expect(werewolfRules.leave!(s, 5)).toEqual({type: 'left', seat: 5});
+    expect(play(s, 'system', {type: 'left', seat: 5}).events).toEqual([]);
+    expect(werewolfRules.remove!(s, 5)).toEqual({type: 'remove', seat: 5});
+    expect(werewolfRules.remove!(s, 4)).toBeUndefined();
+    expect(rejected(decide(s, 'host', {type: 'remove', seat: 4}))).toBe('not_departed');
+    expect(rejected(decide(s, {seat: 1}, {type: 'remove', seat: 5}))).toBe('not_a_seat');
+    const r = remove(s, 5);
+    expect(types(r.events)).toEqual(['SeatRemoved']);
+    expect(r.state.alive[4]).toBe(false);
+    const v = werewolfRules.view(r.state, {seat: 1});
+    expect(v.deaths).toContainEqual({seat: 5, cause: 'left', night: null, day: 1});
+    expect(v.roles).toBeNull();
+    expect(r.state.log.at(-1)).toEqual({type: 'left', day: 1, seat: 5, badge: false});
+    expect(werewolfRules.remove!(r.state, 5)).toBeUndefined();
+    expect(rejected(decide(r.state, 'host', {type: 'remove', seat: 5}))).toBe('not_alive');
+  });
+
+  it('at night: its move is gone, and a pack waiting only for it decides — the witch’s turn opens', () => {
+    let s = dealt(NINE);
+    s = pickAt(pickAt(s, 8, 4).state, 9, 4).state;
+    expect(s.tonight!.kill).toBeNull();
+    s = remove(left(s, 7), 7).state;
+    expect(s.tonight!.kill).toBe(4);
+    expect(werewolfRules.view(s, {seat: 2}).witchTurn).toBe(true);
+    // The seer, still to check, and now the witch: never the seat that left.
+    expect(werewolfRules.awaited!(s)).toEqual([1, 2]);
+  });
+
+  it('runs the win check: the last werewolf taken out ends the game, and nobody who left is credited', () => {
+    let s = left(left(left(dealt(NINE), 7), 8), 9);
+    s = remove(remove(s, 7).state, 8).state;
+    const r = remove(s, 9);
+    expect(r.events.at(-1)).toEqual({type: 'GameOver', winner: 'good', reason: 'wolves_dead'});
+    const results = werewolfRules.outcome(r.state)!.results;
+    expect(results.find((x) => x.seat === 9)).toMatchObject({won: false, left: true});
+    expect(results.find((x) => x.seat === 1)).not.toHaveProperty('left');
+  });
+
+  it('in a speech: its turn passes; the last speaker gone opens the vote', () => {
+    const s = night(dealt(NINE), {kill: 0}).state;
+    const [first, second] = s.speeches!.order;
+    const r = remove(left(s, first!), first!);
+    expect(r.state.speeches!.order).not.toContain(first);
+    expect(werewolfRules.phase(r.state)).toBe(`speech:1:day:${second}`);
+    let t = s;
+    const order = s.speeches!.order;
+    for (const seat of order.slice(0, -1)) t = play(t, {seat}, {type: 'endSpeech'}).state;
+    const lastOne = order.at(-1)!;
+    expect(types(remove(left(t, lastOne), lastOne).events)).toEqual(['SeatRemoved', 'VoteBegan']);
+  });
+
+  it('in a vote: out of the voters and the candidates; a ballot for it is cast again; the last ✅ reveals', () => {
+    let s = endSpeeches(night(dealt(NINE), {kill: 0}).state);
+    s = castAt(castAt(s, 1, 5).state, 2, 5).state;
+    for (const seat of [3, 4, 6, 7, 8, 9]) s = castAt(s, seat, 7).state;
+    const r = remove(left(s, 5), 5);
+    expect(types(r.events)).toEqual(['SeatRemoved']);
+    expect(r.state.vote!.voters).not.toContain(5);
+    expect(r.state.vote!.candidates).not.toContain(5);
+    expect(r.state.vote!.ballots[0]).toBeNull();
+    expect(r.state.vote!.confirmed[0]).toBe(false);
+    expect(werewolfRules.awaited!(r.state)).toEqual([1, 2]);
+    s = castAt(r.state, 1, 7).state;
+    expect(types(castAt(s, 2, 7).events)).toContain('VotesRevealed');
+    // The last voter gone: the vote is revealed with the departure.
+    let t = endSpeeches(night(dealt(NINE), {kill: 0}).state);
+    for (const seat of [1, 2, 3, 4, 6, 7, 8, 9]) t = castAt(t, seat, 7).state;
+    expect(types(remove(left(t, 5), 5).events)).toEqual([
+      'SeatRemoved',
+      'VotesRevealed',
+      'Exiled',
+      'StepBegan',
+    ]);
+  });
+
+  it('in the election: the last undecided gone tells who runs; a candidate gone may leave one, elected', () => {
+    let s = night(dealt(NINE, SHERIFF), {kill: 0}).state;
+    expect(s.stage).toBe('enlist');
+    s = decideRuns(s, [1, 2], 6);
+    const r = remove(left(s, 6), 6);
+    expect(types(r.events)).toEqual(['SeatRemoved', 'RunsRevealed', 'SpeechesBegan']);
+    const gone = remove(left(r.state, 2), 2);
+    expect(gone.events[1]).toEqual({type: 'ElectionEnded', day: 1, sheriff: 1, why: 'alone'});
+  });
+
+  it('a sheriff gone: the badge is lost — at the choice of the day’s order, the speeches start without them', () => {
+    let s = night(dealt(NINE, SHERIFF), {kill: 0}).state;
+    s = decideRuns(s, [3], 0);
+    expect(s.stage).toBe('direction');
+    const r = remove(left(s, 3), 3);
+    expect(types(r.events)).toEqual(['SeatRemoved', 'SpeechesBegan']);
+    expect(r.state.sheriff).toBeNull();
+    expect(r.state.log.find((m) => m.type === 'left')).toEqual({
+      type: 'left',
+      day: 1,
+      seat: 3,
+      badge: true,
+    });
+  });
+
+  it('an idiot sheriff gone at his badge step loses the badge, and the night falls', () => {
+    let s = night(dealt(TWELVE, SHERIFF), {kill: 0}).state;
+    s = decideRuns(s, [4], 0);
+    s = play(s, {seat: 4}, {type: 'direction', dir: 'cw'}).state;
+    s = endSpeeches(s);
+    const ballots = Object.fromEntries(living(s).map((x) => [x, x === 4 ? 5 : 4]));
+    s = voteAll(s, ballots).state;
+    expect(s.stage).toBe('badge');
+    expect(s.badge?.seat).toBe(4);
+    const r = remove(left(s, 4), 4);
+    expect(types(r.events)).toEqual(['SeatRemoved', 'NightFell']);
+    expect(r.state.sheriff).toBeNull();
+  });
+});
+
+describe('the review before P6’s rules questions (Q24, F16)', () => {
+  it('lets a voter vote for themselves — unless the table’s custom says not (Q24)', () => {
+    const at = (settings: Partial<WerewolfSettings>) =>
+      endSpeeches(night(dealt(NINE, settings), {kill: 0}).state);
+    const args = (s: WerewolfState, seat: number) =>
+      werewolfRules.prompts(s, seat)[0]!.options.map((o) => o.arg);
+    expect(args(at({}), 4)).toContain('4');
+    const strict = at({selfVote: false});
+    expect(args(strict, 4)).not.toContain('4');
+    expect(args(strict, 4)).toContain('5');
+    expect(rejected(decide(strict, {seat: 4}, {type: 'vote', target: 4}))).toBe('vote_self');
+    expect(werewolfRules.view(strict, 'public').settings.selfVote).toBe(false);
+    // A deal from before the setting existed plays as it did: allowed.
+    const old = at({});
+    const {selfVote: _, ...settings} = old.settings;
+    expect(args({...old, settings: settings as WerewolfSettings}, 4)).toContain('4');
+    expect(werewolfSettings.fields.at(-1)).toMatchObject({key: 'selfVote', group: 'houserules'});
+  });
+
+  it('skips the sheriff election when the held night’s deaths decide the game (F16)', () => {
+    // 屠邊 with one god: the wolves kill the seer, and every god is dead at dawn.
+    const roles: RoleId[] = ['seer', 'villager', 'villager', 'villager', 'wolf', 'wolf'];
+    const r = night(dealt(roles, SHERIFF), {kill: 1});
+    expect(types(r.events)).not.toContain('ElectionBegan');
+    expect(r.events.at(-1)).toEqual({type: 'GameOver', winner: 'wolves', reason: 'gods_dead'});
+    // A night that decides nothing still holds the election first.
+    const quiet = night(dealt(roles, SHERIFF), {kill: 2});
+    expect(types(quiet.events)).toContain('ElectionBegan');
   });
 });

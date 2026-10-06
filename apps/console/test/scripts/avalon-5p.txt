@@ -26,9 +26,11 @@
 :tap Approve
 :as 5
 :tap Reject
-# The quest: the same two buttons for both members. Amy is good, so her Fail is refused.
+# The quest: the same two buttons for both members. Amy is good, so her Fail is refused: in person with the words
+# anyone gets for a secret refusal, the reason in her 👁 (once).
 :as 4
 :tap Fail
+:tap 👁
 :tap Success
 :as 1
 :tap 失敗

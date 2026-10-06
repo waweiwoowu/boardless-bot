@@ -57,7 +57,17 @@ before the bot or the console sees it.
   name) and `CREDITS.md`; `index.ts` points `GameDef.assets` there, `roleImage` names `roles/<myRole>`. Every role in
   `ROLES` needs its picture (a test checks).
 - **The end:** `summary` is the review alone, ending with the `/history` hint; the vote track is no longer sent.
-- **The team's ✅** is a disabled button until the draft has the team's size (`decide` still checks it).
+- **The team's ✅** is plain until the draft has the team's size, green then — never grey (Q20: Telegram Web can't show
+  it); a press before gets `decide`'s `team_size` refusal, the count it needs.
+- **Typed votes in person only (Q23):** the deal records the mode (`Dealt.mode`; absent in a log from before 2026-10-06 =
+  in person), and online `parseText` reads no vote — a word is table talk; the online vote prompt says to vote with the
+  buttons. The leader's typed team and the Assassin's typed seat are read in both modes.
+- **A seat that leaves (Q22):** `leave` → `SeatLeft` (public, `departed`); the outcome marks the seat `left` (no result
+  in the statistics). Whoever names Merlin is `assassinOf(state)`: the Assassin, else — the Assassin having left — the
+  lowest-numbered evil seat still at the table (a departed Assassin's pick goes with them); with none left, three
+  successes stand. The view's `assassin` tells that seat itself during the assassination (its teammates never learn
+  which of them is the Assassin — the secrecy property caught a first version that told the whole evil team) and
+  everyone once the game is over; the stand-in's 👁 says so.
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, so a menu still on screen
   after a deploy keeps pointing at the same fields.
 - **The evil channel (P3, 05 §8):** at an online table, during the assassination an evil player's typed text reaches
@@ -77,15 +87,10 @@ before the bot or the console sees it.
   legality (the 🗡️ confirm shows once a target is picked, but `decide` refuses `assassinate` without one).
 
 **Known gaps** (the review before P6, [14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md),
-2026-10-06):
-- Online, `parseText` reads "ok", "好", "no", "y"… during a vote before the text could be table talk — the last such
-  word reveals the vote (F8; Q23 proposes no typed votes online).
-- A departed Assassin forfeits the assassination (`assassin_timeout`: good wins) (F9; Q22 proposes the evil team's next
-  seat names Merlin).
-- `good_must_succeed`'s alert says "你是正義方" on screen until OK (F7), and the vote prompt shows the seat's own vote
-  before the reveal (F17).
-- `evolve` has no default branch: an event type a build doesn't know folds to `undefined`, which recovery can't draw
-  (F3) — roll back only with no game in flight.
+2026-10-06) — **fixed on `fix/p5-review`** but one: typed votes online (F8, above), a departed Assassin (F9, above),
+`good_must_succeed`'s alert in person (F7: the runner words every secret refusal alike there, the reason in 👁), and
+`evolve`'s default branch (F3: it throws on an unknown event type). **Left as recommended:** the vote prompt shows the
+seat's own vote before the reveal (F17).
 
 ## Tests
 

@@ -215,6 +215,11 @@ function evolve(state: ToyState, event: ToyEvent): ToyState {
       };
     case 'GameOver':
       return {...state, over: true, winners: event.winners, luckyRevealed: true};
+    default:
+      // An event a newer build added: recovery ends the game instead of folding it to undefined.
+      throw new Error(
+        `the toy game can't fold an unknown event: ${(event as {type: string}).type}`,
+      );
   }
 }
 

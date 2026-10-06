@@ -90,8 +90,8 @@ describe('the night prompt (S4, 06 §9)', () => {
       '🙅 不選',
       '✅ 確定',
     ]);
-    // ✅ is grey until there is a pick.
-    expect(rendered[0]!.buttons!.flat().at(-1)).toEqual({label: '✅ 確定', disabled: true});
+    // ✅ is plain until there is a pick (never grey: Telegram Web can't show it, Q20).
+    expect(rendered[0]!.buttons!.flat().at(-1)).toEqual({label: '✅ 確定', option: 'ok'});
     expect(rendered[0]!.text).toContain('再按「✅ 確定」');
   });
 
@@ -112,12 +112,19 @@ describe('the night prompt (S4, 06 §9)', () => {
       option: 'ok',
       style: 'success',
     });
-    // Confirmed: still alike — the buttons stay (a tap gets a popup), ✅ grey.
+    // Confirmed: still alike — the buttons stay (a tap gets a popup), ✅ plain — and whom is no longer on screen
+    // (the review before P6, F6): no name in the text, no ✓ on a button. Each role's 👁 says it.
     for (const seat of [7, 1, 5]) s = confirmAt(s, seat).state;
     const done = render(s);
     for (const r of done) expect(r).toEqual(done[0]);
-    expect(done[0]!.text).toContain('✅ 已確定：4 號 Amy');
-    expect(done[0]!.buttons!.flat().at(-1)).toEqual({label: '✅ 已確定', disabled: true});
+    expect(done[0]!.text).toContain('✅ 已確定（選了誰：按 👁 看）');
+    expect(done[0]!.text).not.toMatch(/4 號|Amy/);
+    expect(done[0]!.buttons!.flat().some((b) => b.label.includes('✓'))).toBe(false);
+    expect(done[0]!.buttons!.flat().at(-1)).toEqual({label: '✅ 已確定', option: 'ok'});
+    const peekOf = (seat: number) => werewolfUi.peek!(view(s, seat), ctxFor(9, 'zh', seat));
+    expect(peekOf(7)).toContain('7→4 號✓');
+    expect(peekOf(1)).toContain('查驗：4 號');
+    expect(peekOf(5)).toContain('今晚懷疑 4 號');
   });
 
   it('acks every night pick the same, whatever it meant (a toast can be glimpsed)', () => {
@@ -257,12 +264,12 @@ describe('the day', () => {
     expect(speech('online')).not.toContain('直接說');
   });
 
-  it('asks for a ballot, then ✅ — grey until there is a pick — and shows it, without buttons, once confirmed', () => {
+  it('asks for a ballot, then ✅ — plain until there is a pick — and shows it, without buttons, once confirmed', () => {
     let s = endSpeeches(night(dealt(NINE), {kill: 0}).state);
     const draw = () => werewolfUi.prompt(promptOf(s, 1), view(s, 1), ctxFor(9, 'zh', 1));
     expect(draw().text).toContain('投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。');
     expect(draw().text).not.toMatch(/輸入/);
-    expect(draw().buttons!.at(-1)).toEqual([{label: '✅ 確定', disabled: true}]);
+    expect(draw().buttons!.at(-1)).toEqual([{label: '✅ 確定', option: 'ok'}]);
     s = play(s, {seat: 1}, {type: 'vote', target: 0}).state;
     expect(draw().text).toContain('已選：🙅 棄票');
     expect(draw().buttons!.at(-1)).toEqual([{label: '✅ 確定', option: 'ok', style: 'success'}]);
@@ -416,7 +423,6 @@ describe('the settings and the copy', () => {
       'dead',
       'no_task',
       'not_alive',
-      'wolves_done',
       'guard_repeat',
       'confirmed',
       'no_pick',
@@ -466,11 +472,18 @@ describe('the settings and the copy', () => {
     }
   });
 
-  it('explains ⏭️ to the host without naming anyone at night', () => {
+  it('explains ⏭️ to the host without naming anyone at night — what it really does (14 F4)', () => {
     const s = dealt(NINE);
-    expect(werewolfUi.skipText!(view(s, 1), ctxFor(9))).toBe(
-      '⏭️ 略過：還沒完成夜晚行動的人，今晚就當作不行動。',
-    );
+    // The same words from every seat's view, whoever has acted: an unconfirmed pick stands, the witch keeps her turn.
+    const text =
+      '⏭️ 略過：還沒按確定的人，選好的就算數，沒選的今晚不行動；狼人若還沒決定，以已選的為準（女巫之後仍有她的回合）。\n' +
+      '天亮時會告訴大家房主略過了夜晚（不說是誰）。';
+    for (const seat of [1, 2, 7]) expect(werewolfUi.skipText!(view(s, seat), ctxFor(9))).toBe(text);
+    const picked = chooseAt(s, 7, 4).state;
+    expect(werewolfUi.skipText!(view(picked, 7), ctxFor(9))).toBe(text);
+    // Without a witch at the table, nothing about her turn.
+    const noWitch = dealt(['seer', 'villager', 'villager', 'villager', 'wolf', 'wolf']);
+    expect(werewolfUi.skipText!(view(noWitch, 1), ctxFor(6))).not.toContain('女巫');
   });
 
   it('labels the channels: the wolves, the dead, a speech, last words', () => {

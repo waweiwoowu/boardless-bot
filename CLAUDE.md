@@ -88,11 +88,18 @@ before ⚡). **The review before P6** ([14](.tasks/analysis/20261002_party-game-
 2026-10-06) found no rule wrong and the gate green (616 tests in 36 files); its findings are at the edges — the host's
 🔔/⏭️ at night following the secret `awaited` set, the confirmed night pick on screen, role-specific refusal alerts,
 recovery not isolated per game, seats that leave, online typed votes, Telegram Web's grey buttons — with eleven missing
-checks, the owner's questions **Q20–Q26** (open) and what P6 must settle first (a pure engine can't read a word pair:
-a content hook). **Still open:** Q20–Q26, then a short `fix/p5-review` branch (14 §6) before P6; from P4, online play
-(timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role art
-(18 placeholders); the friends' check of their notes; an online game with real players; naming each alpha's image
-(14 F13). No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+checks, the owner's questions **Q20–Q26** and what P6 must settle first (a pure engine can't read a word pair: a
+content hook). **Q20–Q26 are decided** (the owner, 2026-10-06: the recommendations) and **the fixes are built on
+`fix/p5-review`** ([14 §10](.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md#10-fixed-on-fix-p5-review-2026-10-06)):
+each game recovered on its own at boot; no grey buttons (a plain ✅ that says why); a confirmed night pick off the
+screen; in person a secret refusal worded alike, its reason in 👁; the host's 🔔/⏭️ at night all night, without a
+count, ⏭️ after a grace, a skip told at dawn; no typed votes online; a departed seat recorded — Werewolf's host takes
+it out with 🚪, Avalon's evil team names Merlin for a departed Assassin — and left out of the statistics; anyone's aim
+at a death step; self-votes a house rule; no election after a decided night; 644 tests in 36 files; the alphas'
+images named (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`). **Still open:** the owner's Telegram Web check (Q20), then
+merge and P6; from P4, online play (timers, channels, the witch's late prompt) and one real game with the house rules'
+confirmation (Q6); real role art (18 placeholders); the friends' check of their notes; an online game with real
+players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 

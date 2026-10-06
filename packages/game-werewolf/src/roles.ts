@@ -31,9 +31,10 @@ export type Team = 'good' | 'wolves';
 /**
  * How a player can leave the game. The night's causes stay secret until the end (06 §4); the day's are public:
  * `exile` (the vote), `shot` (the hunter's or the wolf king's), `boom` (a werewolf's self-destruct), `take` (whom the
- * white wolf king takes with him), `duel` (the knight's duel, whichever of the two dies).
+ * white wolf king takes with him), `duel` (the knight's duel, whichever of the two dies), `left` (a seat that left the
+ * table, taken out by the host: Q22 — no ability, no last words).
  */
-export type DeathCause = 'wolves' | 'poison' | 'exile' | 'shot' | 'boom' | 'take' | 'duel';
+export type DeathCause = 'wolves' | 'poison' | 'exile' | 'shot' | 'boom' | 'take' | 'duel' | 'left';
 
 /** What a role's night pick does (06 §4); a role without one gets a decoy "suspect" pick in person. */
 export type NightPower = 'kill' | 'guard' | 'check' | 'witch';

@@ -4,13 +4,15 @@ import type {InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity} from 'gr
 import {TransportError, type Transport, type TransportErrorKind} from '../transport/transport.js';
 import {splitMessageText, TELEGRAM_TEXT_LIMIT} from './message-limit.js';
 
-/** One button as the Bot API takes it: coloured (9.4), disabled (10.3), copying (`copy_text`) or a link. */
+/**
+ * One button as the Bot API takes it: coloured (9.4), copying (`copy_text`) or a link. Never disabled (Bot API 10.3):
+ * Telegram Web can't show a message with a grey button (Q20).
+ */
 function button(b: UiButton): InlineKeyboardButton {
   const base = {text: b.label, ...(b.style ? {style: b.style} : {})};
   if ('data' in b) return {...base, callback_data: b.data};
   if ('copyText' in b) return {...base, copy_text: {text: b.copyText}};
   if ('url' in b) return {...base, url: b.url};
-  if ('disabled' in b) return {...base, disabled: {}};
   // A game prompt's option must have been bound to step-checked callback data before it got here.
   throw new Error(`an unbound option button reached Telegram: "${b.label}"`);
 }

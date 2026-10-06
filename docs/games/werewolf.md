@@ -106,10 +106,11 @@ the election, counts the votes and announces every result, so nobody sits out to
    nobody away; online it comes with the last move.
 8. **Each dead player's step:** every death, one after the other, gets **the same message** — 💀 你出局了, last words
    when the rules give them (the first night's dead, and everyone who dies by vote or by a shot), and a button per
-   living seat with **⏭️ 結束**. Only an ability's tap does something: the **hunter** (not if poisoned) and the **wolf
-   king** (only when voted out or killed by the pack) aim, then **💥 確定開槍** shoots, and the day section says it
-   ("💥 5 號 Nova（獵人）開槍帶走了 4 號 Pixel"; the board too). Anyone else's tap gets a popup; they tap ⏭️ — and so does
-   a hunter who keeps his gun, who looks like everyone else. A sheriff hands the badge on first.
+   living seat with **⏭️ 結束**. Anyone may tap a seat, and **💥 確定開槍** then shows — the same screen for everyone —
+   but only an ability's 💥 does something: the **hunter** (not if poisoned) and the **wolf king** (only when voted out
+   or killed by the pack) shoot, and the day section says it ("💥 5 號 Nova（獵人）開槍帶走了 4 號 Pixel"; the board
+   too). Anyone else's 💥 gets a popup; they tap ⏭️ — and so does a hunter who keeps his gun, who looks like everyone
+   else. A sheriff hands the badge on first.
 9. **Speeches (🗣️):** with a sheriff, **they choose**: "➡️ 從 5 號 Ken 開始（順時針）" or "⬅️ 從 3 號 小王 開始（逆時針）" —
    from beside the lowest-numbered seat that died in the night, or beside the sheriff after a quiet night — and they
    speak last. Without one, clockwise from the seat after the lowest-numbered night death (a random seat after a quiet
@@ -190,6 +191,7 @@ lobby card lists any the host changed:
 | 翻牌的白痴 (a revealed idiot) | 不能再被放逐 · 可以再被放逐 | 不能再被放逐 |
 | 狼人自爆 (self-destruct) | 可以 · 不行 | 可以 |
 | 競選時自爆 (a self-destruct in the election) | 警徽流失 (no sheriff) · 延到隔天 (the election resumes the next day; a second loses the badge) — shown with the sheriff and self-destruct on | 警徽流失 |
+| 投給自己 (voting for yourself, in the exile vote and its PK) | 可以 · 不行 (your own seat isn't among your buttons) | 可以 |
 
 Whatever the rules, a guard doesn't stop the poison, and a player both attacked and poisoned dies once — by poison, so
 a hunter (or a wolf king) can't shoot.
@@ -250,8 +252,8 @@ The role card has **🖼 角色圖** beside 👁: your role's picture, **blurred
 - **The logs:** every pick and every ✅ is "seat 3 → NightMove", whatever it was (the witch's two answers are two of
   them); the defaults at a deadline or ⏭️ are one "system → DefaultsApplied", which counts nobody; a refusal that would
   say a role (a wolf's tie, the witch's wait, a /boom or /duel without the role) isn't logged, a typed /boom or
-  /duel shows as "(command at a playing table)", and opening ⚡ 發動技能 is "seat 3 → AbilityOpened" for anyone. One
-  exception: a hunter (or wolf king) who aims at his step and then taps ⏭️ shows as "seat 5 → Aimed". With 夜晚大家都點 off (online), only the players who act have a night
+  /duel shows as "(command at a playing table)", opening ⚡ 發動技能 is "seat 3 → AbilityOpened" for anyone, and an aim
+  at a death step is "seat 5 → Aimed" for anyone; the host's 🔔 at night logs no count. With 夜晚大家都點 off (online), only the players who act have a night
   prompt, so the owner reading the logs could tell who acted at night: **at a table the owner plays at online, turn
   🌙 夜晚大家都點 on** (the owner's decision, Q19 — off stays the online default).
 
@@ -277,19 +279,24 @@ talk. The host's board carries 🏁 to end a game early (after a confirmation).
     day section says both ("⏰ 3 號沒按確定（時間到）：以選好的為準", "⏰ 12 號沒投票（時間到）：算作棄票");
   - **a speech** ends; **a dead player's step** ends — a hunter who had aimed shoots; **the badge** goes where the
     sheriff picked, else it is torn up; **the sheriff's choice** of the order is clockwise.
-- **The host's board** has **🔔 提醒** (the players the game waits for get their prompt again — at night everyone who
-  hasn't moved, so it names nobody) and **⏭️ 略過** (the same defaults, now, after a question — never a name), in
-  person or online. The question goes once answered: nothing is left in the chat. **At night ⏭️ does what a deadline
-  does**, whatever its question says ("還沒完成夜晚行動的人，今晚就當作不行動" — to be reworded): a pick made but not
-  confirmed stands, no pick is no move, and if the wolves hadn't decided, their picks so far decide and **the witch
-  then still gets her turn** (another ⏭️, or her answer, ends it). Nobody is told that the host skipped the night
-  (see Known issues).
+- **The host's board** has **🔔 提醒** (the players the game waits for get their prompt again) and **⏭️ 略過** (the
+  same defaults, now, after a question — never a name), in person or online. The question goes once answered: nothing
+  is left in the chat. **At night** (Q21) both stay on the board all night, whoever has moved — **🔔** answers "🔔
+  已提醒還沒確定的玩家" with no number — and **⏭️ waits**: the shortest night plus 30 seconds (online, 30 seconds), or 20
+  seconds after a 🔔; before that its popup says how long. Then it does what a deadline does, as its question says: a
+  pick made but not confirmed stands, no pick is no move, and if the wolves hadn't decided, their picks so far decide
+  and **the witch then still gets her turn** (another ⏭️, or her answer, ends it). At dawn the day section tells
+  everyone "⏭️ 房主略過了夜晚：還沒確定的人，選好的算數，沒選的今晚不行動。" — naming nobody. A ⏭️ when nobody is left to
+  skip looks the same and does nothing.
 
 ## When something goes wrong
 
 - **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on — whenever it waits only
-  for seats that left, their defaults apply at once. **The seat stays alive in the game**: it still counts for who
-  wins (a departed wolf keeps the wolves going) and can be voted out — so vote it out, or end the game with 🏁.
+  for seats that left, their defaults apply at once. The seat stays alive until **the host takes it out**: the host's
+  board shows **🚪 讓 3 號 小王 出局**, and after a question the seat is out — like a death, but without last words or an
+  ability; its role is told at the end, a sheriff's badge is lost, and the day section says "🚪 3 號 小王
+  離開了遊戲，算出局". The game checks who wins, and goes on without the seat: its night move, its speech, its vote (a
+  ballot for it is cast again), its candidacy. A player who left gets no result in the statistics, win or loss.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; the game waits for its deadline, or the host's
   ⏭️.
 - **The host went quiet** (nothing from them for 10 minutes): everyone else's board offers **👑 接手房主**.
@@ -315,21 +322,19 @@ Anything else — a good player at night, someone out of turn, anyone during a v
 
 ## Known issues (2026-10-06)
 
-From [the review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); each is
-due to be fixed, and meanwhile:
+[The review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)'s findings are
+fixed (on `fix/p5-review`, 14 §10): no grey ✅ (a ✅ before a pick is plain and says "先點一位玩家"); after ✅ your
+night prompt no longer says whom you picked (👁 does); in person a refused tap's popup is the same for everyone —
+"這一下沒有作用：按 👁 看為什麼" — and 👁 then says why, once; the host's 🔔/⏭️ at night as above; anyone may aim at a
+death step; a player who leaves can be taken out (🚪) and gets no result; self-votes are a house rule. What remains:
 
-- **Telegram Web** (web.telegram.org) shows a prompt with a grey ✅ — the night, 上警, every vote, the badge, until a
-  pick — as "This message is currently not supported". Play on the phone app.
-- **After ✅ your night pick stays on your prompt until dawn** ("✅ 已確定：3 號…", and ✓ on that seat): once
-  confirmed, lay the phone face down.
-- **A refused tap's popup can say why** — the witch's "狼人還沒決定…" or "先問解藥：點 5 號＝救…", the guard's "不能連續兩晚
-  守同一個人…" — and it stays until OK: tap OK at once. (The witch's taps are refused until the prompt says
-  "🐺 狼人：已經決定了".)
-- **The host's ⏭️ at night acts at once and nobody is told**, and right after "🐺 狼人：已經決定了" it skips the
-  witch's turn: in person, use it only when the table agrees someone is stuck. 🔔's "已提醒 N 位" and whether ⏭️ shows
-  at all follow who hasn't confirmed yet.
-- **A player who leaves stays alive** (above), and still gets the game's win or loss in their statistics.
-- A player may vote for themselves in the exile vote; some tables don't allow it — say so before the game.
+- **Telegram Web** (web.telegram.org) is yet to be checked with the plain ✅ — until then, play on the phone app.
+- **In person, a refused tap at night still tells something**: a villager's pick is never refused, so a neighbour who
+  sees "這一下沒有作用" on your screen knows you have a role (not which). Tap carefully — the witch waits for
+  "🐺 狼人：已經決定了".
+- **🔔 buzzes the phones of whoever hasn't confirmed** — at night, in person, a buzz can be heard. Use it when the table
+  agrees someone is stuck.
+- **Your vote shows on your prompt until the reveal** ("✅ 你投了：5 號"): lay the phone down after voting.
 
 ## Statistics
 

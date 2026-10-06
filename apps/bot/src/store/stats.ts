@@ -21,7 +21,8 @@ export interface StandingRow {
 /**
  * The statistics queries (08 §4, §5): a player's finished games, the people they play with most, and the
  * leaderboard among the people they have shared a table with (08 §6: nobody else's numbers). Only finished games
- * count — an aborted one has no result — and fake players have no user, so they never appear.
+ * count — an aborted one has no result, nor has a seat that left mid-game (Q22) — and fake players have no user, so
+ * they never appear.
  */
 export class StatsRepo {
   constructor(private readonly db: Database.Database) {}
@@ -32,7 +33,8 @@ export class StatsRepo {
       .prepare(
         `SELECT gp.game_id, gp.game_type, gp.role, gp.team, gp.won, gp.stats_json, g.ended_at
          FROM game_players gp JOIN games g ON g.id = gp.game_id
-         WHERE gp.user_id = ? AND g.status = 'finished' AND (? IS NULL OR gp.game_type = ?)
+         WHERE gp.user_id = ? AND g.status = 'finished' AND gp.won IS NOT NULL
+           AND (? IS NULL OR gp.game_type = ?)
          ORDER BY g.ended_at, g.id`,
       )
       .all(userId, gameType ?? null, gameType ?? null) as PlayedRow[];
@@ -51,6 +53,7 @@ export class StatsRepo {
          JOIN games g ON g.id = me.game_id
          JOIN game_players other ON other.game_id = me.game_id
          WHERE me.user_id = ? AND g.status = 'finished' AND (? IS NULL OR me.game_type = ?)
+           AND me.won IS NOT NULL AND other.won IS NOT NULL
            AND other.user_id IS NOT NULL AND other.user_id <> me.user_id
          GROUP BY other.user_id
          ORDER BY games DESC, other.user_id
@@ -80,7 +83,7 @@ export class StatsRepo {
          SELECT gp.user_id AS user_id, count(*) AS games, coalesce(sum(gp.won), 0) AS wins
          FROM game_players gp
          JOIN games g ON g.id = gp.game_id AND g.status = 'finished'
-         WHERE gp.game_type = ? AND gp.user_id IN (SELECT user_id FROM circle)
+         WHERE gp.game_type = ? AND gp.won IS NOT NULL AND gp.user_id IN (SELECT user_id FROM circle)
          GROUP BY gp.user_id
          HAVING count(*) >= ?
          ORDER BY wins * 1.0 / count(*) DESC, games DESC, gp.user_id
@@ -95,7 +98,7 @@ export class StatsRepo {
       this.db
         .prepare(
           `SELECT count(*) AS n FROM game_players gp JOIN games g ON g.id = gp.game_id
-           WHERE gp.user_id = ? AND gp.game_type = ? AND g.status = 'finished'`,
+           WHERE gp.user_id = ? AND gp.game_type = ? AND g.status = 'finished' AND gp.won IS NOT NULL`,
         )
         .get(userId, gameType) as {n: number}
     ).n;

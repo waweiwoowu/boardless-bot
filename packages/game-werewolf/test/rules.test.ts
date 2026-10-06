@@ -149,11 +149,11 @@ describe('dawn (06 §4): every combination of guard, save, poison and target', (
     expect(s.stage).toBe('night');
     const {events, state} = night(s, {kill: 3, poison: 3});
     expect(deathsAt(events)).toEqual([{seat: 3, cause: 'poison'}]);
-    // The hunter's step: aiming is refused (a secret popup), only ⏭️ ends it.
+    // The hunter's step: he may aim, like anyone (F10), but 💥 is refused (a secret popup); only ⏭️ ends it.
     expect(state.stage).toBe('death');
     expect(state.step).toMatchObject({seat: 3});
-    const aim = decide(state, {seat: 3}, {type: 'aim', target: 8});
-    expect(aim).toEqual({rejected: 'poisoned', secret: true});
+    const aimed = play(state, {seat: 3}, {type: 'aim', target: 8}).state;
+    expect(decide(aimed, {seat: 3}, {type: 'shoot'})).toEqual({rejected: 'poisoned', secret: true});
   });
 });
 
@@ -362,20 +362,20 @@ describe('the wolves (06 §4)', () => {
     expect(decide(s, {seat: 7}, {type: 'night', target: 5})).toEqual({rejected: 'confirmed'});
     s = pickAt(pickAt(s, 8, 6).state, 9, 6).state;
     expect(s.tonight!.kill).toBe(6);
-    // A deadline decides with 7's pick alone: 8 and 9 (no pick, unconfirmed) are refused, secretly, and shown done.
+    // A deadline decides with 7's pick alone: 8 and 9 (no pick, unconfirmed) are shown done, and refused like any
+    // confirmed seat — a pick and ✅ alike (Q20: ✅ is always there) — not with words only a wolf gets.
     let late = chooseAt(dealt(NINE), 7, 4).state;
     late = play(late, 'system', {type: 'timeout', phase: 'night:1'}).state;
     expect(late.tonight!.kill).toBe(4);
-    expect(decide(late, {seat: 8}, {type: 'night', target: 5})).toEqual({
-      rejected: 'wolves_done',
-      secret: true,
-    });
+    expect(decide(late, {seat: 8}, {type: 'night', target: 5})).toEqual({rejected: 'confirmed'});
+    expect(decide(late, {seat: 8}, {type: 'confirm'})).toEqual({rejected: 'confirmed'});
     expect(werewolfRules.view(late, {seat: 8}).myConfirmed).toBe(true);
   });
 
   it('refuses ✅ without a pick, the same way for every role', () => {
     const s = dealt(NINE, {decoys: true});
-    for (const seat of [1, 4, 7])
+    // The witch (2) too, before the wolves have decided: ✅ is on every prompt (Q20), so its refusal mustn't differ.
+    for (const seat of [1, 2, 4, 7])
       expect(decide(s, {seat}, {type: 'confirm'})).toEqual({rejected: 'no_pick'});
   });
 
@@ -499,8 +499,8 @@ describe('the day (06 §5)', () => {
   it('takes a ballot that can change until ✅; the last ✅ reveals the vote (the owner’s live check)', () => {
     let s = endSpeeches(night(dealt(NINE), {kill: 0}).state);
     const args = (seat: number) => werewolfRules.prompts(s, seat)[0]!.options.map((o) => o.arg);
-    // ✅ only once there is a pick; without one it is refused.
-    expect(args(1)).not.toContain('ok');
+    // ✅ is there from the start (Q20: no grey button); without a pick it is refused.
+    expect(args(1)).toContain('ok');
     expect(decide(s, {seat: 1}, {type: 'confirm'})).toEqual({rejected: 'no_pick'});
     s = play(s, {seat: 1}, {type: 'vote', target: 7}).state;
     s = play(s, {seat: 1}, {type: 'vote', target: 8}).state;
@@ -578,12 +578,18 @@ describe('the day (06 §5)', () => {
     expect(r.state.step).toEqual({seat: 7, lastWords: true, aim: null});
   });
 
-  it('refuses an ability to anyone without one, secretly', () => {
+  it('takes anyone’s aim alike, and refuses 💥 to anyone without an ability, secretly (the review before P6, F10)', () => {
     const s = night(dealt(NINE), {kill: 4}).state;
-    expect(decide(s, {seat: 4}, {type: 'aim', target: 7})).toEqual({
+    // A villager's aim is an Aimed like the hunter's: the log line `seat:4 -> Aimed` names no role, and neither does a
+    // StepPassed after it. The screen is the same too: 💥 shows once aimed.
+    const aimed = play(s, {seat: 4}, {type: 'aim', target: 7});
+    expect(types(aimed.events)).toEqual(['Aimed']);
+    expect(werewolfRules.prompts(aimed.state, 4)[0]!.options.map((o) => o.arg)).toContain('ok');
+    expect(decide(aimed.state, {seat: 4}, {type: 'shoot'})).toEqual({
       rejected: 'no_ability',
       secret: true,
     });
+    expect(types(play(aimed.state, {seat: 4}, {type: 'pass'}).events)[0]).toBe('StepPassed');
   });
 });
 
@@ -729,6 +735,27 @@ describe('deadlines and the host’s ⏭️ (06 §3, §12)', () => {
     const s = timed();
     expect(rejected(decide(s, 'system', {type: 'timeout', phase: 'night:2'}))).toBe('stale');
     expect(rejected(decide(s, {seat: 1}, {type: 'timeout', phase: 'night:1'}))).toBe('not_a_seat');
+  });
+
+  it('keeps whom the night awaits a secret, gives its ⏭️ a grace, and tells a host’s skip at dawn (Q21)', () => {
+    const s = dealt(NINE, {nightMin: 20});
+    // The whole night, whoever is left: the host's 🔔 and ⏭️ mustn't follow it (F2).
+    expect(werewolfRules.waitSecret!(s)).toBe(true);
+    // ⏭️ from the shortest night plus 30 s (F5); none by day.
+    expect(werewolfRules.skipAfter!(s)).toBe(s.since + 20_000 + 30_000);
+    const day = night(s, {kill: 0}).state;
+    expect(werewolfRules.waitSecret!(day)).toBe(false);
+    expect(werewolfRules.skipAfter!(day)).toBeUndefined();
+    // A host's skip at night: the dawn after it says so in every view, naming nobody (the seats stay secret).
+    const skipped = play(chooseAt(s, 7, 4).state, 'host', {type: 'skip', phase: 'night:1'}).state;
+    for (const viewer of [{seat: 1}, {seat: 7}, 'public'] as const) {
+      const v = werewolfRules.view(skipped, viewer);
+      expect(v.hostSkips).toEqual([1]);
+      expect(v.lapses.filter((l) => l.stage === 'night')).toEqual([]);
+    }
+    // A deadline's defaults aren't a host's skip.
+    const timedOut = play(timed(), 'system', {type: 'timeout', phase: 'night:1'}).state;
+    expect(werewolfRules.view(timedOut, 'public').hostSkips).toEqual([]);
   });
 });
 

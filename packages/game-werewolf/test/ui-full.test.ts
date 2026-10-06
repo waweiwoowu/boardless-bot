@@ -62,7 +62,7 @@ describe('the sheriff election on screen (06 §5)', () => {
         {label: '🙋 上警', option: 'y'},
         {label: '🙅 不上警', option: 'n'},
       ],
-      [{label: '✅ 確定', disabled: true}],
+      [{label: '✅ 確定', option: 'ok'}],
       [{label: '⚡ 發動技能', option: 'ab'}],
     ]);
     expect(boardOf(s)).toContain(' 4 號 Amy　⏳');

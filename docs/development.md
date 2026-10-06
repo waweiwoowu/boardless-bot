@@ -187,10 +187,14 @@ packages built).
 | bot · `config`, `env`, `store`, `store-tables`, `health`, `access`, `i18n`, `copy`, `message-limit` | every env key and its fail-loud cases, `.env` loading, the migration runner and every repository, `/health`, access rules, copy limits and translations, message splitting |
 | console · `golden`, `session` | the golden transcripts, the meta-commands, the dev guard |
 
-616 tests in 36 files at `v0.1.0-alpha.4`. What they don't reach yet — a recovery that meets an undrawable game, the
-host's board at night, the runner's log lines as a property, the refusal alerts, Werewolf online and leaving through
-the core — is listed in [the review before P6](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)
-(§4, C1–C11).
+616 tests in 36 files at `v0.1.0-alpha.4`; **644** after the review's fixes (`fix/p5-review`), whose missing checks are
+tests now ([the review before P6](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md) §4,
+C1–C10): recovery that meets an unfoldable and an undrawable game (`runtime`), every game's `evolve` refusing an unknown
+event (`assertStrictEvolve`, in `playRandom`), the host's board at night and ⏭️'s grace, the refusal alerts in person
+and online, a seat that leaves and the host's 🚪, Werewolf online and through two restarts (`werewolf`), the Telegram
+keyboard without grey buttons (`bot`), online Avalon's typed "ok" relayed (`avalon`), and a property over what a seat's
+move logs whatever its role (`game-werewolf's properties`, through the test kit's `onCommand`). C11, the load test,
+is P7's.
 
 **The world** (`apps/bot/test/helpers/world.ts`) is the whole core over an in-memory database, the memory transport
 and a hand-driven clock: `await w.say(ming, '/new toy')`, `await w.tap(hua, '開始')`, `w.texts(wang)`,

@@ -11,11 +11,14 @@ export type ButtonStyle = 'success' | 'danger' | 'primary';
 
 /**
  * One button. A game's UI uses `option` (one of the options of the prompt it is drawing; the runtime turns it into
- * step-checked callback data) or `disabled` (shown, but does nothing: Bot API 10.3). The bot's own messages also use
- * `data` (raw callback data), `copyText` and `url`.
+ * step-checked callback data). The bot's own messages also use `data` (raw callback data), `copyText` and `url`.
+ *
+ * **No grey (`disabled`) buttons** (Q20, decided 2026-10-06): Telegram Web shows a message with one as "This message
+ * is currently not supported" (P5's live check). A button that can't do anything yet — ✅ before a pick — is a plain
+ * one whose press the game refuses with a popup that says why ("先選一位").
  */
 export type UiButton = {label: string; style?: ButtonStyle} & (
-  {option: string} | {data: string} | {copyText: string} | {url: string} | {disabled: true}
+  {option: string} | {data: string} | {copyText: string} | {url: string}
 );
 
 /**

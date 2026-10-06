@@ -155,8 +155,8 @@ describe('prompts', () => {
         {label: '4 Amy ✓', option: '4'},
         {label: '5 Ken', option: '5'},
       ],
-      // Disabled until the count is right (the friends' notes), then green and pressable.
-      [{label: '✅ 確認隊伍（1/2）', disabled: true}],
+      // Plain until the count is right (the friends' notes; never grey, Q20), then green.
+      [{label: '✅ 確認隊伍（1/2）', option: 'ok'}],
     ]);
     const full = play(s, {seat: 3}, {type: 'toggle', seat: 5}).state;
     expect(

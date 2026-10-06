@@ -435,7 +435,7 @@ boardless[1 小明]> :wait 20
   │ 已選：還沒有（0/2）
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ 確認隊伍（0/2） ✕]
+  │ [6 ✅ 確認隊伍（0/2）]
 boardless[1 小明]> # Round 1: 3 小王 leads and taps two seats.
 boardless[1 小明]> :as 3
 now 3 小王
@@ -449,7 +449,7 @@ boardless[3 小王]> :tap 1 小明
   │ 已選：1 號 小明（1/2）
   │ [1 1 小明 ✓] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ 確認隊伍（1/2） ✕]
+  │ [6 ✅ 確認隊伍（1/2）]
 boardless[3 小王]> :tap 4 Amy
   · [game] 1000 g1 seat:3 -> DraftChanged
 [3 小王] ✏️ #20
@@ -1112,11 +1112,15 @@ boardless[5 Ken]> :tap Reject
   │ Play your card: good can only play Success; evil may play either.
   │ A card is final. Only the number of Fails is shown, never who played them.
   │ [1 ✅ Success] [2 ❌ Fail]
-boardless[5 Ken]> # The quest: the same two buttons for both members. Amy is good, so her Fail is refused.
+boardless[5 Ken]> # The quest: the same two buttons for both members. Amy is good, so her Fail is refused: in person with the words
+boardless[5 Ken]> # anyone gets for a secret refusal, the reason in her 👁 (once).
 boardless[5 Ken]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Fail
-  💬 popup: You are good: you can only play Success
+  💬 popup: That didn't do anything: tap 👁 to see why
+boardless[4 Amy]> :tap 👁
+  💬 popup: ⛔ What you just tapped: You are good: you can only play Success
+(Tap 👁 again for your role.)
 boardless[4 Amy]> :tap Success
   · [game] 1000 g1 seat:4 -> QuestCardPlayed
   💬 toast: 🃏 Card played
@@ -1365,7 +1369,7 @@ boardless[1 小明]> :tap 失敗
   │ Picked: nobody yet (0/3)
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ Confirm (0/3) ✕]
+  │ [6 ✅ Confirm (0/3)]
 boardless[1 小明]> # Round 2: Amy leads and types the team, a typo first. From here, an edit prints its first line only.
 boardless[1 小明]> :edits off
 edits one line each
@@ -1513,7 +1517,7 @@ boardless[4 Amy]> :tap Approve
   │ Picked: nobody yet (0/3)
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ Confirm (0/3) ✕]
+  │ [6 ✅ Confirm (0/3)]
 boardless[4 Amy]> # Rejected: Ken leads, and the bot restarts in the middle of the vote.
 boardless[4 Amy]> :as 5
 now 5 Ken
@@ -1755,7 +1759,7 @@ boardless[5 Ken]> :tap Approve
   │ 已選：還沒有（0/3）
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ 確認隊伍（0/3） ✕]
+  │ [6 ✅ 確認隊伍（0/3）]
 boardless[5 Ken]> # Rejected twice: 1 小明 leads. Mid-vote, 3 looks at the vote track and 2 at the role card again.
 boardless[5 Ken]> :as 1
 now 1 小明
@@ -1990,7 +1994,7 @@ boardless[3 小王]> :tap 成功
   │ 已選：還沒有（0/2）
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ 確認隊伍（0/2） ✕]
+  │ [6 ✅ 確認隊伍（0/2）]
 boardless[3 小王]> # Round 3: 2 阿華 leads.
 boardless[3 小王]> :as 2
 now 2 阿華
@@ -2172,7 +2176,7 @@ boardless[3 小王]> :tap 成功
   │ 已選：還沒有（0/3）
   │ [1 1 小明] [2 2 阿華] [3 3 小王]
   │ [4 4 Amy] [5 5 Ken]
-  │ [6 ✅ 確認隊伍（0/3） ✕]
+  │ [6 ✅ 確認隊伍（0/3）]
 boardless[3 小王]> # Round 4: 3 小王 leads; the third success calls the Assassin.
 boardless[3 小王]> :as 3
 now 3 小王

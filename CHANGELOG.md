@@ -12,6 +12,16 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **A seat that leaves mid-game (Q22, `fix/p5-review`).** The game now records a departure (the engine's `leave`), and
+  **a seat that left gets no result**: neither a win nor a loss, so `/stats`, `/top` and `pnpm stats:rebuild` leave it
+  out. **Werewolf:** the departed seat no longer stays a living "ghost" until the table exiles an empty chair — the
+  host's board shows **🚪 讓 3 號 小王 出局**, and after a confirmation the seat is out as a death (cause `left`): no
+  last words, no ability, its role told at the end, the badge lost if it held it; the win check runs, and the night,
+  the speeches, the vote or the election goes on without it. The day section says "🚪 3 號 小王 離開了遊戲，算出局".
+  **Avalon:** when the Assassin has left, the evil team's lowest seat still at the table names Merlin (its 👁 says
+  so), instead of good winning by default. A 📵 seat (it may come back) is never offered for 🚪.
+- **Werewolf house rule 投給自己 (Q24):** whether a voter may vote for themselves in the exile vote and its PK — allowed
+  by default, as before; when not, the voter's own seat isn't among their buttons. In 📜 本桌規則.
 - **The review of 阿瓦隆 and 狼人殺 before P6** (docs, 2026-10-06): `.tasks/analysis/…/14_review-before-p6.md` — no
   rule found wrong; seventeen findings at the edges the tests miss (the host's 🔔/⏭️ at night, the night pick and
   refusal alerts on screen, recovery not isolated per game, seats that leave, online typed votes, Telegram Web's grey
@@ -261,6 +271,28 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **No grey buttons (Q20, `fix/p5-review`).** Telegram Web shows a message with a grey (`disabled`) button as "This
+  message is currently not supported" (P5's live check), which made Werewolf's night, the 上警 choice, every vote and
+  the badge, and Avalon's team, unusable there until a pick. A ✅ that can't do anything yet is now a plain button
+  (green once there is a pick) whose press says why — "先點一位玩家（或 🙅），再按 ✅ 確定", or the team's count.
+  `UiButton` has no `disabled` kind any more.
+- **The host's 🔔 and ⏭️ at night (Q21).** Whom Werewolf awaits at night is a secret, so the host's controls no longer
+  follow it: 🔔 and ⏭️ stay on the host's board all night; 🔔 answers "🔔 已提醒還沒確定的玩家" (no number, in the log
+  neither); ⏭️ waits for the shortest night plus 30 s — or 20 s after a 🔔 — and says when it can; a ⏭️ with nobody
+  left to skip answers like one that skipped; and dawn tells everyone "⏭️ 房主略過了夜晚", naming nobody. The question
+  now says what it does: a pick made stands, the wolves' picks that are in decide, the witch still gets her turn.
+- **In person, a refusal that would tell a role reads the same for everyone:** "這一下沒有作用：按 👁 看為什麼" — the
+  witch's "wait for the wolves", the guard's "not twice", the seer's "not yourself", a death step's "no ability",
+  Avalon's "good plays Success" — and the reason is in that player's next 👁, once. Online the specific words stay.
+- **Werewolf: a confirmed night pick is off the prompt.** After ✅ the prompt says "✅ 已確定（選了誰：按 👁 看）" without
+  the seat or its ✓ (a glimpsed "已確定：3 號" and 3 dead at dawn told a neighbour who the wolf was); every role's 👁
+  has the pick — a villager's now says whom they suspected.
+- **Werewolf: anyone may aim at a death step;** 💥 then shows on every dying player's screen, and only an ability's 💥
+  is accepted. The log no longer names a hunter who aimed and passed (`seat:5 -> Aimed` was the hunter's alone).
+- **Avalon: typed votes are read in person only (Q23).** Online "ok", "好" or "no" is table talk, relayed — no longer
+  an approval that could close the vote — and the vote prompt says to vote with the buttons.
+- **Werewolf: no sheriff election after a decided night.** When the held night's deaths end the game (a small 自訂
+  table), dawn is told at once instead of after an election nobody needed.
 - **Werewolf's rules version is 4 (P5):** the sheriff, self-destruct and the advanced roles; a shot's events are
   `Aimed` and `Shot` (the wolf king shoots too). A Werewolf game in progress at the deploy ends with a notice. The two
   P4 golden transcripts turn the sheriff and self-destruct off and play as before.
@@ -363,6 +395,13 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Fixed
 
+- **One game can no longer stop the boot (`fix/p5-review`).** Recovery rebuilt each game inside a `try` but redrew its
+  chats outside it, so one game whose state couldn't be drawn — a rollback across a new event type — stopped the
+  process, and Docker restarted it into the same failure. Each game is now recovered on its own and ended as
+  `replay_failed` on any error; every game's `evolve` refuses an event type it doesn't know (the test kit checks it).
+- **Werewolf's ✅ refusals read alike for every role.** With ✅ on every open prompt, a wolf whose pack a deadline
+  decided got "狼人今晚已經決定了" and the witch before the wolves "狼人還沒決定" where anyone else got "already
+  confirmed" or "pick first"; now everyone gets those.
 - **A typed English vote is read.** At an Avalon vote, "Approve" or "Reject" (the English buttons' own words) now
   vote, as do approve/reject/ok/accept/nope in any case — before, only 贊成/反對/y/n were read, and "Approve" got the
   "use the buttons" answer (P2's live checks). The English prompt says what can be typed.

@@ -384,21 +384,17 @@ function teamPrompt(view: AvalonView, ctx: RenderContext): UiMessage {
     buttons: [
       ...seatRows(seats, ctx, (s) => draft.includes(s)),
       [
-        // Shown disabled until the count is right (the friends' game: two leaders pressed it short); `decide`
-        // still checks the size, and a client without disabled buttons gets the refusal as before.
-        draft.length === size
-          ? {
-              label: t(`✅ 確認隊伍（${size}/${size}）`, `✅ Confirm (${size}/${size})`),
-              option: 'ok',
-              style: 'success' as const,
-            }
-          : {
-              label: t(
-                `✅ 確認隊伍（${draft.length}/${size}）`,
-                `✅ Confirm (${draft.length}/${size})`,
-              ),
-              disabled: true as const,
-            },
+        // Green once the count is right (the friends' game: two leaders pressed it short); before that a plain
+        // button whose press `decide` refuses with the count it needs — never a grey one, which Telegram Web
+        // can't show (Q20).
+        {
+          label: t(
+            `✅ 確認隊伍（${draft.length}/${size}）`,
+            `✅ Confirm (${draft.length}/${size})`,
+          ),
+          option: 'ok',
+          ...(draft.length === size ? {style: 'success' as const} : {}),
+        },
       ],
     ],
   });
@@ -474,7 +470,15 @@ function votePrompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContex
   }
   b.line()
     .line(t('贊成這支隊伍出任務嗎？', 'Send this team on the quest?'))
-    .line(t('（也可以輸入「贊成」或「反對」）', '(You can also type approve or reject.)'));
+    .line(
+      // Online a typed word is table talk, never a vote (Q23): only in person is typing one.
+      ctx.mode === 'online'
+        ? t(
+            '（請按按鈕投票：打的字會轉給同桌）',
+            '(Vote with the buttons: what you type goes to the table.)',
+          )
+        : t('（也可以輸入「贊成」或「反對」）', '(You can also type approve or reject.)'),
+    );
   if (view.myVote !== null) {
     b.line();
     b.line(
@@ -955,6 +959,9 @@ function peek(view: AvalonView, ctx: RenderContext): string {
     }
     if (view.myRole === 'assassin') {
       parts.push(t('三個任務成功後由你刺殺梅林', 'after three successes you name Merlin'));
+    } else if (view.stage === 'assassin' && view.assassin === view.me) {
+      // The Assassin left the table (Q22): the evil team's lowest seat still at it names Merlin.
+      parts.push(t('刺客離開了：由你代替刺殺梅林', 'the Assassin left: you name Merlin'));
     }
     if (view.myRole === 'morgana' && has('percival')) {
       parts.push(t('派西維爾把你當成梅林候選', 'Percival sees you as a Merlin candidate'));
@@ -1303,7 +1310,8 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
   }
   const a = view.assassination;
   if (view.reason === 'assassin_timeout') {
-    const assassin = roles.indexOf('assassin') + 1;
+    // Whoever was to name Merlin: the Assassin, or the stand-in for one who left (Q22).
+    const assassin = view.assassin ?? roles.indexOf('assassin') + 1;
     lines.push(
       t(
         `🗡️ 刺客 ${seatLabel(assassin, ctx)} 沒有出手`,

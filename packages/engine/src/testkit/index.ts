@@ -5,6 +5,7 @@ import {
   type GameEvent,
   type GameModule,
   type Outcome,
+  type Rejection,
   type Viewer,
 } from '../contract.js';
 import {deriveRng} from '../rng.js';
@@ -52,6 +53,11 @@ export interface PlayOptions {
   timeouts?: number;
   /** Called after every event: invariant checks. */
   onEvent?(state: unknown, event: GameEvent, index: number): void;
+  /**
+   * Called for every command `decide` answered, with the state it was decided in and the answer: checks on what a
+   * command's dispatch would log — its actor and the event types it appends (S6, the review before P6's C3).
+   */
+  onCommand?(state: unknown, command: Command<unknown>, result: GameEvent[] | Rejection): void;
 }
 
 export interface PlayResult<State = unknown, Event extends GameEvent = GameEvent> {
@@ -69,7 +75,8 @@ export interface PlayResult<State = unknown, Event extends GameEvent = GameEvent
  * Play one game to the end with random legal moves: each step, a random seat with an open prompt plays the game's
  * `autoplay` move or a random option, or the earliest deadline passes. Every event is checked to be plain JSON, and
  * so is the state after every command (they are stored and snapshotted as JSON); a game's `scrub` rewrites the log
- * after every command, as the store does in the commit. Throws when the game gets stuck (nothing to do and no
+ * after every command, as the store does in the commit; `evolve` must refuse an unknown event type
+ * ({@link assertStrictEvolve}). Throws when the game gets stuck (nothing to do and no
  * deadline, or only refusals) or doesn't end within `maxCommands`.
  */
 export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayResult {
@@ -110,6 +117,7 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
       now,
     }),
   );
+  assertStrictEvolve(module, state);
 
   const max = opts.maxCommands ?? 10_000;
   const timeouts = opts.timeouts ?? 0.1;
@@ -139,6 +147,7 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
       throw new Error(`stuck after ${commands} commands: no seat can act and no deadline is open`);
     }
     const result = module.decide(state, command, deriveRng(opts.seed, `cmd:${events.length + 1}`));
+    opts.onCommand?.(state, command, result);
     now += 1000 + rng.int(4000);
     if (isRejection(result)) {
       rejections += 1;
@@ -161,6 +170,24 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
 export function replay(game: AnyModule | GameDef, events: readonly GameEvent[]): unknown {
   const module = moduleOf(game);
   return events.reduce<unknown>((s, e) => module.evolve(s, e), module.initial());
+}
+
+/**
+ * Throws unless the game's `evolve` refuses an event type it doesn't know (the review before P6, F3): a log from a
+ * newer build — a rollback with a game in flight — must fail inside recovery's per-game `try`, which ends that game,
+ * not fold to `undefined` and break whatever draws the state next. {@link playRandom} checks it once per game.
+ */
+export function assertStrictEvolve(game: AnyModule | GameDef, state?: unknown): void {
+  const module = moduleOf(game);
+  let folded: unknown;
+  try {
+    folded = module.evolve(state ?? module.initial(), {type: '__unknown__'});
+  } catch {
+    return;
+  }
+  throw new Error(
+    `${module.id}: evolve folded an unknown event type to ${JSON.stringify(folded)} instead of throwing`,
+  );
 }
 
 /** Every viewer a game has: each seat, the public view, and the omniscient one once the game is over. */

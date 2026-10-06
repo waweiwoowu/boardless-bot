@@ -211,6 +211,19 @@ export function tableCopy(lang: Lang) {
         '房主也可以按看板上的 🏁 結束本局。',
         'The host can also end the game with 🏁 on the board.',
       ),
+    /** The host, when the game lets them take a seat that left out of it (Q22: Werewolf). */
+    seatLeftHostRemove: () =>
+      t(
+        '房主可以按看板上的「🚪 讓他出局」：他就算出局（身分到遊戲結束才公布），遊戲照常進行。',
+        'The host can press "🚪 Take … out" on the board: they count as out (their role told at the end), and the game goes on.',
+      ),
+    removeSeatButton: (label: string) => t(`🚪 讓 ${label} 出局`, `🚪 Take ${label} out`),
+    confirmRemove: (label: string) =>
+      t(
+        `🚪 讓 ${label} 出局？他已經離開牌桌：算作出局，身分到遊戲結束才公布，遊戲照常進行。這不能復原。`,
+        `🚪 Take ${label} out? They left the table: they count as out, their role told at the end, and the game goes on. This can't be undone.`,
+      ),
+    confirmRemoveButton: () => t('🚪 確定出局', '🚪 Take them out'),
     seatUnreachable: (label: string) =>
       t(
         `📵 ${label} 收不到訊息（可能封鎖了機器人）。可以等待，或按看板上的 🏁 結束本局。`,
@@ -322,13 +335,34 @@ export function tableCopy(lang: Lang) {
       n > 0
         ? t(`🔔 已提醒 ${n} 位玩家`, `🔔 Reminded ${n} player${n === 1 ? '' : 's'}`)
         : t('現在沒有要等的人', 'Nobody to wait for now'),
+    /** 🔔 while whom the game awaits is a secret (Werewolf's night): no count, whoever is still awaited (F2). */
+    remindedSecret: () => t('🔔 已提醒還沒確定的玩家', "🔔 Reminded whoever hasn't confirmed"),
     remindCooldown: () => t('剛提醒過了，等一下再按', 'Just reminded: give them a moment'),
+    /** ⏭️ during the game's grace (Werewolf's night, Q21): when it can, and the 🔔 way to get there sooner. */
+    skipTooSoon: (seconds: number, bell: number) =>
+      t(
+        `⏭️ 還不能略過：再等 ${seconds} 秒；或先按 🔔 提醒，${bell} 秒後就能略過。`,
+        `⏭️ Not yet: wait ${seconds} s more, or press 🔔 first — ${bell} s later you can skip.`,
+      ),
     skipGeneric: () =>
       t(
         '⏭️ 略過還沒行動的玩家？他們會套用這個階段的預設。',
         "⏭️ Skip the players who haven't acted? They get this stage's default.",
       ),
     promptClosed: () => t('⌛ 已結束', '⌛ Closed'),
+    /**
+     * In person, any refusal whose reason would tell a role (the witch's "wait for the wolves", the guard's "not the
+     * same player twice"): the same words for everyone, on a screen a neighbour may glance at (the review before P6,
+     * F7). The reason is in the seat's next 👁.
+     */
+    secretRefusal: () =>
+      t('這一下沒有作用：按 👁 看為什麼', "That didn't do anything: tap 👁 to see why"),
+    /** That next 👁: the reason, once, then the popup is the role again. */
+    secretRefusalPeek: (reason: string) =>
+      t(
+        `⛔ 剛才那一下：${reason}\n（再按一次 👁 看身分）`,
+        `⛔ What you just tapped: ${reason}\n(Tap 👁 again for your role.)`,
+      ),
     /** The popup with what this seat knows: no secret is ever in a message's text (S5). */
     peekButton: () => t('👁 看身分', '👁 Show my role'),
     /** The role picture: blurred and protected, deleted again after a few seconds (a tapped spoiler stays open). */

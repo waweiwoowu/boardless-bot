@@ -72,6 +72,11 @@ export interface WerewolfSettings {
   knight: boolean;
   wolfKing: boolean;
   whiteWolf: boolean;
+  /**
+   * A voter may vote for themselves in the exile vote and its PK (the default, as P4 played it), or not: the table's
+   * custom decides (Q24, 2026-10-06).
+   */
+  selfVote: boolean;
 }
 
 export const DEFAULT_SETTINGS: WerewolfSettings = {
@@ -106,6 +111,7 @@ export const DEFAULT_SETTINGS: WerewolfSettings = {
   knight: false,
   wolfKing: false,
   whiteWolf: false,
+  selfVote: true,
 };
 
 /** A stage's deadline as stored: whole seconds within reason (a value from another build falls back). */
@@ -145,6 +151,7 @@ export const settingsSchema = z.object({
   knight: z.boolean().catch(DEFAULT_SETTINGS.knight),
   wolfKing: z.boolean().catch(DEFAULT_SETTINGS.wolfKing),
   whiteWolf: z.boolean().catch(DEFAULT_SETTINGS.whiteWolf),
+  selfVote: z.boolean().catch(DEFAULT_SETTINGS.selfVote),
 });
 
 /** The gods a setting asks for, in the game's order. */
@@ -252,6 +259,8 @@ const fields: SettingField<WerewolfSettings>[] = [
   {key: 'knight', values: [false, true], shown: custom, group: 'roleset'},
   {key: 'wolfKing', values: [false, true], shown: custom, group: 'roleset'},
   {key: 'whiteWolf', values: [false, true], shown: custom, group: 'roleset'},
+  // The review before P6 (Q24): whether a voter may vote for themselves, the table's custom.
+  {key: 'selfVote', values: [true, false], group: 'houserules'},
 ];
 
 export const werewolfSettings: SettingsSpec<WerewolfSettings> = {

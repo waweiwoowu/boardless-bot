@@ -170,6 +170,11 @@ export class GameRunner {
   private readonly imageTimers = new Map<number, unknown>();
   /** Tables whose last game's outro is still running (in memory). */
   private readonly outros = new Map<number, Map<number, OutroChat>>();
+  /**
+   * In person, each seat's last secret refusal, by `gameId:seat` (in memory): its reason is said in the seat's next
+   * 👁, not in the alert ({@link refusalText}). Gone with the phase, the seat's next accepted move, or once shown.
+   */
+  private readonly refusals = new Map<string, Rejection>();
   private readonly clock: Intl.DateTimeFormat;
 
   constructor(private readonly o: RunnerOptions) {
@@ -342,6 +347,9 @@ export class GameRunner {
       }
       if (outcome) this.finishInStore(live, state, outcome, opts.now);
     });
+    // A refusal kept for 👁 is moot once its phase is over, or once its seat has moved since.
+    if (phase !== live.phase) this.forgetRefusals(gameId);
+    else if (typeof actor === 'object') this.refusals.delete(`${gameId}:${actor.seat}`);
     live.state = state;
     live.seq = fromSeq + decided.length;
     live.phase = phase;
@@ -386,9 +394,30 @@ export class GameRunner {
     const result = this.dispatch(live.game.id, {seat}, option.action, {now, step: cb.step});
     if (result.ok) return {kind: 'ok', toast: live.def.ui.ack?.(option.action, lang) ?? '✅'};
     if (result.reason === 'rejected') {
-      return {kind: 'rejected', text: live.def.ui.rejection(result.rejection, lang)};
+      return {kind: 'rejected', text: this.refusalText(live, seat, result.rejection, lang)};
     }
     return {kind: 'stale'};
+  }
+
+  /**
+   * A refusal's words for its seat. In person, one the game marks secret reads the same for everyone: its reason
+   * would name a role on a phone a neighbour may glance at — the witch's "wait for the wolves", the guard's "not the
+   * same player twice", Avalon's "good plays Success" — in an alert that stays until OK (the review before P6, F7).
+   * The reason waits in the seat's next 👁, opened on purpose. Online, where nobody looks over a shoulder, the game's
+   * own words.
+   */
+  private refusalText(live: LiveGame, seat: number, rejection: Rejection, lang: Lang): string {
+    if (!rejection.secret || live.game.mode !== 'in_person') {
+      return live.def.ui.rejection(rejection, lang);
+    }
+    this.refusals.set(`${live.game.id}:${seat}`, rejection);
+    return tableCopy(lang).secretRefusal();
+  }
+
+  private forgetRefusals(gameId: number): void {
+    for (const key of [...this.refusals.keys()]) {
+      if (key.startsWith(`${gameId}:`)) this.refusals.delete(key);
+    }
   }
 
   /**
@@ -439,9 +468,10 @@ export class GameRunner {
     // The reply lands below the sections, between them and the prompt: it says how to line them up again.
     const hint = tableCopy(lang).tableHint();
     if (isRejection(action)) {
-      // The text was for the game but can't be used as it is (`12` at a ten-seat table): say why.
+      // The text was for the game but can't be used as it is (`12` at a ten-seat table): say why — in person, a
+      // secret reason in 👁 only, since the reply stays in the chat.
       this.o.outbox.send(user.telegram_id, {
-        text: `${live.def.ui.rejection(action, lang)}\n${hint}`,
+        text: `${this.refusalText(live, seat, action, lang)}\n${hint}`,
         silent: true,
       });
       return;
@@ -466,12 +496,11 @@ export class GameRunner {
     const reply = result.ok
       ? ack
       : result.reason === 'rejected'
-        ? live.def.ui.rejection(result.rejection, lang)
+        ? this.refusalText(live, seat, result.rejection, lang)
         : tableCopy(lang).gameMissing();
     say(reply, !this.live.has(live.game.id));
   }
 
-  /** The 👁 popup (`pk:<code>:<step>:`): valid for the whole game the role card was dealt in. */
   /**
    * 🖼 on the role card (`pk:<code>:<step>:img`): the seat's role picture, blurred and protected, at the bottom of the
    * chat — deleted again after {@link ROLE_IMAGE_MS} (a tapped photo spoiler stays open) or when the game ends. A
@@ -510,10 +539,20 @@ export class GameRunner {
     return copy.roleImageSent(seconds);
   }
 
+  /**
+   * The 👁 popup (`pk:<code>:<step>:`): valid for the whole game the role card was dealt in. Right after a secret
+   * refusal in person, it says that refusal's reason once instead ({@link refusalText}).
+   */
   peek(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     const seated = this.seatOf(user, cb.code);
     if (!seated || cb.step < seated.live.game.start_step) return undefined;
     const {live, seat} = seated;
+    const key = `${live.game.id}:${seat}`;
+    const refused = this.refusals.get(key);
+    if (refused) {
+      this.refusals.delete(key);
+      return tableCopy(lang).secretRefusalPeek(live.def.ui.rejection(refused, lang));
+    }
     const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
     return live.def.ui.peek?.(
       live.def.module.view(live.state, {seat}),
@@ -744,7 +783,10 @@ export class GameRunner {
   /**
    * Boot recovery (03 §6): every game still marked playing is rebuilt from its snapshot and the events after it,
    * its deadlines re-armed and every chat brought back in line ("🔄 已恢復"). A game whose rules this build doesn't
-   * have, or whose log no longer replays, is ended gracefully instead of guessed at.
+   * have, or whose log no longer replays — or whose rebuilt state can't be drawn — is ended gracefully instead of
+   * guessed at. **Each game is recovered on its own** (the review before P6, F3): one that throws anywhere, from the
+   * replay to its redrawn chats, ends as `replay_failed` and the boot goes on, instead of stopping the process and
+   * leaving Docker to restart it into the same failure.
    */
   recover(now: number): {resumed: number; ended: number} {
     const {store} = this.o;
@@ -752,36 +794,27 @@ export class GameRunner {
     let ended = 0;
     for (const game of store.games.playing()) {
       const def = this.o.games.get(game.game_type);
-      let why: string | undefined;
-      let rebuilt: {state: unknown; seq: number} | undefined;
+      let why: string;
       if (!def) why = 'game_unavailable';
       else if (def.module.rulesVersion !== game.rules_version) why = 'rules_changed';
       else {
         try {
-          rebuilt = this.rebuild(def, game);
+          this.resume(def, game);
+          resumed += 1;
+          continue;
         } catch (err) {
-          this.o.log(`[game] g${game.id} does not replay: ${errorText(err)}`);
+          this.o.log(`[game] g${game.id} does not recover: ${errorText(err)}`);
+          // Whatever got as far as memory (the cache, timers) goes again: the game is ended instead.
+          this.drop(game.id);
           why = 'replay_failed';
         }
       }
-      if (why || !def || !rebuilt) {
-        this.endUnloaded(game, why ?? 'replay_failed', now);
-        ended += 1;
-        continue;
+      try {
+        this.endUnloaded(game, why, now);
+      } catch (err) {
+        this.o.log(`[game] g${game.id} could not be ended at boot: ${errorText(err)}`);
       }
-      const live: LiveGame = {
-        game,
-        def,
-        state: rebuilt.state,
-        seq: rebuilt.seq,
-        phase: def.module.phase(rebuilt.state),
-      };
-      this.live.set(game.id, live);
-      this.byTable.set(game.table_id, game.id);
-      this.resync(game.table_id, {recovered: true});
-      this.arm(live);
-      this.o.onAfterDispatch?.(game.id);
-      resumed += 1;
+      ended += 1;
     }
     // A table left marked playing without a game (a crash between two commits) is finished.
     for (const table of store.tables.open()) {
@@ -793,14 +826,47 @@ export class GameRunner {
   }
 
   /**
-   * A seat left during the game (04 §9): its board and everyone's show 🚪, and if the game now waits only for seats
-   * that left, their defaults apply at once — nobody is coming back to act for them.
+   * A seat left during the game (04 §9): the game records it (its `leave`, dispatched as the system — Q22: no result
+   * for the seat, and Avalon's call passes on from a departed Assassin), every board shows 🚪, and if the game now
+   * waits only for seats that left, their defaults apply at once — nobody is coming back to act for them.
    */
-  seatLeft(tableId: number): void {
+  seatLeft(tableId: number, seat: number, now: number): void {
     const live = this.liveAt(tableId);
     if (!live) return;
+    const action = live.def.module.leave?.(live.state, seat);
+    if (action !== undefined) {
+      try {
+        const result = this.dispatch(live.game.id, 'system', action, {now});
+        if (!result.ok) this.o.log(`[game] g${live.game.id} seat ${seat} left: ${result.reason}`);
+      } catch (err) {
+        this.o.log(`[game] g${live.game.id} seat ${seat} left: ${errorText(err)}`);
+      }
+      if (!this.live.has(live.game.id)) return; // it ended the game
+    }
     this.refresh(tableId);
     this.arm(live);
+  }
+
+  /** The seats that left which the host may take out of the game now (Q22: 🚪 on the host's board). */
+  removable(tableId: number): number[] {
+    const live = this.liveAt(tableId);
+    const remove = live?.def.module.remove;
+    if (!live || !remove) return [];
+    return this.o.store.seats
+      .list(tableId)
+      .filter((s) => s.status === 'left' && remove(live.state, s.seat_no) !== undefined)
+      .map((s) => s.seat_no);
+  }
+
+  /**
+   * The host's 🚪, confirmed (Q22): a seat that left is taken out of the game — the game's `remove`, dispatched as
+   * the host (Werewolf: out, as a death). Answered by state: stale when the seat can't be taken out now.
+   */
+  removeSeat(tableId: number, seat: number, now: number): DispatchResult {
+    const live = this.liveAt(tableId);
+    if (!live || !this.removable(tableId).includes(seat)) return {ok: false, reason: 'stale'};
+    const action = live.def.module.remove!(live.state, seat)!;
+    return this.dispatch(live.game.id, 'host', action, {now});
   }
 
   /** Give the fake players their cue without a dispatch (a seat changed hands: `/dev as`). */
@@ -856,10 +922,28 @@ export class GameRunner {
     };
   }
 
-  /** What the host's ⏭️ would do now, for its confirmation (the host's own view: nothing it may not know). */
+  /** Whether whom the game awaits is a secret now (Werewolf's night): the host's controls mustn't follow it (F2). */
+  waitSecret(tableId: number): boolean {
+    const live = this.liveAt(tableId);
+    return Boolean(live && live.def.module.waitSecret?.(live.state));
+  }
+
+  /** When the host's ⏭️ may apply the defaults now (the game's grace: Werewolf's night), if the phase has one. */
+  skipAfter(tableId: number): number | undefined {
+    const live = this.liveAt(tableId);
+    return live?.def.module.skipAfter?.(live.state);
+  }
+
+  /**
+   * What the host's ⏭️ would do now, for its confirmation (the host's own view: nothing it may not know). While
+   * whom the game awaits is a secret, the question is asked even with nobody left to skip — its absence would say so.
+   */
   skipText(tableId: number, chatId: number, lang: Lang): string | undefined {
     const live = this.liveAt(tableId);
-    if (!live?.def.module.skip?.(live.state)) return undefined;
+    if (!live?.def.module.skip) return undefined;
+    if (!live.def.module.skip(live.state) && !live.def.module.waitSecret?.(live.state)) {
+      return undefined;
+    }
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return undefined;
@@ -872,13 +956,18 @@ export class GameRunner {
 
   /**
    * The host's ⏭️, confirmed (04 §9): the game's defaults for every awaited seat, dispatched as the host at the step
-   * the question was asked in — a phase that moved on meanwhile makes it stale.
+   * the question was asked in — a phase that moved on meanwhile makes it stale. While whom the game awaits is a
+   * secret, a skip with nobody left to skip does nothing and answers like one that did (F2).
    */
   skip(tableId: number, step: number, now: number): DispatchResult {
     const live = this.liveAt(tableId);
-    const action = live?.def.module.skip?.(live.state);
-    if (!live || action === undefined) return {ok: false, reason: 'stale'};
-    return this.dispatch(live.game.id, 'host', action, {now, step});
+    if (!live) return {ok: false, reason: 'stale'};
+    const action = live.def.module.skip?.(live.state);
+    if (action !== undefined) return this.dispatch(live.game.id, 'host', action, {now, step});
+    const table = this.o.store.tables.get(live.game.table_id);
+    return live.def.module.waitSecret?.(live.state) && table?.step === step
+      ? {ok: true, events: [], ended: false}
+      : {ok: false, reason: 'stale'};
   }
 
   /** Seats with something to do now (the fake players' cue): a prompt without options is a part already done. */
@@ -999,6 +1088,23 @@ export class GameRunner {
     });
   }
 
+  /** One game back in play at boot: rebuilt, cached, its chats lined up and its deadlines re-armed. Throws as it can. */
+  private resume(def: GameDef, game: GameRow): void {
+    const rebuilt = this.rebuild(def, game);
+    const live: LiveGame = {
+      game,
+      def,
+      state: rebuilt.state,
+      seq: rebuilt.seq,
+      phase: def.module.phase(rebuilt.state),
+    };
+    this.live.set(game.id, live);
+    this.byTable.set(game.table_id, game.id);
+    this.resync(game.table_id, {recovered: true});
+    this.arm(live);
+    this.o.onAfterDispatch?.(game.id);
+  }
+
   private rebuild(def: GameDef, game: GameRow): {state: unknown; seq: number} {
     const {module} = def;
     let state =
@@ -1071,6 +1177,7 @@ export class GameRunner {
 
   private drop(gameId: number): void {
     this.disarm(gameId);
+    this.forgetRefusals(gameId);
     for (const key of [...this.records]) if (key.startsWith(`${gameId}:`)) this.records.delete(key);
     const live = this.live.get(gameId);
     this.live.delete(gameId);
@@ -1158,7 +1265,11 @@ export class GameRunner {
       live.def.module.prompts(live.state, seat).some((p) => p.key === key && isOpen(p)),
     );
     const reminded = this.sendAgain(live, seats);
-    if (reminded > 0) this.o.log(`[game] ${table.code} g${gameId} reminded ${reminded} (${key})`);
+    // How many, at night, would count the role-holders still to act (R20): not logged then.
+    if (reminded > 0) {
+      const count = live.def.module.waitSecret?.(live.state) ? '' : ` ${reminded}`;
+      this.o.log(`[game] ${table.code} g${gameId} reminded${count} (${key})`);
+    }
   }
 
   private disarm(gameId: number): void {
@@ -1202,7 +1313,10 @@ export class GameRunner {
         : {...board, text, silent: true};
     }
     // The host's powers over a slow table (04 §9): 🔔 buzzes whoever the game waits for, ⏭️ gives them its defaults.
-    const waiting = this.awaited(live.game.id).length > 0;
+    // While whom it awaits is a secret (Werewolf's night) they stay all phase: their coming and going would tell
+    // the host who still has a move to make (the review before P6, F2).
+    const waiting =
+      this.awaited(live.game.id).length > 0 || Boolean(live.def.module.waitSecret?.(live.state));
     const nudge = waiting
       ? [
           [
@@ -1211,11 +1325,16 @@ export class GameRunner {
           ],
         ]
       : [];
+    // A seat that left, which the game lets the host take out (Q22: Werewolf's departed living seat), one row each.
+    const out = this.removable(ctx.table.id).map((seat) => {
+      const name = ctx.infos.find((i) => i.seat === seat)?.name ?? '';
+      return [button(copy.removeSeatButton(copy.seat(seat, name)), `out${seat}`)];
+    });
     return {
       ...board,
       text,
       silent: true,
-      buttons: [...nudge, [button(copy.endGameButton(), 'end')]],
+      buttons: [...nudge, ...out, [button(copy.endGameButton(), 'end')]],
     };
   }
 

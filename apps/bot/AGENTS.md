@@ -107,7 +107,10 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   early — drawn with the seats as `game_players` recorded them (the table may have renumbered since). `role()` sends
   the role card again and deletes the old one.
 - **A rejection a game marks `secret` isn't logged at all**: its seat would say who is good, and even a line without
-  one would follow the presser's own `tapped` line. Unlogged, a refused secret press looks like any stale tap.
+  one would follow the presser's own `tapped` line. Unlogged, a refused secret press looks like any stale tap. **In
+  person its words aren't shown either** (`refusalText`, the review's F7): the alert — or a typed command's reply —
+  is "這一下沒有作用：按 👁 看為什麼" for everyone, and the reason waits in `refusals` (in memory, by game and seat) for
+  that seat's next 👁, once; gone with the phase or the seat's next accepted move. Online the game's words.
 - **The outro** (the friends' game, 2026-10-04): when a game finishes, each chat gets the game's last announcement
   alone, with ▶️ 看復盤 (`h:<code>:<step>:outro`, answered by state) in a `section` slot keyed `outro`; the review is
   held and the table service skips the post-game card (`outroHeld`) until the press or `OUTRO_MS` (20 s, the
@@ -137,16 +140,18 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   doesn't change it). A reminder, like the host's 🔔 (`remind`), sends the **awaited** seats' open prompts again at the
   bottom — new messages, so they buzz — with the old ones deleted. The host's board has 🔔 and ⏭️ while someone is
   awaited; ⏭️ (`skip`) asks first (the game's `skipText`) and its answer carries the step, so a phase that moved on
-  makes it stale; 🔔 cools down 30 s per table. *Known gap ([14 F2, F5](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)):*
-  where `awaited` is a secret (Werewolf's night), the buttons' coming and going and 🔔's "已提醒 N 位" tell the host
-  something about it, and a night ⏭️ applies at once without telling the table (Q21).
+  makes it stale; 🔔 cools down 30 s per table. **While whom the game awaits is a secret** (its `waitSecret`:
+  Werewolf's night; Q21, the review's F2 and F5) the host's 🔔 and ⏭️ stay the whole phase, 🔔 answers "已提醒還沒確定的
+  玩家" and logs no count (nor does the halfway reminder's line), and a ⏭️ with nobody left answers like one that
+  skipped (`skip` returns ok, nothing dispatched). **⏭️'s grace** (`skipAfter`): before it the table service answers
+  when it can (`skipTooSoon`) — unless a 🔔 of the same step is at least 20 s old (`REMIND_GRACE_MS`); checked at the
+  question and at the answer.
 - **Recovery** (`recover()`, at boot): every game still `playing` is rebuilt from its snapshot plus the events after
   it, its deadlines re-armed, and every chat resynced (role card if missing, board edited with "🔄 已恢復", exactly the
   prompts the seat has now). A game whose module is missing or whose `rules_version` changed is ended
-  (`rules_changed`, `game_unavailable`, `replay_failed`), never guessed at. *Known gap
-  ([14 F3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)):* only the rebuild is inside
-  the per-game `try` — a throw in `phase()` or the resync escapes `recover()`, which `index.ts` doesn't guard, so one such
-  game stops the boot (Docker restarts it into the same failure).
+  (`rules_changed`, `game_unavailable`, `replay_failed`), never guessed at. **Each game on its own** (`resume`, the
+  review's F3): any throw from the rebuild to the resync and the re-arm ends that game as `replay_failed` (whatever got
+  into memory is dropped first), ending it is guarded too, and the boot goes on.
 - The runner never changes a table's lobby state: it sets `playing` at the start and `finished` at the end, and calls
   the table service's `onGameEnded` hook.
 
@@ -188,11 +193,14 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   this phase, so it carries the step. **An answered question is deleted** (`settle`; the owner's second live check:
   "好的。" after every ⏭️ was spam) — what it did shows on the board, the card or a message of its own; a cancel is a
   popup, and a ⏭️ question its phase overtook goes too, with the expired popup.
-- **A seat that leaves mid-game** is marked 🚪 and the runner re-arms (`seatLeft`): in a game with defaults (`skip`),
-  whenever everyone it waits for has left, their defaults apply at once — the game goes on, and everyone is told so.
-  A 📵 seat might come back, so it waits for the deadline or the host's ⏭️ instead. The seat stays in the game (a
-  living Werewolf seat counts for the win checks) and `game_players` records its result like any other — the review's
-  F9 and Q22.
+- **A seat that leaves mid-game** is marked 🚪, and the runner (`seatLeft`) first dispatches the game's `leave` as the
+  system (Q22: the log records it; Avalon passes a departed Assassin's call on), then redraws and re-arms: in a game with
+  defaults (`skip`), whenever everyone it waits for has left, their defaults apply at once — the game goes on, and
+  everyone is told so. A 📵 seat might come back, so it waits for the deadline or the host's ⏭️ instead. **The host's
+  🚪** (`removable`, `removeSeat`): for each departed seat the game can `remove` now (Werewolf: a living one), a row
+  "🚪 讓 3 號 小王 出局" on the host's board (`h:…:out3`, step-checked) asks first (`outok3`, answered by state); the
+  leave notice tells the host. A seat that left gets no result: the outcome marks it `left`, `game_players.won` stays
+  NULL, and the statistics skip it.
 - **A host who went quiet** (no update for `HOST_CLAIM_AFTER_MS`, 10 minutes, from `users.last_seen_at`): everyone
   else's lobby card and board get 👑 接手房主 when drawn (`/table` draws it); a press is answered by state (the host
   still quiet now), moves the host (audited `host_claim`) and tells the table.
@@ -239,7 +247,8 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
   `language_code` for every message, fan-out included. The table service redraws only that user's view. The command
   menu can't follow it: menus are per Telegram language (a per-chat menu would be a Bot API call from a handler).
 - **`TelegramTransport`:** plain text (no parse mode), spoilers as entities, `protect_content`, silent sends, link
-  previews off, buttons as raw inline keyboards (`style`, `disabled`, `copy_text`); an edit without buttons sends an
+  previews off, buttons as raw inline keyboards (`style`, `copy_text`; never `disabled`: Telegram Web can't show it,
+  Q20); an edit without buttons sends an
   empty keyboard, which removes them. A long text is split; a message with spoilers is kept whole.
 - **Menus and the profile are set at boot, per token** (`registerCommandMenu`, `registerBotProfile`), and the owner's
   menu again on the owner's first contact (`registerOwnerMenu`; it fails with "chat not found" before that). The

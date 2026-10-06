@@ -58,7 +58,12 @@ now: nobody waits for them). Q19 is decided: the online default stays (no decoys
 ([14](.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)) found no rule wrong; it lists what
 the property tests don't reach — the host's 🔔/⏭️ at night, the night pick and refusal alerts on screen, recovery not
 isolated per game, seats that leave, online typed votes, Telegram Web's grey buttons — with the missing checks and the
-owner's open questions Q20–Q26; a short `fix/p5-review` branch comes before P6 (誰是臥底). No release yet: **`v0.1.0` is
+owner's questions Q20–Q26 — all decided the same day (the recommendations), and **the fixes are built on
+`fix/p5-review`** ([14 §10](.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md#10-fixed-on-fix-p5-review-2026-10-06)):
+recovery per game, no grey buttons, the confirmed night pick off the screen, secret refusals worded alike in person,
+the host's night controls with a grace, no typed votes online, a departed seat recorded (Werewolf's host takes it out
+with 🚪; Avalon's evil team names Merlin for a departed Assassin) and left out of the statistics, self-votes a house
+rule — 644 tests; the owner's Telegram Web check is what remains before P6 (誰是臥底). No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
@@ -217,8 +222,9 @@ decisions. A new initiative gets a new folder. Current:
 - **Same screen for everyone** where alignment could leak: identical quest buttons (and the same "card played"
   prompt and toast afterwards, whichever card); Werewolf's **night prompt the same for every living player** in person
   (a button per living seat, 🙅, ✅ and 👁 — what a tap does is the role's, said only in 👁; ✅ shows by the seat's own
-  pick, never its role; a refused pick is a secret popup, never a missing button) and **its death step the same for
-  every death** (a hunter who doesn't shoot stays hidden); Werewolf's self-destruct and the knight's duel behind
+  pick, never its role; a refused pick is a secret popup, never a missing button; once confirmed the prompt says no
+  name and keeps no ✓) and **its death step the same for every death** (anyone may aim, 💥 then shows for all, and
+  only an ability's 💥 is accepted: a hunter who doesn't shoot stays hidden, in the log too); Werewolf's self-destruct and the knight's duel behind
   **⚡ 發動技能**, the same button on every living player's latest message by day (the screen it opens is the opener's
   own: their role's abilities, the owner's choice — a glance at an opened screen shows the role), or typed (`/boom`,
   `/duel 5`) — never a wolf-only or knight-only button on a closed screen — refused with the same words to anyone; role
@@ -229,6 +235,16 @@ decisions. A new initiative gets a new folder. Current:
   closes on OK (a message marked `peek` gets the button). A spoiler once tapped stays open on a phone, and a borrowed
   phone showed a role that way (the friends' game, 2026-10-04). **The board is public:** a seat's own secret never
   goes on its pinned board (P1's toy game leaked its oracle that way until the console's transcript showed it).
+- **No grey buttons** (Q20, 2026-10-06): Telegram Web shows a message with a `disabled` button as "not supported", so
+  `UiButton` has none. A button that can't act yet (✅ before a pick) is a plain one whose press the game refuses with
+  words that say why — the same words for every role.
+- **In person, a secret refusal reads the same for everyone:** the runner answers any rejection a game marks `secret`
+  with "這一下沒有作用：按 👁 看為什麼" (an alert stays on screen until OK; a typed reply stays in the chat) and keeps the
+  reason for that seat's next 👁, once. Online the game's own words. So mark every refusal that would tell a role
+  `secret` — it is unlogged too.
+- **A seat that leaves is the game's business too** (Q22): the runner dispatches the game's `leave` at once (the log
+  records it; `SeatResult.left` keeps the seat out of the statistics), and offers the host 🚪 for a departed seat the
+  game can `remove` (Werewolf: out, as a death) — never a 📵 one, which may come back.
 - **Engines are pure:** no I/O, no `Date.now()`, no `Math.random()`; a crypto-seeded RNG per game whose seed is never
   shown. **State and events are plain JSON** — events are stored and the state snapshotted as JSON; the test kit
   checks it.
@@ -282,7 +298,10 @@ decisions. A new initiative gets a new folder. Current:
   seat's tap), and dawn comes from the system's own deadline. **Nor may a system move's event count say it:** the
   night's defaults are folded from the one `DefaultsApplied`, not a `NightMove` per seat it confirmed. A game's typed
   command (`/boom`, `/duel 5`) is masked like a move, and its secret refusals aren't logged; opening ⚡ 發動技能 is
-  `AbilityOpened` for anyone who taps it, whatever their role. With decoys off (online)
+  `AbilityOpened` for anyone who taps it, whatever their role; a death step's aim is `Aimed` for anyone (a property
+  re-decides every seat's command under each other role and checks the line). While whom a game awaits is a secret
+  (`waitSecret`: Werewolf's night), the host's 🔔 keeps no count — not in its answer, not in the log — its 🔔/⏭️ stay
+  all phase, and ⏭️ waits for the game's grace (`skipAfter`). With decoys off (online)
   the tap lines still show who acts at night: the owner turns 🌙 夜晚大家都點 on at an online table they play at (Q19,
   decided 2026-10-06; off stays the online default).
 - **Table talk is relayed, never stored or logged** (04 §8): at an online table, text a seated player sends that the
@@ -293,11 +312,13 @@ decisions. A new initiative gets a new folder. Current:
   to fit the code outside dev (`pnpm db:reset` refuses).
 - **A new event type replays forward, not back.** Adding one without a rules-version bump (Avalon's `TeamWithdrawn`,
   Werewolf's `AbilityOpened`) is fine for the next deploy, but an older build doesn't know it: roll back only with no
-  game in flight. Recovery isn't isolated per game yet — a game it can't draw stops the boot
-  ([14 F3](.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)).
+  game in flight. Recovery is per game since the review's fixes (14 F3): a game an older build can't fold or draw is
+  ended as `replay_failed` and the boot goes on — so every `evolve` must throw on an event type it doesn't know (the
+  test kit's `assertStrictEvolve`, run by `playRandom`).
 - **Look past the views.** The secrecy model covers what a view holds; a phone shows more — a refused tap's alert
   (on screen until OK), the host's 🔔/⏭️ while the game waits on a secret, a pick kept in a prompt's text, a log line
-  after a role-only event. For a new game, check each of them; 14 §3 lists where Avalon and Werewolf still fall short.
+  after a role-only event. For a new game, check each of them; 14 §3 lists what Avalon and Werewolf did wrong (all fixed
+  on `fix/p5-review`, 14 §10).
 - **The runner image holds only what the process needs**: anything new read from disk at runtime needs its own `COPY`
   in `apps/bot/Dockerfile`, or it works in dev and fails in the image — a new game package needs its `package.json`
   in the `base` stage, its `dist/` in the runner and, with pictures, its `assets/`, as `game-avalon` and

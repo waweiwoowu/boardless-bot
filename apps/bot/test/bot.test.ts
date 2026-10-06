@@ -1,6 +1,7 @@
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame} from '@boardless/game-avalon';
+import {werewolfGame} from '@boardless/game-werewolf';
 import {GrammyError, HttpError} from 'grammy';
 import type {User} from 'grammy/types';
 import {afterEach, describe, expect, it} from 'vitest';
@@ -510,19 +511,20 @@ describe('a table through Telegram', () => {
   });
 });
 
-describe('Avalon through Telegram (P2)', () => {
-  type Keyboard = {inline_keyboard: Array<Array<{text: string; callback_data?: string}>>};
-  /** The newest button in a chat whose label contains `label`: its callback data. */
-  const button = (t: ReturnType<typeof setup>, chatId: number, label: string): string => {
-    const found = [...t.calls('sendMessage'), ...t.calls('editMessageText')]
-      .filter((p) => p.chat_id === chatId)
-      .flatMap((p) => (p.reply_markup as Keyboard | undefined)?.inline_keyboard.flat() ?? [])
-      .filter((b) => b.text.includes(label))
-      .at(-1);
-    if (!found?.callback_data) throw new Error(`no button "${label}"`);
-    return found.callback_data;
-  };
+type Keyboard = {inline_keyboard: Array<Array<{text: string; callback_data?: string}>>};
 
+/** The newest button in a chat whose label contains `label`: its callback data. */
+function button(t: ReturnType<typeof setup>, chatId: number, label: string): string {
+  const found = [...t.calls('sendMessage'), ...t.calls('editMessageText')]
+    .filter((p) => p.chat_id === chatId)
+    .flatMap((p) => (p.reply_markup as Keyboard | undefined)?.inline_keyboard.flat() ?? [])
+    .filter((b) => b.text.includes(label))
+    .at(-1);
+  if (!found?.callback_data) throw new Error(`no button "${label}"`);
+  return found.callback_data;
+}
+
+describe('Avalon through Telegram (P2)', () => {
   it('a team typed as `1 3 4`, confirmed and voted on: presses answered at once, choices masked', async () => {
     const t = setup({}, undefined, [avalonGame as GameDef]);
     await t.send(textUpdate('/new 阿瓦隆', OWNER));
@@ -575,6 +577,36 @@ describe('Avalon through Telegram (P2)', () => {
     await t.send(callbackUpdate(confirm, OWNER));
     expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
       expect.objectContaining({text: zh.buttonExpired()}),
+    ]);
+  });
+});
+
+describe('no grey buttons (Q20: Telegram Web, 14 F11)', () => {
+  it('sends a prompt whose ✅ waits for a pick as a plain button; its press says why, the same for everyone', async () => {
+    const t = setup({}, undefined, [werewolfGame as GameDef]);
+    await t.send(textUpdate('/new 狼人殺', OWNER));
+    await t.send(textUpdate('/dev fake 5', OWNER));
+    await t.send(textUpdate('/go', OWNER));
+    await t.send(callbackUpdate(button(t, OWNER.id, '看好了'), OWNER));
+    const night = [...t.calls('sendMessage'), ...t.calls('editMessageText')]
+      .filter((p) => p.chat_id === OWNER.id && String(p.text).startsWith('🌙 第 1 夜'))
+      .at(-1)!;
+    const rows = (night.reply_markup as Keyboard).inline_keyboard;
+    // What Telegram gets: every button pressable — no `disabled` anywhere (Web shows such a message as unsupported).
+    for (const b of rows.flat()) {
+      expect(Object.keys(b).sort()).toEqual(
+        'style' in b ? ['callback_data', 'style', 'text'] : ['callback_data', 'text'],
+      );
+    }
+    expect(rows.slice(-3)).toEqual([
+      [{text: '🙅 不選', callback_data: expect.stringMatching(/^nt:4821:\d+:0$/)}],
+      [{text: '✅ 確定', callback_data: expect.stringMatching(/^nt:4821:\d+:ok$/)}],
+      [{text: '👁 看身分', callback_data: expect.stringMatching(/^pk:4821:\d+:$/)}],
+    ]);
+    const answered = t.calls('answerCallbackQuery').length;
+    await t.send(callbackUpdate(rows.at(-2)![0]!.callback_data!, OWNER));
+    expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
+      expect.objectContaining({text: '先點一位玩家（或 🙅），再按 ✅ 確定', show_alert: true}),
     ]);
   });
 });
@@ -669,14 +701,14 @@ describe('TelegramTransport', () => {
     ]);
   });
 
-  it('renders coloured, disabled and callback buttons, and edits with no buttons as an empty keyboard', async () => {
+  it('renders coloured and callback buttons, and edits with no buttons as an empty keyboard', async () => {
     expect(
       inlineKeyboard([
         [
           {label: '✅', data: 'v:1:2:y', style: 'success'},
           {label: '❌', data: 'v:1:2:n', style: 'danger'},
         ],
-        [{label: 'not you', disabled: true}],
+        [{label: 'copy', copyText: '4821'}],
       ]),
     ).toEqual({
       inline_keyboard: [
@@ -684,7 +716,7 @@ describe('TelegramTransport', () => {
           {text: '✅', style: 'success', callback_data: 'v:1:2:y'},
           {text: '❌', style: 'danger', callback_data: 'v:1:2:n'},
         ],
-        [{text: 'not you', disabled: {}}],
+        [{text: 'copy', copy_text: {text: '4821'}}],
       ],
     });
     expect(() => inlineKeyboard([[{label: 'x', option: '1'}]])).toThrow(/unbound option/);

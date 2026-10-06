@@ -29,7 +29,7 @@ export function errorKind(err: unknown): TransportErrorKind {
 
 /**
  * Where messages go (03 §8), grammY-free: Telegram in production, the console in dev, memory in tests. The outbox is
- * its only caller. Buttons arrive resolved — `data`, `copyText`, `url` or `disabled`, never a prompt `option`.
+ * its only caller. Buttons arrive resolved — `data`, `copyText` or `url`, never a prompt `option`.
  * Every method rejects with a {@link TransportError}.
  */
 export interface Transport {

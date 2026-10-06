@@ -160,12 +160,12 @@ describe('a table of Avalon', () => {
     ]);
     expect(w.last(ming)).toContain('已選：3 號 小王（1/2）');
     expect(w.tableOf(ming)!.step).toBe(step);
-    // ✅ is shown disabled until the count is right; a forged press is still refused by the rules.
+    // ✅ is plain until the count is right (never grey: Telegram Web can't show it, Q20); its press says why.
     expect(w.buttonsOf(w.transport.last(ming.id)!).at(-1)).toEqual({
       label: '✅ 確認隊伍（1/2）',
-      disabled: true,
+      data: `t:4821:${step}:ok`,
     });
-    expect(await w.pressData(ming, `t:4821:${step}:ok`)).toEqual({
+    expect(await w.tap(ming, '確認隊伍（1/2）')).toEqual({
       text: '需要 2 人，你選了 1 人',
       alert: true,
     });
@@ -531,6 +531,27 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
       ),
     );
     expect(w.logs.filter((l) => l.includes('DefaultsApplied'))).toHaveLength(2);
+  });
+
+  it('relays "ok" typed during an online vote as table talk, not a vote (Q23; 14 F8, C9)', async () => {
+    const {w, gameId} = await online();
+    await w.tap(ken, '1 Ken');
+    await w.tap(ken, '2 Amy');
+    await w.tap(ken, 'Confirm');
+    // Everyone but 小明 votes; then 小明 answers a friend with "ok" — the last vote, had it been read as one.
+    await w.tap(ken, 'Approve');
+    await w.tap(amy, 'Reject');
+    await w.tap(wang, '贊成');
+    await w.tap(hua, '反對');
+    const before = w.store.games.events(gameId).length;
+    await w.say(ming, 'ok');
+    expect(w.store.games.events(gameId)).toHaveLength(before);
+    expect(w.last(wang)).toBe('💬 5 號 小明：ok');
+    // The prompt says so: online the buttons vote.
+    expect(w.texts(ming)).toContainEqual(
+      expect.stringContaining('（請按按鈕投票：打的字會轉給同桌）'),
+    );
+    expect(w.texts(ming).join('\n')).not.toContain('也可以輸入「贊成」');
   });
 
   it('relays table talk, and opens the evil channel during the assassination (04 §8, 05 §8)', async () => {

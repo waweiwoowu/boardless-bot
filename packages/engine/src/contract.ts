@@ -113,6 +113,11 @@ export interface SeatResult {
   role?: string;
   team?: string;
   survived?: boolean;
+  /**
+   * The seat left the table during the game (recorded by the game's `leave`): its result isn't counted in anyone's
+   * statistics — neither a win nor a loss (Q22, decided 2026-10-06).
+   */
+  left?: boolean;
 }
 
 /** How a game ended: the winning seats, a reason code (`assassin_missed`, `most_points`…) and every seat's result. */
@@ -215,6 +220,31 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
    * (wrong where a seat that acted may still change its mind, like an Avalon vote: such a game says who it awaits).
    */
   awaited?(state: State): Seat[];
+  /**
+   * A seat left the table during the game (04 §9): the action that records it, dispatched by the system at once —
+   * so the log knows, the statistics leave the seat out (`SeatResult.left`), and the game can go on without it
+   * (Avalon: a departed Assassin's call passes to the evil team). Undefined: nothing to record.
+   */
+  leave?(state: State, seat: Seat): Action | undefined;
+  /**
+   * The host's 🚪 for a seat that left (Q22): the action that takes it out of the game — Werewolf: out, as a death,
+   * its role hidden until the end — dispatched as the host after a confirmation. Undefined: not now (already out, or
+   * the game has nothing of the kind).
+   */
+  remove?(state: State, seat: Seat): Action | undefined;
+  /**
+   * Whether whom the game awaits is a secret now (Werewolf's night: who still has a move to make would say who has a
+   * role). Then the host's board keeps 🔔 and ⏭️ for the whole phase, whoever is awaited; 🔔 answers without a
+   * count; and a ⏭️ with nothing left to skip looks like one that skipped (the review before P6, F2). `awaited` still
+   * tells the runtime whom a reminder goes to. Default: never.
+   */
+  waitSecret?(state: State): boolean;
+  /**
+   * The earliest time the host's ⏭️ may apply the defaults now, when the phase has a grace (Werewolf's night: the
+   * shortest night plus 30 s, so a host can't cut a role's turn short — F5, Q21). The bot also lets it through 20 s
+   * after a 🔔 in the same phase. Undefined: at once.
+   */
+  skipAfter?(state: State): number | undefined;
   /**
    * Typed input from a seat (`1 3 4` as a team): the action, a {@link Rejection} that explains why the text can't be
    * used (`12` at a ten-seat table), or undefined when the text isn't for the game.

@@ -52,8 +52,9 @@ scripts\docker-up.bat 0.1.0-alpha.4                                      # deplo
 ```
 
 The release procedure does this after the rehearsal on the test bot (CLAUDE.md, "Release procedure"). The builds
-of the alphas so far: alpha.1 `0.1.0-d08020e`, alpha.2 `0.1.0-9d7c717`, alpha.3 `0.1.0-2f78849`, alpha.4
-`0.1.0-c0db0cb`.
+of the alphas so far — **named on this PC since 2026-10-06** (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`): alpha.1
+`0.1.0-d08020e`, alpha.2 `0.1.0-9d7c717`, alpha.3 `0.1.0-2f78849`, alpha.4 `0.1.0-c0db0cb`. From the next tag on,
+tag with `git tag -a` (alpha.1–4 are lightweight tags; re-creating them would rewrite pushed tags).
 
 ## Check it
 
@@ -81,9 +82,11 @@ branch it is that branch's build. To go back to a known release, deploy it by na
 
 **Roll back only with no game in flight.** A rules-version change already ends a game in flight. But a build that
 added an event type *without* one (Avalon's ↩️ take-back, Werewolf's ⚡) is fine going forward, while an older build
-doesn't know that event: a game whose log holds one may fail its recovery — and for now one game that can't be drawn
-stops the boot ([the review, F3](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)). Before
-a rollback, `/admin` shows what is open and `/admin end <code>` ends it.
+doesn't know that event: a game whose log holds one fails its recovery, and is ended ("⚙️ 系統更新，本局提前結束",
+`replay_failed`) — each game on its own since the review's fixes (F3), so the boot goes on, but the game is lost. The
+review's fixes added three such events (`SeatLeft` in both games, Werewolf's `SeatRemoved`), so rolling back from them
+to alpha.4 or earlier ends a game where someone left. Before a rollback, `/admin` shows what is open and
+`/admin end <code>` ends it.
 
 The container restarts by itself (`restart: unless-stopped`), also after a fatal error such as a network outage at
 boot. **Never** delete the `boardless-data` volume to "fix" a schema problem: the bot refuses a database it can't
