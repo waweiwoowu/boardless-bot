@@ -1018,6 +1018,64 @@ describe('the assassination', () => {
   });
 });
 
+describe('a seat that leaves (Q22; the review before P6, F9)', () => {
+  const left = (s: AvalonState, seat: number) => play(s, 'system', {type: 'left', seat});
+  /** Five players, three successful quests: the Assassin (seat 2) to choose. */
+  const assassinTime = () =>
+    round(round(round(dealt(FIVE, {leader: 1}), [1, 3]), [1, 3, 4]), [3, 4]);
+
+  it('records a departure once, publicly, from the system only', () => {
+    const s = dealt(FIVE, {leader: 1});
+    const r = left(s, 4);
+    expect(r.events).toEqual([{type: 'SeatLeft', seat: 4}]);
+    expect(avalonRules.view(r.state, 'public').departed).toEqual([4]);
+    expect(left(r.state, 4).events).toEqual([]);
+    expect(decide(s, {seat: 4}, {type: 'left', seat: 4})).toEqual({rejected: 'not_a_seat'});
+    expect(avalonRules.leave!(s, 4)).toEqual({type: 'left', seat: 4});
+  });
+
+  it('passes a departed Assassin’s call to the evil team’s lowest seat still at the table', () => {
+    // The Assassin had picked, then left: the pick goes with them; Morgana (5) names Merlin now.
+    let s = play(assassinTime(), {seat: 2}, {type: 'target', seat: 3}).state;
+    s = left(s, 2).state;
+    expect(avalonRules.awaited!(s)).toEqual([5]);
+    expect(avalonRules.prompts(s, 2)).toEqual([]);
+    expect(avalonRules.prompts(s, 5)[0]?.options.map((o) => o.arg)).toEqual(['1', '3', '4', 'ok']);
+    expect(avalonRules.view(s, {seat: 5}).target).toBeNull();
+    expect(avalonRules.view(s, {seat: 5}).assassin).toBe(5);
+    expect(avalonRules.view(s, {seat: 1}).assassin).toBeNull(); // good doesn't learn who
+    s = play(s, {seat: 5}, {type: 'target', seat: 1}).state;
+    const r = play(s, {seat: 5}, {type: 'assassinate'});
+    expect(r.events).toEqual([
+      {type: 'AssassinationResolved', assassin: 5, target: 1, hit: true},
+      {type: 'GameOver', winner: 'evil', reason: 'merlin_assassinated'},
+    ]);
+    // The seat that left isn't credited with the win (nor, for good seats, charged with the loss).
+    const outcome = avalonRules.outcome(r.state)!;
+    expect(outcome.results.find((x) => x.seat === 2)).toMatchObject({won: true, left: true});
+    expect(outcome.results.find((x) => x.seat === 5)).not.toHaveProperty('left');
+  });
+
+  it('calls a stand-in when the Assassin left before the end, and ends for good when no evil seat is left', () => {
+    let s = round(round(dealt(FIVE, {leader: 1}), [1, 3]), [1, 3, 4]);
+    s = left(s, 2).state;
+    s = round(s, [3, 4]);
+    expect(s.stage).toBe('assassin');
+    expect(avalonRules.awaited!(s)).toEqual([5]);
+    // Morgana leaves too: nobody is left to name Merlin — the quests stand.
+    expect(left(s, 5).events).toEqual([
+      {type: 'SeatLeft', seat: 5},
+      {type: 'GameOver', winner: 'good', reason: 'three_successes'},
+    ]);
+    // Both gone before the third success: no assassination at all.
+    let early = round(round(dealt(FIVE, {leader: 1}), [1, 3]), [1, 3, 4]);
+    early = left(left(early, 2).state, 5).state;
+    early = round(early, [3, 4]);
+    expect(early.winner).toBe('good');
+    expect(early.reason).toBe('three_successes');
+  });
+});
+
 describe('typed input (05 §6)', () => {
   const parse = (s: AvalonState, seat: number, text: string) =>
     avalonRules.parseText!(s, seat, text);

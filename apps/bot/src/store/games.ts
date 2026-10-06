@@ -78,6 +78,8 @@ export interface PlayerResult {
   team?: string | undefined;
   survived?: boolean | undefined;
   stats?: Record<string, number> | undefined;
+  /** The seat left during the game: no result (`won` stays NULL), so no statistics count it (Q22). */
+  left?: boolean | undefined;
 }
 
 /** The `games`, `game_events` and `game_players` tables: everything a game writes. */
@@ -193,7 +195,10 @@ export class GameRepo {
     }
   }
 
-  /** Each seat's role, team, result and statistics, once the game is over (08 §4). */
+  /**
+   * Each seat's role, team, result and statistics, once the game is over (08 §4). A seat that left gets no result
+   * (`won` NULL, like an aborted game's): `/stats` and `/top` count only finished games with one (Q22).
+   */
   completePlayers(gameId: number, results: readonly PlayerResult[], endedAt: number): void {
     const update = this.db.prepare(
       `UPDATE game_players SET role = ?, team = ?, won = ?, survived = ?, stats_json = ?, ended_at = ?
@@ -203,7 +208,7 @@ export class GameRepo {
       update.run(
         r.role ?? null,
         r.team ?? null,
-        r.won ? 1 : 0,
+        r.left ? null : r.won ? 1 : 0,
         r.survived === undefined ? null : r.survived ? 1 : 0,
         r.stats ? JSON.stringify(r.stats) : null,
         endedAt,

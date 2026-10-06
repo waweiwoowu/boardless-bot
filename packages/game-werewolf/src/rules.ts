@@ -259,7 +259,9 @@ export type Moment =
   | {type: 'badge'; day: number; seat: Seat; to: number}
   | {type: 'boom'; day: number; seat: Seat}
   | {type: 'duel'; day: number; index: number}
-  | {type: 'vote'; day: number; index: number};
+  | {type: 'vote'; day: number; index: number}
+  /** A seat that left the table, taken out by the host (Q22); `badge`: it held the sheriff's badge, now lost. */
+  | {type: 'left'; day: number; seat: Seat; badge: boolean};
 
 /**
  * Seats that didn't act before a deadline (or the host's ⏭️, or that had left the table) and got the documented
@@ -343,6 +345,11 @@ export interface WerewolfState {
    * whatever their role, so it says nothing; it closes with ↩️ or when the day stops talking.
    */
   armed: Seat[];
+  /**
+   * The seats that left the table during the game (public; Q22): alive until the host takes them out
+   * (`SeatRemoved`), never credited with the result. Absent in a state saved before 2026-10-06.
+   */
+  departed?: Seat[];
   winner: Team | null;
   reason: EndReason | null;
 }
@@ -377,6 +384,10 @@ export type WerewolfAction =
   | {type: 'duel'; target: number}
   /** ⚡ 發動技能 (P5's live check): opens the day abilities' screen — `/boom`'s and `/duel`'s buttons — or closes it. */
   | {type: 'ability'; open: boolean}
+  /** A seat left the table (the system, at once: `leave`). */
+  | {type: 'left'; seat: Seat}
+  /** The host takes a seat that left out of the game (Q22): out, as a death. */
+  | {type: 'remove'; seat: Seat}
   /**
    * The defaults for whoever hasn't acted in `phase` (refused once it has moved on): `timeout` from the deadline,
    * `skip` from the host's ⏭️ (or the system, for seats that left); `dawn` when a finished night's shortest length is up.
@@ -494,6 +505,13 @@ export type WerewolfEvent =
   /** ⚡'s screen opened or closed: one event type for anyone, whatever their role (S6). */
   | {type: 'AbilityOpened'; seat: Seat}
   | {type: 'AbilityClosed'; seat: Seat}
+  /** A seat left the table (public): still alive, until the host takes it out. */
+  | {type: 'SeatLeft'; seat: Seat}
+  /**
+   * The host took a seat that left out of the game (Q22, public): dead, cause `left` — no step, no last words, no
+   * ability, its role hidden until the end; the badge lost if it held it; whatever it was part of goes on without it.
+   */
+  | {type: 'SeatRemoved'; seat: Seat; at: number}
   /** `at`: when, so a night the defaults complete gets its dawn. */
   | ({type: 'DefaultsApplied'; at: number} & Lapse)
   | {type: 'GameOver'; winner: Team; reason: EndReason};
@@ -558,6 +576,8 @@ export interface WerewolfView {
   duels: Duel[];
   /** The public moments, in the order they happened. */
   log: Moment[];
+  /** The seats that left the table (public). */
+  departed: Seat[];
   winner: Team | null;
   reason: EndReason | null;
   /** Every seat's role: in the omniscient view, and in every view once the game is over. */
@@ -636,6 +656,8 @@ const livingSeats = (state: WerewolfState): Seat[] =>
   seatsOf(state.players).filter((s) => state.alive[s - 1]);
 const isLiving = (state: WerewolfState, seat: number): boolean =>
   isSeat(state, seat) && state.alive[seat - 1] === true;
+/** The seats that left the table (a state saved before 2026-10-06 has none). */
+const departedOf = (state: WerewolfState): Seat[] => state.departed ?? [];
 const livingWolves = (state: WerewolfState): Seat[] =>
   livingSeats(state).filter((s) => isWolf(state.roles[s - 1]));
 const fold = (state: WerewolfState, events: readonly WerewolfEvent[]): WerewolfState =>
@@ -1503,6 +1525,125 @@ function withAbility(
   return [{key: 'ability', ns: 'ab', options: [ARM], context}];
 }
 
+// --- a seat that left (Q22) -----------------------------------------------------------------------------------------
+
+/**
+ * The host takes a seat that left the table out of the game (Q22, decided 2026-10-06; 14 F9: a departed seat stayed a
+ * living "ghost" — it counted for 屠邊, could be voted for, and kept a sheriff's badge). It dies at once, cause `left`:
+ * no step, no last words, no ability, its role hidden until the end, the badge lost if it held it; a win check
+ * follows. Whatever the seat was part of goes on without it: its night move, its speech, its ballot, a candidacy.
+ */
+function removeSeat(
+  state: WerewolfState,
+  seat: number,
+  now: number,
+  rng: Rng,
+): WerewolfEvent[] | Rejection {
+  if (!departedOf(state).includes(seat)) return reject('not_departed', {seat});
+  if (!isLiving(state, seat)) return reject('not_alive', {seat});
+  const events: WerewolfEvent[] = [{type: 'SeatRemoved', seat, at: now}];
+  const after = fold(state, events);
+  const won = winner(after.roles, after.alive, after.settings.win);
+  if (won) return [...events, {type: 'GameOver', ...won}];
+  return [...events, ...withoutSeat(state, after, seat, now, rng)];
+}
+
+/**
+ * What a stage does once a seat is gone from it (the fold already took it out of the night, the speeches, the vote,
+ * the badge's pick): the last 上警 choice tells who runs, the last speech opens the vote, the last ballot reveals it,
+ * one candidate left is elected; a sheriff gone at their choice of the day's order starts the speeches without them;
+ * an idiot sheriff gone at his badge step loses the badge, and the night falls.
+ */
+function withoutSeat(
+  before: WerewolfState,
+  after: WerewolfState,
+  seat: Seat,
+  now: number,
+  rng: Rng,
+): WerewolfEvent[] {
+  switch (before.stage) {
+    case 'enlist':
+      return livingSeats(after).every((s) => after.election!.decided[s - 1])
+        ? revealRuns(after, now, rng)
+        : [];
+    case 'speech': {
+      if (before.speeches?.kind === 'sheriff') {
+        return candidatesOf(before).includes(seat) ? afterWithdraw(after, now, rng) : [];
+      }
+      return after.speeches && turnsDone(after.speeches) ? beginVote(after, now, rng) : [];
+    }
+    case 'vote': {
+      const vote = after.vote!;
+      return vote.voters.every((s) => vote.confirmed[s - 1]) ? reveal(after, now, rng) : [];
+    }
+    case 'badge':
+      return before.badge?.seat === seat ? proceed(after, now, rng) : [];
+    case 'direction':
+      return before.sheriff === seat ? [beginSpeeches(after, now, rng)] : [];
+    default:
+      return [];
+  }
+}
+
+/** A seat taken out (`SeatRemoved`), folded: dead, and out of whatever is being played. */
+function seatRemoved(state: WerewolfState, seat: Seat, at: number): WerewolfState {
+  const day = state.stage === 'night' ? state.night : state.day;
+  const badge = state.sheriff === seat;
+  let next: WerewolfState = {
+    ...state,
+    alive: state.alive.with(seat - 1, false),
+    deaths: [...state.deaths, {seat, cause: 'left', night: null, day}],
+    log: [...state.log, {type: 'left', day, seat, badge}],
+    sheriff: badge ? null : state.sheriff,
+    armed: armedOf(state).filter((s) => s !== seat),
+  };
+  // The night: no move from it any more; when the wolves were waiting only for it, the pack decides now.
+  const night = next.stage === 'night' ? next.tonight : null;
+  if (night) {
+    const tonight: Night = {...night, tasks: night.tasks.with(seat - 1, null)};
+    next = {...next, tonight};
+    const wolves = livingWolves(next);
+    if (
+      tonight.kill === null &&
+      wolves.length > 0 &&
+      wolves.every((w) => tonight.confirmed[w - 1])
+    ) {
+      next = {...next, tonight: {...tonight, kill: wolfKill(next), killAt: at}};
+    }
+    next = settleNight(next, at);
+  }
+  // The speeches go on without it (its turn, if it was, passes).
+  if (next.speeches) {
+    const speaking = speakerOf(next.speeches) === seat;
+    next = {
+      ...next,
+      speeches: withoutSpeaker(next.speeches, seat, at),
+      since: speaking ? at : next.since,
+    };
+  }
+  // A vote: no longer a voter nor a candidate; a ballot for it is to be cast again.
+  if (next.vote) {
+    const v = next.vote;
+    const void_ = (i: number) => i === seat - 1 || v.ballots[i] === seat;
+    next = {
+      ...next,
+      vote: {
+        ...v,
+        voters: v.voters.filter((s) => s !== seat),
+        candidates: v.candidates.filter((s) => s !== seat),
+        ballots: v.ballots.map((b, i) => (void_(i) ? null : b)),
+        confirmed: v.confirmed.map((c, i) => (void_(i) ? false : c)),
+      },
+    };
+  }
+  // The badge: an idiot sheriff who left at his badge step loses it; a pick of the seat is undone.
+  if (next.badge?.seat === seat) next = {...next, badge: null, stage: 'day'};
+  else if (next.badge?.pick === seat) next = {...next, badge: {...next.badge, pick: null}};
+  // A dying player's aim at it is undone.
+  if (next.step?.aim === seat) next = {...next, step: {...next.step, aim: null}};
+  return next;
+}
+
 // --- who is awaited, the defaults, the phase ------------------------------------------------------------------------
 
 /** Who the game is waiting for now (06 §12). At night it is never shown: it would say who has a role. */
@@ -1858,6 +1999,17 @@ function decide(
     const by = action.type === 'timeout' ? 'timeout' : actor === 'host' ? 'host' : 'absent';
     return defaults(state, by, now, rng);
   }
+  if (action.type === 'left') {
+    // The table says a seat left (04 §9): recorded once, publicly; the seat plays on as an empty chair (its moves
+    // get their defaults) until the host takes it out.
+    if (actor !== 'system') return reject('not_a_seat');
+    if (!isSeat(state, action.seat) || departedOf(state).includes(action.seat)) return [];
+    return [{type: 'SeatLeft', seat: action.seat}];
+  }
+  if (action.type === 'remove') {
+    if (actor !== 'host') return reject('not_a_seat');
+    return removeSeat(state, action.seat, now, rng);
+  }
   if (typeof actor !== 'object' || !isSeat(state, actor.seat)) return reject('not_a_seat');
   const me = actor.seat;
   switch (action.type) {
@@ -1997,6 +2149,10 @@ function evolveEvent(state: WerewolfState, event: WerewolfEvent): WerewolfState 
       return {...state, armed: sortSeats([...armedOf(state), event.seat])};
     case 'AbilityClosed':
       return {...state, armed: armedOf(state).filter((s) => s !== event.seat)};
+    case 'SeatLeft':
+      return {...state, departed: [...departedOf(state), event.seat]};
+    case 'SeatRemoved':
+      return seatRemoved(state, event.seat, event.at);
     case 'Dealt':
       return {
         ...initial(),
@@ -2517,6 +2673,7 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
         : null,
     duels: state.duels,
     log: state.log,
+    departed: departedOf(state),
     winner: state.winner,
     reason: state.reason,
     roles: all ? state.roles : null,
@@ -2747,6 +2904,8 @@ function outcome(state: WerewolfState): Outcome | undefined {
       role,
       team: TEAM_OF[role],
       survived: state.alive[seat - 1] === true,
+      // A seat that left isn't credited with the result, nor charged with it (Q22).
+      ...(departedOf(state).includes(seat) ? {left: true} : {}),
     };
   });
   return {winners: results.filter((r) => r.won).map((r) => r.seat), reason: state.reason, results};
@@ -3164,6 +3323,15 @@ export const werewolfRules: GameModule<
   // Who still has a night move to make would say who has a role (F2): the host's 🔔 and ⏭️ stay all night.
   waitSecret: (state) => state.stage === 'night',
   skipAfter,
+  // A seat that leaves is recorded (Q22), and the host may then take it out as a death (🚪 on the host's board).
+  leave: (state, seat) => (state.stage === 'over' ? undefined : {type: 'left', seat}),
+  remove: (state, seat) =>
+    state.stage !== 'over' &&
+    state.stage !== 'setup' &&
+    departedOf(state).includes(seat) &&
+    isLiving(state, seat)
+      ? {type: 'remove', seat}
+      : undefined,
   talk,
   // No parseText: every move is a button (the owner's live check, 2026-10-05) — typed text is table talk online. The
   // two moves no button may show are typed commands (P5).

@@ -387,6 +387,51 @@ async function playThrough(w: World, gameId: number, seat: () => number): Promis
   }
 }
 
+describe('a seat that leaves (Q22; the review before P6, F9 and C6)', () => {
+  it('stays an empty chair until the host takes it out with 🚪; then it is out, and gets no result', async () => {
+    const {w, table, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
+    const hostOf = () => SIX.find((p) => p.id === w.store.tables.get(table.id)!.host_user_id)!;
+    const wolves = seatsOf(roles, (r) => r === 'wolf');
+    const leave = async (seat: number) => {
+      const who = bySeat[seat - 1]!;
+      await w.say(who, '/leave');
+      await w.tap(who, who.lang === 'en' ? '🚪 Leave' : '確定離開');
+    };
+    const takeOut = async (seat: number) => {
+      const host = hostOf();
+      const name = bySeat[seat - 1]!.name;
+      const label = host.lang === 'en' ? `Take #${seat} ${name} out` : `讓 ${seat} 號 ${name} 出局`;
+      await w.tap(host, label);
+      await w.tap(host, host.lang === 'en' ? '🚪 Take them out' : '確定出局');
+    };
+    // The first wolf leaves at night: recorded (public), alive, and the host is told about 🚪.
+    await leave(wolves[0]!);
+    expect(w.logs).toContain(`[game] 4821 g${gameId} system -> SeatLeft`);
+    expect(w.last(hostOf())).toMatch(/讓他出局|Take … out/);
+    expect(w.runner.removable(table.id)).toEqual([wolves[0]]);
+    await takeOut(wolves[0]!);
+    expect(w.logs).toContain(`[game] 4821 g${gameId} host -> SeatRemoved`);
+    expect(w.runner.removable(table.id)).toEqual([]);
+    const hostButtons = w.buttonsOf(w.transport.pinned(hostOf().id)[0]!).map((b) => b.label);
+    expect(hostButtons.some((l) => l.startsWith('🚪'))).toBe(false);
+    // Out: the board says so for everyone, never what it was (the roles are told at the end).
+    const other = bySeat.find((_, i) => !wolves.includes(i + 1))!;
+    const board = w.pinned(other)[0]!;
+    expect(board).toMatch(/🚪 .* (離開了遊戲，算出局|left the game: out)/);
+    expect(board).not.toMatch(/狼人陣營|Werewolf team/);
+    // The second wolf leaves and is taken out: no werewolf is left, good wins.
+    await leave(wolves[1]!);
+    await takeOut(wolves[1]!);
+    expect(w.store.games.get(gameId)?.status).toBe('finished');
+    // Statistics leave both out (Q22): no result, while everyone else's is recorded.
+    for (const p of w.store.games.players(gameId)) {
+      expect(p.won, `seat ${p.seat_no}`).toBe(wolves.includes(p.seat_no) ? null : 1);
+    }
+    const departed = bySeat[wolves[0]! - 1]!;
+    expect(w.store.stats.played(departed.id)).toEqual([]);
+  });
+});
+
 describe('nine seats with fake players (dev)', () => {
   it('the owner plays a whole game against eight fakes; the review, the record and /stats follow', async () => {
     const w = world({codes: ['4821'], games});

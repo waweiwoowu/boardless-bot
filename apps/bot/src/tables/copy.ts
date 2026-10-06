@@ -211,6 +211,19 @@ export function tableCopy(lang: Lang) {
         '房主也可以按看板上的 🏁 結束本局。',
         'The host can also end the game with 🏁 on the board.',
       ),
+    /** The host, when the game lets them take a seat that left out of it (Q22: Werewolf). */
+    seatLeftHostRemove: () =>
+      t(
+        '房主可以按看板上的「🚪 讓他出局」：他就算出局（身分到遊戲結束才公布），遊戲照常進行。',
+        'The host can press "🚪 Take … out" on the board: they count as out (their role told at the end), and the game goes on.',
+      ),
+    removeSeatButton: (label: string) => t(`🚪 讓 ${label} 出局`, `🚪 Take ${label} out`),
+    confirmRemove: (label: string) =>
+      t(
+        `🚪 讓 ${label} 出局？他已經離開牌桌：算作出局，身分到遊戲結束才公布，遊戲照常進行。這不能復原。`,
+        `🚪 Take ${label} out? They left the table: they count as out, their role told at the end, and the game goes on. This can't be undone.`,
+      ),
+    confirmRemoveButton: () => t('🚪 確定出局', '🚪 Take them out'),
     seatUnreachable: (label: string) =>
       t(
         `📵 ${label} 收不到訊息（可能封鎖了機器人）。可以等待，或按看板上的 🏁 結束本局。`,

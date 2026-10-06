@@ -239,6 +239,17 @@ function electionOutcome(e: ElectionRecord, ctx: RenderContext): string {
   }
 }
 
+/** "🚪 3 號 小王 離開了遊戲，算出局": a seat the host took out after it left (Q22) — never what it was, until the end. */
+function leftLine(m: Extract<Moment, {type: 'left'}>, ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  return (
+    t(
+      `🚪 ${seatLabel(m.seat, ctx)} 離開了遊戲，算出局`,
+      `🚪 ${seatLabel(m.seat, ctx)} left the game: out`,
+    ) + (m.badge ? t('（警徽流失）', ' (the badge is lost)') : '')
+  );
+}
+
 /** "（⏭️ 房主略過）" after a night the host's ⏭️ cut short (F5, Q21): naming nobody — anyone may have been slow. */
 function skipMark(view: WerewolfView, night: number, lang: Lang): string {
   return view.hostSkips.includes(night)
@@ -287,6 +298,8 @@ function gameLog(view: WerewolfView, ctx: RenderContext): string[] {
         );
       case 'duel':
         return duelLine(view, m.index, ctx);
+      case 'left':
+        return leftLine(m, ctx);
       case 'vote': {
         const r = view.reveals[m.index]!;
         return (
@@ -1362,6 +1375,9 @@ function sections(view: WerewolfView, ctx: RenderContext): Section[] {
       case 'duel':
         blocks.push([duelLine(view, m.index, ctx)]);
         break;
+      case 'left':
+        blocks.push([leftLine(m, ctx)]);
+        break;
       case 'vote':
         blocks.push(voteBlock(view.reveals[m.index]!, view, ctx));
         break;
@@ -1834,6 +1850,8 @@ function dayLines(n: number, view: WerewolfView, ctx: RenderContext): string[] {
         ];
       case 'duel':
         return [duelLine(view, m.index, ctx)];
+      case 'left':
+        return [leftLine(m, ctx)];
       case 'vote': {
         const r = view.reveals[m.index]!;
         const votes =
@@ -2009,6 +2027,14 @@ function history(view: WerewolfView, ctx: RenderContext): UiMessage[] {
         }
         case 'vote':
           lines.push(...voteLine(view.reveals[m.index]!));
+          break;
+        case 'left':
+          lines.push(
+            t(
+              ` 🚪 ${m.seat}${wolf(m.seat)} 離開，算出局`,
+              ` 🚪 #${m.seat}${wolf(m.seat)} left: out`,
+            ) + (m.badge ? t('（警徽流失）', ' (the badge is lost)') : ''),
+          );
           break;
         default:
           break;

@@ -959,6 +959,9 @@ function peek(view: AvalonView, ctx: RenderContext): string {
     }
     if (view.myRole === 'assassin') {
       parts.push(t('三個任務成功後由你刺殺梅林', 'after three successes you name Merlin'));
+    } else if (view.stage === 'assassin' && view.assassin === view.me) {
+      // The Assassin left the table (Q22): the evil team's lowest seat still at it names Merlin.
+      parts.push(t('刺客離開了：由你代替刺殺梅林', 'the Assassin left: you name Merlin'));
     }
     if (view.myRole === 'morgana' && has('percival')) {
       parts.push(t('派西維爾把你當成梅林候選', 'Percival sees you as a Merlin candidate'));
@@ -1307,7 +1310,8 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
   }
   const a = view.assassination;
   if (view.reason === 'assassin_timeout') {
-    const assassin = roles.indexOf('assassin') + 1;
+    // Whoever was to name Merlin: the Assassin, or the stand-in for one who left (Q22).
+    const assassin = view.assassin ?? roles.indexOf('assassin') + 1;
     lines.push(
       t(
         `🗡️ 刺客 ${seatLabel(assassin, ctx)} 沒有出手`,

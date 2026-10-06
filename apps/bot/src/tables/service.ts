@@ -515,6 +515,15 @@ export class TableService {
         this.o.runner.showRecord(table.id, chatId, cb.arg === 'rec');
         return {};
     }
+    // 🚪 on the host's board (Q22): `out<N>` asks, `outok<N>` takes the seat out — answered by state (whether it can
+    // still be taken out), since the phase may well have moved on while the host read the question.
+    const out = /^out(ok)?(\d{1,2})$/.exec(cb.arg);
+    if (out?.[1]) {
+      if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
+      return this.o.runner.removeSeat(table.id, Number(out[2]), this.now()).ok
+        ? settle()
+        : settle(expired.text);
+    }
     // ⏭️'s question is about the phase it was asked in: once that has moved on, the question goes, with the popup.
     if (cb.step !== table.step) return cb.arg === 'skipok' ? settle(expired.text) : expired;
     if (cb.arg === 'leave') {
@@ -527,6 +536,22 @@ export class TableService {
       return {};
     }
     if (cb.arg === 'remind') return this.remind(table, caller.lang);
+    if (out) {
+      const seatNo = Number(out[2]);
+      if (!this.o.runner.removable(table.id).includes(seatNo)) return expired;
+      const info = tableContext(this.o.store, table.id, this.o.config.defaultLang).infos.find(
+        (i) => i.seat === seatNo,
+      );
+      const label = copy.seat(seatNo, info?.name ?? '');
+      this.confirm(
+        caller,
+        table,
+        copy.confirmRemove(label),
+        copy.confirmRemoveButton(),
+        `outok${seatNo}`,
+      );
+      return {};
+    }
     if (cb.arg === 'skip' || cb.arg === 'skipok') {
       // A phase with a grace (Werewolf's night) can't be cut short at once (Q21): the popup says when.
       const early = this.skipTooSoon(table, caller.lang);
@@ -1287,18 +1312,21 @@ export class TableService {
     }
     this.seatsChanged(table.id);
     if (playing) {
+      // The game records it first (Q22): whether the host may now take the seat out depends on it.
+      this.o.runner.seatLeft(table.id, seat.seat_no, now);
       const ctx = tableContext(store, table.id, this.o.config.defaultLang);
       // A game with defaults (Avalon) goes on: whenever it waits only for seats that left, it applies theirs.
       const goesOn = Boolean(this.o.games.get(table.game_type)?.module.skip);
+      const removable = this.o.runner.removable(table.id).includes(seat.seat_no);
       for (const a of ctx.audience) {
         const c = tableCopy(a.lang);
         const text =
           c.seatLeftGame(c.seat(seat.seat_no, name)) +
           (goesOn ? `\n${c.seatLeftGoesOn()}` : '') +
+          (a.host && removable ? `\n${c.seatLeftHostRemove()}` : '') +
           (a.host ? `\n${goesOn ? c.seatLeftHostEnd() : c.seatLeftHostHint()}` : '');
         this.o.outbox.send(a.chatId, {text});
       }
-      this.o.runner.seatLeft(table.id);
       return;
     }
     this.refreshLobby(table.id);

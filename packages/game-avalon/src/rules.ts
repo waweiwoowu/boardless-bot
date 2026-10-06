@@ -184,6 +184,8 @@ export interface AvalonState {
   withdrawals?: Withdrawal[];
   /** How the table plays: online, typed text is table talk, not a vote (Q23). Absent before 2026-10-06: in person. */
   mode?: Mode;
+  /** The seats that left the table during the game (public, 04 §9; Q22). Absent before 2026-10-06. */
+  departed?: Seat[];
 }
 
 export type AvalonAction =
@@ -198,6 +200,8 @@ export type AvalonAction =
   | {type: 'ladyExamine'}
   | {type: 'target'; seat: Seat}
   | {type: 'assassinate'}
+  /** A seat left the table (the system, at once: `leave`). */
+  | {type: 'left'; seat: Seat}
   /**
    * The defaults for whoever hasn't acted in `phase` (refused once the phase has moved on): `timeout` from the
    * deadline (the system), `skip` from the host's ⏭️ — or from the system, when everyone awaited has left the table.
@@ -247,6 +251,8 @@ export type AvalonEvent =
   | {type: 'AssassinationStarted'; at?: number}
   | {type: 'TargetChanged'; seat: Seat}
   | {type: 'AssassinationResolved'; assassin: Seat; target: Seat; hit: boolean}
+  /** A seat left the table during the game (public): its result isn't counted (Q22), and it names nobody as Merlin. */
+  | {type: 'SeatLeft'; seat: Seat}
   /** Who didn't act in time, and got the default (05 §4); the events that apply it follow. */
   | ({type: 'DefaultsApplied'} & Lapse)
   | {type: 'GameOver'; winner: Team; reason: EndReason};
@@ -302,6 +308,13 @@ export interface AvalonView {
   withdrawn: boolean;
   /** Every team taken back so far (public). */
   withdrawals: Withdrawal[];
+  /** The seats that left the table during the game (public). */
+  departed: Seat[];
+  /**
+   * Who names Merlin — the Assassin, or a stand-in when the Assassin has left (Q22): to that seat itself during the
+   * assassination (its teammates never learn which of them is the Assassin), and to everyone once it is over.
+   */
+  assassin: Seat | null;
 }
 
 export interface LadyView {
@@ -371,6 +384,18 @@ function teamOf(state: AvalonState): Seat[] {
 }
 
 /**
+ * Who names Merlin: the Assassin — or, when the Assassin has left the table, the evil team's lowest-numbered seat
+ * still at it (Q22, decided 2026-10-06; a departed Assassin used to hand good the win). Null when no evil seat is
+ * left.
+ */
+function assassinOf(state: AvalonState): Seat | null {
+  const gone = state.departed ?? [];
+  const assassin = state.roles.indexOf('assassin') + 1;
+  if (assassin > 0 && !gone.includes(assassin)) return assassin;
+  return evilSeats(state.roles).find((s) => !gone.includes(s)) ?? null;
+}
+
+/**
  * What follows a quest's result: three of a kind ends it (or calls the Assassin); else, after quests 2–4, the Lady
  * of the Lake when the table plays with her; else the next round.
  */
@@ -384,7 +409,7 @@ function afterQuest(
   if (failures >= 3) return [{type: 'GameOver', winner: 'evil', reason: 'three_fails'}];
   if (successes >= 3) {
     // No Merlin in play (custom): nobody to assassinate, and three successes win for good (05 §10).
-    return state.roles.includes('merlin') && state.roles.includes('assassin')
+    return state.roles.includes('merlin') && assassinOf(state) !== null
       ? [{type: 'AssassinationStarted', at: now}]
       : [{type: 'GameOver', winner: 'good', reason: 'three_successes'}];
   }
@@ -478,7 +503,7 @@ function examine(state: AvalonState, target: Seat, now: number): AvalonEvent[] {
 function assassinate(state: AvalonState, target: Seat): AvalonEvent[] {
   const hit = state.roles[target - 1] === 'merlin';
   return [
-    {type: 'AssassinationResolved', assassin: state.roles.indexOf('assassin') + 1, target, hit},
+    {type: 'AssassinationResolved', assassin: assassinOf(state)!, target, hit},
     hit
       ? {type: 'GameOver', winner: 'evil', reason: 'merlin_assassinated'}
       : {type: 'GameOver', winner: 'good', reason: 'assassin_missed'},
@@ -496,8 +521,10 @@ function awaited(state: AvalonState): Seat[] {
       return teamOf(state).filter((s) => !state.played.includes(s));
     case 'lady':
       return state.lady ? [state.lady.holder] : [];
-    case 'assassin':
-      return [state.roles.indexOf('assassin') + 1];
+    case 'assassin': {
+      const assassin = assassinOf(state);
+      return assassin === null ? [] : [assassin];
+    }
     default:
       return [];
   }
@@ -589,7 +616,7 @@ function asLeader(state: AvalonState, seat: Seat): Rejection | undefined {
 
 function asAssassin(state: AvalonState, seat: Seat): Rejection | undefined {
   if (state.stage !== 'assassin') return reject('wrong_stage');
-  if (state.roles[seat - 1] !== 'assassin') return reject('not_assassin');
+  if (seat !== assassinOf(state)) return reject('not_assassin');
   return undefined;
 }
 
@@ -608,6 +635,18 @@ function decide(
   if (state.stage === 'over') return reject('game_over');
   if (state.stage === 'setup') return reject('not_started');
   const {actor, action, now} = command;
+  if (action.type === 'left') {
+    // The table says a seat left (04 §9): recorded once, publicly. When it was the last evil seat at an assassination,
+    // nobody is left to name Merlin: the quests stand, and good wins.
+    if (actor !== 'system') return reject('not_a_seat');
+    if (!isSeat(state, action.seat) || (state.departed ?? []).includes(action.seat)) return [];
+    const events: AvalonEvent[] = [{type: 'SeatLeft', seat: action.seat}];
+    const after = events.reduce(evolve, state);
+    if (state.stage === 'assassin' && assassinOf(after) === null) {
+      events.push({type: 'GameOver', winner: 'good', reason: 'three_successes'});
+    }
+    return events;
+  }
   if (action.type === 'timeout' || action.type === 'skip') {
     // The deadline's action comes from the system; ⏭️ from the host, or the system for seats that left the table.
     const allowed =
@@ -896,6 +935,14 @@ function evolve(state: AvalonState, event: AvalonEvent): AvalonState {
       const {stage, round, attempt, by, seats} = event;
       return {...state, lapses: [...(state.lapses ?? []), {stage, round, attempt, by, seats}]};
     }
+    case 'SeatLeft':
+      return {
+        ...state,
+        departed: [...(state.departed ?? []), event.seat],
+        // A departed Assassin's pick goes with them: whoever names Merlin now picks afresh.
+        target:
+          state.stage === 'assassin' && assassinOf(state) === event.seat ? null : state.target,
+      };
     case 'GameOver':
       return {...state, stage: 'over', winner: event.winner, reason: event.reason};
     default:
@@ -948,11 +995,17 @@ function view(state: AvalonState, viewer: Viewer): AvalonView {
     myVote: me !== null && state.stage === 'vote' ? (state.votes[me - 1] ?? null) : null,
     draft: me !== null && state.stage === 'team' && me === state.leader ? state.draft : null,
     target:
-      me !== null && state.stage === 'assassin' && myRole === 'assassin' ? state.target : null,
+      me !== null && state.stage === 'assassin' && me === assassinOf(state) ? state.target : null,
     lady: ladyView(state, me, over),
     lapses: state.lapses ?? [],
     withdrawn: state.withdrawn ?? false,
     withdrawals: state.withdrawals ?? [],
+    departed: state.departed ?? [],
+    assassin: over
+      ? assassinOf(state)
+      : me !== null && state.stage === 'assassin' && assassinOf(state) === me
+        ? me
+        : null,
   };
 }
 
@@ -1056,7 +1109,7 @@ function prompts(state: AvalonState, seat: Seat): Prompt<AvalonAction>[] {
       ];
     }
     case 'assassin': {
-      if (state.roles[seat - 1] !== 'assassin') return [];
+      if (seat !== assassinOf(state)) return [];
       const targets = seatsOf(state.players).filter((s) => !isEvil(state.roles[s - 1]!));
       return [
         {
@@ -1079,7 +1132,15 @@ function outcome(state: AvalonState): Outcome | undefined {
   const winner = state.winner;
   const results = seatsOf(state.players).map((seat) => {
     const role = state.roles[seat - 1]!;
-    return {seat, won: TEAM_OF[role] === winner, role, team: TEAM_OF[role]};
+    // A seat that left isn't credited with the result, nor charged with it (Q22).
+    const left = (state.departed ?? []).includes(seat);
+    return {
+      seat,
+      won: TEAM_OF[role] === winner,
+      role,
+      team: TEAM_OF[role],
+      ...(left ? {left: true} : {}),
+    };
   });
   return {
     winners: results.filter((r) => r.won).map((r) => r.seat),
@@ -1227,7 +1288,7 @@ function parseText(
       return {type: 'ladyPick', seat: got.seats[0]!};
     }
     case 'assassin': {
-      if (state.roles[seat - 1] !== 'assassin') return undefined;
+      if (seat !== assassinOf(state)) return undefined;
       const got = seats();
       if (!got || 'rejected' in got) return got;
       if (got.seats.length !== 1) return reject('one_target');
@@ -1269,7 +1330,7 @@ function autoplay(state: AvalonState, seat: Seat, rng: Rng): AvalonAction | unde
       return {type: 'ladyPick', seat: rng.pick(ladyTargets(state, lady))};
     }
     case 'assassin': {
-      if (state.roles[seat - 1] !== 'assassin') return undefined;
+      if (seat !== assassinOf(state)) return undefined;
       if (state.target !== null) return {type: 'assassinate'};
       const targets = seatsOf(state.players).filter((s) => !isEvil(state.roles[s - 1]!));
       return {type: 'target', seat: rng.pick(targets)};
@@ -1372,6 +1433,8 @@ export const avalonRules: GameModule<
   skip,
   awaited,
   talk,
+  // A departed seat is recorded (Q22): its result isn't counted, and a departed Assassin's call passes on.
+  leave: (state, seat) => (state.stage === 'over' ? undefined : {type: 'left', seat}),
   parseText,
   autoplay,
   secret: (event) =>

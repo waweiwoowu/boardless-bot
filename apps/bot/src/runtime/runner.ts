@@ -826,14 +826,47 @@ export class GameRunner {
   }
 
   /**
-   * A seat left during the game (04 §9): its board and everyone's show 🚪, and if the game now waits only for seats
-   * that left, their defaults apply at once — nobody is coming back to act for them.
+   * A seat left during the game (04 §9): the game records it (its `leave`, dispatched as the system — Q22: no result
+   * for the seat, and Avalon's call passes on from a departed Assassin), every board shows 🚪, and if the game now
+   * waits only for seats that left, their defaults apply at once — nobody is coming back to act for them.
    */
-  seatLeft(tableId: number): void {
+  seatLeft(tableId: number, seat: number, now: number): void {
     const live = this.liveAt(tableId);
     if (!live) return;
+    const action = live.def.module.leave?.(live.state, seat);
+    if (action !== undefined) {
+      try {
+        const result = this.dispatch(live.game.id, 'system', action, {now});
+        if (!result.ok) this.o.log(`[game] g${live.game.id} seat ${seat} left: ${result.reason}`);
+      } catch (err) {
+        this.o.log(`[game] g${live.game.id} seat ${seat} left: ${errorText(err)}`);
+      }
+      if (!this.live.has(live.game.id)) return; // it ended the game
+    }
     this.refresh(tableId);
     this.arm(live);
+  }
+
+  /** The seats that left which the host may take out of the game now (Q22: 🚪 on the host's board). */
+  removable(tableId: number): number[] {
+    const live = this.liveAt(tableId);
+    const remove = live?.def.module.remove;
+    if (!live || !remove) return [];
+    return this.o.store.seats
+      .list(tableId)
+      .filter((s) => s.status === 'left' && remove(live.state, s.seat_no) !== undefined)
+      .map((s) => s.seat_no);
+  }
+
+  /**
+   * The host's 🚪, confirmed (Q22): a seat that left is taken out of the game — the game's `remove`, dispatched as
+   * the host (Werewolf: out, as a death). Answered by state: stale when the seat can't be taken out now.
+   */
+  removeSeat(tableId: number, seat: number, now: number): DispatchResult {
+    const live = this.liveAt(tableId);
+    if (!live || !this.removable(tableId).includes(seat)) return {ok: false, reason: 'stale'};
+    const action = live.def.module.remove!(live.state, seat)!;
+    return this.dispatch(live.game.id, 'host', action, {now});
   }
 
   /** Give the fake players their cue without a dispatch (a seat changed hands: `/dev as`). */
@@ -1292,11 +1325,16 @@ export class GameRunner {
           ],
         ]
       : [];
+    // A seat that left, which the game lets the host take out (Q22: Werewolf's departed living seat), one row each.
+    const out = this.removable(ctx.table.id).map((seat) => {
+      const name = ctx.infos.find((i) => i.seat === seat)?.name ?? '';
+      return [button(copy.removeSeatButton(copy.seat(seat, name)), `out${seat}`)];
+    });
     return {
       ...board,
       text,
       silent: true,
-      buttons: [...nudge, [button(copy.endGameButton(), 'end')]],
+      buttons: [...nudge, ...out, [button(copy.endGameButton(), 'end')]],
     };
   }
 
