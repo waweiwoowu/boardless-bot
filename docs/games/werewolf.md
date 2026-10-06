@@ -242,14 +242,16 @@ The role card has **🖼 角色圖** beside 👁: your role's picture, **blurred
   thing differs: after her ✅ on 🙅 to the antidote, the witch's prompt asks for a pick again (the poison), where
   everyone else's says "✅ 已確定" — someone watching her screen at that moment could tell.
 - **Every dead player gets the same step**, so a hunter who doesn't shoot stays hidden.
-- **The self-destruct and the duel are typed**, never a button, and anyone who tries them at the wrong time gets the
-  same answer as a player without the role.
+- **The self-destruct and the duel are never a role-only button:** they are typed, or behind **⚡ 發動技能** — the same
+  button for every living player by day — and anyone who tries them at the wrong time gets the same answer as a
+  player without the role. (Once opened, ⚡'s screen shows your own abilities: open it when you mean to use it.)
 - **Dawn's timing tells nothing** in person (the shortest night, and a few seconds after the last ✅), and **night
   deaths come without their causes** until the review.
 - **The logs:** every pick and every ✅ is "seat 3 → NightMove", whatever it was (the witch's two answers are two of
   them); the defaults at a deadline or ⏭️ are one "system → DefaultsApplied", which counts nobody; a refusal that would
   say a role (a wolf's tie, the witch's wait, a /boom or /duel without the role) isn't logged, a typed /boom or
-  /duel shows as "(command at a playing table)", and opening ⚡ 發動技能 is "seat 3 → AbilityOpened" for anyone. With 夜晚大家都點 off (online), only the players who act have a night
+  /duel shows as "(command at a playing table)", and opening ⚡ 發動技能 is "seat 3 → AbilityOpened" for anyone. One
+  exception: a hunter (or wolf king) who aims at his step and then taps ⏭️ shows as "seat 5 → Aimed". With 夜晚大家都點 off (online), only the players who act have a night
   prompt, so the owner reading the logs could tell who acted at night: **at a table the owner plays at online, turn
   🌙 夜晚大家都點 on** (the owner's decision, Q19 — off stays the online default).
 
@@ -276,14 +278,18 @@ talk. The host's board carries 🏁 to end a game early (after a confirmation).
   - **a speech** ends; **a dead player's step** ends — a hunter who had aimed shoots; **the badge** goes where the
     sheriff picked, else it is torn up; **the sheriff's choice** of the order is clockwise.
 - **The host's board** has **🔔 提醒** (the players the game waits for get their prompt again — at night everyone who
-  hasn't moved, so it names nobody) and **⏭️ 略過** (the same defaults, now, after a question: at night "還沒完成夜晚行動
-  的人，今晚就當作不行動" — never a name), in person or online. The question goes once answered: nothing is left in the
-  chat.
+  hasn't moved, so it names nobody) and **⏭️ 略過** (the same defaults, now, after a question — never a name), in
+  person or online. The question goes once answered: nothing is left in the chat. **At night ⏭️ does what a deadline
+  does**, whatever its question says ("還沒完成夜晚行動的人，今晚就當作不行動" — to be reworded): a pick made but not
+  confirmed stands, no pick is no move, and if the wolves hadn't decided, their picks so far decide and **the witch
+  then still gets her turn** (another ⏭️, or her answer, ends it). Nobody is told that the host skipped the night
+  (see Known issues).
 
 ## When something goes wrong
 
 - **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on — whenever it waits only
-  for seats that left, their defaults apply at once.
+  for seats that left, their defaults apply at once. **The seat stays alive in the game**: it still counts for who
+  wins (a departed wolf keeps the wolves going) and can be voted out — so vote it out, or end the game with 🏁.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; the game waits for its deadline, or the host's
   ⏭️.
 - **The host went quiet** (nothing from them for 10 minutes): everyone else's board offers **👑 接手房主**.
@@ -306,6 +312,24 @@ At an **online** table what you type goes where the game says, silently, one mes
 
 Anything else — a good player at night, someone out of turn, anyone during a vote or the election's deciding — gets
 "💬 現在不能聊天". A voice call is better still. In person, nothing is relayed: people talk out loud.
+
+## Known issues (2026-10-06)
+
+From [the review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); each is
+due to be fixed, and meanwhile:
+
+- **Telegram Web** (web.telegram.org) shows a prompt with a grey ✅ — the night, 上警, every vote, the badge, until a
+  pick — as "This message is currently not supported". Play on the phone app.
+- **After ✅ your night pick stays on your prompt until dawn** ("✅ 已確定：3 號…", and ✓ on that seat): once
+  confirmed, lay the phone face down.
+- **A refused tap's popup can say why** — the witch's "狼人還沒決定…" or "先問解藥：點 5 號＝救…", the guard's "不能連續兩晚
+  守同一個人…" — and it stays until OK: tap OK at once. (The witch's taps are refused until the prompt says
+  "🐺 狼人：已經決定了".)
+- **The host's ⏭️ at night acts at once and nobody is told**, and right after "🐺 狼人：已經決定了" it skips the
+  witch's turn: in person, use it only when the table agrees someone is stuck. 🔔's "已提醒 N 位" and whether ⏭️ shows
+  at all follow who hasn't confirmed yet.
+- **A player who leaves stays alive** (above), and still gets the game's win or loss in their statistics.
+- A player may vote for themselves in the exile vote; some tables don't allow it — say so before the game.
 
 ## Statistics
 

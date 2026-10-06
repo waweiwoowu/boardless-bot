@@ -159,8 +159,9 @@ The host's board carries 🏁 to end a game early (after a confirmation).
 
 - **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on without them —
   whenever it waits only for seats that left, their defaults apply at once ("🚪 2 號沒投票（已離開）：算作不贊成"; as
-  leader, their team is filled in). The host can still end the game with 🏁 on the board (after a confirmation); the
-  post-game card offers 🔁 with the seats that are left.
+  leader, their team is filled in). If the **Assassin** has left, the assassination misses and good wins. The host can
+  still end the game with 🏁 on the board (after a confirmation); the post-game card offers 🔁 with the seats that are
+  left.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; it's back as soon as that player writes again.
   Until then the game waits for its deadline, or the host's ⏭️.
 - **The host went quiet** (nothing from them for 10 minutes): everyone else's card or board offers **👑 接手房主**
@@ -185,6 +186,21 @@ target — goes to everyone else at the table as "💬 3 號 小王：……" (s
 stored). During the **assassination**, what an evil player types reaches only the evil team ("😈 邪惡方 …"), so they
 can agree on Merlin; good players still talk to everyone. A voice call is better still. In person, nothing is
 relayed: people talk out loud.
+
+## Known issues (2026-10-06)
+
+From [the review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); each is
+due to be fixed, and meanwhile:
+
+- **Online, during a vote, a typed "ok", "好", "no" or "y" is your vote**, not table talk — and if it is the last vote,
+  the result comes at once. Say "yes" in other words while a vote is open.
+- **Telegram Web** (web.telegram.org) may show the leader's team prompt — its ✅ grey until the team is full — as "This
+  message is currently not supported". Play on the phone app.
+- **A good player's ❌ on a quest** gets a popup "你是正義方，只能出成功", on screen until OK: tap OK at once (better,
+  don't tap ❌ as good).
+- **The vote prompt shows your own vote** ("你投了：✅ 贊成") until the reveal: keep your phone to yourself.
+- **A player who leaves** still gets the game's win or loss in their statistics; a departed Assassin hands good the
+  win (above).
 
 ## Statistics
 

@@ -43,7 +43,7 @@ opens with **each chat's role card alone** (▶️ 看好了，繼續, or 20 s) 
 opening line — both confirmed in a third run — and Avalon's board now lists every quest (leader, team, Fails) in place
 of the quest section; the vote section is titled 📊 上次投票結果 with the quest's outcome, and a typed move is answered
 before what it opens (a fourth run, which also checked maintenance mode) ([12 P3 live checks](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p3-live-checks-2026-10-03)).
-**`v0.1.0-alpha.2` is tagged** (`9d7c717`, the build `@BoardlessBot` runs), and on 2026-10-04 **six friends played it in
+**`v0.1.0-alpha.2` is tagged** (`9d7c717`, the build `@BoardlessBot` ran then), and on 2026-10-04 **six friends played it in
 person on `@BoardlessBot`**: three games to the end, two with the Lady, `/stats` for everyone, no failed send or
 handler error; both bots took their 04:00 backup ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#the-friends-game-on-boardlessbot-2026-10-04)).
 **Their notes are built** (2026-10-05, [12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#the-friends-notes-built-2026-10-05)): no secret in
@@ -69,8 +69,8 @@ poison (rules version 3), Werewolf reads no typed moves, an answered question (�
 settings submenu with long labels gives each its own row; 565 tests green. A third check played the guard, the idiot
 voted out and 自訂 roles; the night prompt now says 👁 keeps up to date and, in person, that everyone ✅s (villagers
 too); the dev log is also saved to `data/logs/dev-<date>.log`; the owner confirmed the three open decisions. That
-branch is merged (PR #16) and **`v0.1.0-alpha.3` is tagged** on it (`2f78849`). **P5 (Werewolf complete) is built**
-(2026-10-06, on `feat/p5-werewolf-full`, [12 P5](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p5-outcome-2026-10-06)):
+branch is merged (PR #16) and **`v0.1.0-alpha.3` is tagged** on it (`2f78849`). **P5 (Werewolf complete) is merged**
+(PR #17, `c0db0cb`, 2026-10-06, [12 P5](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p5-outcome-2026-10-06)):
 the sheriff election before the first night's deaths are told (上警, the campaign and 退水, the vote, its PK), the
 sheriff's 1.5 votes, the order of each day's speeches and the badge passed or torn; the self-destruct and the knight's
 duel as typed commands (`/boom`, `/duel 5`: the engine's contract gains `commands`); a role registry with 狼王, 白狼王 and
@@ -81,18 +81,25 @@ the screen it opens offers the opener's own abilities — a werewolf's self-dest
 options in the contract: nobody waits for them); and a shot, a take, a self-destruct or a duel moves the day section
 to the bottom of every chat (a section's `bump`: no new message); 616 tests
 green ([12](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p5-live-check-2026-10-06)).
-Telegram Web shows a prompt with a grey (`disabled`, Bot API 10.3) button as "not supported": the owner's call. Q19 is decided: online stays without decoys by default, and the owner turns 🌙 夜晚大家都點 on at tables
-they play at. P5's live checks passed (the last on 2026-10-06): the branch is ready to merge. **Still open:** the
-merge and `v0.1.0-alpha.4`; Telegram Web's grey buttons (the owner's call); from P4, online play (timers,
-channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role art; the
-friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan**
-(P0–P7), with an alpha tag at the end of each phase.
+Q19 is decided: online stays without decoys by default, and the owner turns 🌙 夜晚大家都點 on at tables they play at.
+P5's live checks passed (the last on 2026-10-06), the branch is merged, and **`v0.1.0-alpha.4` is tagged** on its
+merge commit (`c0db0cb`) — the build `@BoardlessBot` runs since the same day (it had been on the branch's `017a476`,
+before ⚡). **The review before P6** ([14](.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md),
+2026-10-06) found no rule wrong and the gate green (616 tests in 36 files); its findings are at the edges — the host's
+🔔/⏭️ at night following the secret `awaited` set, the confirmed night pick on screen, role-specific refusal alerts,
+recovery not isolated per game, seats that leave, online typed votes, Telegram Web's grey buttons — with eleven missing
+checks, the owner's questions **Q20–Q26** (open) and what P6 must settle first (a pure engine can't read a word pair:
+a content hook). **Still open:** Q20–Q26, then a short `fix/p5-review` branch (14 §6) before P6; from P4, online play
+(timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role art
+(18 placeholders); the friends' check of their notes; an online game with real players; naming each alpha's image
+(14 F13). No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q18) is in `11_risks-and-open-questions.md` §2. Keep that folder current while its phases are
+  every decision (Q1–Q19 decided, Q20–Q26 open) is in `11_risks-and-open-questions.md` §2; the review before P6 is
+  `14_review-before-p6.md`. Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
 
@@ -106,7 +113,7 @@ friends' check of their notes; an online game with real players. No release exis
 | Inbound ports | none (long polling) |
 | Database | `DATA_DIR/boardless.db` (SQLite, WAL): dev `.\data\`, prod the `boardless-data` volume at `/data` |
 | LLM (誰是臥底 only, P6) | local vLLM `http://192.168.1.11:8000/v1`, model `local-chat` (Qwen3); optional |
-| Docker | image `boardless-bot:<version>-<sha>` (`:latest` = prod, `:previous` = rollback); compose project `boardless`; volume `boardless-data` |
+| Docker | image `boardless-bot:<version>-<sha>` (`:latest` = prod, `:previous` = the image before the last deploy), each tagged build also named by its tag (`boardless-bot:0.1.0-alpha.4`) so `scripts\docker-up.bat <name>` redeploys it; compose project `boardless`; volume `boardless-data` |
 
 ## Git flow (harness rules)
 
@@ -135,7 +142,7 @@ the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
 
 **Current release target: `0.1.0`** — the whole plan, P0–P7 (the owner's decision, 2026-10-03). Each phase from P2
 ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `-alpha.2` after P3 (tagged), `-alpha.3` after P4
-(tagged), `-alpha.4` after P5, and so on. No release yet.
+(tagged), `-alpha.4` after P5 (tagged), `-alpha.5` after P6, and so on. No release yet.
 
 **Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase, tested by
 the owner and invited friends, `-beta.N` = the finished plan shared more widely (a trip, a bigger game night),

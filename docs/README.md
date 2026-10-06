@@ -49,19 +49,25 @@ section edited in place — the review and the statistics. The owner's first liv
 seats with fake players) brought the ✅ and the day section; `v0.1.0-alpha.3` is tagged. Still to come from it:
 online play and one real game.
 
-**P5 completes Werewolf** ([how it plays](games/werewolf.md)), on `feat/p5-werewolf-full`: the sheriff (警長) —
-elected on the first day before the night's deaths are told, 1.5 votes, the order of each day's speeches, the badge
-passed or torn — a werewolf's self-destruct and the knight's duel, behind **⚡ 發動技能** (the same button and screen
-for everyone by day, since the owner's live check) or typed (`/boom`, `/duel 5`), so no role-only button ever shows,
-and three advanced roles under 自訂: 狼王, 白狼王 and 騎士. Next: `v0.1.0-alpha.4`.
+**P5 completes Werewolf** ([how it plays](games/werewolf.md)), merged (PR #17): the sheriff (警長) — elected on the
+first day before the night's deaths are told, 1.5 votes, the order of each day's speeches, the badge passed or torn —
+a werewolf's self-destruct and the knight's duel, behind **⚡ 發動技能** (the same button for everyone by day; it opens
+your own abilities) or typed (`/boom`, `/duel 5`), so no role-only button ever shows, and three advanced roles under
+自訂: 狼王, 白狼王 and 騎士. `v0.1.0-alpha.4` is tagged and runs on `@BoardlessBot`.
+
+**Next: P6, 誰是臥底 (Who's the Spy)** — after a short round of fixes from
+[the review of both games](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md) (2026-10-06);
+each game's guide lists what a host should know meanwhile ([Avalon](games/avalon.md#known-issues-2026-10-06),
+[Werewolf](games/werewolf.md#known-issues-2026-10-06)).
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases
 
 No release yet. **`v0.1.0` is the whole plan** (P0–P7); on the way, each phase from P2 is tagged as a pre-release
 for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `v0.1.0-alpha.2` after P3 (tagged),
-`v0.1.0-alpha.3` after P4 (tagged), `v0.1.0-alpha.4` after P5, and so on. Release notes will be listed here, newest first. Per-change detail is in
-[`../CHANGELOG.md`](../CHANGELOG.md).
+`v0.1.0-alpha.3` after P4 (tagged), `v0.1.0-alpha.4` after P5 (tagged), `v0.1.0-alpha.5` after P6, and so on. Each
+tagged build can be redeployed by name ([deployment](deployment.md#deploy-a-tagged-build-by-name)). Release notes
+will be listed here, newest first. Per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
 
 ## Design analysis (rationale)
 

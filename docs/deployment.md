@@ -38,6 +38,23 @@ What it does:
 
 `:latest` is always the image prod runs, so a plain `docker compose up -d` never changes the version.
 
+## Deploy a tagged build by name
+
+Images are named `boardless-bot:<version>-<sha>` when they are built (`0.1.0-c0db0cb`). A release or pre-release tag
+(`v0.1.0-alpha.4`) is a git tag, not an image: **give the image built from the tagged commit the tag's name too**, so
+it can be redeployed, or rolled back to, by name. `docker tag` only adds a name to an image that exists; nothing that
+runs changes.
+
+```powershell
+docker images boardless-bot --format "{{.Tag}}  {{.CreatedSince}}"      # what is on this PC
+docker tag boardless-bot:0.1.0-c0db0cb boardless-bot:0.1.0-alpha.4       # name the build of the tagged commit
+scripts\docker-up.bat 0.1.0-alpha.4                                      # deploy it by name (no build)
+```
+
+The release procedure does this after the rehearsal on the test bot (CLAUDE.md, "Release procedure"). The builds
+of the alphas so far: alpha.1 `0.1.0-d08020e`, alpha.2 `0.1.0-9d7c717`, alpha.3 `0.1.0-2f78849`, alpha.4
+`0.1.0-c0db0cb`.
+
 ## Check it
 
 ```powershell
@@ -56,7 +73,17 @@ says which migrations ran. `/health` is 503 while the bot can't poll Telegram (s
 docker compose down              # stop and remove the container; the boardless-data volume (the database) stays
 docker compose up -d             # start :latest again
 scripts\docker-up.bat previous   # the image before the last deploy
+scripts\docker-up.bat 0.1.0-alpha.3   # a named build (above)
 ```
+
+**`previous` is whatever ran before the last deploy** — not necessarily the last release: after a deploy from a
+branch it is that branch's build. To go back to a known release, deploy it by name.
+
+**Roll back only with no game in flight.** A rules-version change already ends a game in flight. But a build that
+added an event type *without* one (Avalon's ↩️ take-back, Werewolf's ⚡) is fine going forward, while an older build
+doesn't know that event: a game whose log holds one may fail its recovery — and for now one game that can't be drawn
+stops the boot ([the review, F3](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)). Before
+a rollback, `/admin` shows what is open and `/admin end <code>` ends it.
 
 The container restarts by itself (`restart: unless-stopped`), also after a fatal error such as a network outage at
 boot. **Never** delete the `boardless-data` volume to "fix" a schema problem: the bot refuses a database it can't

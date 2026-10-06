@@ -12,6 +12,13 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **The review of 阿瓦隆 and 狼人殺 before P6** (docs, 2026-10-06): `.tasks/analysis/…/14_review-before-p6.md` — no
+  rule found wrong; seventeen findings at the edges the tests miss (the host's 🔔/⏭️ at night, the night pick and
+  refusal alerts on screen, recovery not isolated per game, seats that leave, online typed votes, Telegram Web's grey
+  buttons), eleven missing checks, the owner's questions Q20–Q26 and what P6 must settle first. Each host guide gains a
+  **Known issues** section (`docs/games/avalon.md`, `docs/games/werewolf.md`), and `docs/deployment.md` says how to
+  **name a tagged build and deploy it by name** (`docker tag boardless-bot:0.1.0-c0db0cb boardless-bot:0.1.0-alpha.4`,
+  then `scripts\docker-up.bat 0.1.0-alpha.4`) and why a rollback waits for the games in flight.
 - **狼人殺 complete (P5): the sheriff (警長).** On by default (⚙️ ⭐ 警長), the election comes on the first day
   **before the night's deaths are told**, so everyone — the night's dead too — takes part: each player says whether
   they run (🙋 上警 / 🙅 不上警, then ✅), the candidates speak round the table from one of them at random and may

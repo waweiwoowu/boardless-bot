@@ -43,8 +43,8 @@ no typed moves, an answered question (⏭️'s) is deleted instead of left as "�
 labels gives each its own row. A third check played the guard, the idiot voted out and 自訂 roles; since then the
 in-person night prompt says every ✅ is awaited (villagers' too) and 👁 keeps up to date, and the dev log is saved to
 `data/logs`. The live checks' branch is merged (PR #16) and **`v0.1.0-alpha.3` is tagged** on it (`2f78849`); online
-play and one real game (Q6) remain from P4's exit. **P5, Werewolf complete, is built** (2026-10-06, on
-`feat/p5-werewolf-full`): the sheriff election before the first night's deaths are told (上警, the campaign with 退水,
+play and one real game (Q6) remain from P4's exit. **P5, Werewolf complete, is merged** (PR #17, `c0db0cb`,
+2026-10-06): the sheriff election before the first night's deaths are told (上警, the campaign with 退水,
 the vote and its PK), the sheriff's 1.5 votes, their choice of where each day's speeches start and their badge passed
 or torn at death; a werewolf's self-destruct and the knight's duel as typed commands (`/boom`, `/duel 5`, the engine's
 new `commands`); a role registry and three roles under 自訂 — 狼王, 白狼王, 騎士; the day told in order; and a golden
@@ -53,9 +53,14 @@ lone candidate, nobody but one running), the white wolf king, the wolf king and 
 by day every living player's latest message carries it, the same for every role, and the screen it opens holds the
 opener's own abilities — a werewolf's self-destruct, the knight's duel, or none (the engine's options can be `aside`
 now: nobody waits for them). Q19 is decided: the online default stays (no decoys), and the owner turns
-🌙 夜晚大家都點 on at tables they play at. No release yet: **`v0.1.0` is the whole plan** (P0–P7), and each phase from P2
-ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` =
-Werewolf complete). The plan and its progress:
+🌙 夜晚大家都點 on at tables they play at. **`v0.1.0-alpha.4` is tagged** on P5's merge commit and runs on
+`@BoardlessBot`. **The review before P6**
+([14](.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)) found no rule wrong; it lists what
+the property tests don't reach — the host's 🔔/⏭️ at night, the night pick and refusal alerts on screen, recovery not
+isolated per game, seats that leave, online typed votes, Telegram Web's grey buttons — with the missing checks and the
+owner's open questions Q20–Q26; a short `fix/p5-review` branch comes before P6 (誰是臥底). No release yet: **`v0.1.0` is
+the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
+Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
 ## Hard rules
@@ -87,7 +92,8 @@ packages/game-spy  誰是臥底: one package per game, the same shape           
 packages/wordgen   誰是臥底 word pairs: static list + optional LLM pool                               — P6
 ```
 
-**What exists after P4:** `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
+**What exists after P5** (which added no folder: a game's typed commands and `aside` options live in the engine's
+contract and the runner): `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
 `tables/` (TableService and the lobby card, table talk), `runtime/` (GameRunner: dispatch, effects, deadlines and
 reminders, recovery, the record), `transport/` (the Outbox, the callback codec, the Transport interface),
 `telegram/` (the thin grammY shell and its transport), `stats/` (`/stats`, `/top`, the rebuild), `admin.ts` and
@@ -285,6 +291,13 @@ decisions. A new initiative gets a new folder. Current:
   dead among themselves — and nobody, "💬 現在不能聊天", the rest of the time). In person, people talk out loud.
 - **Migrations are additive.** A shipped migration is never edited; a change is a new one. A database is never reset
   to fit the code outside dev (`pnpm db:reset` refuses).
+- **A new event type replays forward, not back.** Adding one without a rules-version bump (Avalon's `TeamWithdrawn`,
+  Werewolf's `AbilityOpened`) is fine for the next deploy, but an older build doesn't know it: roll back only with no
+  game in flight. Recovery isn't isolated per game yet — a game it can't draw stops the boot
+  ([14 F3](.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)).
+- **Look past the views.** The secrecy model covers what a view holds; a phone shows more — a refused tap's alert
+  (on screen until OK), the host's 🔔/⏭️ while the game waits on a secret, a pick kept in a prompt's text, a log line
+  after a role-only event. For a new game, check each of them; 14 §3 lists where Avalon and Werewolf still fall short.
 - **The runner image holds only what the process needs**: anything new read from disk at runtime needs its own `COPY`
   in `apps/bot/Dockerfile`, or it works in dev and fails in the image — a new game package needs its `package.json`
   in the `base` stage, its `dist/` in the runner and, with pictures, its `assets/`, as `game-avalon` and

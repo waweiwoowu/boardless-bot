@@ -125,3 +125,8 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
   doesn't depend on it (events carry the draws), but bug reports replayed from a seed do.
 - zod schemas parse **stored** settings: give every field a `.catch(default)` so a value from another build falls back
   instead of breaking a table.
+- **An unknown event type:** give `evolve` a default branch that throws, so an older build replaying a newer log fails
+  inside recovery's `try` (ended `replay_failed`) instead of folding to `undefined` — Avalon's doesn't yet
+  ([14 F3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)).
+- **`setup` takes no outside content** (players, settings, mode, an RNG and the time): 誰是臥底's word pair, drawn from
+  a pool in SQLite, needs a new input — a content hook run before the start and recorded in the deal (14 §7).
