@@ -232,6 +232,45 @@ describe('a table of 狼人殺', () => {
     );
   });
 
+  it('keeps the host’s 🔔 and ⏭️ alike all night, whoever is still to act; ⏭️ after a grace (14 F2, F5, Q21)', async () => {
+    const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
+    const controls = () => w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label);
+    const atNightfall = controls();
+    expect(atNightfall).toEqual(['🔔 提醒', '⏭️ 略過', '🏁 結束本局']);
+    // 🔔 says no number, and neither does the log (R20).
+    const logged = w.logs.length;
+    expect(await w.tap(ming, '提醒')).toEqual({text: '🔔 已提醒還沒確定的玩家'});
+    expect(w.logs.slice(logged)).toContain('[table] 4821 host reminded');
+    // ⏭️'s grace: the shortest night plus 30 s — or 20 s after a 🔔 of this night.
+    expect((await w.tap(ming, '略過')).text).toBe(tableCopy('zh').skipTooSoon(50, 20));
+    await tick(w, 20_000);
+    // Everyone moves, the wolves first and the witch last: the night is complete, nobody is awaited.
+    const witch = roles.indexOf('witch') + 1;
+    const wolves = seatsOf(roles, (r) => r === 'wolf');
+    const prey = seatsOf(roles, (r) => r === 'villager')[0]!;
+    const rest = [1, 2, 3, 4, 5, 6].filter((s) => !wolves.includes(s) && s !== witch);
+    for (const s of [...wolves, ...rest, witch]) {
+      await pick(w, bySeat[s - 1]!, bySeat, s === prey ? (s % 6) + 1 : prey);
+    }
+    expect(w.runner.awaited(gameId)).toEqual([]);
+    expect(w.store.games.events(gameId).map((e) => e.type)).not.toContain('DawnBroke');
+    // The host can't tell: the same buttons, the same question, and a skip that applies nothing answers alike.
+    expect(controls()).toEqual(atNightfall);
+    await w.tap(ming, '略過');
+    expect(w.last(ming)).toMatch(/^⏭️ 略過：還沒按確定的人，選好的就算數/);
+    const events = w.store.games.events(gameId).length;
+    expect(await w.tap(ming, '確定略過')).toEqual({});
+    expect(w.store.games.events(gameId)).toHaveLength(events);
+    expect(w.texts(ming).some((t) => t.startsWith('⏭️ 略過'))).toBe(false);
+    // Dawn has no skip to tell: nothing was skipped.
+    await tick(w, 31_000);
+    const day = w.transport.messages(hua.id).find((m) => m.message.text.startsWith('📊'))!;
+    expect(day.message.text).not.toContain('⏭️');
+    // By day the controls follow whom the game awaits again (public): the dead player's step.
+    expect(controls()).toEqual(['🔔 提醒', '⏭️ 略過', '🏁 結束本局']);
+    expect(await w.tap(ming, '提醒')).toEqual({text: '🔔 已提醒 1 位玩家'});
+  });
+
   it('runs the day: a death’s step, speeches round the table, the vote with ✅ — by tap, not by typing', async () => {
     const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
     const wolves = seatsOf(roles, (r) => r === 'wolf');
@@ -239,7 +278,16 @@ describe('a table of 狼人殺', () => {
     // Nobody but the wolves acts: the host's ⏭️ gives everyone still awaited their default — the witch included,
     // whose turn opened with the wolves' decision — and the question names nobody.
     for (const wolf of wolves) await pick(w, bySeat[wolf - 1]!, bySeat, prey);
-    const question = '⏭️ 略過：還沒完成夜晚行動的人，今晚就當作不行動。';
+    // Not at once (Q21): the night's ⏭️ waits for the shortest night (20 s) plus 30 s, and the popup says so.
+    expect(await w.tap(ming, '略過')).toEqual({
+      text: tableCopy('zh').skipTooSoon(50, 20),
+      alert: true,
+    });
+    await tick(w, 50_000);
+    // The question says what it really does (F4): a pick made stands, and the witch still gets her turn.
+    const question =
+      '⏭️ 略過：還沒按確定的人，選好的就算數，沒選的今晚不行動；狼人若還沒決定，以已選的為準（女巫之後仍有她的回合）。\n' +
+      '天亮時會告訴大家房主略過了夜晚（不說是誰）。';
     await w.tap(ming, '略過');
     expect(w.last(ming)).toBe(question);
     await w.tap(ming, '確定略過');
@@ -247,6 +295,13 @@ describe('a table of 狼人殺', () => {
     // The question goes once answered: no "好的。" left behind (the owner's live check).
     expect(w.texts(ming)).not.toContain(question);
     await tick(w, 31_000);
+    // Dawn tells everyone the host skipped the night, naming nobody (F5).
+    for (const p of SIX) {
+      const day = w.transport.messages(p.id).find((m) => m.message.text.startsWith('📊'))!;
+      expect(day.message.text).toMatch(
+        /⏭️ (房主略過了夜晚|The host skipped the rest of the night)/,
+      );
+    }
     const dead = bySeat[prey - 1]!;
     // The dead player's step: the same for everyone, last words on the first night.
     expect(w.last(dead)).toMatch(/^💀 (你出局了。|You are out\.)/);

@@ -472,11 +472,18 @@ describe('the settings and the copy', () => {
     }
   });
 
-  it('explains ⏭️ to the host without naming anyone at night', () => {
+  it('explains ⏭️ to the host without naming anyone at night — what it really does (14 F4)', () => {
     const s = dealt(NINE);
-    expect(werewolfUi.skipText!(view(s, 1), ctxFor(9))).toBe(
-      '⏭️ 略過：還沒完成夜晚行動的人，今晚就當作不行動。',
-    );
+    // The same words from every seat's view, whoever has acted: an unconfirmed pick stands, the witch keeps her turn.
+    const text =
+      '⏭️ 略過：還沒按確定的人，選好的就算數，沒選的今晚不行動；狼人若還沒決定，以已選的為準（女巫之後仍有她的回合）。\n' +
+      '天亮時會告訴大家房主略過了夜晚（不說是誰）。';
+    for (const seat of [1, 2, 7]) expect(werewolfUi.skipText!(view(s, seat), ctxFor(9))).toBe(text);
+    const picked = chooseAt(s, 7, 4).state;
+    expect(werewolfUi.skipText!(view(picked, 7), ctxFor(9))).toBe(text);
+    // Without a witch at the table, nothing about her turn.
+    const noWitch = dealt(['seer', 'villager', 'villager', 'villager', 'wolf', 'wolf']);
+    expect(werewolfUi.skipText!(view(noWitch, 1), ctxFor(6))).not.toContain('女巫');
   });
 
   it('labels the channels: the wolves, the dead, a speech, last words', () => {

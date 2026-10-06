@@ -889,10 +889,28 @@ export class GameRunner {
     };
   }
 
-  /** What the host's ⏭️ would do now, for its confirmation (the host's own view: nothing it may not know). */
+  /** Whether whom the game awaits is a secret now (Werewolf's night): the host's controls mustn't follow it (F2). */
+  waitSecret(tableId: number): boolean {
+    const live = this.liveAt(tableId);
+    return Boolean(live && live.def.module.waitSecret?.(live.state));
+  }
+
+  /** When the host's ⏭️ may apply the defaults now (the game's grace: Werewolf's night), if the phase has one. */
+  skipAfter(tableId: number): number | undefined {
+    const live = this.liveAt(tableId);
+    return live?.def.module.skipAfter?.(live.state);
+  }
+
+  /**
+   * What the host's ⏭️ would do now, for its confirmation (the host's own view: nothing it may not know). While
+   * whom the game awaits is a secret, the question is asked even with nobody left to skip — its absence would say so.
+   */
   skipText(tableId: number, chatId: number, lang: Lang): string | undefined {
     const live = this.liveAt(tableId);
-    if (!live?.def.module.skip?.(live.state)) return undefined;
+    if (!live?.def.module.skip) return undefined;
+    if (!live.def.module.skip(live.state) && !live.def.module.waitSecret?.(live.state)) {
+      return undefined;
+    }
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return undefined;
@@ -905,13 +923,18 @@ export class GameRunner {
 
   /**
    * The host's ⏭️, confirmed (04 §9): the game's defaults for every awaited seat, dispatched as the host at the step
-   * the question was asked in — a phase that moved on meanwhile makes it stale.
+   * the question was asked in — a phase that moved on meanwhile makes it stale. While whom the game awaits is a
+   * secret, a skip with nobody left to skip does nothing and answers like one that did (F2).
    */
   skip(tableId: number, step: number, now: number): DispatchResult {
     const live = this.liveAt(tableId);
-    const action = live?.def.module.skip?.(live.state);
-    if (!live || action === undefined) return {ok: false, reason: 'stale'};
-    return this.dispatch(live.game.id, 'host', action, {now, step});
+    if (!live) return {ok: false, reason: 'stale'};
+    const action = live.def.module.skip?.(live.state);
+    if (action !== undefined) return this.dispatch(live.game.id, 'host', action, {now, step});
+    const table = this.o.store.tables.get(live.game.table_id);
+    return live.def.module.waitSecret?.(live.state) && table?.step === step
+      ? {ok: true, events: [], ended: false}
+      : {ok: false, reason: 'stale'};
   }
 
   /** Seats with something to do now (the fake players' cue): a prompt without options is a part already done. */
@@ -1209,7 +1232,11 @@ export class GameRunner {
       live.def.module.prompts(live.state, seat).some((p) => p.key === key && isOpen(p)),
     );
     const reminded = this.sendAgain(live, seats);
-    if (reminded > 0) this.o.log(`[game] ${table.code} g${gameId} reminded ${reminded} (${key})`);
+    // How many, at night, would count the role-holders still to act (R20): not logged then.
+    if (reminded > 0) {
+      const count = live.def.module.waitSecret?.(live.state) ? '' : ` ${reminded}`;
+      this.o.log(`[game] ${table.code} g${gameId} reminded${count} (${key})`);
+    }
   }
 
   private disarm(gameId: number): void {
@@ -1253,7 +1280,10 @@ export class GameRunner {
         : {...board, text, silent: true};
     }
     // The host's powers over a slow table (04 §9): 🔔 buzzes whoever the game waits for, ⏭️ gives them its defaults.
-    const waiting = this.awaited(live.game.id).length > 0;
+    // While whom it awaits is a secret (Werewolf's night) they stay all phase: their coming and going would tell
+    // the host who still has a move to make (the review before P6, F2).
+    const waiting =
+      this.awaited(live.game.id).length > 0 || Boolean(live.def.module.waitSecret?.(live.state));
     const nudge = waiting
       ? [
           [

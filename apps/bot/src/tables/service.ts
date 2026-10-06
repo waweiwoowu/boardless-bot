@@ -69,6 +69,11 @@ const RENAME_MS = 5 * 60_000;
 const PUBLIC_LIST_MAX = 8;
 /** The host's 🔔 buzzes the awaited players at most this often: a nudge, not a siren. */
 const REMIND_COOLDOWN_MS = 30_000;
+/**
+ * During a game's ⏭️ grace (Werewolf's night, Q21), a 🔔 this long before lets ⏭️ through: whoever was still to act
+ * had a buzz and a moment to answer it.
+ */
+const REMIND_GRACE_MS = 20_000;
 /** Table talk: one relayed message per player per this long (04 §8's volume guard: each costs a send per seat). */
 const TALK_INTERVAL_MS = 1_000;
 /** A relayed message is cut at this many characters. */
@@ -93,8 +98,8 @@ function cryptoShuffle<T>(items: readonly T[]): T[] {
 export class TableService {
   /** The host's lobby-card menu, per table and chat (in memory: a restart shows the main card again). */
   private readonly menus = new Map<string, LobbyView>();
-  /** When each table's host last used 🔔. */
-  private readonly reminded = new Map<number, number>();
+  /** When each table's host last used 🔔, and at which step (⏭️'s grace counts a 🔔 of the same phase only). */
+  private readonly reminded = new Map<number, {at: number; step: number}>();
   /** When each player's last message was relayed. */
   private readonly talked = new Map<number, number>();
   /** Players who pressed ✏️ 改名字, and until when their next text is taken as the name (in memory). */
@@ -522,6 +527,11 @@ export class TableService {
       return {};
     }
     if (cb.arg === 'remind') return this.remind(table, caller.lang);
+    if (cb.arg === 'skip' || cb.arg === 'skipok') {
+      // A phase with a grace (Werewolf's night) can't be cut short at once (Q21): the popup says when.
+      const early = this.skipTooSoon(table, caller.lang);
+      if (early) return {text: early, alert: true};
+    }
     if (cb.arg === 'skip') {
       // ⏭️ asks first, saying what the defaults will do; the answer carries this step, so a phase that moves on
       // meanwhile makes it stale.
@@ -567,18 +577,36 @@ export class TableService {
     return {};
   }
 
-  /** The host's 🔔: the players the game waits for get their prompt again (it buzzes); the host learns how many. */
+  /**
+   * The host's 🔔: the players the game waits for get their prompt again (it buzzes); the host learns how many —
+   * except while whom it awaits is a secret (Werewolf's night), when the answer and the log say no number, and the
+   * press counts the same whether anyone was left to remind (F2).
+   */
   private remind(table: TableRow, lang: Lang): Answer {
     const copy = tableCopy(lang);
     if (table.status !== 'playing') return {text: copy.reminded(0)};
     const now = this.now();
-    if (now - (this.reminded.get(table.id) ?? -Infinity) < REMIND_COOLDOWN_MS) {
+    if (now - (this.reminded.get(table.id)?.at ?? -Infinity) < REMIND_COOLDOWN_MS) {
       return {text: copy.remindCooldown()};
     }
+    const secret = this.o.runner.waitSecret(table.id);
     const n = this.o.runner.remind(table.id);
-    if (n > 0) this.reminded.set(table.id, now);
-    this.o.log(`[table] ${table.code} host reminded ${n}`);
-    return {text: copy.reminded(n)};
+    if (n > 0 || secret) this.reminded.set(table.id, {at: now, step: table.step});
+    this.o.log(`[table] ${table.code} host reminded${secret ? '' : ` ${n}`}`);
+    return {text: secret ? copy.remindedSecret() : copy.reminded(n)};
+  }
+
+  /**
+   * Why ⏭️ can't apply yet, while the game's grace runs (Werewolf's night: the shortest night plus 30 s, Q21) — unless
+   * a 🔔 of this phase was at least {@link REMIND_GRACE_MS} ago. Undefined: it may.
+   */
+  private skipTooSoon(table: TableRow, lang: Lang): string | undefined {
+    const after = this.o.runner.skipAfter(table.id);
+    const now = this.now();
+    if (after === undefined || now >= after) return undefined;
+    const bell = this.reminded.get(table.id);
+    if (bell && bell.step === table.step && now - bell.at >= REMIND_GRACE_MS) return undefined;
+    return tableCopy(lang).skipTooSoon(Math.ceil((after - now) / 1000), REMIND_GRACE_MS / 1000);
   }
 
   // --- the system ------------------------------------------------------------------------------------------------

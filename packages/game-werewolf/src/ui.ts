@@ -239,12 +239,26 @@ function electionOutcome(e: ElectionRecord, ctx: RenderContext): string {
   }
 }
 
+/** "（⏭️ 房主略過）" after a night the host's ⏭️ cut short (F5, Q21): naming nobody — anyone may have been slow. */
+function skipMark(view: WerewolfView, night: number, lang: Lang): string {
+  return view.hostSkips.includes(night)
+    ? pick(lang)('（⏭️ 房主略過）', ' (⏭️ skipped by the host)')
+    : '';
+}
+
 /** "💀 第 1 夜：4 號 Amy、5 號 Ken" / "☀️ 第 1 夜：平安夜": a dawn, never how. */
-function dawnLine(m: Extract<Moment, {type: 'dawn'}>, ctx: RenderContext): string {
+function dawnLine(
+  view: WerewolfView,
+  m: Extract<Moment, {type: 'dawn'}>,
+  ctx: RenderContext,
+): string {
   const t = pick(ctx.lang);
-  return m.deaths.length > 0
-    ? `💀 ${nightName(m.night, ctx.lang)}${t('：', ': ')}${names(m.deaths, ctx)}`
-    : `☀️ ${nightName(m.night, ctx.lang)}${t('：平安夜', ': nobody died')}`;
+  return (
+    (m.deaths.length > 0
+      ? `💀 ${nightName(m.night, ctx.lang)}${t('：', ': ')}${names(m.deaths, ctx)}`
+      : `☀️ ${nightName(m.night, ctx.lang)}${t('：平安夜', ': nobody died')}`) +
+    skipMark(view, m.night, ctx.lang)
+  );
 }
 
 // --- the board ----------------------------------------------------------------------------------------------------
@@ -261,7 +275,7 @@ function gameLog(view: WerewolfView, ctx: RenderContext): string[] {
       case 'election':
         return `⭐ ${dayName(m.day, ctx.lang)}${t('：', ': ')}${electionOutcome(view.elections[m.index]!, ctx)}`;
       case 'dawn':
-        return dawnLine(m, ctx);
+        return dawnLine(view, m, ctx);
       case 'shot':
         return shotLine(view.shots[m.index]!, ctx);
       case 'badge':
@@ -1324,6 +1338,15 @@ function sections(view: WerewolfView, ctx: RenderContext): Section[] {
                 `🌙 ${nightName(night, 'zh')}：平安夜，沒有人出局`,
                 `🌙 ${nightName(night, 'en')}: a quiet night, nobody died`,
               ),
+          // The host's ⏭️ cut the night short (F5, Q21): told to everyone, naming nobody.
+          ...(view.hostSkips.includes(night)
+            ? [
+                t(
+                  '⏭️ 房主略過了夜晚：還沒確定的人，選好的算數，沒選的今晚不行動。',
+                  '⏭️ The host skipped the rest of the night: an unconfirmed pick stood, no pick was no move.',
+                ),
+              ]
+            : []),
         ]);
         break;
       }
@@ -1929,7 +1952,8 @@ function history(view: WerewolfView, ctx: RenderContext): UiMessage[] {
                 `${dawn.deaths.map((s) => `${s}${wolf(s)}`).join('、')} 號出局`,
                 `out: ${dawn.deaths.map((s) => `#${s}${wolf(s)}`).join(', ')}`,
               )
-            : t('平安夜', 'nobody died')),
+            : t('平安夜', 'nobody died')) +
+          skipMark(view, n, ctx.lang),
       );
       const actions = nightActions(n, view, ctx);
       if (actions) lines.push(`    ${actions}`);
@@ -2167,9 +2191,20 @@ function skipText(view: WerewolfView, ctx: RenderContext): string {
   const nobody = t('⏭️ 現在沒有要等的人。', '⏭️ Nobody is being waited for.');
   switch (view.stage) {
     case 'night':
-      return t(
-        '⏭️ 略過：還沒完成夜晚行動的人，今晚就當作不行動。',
-        "⏭️ Skip: whoever hasn't made their night move makes none tonight.",
+      // What it really does (the review before P6, F4): an unconfirmed pick stands, and the wolves' picks that are in
+      // decide — after which the witch still gets her turn. The same words whoever is still awaited (F2).
+      return (
+        t(
+          '⏭️ 略過：還沒按確定的人，選好的就算數，沒選的今晚不行動；狼人若還沒決定，以已選的為準',
+          "⏭️ Skip: whoever hasn't confirmed — a pick made stands, none is no move tonight; if the wolves haven't decided, the picks that are in decide",
+        ) +
+        (view.inPlay.includes('witch')
+          ? t('（女巫之後仍有她的回合）。', ' (the witch still gets her turn after that).')
+          : t('。', '.')) +
+        t(
+          '\n天亮時會告訴大家房主略過了夜晚（不說是誰）。',
+          '\nAt dawn everyone is told the host skipped the night (naming nobody).',
+        )
       );
     case 'enlist': {
       const e = view.election!;

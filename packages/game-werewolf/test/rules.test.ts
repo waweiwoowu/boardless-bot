@@ -736,6 +736,27 @@ describe('deadlines and the host’s ⏭️ (06 §3, §12)', () => {
     expect(rejected(decide(s, 'system', {type: 'timeout', phase: 'night:2'}))).toBe('stale');
     expect(rejected(decide(s, {seat: 1}, {type: 'timeout', phase: 'night:1'}))).toBe('not_a_seat');
   });
+
+  it('keeps whom the night awaits a secret, gives its ⏭️ a grace, and tells a host’s skip at dawn (Q21)', () => {
+    const s = dealt(NINE, {nightMin: 20});
+    // The whole night, whoever is left: the host's 🔔 and ⏭️ mustn't follow it (F2).
+    expect(werewolfRules.waitSecret!(s)).toBe(true);
+    // ⏭️ from the shortest night plus 30 s (F5); none by day.
+    expect(werewolfRules.skipAfter!(s)).toBe(s.since + 20_000 + 30_000);
+    const day = night(s, {kill: 0}).state;
+    expect(werewolfRules.waitSecret!(day)).toBe(false);
+    expect(werewolfRules.skipAfter!(day)).toBeUndefined();
+    // A host's skip at night: the dawn after it says so in every view, naming nobody (the seats stay secret).
+    const skipped = play(chooseAt(s, 7, 4).state, 'host', {type: 'skip', phase: 'night:1'}).state;
+    for (const viewer of [{seat: 1}, {seat: 7}, 'public'] as const) {
+      const v = werewolfRules.view(skipped, viewer);
+      expect(v.hostSkips).toEqual([1]);
+      expect(v.lapses.filter((l) => l.stage === 'night')).toEqual([]);
+    }
+    // A deadline's defaults aren't a host's skip.
+    const timedOut = play(timed(), 'system', {type: 'timeout', phase: 'night:1'}).state;
+    expect(werewolfRules.view(timedOut, 'public').hostSkips).toEqual([]);
+  });
 });
 
 describe('table talk online (06 §8)', () => {

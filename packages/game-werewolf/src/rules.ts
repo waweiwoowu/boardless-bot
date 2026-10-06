@@ -533,6 +533,11 @@ export interface WerewolfView {
   idiot: Seat | null;
   /** The defaults applied by day (public); a night's only once the game is over. */
   lapses: Lapse[];
+  /**
+   * The nights the host's ⏭️ cut short (public, naming nobody: anyone may have been slow), told at dawn (F5, Q21) —
+   * whose defaults they were stays a night's secret until the end.
+   */
+  hostSkips: number[];
   /** The sheriff (P5): public. */
   sheriff: Seat | null;
   /** The election being held: who has decided (✅) and, once told, who runs and who withdrew. Public. */
@@ -2488,6 +2493,11 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
     shots: state.shots,
     idiot: state.idiot,
     lapses: state.lapses.filter((l) => all || l.stage !== 'night'),
+    hostSkips: [
+      ...new Set(
+        state.lapses.filter((l) => l.stage === 'night' && l.by === 'host').map((l) => l.night),
+      ),
+    ],
     sheriff,
     election: e
       ? {
@@ -2802,6 +2812,20 @@ function deadlines(state: WerewolfState): Deadline<WerewolfAction>[] {
 /** The host's ⏭️: the stage's defaults, now, for whoever it is waiting for. */
 function skip(state: WerewolfState): WerewolfAction | undefined {
   return awaited(state).length > 0 ? {type: 'skip', phase: phaseOf(state)} : undefined;
+}
+
+/**
+ * How long the night runs before the host's ⏭️ may cut it short, beyond its shortest length (Q21, decided
+ * 2026-10-06): a role's turn — the witch's, once the wolves decide; the seer's check — isn't skipped the moment it
+ * opens. A 🔔 at least 20 s earlier lets ⏭️ through sooner (the bot's side).
+ */
+export const NIGHT_SKIP_GRACE_MS = 30_000;
+
+/** When the host's ⏭️ may apply the night's defaults: the shortest night plus {@link NIGHT_SKIP_GRACE_MS}. */
+function skipAfter(state: WerewolfState): number | undefined {
+  const night = state.tonight;
+  if (state.stage !== 'night' || !night) return undefined;
+  return night.since + state.settings.nightMin * 1000 + NIGHT_SKIP_GRACE_MS;
 }
 
 /**
@@ -3137,6 +3161,9 @@ export const werewolfRules: GameModule<
   deadlines,
   skip,
   awaited,
+  // Who still has a night move to make would say who has a role (F2): the host's 🔔 and ⏭️ stay all night.
+  waitSecret: (state) => state.stage === 'night',
+  skipAfter,
   talk,
   // No parseText: every move is a button (the owner's live check, 2026-10-05) — typed text is table talk online. The
   // two moves no button may show are typed commands (P5).

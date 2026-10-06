@@ -216,6 +216,19 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
    */
   awaited?(state: State): Seat[];
   /**
+   * Whether whom the game awaits is a secret now (Werewolf's night: who still has a move to make would say who has a
+   * role). Then the host's board keeps 🔔 and ⏭️ for the whole phase, whoever is awaited; 🔔 answers without a
+   * count; and a ⏭️ with nothing left to skip looks like one that skipped (the review before P6, F2). `awaited` still
+   * tells the runtime whom a reminder goes to. Default: never.
+   */
+  waitSecret?(state: State): boolean;
+  /**
+   * The earliest time the host's ⏭️ may apply the defaults now, when the phase has a grace (Werewolf's night: the
+   * shortest night plus 30 s, so a host can't cut a role's turn short — F5, Q21). The bot also lets it through 20 s
+   * after a 🔔 in the same phase. Undefined: at once.
+   */
+  skipAfter?(state: State): number | undefined;
+  /**
    * Typed input from a seat (`1 3 4` as a team): the action, a {@link Rejection} that explains why the text can't be
    * used (`12` at a ten-seat table), or undefined when the text isn't for the game.
    */

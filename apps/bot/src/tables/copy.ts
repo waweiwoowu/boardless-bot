@@ -322,7 +322,15 @@ export function tableCopy(lang: Lang) {
       n > 0
         ? t(`🔔 已提醒 ${n} 位玩家`, `🔔 Reminded ${n} player${n === 1 ? '' : 's'}`)
         : t('現在沒有要等的人', 'Nobody to wait for now'),
+    /** 🔔 while whom the game awaits is a secret (Werewolf's night): no count, whoever is still awaited (F2). */
+    remindedSecret: () => t('🔔 已提醒還沒確定的玩家', "🔔 Reminded whoever hasn't confirmed"),
     remindCooldown: () => t('剛提醒過了，等一下再按', 'Just reminded: give them a moment'),
+    /** ⏭️ during the game's grace (Werewolf's night, Q21): when it can, and the 🔔 way to get there sooner. */
+    skipTooSoon: (seconds: number, bell: number) =>
+      t(
+        `⏭️ 還不能略過：再等 ${seconds} 秒；或先按 🔔 提醒，${bell} 秒後就能略過。`,
+        `⏭️ Not yet: wait ${seconds} s more, or press 🔔 first — ${bell} s later you can skip.`,
+      ),
     skipGeneric: () =>
       t(
         '⏭️ 略過還沒行動的玩家？他們會套用這個階段的預設。',

@@ -484,7 +484,6 @@ boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:5 -> NightMove
   · [game] 1000 g1 seat:5 -> NightMove
   · [game] 1000 g1 seat:5 -> NightMove
-[1 小明] ✏️ #4: 🐺 狼人殺｜桌號 1000
 boardless[1 小明]> :wait 60
   · [game] 1000 g1 system -> DawnBroke, StepBegan
 [1 小明] ✏️ #4: 🐺 狼人殺｜桌號 1000
@@ -785,7 +784,8 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 🌙 天黑請閉眼：大家完成夜晚行動…
   │ 🐺 狼人：已經決定了
-  │ [1 🏁 結束本局]
+  │ [1 🔔 提醒] [2 ⏭️ 略過]
+  │ [3 🏁 結束本局]
 [1 小明] ✏️ #13
   │ 🌙 第 3 夜
   │ 

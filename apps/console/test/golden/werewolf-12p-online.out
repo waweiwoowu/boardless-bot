@@ -1030,7 +1030,6 @@ boardless[1 小明]> :tap ✅ 確定
 [3 小王] ✏️ #22: 🌙 第 1 夜
   · [game] 1000 g1 seat:10 -> NightMove
 [3 小王] ✏️ #22: 🌙 第 1 夜
-[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
   · [game] 1000 g1 system -> DawnBroke, SpeechesBegan
 [4 Amy] ✏️ #15: 🐺 Werewolf｜table 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
@@ -1561,7 +1560,6 @@ boardless[1 小明]> :tap ✅ 確定
 [3 小王] ✏️ #49: 🌙 第 2 夜
   · [game] 1000 g1 seat:10 -> NightMove
 [3 小王] ✏️ #49: 🌙 第 2 夜
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
   · [game] 1000 g1 system -> DawnBroke, StepBegan
   · [game] 1000 g1 seat:1 -> StepPassed, StepBegan
   · [game] 1000 g1 seat:8 -> StepPassed, SpeechesBegan
@@ -2321,7 +2319,8 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 🌙 天黑請閉眼：大家完成夜晚行動…
   │ 🐺 狼人：已經決定了
-  │ [1 🏁 結束本局]
+  │ [1 🔔 提醒] [2 ⏭️ 略過]
+  │ [3 🏁 結束本局]
 [2 阿華] ✏️ #77
   │ 🌙 第 4 夜
   │ 

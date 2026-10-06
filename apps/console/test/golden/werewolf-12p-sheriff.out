@@ -906,7 +906,6 @@ auto on: everyone but you plays their turns
   · [game] 1000 g1 seat:2 -> NightMove
   · [game] 1000 g1 seat:3 -> NightMove
 [2 阿華] ✏️ #18: 🌙 第 1 夜
-[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #19: 🌙 第 1 夜
 boardless[1 小明]> # Dawn opens the sheriff election instead: the night's deaths are told after it.
 boardless[1 小明]> :wait 60
@@ -1892,7 +1891,6 @@ auto on: everyone but you plays their turns
   · [game] 1000 g1 seat:2 -> NightMove
   · [game] 1000 g1 seat:3 -> NightMove
 [2 阿華] ✏️ #102: 🌙 第 2 夜
-[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #104: 🌙 第 2 夜
 boardless[1 小明]> :wait 60
   · [game] 1000 g1 system -> DawnBroke, StepBegan
@@ -2321,7 +2319,6 @@ boardless[1 小明]> :tap 11 🤖 Momo
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:1 -> NightMove
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 [1 小明] ✏️ #139: 🌙 第 3 夜
 boardless[1 小明]> :tap 看身分
   💬 popup: 你是預言家（好人陣營）｜查驗：12 號狼人、9 號狼人、11 號狼人
@@ -2593,7 +2590,6 @@ boardless[1 小明]> :tap 確定帶走
 [4 Amy] ✏️ #163: 🌙 Night 4
   · [game] 1000 g1 seat:4 -> NightMove
 [4 Amy] ✏️ #163: 🌙 Night 4
-[1 小明] ✏️ #93: 🐺 狼人殺｜桌號 1000
 boardless[1 小明]> /table
 [1 小明] 📨 #164 🔕
   │ 🐺 狼人殺｜桌號 1000
@@ -2626,7 +2622,8 @@ boardless[1 小明]> /table
   │ 
   │ 🌙 天黑請閉眼：大家完成夜晚行動…
   │ 🐺 狼人：已經決定了
-  │ [1 🏁 結束本局]
+  │ [1 🔔 提醒] [2 ⏭️ 略過]
+  │ [3 🏁 結束本局]
 [1 小明] 🗑 #93
 [1 小明] 📌 #164
 [1 小明] 📨 #165 🔕
@@ -3081,7 +3078,8 @@ boardless[4 Amy]> :tap Done
   │ 
   │ 🌙 天黑請閉眼：大家完成夜晚行動…
   │ 🐺 狼人：已經決定了
-  │ [1 🏁 結束本局]
+  │ [1 🔔 提醒] [2 ⏭️ 略過]
+  │ [3 🏁 結束本局]
 boardless[4 Amy]> :wait 30
   · [game] 1000 g1 system -> DawnBroke, GameOver
 [2 阿華] ✏️ #15
