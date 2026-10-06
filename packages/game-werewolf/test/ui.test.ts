@@ -90,8 +90,8 @@ describe('the night prompt (S4, 06 §9)', () => {
       '🙅 不選',
       '✅ 確定',
     ]);
-    // ✅ is grey until there is a pick.
-    expect(rendered[0]!.buttons!.flat().at(-1)).toEqual({label: '✅ 確定', disabled: true});
+    // ✅ is plain until there is a pick (never grey: Telegram Web can't show it, Q20).
+    expect(rendered[0]!.buttons!.flat().at(-1)).toEqual({label: '✅ 確定', option: 'ok'});
     expect(rendered[0]!.text).toContain('再按「✅ 確定」');
   });
 
@@ -112,12 +112,12 @@ describe('the night prompt (S4, 06 §9)', () => {
       option: 'ok',
       style: 'success',
     });
-    // Confirmed: still alike — the buttons stay (a tap gets a popup), ✅ grey.
+    // Confirmed: still alike — the buttons stay (a tap gets a popup), ✅ plain.
     for (const seat of [7, 1, 5]) s = confirmAt(s, seat).state;
     const done = render(s);
     for (const r of done) expect(r).toEqual(done[0]);
     expect(done[0]!.text).toContain('✅ 已確定：4 號 Amy');
-    expect(done[0]!.buttons!.flat().at(-1)).toEqual({label: '✅ 已確定', disabled: true});
+    expect(done[0]!.buttons!.flat().at(-1)).toEqual({label: '✅ 已確定', option: 'ok'});
   });
 
   it('acks every night pick the same, whatever it meant (a toast can be glimpsed)', () => {
@@ -257,12 +257,12 @@ describe('the day', () => {
     expect(speech('online')).not.toContain('直接說');
   });
 
-  it('asks for a ballot, then ✅ — grey until there is a pick — and shows it, without buttons, once confirmed', () => {
+  it('asks for a ballot, then ✅ — plain until there is a pick — and shows it, without buttons, once confirmed', () => {
     let s = endSpeeches(night(dealt(NINE), {kill: 0}).state);
     const draw = () => werewolfUi.prompt(promptOf(s, 1), view(s, 1), ctxFor(9, 'zh', 1));
     expect(draw().text).toContain('投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。');
     expect(draw().text).not.toMatch(/輸入/);
-    expect(draw().buttons!.at(-1)).toEqual([{label: '✅ 確定', disabled: true}]);
+    expect(draw().buttons!.at(-1)).toEqual([{label: '✅ 確定', option: 'ok'}]);
     s = play(s, {seat: 1}, {type: 'vote', target: 0}).state;
     expect(draw().text).toContain('已選：🙅 棄票');
     expect(draw().buttons!.at(-1)).toEqual([{label: '✅ 確定', option: 'ok', style: 'success'}]);
@@ -416,7 +416,6 @@ describe('the settings and the copy', () => {
       'dead',
       'no_task',
       'not_alive',
-      'wolves_done',
       'guard_repeat',
       'confirmed',
       'no_pick',

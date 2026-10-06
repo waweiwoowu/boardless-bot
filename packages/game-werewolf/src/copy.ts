@@ -326,8 +326,6 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
       return t('你今晚沒有要做的事', 'You have nothing to do tonight');
     case 'not_alive':
       return t(`${p.seat} 號已經出局了`, `#${p.seat} is out of the game`);
-    case 'wolves_done':
-      return t('狼人今晚已經決定了', 'The wolves have decided for tonight');
     case 'guard_repeat':
       return t(
         `不能連續兩晚守同一個人（昨晚守了 ${p.seat} 號）`,

@@ -678,7 +678,7 @@ describe('⚡ 發動技能 (P5’s live check)', () => {
     expect(args(open(enlisting, 3), 3, 'ability')).toEqual(['c']);
     expect(mineOf(open(enlisting, 3), 3)).toBe('duel_later');
     expect(args(open(enlisting, 8), 8, 'ability')).toEqual(['b', 'c']);
-    expect(args(enlisting, 5, 'enlist')).toEqual(['y', 'n', 'ab']);
+    expect(args(enlisting, 5, 'enlist')).toEqual(['y', 'n', 'ok', 'ab']);
     // At night, nothing.
     expect(
       werewolfRules

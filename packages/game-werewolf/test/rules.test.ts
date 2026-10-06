@@ -362,20 +362,20 @@ describe('the wolves (06 §4)', () => {
     expect(decide(s, {seat: 7}, {type: 'night', target: 5})).toEqual({rejected: 'confirmed'});
     s = pickAt(pickAt(s, 8, 6).state, 9, 6).state;
     expect(s.tonight!.kill).toBe(6);
-    // A deadline decides with 7's pick alone: 8 and 9 (no pick, unconfirmed) are refused, secretly, and shown done.
+    // A deadline decides with 7's pick alone: 8 and 9 (no pick, unconfirmed) are shown done, and refused like any
+    // confirmed seat — a pick and ✅ alike (Q20: ✅ is always there) — not with words only a wolf gets.
     let late = chooseAt(dealt(NINE), 7, 4).state;
     late = play(late, 'system', {type: 'timeout', phase: 'night:1'}).state;
     expect(late.tonight!.kill).toBe(4);
-    expect(decide(late, {seat: 8}, {type: 'night', target: 5})).toEqual({
-      rejected: 'wolves_done',
-      secret: true,
-    });
+    expect(decide(late, {seat: 8}, {type: 'night', target: 5})).toEqual({rejected: 'confirmed'});
+    expect(decide(late, {seat: 8}, {type: 'confirm'})).toEqual({rejected: 'confirmed'});
     expect(werewolfRules.view(late, {seat: 8}).myConfirmed).toBe(true);
   });
 
   it('refuses ✅ without a pick, the same way for every role', () => {
     const s = dealt(NINE, {decoys: true});
-    for (const seat of [1, 4, 7])
+    // The witch (2) too, before the wolves have decided: ✅ is on every prompt (Q20), so its refusal mustn't differ.
+    for (const seat of [1, 2, 4, 7])
       expect(decide(s, {seat}, {type: 'confirm'})).toEqual({rejected: 'no_pick'});
   });
 
@@ -499,8 +499,8 @@ describe('the day (06 §5)', () => {
   it('takes a ballot that can change until ✅; the last ✅ reveals the vote (the owner’s live check)', () => {
     let s = endSpeeches(night(dealt(NINE), {kill: 0}).state);
     const args = (seat: number) => werewolfRules.prompts(s, seat)[0]!.options.map((o) => o.arg);
-    // ✅ only once there is a pick; without one it is refused.
-    expect(args(1)).not.toContain('ok');
+    // ✅ is there from the start (Q20: no grey button); without a pick it is refused.
+    expect(args(1)).toContain('ok');
     expect(decide(s, {seat: 1}, {type: 'confirm'})).toEqual({rejected: 'no_pick'});
     s = play(s, {seat: 1}, {type: 'vote', target: 7}).state;
     s = play(s, {seat: 1}, {type: 'vote', target: 8}).state;

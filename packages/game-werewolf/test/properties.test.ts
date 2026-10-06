@@ -292,7 +292,7 @@ describe('secrecy', () => {
     );
   });
 
-  it('gives every living player the same night prompt in person (S4), ✅ by its own pick only', () => {
+  it('gives every living player the same night prompt in person (S4), ✅ on every one', () => {
     fc.assert(
       fc.property(gameArb, (g) => {
         playRandom(werewolfGame, {
@@ -309,14 +309,8 @@ describe('secrecy', () => {
               expect(prompts).toHaveLength(1);
               const [p] = prompts;
               expect([p!.key, p!.ns, p!.context]).toEqual(['night', 'nt', {night: s.night}]);
-              // ✅ shows whenever the seat's own pick is made and not final — whatever the role behind it.
-              const v = werewolfRules.view(s, {seat});
-              const open = v.myPick !== null && !v.myConfirmed;
-              expect(p!.options.map((o) => o.arg)).toEqual([
-                ...living.map(String),
-                '0',
-                ...(open ? ['ok'] : []),
-              ]);
+              // ✅ is always there (Q20: no grey button) — whatever the role behind it.
+              expect(p!.options.map((o) => o.arg)).toEqual([...living.map(String), '0', 'ok']);
             }
           },
         });

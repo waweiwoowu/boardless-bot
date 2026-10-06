@@ -497,17 +497,17 @@ function choiceText(choice: Choice, ctx: RenderContext): string {
   return choice === 0 ? t('🙅 不選', '🙅 nobody') : seatLabel(choice, ctx);
 }
 
-/** ✅ 確定 when the prompt offers it, else grey (the pick isn't made yet, or is final). */
-function confirmButton(
-  p: Prompt<WerewolfAction>,
-  ctx: RenderContext,
-  label?: [string, string],
-): UiButton {
+/**
+ * ✅ 確定: green once there is a pick to confirm (`ready`), plain before — never grey, which Telegram Web can't show
+ * (Q20): a press before a pick gets the game's "先點一位玩家" popup, the same for everyone.
+ */
+function confirmButton(ready: boolean, ctx: RenderContext, label?: [string, string]): UiButton {
   const t = pick(ctx.lang);
-  const text = label ? t(...label) : t('✅ 確定', '✅ Confirm');
-  return p.options.some((o) => o.arg === 'ok')
-    ? {label: text, option: 'ok', style: 'success'}
-    : {label: text, disabled: true};
+  return {
+    label: label ? t(...label) : t('✅ 確定', '✅ Confirm'),
+    option: 'ok',
+    ...(ready ? {style: 'success' as const} : {}),
+  };
 }
 
 /** ⚡ 發動技能 under a prompt that offers it (P5's live check): the same row for every living player by day. */
@@ -531,8 +531,8 @@ function withAbilityRows(
  * The night prompt: **the same for every role** (S4) — the same words and the same buttons, a living seat each, 🙅
  * and ✅ — so in person nobody can tell from a glance what anyone is doing. A pick can be changed until ✅ 確定 (the
  * live check, 2026-10-05: a tap by mistake, a wolves' tie); what it means (kill, protect, check, save or poison, or
- * just a "suspect") is in the 👁 popup the runtime puts under it. ✅ is grey until there is a pick, and once it is
- * confirmed — which depends on the seat's own pick, never on its role.
+ * just a "suspect") is in the 👁 popup the runtime puts under it. ✅ is green while there is a pick to confirm, and
+ * plain before it and once it is final — which depends on the seat's own pick, never on its role.
  */
 function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
@@ -580,12 +580,11 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
       : t('🐺 狼人：還在選…', '🐺 The wolves: still choosing…'),
   );
   if (p.options.length === 0) return b.build({peek: true});
-  const confirm: UiButton = p.options.some((o) => o.arg === 'ok')
-    ? {label: t('✅ 確定', '✅ Confirm'), option: 'ok', style: 'success'}
-    : {
-        label: view.myConfirmed ? t('✅ 已確定', '✅ Confirmed') : t('✅ 確定', '✅ Confirm'),
-        disabled: true,
-      };
+  const confirm = confirmButton(
+    view.myPick !== null && !view.myConfirmed,
+    ctx,
+    view.myConfirmed ? ['✅ 已確定', '✅ Confirmed'] : undefined,
+  );
   return b.build({
     peek: true,
     buttons: [
@@ -652,7 +651,7 @@ function enlistPrompt(
           {label: t('🙋 上警', '🙋 Run') + (view.myRun === true ? ' ✓' : ''), option: 'y'},
           {label: t('🙅 不上警', '🙅 Don’t run') + (view.myRun === false ? ' ✓' : ''), option: 'n'},
         ],
-        [confirmButton(p, ctx)],
+        [confirmButton(view.myRun !== null, ctx)],
       ],
       p,
       ctx,
@@ -670,7 +669,7 @@ function withdrawRows(
   return view.myLeaving
     ? [
         [{label: t('↩️ 不退了', '↩️ Keep running'), option: 'w'}],
-        [confirmButton(p, ctx, ['✅ 確定退水', '✅ Confirm: withdraw'])],
+        [confirmButton(true, ctx, ['✅ 確定退水', '✅ Confirm: withdraw'])],
       ]
     : [[{label: t('🏳️ 退水（退出競選）', '🏳️ Withdraw'), option: 'w'}]];
 }
@@ -807,7 +806,7 @@ function badgePrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
           option: '0',
         },
       ],
-      [confirmButton(p, ctx)],
+      [confirmButton(view.myBadgePick !== null, ctx)],
     ],
   });
 }
@@ -976,7 +975,7 @@ function votePrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderCo
       [
         ...seatRows(v.candidates, ctx, (s) => view.myVote === s),
         [{label: t('🙅 棄票', '🙅 Abstain') + (view.myVote === 0 ? ' ✓' : ''), option: '0'}],
-        [confirmButton(p, ctx)],
+        [confirmButton(view.myVote !== null, ctx)],
       ],
       p,
       ctx,

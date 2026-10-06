@@ -384,21 +384,17 @@ function teamPrompt(view: AvalonView, ctx: RenderContext): UiMessage {
     buttons: [
       ...seatRows(seats, ctx, (s) => draft.includes(s)),
       [
-        // Shown disabled until the count is right (the friends' game: two leaders pressed it short); `decide`
-        // still checks the size, and a client without disabled buttons gets the refusal as before.
-        draft.length === size
-          ? {
-              label: t(`✅ 確認隊伍（${size}/${size}）`, `✅ Confirm (${size}/${size})`),
-              option: 'ok',
-              style: 'success' as const,
-            }
-          : {
-              label: t(
-                `✅ 確認隊伍（${draft.length}/${size}）`,
-                `✅ Confirm (${draft.length}/${size})`,
-              ),
-              disabled: true as const,
-            },
+        // Green once the count is right (the friends' game: two leaders pressed it short); before that a plain
+        // button whose press `decide` refuses with the count it needs — never a grey one, which Telegram Web
+        // can't show (Q20).
+        {
+          label: t(
+            `✅ 確認隊伍（${draft.length}/${size}）`,
+            `✅ Confirm (${draft.length}/${size})`,
+          ),
+          option: 'ok',
+          ...(draft.length === size ? {style: 'success' as const} : {}),
+        },
       ],
     ],
   });

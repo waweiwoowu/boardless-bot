@@ -388,6 +388,5 @@ function withSpoilers(m: UiMessage): string {
 function label(b: UiButton): string {
   if ('copyText' in b) return `${b.label} ⧉`;
   if ('url' in b) return `${b.label} ↗`;
-  if ('disabled' in b) return `${b.label} ✕`;
   return b.label;
 }

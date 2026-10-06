@@ -701,6 +701,15 @@ function taskAtNightfall(state: WerewolfState, seat: Seat): NightTask | null {
 const taskOf = (state: WerewolfState, seat: Seat): NightTask | null =>
   state.tonight?.tasks[seat - 1] ?? null;
 
+/** Whether a seat's pick tonight is final: confirmed (✅), or — a wolf's — overtaken by the pack's decision. */
+function pickFinal(state: WerewolfState, seat: Seat): boolean {
+  const night = state.tonight;
+  if (!night) return false;
+  return (
+    night.confirmed[seat - 1] === true || (night.tasks[seat - 1] === 'kill' && night.kill !== null)
+  );
+}
+
 /** Whether the witch may save herself tonight (06 §3). */
 function selfSave(state: WerewolfState): boolean {
   const rule = state.settings.witchSelfSave;
@@ -1645,8 +1654,9 @@ function nightPick(
   if (!state.alive[me - 1]) return reject('dead');
   const task = night.tasks[me - 1] ?? null;
   if (task === null) return reject('no_task', undefined, true);
-  // The same refusal for every role: everyone confirms (in person, every prompt keeps its buttons all night).
-  if (night.confirmed[me - 1]) return reject('confirmed');
+  // The same refusal for every role: everyone confirms (in person, every prompt keeps its buttons all night) — and a
+  // wolf whose pack a deadline decided reads as confirmed, like its prompt says.
+  if (pickFinal(state, me)) return reject('confirmed');
   if (target !== 0 && !isLiving(state, target)) return reject('not_alive', {seat: target});
   const move: WerewolfEvent[] = [
     {type: 'NightMove', seat: me, target, confirm: false, save: false, at: now},
@@ -1654,8 +1664,6 @@ function nightPick(
   const same = night.picks[me - 1] === target;
   switch (task) {
     case 'kill':
-      // A wolf past a deadline's decision (the pack decides at the last confirmation otherwise).
-      if (night.kill !== null) return reject('wolves_done', undefined, true);
       return same ? [] : move;
     case 'guard':
       // "Not the same player two nights running" doesn't count a 空守 night (06 §12).
@@ -1696,10 +1704,10 @@ function nightConfirm(state: WerewolfState, me: Seat, now: number): WerewolfEven
   if (!state.alive[me - 1]) return reject('dead');
   const task = night.tasks[me - 1] ?? null;
   if (task === null) return reject('no_task', undefined, true);
-  if (night.confirmed[me - 1]) return reject('confirmed');
+  // ✅ is on every open night prompt (Q20: no grey button), so its refusals read the same for every role: confirmed
+  // already (a wolf whose pack has decided too), or nothing picked yet (the witch before the wolves, too).
+  if (pickFinal(state, me)) return reject('confirmed');
   const mine = night.picks[me - 1] ?? null;
-  if (task === 'kill' && night.kill !== null) return reject('wolves_done', undefined, true);
-  if (task === 'witch' && night.kill === null) return reject('witch_wait', undefined, true);
   if (mine === null) return reject('no_pick');
   if (task === 'kill') {
     const others = livingWolves(state).filter((w) => w !== me);
@@ -2413,10 +2421,7 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
   const witchTurn = witch && task === 'witch' && night !== null && night.kill !== null;
   const myPick: Choice = me === null || !night ? null : (night.picks[me - 1] ?? null);
   // A wolf's pick is final once the pack has decided, confirmed or not (a deadline decides with the picks in).
-  const myConfirmed =
-    me !== null &&
-    night !== null &&
-    (night.confirmed[me - 1] === true || (task === 'kill' && night.kill !== null));
+  const myConfirmed = me !== null && night !== null && pickFinal(state, me);
   const dead = me !== null && !state.alive[me - 1];
   const myStep = me !== null && state.stage === 'death' && state.step?.seat === me;
   const s = state.settings;
@@ -2563,29 +2568,23 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
 
 // --- prompts --------------------------------------------------------------------------------------------------------
 
+/** ✅ 確定: on every prompt that asks for a pick, before one is made too — no grey button (Q20); `decide` says why not. */
+const confirmOption: PromptOption<WerewolfAction> = {arg: 'ok', action: {type: 'confirm'}};
+
 /**
- * The same choices for every task, so every night prompt looks alike (S4): each living seat, 🙅 nobody, and ✅ once
- * the seat has a pick it may still confirm — which depends on the seat's own pick, never on its role (a wolf whose
- * pack has decided shows as confirmed).
+ * The same choices for every task, so every night prompt looks alike (S4): each living seat, 🙅 nobody, and ✅ —
+ * always there (Q20): before a pick, and once the pick is final, a press gets the same refusal for every role.
  */
-function nightOptions(state: WerewolfState, seat: Seat): Array<PromptOption<WerewolfAction>> {
-  const night = state.tonight!;
-  const task = night.tasks[seat - 1];
-  const open =
-    night.picks[seat - 1] !== null &&
-    !night.confirmed[seat - 1] &&
-    !(task === 'kill' && night.kill !== null);
+function nightOptions(state: WerewolfState): Array<PromptOption<WerewolfAction>> {
   return [
     ...livingSeats(state).map((s) => ({
       arg: String(s),
       action: {type: 'night', target: s} as const,
     })),
     {arg: '0', action: {type: 'night', target: 0}},
-    ...(open ? [{arg: 'ok', action: {type: 'confirm'} as const}] : []),
+    confirmOption,
   ];
 }
-
-const confirmOption: PromptOption<WerewolfAction> = {arg: 'ok', action: {type: 'confirm'}};
 
 function prompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[] {
   if (!isSeat(state, seat)) return [];
@@ -2603,7 +2602,7 @@ function stagePrompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[
         {
           key: 'night',
           ns: 'nt',
-          options: open ? nightOptions(state, seat) : [],
+          options: open ? nightOptions(state) : [],
           context: {night: night.n},
         },
       ];
@@ -2630,7 +2629,7 @@ function stagePrompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[
         : [
             {arg: 'y', action: {type: 'run', run: true}},
             {arg: 'n', action: {type: 'run', run: false}},
-            ...(e.runs[seat - 1] !== null ? [confirmOption] : []),
+            confirmOption,
           ];
       return [{key: 'enlist', ns: 'en', options, context: {day: e.day}}];
     }
@@ -2658,7 +2657,7 @@ function stagePrompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[
           action: {type: 'badge', target: s} as const,
         })),
         {arg: '0', action: {type: 'badge', target: 0}},
-        ...(badge.pick !== null ? [confirmOption] : []),
+        confirmOption,
       ];
       return [{key: 'badge', ns: 'bd', options, context: {seat}}];
     }
@@ -2705,7 +2704,7 @@ function stagePrompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[
       ];
     }
     case 'vote': {
-      // A candidate or 🙅, then ✅ once there is a pick; a confirmed ballot is the seat's part done (no buttons).
+      // A candidate or 🙅, then ✅; a confirmed ballot is the seat's part done (no buttons).
       const vote = state.vote;
       if (!vote || !vote.voters.includes(seat)) return [];
       const options: Array<PromptOption<WerewolfAction>> = vote.confirmed[seat - 1]
@@ -2716,7 +2715,7 @@ function stagePrompts(state: WerewolfState, seat: Seat): Prompt<WerewolfAction>[
               action: {type: 'vote', target: c} as const,
             })),
             {arg: '0', action: {type: 'vote', target: 0}},
-            ...(vote.ballots[seat - 1] !== null ? [confirmOption] : []),
+            confirmOption,
           ];
       return [{key: 'vote', ns: 'v', options, context: {day: vote.day}}];
     }

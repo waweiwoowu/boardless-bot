@@ -160,12 +160,12 @@ describe('a table of Avalon', () => {
     ]);
     expect(w.last(ming)).toContain('已選：3 號 小王（1/2）');
     expect(w.tableOf(ming)!.step).toBe(step);
-    // ✅ is shown disabled until the count is right; a forged press is still refused by the rules.
+    // ✅ is plain until the count is right (never grey: Telegram Web can't show it, Q20); its press says why.
     expect(w.buttonsOf(w.transport.last(ming.id)!).at(-1)).toEqual({
       label: '✅ 確認隊伍（1/2）',
-      disabled: true,
+      data: `t:4821:${step}:ok`,
     });
-    expect(await w.pressData(ming, `t:4821:${step}:ok`)).toEqual({
+    expect(await w.tap(ming, '確認隊伍（1/2）')).toEqual({
       text: '需要 2 人，你選了 1 人',
       alert: true,
     });
