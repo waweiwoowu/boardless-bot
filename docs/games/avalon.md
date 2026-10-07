@@ -189,8 +189,13 @@ relayed: people talk out loud.
 
 ## Known issues (2026-10-06)
 
+**Found in the two-account live check** (the evening of 2026-10-06,
+[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)): **📜's record lists a round's
+↩️ 撤回 lines before its proposals** — with two take-backs in one round, read them by their numbers (1-1, 1-2), not their
+order. To be fixed on `fix/live-check-2`. The 湖中女神's timer is in ⏱️ once the Lady is on.
+
 [The review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)'s findings are
-fixed (on `fix/p5-review`, 14 §10): **online, a typed "ok" or "好" is table talk**, never a vote — vote with the buttons
+fixed (`fix/p5-review`, merged as PR #19; 14 §10): **online, a typed "ok" or "好" is table talk**, never a vote — vote with the buttons
 (in person typing still votes); the team's ✅ is never grey (plain until the team is full; a press says how many are
 missing); in person a good player's ❌ gets the popup anyone gets for a refused tap — "這一下沒有作用：按 👁 看為什麼" — and
 👁 then says why, once; **a departed Assassin's call passes** to the evil team's lowest-numbered seat still at the table

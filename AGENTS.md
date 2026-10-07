@@ -63,7 +63,12 @@ owner's questions Q20–Q26 — all decided the same day (the recommendations), 
 recovery per game, no grey buttons, the confirmed night pick off the screen, secret refusals worded alike in person,
 the host's night controls with a grace, no typed votes online, a departed seat recorded (Werewolf's host takes it out
 with 🚪; Avalon's evil team names Merlin for a departed Assassin) and left out of the statistics, self-votes a house
-rule — 644 tests; the owner's Telegram Web check is what remains before P6 (誰是臥底). No release yet: **`v0.1.0` is
+rule — 644 tests; merged (PR #19). **The first live check with two real accounts** (the evening of 2026-10-06,
+[15](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) found three bugs for
+`fix/live-check-2` — at a 上帝視角 table a dying player's 👁 shows every role during their own last words, shot or badge
+(High: on by default online); "今晚救了 null 號" in the witch's 👁; Avalon's ↩️ out of order in the record — and opened
+Q27–Q31 (the in-person night's tell, `/history` as buttons, timer steppers and a countdown, art styles). Then P6
+(誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
