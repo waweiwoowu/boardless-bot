@@ -29,6 +29,13 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   **Known issues** section (`docs/games/avalon.md`, `docs/games/werewolf.md`), and `docs/deployment.md` says how to
   **name a tagged build and deploy it by name** (`docker tag boardless-bot:0.1.0-c0db0cb boardless-bot:0.1.0-alpha.4`,
   then `scripts\docker-up.bat 0.1.0-alpha.4`) and why a rollback waits for the games in flight.
+- **The two-account live check** (docs, 2026-10-07): `.tasks/analysis/…/15_two-account-live-check.md` — the first live
+  check with a second real account (39 games in person, no error), read from the dev log and database: three bugs
+  (Werewolf's 上帝視角 shows every role during a dying player's own last words, shot or badge — on by default online;
+  "今晚救了 null 號" in the witch's 👁; Avalon's record lists ↩️ before a round's proposals), a "failed" self-save that
+  was 同守同救, and designs for the requests — the in-person night's tell, `/history` as buttons, timer steppers with
+  不限時, a last-10-seconds countdown, notes, art styles kept out of git — with the owner's questions Q27–Q31. Both host
+  guides' **Known issues** say what to avoid until the fixes (keep 上帝視角 off).
 - **狼人殺 complete (P5): the sheriff (警長).** On by default (⚙️ ⭐ 警長), the election comes on the first day
   **before the night's deaths are told**, so everyone — the night's dead too — takes part: each player says whether
   they run (🙋 上警 / 🙅 不上警, then ✅), the candidates speak round the table from one of them at random and may

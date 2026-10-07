@@ -173,6 +173,15 @@ night controls (F2, F4, F5), anyone's aim (F10), leaving (F9), self-votes (F15) 
 (F16). The role-specific refusal words (F7) stay in `copy.ts`, marked `secret`: the runner shows them online only, and
 in person in the seat's 👁.
 
+**Open gaps from the two-account live check** ([15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md),
+2026-10-06), for `fix/live-check-2`: **`deadSight` is given from the moment of death** (`view`: `dead && deadSeeAll`),
+so at a 上帝視角 table a seat sees every role during its own badge step, death step (last words, a shot, a take) and its
+wait in `queue` — it must start once the seat's own steps are over, and the secrecy property's `classOf` must stop
+exempting every dead viewer (it shares the bug). **`witchDone` lacks the saved seat**: the 👁 reads `view.kill`, null
+once the antidote is spent (`witchSeesAfterSave` off), so it says "今晚救了 null 號". **A 同守同救 death is explained
+nowhere** (`nightActions` and the guard's and witch's 👁). The in-person night's tell — the witch can't move until the
+pack decides — is Q27 (a two-part night proposed).
+
 ## Tests
 
 `test/full.test.ts` is P5's: the registry and 自訂's special wolves, the election (held before the dawn, secret

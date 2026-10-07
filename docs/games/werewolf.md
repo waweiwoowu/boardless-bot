@@ -184,7 +184,7 @@ lobby card lists any the host changed:
 | 勝利條件 (to win) | 屠邊 (every god or every villager out) · 屠城 (every good player out) | 屠邊 |
 | 女巫自救 (the witch saves herself) | 只有第一晚 · 不行 · 每晚都可以 | 只有第一晚 |
 | 解藥用完後看刀口 (the target, once the antidote is gone) | 看不到 · 看得到 | 看不到 |
-| 同守同救 (guarded and saved) | 死亡 · 存活 | 死亡 |
+| 同守同救 (guarded and saved) | 死亡 · 存活 — at 死亡, a player the guard protected **and** the witch saved on the same night dies (her own self-save too) | 死亡 |
 | 夜晚死者遺言 (last words at night) | 只有第一晚 · 每晚都有 · 都沒有 — the day's dead always have them (but a self-destruct, the white wolf king's take, a duel) | 只有第一晚 |
 | 狼人意見不同 (the wolves disagree) | 票多的刀 (the most picked; the last to confirm can't leave a tie — at a deadline a tie is no kill) · 不刀 (they must agree: a wolf confirms only what a packmate confirmed — at a deadline, no kill unless they did) | 票多的刀 |
 | 放逐平票 (a tied exile vote) | PK 一次 · 沒人出局 | PK 一次 |
@@ -223,7 +223,8 @@ explained on the lobby card and blocks ▶️ ("9 人局最多 4 個狼人，選
 | 騎士 Knight | by day, that the duel is theirs — ⚡ 發動技能 or /duel (and once it is used) |
 | 守衛 · 獵人 · 白痴 · 平民 | their own role |
 
-All of it is in the 👁 popup, never in a message. At a 上帝視角 table the dead see every role there too.
+All of it is in the 👁 popup, never in a message. At a 上帝視角 table the dead see every role there too — meant to
+start once their last words and any shot are over; today it starts at death (see Known issues).
 
 ## Role pictures
 
@@ -322,8 +323,19 @@ Anything else — a good player at night, someone out of turn, anyone during a v
 
 ## Known issues (2026-10-06)
 
+**Found in the two-account live check** (the evening of 2026-10-06,
+[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)), to be fixed on
+`fix/live-check-2`:
+
+- **Keep 👻 上帝視角 off for now — online too, where it is on by default.** A dead player's 👁 shows every role from
+  the moment they die, *during* their own last words: a hunter or a wolf king would shoot knowing every role, a white
+  wolf king take the seer, a sheriff hand the badge to the right player, and the last words could name every wolf.
+- **The witch's 👁 says "今晚救了 null 號"** after she saves anyone. The save itself works (her antidote shows 0).
+- **"My self-save didn't work"** — check 同守同救: if the guard protected the witch the same night, she dies at a 死亡
+  table. Nothing says so yet; the review will.
+
 [The review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)'s findings are
-fixed (on `fix/p5-review`, 14 §10): no grey ✅ (a ✅ before a pick is plain and says "先點一位玩家"); after ✅ your
+fixed (`fix/p5-review`, merged as PR #19; 14 §10): no grey ✅ (a ✅ before a pick is plain and says "先點一位玩家"); after ✅ your
 night prompt no longer says whom you picked (👁 does); in person a refused tap's popup is the same for everyone —
 "這一下沒有作用：按 👁 看為什麼" — and 👁 then says why, once; the host's 🔔/⏭️ at night as above; anyone may aim at a
 death step; a player who leaves can be taken out (🚪) and gets no result; self-votes are a house rule. What remains:

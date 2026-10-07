@@ -96,17 +96,24 @@ screen; in person a secret refusal worded alike, its reason in 👁; the host's 
 count, ⏭️ after a grace, a skip told at dawn; no typed votes online; a departed seat recorded — Werewolf's host takes
 it out with 🚪, Avalon's evil team names Merlin for a departed Assassin — and left out of the statistics; anyone's aim
 at a death step; self-votes a house rule; no election after a decided night; 644 tests in 36 files; the alphas'
-images named (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`). **Still open:** the owner's Telegram Web check (Q20), then
-merge and P6; from P4, online play (timers, channels, the witch's late prompt) and one real game with the house rules'
-confirmation (Q6); real role art (18 placeholders); the friends' check of their notes; an online game with real
-players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+images named (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`); merged (PR #19, `7b86295`). **The two-account live
+check** (the evening of 2026-10-06, [15](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)):
+the owner's friend hosted from their own phone, 39 games in person, no error — and three bugs for `fix/live-check-2`:
+**at a 上帝視角 table a dying player's 👁 shows every role during their own last words, shot or badge** (High: on by
+default online; the property test's model shares the assumption), the witch's 👁 reads "今晚救了 null 號" after any save,
+and Avalon's record lists a round's ↩️ before its proposals; the witch's "failed" self-save was 同守同救, told nowhere.
+Its requests are designed there and open as **Q27–Q31**: the in-person night's tell (the witch idle until the wolves
+decide), `/history` replaced by buttons, timer steppers with 不限時, a last-10-seconds countdown, art styles outside git.
+**Still open:** that fix branch, then the owner's answers and P6; the owner's Telegram Web check (Q20); from P4, online
+play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
+art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q19 decided, Q20–Q26 open) is in `11_risks-and-open-questions.md` §2; the review before P6 is
-  `14_review-before-p6.md`. Keep that folder current while its phases are
+  every decision (Q1–Q26 decided, Q27–Q31 open) is in `11_risks-and-open-questions.md` §2; the review before P6 is
+  `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`. Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
 
