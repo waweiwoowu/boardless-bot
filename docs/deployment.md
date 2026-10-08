@@ -97,6 +97,13 @@ first boot; the image before it then refuses the newer database ("written by a n
 after such a deploy, `docker-up.bat previous` is not a way back: fix forward, or restore the backup taken before the
 deploy. The boot line and `/health`'s `db.schemaVersion` say which schema the volume is at.
 
+## Art styles
+
+The default role pictures are in the image; **other styles are not**: compose mounts the repo's git-ignored `art/`
+folder read-only at `/art`. Add or change pictures there and restart the container (no rebuild) — the boot lists each
+style it found (`art style: watercolor (avalon 8, werewolf 10)`). Keep that folder backed up as a private repo of its
+own: [art-styles.md](art-styles.md).
+
 ## Backups
 
 Every night — at the first minute after 04:00 in `TZ`, or at boot after a night the bot was off — the bot copies its

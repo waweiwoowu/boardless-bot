@@ -266,6 +266,7 @@ export class GameRunner {
           mode: table.mode,
           playerCount: seats.length,
           startStep: step,
+          art: this.artFor(table.art, module.id, seed),
         },
         now,
       );
@@ -2046,10 +2047,26 @@ export class GameRunner {
     this.sections(live, ctx, a);
   }
 
-  /** The game's picture for this seat's role, if it has one on disk. */
+  /**
+   * A new game's art style (Q31): the table's, if it still has pictures for this game; with 🎲, one of the default and
+   * every style that has, drawn from the game's seed (so a test, or a replay, draws the same).
+   */
+  private artFor(art: string | null, gameId: string, seed: string): string | null {
+    const styles = (this.o.assets?.stylesOf(gameId) ?? []).map((s) => s.id);
+    if (art === 'random') {
+      const pool: Array<string | null> = [null, ...styles];
+      return deriveRng(seed, 'art').pick(pool);
+    }
+    return art !== null && styles.includes(art) ? art : null;
+  }
+
+  /** The game's picture for this seat's role, if it has one on disk — in the game's art style when it has it. */
   private roleImageFile(live: LiveGame, seat: number): {asset: string; file: string} | undefined {
     const asset = live.def.ui.roleImage?.(live.def.module.view(live.state, {seat}));
-    const file = asset === undefined ? undefined : this.o.assets?.file(live.def.module.id, asset);
+    const file =
+      asset === undefined
+        ? undefined
+        : this.o.assets?.file(live.def.module.id, asset, live.game.art);
     return asset !== undefined && file !== undefined ? {asset, file} : undefined;
   }
 

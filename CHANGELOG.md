@@ -12,6 +12,14 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **Art styles (畫風, Q31, `feat/live-check-2`).** Role pictures can come in styles beyond the default: the default stays
+  in git with each game; other styles live in the repo's git-ignored `art/` folder (`ART_DIR`, a new key: dev
+  `<root>/art`, the container `/art`) — `<style>/style.json` (its names) and `<style>/<game>/manifest.json` (the
+  default's ids) — never baked into the image: compose mounts `./art` read-only, so new pictures need a restart, not a
+  rebuild. A picture a style lacks is the default's. The host picks on ⚙️ — **🎨 畫風**: 預設, each style the game has,
+  🎲 每局隨機 — and the lobby card says it; a game keeps the style it was dealt with (a random one drawn from its seed).
+  The boot lists each style it found. **Schema v4**: `tables.art` and `games.art` (NULL = the default for everything
+  before). How to add a style and back it up (a private repo of its own): `docs/art-styles.md`.
 - **Werewolf: 🌙 夜晚兩段, the two-part night (Q27, `feat/live-check-2`).** In person the witch could do nothing until
   the wolves had decided, so hers was the one prompt still open while everyone else's said "✅ 已確定" — the friend in
   the two-account live check spotted it, and players were tapping confirmed prompts to look busy. With this house rule

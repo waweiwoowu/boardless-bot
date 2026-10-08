@@ -1,6 +1,7 @@
 import {randomInt} from 'node:crypto';
 import type {GameDef, GameRegistry, Lang, Mode, UiButton} from '@boardless/engine';
 import type {Answer, Caller} from '../caller.js';
+import type {AssetCatalog} from '../assets.js';
 import type {BotConfig} from '../config.js';
 import type {Log} from '../log.js';
 import {
@@ -32,6 +33,8 @@ export interface TableServiceOptions {
   runner: GameRunner;
   scheduler: Scheduler;
   log: Log;
+  /** The pictures and their art styles (Q31): 🎨 畫風 on ⚙️ offers the styles this game has. */
+  assets: AssetCatalog;
   /** A random table code of `digits` digits; crypto-random by default (the console's scripted mode passes its own). */
   code?: (digits: number) => string;
   /** The order an online table's seats are shuffled into; crypto-random by default. */
@@ -1008,6 +1011,12 @@ export class TableService {
         lastGame: table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined,
         history,
         claim: !a.host && hostIdle(ctx.hostSeenAt, this.now()),
+        art: {
+          current: table.art,
+          styles: this.o.assets
+            .stylesOf(game.module.id)
+            .map((s) => ({id: s.id, name: this.o.assets.styleName(s.id, a.lang)})),
+        },
       });
       const fresh = opts.fresh === 'all' || opts.fresh === a.chatId;
       this.o.outbox.show({chatId: a.chatId, tableId, kind: 'lobby'}, card, {
@@ -1142,6 +1151,18 @@ export class TableService {
     }
     if (arg === 'ax') return show({kind: 'seats', order: []});
     const game = this.o.games.get(table.game_type)!;
+    if (arg === 'art') {
+      // 🎨 畫風 (Q31): the default, each style this game has, then 🎲 one per game — and round again.
+      const styles = this.o.assets.stylesOf(game.module.id).map((s) => s.id);
+      const cycle: Array<string | null> = [
+        null,
+        ...styles,
+        ...(styles.length > 0 ? ['random'] : []),
+      ];
+      const at = cycle.indexOf(table.art);
+      store.tables.setArt(table.id, cycle[(at + 1) % cycle.length] ?? null, now);
+      return show({kind: 'settings'});
+    }
     if (arg === 'sm') {
       const mode: Mode = table.mode === 'online' ? 'in_person' : 'online';
       const players = store.seats.list(table.id).length;

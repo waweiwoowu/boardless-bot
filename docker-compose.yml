@@ -25,8 +25,12 @@ services:
       TZ: Asia/Taipei
       HEALTH_PORT: '8090'
       DATA_DIR: /data
+      # Art styles beyond the default (畫風, Q31): the repo's git-ignored art/ folder, read-only — drop pictures in and
+      # restart; no rebuild (docs/art-styles.md).
+      ART_DIR: /art
     volumes:
       - boardless-data:/data
+      - ./art:/art:ro
     # Long polling needs no inbound port. This one is /health for this PC only, at http://127.0.0.1:18090/health:
     # not the LAN, and not 18080/18081, which another bot's containers already use.
     ports:

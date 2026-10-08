@@ -27,7 +27,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ stats/         StatsService: /stats, /top (08 §4–§5); rebuild.ts recomputes game_players from the logs
   │                 (stats-rebuild.ts is its entry: pnpm stats:rebuild, or node apps/bot/dist/stats-rebuild.js)
   ├─ dev/           DevTools: fake players, /dev as — built only outside prod
-  ├─ store/         SQLite: migrations (v3), users, audit, tables, seats, games (+ events, players), ui-messages,
+  ├─ store/         SQLite: migrations (v4), users, audit, tables, seats, games (+ events, players), ui-messages,
   │                 stats (the read-only statistics queries)
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
   ├─ admin.ts       the owner's /admin: the overview, end a table, maintenance mode, a backup now
@@ -129,6 +129,12 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **📜 on the last section:** when the game has a `history`, the runtime adds 📜 本局紀錄 (`h:…:rec`) to the last
   section; a press (`showRecord`, answered by state) draws that slot as the record, with ⬅️ (`h:…:sec`) to go back —
   per game and chat, in memory, redrawn with every dispatch like any section; the end draws it back without 📜.
+- **Art styles** (畫風, Q31): `AssetCatalog` also reads `config.artDir` (`ART_DIR`: `<style>/style.json`,
+  `<style>/<game>/manifest.json`); `file(game, asset, style)` falls back to the default's picture, `stylesOf(game)` lists
+  the styles with pictures for a game. The table's choice is `tables.art` (null, a style id, `random`), set by ⚙️'s
+  🎨 (`h:…:art`, cycling; no step move) and shown on the card only when the game has styles; `runner.artFor` deals a
+  game its style (`games.art`: a random one from `deriveRng(seed, 'art')`, a style gone from disk → the default), and
+  `roleImageFile` sends the game's style. Never baked into the image (`.dockerignore`); compose mounts `./art`.
 - **The 🖼 role picture** (game images): `AssetCatalog` (`assets.ts`) reads each game's manifest at boot and leaves
   out a bad entry with one log line. The role card gets 🖼 beside 👁 when the seat has a picture; a press
   (`pk:…:img`, `roleImage`) shows it in a section slot keyed `role-image` — blurred, protected, silent — and
@@ -291,7 +297,7 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
 - **Migrations are additive and append-only** (`store/migrations.ts`): one per `user_version`, 1, 2, 3… with no gaps,
   each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
   v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`;
-  v3 (after P2's live checks) `tables.public`.
+  v3 (after P2's live checks) `tables.public`; v4 (the two-account live check's Q31) `tables.art` and `games.art`.
 - **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
   (D10), inside the commit that resolves the secret.
 - `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a

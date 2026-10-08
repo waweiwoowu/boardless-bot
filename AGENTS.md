@@ -329,6 +329,9 @@ decisions. A new initiative gets a new folder. Current:
   in `apps/bot/Dockerfile`, or it works in dev and fails in the image — a new game package needs its `package.json`
   in the `base` stage, its `dist/` in the runner and, with pictures, its `assets/`, as `game-avalon` and
   `game-werewolf` have.
+- **Art styles beyond the default live outside git and outside the image** (Q31): the repo's git-ignored `art/`
+  (`ART_DIR`), mounted read-only in prod — a new folder there needs no `COPY` in the Dockerfile, on purpose; the
+  default style stays in each game's `assets/`, which every role must fill. `docs/art-styles.md`.
 - **Game images live with their game** (`packages/game-<id>/assets/`: `manifest.json`, PNG or JPEG — not WebP): a UI
   names one by id, the bot resolves and uploads it. A secret picture (a role) is sent blurred and deleted after 15 s:
   a photo spoiler stays open once tapped, like a text one.

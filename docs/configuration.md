@@ -29,6 +29,7 @@ including any Windows host. **Staging** (P7) runs the prod image on the test bot
 |---|---|---|
 | `APP_ENV` | `dev` | pinned by compose |
 | `DATA_DIR` | `<repo>/data` | `/data` (the `boardless-data` volume in prod) |
+| `ART_DIR` | `<repo>/art` | `/art` (the repo's `art/` folder, mounted read-only by compose) |
 | `/health` listens on | `127.0.0.1` only | every interface; compose publishes it on `127.0.0.1:18090` (prod) |
 | Bot profile texts | 🧪 test-bot name and texts | prod (`APP_ENV=prod`) or 🧪 (staging) |
 | Games offered | 阿瓦隆, 狼人殺 and the dev-only toy game (多數決) | 阿瓦隆 and 狼人殺 (staging also the toy game); never the toy game in prod |
@@ -96,6 +97,7 @@ answers like an unknown command.
 
 | Key | Default | What it does |
 |---|---|---|
+| `ART_DIR` | `<repo>/art` (`/art` in the container) | Art styles beyond the default (畫風, Q31): `<style>/style.json` and `<style>/<game>/manifest.json`, read once at boot; a missing folder means none. Git-ignored and never in the image — compose mounts the repo's `art/` read-only. How to add one: [art-styles.md](art-styles.md). A relative path resolves against the repo root; on Windows in dev, never `/art` (that is `C:\art`). |
 | `BACKUP_KEEP_DAYS` | `14` | Nightly backups of the database — one per day, from 04:00 in `TZ` — go to `DATA_DIR/backups` (`/data/backups` in the volume) and are kept this many days (1–365); the newest always stays. The owner's `/admin backup` takes one at once. |
 
 ### Coming with later phases

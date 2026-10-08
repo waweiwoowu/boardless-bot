@@ -171,6 +171,18 @@ export const MIGRATIONS: readonly Migration[] = [
         CREATE INDEX tables_public ON tables (updated_at) WHERE public = 1 AND status <> 'closed';
       `),
   },
+  {
+    version: 4,
+    name: 'art styles',
+    up: (db) =>
+      db.exec(`
+        -- The art style (畫風, the two-account live check's Q31) the host chose: NULL = the default pictures, a style's
+        -- folder name under ART_DIR, or 'random' (one drawn for each game).
+        ALTER TABLE tables ADD COLUMN art TEXT;
+        -- The style a game was dealt with, so a restart and the record show the same pictures. NULL = the default.
+        ALTER TABLE games ADD COLUMN art TEXT;
+      `),
+  },
 ];
 
 /** What {@link migrate} did, for the boot log and `/health`. */

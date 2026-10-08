@@ -15,6 +15,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Set up the test bot and run Boardless on my PC | [development.md](development.md) |
 | Deploy to the Docker container, check it, roll back | [deployment.md](deployment.md) |
 | Know every environment variable and its default | [configuration.md](configuration.md) |
+| Add an art style (畫風), or replace the default pictures | [art-styles.md](art-styles.md) |
 | Host an Avalon table: the flow, the settings, who knows what | [games/avalon.md](games/avalon.md) |
 | Host a Werewolf table: the night, the day, the house rules | [games/werewolf.md](games/werewolf.md) |
 | Play a test table alone (fake players), or simulate ten players in the console | [development.md](development.md#playing-a-test-table) |

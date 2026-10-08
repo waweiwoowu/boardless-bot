@@ -62,6 +62,11 @@ export interface BotConfig {
   // --- operations (P3, 03 §13) ---
   /** Nightly backups in `DATA_DIR/backups` are kept this many days (the newest always stays). */
   backupKeepDays: number;
+  /**
+   * Where the art styles beyond the default live (畫風, Q31): `<style>/style.json` and `<style>/<game>/manifest.json`.
+   * Outside git and outside the image — dev `<root>/art`, the container `/art` (a read-only mount). Missing = none.
+   */
+  artDir: string;
 }
 
 /** Read one of a fixed set of values, failing loudly on a typo rather than silently picking a default. */
@@ -180,6 +185,13 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
         `(e.g. C:\\data), not this repo's data folder — a production value on the host? Use DATA_DIR=./data.`,
     );
   }
+  const rawArtDir = process.env.ART_DIR?.trim() || undefined;
+  if (appEnv === 'dev' && platform === 'win32' && rawArtDir && isDriveRootedPath(rawArtDir)) {
+    throw new Error(
+      `Invalid ART_DIR=${rawArtDir} for APP_ENV=dev: on Windows it means the root of the current drive, not this ` +
+        "repo's art folder. Use ART_DIR=./art.",
+    );
+  }
   // A dev-only feature is structurally absent in prod (01 L16): asking for it there is a misconfiguration.
   const devFakePlayers = boolEnv('DEV_FAKE_PLAYERS', appEnv === 'dev');
   if (devFakePlayers && appEnv === 'prod') {
@@ -203,5 +215,6 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
     devFakePlayers,
     outboxMaxCallsPerSec: intEnv('OUTBOX_MAX_CALLS_PER_SEC', 25, 1, 30),
     backupKeepDays: intEnv('BACKUP_KEEP_DAYS', 14, 1, 365),
+    artDir: rawArtDir ? fromRoot(rawArtDir) : inContainer ? '/art' : resolve(root, 'art'),
   };
 }

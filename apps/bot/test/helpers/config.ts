@@ -21,6 +21,7 @@ export function testConfig(overrides: Partial<BotConfig> = {}): BotConfig {
     devFakePlayers: true,
     outboxMaxCallsPerSec: 1000,
     backupKeepDays: 14,
+    artDir: '/unused-art',
     ...overrides,
   };
 }

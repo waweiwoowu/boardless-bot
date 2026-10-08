@@ -106,6 +106,10 @@ async function main(): Promise<void> {
     }` + (core.dev ? '; dev tools on (fake players, /dev)' : ''),
   );
   for (const {game, images} of core.assets.counts()) log(`images: ${game} ${images}`);
+  // Art styles beyond the default (Q31), from ART_DIR: each with its pictures per game.
+  for (const {style, games} of core.assets.styleCounts()) {
+    log(`art style: ${style} (${games.map((g) => `${g.game} ${g.images}`).join(', ')})`);
+  }
   const {from, to, applied} = store.schema;
   log(
     applied.length === 0

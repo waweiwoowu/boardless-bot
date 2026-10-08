@@ -93,6 +93,11 @@ export function tableCopy(lang: Lang) {
 
     // the host's menus, drawn on the host's own lobby card
     settingsMenu: () => t('⚙️ 點一下切換設定：', '⚙️ Tap a setting to change it:'),
+    /** 🎨 畫風 (Q31): the pictures' style, the host's choice like the mode. */
+    artSetting: (name: string) => t(`🎨 畫風：${name}`, `🎨 Art: ${name}`),
+    artLine: (name: string) => t(`🎨 畫風：${name}`, `🎨 Art: ${name}`),
+    artDefault: () => t('預設', 'default'),
+    artRandom: () => t('🎲 每局隨機', '🎲 a new one each game'),
     modeSetting: (mode: Mode) =>
       t('模式：', 'Mode: ') + (mode === 'online' ? t('線上', 'online') : t('面對面', 'in person')),
     modeNote: () =>
