@@ -190,8 +190,28 @@ describe('the 👁 popup (no secret in a message’s text)', () => {
     expect(werewolfUi.peek!(view(s, 2), ctxFor(12, 'zh', 2))).toContain('｜今晚毒了 7 號');
   });
 
+  it('names the seat the witch saved in her 👁 — herself or another, seeing the target after or not (15 L2)', () => {
+    // The two-account live check: "今晚救了 null 號" — the view dropped the target once the antidote was spent.
+    for (const [target, sees] of [
+      [2, false],
+      [4, false],
+      [4, true],
+    ] as const) {
+      let s = dealt(NINE, {witchSelfSave: 'always', witchSeesAfterSave: sees});
+      for (const wolf of [7, 8, 9]) s = pickAt(s, wolf, target).state;
+      s = pickAt(s, 2, target).state;
+      const peek = werewolfUi.peek!(view(s, 2), ctxFor(9, 'zh', 2));
+      expect(peek).toContain(`解藥 0・毒藥 1｜今晚救了 ${target} 號`);
+      expect(peek).not.toContain('null');
+    }
+  });
+
   it('lets the dead see every role at a 上帝視角 table — in the popup, never on the board', () => {
-    const s = passSteps(night(dealt(NINE, {deadSeeAll: true}), {kill: 4}).state);
+    // Not during their own step (15 L1): their last words and any shot come before it.
+    const dying = night(dealt(NINE, {deadSeeAll: true}), {kill: 4}).state;
+    expect(dying.step?.seat).toBe(4);
+    expect(werewolfUi.peek!(view(dying, 4), ctxFor(9, 'zh', 4))).not.toContain('全部身分');
+    const s = passSteps(dying);
     expect(werewolfUi.peek!(view(s, 4), ctxFor(9, 'zh', 4))).toContain(
       '全部身分：1預 2女 3獵 4民 5民 6民 7狼 8狼 9狼',
     );
@@ -360,6 +380,40 @@ describe('the end', () => {
     );
     const [record] = werewolfUi.history!(omniscient, ctxFor(9));
     expect(record!.text).toContain('  → 3 號 小王 被放逐\n 💥 3 → 7🐺\n');
+  });
+
+  it('explains a 同守同救 death in the review, and the guard and the witch are told the rule (15 L4)', () => {
+    // The two-account live check: a witch's self-save "didn't work" — the guard had protected her too.
+    const TEN_GUARD = [
+      'seer',
+      'witch',
+      'hunter',
+      'guard',
+      'villager',
+      'villager',
+      'villager',
+      'wolf',
+      'wolf',
+      'wolf',
+    ] as const;
+    let s = dealt([...TEN_GUARD]);
+    const guardPeek = (st: WerewolfState) => werewolfUi.peek!(view(st, 4), ctxFor(10, 'zh', 4));
+    expect(guardPeek(s)).toContain('｜同守同救會死');
+    s = pickAt(s, 4, 5).state;
+    for (const wolf of [8, 9, 10]) s = pickAt(s, wolf, 5).state;
+    const witchPeek = werewolfUi.peek!(view(s, 2), ctxFor(10, 'zh', 2));
+    expect(witchPeek).toContain('今晚被刀：5 號｜解藥：點 5 號＝救');
+    expect(witchPeek).toContain('｜同守同救會死');
+    s = pickAt(pickAt(s, 2, 5).state, 1, 8).state;
+    s = dawn(s).state;
+    expect(s.deaths).toEqual([{seat: 5, cause: 'wolves', night: 1, day: null}]);
+    const over = werewolfRules.evolve(s, {type: 'GameOver', winner: 'good', reason: 'wolves_dead'});
+    const [review] = werewolfUi.summary(werewolfRules.view(over, 'omniscient'), ctxFor(10));
+    expect(review!.text).toContain('🌙 第 1 夜：守 5｜狼刀 5｜女巫救 5｜同守同救：5 號出局');
+    // Under the house rule they survive, and nobody is told of a rule that can't bite.
+    const lives = dealt([...TEN_GUARD], {guardSaveClash: 'survives'});
+    expect(guardPeek(lives)).not.toContain('同守同救');
+    expect(werewolfUi.peek!(view(dealt(NINE), 2), ctxFor(9, 'zh', 2))).not.toContain('同守同救');
   });
 
   it('keeps the record to public facts during the game', () => {

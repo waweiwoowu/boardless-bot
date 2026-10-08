@@ -152,8 +152,13 @@ function classOf(state: WerewolfState, viewer: number | null, seat: number): str
     state.idiot === seat ||
     state.duels.some((d) => d.seat === seat);
   if (shown) return `public:${seat}`;
-  // The dead at a 上帝視角 table see every role: two werewolves that self-destructed are told apart there.
-  if (viewer !== null && !state.alive[viewer - 1] && state.settings.deadSeeAll) {
+  // The dead at a 上帝視角 table see every role: two werewolves that self-destructed are told apart there — once their
+  // own badge and step are over, never during them (the two-account live check, 15 L1: this model used to say "dead",
+  // like the code, so it couldn't catch every role shown during a hunter's aim).
+  const stepsAhead =
+    viewer !== null &&
+    (state.queue.includes(viewer) || state.step?.seat === viewer || state.badge?.seat === viewer);
+  if (viewer !== null && !state.alive[viewer - 1] && state.settings.deadSeeAll && !stepsAhead) {
     return `role:${role}`;
   }
   const wolfShown =

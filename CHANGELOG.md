@@ -402,6 +402,16 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Fixed
 
+- **Werewolf: 上帝視角 no longer shows every role during a dying player's own last words (`feat/live-check-2`).** At a
+  table where the dead see all (the online default), a dead player's 👁 showed every role from the moment of death — so
+  during their badge, their last words, a hunter's or wolf king's aim and a white wolf king's take. The sight now
+  begins once the seat's own steps are over. The secrecy property shared the mistake (it treated every dead viewer as
+  knowing everything) and now catches it. Found in the two-account live check (2026-10-06).
+- **Werewolf: the witch's 👁 names the seat she saved** — it said "今晚救了 null 號" after any save, once the antidote was
+  spent and the target no longer shown.
+- **Werewolf: a 同守同救 death is explained.** The review's night line ends "同守同救：5 號出局" when the guard's protection
+  and the witch's antidote on one seat killed it, and the guard's and the witch's 👁 say "同守同救會死" while the house
+  rule can bite — a witch's self-save "didn't work" in the live check because the guard had protected her too.
 - **One game can no longer stop the boot (`fix/p5-review`).** Recovery rebuilt each game inside a `try` but redrew its
   chats outside it, so one game whose state couldn't be drawn — a rollback across a new event type — stopped the
   process, and Docker restarted it into the same failure. Each game is now recovered on its own and ended as

@@ -223,8 +223,8 @@ explained on the lobby card and blocks ▶️ ("9 人局最多 4 個狼人，選
 | 騎士 Knight | by day, that the duel is theirs — ⚡ 發動技能 or /duel (and once it is used) |
 | 守衛 · 獵人 · 白痴 · 平民 | their own role |
 
-All of it is in the 👁 popup, never in a message. At a 上帝視角 table the dead see every role there too — meant to
-start once their last words and any shot are over; today it starts at death (see Known issues).
+All of it is in the 👁 popup, never in a message. At a 上帝視角 table the dead see every role there too — once their
+own badge, last words and any shot are over, never during them.
 
 ## Role pictures
 
@@ -324,15 +324,15 @@ Anything else — a good player at night, someone out of turn, anyone during a v
 ## Known issues (2026-10-06)
 
 **Found in the two-account live check** (the evening of 2026-10-06,
-[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)), to be fixed on
-`feat/live-check-2`:
+[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) and fixed on
+`feat/live-check-2` — until a build with it runs, keep 👻 上帝視角 off:
 
-- **Keep 👻 上帝視角 off for now — online too, where it is on by default.** A dead player's 👁 shows every role from
-  the moment they die, *during* their own last words: a hunter or a wolf king would shoot knowing every role, a white
-  wolf king take the seer, a sheriff hand the badge to the right player, and the last words could name every wolf.
-- **The witch's 👁 says "今晚救了 null 號"** after she saves anyone. The save itself works (her antidote shows 0).
-- **"My self-save didn't work"** — check 同守同救: if the guard protected the witch the same night, she dies at a 死亡
-  table. Nothing says so yet; the review will.
+- **上帝視角 during one's own last words:** a dead player's 👁 showed every role from the moment of death, so a hunter or
+  a wolf king could aim, a white wolf king take and a sheriff pass the badge knowing every role. The sight now begins
+  once their own badge, last words and shot are over.
+- **The witch's 👁 said "今晚救了 null 號"** after any save (the save itself worked); it names the seat now.
+- **"My self-save didn't work"** — it was 同守同救: the guard had protected the witch the same night, and at a 死亡 table
+  that kills. The review now says "同守同救：2 號出局", and the guard's and witch's 👁 say "同守同救會死".
 
 [The review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)'s findings are
 fixed (`fix/p5-review`, merged as PR #19; 14 §10): no grey ✅ (a ✅ before a pick is plain and says "先點一位玩家"); after ✅ your

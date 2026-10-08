@@ -886,7 +886,7 @@ boardless[1 小明]> :tap ✅ 確定
 boardless[1 小明]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap Show my role
-  💬 popup: You are the Guard (Good) | tap a seat = guard (🙅 = none), then ✅
+  💬 popup: You are the Guard (Good) | tap a seat = guard (🙅 = none), then ✅ | guarded and saved = dies
 boardless[4 Amy]> :tap 3 小王
   · [game] 1000 g1 seat:4 -> NightMove
   💬 toast: ✅ Picked (then "✅ Confirm")

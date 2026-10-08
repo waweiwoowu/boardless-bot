@@ -1609,7 +1609,7 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
         const d = view.witchDone;
         parts.push(
           d.save
-            ? t(`今晚救了 ${view.kill} 號`, `tonight: saved #${view.kill}`)
+            ? t(`今晚救了 ${d.saved} 號`, `tonight: saved #${d.saved}`)
             : d.poison > 0
               ? t(`今晚毒了 ${d.poison} 號`, `tonight: poisoned #${d.poison}`)
               : t('今晚沒用藥', 'tonight: no potion'),
@@ -1646,6 +1646,7 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
                 : t(`已選：救 ${mine} 號`, `picked: save #${mine}`),
             );
           }
+          if (clashKills(view)) parts.push(clashLine(ctx));
         } else {
           parts.push(
             p?.poison
@@ -1685,6 +1686,7 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
               ? t('今晚空守', 'tonight: nobody')
               : t(`今晚守 ${view.myPick} 號`, `tonight: guard #${view.myPick}`),
         );
+        if (clashKills(view)) parts.push(clashLine(ctx));
       }
       break;
     case 'hunter':
@@ -1742,6 +1744,22 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
 
 // --- the record, the review, the stats -----------------------------------------------------------------------------
 
+/**
+ * Whether a guard's protection and the witch's antidote on one seat kill it at this table (同守同救: 死亡), with both
+ * roles in play — so the guard's and the witch's 👁 say so while it can bite (the two-account live check, 15 L4: a
+ * self-save that "didn't work").
+ */
+function clashKills(view: WerewolfView): boolean {
+  return (
+    view.settings.guardSaveClash === 'dies' &&
+    view.inPlay.includes('guard') &&
+    view.inPlay.includes('witch')
+  );
+}
+
+const clashLine = (ctx: RenderContext): string =>
+  pick(ctx.lang)('同守同救會死', 'guarded and saved = dies');
+
 /** "守 3｜刀 7｜救 7｜驗 5 = 狼": one night's actions, from the omniscient view (the review and the record). */
 function nightActions(n: number, view: WerewolfView, ctx: RenderContext): string {
   const t = pick(ctx.lang);
@@ -1754,6 +1772,10 @@ function nightActions(n: number, view: WerewolfView, ctx: RenderContext): string
   }
   parts.push(rec.kill > 0 ? t(`狼刀 ${rec.kill}`, `wolves ${rec.kill}`) : t('空刀', 'no kill'));
   if (rec.save) parts.push(t(`女巫救 ${rec.kill}`, `witch saves ${rec.kill}`));
+  // A death nobody would explain otherwise: guarded and saved, the target dies (同守同救, the two-account live check).
+  if (rec.save && rec.kill > 0 && rec.guard === rec.kill && rec.deaths.includes(rec.kill)) {
+    parts.push(t(`同守同救：${rec.kill} 號出局`, `guarded and saved: #${rec.kill} died`));
+  }
   if (rec.poison > 0) parts.push(t(`女巫毒 ${rec.poison}`, `witch poisons ${rec.poison}`));
   if (rec.check) {
     const wolf = isWolf(roles[rec.check.target - 1]);

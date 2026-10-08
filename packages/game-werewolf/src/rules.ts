@@ -607,7 +607,9 @@ export interface WerewolfView {
   witchTurn: boolean;
   /** The witch's question now: the antidote first (when she can save), then the poison. */
   witchAsks: 'save' | 'poison' | null;
-  witchDone: {save: boolean; poison: number} | null;
+  /** What she did tonight, once she did it — and whom she saved (she was told when she saved: the view's `kill` is gone
+   * once the antidote is spent, the two-account live check's "今晚救了 null 號"). */
+  witchDone: {save: boolean; poison: number; saved: Seat | null} | null;
   /** The guard's pick of last night (not again tonight). */
   guardLast: Seat | null;
   /**
@@ -626,7 +628,11 @@ export interface WerewolfView {
   myLeaving: boolean;
   /** The sheriff's pick at the badge step (0 = tear). */
   myBadgePick: Choice;
-  /** Every role, for a dead viewer when the table plays with 上帝視角 (in the 👁 popup only). */
+  /**
+   * Every role, for a dead viewer when the table plays with 上帝視角 (in the 👁 popup only) — once the viewer's own steps
+   * are over: never during its badge, its last words, its shot or take, nor while it waits for them (the two-account
+   * live check, 15 L1: every role on screen during the hunter's aim and the last words).
+   */
   deadSight: RoleId[] | null;
 }
 
@@ -2618,6 +2624,10 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
   const myConfirmed = me !== null && night !== null && pickFinal(state, me);
   const dead = me !== null && !state.alive[me - 1];
   const myStep = me !== null && state.stage === 'death' && state.step?.seat === me;
+  // A dead seat whose badge or step is still to come, or under way (`queue` holds the current one first).
+  const stepsAhead =
+    me !== null &&
+    (state.queue.includes(me) || state.step?.seat === me || state.badge?.seat === me);
   const s = state.settings;
   const e = state.election;
   const sheriff = state.sheriff;
@@ -2743,7 +2753,10 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
     potions: witch ? {antidote: state.antidote, poison: state.poison} : null,
     witchTurn,
     witchAsks: witch && task === 'witch' && night ? witchAsks(state) : null,
-    witchDone: witch && night ? night.witch : null,
+    witchDone:
+      witch && night && night.witch
+        ? {...night.witch, saved: night.witch.save ? night.kill : null}
+        : null,
     guardLast: myRole === 'guard' ? state.guardLast : null,
     ability: myStep
       ? (ability(state, me) ??
@@ -2764,7 +2777,7 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
     myRunConfirmed: me !== null && e !== null && e.decided[me - 1] === true,
     myLeaving: me !== null && e !== null && e.leaving[me - 1] === true,
     myBadgePick: me !== null && state.badge?.seat === me ? state.badge.pick : null,
-    deadSight: dead && s.deadSeeAll && !over ? state.roles : null,
+    deadSight: dead && !stepsAhead && s.deadSeeAll && !over ? state.roles : null,
   };
 }
 
