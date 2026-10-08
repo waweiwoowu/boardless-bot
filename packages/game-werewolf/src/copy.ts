@@ -66,6 +66,11 @@ export function rolesLine(roles: readonly RoleId[], lang: Lang): string {
 }
 
 /** "1 分 30 秒" / "1 min 30 s": a deadline, as the settings and the lobby card say it. */
+/** A stage's time limit: its duration, or 不限時 for 0 (Q29). */
+export function limit(seconds: number, lang: Lang): string {
+  return seconds === 0 ? pick(lang)('不限時', 'no limit') : duration(seconds, lang);
+}
+
 export function duration(seconds: number, lang: Lang): string {
   const t = pick(lang);
   const m = Math.floor(seconds / 60);
@@ -138,10 +143,10 @@ export function lobbyLines(settings: WerewolfSettings, players: number, lang: La
     lines.push(
       t('⏱️ 時限：', '⏱️ Timers: ') +
         [
-          t('夜晚 ', 'night ') + duration(settings.nightSeconds, lang),
-          t('發言 ', 'speech ') + duration(settings.speechSeconds, lang),
-          t('投票 ', 'vote ') + duration(settings.voteSeconds, lang),
-          t('遺言 ', 'last words ') + duration(settings.lastWordsSeconds, lang),
+          t('夜晚 ', 'night ') + limit(settings.nightSeconds, lang),
+          t('發言 ', 'speech ') + limit(settings.speechSeconds, lang),
+          t('投票 ', 'vote ') + limit(settings.voteSeconds, lang),
+          t('遺言 ', 'last words ') + limit(settings.lastWordsSeconds, lang),
         ].join(t('・', ' · ')),
     );
   }
@@ -282,7 +287,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
     case 'speechSeconds':
     case 'voteSeconds':
     case 'lastWordsSeconds':
-      return typeof value === 'number' ? duration(value, lang) : String(value);
+      return typeof value === 'number' ? limit(value, lang) : String(value);
     default:
       return String(value);
   }

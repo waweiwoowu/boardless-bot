@@ -1177,7 +1177,8 @@ function stageSeconds(state: AvalonState): number | null {
  */
 function deadlines(state: AvalonState): Deadline<AvalonAction>[] {
   const seconds = stageSeconds(state);
-  if (seconds === null || !state.since) return [];
+  // 0 = 不限時 for this stage (Q29): no deadline, no reminder, no countdown — the host's ⏭️ still works.
+  if (!seconds || !state.since) return [];
   return [
     {
       key: state.stage,

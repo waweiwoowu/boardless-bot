@@ -1155,7 +1155,7 @@ export class TableService {
       });
       return show({kind: 'settings'});
     }
-    const [, verb, number] = /^([sapktg])(\d{1,2})$/.exec(arg) ?? [];
+    const [, verb, number] = /^([sapktgdu])(\d{1,2})$/.exec(arg) ?? [];
     if (!verb || number === undefined) return undefined;
     const n = Number(number);
     switch (verb) {
@@ -1170,6 +1170,27 @@ export class TableService {
         const parsed = game.module.settings.schema.parse({...settings, [field.key]: next});
         store.tables.setSettings(table.id, JSON.stringify(parsed), now);
         return show(field.group ? {kind: 'group', group: field.group} : {kind: 'settings'});
+      }
+      case 'd':
+      case 'u': {
+        // A stepper's ➖ / ➕ (Q29): one value down or up the list, stopping at its ends.
+        const field = game.module.settings.fields[n];
+        if (!field?.stepper) return undefined;
+        const settings = this.settingsOf(table, game);
+        if (field.shown && !field.shown(settings)) return show({kind: 'settings'});
+        const menu: LobbyView = field.group
+          ? {kind: 'group', group: field.group}
+          : {kind: 'settings'};
+        const at = field.values.indexOf(settings[field.key] as string | number | boolean);
+        const to = Math.min(field.values.length - 1, Math.max(0, at + (verb === 'u' ? 1 : -1)));
+        if (at !== -1 && to !== at) {
+          const parsed = game.module.settings.schema.parse({
+            ...settings,
+            [field.key]: field.values[to],
+          });
+          store.tables.setSettings(table.id, JSON.stringify(parsed), now);
+        }
+        return show(menu);
       }
       case 'g': {
         // A group's own menu, opened by the field it starts with (if it still applies).

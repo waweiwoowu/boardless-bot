@@ -53,6 +53,11 @@ export function rolesLine(roles: readonly RoleId[], lang: Lang): string {
 }
 
 /** "1 分 30 秒" / "1 min 30 s": a deadline, as the settings and the lobby card say it. */
+/** A stage's time limit: its duration, or 不限時 for 0 (Q29). */
+export function limit(seconds: number, lang: Lang): string {
+  return seconds === 0 ? pick(lang)('不限時', 'no limit') : duration(seconds, lang);
+}
+
 export function duration(seconds: number, lang: Lang): string {
   const t = pick(lang);
   const m = Math.floor(seconds / 60);
@@ -96,11 +101,11 @@ export function lobbyLines(settings: AvalonSettings, players: number, lang: Lang
   }
   if (settings.timers) {
     const parts = [
-      t('選隊伍 ', 'team ') + duration(settings.teamSeconds, lang),
-      t('投票 ', 'vote ') + duration(settings.voteSeconds, lang),
-      t('出任務 ', 'quest ') + duration(settings.questSeconds, lang),
-      ...(settings.lady ? [t('湖中女神 ', 'Lady ') + duration(settings.ladySeconds, lang)] : []),
-      t('刺殺 ', 'Assassin ') + duration(settings.assassinSeconds, lang),
+      t('選隊伍 ', 'team ') + limit(settings.teamSeconds, lang),
+      t('投票 ', 'vote ') + limit(settings.voteSeconds, lang),
+      t('出任務 ', 'quest ') + limit(settings.questSeconds, lang),
+      ...(settings.lady ? [t('湖中女神 ', 'Lady ') + limit(settings.ladySeconds, lang)] : []),
+      t('刺殺 ', 'Assassin ') + limit(settings.assassinSeconds, lang),
     ];
     lines.push(t('⏱️ 時限：', '⏱️ Timers: ') + parts.join(t('・', ' · ')));
   }
@@ -162,7 +167,7 @@ export function settingLabel(key: string, lang: Lang): string {
     case 'questSeconds':
       return t('出任務', 'Quest cards');
     case 'ladySeconds':
-      return t('湖中女神', 'Lady of the Lake');
+      return t('湖中女神（開啟時）', 'Lady of the Lake (when on)');
     case 'assassinSeconds':
       return t('刺殺', 'Naming Merlin');
     default:
@@ -204,7 +209,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
     case 'questSeconds':
     case 'ladySeconds':
     case 'assassinSeconds':
-      return typeof value === 'number' ? duration(value, lang) : String(value);
+      return typeof value === 'number' ? limit(value, lang) : String(value);
     default:
       return String(value);
   }

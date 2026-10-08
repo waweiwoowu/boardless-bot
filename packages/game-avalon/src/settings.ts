@@ -65,7 +65,9 @@ export const DEFAULT_SETTINGS: AvalonSettings = {
 };
 
 /** A stage's deadline as stored: whole seconds within reason (a value from another build falls back). */
-const seconds = (fallback: number) => z.number().int().min(10).max(3600).catch(fallback);
+/** A stage's seconds: 10 s to an hour, or 0 — 不限時, no deadline for that stage (Q29). */
+const seconds = (fallback: number) =>
+  z.union([z.literal(0), z.number().int().min(10).max(3600)]).catch(fallback);
 
 // `.catch` makes a value an older or newer build stored (or a hand-edited one) fall back to its default instead of
 // breaking the table.
@@ -207,16 +209,44 @@ const fields: SettingField<AvalonSettings>[] = [
   {key: 'lady', values: [false, true]},
   {key: 'timers', values: [false, true]},
   // Each stage's deadline: a submenu of its own ("⏱️ 各階段時限"), shown while the timers are on.
-  {key: 'teamSeconds', values: [60, 120, 180, 300], shown: timed, group: 'timerset'},
-  {key: 'voteSeconds', values: [45, 90, 120, 180], shown: timed, group: 'timerset'},
-  {key: 'questSeconds', values: [30, 60, 90, 120], shown: timed, group: 'timerset'},
+  // Steppers since the two-account live check (Q29): ➖ / ➕, and 0 = 不限時 for that stage alone. Every earlier
+  // value is still in its list, so a stored one keeps its place.
+  {
+    key: 'teamSeconds',
+    values: [0, 30, 45, 60, 90, 120, 180, 240, 300, 600],
+    shown: timed,
+    group: 'timerset',
+    stepper: true,
+  },
+  {
+    key: 'voteSeconds',
+    values: [0, 15, 30, 45, 60, 90, 120, 180],
+    shown: timed,
+    group: 'timerset',
+    stepper: true,
+  },
+  {
+    key: 'questSeconds',
+    values: [0, 15, 30, 45, 60, 90, 120],
+    shown: timed,
+    group: 'timerset',
+    stepper: true,
+  },
+  // Shown whenever the timers are: with the Lady off the row was missing where a host looks for it (the live check).
   {
     key: 'ladySeconds',
-    values: [60, 90, 120, 180],
-    shown: (s) => s.timers && s.lady,
+    values: [0, 30, 45, 60, 90, 120, 180, 300],
+    shown: timed,
     group: 'timerset',
+    stepper: true,
   },
-  {key: 'assassinSeconds', values: [120, 180, 300, 600], shown: timed, group: 'timerset'},
+  {
+    key: 'assassinSeconds',
+    values: [0, 60, 120, 180, 300, 600, 900],
+    shown: timed,
+    group: 'timerset',
+    stepper: true,
+  },
   {key: 'withdraw', values: [true, false]},
 ];
 

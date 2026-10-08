@@ -171,8 +171,8 @@ the election, counts the votes and announces every result, so nobody sits out to
 | 📜 本桌規則 › (house rules) | the rules groups disagree on, below | standard |
 | 👻 上帝視角 (the dead see all) | 關 · 開 — the dead see every role in their 👁 | 開 online, 關 in person |
 | 🌙 夜晚大家都點 (everyone taps at night) | 開 · 關 — every living player gets the night prompt | 開 in person, 關 online |
-| 🌙 夜晚最短 (shortest night) | 關 · 20 秒 · 30 秒 · 45 秒 — plus up to 10 s at random | 20 秒 in person, 關 online |
-| ⏱️ 時限 (timers) | 關 · 開 — each on its own menu (⏱️ 各階段時限 ›): 夜晚 30 s–2 min, 發言 1–3 min, 投票 30 s–1 min 30 s, 遺言／技能 30 s–1 min 30 s | 開 online (1 min · 1 min 30 s · 45 s · 1 min), 關 in person |
+| 🌙 夜晚最短 (shortest night) | ➖ / ➕: 關 · 10 · 20 · 30 · 45 · 60 · 90 秒 — plus up to 10 s at random | 20 秒 in person, 關 online |
+| ⏱️ 時限 (timers) | 關 · 開 — each on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕**, down to **不限時** (that stage alone untimed; the host's ⏭️ still works): 夜晚 30 s–3 min, 發言 30 s–4 min, 投票 15 s–1 min 30 s, 遺言／技能 30 s–2 min. A timed prompt counts down its last 10 seconds | 開 online (1 min · 1 min 30 s · 45 s · 1 min), 關 in person |
 | ⭐ 警長 (the sheriff) | 選 · 不選 | 選 |
 
 Switching 模式 (面對面 / 線上) applies that mode's defaults. The **house rules** (📜 本桌規則 ›) start at the standard

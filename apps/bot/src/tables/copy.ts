@@ -42,6 +42,9 @@ export function tableCopy(lang: Lang) {
     setting: (label: string, value: string) => t(`${label} ${value}`, `${label}: ${value}`),
     /** A line of the host's ⚙️ menu: tapping it moves to the next value. */
     settingButton: (label: string, value: string) => t(`${label}：${value}`, `${label}: ${value}`),
+    /** A stepper's buttons (Q29): one value down or up its list. */
+    stepDown: () => '➖',
+    stepUp: () => '➕',
     issue: (text: string) => `⚠️ ${text}`,
     locked: () => t('🔒 已鎖桌：不接受新玩家', '🔒 Locked: no new players'),
     publicTable: () =>

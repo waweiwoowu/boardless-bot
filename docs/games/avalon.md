@@ -86,7 +86,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 | 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
 | 改票 (changing a vote) | 公布前可改 (until the last vote) · 不能改 (final on the tap) | 公布前可改 |
 | 🌊 湖中女神 (Lady of the Lake) | 關 · 開 — used after quests 2–4; suggested from 7 players | 關 |
-| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›): 選隊伍 1–5 min, 投票 45 s–3 min, 出任務 30 s–2 min, 湖中女神 1–3 min, 刺殺 2–10 min | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
+| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕**, down to **不限時** (that stage alone untimed; the host's ⏭️ still works): 選隊伍 30 s–10 min, 投票 15 s–3 min, 出任務 15 s–2 min, 湖中女神 30 s–5 min (its row is there even with her off), 刺殺 1–15 min. A timed prompt counts down its last 10 seconds | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
 | ↩️ 隊長可撤回一次 (take a team back) | 開 · 關 — a house rule: until the last vote is in, the leader may take the team back and pick again, once per turn | 開 |
 
 The standard setups:
@@ -193,7 +193,7 @@ relayed: people talk out loud.
 **Found in the two-account live check** (the evening of 2026-10-06,
 [15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) and fixed on
 `feat/live-check-2`: 📜's record listed a round's ↩️ 撤回 lines before its proposals; they now come in order, each before
-the team that took its number. The 湖中女神's timer is in ⏱️ once the Lady is on.
+the team that took its number. The 湖中女神's timer is in ⏱️ whether she is on or not (it was there only once she was), and every timer has ➖ / ➕ and 不限時.
 
 [The review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)'s findings are
 fixed (`fix/p5-review`, merged as PR #19; 14 §10): **online, a typed "ok" or "好" is table talk**, never a vote — vote with the buttons

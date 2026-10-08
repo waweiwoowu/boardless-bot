@@ -215,6 +215,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   `tables.public`. `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that
   table and still public. `/rules` alone, away from a table, is a picker (`r:0:0:<game>`) like `/new`'s.
+- **A stepper** (`SettingField.stepper`, Q29: the timers): a row `➖ (d<i>) · the field (s<i>) · ➕ (u<i>)`; a press moves one
+  value along the list and stops at its ends, an unknown stored value stays put. A submenu with a stepper gives every
+  field its own row.
 - **A settings group** (`SettingField.group`: Avalon's 自訂 roles) is one blue button on ⚙️ (`g<i>`, the group's
   first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️. Its
   buttons go two a row only while every label fits half a phone's row (`labelWidth` ≤ 20: a CJK character counts

@@ -2967,8 +2967,9 @@ function deadlines(state: WerewolfState): Deadline<WerewolfAction>[] {
   const s = state.settings;
   const phase = phaseOf(state);
   const timeout: WerewolfAction = {type: 'timeout', phase};
+  // 0 = 不限時 for that stage (Q29): no deadline, no reminder, no countdown — the host's ⏭️ still works.
   const timed = (key: string, seconds: number, remind: boolean): Deadline<WerewolfAction>[] =>
-    s.timers
+    s.timers && seconds > 0
       ? [
           {
             key,
@@ -2984,7 +2985,7 @@ function deadlines(state: WerewolfState): Deadline<WerewolfAction>[] {
       if (!night) return [];
       if (night.dawnAt !== null)
         return [{key: 'dawn', at: night.dawnAt, action: {type: 'dawn', phase}}];
-      if (!s.timers) return [];
+      if (!s.timers || s.nightSeconds === 0) return [];
       const end = night.since + s.nightSeconds * 1000;
       const witchWindow = Math.max(15, Math.round(s.nightSeconds / 2)) * 1000;
       const witchOpen =
@@ -3002,7 +3003,7 @@ function deadlines(state: WerewolfState): Deadline<WerewolfAction>[] {
       return timed('direction', s.voteSeconds, false);
     case 'speech': {
       const d =
-        s.timers && state.speeches
+        s.timers && s.speechSeconds > 0 && state.speeches
           ? turnDeadline(state.speeches, 'speech', s.speechSeconds, timeout)
           : undefined;
       return d ? [d] : [];

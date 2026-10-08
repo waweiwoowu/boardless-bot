@@ -115,7 +115,9 @@ export const DEFAULT_SETTINGS: WerewolfSettings = {
 };
 
 /** A stage's deadline as stored: whole seconds within reason (a value from another build falls back). */
-const seconds = (fallback: number) => z.number().int().min(10).max(3600).catch(fallback);
+/** A stage's seconds: 10 s to an hour, or 0 — 不限時, no deadline for that stage (Q29). */
+const seconds = (fallback: number) =>
+  z.union([z.literal(0), z.number().int().min(10).max(3600)]).catch(fallback);
 
 // `.catch` makes a value an older or newer build stored (or a hand-edited one) fall back to its default instead of
 // breaking the table.
@@ -246,12 +248,38 @@ const fields: SettingField<WerewolfSettings>[] = [
   {key: 'idiotImmune', values: [true, false], group: 'houserules'},
   {key: 'deadSeeAll', values: [false, true]},
   {key: 'decoys', values: [true, false]},
-  {key: 'nightMin', values: [0, 20, 30, 45]},
+  {key: 'nightMin', values: [0, 10, 20, 30, 45, 60, 90], stepper: true},
   {key: 'timers', values: [false, true]},
-  {key: 'nightSeconds', values: [30, 60, 90, 120], shown: timed, group: 'timerset'},
-  {key: 'speechSeconds', values: [60, 90, 120, 180], shown: timed, group: 'timerset'},
-  {key: 'voteSeconds', values: [30, 45, 60, 90], shown: timed, group: 'timerset'},
-  {key: 'lastWordsSeconds', values: [30, 60, 90], shown: timed, group: 'timerset'},
+  // Steppers since the two-account live check (Q29): ➖ / ➕, and 0 = 不限時 for that stage alone. Every earlier
+  // value is still in its list, so a stored one keeps its place.
+  {
+    key: 'nightSeconds',
+    values: [0, 30, 45, 60, 90, 120, 180],
+    shown: timed,
+    group: 'timerset',
+    stepper: true,
+  },
+  {
+    key: 'speechSeconds',
+    values: [0, 30, 45, 60, 90, 120, 180, 240],
+    shown: timed,
+    group: 'timerset',
+    stepper: true,
+  },
+  {
+    key: 'voteSeconds',
+    values: [0, 15, 30, 45, 60, 90],
+    shown: timed,
+    group: 'timerset',
+    stepper: true,
+  },
+  {
+    key: 'lastWordsSeconds',
+    values: [0, 30, 45, 60, 90, 120],
+    shown: timed,
+    group: 'timerset',
+    stepper: true,
+  },
   // P5: the sheriff, self-destruct, and the advanced roles under 自訂.
   {key: 'sheriff', values: [true, false]},
   {key: 'boom', values: [true, false], group: 'houserules'},

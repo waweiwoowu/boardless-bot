@@ -664,6 +664,21 @@ describe('deadlines and the host’s ⏭️ (06 §3, §12)', () => {
     expect(werewolfRules.deadlines!(s)[0]!.at).toBe(T0 + 85_000);
   });
 
+  it('gives a stage at 0 (不限時) no deadline: the night, a speech, a vote (Q29)', () => {
+    expect(werewolfRules.deadlines!(dealt(NINE, {timers: true, nightSeconds: 0}))).toEqual([]);
+    const day = passSteps(night(dealt(NINE, {timers: true, speechSeconds: 0}), {kill: 4}).state);
+    expect(day.stage).toBe('speech');
+    expect(werewolfRules.deadlines!(day)).toEqual([]);
+    const vote = endSpeeches(
+      passSteps(night(dealt(NINE, {timers: true, voteSeconds: 0}), {kill: 4}).state),
+    );
+    expect(vote.stage).toBe('vote');
+    expect(werewolfRules.deadlines!(vote)).toEqual([]);
+    expect(werewolfSettings.schema.parse({...DEFAULT_SETTINGS, nightSeconds: 0}).nightSeconds).toBe(
+      0,
+    );
+  });
+
   it('at the deadline a pick made stands, the wolves’ picks that are in decide (a tie: none); then the witch', () => {
     // The seer picked 8 without ✅: it stands, so the check is made (like Avalon's Lady and Assassin).
     let s = chooseAt(pickAt(timed(), 7, 4).state, 1, 8).state;

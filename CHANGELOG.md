@@ -12,6 +12,13 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **Timer steppers and 不限時 (Q29, `feat/live-check-2`).** In ⏱️ 各階段時限 every timer is a row
+  `[ ➖ ] [ 投票：1 分 30 秒 ] [ ➕ ]` — one step down or up a finer list (stopping at its ends; the middle button still
+  cycles) — and each list starts at **不限時**: that stage alone gets no deadline, reminder or countdown, while the
+  others keep theirs. Avalon's 湖中女神 row is shown whenever the timers are (it was hidden while she was off, which
+  the two-account live check took for a missing setting); Werewolf's 🌙 夜晚最短 is a stepper too (10 s to 90 s). Every
+  earlier value is still in its list. Generic: the engine's `SettingField.stepper`.
+
 - **A seat that leaves mid-game (Q22, `fix/p5-review`).** The game now records a departure (the engine's `leave`), and
   **a seat that left gets no result**: neither a win nor a loss, so `/stats`, `/top` and `pnpm stats:rebuild` leave it
   out. **Werewolf:** the departed seat no longer stays a living "ghost" until the table exiles an empty chair — the

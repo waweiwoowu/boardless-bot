@@ -786,6 +786,22 @@ describe('deadlines and defaults (05 §4, §11)', () => {
     ]);
   });
 
+  it('gives a stage at 0 (不限時) no deadline, the others theirs; reads 0 back, refuses 5 (Q29)', () => {
+    const untimed = {...timers, voteSeconds: 0};
+    const s = dealt(FIVE, {leader: 1, settings: untimed});
+    const voting = play(
+      play(s, {seat: 1}, {type: 'draft', team: [1, 2]}).state,
+      {seat: 1},
+      {type: 'propose'},
+    );
+    expect(avalonRules.deadlines!(voting.state)).toEqual([]);
+    const schema = avalonRules.settings.schema;
+    expect(schema.parse({...DEFAULT_SETTINGS, voteSeconds: 0}).voteSeconds).toBe(0);
+    expect(schema.parse({...DEFAULT_SETTINGS, voteSeconds: 5}).voteSeconds).toBe(
+      DEFAULT_SETTINGS.voteSeconds,
+    );
+  });
+
   it('counts a missing vote as not an approval', () => {
     let s = propose(dealt(FIVE, {leader: 1, settings: timers}), [1, 2]);
     for (const seat of [1, 2, 3]) s = play(s, {seat}, {type: 'vote', approve: true}).state;

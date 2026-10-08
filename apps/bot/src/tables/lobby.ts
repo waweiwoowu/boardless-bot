@@ -154,6 +154,15 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       ),
       `s${index}`,
     );
+  // A stepper (Q29, the timers): ➖ and ➕ beside the field's own button, which still cycles.
+  const fieldRow = (entry: ReturnType<typeof shownFields>[number]): UiButton[] =>
+    entry.field.stepper
+      ? [
+          btn(copy.stepDown(), `d${entry.index}`),
+          fieldButton(entry),
+          btn(copy.stepUp(), `u${entry.index}`),
+        ]
+      : [fieldButton(entry)];
   switch (view.kind) {
     case 'settings': {
       lines.push('', copy.settingsMenu(), copy.modeNote());
@@ -162,7 +171,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       for (const entry of shownFields(game, settings)) {
         const {group} = entry.field;
         if (group === undefined) {
-          rows.push([fieldButton(entry)]);
+          rows.push(fieldRow(entry));
         } else if (!groups.has(group)) {
           // One blue button opens the group's own menu, where its first field was.
           groups.add(group);
@@ -180,7 +189,13 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       return {
         text: lines.join('\n'),
         silent: true,
-        buttons: [...fitted(fields.map(fieldButton)), [btn(copy.backButton(), 'ms')]],
+        buttons: [
+          // A menu with a stepper gives every field its own row; else two a row when they fit.
+          ...(fields.some((f) => f.field.stepper)
+            ? fields.map(fieldRow)
+            : fitted(fields.map(fieldButton))),
+          [btn(copy.backButton(), 'ms')],
+        ],
       };
     }
     case 'seats': {

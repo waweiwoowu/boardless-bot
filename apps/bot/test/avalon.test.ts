@@ -533,6 +533,50 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     expect(w.logs.filter((l) => l.includes('DefaultsApplied'))).toHaveLength(2);
   });
 
+  it('steps each timer with ➖ / ➕, down to 不限時 — a stage that then has no deadline (Q29)', async () => {
+    // The two-account live check: − / + and 不限時 per stage, and the Lady's row there even with her off.
+    const w = world({codes: ['4821'], games});
+    await w.say(ming, '/new 阿瓦隆');
+    for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
+    await w.tap(ming, '設定');
+    await w.tap(ming, '模式'); // → 線上: the timers on
+    await w.tap(ming, '首任隊長'); // random → seat 1
+    await w.tap(ming, '各階段時限');
+    const card = () => {
+      const row = w.store.ui.live(ming.id, w.tableOf(ming)!.id, 'lobby')!;
+      return w.transport.get(ming.id, row.message_id)!.message;
+    };
+    const rows = () => (card().buttons ?? []).map((r) => r.map((b) => b.label).join(' '));
+    const press = (row: number, col: number) =>
+      w.pressData(ming, (card().buttons![row]![col] as {data: string}).data);
+    expect(rows()).toEqual([
+      '➖ 選隊伍：2 分 ➕',
+      '➖ 投票：1 分 30 秒 ➕',
+      '➖ 出任務：1 分 ➕',
+      '➖ 湖中女神（開啟時）：1 分 30 秒 ➕',
+      '➖ 刺殺：3 分 ➕',
+      '⬅️ 返回',
+    ]);
+    await press(1, 2);
+    expect(rows()[1]).toBe('➖ 投票：2 分 ➕');
+    for (let i = 0; i < 7; i++) await press(1, 0); // past the lowest: it stays there
+    expect(rows()[1]).toBe('➖ 投票：不限時 ➕');
+    await press(1, 1); // the middle still cycles
+    expect(rows()[1]).toBe('➖ 投票：15 秒 ➕');
+    await press(1, 0);
+    expect(card().text).toContain('\n⏱️ 時限：選隊伍 2 分・投票 不限時・出任務 1 分・刺殺 3 分');
+    await w.say(ming, '/go');
+    // Online the seats are reversed in the test world: 1 Ken leads.
+    expect(w.last(ken)).toMatch(/\n\n⏰ 2 min to answer \(closes at 12:02:00\)$/);
+    await w.say(ken, '1 2');
+    await w.tap(ken, 'Confirm');
+    expect(w.last(wang)).toMatch(/^🗳️/);
+    expect(w.last(wang)).not.toContain('⏰');
+    w.scheduler.advance(30 * 60_000);
+    await w.settle();
+    expect(w.logs.some((l) => l.includes('DefaultsApplied') || l.includes('reminded'))).toBe(false);
+  });
+
   it('relays "ok" typed during an online vote as table talk, not a vote (Q23; 14 F8, C9)', async () => {
     const {w, gameId} = await online();
     await w.tap(ken, '1 Ken');

@@ -151,6 +151,12 @@ export interface SettingField<S = any> {
    * they come to.
    */
   group?: string;
+  /**
+   * A number the host moves step by step (the two-account live check, Q29: the timers): the menu draws
+   * `[ ➖ ] [ label: value ] [ ➕ ]`, ➖ and ➕ moving one value down or up the list (stopping at its ends), the middle
+   * button still cycling. Put the values in order. A timer's `0` reads 不限時 and gives that stage no deadline.
+   */
+  stepper?: boolean;
 }
 
 export interface SettingsSpec<S> {
