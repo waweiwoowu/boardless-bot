@@ -1275,15 +1275,15 @@ boardless[1 小明]> :wait 45
 [4 Amy] 🗑 #34
 [3 小王] 🗑 #35
 [2 阿華] 🗑 #37
-[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #38: 🗳️ 第 1 天放逐投票
 [4 Amy] ✏️ #23: 📊 Day 1: what happened
 [3 小王] ✏️ #24: 📊 第 1 天的結果
 [2 阿華] ✏️ #25: 📊 第 1 天的結果
-[1 小明] 🗑 #38
+[1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #15: 🐺 Werewolf｜table 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #17: 🐺 狼人殺｜桌號 1000
-[1 小明] ✏️ #26: 📊 第 1 天的結果
+[1 小明] 🗑 #38
 [4 Amy] 📨 #39
   │ ⚖️ PK: your turn to speak (2/2)
   │ 
@@ -1292,6 +1292,7 @@ boardless[1 小明]> :wait 45
   │ 
   │ ⏰ Closes at 12:02:36
   │ [1 ⏭️ Done]
+[1 小明] ✏️ #26: 📊 第 1 天的結果
   · [game] 1000 g1 seat:9 -> SpeechEnded, VoteBegan
 [4 Amy] ✏️ #15: 🐺 Werewolf｜table 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
@@ -1933,6 +1934,7 @@ boardless[1 小明]> :tap ✅ 確定
 boardless[1 小明]> # Day 3: the owner lets the speech run out — a speech has a deadline online, without a halfway buzz. /table sends the
 boardless[1 小明]> # board (✅ by each confirmed ballot, ⏳ by the owner's), the day section and the prompt again at the bottom — in full.
 boardless[1 小明]> :wait 90
+[1 小明] ✏️ #68: 🗣️ 輪到你發言（第 3 天，5/6）
   · [game] 1000 g1 system -> DefaultsApplied, SpeechEnded
 [4 Amy] ✏️ #15: 🐺 Werewolf｜table 1000
   · [game] 1000 g1 seat:2 -> SpeechEnded, VoteBegan
@@ -1943,11 +1945,11 @@ boardless[1 小明]> :wait 90
 (90 s later)
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #17: 🐺 狼人殺｜桌號 1000
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #68: 🗣️ 輪到你發言（第 3 天，5/6）
 [4 Amy] ✏️ #15: 🐺 Werewolf｜table 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #17: 🐺 狼人殺｜桌號 1000
-[1 小明] 🗑 #68
+[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
 [4 Amy] 📨 #69
   │ 🗳️ Day 3: the exile vote
   │ 
@@ -1987,7 +1989,7 @@ boardless[1 小明]> :wait 90
   │ [4 10 小王] [5 11 阿華] [6 12 小明]
   │ [7 🙅 棄票]
   │ [8 ✅ 確定]
-[1 小明] ✏️ #43: 🐺 狼人殺｜桌號 1000
+[1 小明] 🗑 #68
 [1 小明] 📨 #72
   │ 🗳️ 第 3 天放逐投票
   │ 

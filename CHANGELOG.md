@@ -12,6 +12,12 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **A countdown in a timed prompt's last 10 seconds (Q30, `feat/live-check-2`).** The line "⏰ 限時 1 分 30 秒（12:03:30
+  截止）" turns into "⏳ 剩 10 秒（12:03:30 截止）", then 5, 3, 2 and 1 — silent edits of the prompt itself, no new message,
+  on every prompt that shows the line (awaited or not, so a phone never says more than the line does). Five edits
+  per chat stay within Telegram's one message a second per chat; a restart inside the last ten seconds picks up at
+  the next tick. In one timed game of the two-account live check five deadlines passed unnoticed. Every game gets it
+  from the runtime.
 - **Timer steppers and 不限時 (Q29, `feat/live-check-2`).** In ⏱️ 各階段時限 every timer is a row
   `[ ➖ ] [ 投票：1 分 30 秒 ] [ ➕ ]` — one step down or up a finer list (stopping at its ends; the middle button still
   cycles) — and each list starts at **不限時**: that stage alone gets no deadline, reminder or countdown, while the

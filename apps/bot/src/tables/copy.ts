@@ -330,6 +330,9 @@ export function tableCopy(lang: Lang) {
             `⏰ 限時 ${duration(seconds, 'zh')}（${clock} 截止）`,
             `⏰ ${duration(seconds, 'en')} to answer (closes at ${clock})`,
           ),
+    /** A timed prompt's last seconds (Q30): the line counts down, edited in place. */
+    countdown: (left: number, clock: string) =>
+      t(`⏳ 剩 ${left} 秒（${clock} 截止）`, `⏳ ${left} s left (closes at ${clock})`),
     remindButton: () => t('🔔 提醒', '🔔 Remind'),
     skipButton: () => t('⏭️ 略過', '⏭️ Skip'),
     confirmSkipButton: () => t('⏭️ 確定略過', '⏭️ Skip now'),

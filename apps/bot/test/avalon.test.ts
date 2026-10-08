@@ -533,6 +533,43 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     expect(w.logs.filter((l) => l.includes('DefaultsApplied'))).toHaveLength(2);
   });
 
+  it('counts down a timed prompt’s last 10 seconds, silently, on every prompt with the line (Q30)', async () => {
+    // The two-account live check: five deadlines passed unnoticed — the line said when, once.
+    const {w} = await online();
+    // The live prompt of a kind in a chat (the halfway reminder sends it again at 60 s, as a new message).
+    const live = (world: World, p: typeof wang, key: string) => {
+      const row = world.store.ui.live(p.id, world.tableOf(p)!.id, 'prompt', key)!;
+      return world.transport.get(p.id, row.message_id)!;
+    };
+    const line = () => live(w, ken, 'team').message.text.split('\n').at(-1);
+    await tick(w, 109_000);
+    expect(line()).toBe('⏰ 2 min to answer (closes at 12:02:00)');
+    const sent = w.transport.messages(ken.id).length;
+    await tick(w, 1_000);
+    expect(line()).toBe('⏳ 10 s left (closes at 12:02:00)');
+    expect(w.transport.messages(ken.id)).toHaveLength(sent); // an edit, not a new message
+    await tick(w, 5_000);
+    expect(line()).toBe('⏳ 5 s left (closes at 12:02:00)');
+    // A move doesn't put the old line back (the deadline is the same): the leader's pick edits the prompt.
+    await w.say(ken, '1');
+    expect(line()).toBe('⏳ 5 s left (closes at 12:02:00)');
+    await tick(w, 5_000); // the deadline: the vote opens, for everyone
+    const vote = w.transport.last(wang.id)!;
+    expect(vote.message.text).toMatch(/⏰ 限時 1 分 30 秒（12:03:30 截止）$/);
+    await w.tap(wang, '贊成'); // voted, still open (changeable until the last): it counts down too
+    await tick(w, 83_000); // 12:03:23 — 7 s left: then a restart
+    w.runner.stop();
+    const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
+    again.runner.recover(again.scheduler.now());
+    await again.settle();
+    await tick(again, 2_000);
+    for (const p of [wang, hua]) {
+      expect(live(again, p, 'vote').message.text.split('\n').at(-1)).toBe(
+        '⏳ 剩 5 秒（12:03:30 截止）',
+      );
+    }
+  });
+
   it('steps each timer with ➖ / ➕, down to 不限時 — a stage that then has no deadline (Q29)', async () => {
     // The two-account live check: − / + and 不限時 per stage, and the Lady's row there even with her off.
     const w = world({codes: ['4821'], games});

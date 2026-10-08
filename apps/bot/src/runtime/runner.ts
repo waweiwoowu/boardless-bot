@@ -115,6 +115,13 @@ interface Intro {
 export const OUTRO_MS = 20_000;
 
 /**
+ * The countdown in a timed prompt's last seconds (Q30, the two-account live check: five deadlines passed unnoticed in
+ * one game): the deadline line is edited at each of these, silently — five edits, within Telegram's one message a
+ * second per chat.
+ */
+export const COUNTDOWN_TICKS: readonly number[] = [10, 5, 3, 2, 1];
+
+/**
  * How long the 🖼 role picture stays in the chat. A photo spoiler, once tapped, stays open like a text one (the
  * friends' game), so the secret picture is deleted again after this long, or when the game ends.
  */
@@ -182,6 +189,14 @@ export class GameRunner {
   private readonly imageTimers = new Map<number, unknown>();
   /** Tables whose last game's outro is still running (in memory). */
   private readonly outros = new Map<number, Map<number, OutroChat>>();
+  /**
+   * A game's countdown, while a deadline is in its last seconds: which deadline (its key and time, at this step) and
+   * how many seconds its prompts say are left. In memory; a restart picks up at the next tick.
+   */
+  private readonly countdowns = new Map<
+    number,
+    {step: number; key: string; at: number; left: number}
+  >();
   /** Each chat's review with 📜, by `tableId:chatId`, until the table moves on (in memory). */
   private readonly reviews = new Map<string, ReviewShown>();
   /**
@@ -1191,6 +1206,7 @@ export class GameRunner {
 
   private drop(gameId: number): void {
     this.disarm(gameId);
+    this.countdowns.delete(gameId);
     this.forgetRefusals(gameId);
     for (const key of [...this.records]) if (key.startsWith(`${gameId}:`)) this.records.delete(key);
     const live = this.live.get(gameId);
@@ -1230,6 +1246,21 @@ export class GameRunner {
           }
         }, d.at - now),
       );
+      // The countdown's ticks still ahead (Q30): a re-arm after any move keeps them, a restart inside the last ten
+      // seconds picks up at the next one.
+      for (const left of COUNTDOWN_TICKS) {
+        const tick = d.at - left * 1000;
+        if (tick <= now) continue;
+        handles.push(
+          this.o.scheduler.setTimeout(() => {
+            try {
+              this.countdown(gameId, d.key, step, d.at, left);
+            } catch (err) {
+              this.o.log(`[game] g${gameId} countdown ${d.key} failed: ${errorText(err)}`);
+            }
+          }, tick - now),
+        );
+      }
       const halfway = d.from === undefined ? undefined : d.from + (d.at - d.from) / 2;
       if (halfway !== undefined && halfway > now) {
         handles.push(
@@ -1283,6 +1314,29 @@ export class GameRunner {
     if (reminded > 0) {
       const count = live.def.module.waitSecret?.(live.state) ? '' : ` ${reminded}`;
       this.o.log(`[game] ${table.code} g${gameId} reminded${count} (${key})`);
+    }
+  }
+
+  /**
+   * A countdown tick (Q30): every prompt that shows this deadline's line gets it edited to the seconds left — every
+   * one, awaited or not, so a phone never says more than the line does (whom a Werewolf night awaits is a secret).
+   * Silent edits; nothing if the phase moved on or the deadline did (the witch's window).
+   */
+  private countdown(gameId: number, key: string, step: number, at: number, left: number): void {
+    const live = this.live.get(gameId);
+    const table = live && this.o.store.tables.get(live.game.table_id);
+    if (!live || table?.step !== step || this.deadlineOf(live, key)?.at !== at) return;
+    this.countdowns.set(gameId, {step, key, at, left});
+    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
+    for (const a of ctx.audience) {
+      if (this.held(live, a)) continue;
+      const view = live.def.module.view(live.state, {seat: a.seat});
+      for (const p of live.def.module.prompts(live.state, a.seat)) {
+        if (p.key !== key || !isOpen(p)) continue;
+        this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
+          track: this.track(live, a, step),
+        });
+      }
     }
   }
 
@@ -1436,12 +1490,19 @@ export class GameRunner {
     const deadline = isOpen(p) ? this.deadlineOf(live, p.key) : undefined;
     const seconds =
       deadline?.from === undefined ? undefined : Math.round((deadline.at - deadline.from) / 1000);
-    const timed = deadline
-      ? {
-          ...message,
-          text: `${message.text}\n\n${tableCopy(a.lang).deadline(this.clock.format(deadline.at), seconds)}`,
-        }
-      : message;
+    // In its last seconds the line counts down (Q30), as long as the tick was for this very deadline.
+    const c = this.countdowns.get(live.game.id);
+    const left =
+      deadline && c && c.key === p.key && c.at === deadline.at && c.step === ctx.table.step
+        ? c.left
+        : undefined;
+    const copy = tableCopy(a.lang);
+    const line = deadline
+      ? left === undefined
+        ? copy.deadline(this.clock.format(deadline.at), seconds)
+        : copy.countdown(left, this.clock.format(deadline.at))
+      : undefined;
+    const timed = line === undefined ? message : {...message, text: `${message.text}\n\n${line}`};
     // A prompt about a secret (Werewolf's night, where the same buttons mean something else for each role) gets the
     // 👁 row under its options: what this seat's choice means is in the popup, never in the text.
     return this.withPeek(live, ctx, a, timed);

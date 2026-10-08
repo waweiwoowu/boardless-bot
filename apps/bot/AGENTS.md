@@ -147,7 +147,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   doesn't change it). A reminder, like the host's 🔔 (`remind`), sends the **awaited** seats' open prompts again at the
   bottom — new messages, so they buzz — with the old ones deleted. The host's board has 🔔 and ⏭️ while someone is
   awaited; ⏭️ (`skip`) asks first (the game's `skipText`) and its answer carries the step, so a phase that moved on
-  makes it stale; 🔔 cools down 30 s per table. **While whom the game awaits is a secret** (its `waitSecret`:
+  makes it stale; 🔔 cools down 30 s per table. **The countdown** (Q30): `arm()` also sets a tick at 10, 5, 3, 2 and 1
+  seconds before each deadline (`COUNTDOWN_TICKS`, only those still ahead); a tick (`countdown`) records
+  `{step, key, at, left}` and redraws every open prompt of that key, whose line then reads "⏳ 剩 5 秒（…截止）" — while
+  the record still matches the deadline, so a re-arm after a move keeps it and a moved deadline drops it. Silent
+  edits, every prompt with the line alike. **While whom the game awaits is a secret** (its `waitSecret`:
   Werewolf's night; Q21, the review's F2 and F5) the host's 🔔 and ⏭️ stay the whole phase, 🔔 answers "已提醒還沒確定的
   玩家" and logs no count (nor does the halfway reminder's line), and a ⏭️ with nobody left answers like one that
   skipped (`skip` returns ok, nothing dispatched). **⏭️'s grace** (`skipAfter`): before it the table service answers
