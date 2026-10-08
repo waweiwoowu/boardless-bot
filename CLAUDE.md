@@ -98,7 +98,7 @@ it out with 🚪, Avalon's evil team names Merlin for a departed Assassin — an
 at a death step; self-votes a house rule; no election after a decided night; 644 tests in 36 files; the alphas'
 images named (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`); merged (PR #19, `7b86295`). **The two-account live
 check** (the evening of 2026-10-06, [15](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)):
-the owner's friend hosted from their own phone, 39 games in person, no error — and three bugs for `fix/live-check-2`:
+the owner's friend hosted from their own phone, 39 games in person, no error — and three bugs for `feat/live-check-2`:
 **at a 上帝視角 table a dying player's 👁 shows every role during their own last words, shot or badge** (High: on by
 default online; the property test's model shares the assumption), the witch's 👁 reads "今晚救了 null 號" after any save,
 and Avalon's record lists a round's ↩️ before its proposals; the witch's "failed" self-save was 同守同救, told nowhere.

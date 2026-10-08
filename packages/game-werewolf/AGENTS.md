@@ -174,7 +174,7 @@ night controls (F2, F4, F5), anyone's aim (F10), leaving (F9), self-votes (F15) 
 in person in the seat's 👁.
 
 **Open gaps from the two-account live check** ([15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md),
-2026-10-06), for `fix/live-check-2`: **`deadSight` is given from the moment of death** (`view`: `dead && deadSeeAll`),
+2026-10-06), for `feat/live-check-2`: **`deadSight` is given from the moment of death** (`view`: `dead && deadSeeAll`),
 so at a 上帝視角 table a seat sees every role during its own badge step, death step (last words, a shot, a take) and its
 wait in `queue` — it must start once the seat's own steps are over, and the secrecy property's `classOf` must stop
 exempting every dead viewer (it shares the bug). **`witchDone` lacks the saved seat**: the 👁 reads `view.kill`, null

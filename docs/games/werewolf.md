@@ -325,7 +325,7 @@ Anything else — a good player at night, someone out of turn, anyone during a v
 
 **Found in the two-account live check** (the evening of 2026-10-06,
 [15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)), to be fixed on
-`fix/live-check-2`:
+`feat/live-check-2`:
 
 - **Keep 👻 上帝視角 off for now — online too, where it is on by default.** A dead player's 👁 shows every role from
   the moment they die, *during* their own last words: a hunter or a wolf king would shoot knowing every role, a white
