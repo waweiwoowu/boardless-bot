@@ -3576,6 +3576,17 @@ export const werewolfRules: GameModule<
   waitSecret: (state) => state.stage === 'night',
   skipAfter,
   // A seat that leaves is recorded (Q22), and the host may then take it out as a death (🚪 on the host's board).
+  // A game ended early: its record shows every role and every finished night, as at the end (no winner: no outcome).
+  reveal: (state) => ({
+    ...state,
+    stage: 'over',
+    step: null,
+    speeches: null,
+    vote: null,
+    tonight: null,
+    election: null,
+    badge: null,
+  }),
   leave: (state, seat) => (state.stage === 'over' ? undefined : {type: 'left', seat}),
   remove: (state, seat) =>
     state.stage !== 'over' &&

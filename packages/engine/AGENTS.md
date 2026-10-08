@@ -53,6 +53,10 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   it at once, so the log has it and the outcome can mark the seat `left` (`SeatResult.left`: no result in the
   statistics); `remove(state, seat)` is the host's 🚪 for a departed seat (Werewolf: out, as a death), undefined when
   it can't be taken out now. A game without them still works: the seat gets its defaults, and is credited.
+- **A game ended early (`reveal`, 15 §5):** `reveal(state)` is the state of an aborted game as its record shows it —
+  marked over, every secret out, **no outcome** (no result, no statistics); the runtime asks its omniscient view for
+  the record only. Without it, an ended game's record is the public view. A quest card or anything never revealed stays
+  out of every view, this one too.
 - **Statistics (P3):** `stats(state)` writes each seat's numbers at the end; the bot sums them per player into a
   `PlayerRecord` (games, wins, per team and role, every number summed — overall, per team, per role) and the UI's
   `record(record, lang, detail)` words it for `/stats` (a line or two, or the whole card). Public facts and the

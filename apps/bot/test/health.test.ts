@@ -1,7 +1,9 @@
+import {mkdtempSync, rmSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import {tmpdir} from 'node:os';
 import type {AddressInfo} from 'node:net';
 import {afterEach, describe, expect, it} from 'vitest';
-import {buildInfo, buildLabel} from '../src/build-info.js';
+import {buildInfo, buildLabel, gitRevision} from '../src/build-info.js';
 import {
   POLL_STALE_MS,
   healthReport,
@@ -26,6 +28,17 @@ describe('buildInfo', () => {
   it('has no revision on the host, or when the image was built without one', () => {
     expect(buildInfo({}).revision).toBeUndefined();
     expect(buildInfo({BOT_REVISION: '  '}).revision).toBeUndefined();
+  });
+
+  it('asks git for the revision on the host (dev), the image-tag rule; nothing outside a repository', () => {
+    // This repo itself: a short sha, -dirty or not.
+    expect(gitRevision(process.cwd())).toMatch(/^[0-9a-f]{7}(-dirty)?$/);
+    const outside = mkdtempSync(`${tmpdir()}/boardless-nogit-`);
+    try {
+      expect(gitRevision(outside)).toBeUndefined();
+    } finally {
+      rmSync(outside, {recursive: true, force: true});
+    }
   });
 
   it('labels a build as version+revision, or the bare version', () => {

@@ -103,8 +103,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   the intro's end. An early end (`abort`) sends a held chat only the reason. The intro lives in memory: recovery
   lines every chat up, and `resync` edits the role card in place, which removes a ▶️ left by the restart.
 - **The record** (`history()`, for `/history` and 📜): the live game from the seat's view; else the table's last game
-  rebuilt from its snapshot and log — the omniscient view once it has an outcome (S2), the public one if it was ended
-  early — drawn with the seats as `game_players` recorded them (the table may have renumbered since). `role()` sends
+  rebuilt from its snapshot and log — the omniscient view once it has an outcome (S2); one ended early (aborted) shows
+  every role too, through the game's `reveal` (15 §5: nobody plays it on), else the public view — drawn with the seats
+  as `game_players` recorded them (the table may have renumbered since). `role()` sends
   the role card again and deletes the old one.
 - **A rejection a game marks `secret` isn't logged at all**: its seat would say who is good, and even a line without
   one would follow the presser's own `tapped` line. Unlogged, a refused secret press looks like any stale tap. **In

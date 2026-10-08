@@ -1,6 +1,6 @@
 import {Bot} from 'grammy';
 import {join} from 'node:path';
-import {buildInfo, buildLabel, type BuildInfo} from './build-info.js';
+import {buildInfo, buildLabel, gitRevision, type BuildInfo} from './build-info.js';
 import {loadConfig, type BotConfig} from './config.js';
 import {buildCore} from './core.js';
 import {loadEnvFile, type EnvLoadResult} from './env.js';
@@ -69,7 +69,12 @@ async function main(): Promise<void> {
   // The env file comes from the repo root whatever the cwd; loadConfig itself reads no file.
   const env = loadEnvFile();
   const config = loadConfig({root: env.root});
-  const build = buildInfo();
+  const built = buildInfo();
+  // On the host the image's BOT_REVISION is unset: dev asks git, so the banner and /health name the commit.
+  const build: BuildInfo =
+    built.revision === undefined && config.appEnv === 'dev'
+      ? {...built, revision: gitRevision(env.root)}
+      : built;
   // Dev only: the log goes to a file too (DATA_DIR/logs), so a live check needn't be pasted from the console.
   const logFile = config.appEnv === 'dev' ? logToFile(join(config.dataDir, 'logs')) : undefined;
   log(bootBanner(env, config, build));

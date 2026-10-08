@@ -466,6 +466,33 @@ describe('the end', () => {
     expect(werewolfUi.peek!(view(dealt(NINE), 2), ctxFor(9, 'zh', 2))).not.toContain('同守同救');
   });
 
+  it('shows a game ended early with every role and night (reveal, 15 §5), without an outcome', () => {
+    // g143 of the two-account live check: guarded and saved, the witch died — and the host ended the game, so the
+    // record (public then) never said why.
+    const TEN_GUARD = [
+      'seer',
+      'witch',
+      'hunter',
+      'guard',
+      'villager',
+      'villager',
+      'villager',
+      'wolf',
+      'wolf',
+      'wolf',
+    ] as const;
+    let s = dealt([...TEN_GUARD]);
+    s = pickAt(s, 4, 2).state;
+    for (const wolf of [8, 9, 10]) s = pickAt(s, wolf, 2).state;
+    s = dawn(pickAt(pickAt(s, 2, 2).state, 1, 8).state).state;
+    expect(() => werewolfRules.view(s, 'omniscient')).toThrow();
+    const ended = werewolfRules.reveal!(s);
+    expect(werewolfRules.outcome(ended)).toBeUndefined();
+    const [record] = werewolfUi.history!(werewolfRules.view(ended, 'omniscient'), ctxFor(10));
+    expect(record!.text).toContain('2 女巫');
+    expect(record!.text).toContain('守 2｜狼刀 2｜女巫救 2｜同守同救：2 號出局');
+  });
+
   it('keeps the record to public facts during the game', () => {
     let s = night(dealt(NINE), {kill: 4, check: 7}).state;
     s = voteAll(endSpeeches(passSteps(s)), {1: 7, 2: 7, 3: 8}).state;

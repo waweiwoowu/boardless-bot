@@ -310,6 +310,13 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **A game ended early shows its cards (15 §5, `feat/live-check-2`).** The record of a game the host ended (or an idle
+  or closed table ended) was the public view — so in the two-account live check nobody could see why a witch's
+  self-save "failed". Nobody plays such a game on, so its record (📜 on the post-game card) now shows every role and,
+  for Werewolf, every finished night's actions, like a finished game's; it still has no result and counts in no
+  statistics. Generic: the engine's optional `reveal`, given by both games. Quest cards stay unattributed (D10).
+- **The dev banner names its commit** (15 §5): on the host, where the image's `BOT_REVISION` is unset, the boot asks git
+  — `starting boardless 0.1.0+7b86295-dirty` — and `/health` says the same, so a dev log says which build ran.
 - **The game record is a button, not `/history` (Q28, `feat/live-check-2`).** A finished game's review now carries
   **📜 本局紀錄**: it turns the review into the record in place, ⬅️ 回到復盤 turns it back — during the outro beside
   ▶️ 繼續, and after it for as long as the table stays on that game (a new game or closing the table takes the button

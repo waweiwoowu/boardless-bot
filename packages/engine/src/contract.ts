@@ -212,6 +212,13 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   prompts(state: State, seat: Seat): Prompt<Action>[];
   /** Defined once the game is over. */
   outcome(state: State): Outcome | undefined;
+  /**
+   * A game ended early (the host's 🏁, an idle or closed table) as its record shows it: nobody plays it on, so every
+   * secret is out, as at the end — the state marked over, without an outcome (no result, no statistics). The runtime
+   * asks the omniscient view of it for the record only (the two-account live check: a "failed" self-save nobody could
+   * check). Without it, an ended game's record is the public view.
+   */
+  reveal?(state: State): State;
   /** Open deadlines and the action that closes each. */
   deadlines?(state: State): Deadline<Action>[];
   /**

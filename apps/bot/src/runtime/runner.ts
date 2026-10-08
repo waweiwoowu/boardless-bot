@@ -734,9 +734,15 @@ export class GameRunner {
         this.o.log(`[game] g${game.id} does not replay for its history: ${errorText(err)}`);
         return false;
       }
-      const viewer = def.module.outcome(state) ? 'omniscient' : 'public';
+      // A game ended early: nobody plays it on, so its record shows every role and night, like a finished one's —
+      // through the game's `reveal` (the two-account live check: a self-save "that failed" nobody could check).
+      const revealed =
+        !def.module.outcome(state) && game.status === 'aborted' && def.module.reveal
+          ? def.module.reveal(state)
+          : undefined;
+      const viewer = def.module.outcome(state) || revealed !== undefined ? 'omniscient' : 'public';
       // The seats as they were in that game: the table may have renumbered them since.
-      messages = def.ui.history(def.module.view(state, viewer), {
+      messages = def.ui.history(def.module.view(revealed ?? state, viewer), {
         ...renderContext(ctx, lang),
         seats: this.playedSeats(game.id),
       });

@@ -433,7 +433,7 @@ describe('/role and /history', () => {
     expect(w.last(ming)).toBe('這桌還沒有玩完任何一局。');
   });
 
-  it('shows a game ended early as its public record, after the seats have moved up', async () => {
+  it('shows a game ended early with every role, after the seats have moved up (15 §5)', async () => {
     const {w} = await started();
     await w.say(ming, '1 2');
     await w.tap(ming, '確認隊伍');
@@ -442,11 +442,14 @@ describe('/role and /history', () => {
     await w.tap(ming, '確定結束');
     await w.say(wang, '/leave'); // the seats renumber: Amy is 3 now
     await w.say(amy, '/history');
-    // No outcome, so no omniscient view (S2): the public record, numbered as that game was.
-    expect(w.last(amy)).toBe(
-      '📜 Vote track | Avalon 4821\n\nRound 1 (2 players)\n 1-1 👑1 → 1,2  rejected\n    ✅ 5  ❌ 1 2 3 4\n\n' +
-        'Rejections: round 1 ×1',
+    // Nobody plays it on: its record shows every role (the game's `reveal`), numbered as that game was — the
+    // two-account live check's "failed" self-save nobody could check. Still no result: it has no outcome.
+    expect(w.last(amy)).toMatch(
+      /^📜 Vote track \| Avalon 4821\n\nGood: .+\n😈 Evil: .+\n\nRound 1 \(2 players\)\n 1-1 👑1(😈)? → 1(😈)?,2(😈)?  rejected\n/,
     );
+    expect(w.last(amy)).toContain('Rejections: round 1 ×1');
+    const game = w.store.games.latestOfTable(w.tableOf(ming)!.id)!;
+    expect(w.store.games.players(game.id).every((p) => p.won === null)).toBe(true);
   });
 });
 
