@@ -8,7 +8,8 @@
 # counts 1.5 (⭐); out, they hand the badge on. By day every living player's latest message has ⚡ 發動技能, the same
 # for every role (its screen: 💥, a ⚔️ per seat, ↩️); here the knight types /duel during anyone's speech and a werewolf
 # /boom — the same moves — and the white wolf king takes one along. (Opening ⚡ is an event: it would draw every later
-# fake move differently, so this course types them; the bot's tests press ⚡.)
+# fake move differently, so this course types them; the bot's tests press ⚡.) The night is one part here: ⚙️ turns the
+# two-part night off (Q27; werewolf-6p-two-part plays it).
 :new 狼人殺 4
 :tap 設定
 :tap 角色
@@ -18,6 +19,7 @@
 :tap 狼王：
 :tap 白狼王
 :tap 返回
+:tap 夜晚兩段
 :tap 返回
 /dev fake 8
 :edits off

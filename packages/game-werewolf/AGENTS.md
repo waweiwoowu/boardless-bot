@@ -46,6 +46,17 @@ before the bot or the console sees it.
   or ⏭️, an unconfirmed pick stands, like Avalon's Lady and Assassin — **folded from `DefaultsApplied` itself**
   (`nightDefaults`), never a `NightMove` per seat: their count after a system move would say how many of the awaited
   were wolves.
+- **The two-part night** (Q27, the two-account live check; `twoPart`, a house rule at the end of `fields`, on by default in
+  person, in effect only with decoys): every living seat's first pick is its role's move — **the witch's a suspect**,
+  no `witch_wait` — kept in `night.first` (dawn, `nightRecord` and the suspects read `rolePick`); once the pack decides
+  (`packDecides`: the last wolf's ✅, `WolvesDecided`, a wolf taken out) `openPartTwo` gives everyone through the first
+  part — and a wolf the deadline overtook — the second part at once: two questions each (`night.answered` counts
+  0–3), the witch's antidote then poison **every night** (a 🙅 where a potion can't be used: `witch_no_antidote`,
+  `witch_one_potion`, secret; `night.saving` until her poison's ✅ writes `night.witch`), a guess for anyone else.
+  `pendingAtNight` is everyone with a question open; `pickFinal` is ✅ alone; the second part's deadline is half a
+  night after the decision; defaults finish every question (`confirmTwoPart` in a loop). Each seat's progress and the
+  witch's `saving` are secret (the property flips them). A deal without the setting plays in one part: no
+  rules-version bump.
 - **The witch gets the narrator's two questions** (the second live check, 2026-10-05; `witchAsks`), each a pick and ✅:
   the antidote while she can save tonight's target (any other seat: the secret `witch_save_only`), and — after her ✅
   on 🙅, which starts her pick again (`saveDeclined`) — the poison, on anyone but herself, the target too. A save is

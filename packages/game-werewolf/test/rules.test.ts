@@ -459,6 +459,123 @@ describe('the night in person (06 §4, §9)', () => {
   });
 });
 
+describe('the two-part night (Q27, the two-account live check)', () => {
+  // In person the witch could do nothing until the pack decided — hers was the one prompt still open. With the house
+  // rule everyone picks first (the witch a suspect), then everyone answers two more once the pack has decided.
+  const TWO = {decoys: true, twoPart: true, nightMin: 0} as const;
+  const everyone = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  it('opens the second part for everyone at once when the pack decides; dawn reads the first part', () => {
+    let s = dealt(TEN, TWO);
+    // The witch picks a suspect like anyone: nothing waits on the wolves.
+    s = pickAt(s, 2, 9).state;
+    expect(s.tonight!.answered[1]).toBe(1);
+    s = pickAt(s, 4, 6).state; // the guard protects 6
+    s = pickAt(s, 1, 8).state; // the seer checks 8
+    for (const seat of [3, 5, 6, 7]) s = pickAt(s, seat, 9).state;
+    for (const wolf of [8, 9]) s = pickAt(s, wolf, 5).state;
+    expect(werewolfRules.awaited!(s)).toEqual([10]);
+    const last = pickAt(s, 10, 5);
+    expect(types(last.events)).toEqual(['NightMove', 'NightMove']);
+    s = last.state;
+    // The pack has decided: every seat's second part opens, the same moment for every phone.
+    expect(s.tonight!.kill).toBe(5);
+    expect(s.tonight!.answered).toEqual(Array(10).fill(1));
+    expect(werewolfRules.awaited!(s)).toEqual(everyone);
+    // The witch: the antidote, then the poison — a 🙅 on a night she saved.
+    expect(witchAsks(s, 2)).toBe('save');
+    s = pickAt(s, 2, 5).state;
+    expect(s.antidote).toBe(false);
+    expect(witchAsks(s, 2)).toBe('poison');
+    expect(decide(s, {seat: 2}, {type: 'night', target: 7})).toEqual({
+      rejected: 'witch_one_potion',
+      secret: true,
+    });
+    s = pickAt(s, 2, 0).state;
+    expect(s.tonight!.witch).toEqual({save: true, poison: 0});
+    // Everyone else answers two guesses, which do nothing.
+    for (const seat of everyone.filter((x) => x !== 2)) {
+      s = pickAt(pickAt(s, seat, 7).state, seat, 3).state;
+    }
+    expect(werewolfRules.awaited!(s)).toEqual([]);
+    s = dawn(s).state;
+    expect(s.deaths).toEqual([]);
+    expect(s.nights[0]).toEqual({
+      n: 1,
+      guard: 6,
+      kill: 5,
+      save: true,
+      poison: 0,
+      check: {seer: 1, target: 8},
+      deaths: [],
+    });
+    expect(s.guardLast).toBe(6);
+    // The decoys' suspects are their first picks, never the guesses.
+    expect(s.suspects).toEqual([3, 5, 6, 7].map((seat) => ({night: 1, seat, target: 9})));
+  });
+
+  it('a first part confirmed after the pack decided goes straight on; the witch can’t use what she lacks', () => {
+    let s = dealt(TEN, TWO);
+    for (const wolf of [8, 9, 10]) s = pickAt(s, wolf, 0).state; // 空刀
+    expect(s.tonight!.kill).toBe(0);
+    expect(s.tonight!.answered[1]).toBe(0);
+    s = pickAt(s, 2, 9).state;
+    expect(s.tonight!.answered[1]).toBe(1);
+    expect(witchAsks(s, 2)).toBe('save');
+    // Nobody was attacked: the antidote's question is a 🙅 — the same question every night, whatever she holds.
+    expect(decide(s, {seat: 2}, {type: 'night', target: 5})).toEqual({
+      rejected: 'witch_no_antidote',
+      secret: true,
+    });
+    s = pickAt(s, 2, 0).state;
+    s = pickAt(s, 2, 7).state; // the poison
+    expect(s.tonight!.witch).toEqual({save: false, poison: 7});
+    expect(s.poison).toBe(false);
+    // The guard's "not twice running" is the first part's rule only; the seer's own seat too.
+    expect(rejected(decide(s, {seat: 1}, {type: 'night', target: 1}))).toBe('seer_self');
+  });
+
+  it('gives the second part a deadline of its own; at each, a pick made stands and the rest go unanswered', () => {
+    let s = dealt(TEN, {...TWO, timers: true});
+    for (const seat of [1, 2, 3, 4, 5, 6, 7]) s = pickAt(s, seat, 9).state;
+    s = chooseAt(s, 8, 5).state; // a wolf's pick, not confirmed
+    const end = T0 + 60_000;
+    const first = play(s, 'system', {type: 'timeout', phase: 'night:1'}, end);
+    expect(types(first.events)).toEqual(['DefaultsApplied', 'WolvesDecided']);
+    s = first.state;
+    expect(s.tonight!.kill).toBe(5);
+    // Everyone is on the second part — the wolves the deadline overtook too — with half a night more.
+    expect(s.tonight!.answered).toEqual(Array(10).fill(1));
+    expect(werewolfRules.deadlines!(s)).toEqual([
+      {key: 'night', at: end + 30_000, from: T0, action: {type: 'timeout', phase: 'night:1'}},
+    ]);
+    s = chooseAt(s, 2, 5).state; // the witch's yes, not confirmed: it stands
+    const second = play(s, 'system', {type: 'timeout', phase: 'night:1'}, end + 30_000);
+    expect(types(second.events)).toEqual(['DefaultsApplied']);
+    expect(second.state.tonight!.witch).toEqual({save: true, poison: 0});
+    expect(second.state.tonight!.answered).toEqual(Array(10).fill(3));
+    expect(second.state.tonight!.dawnAt).toBe(end + 30_000);
+  });
+
+  it('plays as one part without decoys or the house rule — and a deal from before it has neither', () => {
+    expect(werewolfSettings.defaults(9, 'in_person').twoPart).toBe(true);
+    expect(werewolfSettings.defaults(9, 'online').twoPart).toBe(false);
+    for (const settings of [
+      {decoys: false, twoPart: true},
+      {decoys: true, twoPart: false},
+    ]) {
+      const s = dealt(TEN, {...settings, nightMin: 0});
+      expect(werewolfRules.view(s, {seat: 2}).nightAnswered).toBeNull();
+    }
+    const before = dealt(TEN, {decoys: true, nightMin: 0});
+    const old = {
+      ...before,
+      settings: {...before.settings, twoPart: undefined as unknown as boolean},
+    };
+    expect(rejected(decide(old, {seat: 2}, {type: 'night', target: 4}))).toBe('witch_wait');
+  });
+});
+
 describe('the day (06 §5)', () => {
   it('gives the first night’s dead their last words, and the speeches start after the lowest of them', () => {
     let s = night(dealt(NINE), {kill: 5, poison: 4}).state;

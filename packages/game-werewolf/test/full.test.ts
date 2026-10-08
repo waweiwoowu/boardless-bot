@@ -895,7 +895,9 @@ describe('the review before P6’s rules questions (Q24, F16)', () => {
     const old = at({});
     const {selfVote: _, ...settings} = old.settings;
     expect(args({...old, settings: settings as WerewolfSettings}, 4)).toContain('4');
-    expect(werewolfSettings.fields.at(-1)).toMatchObject({key: 'selfVote', group: 'houserules'});
+    // Appended after the review's fields (a ⚙️ button carries its field's index); the two-part night came after it.
+    expect(werewolfSettings.fields.at(-2)).toMatchObject({key: 'selfVote', group: 'houserules'});
+    expect(werewolfSettings.fields.at(-1)).toMatchObject({key: 'twoPart'});
   });
 
   it('skips the sheriff election when the held night’s deaths decide the game (F16)', () => {

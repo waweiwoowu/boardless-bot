@@ -210,6 +210,8 @@ export function settingLabel(key: string, lang: Lang): string {
       return t('👻 上帝視角', '👻 The dead see all');
     case 'decoys':
       return t('🌙 夜晚大家都點', '🌙 Everyone taps at night');
+    case 'twoPart':
+      return t('🌙 夜晚兩段', '🌙 Two-part night');
     case 'nightMin':
       return t('🌙 夜晚最短', '🌙 Shortest night');
     case 'timers':
@@ -279,6 +281,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
       return value ? t('選', 'elected') : t('不選', 'none');
     case 'deadSeeAll':
     case 'decoys':
+    case 'twoPart':
     case 'timers':
       return value ? t('開', 'on') : t('關', 'off');
     case 'nightMin':
@@ -380,6 +383,16 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
       );
     case 'witch_no_poison':
       return t('毒藥已經用完了：只能按 🙅', 'The poison is gone: you can only tap 🙅');
+    case 'witch_no_antidote':
+      return t(
+        '今晚解藥不能用：這題按 🙅 再按 ✅',
+        'The antidote can’t be used tonight: tap 🙅, then ✅',
+      );
+    case 'witch_one_potion':
+      return t(
+        '今晚已經用了解藥，一晚只能用一瓶：這題按 🙅 再按 ✅',
+        'You used the antidote tonight, one potion a night: tap 🙅, then ✅',
+      );
     case 'witch_poison_self':
       return t('不能毒自己', "You can't poison yourself");
     case 'not_your_turn':
@@ -453,7 +466,8 @@ export function rulesText(lang: Lang): string {
       '• 預言家：查驗一人是好人還是狼人，確定後結果在 👁。\n' +
       '• 守衛：守護一人（可以守自己），不能連續兩晚守同一人。\n' +
       '• 女巫：一瓶解藥、一瓶毒藥，整局各一次，一晚只能用一瓶。狼人決定後，先問解藥：看到誰被殺，點他＝救，🙅＝不救，按 ✅；不救就接著問毒藥：點一位＝毒（被殺的人也可以），🙅＝不用，按 ✅。\n' +
-      '• 面對面時，每個活著的人都會收到一樣的夜晚按鈕：平民點的只是「懷疑對象」（賽後統計用），這樣看別人的手機也看不出誰有身分。\n\n' +
+      '• 面對面時，每個活著的人都會收到一樣的夜晚按鈕：平民點的只是「懷疑對象」（賽後統計用），這樣看別人的手機也看不出誰有身分。\n' +
+      '• 夜晚兩段（面對面預設開）：大家先點一位（女巫點的是懷疑對象）；狼人決定後，每個人再答兩題——女巫是解藥、毒藥，其他人是猜一猜（沒有作用）——所以沒有人只是在等。\n\n' +
       '警長（有開的話）：第一夜之後、公布死訊之前先選警長，昨晚出局的人也還能參加。每個人決定上不上警，再按「✅ 確定」；上警的人輪流發言，隨時可以「🏳️ 退水」（退水的人不能投票）；沒上警的人投票，平票就 PK 再投一次，再平就沒有警長。只有一人上警就直接當選。警長：放逐投票算 1.5 票；每天決定發言從哪邊開始，自己最後發言；出局時把警徽交給一人或撕掉。\n\n' +
       '天亮：公布昨晚出局的人（不說原因）。同守同救的人會死；被毒的人一定死。\n' +
       '白天：\n' +
@@ -480,7 +494,10 @@ export function rulesText(lang: Lang): string {
       'first: she sees who they attacked, taps them to save them or 🙅, then ✅; no save, and the poison next: a ' +
       'player (the attacked one too) or 🙅, then ✅.\n' +
       '• In person every living player gets the same night buttons: a villager’s pick is only a "suspect" (for ' +
-      'the stats), so no screen shows who has a role.\n\n' +
+      'the stats), so no screen shows who has a role.\n' +
+      '• The two-part night (on in person by default): everyone picks first (the witch a suspect); once the wolves ' +
+      'have decided, everyone answers two more — the witch the antidote and the poison, the others a guess that does ' +
+      'nothing — so nobody is the one just waiting.\n\n' +
       'The sheriff (when on): after the first night, before its deaths are told, the table elects a sheriff — the ' +
       'night’s dead still take part. Everyone says whether they run, then "✅ Confirm"; the candidates speak in ' +
       'turn and may withdraw any time ("🏳️ Withdraw": no vote then); the others vote, a tie goes to a PK, a second ' +

@@ -12,6 +12,17 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **Werewolf: 🌙 夜晚兩段, the two-part night (Q27, `feat/live-check-2`).** In person the witch could do nothing until
+  the wolves had decided, so hers was the one prompt still open while everyone else's said "✅ 已確定" — the friend in
+  the two-account live check spotted it, and players were tapping confirmed prompts to look busy. With this house rule
+  (on by default in person, with decoys) the night has two parts for everyone: first every living player's pick — the
+  witch's a suspect, like a villager's — then, once the pack has decided, every prompt turns at the same moment
+  (edited in place) into two more questions: the witch's antidote and poison (both every night, a 🙅 where a potion
+  can't be used), a guess for anyone else, which does nothing. Every move is still one `NightMove`; dawn, the night's
+  record and the decoys' statistics read the first part's picks; the second part has a deadline of its own (half a
+  night) when the timers are on. The night prompt also asks everyone to keep their eyes on the phone until dawn. A deal
+  without the setting (a game in flight at the deploy) plays as before, so there is no rules-version bump. A new
+  golden transcript plays it (`werewolf-6p-two-part`); the other in-person scripts turn it off to keep their course.
 - **A countdown in a timed prompt's last 10 seconds (Q30, `feat/live-check-2`).** The line "⏰ 限時 1 分 30 秒（12:03:30
   截止）" turns into "⏳ 剩 10 秒（12:03:30 截止）", then 5, 3, 2 and 1 — silent edits of the prompt itself, no new message,
   on every prompt that shows the line (awaited or not, so a phone never says more than the line does). Five edits

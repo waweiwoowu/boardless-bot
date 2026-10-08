@@ -123,6 +123,16 @@ export interface Night {
   witch: {save: boolean; poison: number} | null;
   /** Every pick is in: dawn comes at this time. */
   dawnAt: number | null;
+  /**
+   * The two-part night (Q27, the two-account live check; with decoys and the house rule): how many of the night's
+   * three questions each seat has confirmed — 0 its pick, 1 the second part's first question, 2 its second, 3 done —
+   * and each seat's first-part pick (the role's move: the guard's, the seer's, a decoy's suspect), which dawn reads.
+   * Absent in a night from before (one part).
+   */
+  answered: number[];
+  first: Choice[];
+  /** The witch's yes to the antidote in the second part: her poison question is then a 🙅 (one potion a night). */
+  saving: boolean;
 }
 
 /** A death: who, how (the night's causes are secret until the end), and when. */
@@ -629,6 +639,15 @@ export interface WerewolfView {
   /** The sheriff's pick at the badge step (0 = tear). */
   myBadgePick: Choice;
   /**
+   * A two-part night (Q27): how many of tonight's three questions this seat has confirmed (0 its pick, 1–2 the second
+   * part's, 3 done); null otherwise.
+   */
+  nightAnswered: number | null;
+  /** The witch, in a two-part night: the seat she said yes to the antidote for, until her night ends. */
+  witchSaving: Seat | null;
+  /** This seat's move of the night as its role makes it — its first-part pick in two parts — for its own 👁. */
+  myNightPick: Choice;
+  /**
    * Every role, for a dead viewer when the table plays with 上帝視角 (in the 👁 popup only) — once the viewer's own steps
    * are over: never during its badge, its last words, its shot or take, nor while it waits for them (the two-account
    * live check, 15 L1: every role on screen during the hunter's aim and the last words).
@@ -654,6 +673,7 @@ export type TableRules = Pick<
   | 'sheriff'
   | 'boom'
   | 'campaignBoom'
+  | 'twoPart'
 >;
 
 const seatsOf = (players: number): Seat[] => Array.from({length: players}, (_, i) => i + 1);
@@ -740,10 +760,25 @@ function taskAtNightfall(state: WerewolfState, seat: Seat): NightTask | null {
 const taskOf = (state: WerewolfState, seat: Seat): NightTask | null =>
   state.tonight?.tasks[seat - 1] ?? null;
 
+/**
+ * Whether tonight is played in two parts (Q27, the two-account live check): the house rule, with everyone tapping
+ * (decoys). A deal from before the setting plays in one part, as it was played.
+ */
+const twoPart = (state: WerewolfState): boolean =>
+  state.settings.twoPart === true && state.settings.decoys;
+
+/** A seat's move of the night as its role makes it — its first-part pick in a two-part night — as dawn reads it. */
+function rolePick(night: Night, seat: Seat): Choice {
+  const first = night.first?.[seat - 1];
+  return first !== null && first !== undefined ? first : (night.picks[seat - 1] ?? null);
+}
+
 /** Whether a seat's pick tonight is final: confirmed (✅), or — a wolf's — overtaken by the pack's decision. */
 function pickFinal(state: WerewolfState, seat: Seat): boolean {
   const night = state.tonight;
   if (!night) return false;
+  // Two parts: a wolf the pack's deadline overtook goes on to the second part; only a ✅ is final.
+  if (twoPart(state)) return night.confirmed[seat - 1] === true;
   return (
     night.confirmed[seat - 1] === true || (night.tasks[seat - 1] === 'kill' && night.kill !== null)
   );
@@ -770,8 +805,28 @@ function witchAsks(state: WerewolfState): 'save' | 'poison' | null {
   if (!night || night.kill === null || night.witch !== null) return null;
   const witch = night.tasks.indexOf('witch') + 1;
   if (witch === 0) return null;
-  const canSave = state.antidote && night.kill > 0 && (night.kill !== witch || selfSave(state));
-  return canSave && !night.saveDeclined ? 'save' : 'poison';
+  if (twoPart(state)) {
+    // Two parts (Q27): both questions, every night, whatever she holds — a 🙅 where a potion can't be used — so her
+    // second part is as long as anyone's.
+    if (night.confirmed[witch - 1]) return null;
+    const asked = night.answered[witch - 1] ?? 0;
+    return asked === 1 ? 'save' : asked === 2 ? 'poison' : null;
+  }
+  return canSave(state) && !night.saveDeclined ? 'save' : 'poison';
+}
+
+/** Whether the witch may save tonight's target: she has the antidote, someone was attacked, not herself unless allowed. */
+function canSave(state: WerewolfState): boolean {
+  const night = state.tonight;
+  const witch = night ? night.tasks.indexOf('witch') + 1 : 0;
+  return (
+    night !== null &&
+    witch > 0 &&
+    state.antidote &&
+    night.kill !== null &&
+    night.kill > 0 &&
+    (night.kill !== witch || selfSave(state))
+  );
 }
 
 /**
@@ -781,6 +836,12 @@ function witchAsks(state: WerewolfState): 'save' | 'poison' | null {
 function pendingAtNight(state: WerewolfState): Seat[] {
   const night = state.tonight;
   if (!night || state.stage !== 'night') return [];
+  // Two parts: everyone with a question open (a seat through the first part waits for the pack, unawaited).
+  if (twoPart(state)) {
+    return seatsOf(state.players).filter(
+      (seat) => night.tasks[seat - 1] !== null && !night.confirmed[seat - 1],
+    );
+  }
   return seatsOf(state.players).filter((seat) => {
     switch (night.tasks[seat - 1]) {
       case 'kill':
@@ -827,6 +888,36 @@ function wolfKill(state: WerewolfState): number {
     return picks.every((p) => p === picks[0]) ? picks[0]! : 0;
   const top = leaders(picks);
   return top.length === 1 ? top[0]! : 0;
+}
+
+/**
+ * The pack has decided (the last wolf's ✅, a deadline, a wolf taken out): the kill is set — and in a two-part night
+ * the second part opens at once for everyone through the first (Q27): the same moment for every phone, already
+ * public on the board ("🐺 狼人：已經決定了").
+ */
+function packDecides(state: WerewolfState, kill: number, at: number): WerewolfState {
+  const night: Night = {...state.tonight!, kill, killAt: at};
+  return {...state, tonight: twoPart(state) ? openPartTwo(state, night) : night};
+}
+
+/** The second part's first question for every seat through the first — and for a wolf the pack's deadline overtook. */
+function openPartTwo(state: WerewolfState, night: Night): Night {
+  let n = night;
+  for (const seat of seatsOf(state.players)) {
+    const i = seat - 1;
+    if (n.tasks[i] === null || n.tasks[i] === undefined) continue;
+    const through = n.answered[i] === 1 && n.confirmed[i] === true;
+    const overtaken = n.tasks[i] === 'kill' && (n.answered[i] ?? 0) === 0;
+    if (!through && !overtaken) continue;
+    n = {
+      ...n,
+      answered: n.answered.with(i, 1),
+      first: overtaken ? n.first.with(i, n.picks[i] ?? null) : n.first,
+      picks: n.picks.with(i, null),
+      confirmed: n.confirmed.with(i, false),
+    };
+  }
+  return n;
 }
 
 /**
@@ -895,6 +986,7 @@ function confirmPick(
   at: number,
   lapsed: boolean,
 ): WerewolfState {
+  if (twoPart(state)) return confirmTwoPart(state, seat, target, at);
   const night = state.tonight!;
   const i = seat - 1;
   const task = night.tasks[i];
@@ -921,9 +1013,57 @@ function confirmPick(
   const confirmed: WerewolfState = {...state, checks: [...state.checks, ...check], tonight: final};
   if (task !== 'kill' || night.kill !== null) return confirmed;
   const decided = livingWolves(confirmed).every((w) => final.confirmed[w - 1]);
-  return decided
-    ? {...confirmed, tonight: {...final, kill: wolfKill(confirmed), killAt: at}}
-    : confirmed;
+  return decided ? packDecides(confirmed, wolfKill(confirmed), at) : confirmed;
+}
+
+/**
+ * A ✅ in a two-part night (Q27): the first part's pick is the role's move (the seer's check, the guard's, the pack's —
+ * the last wolf's decides — and the witch's suspect), kept in `first`; once the pack has decided, the second part's
+ * two questions follow, the pick starting again for each: the witch's antidote, then her poison (a 🙅 where a potion
+ * can't be used); a guess for anyone else, which does nothing.
+ */
+function confirmTwoPart(
+  state: WerewolfState,
+  seat: Seat,
+  target: number,
+  at: number,
+): WerewolfState {
+  const night = state.tonight!;
+  const i = seat - 1;
+  const task = night.tasks[i];
+  const asked = night.answered[i] ?? 0;
+  if (asked === 0) {
+    const check = task === 'check' && target > 0 ? [{night: night.n, seer: seat, target}] : [];
+    const partOne: Night = {
+      ...night,
+      picks: night.picks.with(i, target),
+      first: night.first.with(i, target),
+      confirmed: night.confirmed.with(i, true),
+      answered: night.answered.with(i, 1),
+    };
+    const s: WerewolfState = {...state, checks: [...state.checks, ...check], tonight: partOne};
+    if (partOne.kill !== null) return {...s, tonight: openPartTwo(s, partOne)};
+    const decided = task === 'kill' && livingWolves(s).every((w) => partOne.confirmed[w - 1]);
+    return decided ? packDecides(s, wolfKill(s), at) : s;
+  }
+  const last = asked >= 2;
+  const next: Night = {
+    ...night,
+    picks: night.picks.with(i, last ? target : null),
+    confirmed: night.confirmed.with(i, last),
+    answered: night.answered.with(i, asked + 1),
+  };
+  if (task !== 'witch') return {...state, tonight: next};
+  if (!last) {
+    const save = canSave(state) && target > 0 && target === night.kill;
+    return {...state, antidote: state.antidote && !save, tonight: {...next, saving: save}};
+  }
+  const poison = !night.saving && state.poison ? target : 0;
+  return {
+    ...state,
+    poison: state.poison && poison === 0,
+    tonight: {...next, witch: {save: night.saving, poison}},
+  };
 }
 
 /**
@@ -933,6 +1073,20 @@ function confirmPick(
  */
 function nightDefaults(state: WerewolfState, seats: readonly Seat[], at: number): WerewolfState {
   let s = state;
+  if (twoPart(s)) {
+    // Two parts: the pick made stands for the question the seat is on, and its later questions go unanswered — the
+    // witch then uses nothing more. A seat through the first part waits for the pack, like the wolves still to pick.
+    for (const seat of seats) {
+      for (let q = 0; q < 3; q++) {
+        const night = s.tonight!;
+        const i = seat - 1;
+        if (night.tasks[i] === null || night.tasks[i] === undefined || night.confirmed[i]) break;
+        if (night.tasks[i] === 'kill' && night.kill === null) break;
+        s = confirmTwoPart(s, seat, night.picks[i] ?? 0, at);
+      }
+    }
+    return settleNight(s, at);
+  }
   for (const seat of seats) {
     const task = s.tonight!.tasks[seat - 1];
     if (task === null || task === undefined || task === 'kill') continue;
@@ -1016,7 +1170,7 @@ function nightDecides(state: WerewolfState): boolean {
 function nightDeaths(state: WerewolfState): Array<{seat: Seat; cause: 'wolves' | 'poison'}> {
   const night = state.tonight!;
   const guard = seatsWith(state.roles, 'guard').find((s) => night.tasks[s - 1] === 'guard');
-  const guarded = guard === undefined ? null : night.picks[guard - 1];
+  const guarded = guard === undefined ? null : rolePick(night, guard);
   const kill = night.kill ?? 0;
   const save = night.witch?.save ?? false;
   const poison = night.witch?.poison ?? 0;
@@ -1640,7 +1794,7 @@ function seatRemoved(state: WerewolfState, seat: Seat, at: number): WerewolfStat
       wolves.length > 0 &&
       wolves.every((w) => tonight.confirmed[w - 1])
     ) {
-      next = {...next, tonight: {...tonight, kill: wolfKill(next), killAt: at}};
+      next = packDecides(next, wolfKill(next), at);
     }
     next = settleNight(next, at);
   }
@@ -1811,6 +1965,7 @@ function confirmMove(state: WerewolfState, seat: Seat, now: number): WerewolfEve
   const save =
     night.tasks[seat - 1] === 'witch' &&
     witchAsks(state) === 'save' &&
+    canSave(state) &&
     target > 0 &&
     target === night.kill;
   return {type: 'NightMove', seat, target, confirm: true, save, at: now};
@@ -1840,6 +1995,20 @@ function nightPick(
     {type: 'NightMove', seat: me, target, confirm: false, save: false, at: now},
   ];
   const same = night.picks[me - 1] === target;
+  if (twoPart(state) && (night.answered[me - 1] ?? 0) > 0) {
+    // The second part (Q27): the witch's antidote, then her poison — a 🙅 where a potion can't be used; anyone else's
+    // pick is a guess that does nothing. Her refusals are secret, like every one that would say a role.
+    if (task !== 'witch' || target === 0) return same ? [] : move;
+    if (night.answered[me - 1] === 1) {
+      if (!canSave(state)) return reject('witch_no_antidote', undefined, true);
+      if (target !== night.kill) return reject('witch_save_only', {seat: night.kill ?? 0}, true);
+      return same ? [] : move;
+    }
+    if (night.saving) return reject('witch_one_potion', undefined, true);
+    if (!state.poison) return reject('witch_no_poison', undefined, true);
+    if (target === me) return reject('witch_poison_self', undefined, true);
+    return same ? [] : move;
+  }
   switch (task) {
     case 'kill':
       return same ? [] : move;
@@ -1853,6 +2022,8 @@ function nightPick(
       if (target === me) return reject('seer_self', undefined, true);
       return same ? [] : move;
     case 'witch': {
+      // Two parts: her first pick is a suspect, like a villager's — nobody waits with nothing to do.
+      if (twoPart(state)) return same ? [] : move;
       if (night.kill === null) return reject('witch_wait', undefined, true);
       if (target !== 0) {
         if (witchAsks(state) === 'save') {
@@ -1887,7 +2058,7 @@ function nightConfirm(state: WerewolfState, me: Seat, now: number): WerewolfEven
   if (pickFinal(state, me)) return reject('confirmed');
   const mine = night.picks[me - 1] ?? null;
   if (mine === null) return reject('no_pick');
-  if (task === 'kill') {
+  if (task === 'kill' && !(twoPart(state) && (night.answered[me - 1] ?? 0) > 0)) {
     const others = livingWolves(state).filter((w) => w !== me);
     const confirmedPicks = others
       .filter((w) => night.confirmed[w - 1])
@@ -2136,10 +2307,10 @@ function nightRecord(state: WerewolfState, deaths: readonly Seat[]): NightRecord
   const night = state.tonight!;
   const guard = seatsWith(state.roles, 'guard').find((s) => night.tasks[s - 1] === 'guard');
   const seer = seatsWith(state.roles, 'seer').find((s) => night.tasks[s - 1] === 'check');
-  const check = seer === undefined ? 0 : (night.picks[seer - 1] ?? 0);
+  const check = seer === undefined ? 0 : (rolePick(night, seer) ?? 0);
   return {
     n: night.n,
-    guard: guard === undefined ? null : (night.picks[guard - 1] ?? null),
+    guard: guard === undefined ? null : rolePick(night, guard),
     kill: night.kill ?? 0,
     save: night.witch?.save ?? false,
     poison: night.witch?.poison ?? 0,
@@ -2227,22 +2398,22 @@ function evolveEvent(state: WerewolfState, event: WerewolfEvent): WerewolfState 
           saveDeclined: false,
           witch: null,
           dawnAt: null,
+          answered: Array<number>(state.players).fill(0),
+          first: Array<Choice>(state.players).fill(null),
+          saving: false,
         },
       };
     case 'NightMove':
       return settleNight(nightMove(state, event), event.at);
     case 'WolvesDecided':
-      return settleNight(
-        {...state, tonight: {...state.tonight!, kill: event.target, killAt: event.at}},
-        event.at,
-      );
+      return settleNight(packDecides(state, event.target, event.at), event.at);
     case 'DawnBroke': {
       const night = state.tonight!;
       const dead = event.deaths.map((d) => d.seat);
       const guard = seatsWith(state.roles, 'guard').find((s) => night.tasks[s - 1] === 'guard');
-      const guarded = guard === undefined ? null : night.picks[guard - 1];
+      const guarded = guard === undefined ? null : rolePick(night, guard);
       const suspects = seatsOf(state.players).flatMap((seat) => {
-        const target = night.picks[seat - 1];
+        const target = rolePick(night, seat);
         return night.tasks[seat - 1] === 'decoy' &&
           target !== null &&
           target !== undefined &&
@@ -2618,7 +2789,15 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
   const task = me !== null && night ? (night.tasks[me - 1] ?? null) : null;
   const wolf = isWolf(myRole ?? undefined);
   const witch = myRole === 'witch';
-  const witchTurn = witch && task === 'witch' && night !== null && night.kill !== null;
+  const myAnswered =
+    me !== null && night !== null && twoPart(state) ? (night.answered[me - 1] ?? 0) : null;
+  // Two parts: her turn is the second part's — once she is through the first.
+  const witchTurn =
+    witch &&
+    task === 'witch' &&
+    night !== null &&
+    night.kill !== null &&
+    (myAnswered === null || myAnswered >= 1);
   const myPick: Choice = me === null || !night ? null : (night.picks[me - 1] ?? null);
   // A wolf's pick is final once the pack has decided, confirmed or not (a deadline decides with the picks in).
   const myConfirmed = me !== null && night !== null && pickFinal(state, me);
@@ -2654,6 +2833,8 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
       sheriff: s.sheriff,
       boom: s.boom,
       campaignBoom: s.campaignBoom,
+      // In effect only with decoys (Q27); a deal from before has no such setting: one part.
+      twoPart: twoPart(state),
     },
     alive: state.alive,
     deaths: state.deaths.map((d) => ({
@@ -2778,6 +2959,9 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
     myLeaving: me !== null && e !== null && e.leaving[me - 1] === true,
     myBadgePick: me !== null && state.badge?.seat === me ? state.badge.pick : null,
     deadSight: dead && !stepsAhead && s.deadSeeAll && !over ? state.roles : null,
+    nightAnswered: myAnswered,
+    myNightPick: me === null || !night ? null : rolePick(night, me),
+    witchSaving: witch && night !== null && night.saving === true ? night.kill : null,
   };
 }
 
@@ -2988,9 +3172,12 @@ function deadlines(state: WerewolfState): Deadline<WerewolfAction>[] {
       if (!s.timers || s.nightSeconds === 0) return [];
       const end = night.since + s.nightSeconds * 1000;
       const witchWindow = Math.max(15, Math.round(s.nightSeconds / 2)) * 1000;
-      const witchOpen =
-        night.killAt !== null && night.witch === null && night.tasks.includes('witch');
-      const at = witchOpen ? Math.max(end, night.killAt! + witchWindow) : end;
+      const secondOpen =
+        night.killAt !== null &&
+        (twoPart(state)
+          ? pendingAtNight(state).length > 0
+          : night.witch === null && night.tasks.includes('witch'));
+      const at = secondOpen ? Math.max(end, night.killAt! + witchWindow) : end;
       return [{key: 'night', at, from: night.since, action: timeout}];
     }
     case 'enlist':
@@ -3111,7 +3298,8 @@ function fakeNightPick(state: WerewolfState, seat: Seat, task: NightTask, rng: R
     case 'witch': {
       // The antidote's question: a save more often than not; then the poison's, now and then (never the target seen).
       const kill = state.tonight!.kill ?? 0;
-      if (witchAsks(state) === 'save') return rng.int(100) < 60 ? kill : 0;
+      if (witchAsks(state) === 'save') return canSave(state) && rng.int(100) < 60 ? kill : 0;
+      if (state.tonight!.saving) return 0;
       const victims = others.filter((s) => !(witchSees(state) && s === kill));
       return state.poison && victims.length > 0 && rng.int(100) < 25 ? rng.pick(victims) : 0;
     }
@@ -3148,8 +3336,23 @@ function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | 
       const night = state.tonight;
       const task = taskOf(state, seat);
       if (!night || task === null || night.confirmed[seat - 1]) return undefined;
+      if (twoPart(state) && (night.answered[seat - 1] ?? 0) > 0) {
+        // The second part (Q27): the witch's two questions; a guess for anyone else.
+        const pick = night.picks[seat - 1] ?? null;
+        if (pick !== null) return {type: 'confirm'};
+        const others = livingSeats(state).filter((s) => s !== seat);
+        const target =
+          task === 'witch'
+            ? fakeNightPick(state, seat, 'witch', rng)
+            : others.length > 0 && rng.int(100) < 85
+              ? rng.pick(others)
+              : 0;
+        return {type: 'night', target};
+      }
       if (task === 'kill' && night.kill !== null) return undefined;
-      if (task === 'witch' && (night.kill === null || night.witch !== null)) return undefined;
+      if (task === 'witch' && !twoPart(state) && (night.kill === null || night.witch !== null)) {
+        return undefined;
+      }
       const pick = night.picks[seat - 1] ?? null;
       if (task === 'kill') {
         const want = fakeWolfPick(state, seat, rng);
@@ -3157,8 +3360,10 @@ function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | 
         const waiting = livingWolves(state).some((w) => w !== seat && night.picks[w - 1] === null);
         return waiting ? undefined : {type: 'confirm'};
       }
+      // Two parts: the witch's first pick is a suspect, like a decoy's.
+      const as = task === 'witch' && twoPart(state) ? 'decoy' : task;
       return pick === null
-        ? {type: 'night', target: fakeNightPick(state, seat, task, rng)}
+        ? {type: 'night', target: fakeNightPick(state, seat, as, rng)}
         : {type: 'confirm'};
     }
     case 'enlist': {

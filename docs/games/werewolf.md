@@ -60,6 +60,17 @@ the election, counts the votes and announces every result, so nobody sits out to
    - **平民, 獵人, 白痴, 騎士:** a "suspect" pick that does nothing (it's kept for the statistics) — so no screen shows
      who has a role.
 
+   **🌙 夜晚兩段 (the two-part night, on by default in person).** In the two-account live check the witch was the one
+   player with nothing to do until the wolves decided — hers the one prompt still open while everyone else's said
+   "✅ 已確定". With this house rule the night has two parts **for everyone**: first every living player's pick as
+   above — **the witch's is a suspect, like a villager's** — and once the pack has decided, every prompt turns at the
+   same moment (edited in place: nothing buzzes) into the **second part's two questions**: the witch's antidote, then
+   her poison (both every night: 🙅 where a potion can't be used, and the poison's is a 🙅 on a night she saved); a
+   guess for anyone else ("猜猜今晚誰被刀了", "你最懷疑誰是狼" — they do nothing). The prompt says where you are
+   ("第二段・第 1 題（共 2 題）"), the same words for everyone at that point; 👁 says what your question is. Dawn comes once
+   everyone has answered all three (and after the shortest night). The prompt also asks everyone to keep their eyes
+   on the phone until dawn. Without decoys (online) the house rule doesn't apply.
+
    Online, only the players who act get a night prompt: the wolves, the seer and the guard at once, the witch once the
    wolves have decided; a confirmed pick loses its buttons.
 6. **The sheriff election (⭐, the first day — when 警長 is on, the default).** Dawn doesn't tell the night yet: as at a
@@ -171,6 +182,7 @@ the election, counts the votes and announces every result, so nobody sits out to
 | 📜 本桌規則 › (house rules) | the rules groups disagree on, below | standard |
 | 👻 上帝視角 (the dead see all) | 關 · 開 — the dead see every role in their 👁 | 開 online, 關 in person |
 | 🌙 夜晚大家都點 (everyone taps at night) | 開 · 關 — every living player gets the night prompt | 開 in person, 關 online |
+| 🌙 夜晚兩段 (the two-part night) | 開 · 關 — with 夜晚大家都點 on: everyone picks, then everyone answers two more once the wolves decide (above) | 開 in person |
 | 🌙 夜晚最短 (shortest night) | ➖ / ➕: 關 · 10 · 20 · 30 · 45 · 60 · 90 秒 — plus up to 10 s at random | 20 秒 in person, 關 online |
 | ⏱️ 時限 (timers) | 關 · 開 — each on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕**, down to **不限時** (that stage alone untimed; the host's ⏭️ still works): 夜晚 30 s–3 min, 發言 30 s–4 min, 投票 15 s–1 min 30 s, 遺言／技能 30 s–2 min. A timed prompt counts down its last 10 seconds | 開 online (1 min · 1 min 30 s · 45 s · 1 min), 關 in person |
 | ⭐ 警長 (the sheriff) | 選 · 不選 | 選 |

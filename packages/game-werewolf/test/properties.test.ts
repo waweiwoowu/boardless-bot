@@ -44,9 +44,9 @@ const settingsArb: fc.Arbitrary<WerewolfSettings> = fc.record({
   decoys: fc.boolean(),
   nightMin: fc.constantFrom(0, 20, 30, 45),
   timers: fc.boolean(),
-  nightSeconds: fc.constantFrom(30, 60, 90, 120),
-  speechSeconds: fc.constantFrom(60, 90, 120, 180),
-  voteSeconds: fc.constantFrom(30, 45, 60, 90),
+  nightSeconds: fc.constantFrom(0, 30, 60, 90, 120),
+  speechSeconds: fc.constantFrom(0, 60, 90, 120, 180),
+  voteSeconds: fc.constantFrom(0, 30, 45, 60, 90),
   lastWordsSeconds: fc.constantFrom(30, 60, 90),
   sheriff: fc.boolean(),
   boom: fc.boolean(),
@@ -55,6 +55,8 @@ const settingsArb: fc.Arbitrary<WerewolfSettings> = fc.record({
   wolfKing: fc.boolean(),
   whiteWolf: fc.boolean(),
   selfVote: fc.boolean(),
+  // The two-part night (Q27): played whenever decoys are on too.
+  twoPart: fc.boolean(),
 });
 
 /** A count and settings the game accepts: a custom pick that can't be dealt falls back to the preset. */
@@ -265,6 +267,22 @@ describe('secrecy', () => {
               };
               assertHidden(werewolfGame, state, unsure, except(...knows));
             });
+            // A two-part night (Q27): how far a seat is through its night is its own, and so is the witch's yes to
+            // the antidote.
+            if (state.settings.twoPart && state.settings.decoys) {
+              night.answered.forEach((n, i) => {
+                const other = {
+                  ...state,
+                  tonight: {...night, answered: night.answered.with(i, n === 2 ? 1 : 2)},
+                };
+                assertHidden(werewolfGame, state, other, except(i + 1));
+              });
+              const witch = night.tasks.indexOf('witch') + 1;
+              if (witch > 0) {
+                const other = {...state, tonight: {...night, saving: !night.saving}};
+                assertHidden(werewolfGame, state, other, except(witch));
+              }
+            }
             // The witch's decision is hers alone.
             if (night.witch) {
               const witch = night.tasks.indexOf('witch') + 1;

@@ -77,6 +77,13 @@ export interface WerewolfSettings {
    * custom decides (Q24, 2026-10-06).
    */
   selfVote: boolean;
+  /**
+   * 🌙 夜晚兩段 (the two-account live check, Q27): with decoys, the night has two parts for everyone — each living player's
+   * pick (the witch's a suspect like a villager's), then, once the wolves have decided, two questions each: the
+   * witch's antidote and poison, a guess for anyone else. So the witch is never the one with nothing to do. On by
+   * default in person; a deal without it plays as before.
+   */
+  twoPart: boolean;
 }
 
 export const DEFAULT_SETTINGS: WerewolfSettings = {
@@ -112,10 +119,13 @@ export const DEFAULT_SETTINGS: WerewolfSettings = {
   wolfKing: false,
   whiteWolf: false,
   selfVote: true,
+  twoPart: false,
 };
 
-/** A stage's deadline as stored: whole seconds within reason (a value from another build falls back). */
-/** A stage's seconds: 10 s to an hour, or 0 — 不限時, no deadline for that stage (Q29). */
+/**
+ * A stage's deadline as stored: whole seconds from 10 s to an hour, or 0 — 不限時, no deadline for that stage (Q29). A
+ * value from another build falls back.
+ */
 const seconds = (fallback: number) =>
   z.union([z.literal(0), z.number().int().min(10).max(3600)]).catch(fallback);
 
@@ -154,6 +164,7 @@ export const settingsSchema = z.object({
   wolfKing: z.boolean().catch(DEFAULT_SETTINGS.wolfKing),
   whiteWolf: z.boolean().catch(DEFAULT_SETTINGS.whiteWolf),
   selfVote: z.boolean().catch(DEFAULT_SETTINGS.selfVote),
+  twoPart: z.boolean().catch(DEFAULT_SETTINGS.twoPart),
 });
 
 /** The gods a setting asks for, in the game's order. */
@@ -289,6 +300,8 @@ const fields: SettingField<WerewolfSettings>[] = [
   {key: 'whiteWolf', values: [false, true], shown: custom, group: 'roleset'},
   // The review before P6 (Q24): whether a voter may vote for themselves, the table's custom.
   {key: 'selfVote', values: [true, false], group: 'houserules'},
+  // The two-account live check (Q27): the two-part night, where everyone taps alike (with decoys only).
+  {key: 'twoPart', values: [true, false], shown: (s) => s.decoys},
 ];
 
 export const werewolfSettings: SettingsSpec<WerewolfSettings> = {
@@ -301,6 +314,7 @@ export const werewolfSettings: SettingsSpec<WerewolfSettings> = {
     decoys: mode === 'in_person',
     nightMin: mode === 'in_person' ? DEFAULT_SETTINGS.nightMin : 0,
     deadSeeAll: mode === 'online',
+    twoPart: mode === 'in_person',
   }),
   validate,
   fields,

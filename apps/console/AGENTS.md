@@ -25,7 +25,7 @@ it is in [`docs/development.md`](../../docs/development.md#the-console).
 ## Golden transcripts
 
 `test/scripts/*.txt` play through `runScript` and must match `test/golden/*.out` byte for byte: every message, edit,
-pin and log line every player got. Eight so far: a whole five-player Avalon game (`avalon-5p`), ten seats with fake
+pin and log line every player got. Nine so far: a whole five-player Avalon game (`avalon-5p`), ten seats with fake
 players (`avalon-10p`), an online seven-seat game with the Lady of the Lake and the timers — a reminder and a
 deadline's default included, time moved with `:wait` (`avalon-7p-online`, P3) — Werewolf at nine seats in person,
 the owner against eight fakes (`werewolf-9p`, P4), and at twelve online, four console players and eight fakes
@@ -33,8 +33,9 @@ the owner against eight fakes (`werewolf-9p`, P4), and at twelve online, four co
 typed moves — and both turn P5's sheriff and self-destruct off in ⚙️, so they stay the core game), Werewolf at twelve
 in person with the sheriff and the advanced roles (`werewolf-12p-sheriff`, P5: the election and its PK before the
 first dawn, a duel, a self-destruct and its take, the badge twice, 1.5 votes, the sheriff's order on an English
-client) — and the toy
-game's two. A long script prints edits one line each (`:edits off`) where the
+client), Werewolf at six in person with the two-part night (`werewolf-6p-two-part`, the two-account live check's Q27:
+the witch's suspect, the pack's decision opening everyone's second part, her antidote and her poison's 🙅) — and the
+toy game's two. A long script prints edits one line each (`:edits off`) where the
 full boards add nothing, and in full where they matter (a restart, the final boards). After an intended change: `UPDATE_GOLDEN=1 pnpm --filter console test`, then
 review the diff like code. A missing golden file is written on a local run, and fails in CI.
 
@@ -74,5 +75,9 @@ review the diff like code. A missing golden file is written on a local run, and 
 - **⚡ 發動技能 is an event:** `:tap 發動技能` then `:tap ⚔️ 12` (or `:tap 💥`) plays the same move as `/duel 12`
   (or `/boom`), but opening ⚡ appends `AbilityOpened`, so every later fake move draws differently and the course
   changes. `werewolf-12p-sheriff` types its duel and self-destruct to keep its reviewed course; the bot's tests press ⚡.
+- **The two-part night is on by default in person (Q27):** `werewolf-9p` and `werewolf-12p-sheriff` turn it off in ⚙️
+  (`:tap 夜晚兩段`) to keep their reviewed course; `werewolf-6p-two-part` plays it — the owner leads the pack's first
+  part, then `/dev as 4` (the witch) before the pack decides, to show her two questions. A console player in a two-part
+  night answers three times (the pick, then two questions), each a tap and `:tap ✅ 確定`.
 - **The sheriff is on by default (P5):** a script for the core game turns it (⭐ 警長) and 狼人自爆 off in ⚙️; with it
   on, the first dawn opens the election (`:tap 上警` / `:tap 不上警`, then ✅) before the night is told.

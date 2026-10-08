@@ -564,11 +564,32 @@ function withAbilityRows(
 function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const b = new TextBuilder().line(`🌙 ${nightName(view.night, ctx.lang)}`).line();
+  // The two-part night (Q27): where this seat is in its own night — the same words for anyone at that point.
+  const asked = view.settings.twoPart ? view.nightAnswered : null;
   if (view.myConfirmed) {
     // Not whom (the review before P6, F6): "已確定：3 號" glimpsed at night and 3 dead at dawn tells a neighbour who
     // the wolf or the witch was. The pick is in 👁, for every role; the buttons lose their ✓ too.
     b.line(t('✅ 已確定（選了誰：按 👁 看）', '✅ Confirmed (whom: see 👁)'));
-    b.line(t('（等天亮…）', '(Waiting for dawn…)'));
+    b.line(
+      asked === 1
+        ? t('（狼人決定後，第二段的兩題就來…）', '(Once the wolves decide, two more questions…)')
+        : t('（等天亮…）', '(Waiting for dawn…)'),
+    );
+  } else if (asked !== null && asked > 0) {
+    b.line(
+      t(
+        `第二段・第 ${asked} 題（共 2 題）：選一位玩家（或「🙅 不選」），再按「✅ 確定」。`,
+        `Second part, question ${asked} of 2: pick a player (or "🙅 Nobody"), then tap "✅ Confirm".`,
+      ),
+    );
+    b.line(
+      t(
+        '這一題問什麼，看你的身分：按「👁 看身分」。',
+        'What this question asks depends on your role: tap "👁 Show my role".',
+      ),
+    );
+    b.line();
+    b.line(t('已選：', 'Picked: ') + choiceText(view.myPick, ctx));
   } else {
     b.line(
       t(
@@ -586,11 +607,18 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
     // owner's live check): said to everyone alike.
     if (view.settings.decoys) {
       b.line(
-        t(
-          '每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。',
-          'Everyone taps "✅ Confirm", villagers too: dawn comes once everyone has.',
-        ),
+        asked !== null
+          ? t(
+              '每個人都要按「✅ 確定」，平民也是：狼人決定後，每個人還有兩題；大家都答完了，天才會亮。',
+              'Everyone taps "✅ Confirm", villagers too: once the wolves decide, everyone has two more questions; dawn comes once all are answered.',
+            )
+          : t(
+              '每個人都要按「✅ 確定」，平民也是：大家都確定了，天才會亮。',
+              'Everyone taps "✅ Confirm", villagers too: dawn comes once everyone has.',
+            ),
       );
+      // (C) of Q27: whoever looks up first tells something.
+      b.line(t('請一直看著手機，直到天亮。', 'Keep your eyes on your phone until dawn.'));
     }
     b.line();
     b.line(t('已選：', 'Picked: ') + choiceText(view.myPick, ctx));
@@ -1569,6 +1597,8 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
   const dead = !view.alive[view.me - 1];
   if (dead) parts.push(t('已出局', 'out'));
   const night = view.stage === 'night' && view.task !== null;
+  // A two-part night's second part (Q27): the role's pick is made — its instruction gives way to the question's.
+  const choosing = night && !view.myConfirmed && (view.nightAnswered ?? 0) === 0;
   const ability = abilityLine(view, ctx);
   if (isWolf(role)) {
     parts.push(...wolfLines(view, role, ctx));
@@ -1590,7 +1620,7 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
               .join(t('、', ', ')),
         );
       }
-      if (night && !view.myConfirmed) {
+      if (choosing) {
         parts.push(t('點座號＝查驗，再按 ✅ 看結果', 'tap a seat = check, then ✅ for the result'));
       }
       break;
@@ -1605,7 +1635,17 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
           ),
         );
       }
-      if (view.witchDone) {
+      if (view.settings.twoPart && night && (view.nightAnswered ?? 0) === 0) {
+        // The first part (Q27): a suspect, like a villager's.
+        parts.push(
+          view.myConfirmed
+            ? t(`懷疑 ${view.myNightPick ?? 0} 號`, `suspect: #${view.myNightPick ?? 0}`)
+            : t(
+                '第一段點的是懷疑對象（賽後統計），選好按 ✅；狼人決定後，第二段問你解藥、毒藥',
+                'first part: a suspect (for the stats), then ✅; once the wolves decide, the antidote and the poison',
+              ),
+        );
+      } else if (view.witchDone) {
         const d = view.witchDone;
         parts.push(
           d.save
@@ -1620,24 +1660,36 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
         const self = kill !== null && kill > 0 && kill === view.me;
         const rule = view.settings.witchSelfSave;
         const selfSave = rule === 'always' || (rule === 'first_night' && view.night === 1);
-        parts.push(
-          kill === null
-            ? t('看不到刀口', 'you don’t see the target')
-            : kill === 0
-              ? t('今晚空刀', 'no one was attacked')
-              : self
-                ? t('今晚被刀：你自己', 'attacked: you') +
-                  (p?.antidote && !selfSave ? t('（不能自救）', ' (no self-save)') : '')
-                : t(`今晚被刀：${kill} 號`, `attacked: #${kill}`),
-        );
+        // A night she is saving (two parts): "今晚救了 3 號" below says whom — not "看不到刀口" before it.
+        if (view.witchSaving === null) {
+          parts.push(
+            kill === null
+              ? t('看不到刀口', 'you don’t see the target')
+              : kill === 0
+                ? t('今晚空刀', 'no one was attacked')
+                : self
+                  ? t('今晚被刀：你自己', 'attacked: you') +
+                    (p?.antidote && !selfSave ? t('（不能自救）', ' (no self-save)') : '')
+                  : t(`今晚被刀：${kill} 號`, `attacked: #${kill}`),
+          );
+        }
         // What the pick will do once confirmed, so a tap by mistake is seen before ✅.
         const mine = view.myPick;
-        if (view.witchAsks === 'save') {
+        const twoQuestions = view.settings.twoPart;
+        if (view.witchAsks === 'save' && twoQuestions && !canSaveNow(view)) {
+          // Two parts: the question comes every night — a 🙅 when the antidote can't be used.
+          parts.push(t('解藥：今晚不能用，按 🙅 再按 ✅', 'antidote: not tonight — 🙅, then ✅'));
+        } else if (view.witchAsks === 'save') {
           parts.push(
-            t(
-              `解藥：點 ${kill} 號＝救，🙅＝不救，再按 ✅（不救就接著問毒藥）`,
-              `antidote: tap #${kill} = save, 🙅 = no, then ✅ (no: the poison next)`,
-            ),
+            twoQuestions
+              ? t(
+                  `解藥：點 ${kill} 號＝救，🙅＝不救，再按 ✅（接著問毒藥）`,
+                  `antidote: tap #${kill} = save, 🙅 = no, then ✅ (the poison next)`,
+                )
+              : t(
+                  `解藥：點 ${kill} 號＝救，🙅＝不救，再按 ✅（不救就接著問毒藥）`,
+                  `antidote: tap #${kill} = save, 🙅 = no, then ✅ (no: the poison next)`,
+                ),
           );
           if (mine !== null) {
             parts.push(
@@ -1647,6 +1699,14 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
             );
           }
           if (clashKills(view)) parts.push(clashLine(ctx));
+        } else if (view.witchSaving !== null) {
+          // Two parts: a night she saved, one potion — the poison's question is a 🙅.
+          parts.push(
+            t(
+              `今晚救了 ${view.witchSaving} 號；毒藥這題按 🙅 再按 ✅`,
+              `tonight: saving #${view.witchSaving}; for the poison, 🙅 then ✅`,
+            ),
+          );
         } else {
           parts.push(
             p?.poison
@@ -1680,11 +1740,11 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
       }
       if (night) {
         parts.push(
-          !view.myConfirmed
+          choosing
             ? t('點座號＝守護（🙅＝空守），再按 ✅', 'tap a seat = guard (🙅 = none), then ✅')
-            : view.myPick === 0
+            : view.myNightPick === 0
               ? t('今晚空守', 'tonight: nobody')
-              : t(`今晚守 ${view.myPick} 號`, `tonight: guard #${view.myPick}`),
+              : t(`今晚守 ${view.myNightPick} 號`, `tonight: guard #${view.myNightPick}`),
         );
         if (clashKills(view)) parts.push(clashLine(ctx));
       }
@@ -1721,15 +1781,30 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
   }
   if (night && view.task === 'decoy') {
     // Once confirmed, what was picked: the prompt no longer says it (F6), so 👁 does — like every role's.
-    const suspect = view.myPick;
+    const suspect = view.myNightPick;
     parts.push(
-      view.myConfirmed && suspect !== null
+      !choosing && suspect !== null
         ? suspect === 0
           ? t('今晚沒有懷疑誰', 'tonight: no suspect')
           : t(`今晚懷疑 ${suspect} 號`, `tonight: you suspect #${suspect}`)
         : t(
             '晚上點的只是懷疑對象（賽後統計），選好按 ✅',
             'at night your pick is only a suspect (for the stats); then ✅',
+          ),
+    );
+  }
+  // The second part's guesses (Q27): for anyone but the witch, what the question is — it does nothing.
+  const guess = night && view.settings.twoPart && view.task !== 'witch' ? view.nightAnswered : null;
+  if ((guess === 1 || guess === 2) && !view.myConfirmed) {
+    parts.push(
+      guess === 1
+        ? t(
+            '第二段第 1 題：猜猜今晚誰被刀了（只是猜，沒有作用），選好按 ✅',
+            'second part, question 1: guess who was attacked tonight (just a guess), then ✅',
+          )
+        : t(
+            '第二段第 2 題：你最懷疑誰是狼（只是猜），選好按 ✅',
+            'second part, question 2: whom do you suspect most (just a guess), then ✅',
           ),
     );
   }
@@ -1759,6 +1834,18 @@ function clashKills(view: WerewolfView): boolean {
 
 const clashLine = (ctx: RenderContext): string =>
   pick(ctx.lang)('同守同救會死', 'guarded and saved = dies');
+
+/**
+ * Whether the witch can use the antidote tonight, from her own view (she sees the target while she holds it): in a
+ * two-part night her antidote question comes every night, a 🙅 when it can't (Q27).
+ */
+function canSaveNow(view: WerewolfView): boolean {
+  const kill = view.kill;
+  if (!view.potions?.antidote || kill === null || kill <= 0) return false;
+  if (kill !== view.me) return true;
+  const rule = view.settings.witchSelfSave;
+  return rule === 'always' || (rule === 'first_night' && view.night === 1);
+}
 
 /** "守 3｜刀 7｜救 7｜驗 5 = 狼": one night's actions, from the omniscient view (the review and the record). */
 function nightActions(n: number, view: WerewolfView, ctx: RenderContext): string {

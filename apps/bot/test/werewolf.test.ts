@@ -20,6 +20,12 @@ const games = [avalonGame as GameDef, werewolfGame as GameDef, toyGame as GameDe
 /** ⚙️'s button that turns the sheriff off (P5): these tests play the core game's first day. */
 const NO_SHERIFF = '⭐ 警長';
 
+/**
+ * ⚙️'s button that turns the two-part night off (Q27, on by default in person): the tests of the one-part night's
+ * details. The two-part night has its own.
+ */
+const ONE_PART = '🌙 夜晚兩段';
+
 /** Six people at a 狼人殺 table (4821), started — in person unless `online`. */
 async function started(opts: {online?: boolean; settings?: string[]} = {}) {
   const w = world({codes: ['4821'], games});
@@ -139,7 +145,7 @@ describe('a table of 狼人殺', () => {
   });
 
   it('plays a night in person: picks and ✅ edit the prompts in place, the step stays, the log names no role', async () => {
-    const {w, table, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
+    const {w, table, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF, ONE_PART]});
     const step = w.tableOf(ming)!.step;
     const wolves = seatsOf(roles, (r) => r === 'wolf');
     const witch = roles.indexOf('witch') + 1;
@@ -181,6 +187,58 @@ describe('a table of 狼人殺', () => {
     expect(table.code).toBe('4821');
   });
 
+  it('plays the two-part night in person: everyone picks, then everyone answers two once the pack decides (Q27)', async () => {
+    // The two-account live check: the witch could do nothing until the wolves decided, so hers was the one prompt
+    // still open. With the house rule (on by default in person) nobody is the one just waiting.
+    const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
+    const wolves = seatsOf(roles, (r) => r === 'wolf');
+    const witch = roles.indexOf('witch') + 1;
+    const prey = seatsOf(roles, (r) => r === 'villager')[0]!;
+    const witchPerson = bySeat[witch - 1]!;
+    const promptOf = (p: Person) =>
+      w.transport.messages(p.id).find((m) => m.message.text.startsWith('🌙'))!;
+    expect(promptOf(witchPerson).message.text).toMatch(/每個人還有兩題|two more questions/);
+    // The witch's first pick is a suspect: accepted before the wolves have decided, like anyone's.
+    await pick(w, witchPerson, bySeat, prey === 1 ? 2 : 1);
+    expect(w.last(witchPerson)).toMatch(/第二段的兩題就來|two more questions…/);
+    for (const seat of [1, 2, 3, 4, 5, 6].filter((s) => s !== witch && !wolves.includes(s))) {
+      await pick(w, bySeat[seat - 1]!, bySeat, prey === seat ? 1 : prey);
+    }
+    await pick(w, bySeat[wolves[0]! - 1]!, bySeat, prey);
+    // The last wolf's ✅: every prompt turns into the second part's first question at once — edited in place (no
+    // new message: nothing buzzes), the same words for everyone at that point.
+    const counts = SIX.map((p) => w.transport.messages(p.id).length);
+    await pick(w, bySeat[wolves[1]! - 1]!, bySeat, prey);
+    expect(SIX.map((p) => w.transport.messages(p.id).length)).toEqual(counts);
+    const asked = SIX.map((p) => promptOf(p).message.text);
+    for (const text of asked)
+      expect(text).toMatch(/第二段・第 1 題（共 2 題）|Second part, question 1 of 2/);
+    expect(new Set(asked.filter((t) => t.startsWith('🌙 第'))).size).toBe(1);
+    // Everyone answers twice — the witch saves the target, then 🙅 to the poison; the others guess.
+    for (const p of SIX) {
+      const seat = bySeat.indexOf(p) + 1;
+      await pick(w, p, bySeat, seat === witch ? prey : prey === 1 ? 2 : 1);
+      if (seat === witch) {
+        await w.tap(p, p.lang === 'en' ? '🙅 Nobody' : '🙅 不選');
+        await w.tap(p, p.lang === 'en' ? '✅ Confirm' : '✅ 確定');
+      } else {
+        await pick(w, p, bySeat, prey === 1 ? 3 : 1);
+      }
+    }
+    await tick(w, 31_000);
+    const types = w.store.games.events(gameId).map((e) => e.type);
+    expect(types).toContain('DawnBroke');
+    // Saved: a quiet night. And every move logged alike, whatever it was (S6).
+    for (const p of SIX) {
+      const day = w.transport.messages(p.id).find((m) => m.message.text.startsWith('📊'))!;
+      expect(day.message.text).toMatch(/(第 1 夜：平安夜|Night 1: a quiet night)/);
+    }
+    for (const line of w.logs.filter((l) => / g\d+ seat:\d+ -> /.test(l))) {
+      expect(line).toMatch(/ -> NightMove$/);
+    }
+    expect(types.filter((t) => t === 'NightMove')).toHaveLength(6 * 3 * 2);
+  });
+
   it('lets the last wolf to confirm break a tie: 👁 names it, and nothing is logged', async () => {
     const {w, gameId, roles, bySeat} = await started();
     const [a, b] = seatsOf(roles, (r) => r === 'wolf').map((s) => bySeat[s - 1]!);
@@ -206,7 +264,7 @@ describe('a table of 狼人殺', () => {
   });
 
   it('words a secret refusal alike for everyone in person, its reason in 👁 once; online, the game’s own words', async () => {
-    const {w, roles, bySeat} = await started();
+    const {w, roles, bySeat} = await started({settings: [ONE_PART]});
     const witch = bySeat[roles.indexOf('witch')]!;
     const seerSeat = roles.indexOf('seer') + 1;
     const seer = bySeat[seerSeat - 1]!;
@@ -233,7 +291,7 @@ describe('a table of 狼人殺', () => {
   });
 
   it('keeps the host’s 🔔 and ⏭️ alike all night, whoever is still to act; ⏭️ after a grace (14 F2, F5, Q21)', async () => {
-    const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
+    const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF, ONE_PART]});
     const controls = () => w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label);
     const atNightfall = controls();
     expect(atNightfall).toEqual(['🔔 提醒', '⏭️ 略過', '🏁 結束本局']);
@@ -348,7 +406,7 @@ describe('a table of 狼人殺', () => {
   });
 
   it('keeps a night across a restart: the picks stay, and dawn still comes', async () => {
-    const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF]});
+    const {w, gameId, roles, bySeat} = await started({settings: [NO_SHERIFF, ONE_PART]});
     const wolves = seatsOf(roles, (r) => r === 'wolf');
     await w.tap(bySeat[wolves[0]! - 1]!, seatButton(bySeat, 1));
     w.runner.stop();
@@ -451,7 +509,7 @@ describe('restarts at P5’s stages (the review before P6, C7)', () => {
   const en = (p: Person) => p.lang === 'en';
 
   it('resumes a held dawn mid-election with ⚡ open, then a dead sheriff’s badge step', async () => {
-    let {w, gameId, roles, bySeat} = await started();
+    let {w, gameId, roles, bySeat} = await started({settings: [ONE_PART]});
     const [ming1, hua2] = [bySeat[0]!, bySeat[1]!];
     // Night 1: the wolves kill seat 1; the witch says no to both potions; everyone else as a fake would.
     const wolves = seatsOf(roles, (r) => r === 'wolf');

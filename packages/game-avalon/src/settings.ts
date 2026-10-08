@@ -64,8 +64,10 @@ export const DEFAULT_SETTINGS: AvalonSettings = {
   withdraw: true,
 };
 
-/** A stage's deadline as stored: whole seconds within reason (a value from another build falls back). */
-/** A stage's seconds: 10 s to an hour, or 0 — 不限時, no deadline for that stage (Q29). */
+/**
+ * A stage's deadline as stored: whole seconds from 10 s to an hour, or 0 — 不限時, no deadline for that stage (Q29). A
+ * value from another build falls back.
+ */
 const seconds = (fallback: number) =>
   z.union([z.literal(0), z.number().int().min(10).max(3600)]).catch(fallback);
 
