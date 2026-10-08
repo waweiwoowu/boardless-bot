@@ -409,6 +409,9 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   knowing everything) and now catches it. Found in the two-account live check (2026-10-06).
 - **Werewolf: the witch's 👁 names the seat she saved** — it said "今晚救了 null 號" after any save, once the antidote was
   spent and the target no longer shown.
+- **Avalon's record lists take-backs in order.** With two ↩️ in one round, every take-back came before the round's
+  proposals ("1-1 ↩️ / 1-2 ↩️ / 1-1 否決"); they now come by proposal number, each before the team that took its number —
+  in 📜, `/history` and the review's record alike. Found in the two-account live check.
 - **Werewolf: a 同守同救 death is explained.** The review's night line ends "同守同救：5 號出局" when the guard's protection
   and the witch's antidote on one seat killed it, and the guard's and the witch's 👁 say "同守同救會死" while the house
   rule can bite — a witch's self-save "didn't work" in the live check because the guard had protected her too.

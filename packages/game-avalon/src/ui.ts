@@ -1054,24 +1054,27 @@ function history(view: AvalonView, ctx: RenderContext): UiMessage[] {
     return [{text: lines.join('\n'), silent: true}];
   }
   const gap = t('　', '  ');
+  /** A team its leader took back (↩️): its number and team, never its votes. */
+  const withdrawalLine = (w: AvalonView['withdrawals'][number]) =>
+    ` ${w.round}-${w.attempt} 👑${w.leader}${evil(w.leader)} → ${w.team.map((s) => `${s}${evil(s)}`).join(',')}` +
+    `${gap}${t('↩️ 撤回', '↩️ taken back')}`;
   for (let round = 1; round <= 5; round++) {
     const ps = view.proposals.filter((p) => p.round === round);
     const ws = view.withdrawals.filter((w) => w.round === round);
     if (ps.length === 0 && ws.length === 0) continue;
     lines.push(roundHeading(round, view, ctx.lang));
-    for (const w of ws) {
-      // A team its leader took back (↩️): shown before the proposal that took its number, never its votes.
-      const team = w.team.map((s) => `${s}${evil(s)}`).join(',');
-      lines.push(
-        ` ${w.round}-${w.attempt} 👑${w.leader}${evil(w.leader)} → ${team}${gap}${t('↩️ 撤回', '↩️ taken back')}`,
-      );
-    }
-    for (const p of ps) {
-      // ⏰: a team the system filled in when the leader's time ran out (or the host skipped).
-      const [head, ...rest] = trackLines(p, evil, ctx.lang);
-      const filled = lapseOf(view, 'team', p.round, p.attempt) !== undefined;
-      lines.push(filled ? `${head} ⏰` : head!, ...rest);
-    }
+    // In the order they happened: by attempt, a team taken back (↩️) before the proposal that took its number — the
+    // two-account live check (15 L3) saw every ↩️ of a round listed first, with two leaders taking back.
+    const entries = [
+      ...ws.map((w) => ({attempt: w.attempt, back: 0, lines: [withdrawalLine(w)]})),
+      ...ps.map((p) => {
+        // ⏰: a team the system filled in when the leader's time ran out (or the host skipped).
+        const [head, ...rest] = trackLines(p, evil, ctx.lang);
+        const filled = lapseOf(view, 'team', p.round, p.attempt) !== undefined;
+        return {attempt: p.attempt, back: 1, lines: [filled ? `${head} ⏰` : head!, ...rest]};
+      }),
+    ].sort((a, b) => a.attempt - b.attempt || a.back - b.back);
+    for (const entry of entries) lines.push(...entry.lines);
     // The Lady after this round's quest: who examined whom (public; 😈 marks evil once the game is over).
     const use = view.lady?.uses.find((u) => u.round === round);
     if (use) {

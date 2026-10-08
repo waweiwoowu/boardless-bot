@@ -92,10 +92,9 @@ before the bot or the console sees it.
 `evolve`'s default branch (F3: it throws on an unknown event type). **Left as recommended:** the vote prompt shows the
 seat's own vote before the reveal (F17).
 
-**Open from the two-account live check** ([15 L3](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md),
-2026-10-06), for `feat/live-check-2`: `history()` prints a round's withdrawals before all its proposals — with two ↩️ in
-one round the record reads out of order; it must interleave them by attempt (a ↩️ before the proposal that took its
-number). Proposed, for the owner (Q28–Q30): 📜 on the review instead of `/history`, timer steppers with 不限時 (the
+**From the two-account live check** ([15 L3](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md),
+2026-10-06), **fixed on `feat/live-check-2`**: `history()` printed a round's withdrawals before all its proposals; it
+now sorts them together by attempt, a ↩️ before the proposal that took its number. Proposed, for the owner (Q28–Q30): 📜 on the review instead of `/history`, timer steppers with 不限時 (the
 Lady's row always shown), a last-10-seconds countdown.
 
 ## Tests

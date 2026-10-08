@@ -248,6 +248,24 @@ describe('prompts', () => {
     expect(avalonUi.retired!(promptOf(open, 2), view(over, 2), ctxFor(5, 'zh', 2))).toBeNull();
   });
 
+  it('lists a round’s take-backs in the order they happened, two leaders in one round (15 L3)', () => {
+    // The two-account live check: every ↩️ of the round came first ("1-1 ↩️ / 1-2 ↩️ / 1-1 否決 / 1-2 投票中").
+    let s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    s = play(s, {seat: 1}, {type: 'withdraw'}).state;
+    s = voteAll(propose(s, [1, 3]), Array(5).fill(false)).state;
+    s = propose(s, [2, 3]);
+    s = play(s, {seat: 2}, {type: 'withdraw'}).state;
+    s = propose(s, [2, 4]);
+    const record = avalonUi.history!(view(s, 3), ctxFor(5, 'zh', 3))[0]!.text;
+    const order = [...record.matchAll(/ 1-\d 👑\d → [\d,]+　\S+/g)].map((m) => m[0]);
+    expect(order).toEqual([
+      ' 1-1 👑1 → 1,2　↩️',
+      ' 1-1 👑1 → 1,3　否決',
+      ' 1-2 👑2 → 2,3　↩️',
+      ' 1-2 👑2 → 2,4　🗳️',
+    ]);
+  });
+
   it('keeps a locked vote on screen, without buttons, until the reveal', () => {
     let s = propose(dealt(FIVE, {leader: 1, settings: {voteChanges: 'locked'}}), [1, 2]);
     s = play(s, {seat: 3}, {type: 'vote', approve: true}).state;
