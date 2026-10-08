@@ -94,7 +94,7 @@ by day ⚡ 發動技能 on your latest message opens your own abilities (the kni
    `packages/game-avalon/assets/`, PNG or JPEG: swap a file and restart the bot, which remembers Telegram's id for the
    old one; prod needs the image rebuilt) — alone at first:
    ▶️ 看好了，繼續 (or 20 seconds) brings a pinned board and, when it is their turn, a prompt: the leader taps or types seats (`1 3 4`), everyone votes (or types 贊成/反對, approve/reject),
-   the team plays its cards. `/history` shows the vote track; `/table` sends the board and buttons again; `/leave`
+   the team plays its cards. 📜 on the vote section shows the vote track; `/table` sends the board and buttons again; `/leave`
    asks first during a game.
 6. Stop the bot mid-game (Ctrl+C) and start it again: the game resumes, every board marked "🔄 已恢復".
 

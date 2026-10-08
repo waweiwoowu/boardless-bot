@@ -118,7 +118,14 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   edits the result without ▶️ and sends the review with ▶️ 繼續 (`outro2`, slot `review`); from `review` it takes that
   ▶️ off and calls `onOutroDone` → `tables.outroDone` (the card, unpinned). A press for a step already past does
   nothing. A rematch or a closing table calls `flushOutro`: the review, no buttons, no card. In memory: a restart
-  loses a pending review (`/history` has the record).
+  loses a pending review (the post-game card's 📜 has the record).
+- **📜 on the review** (Q28, the two-account live check: the button instead of `/history`): with a `history`, the
+  review's last message (slot `review`) carries 📜 本局紀錄 (`h:…:rvrec`) — beside ▶️ 繼續 during the outro, alone
+  after it, also without an outro. A press (`showReviewRecord`, answered by state) draws the slot as the record of the
+  table's last game (omniscient: it is over), ⬅️ 回到復盤 (`rvback`) back (`drawReview`, `reviews` in memory). After a
+  restart a press rebuilds the review from the log (`lastFinished`). `flushOutro` (a new game, closing) retires every
+  review without its button (`retireReviews`); one the restart forgot keeps a button that has expired (the slot isn't
+  live). `/history` is unlisted (menu, `/help`, "did you mean") but still answers until P7.
 - **📜 on the last section:** when the game has a `history`, the runtime adds 📜 本局紀錄 (`h:…:rec`) to the last
   section; a press (`showRecord`, answered by state) draws that slot as the record, with ⬅️ (`h:…:sec`) to go back —
   per game and chat, in memory, redrawn with every dispatch like any section; the end draws it back without 📜.

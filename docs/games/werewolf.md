@@ -138,7 +138,7 @@ the election, counts the votes and announces every result, so nobody sits out to
 11. **The exile vote (🗳️):** like a night pick, two taps — a seat or **🙅 棄票**, which can still change, then
     **✅ 確定** (grey until there is a pick). Once confirmed the prompt says "✅ 你投了：…" without buttons, and the
     board marks the seat ✅ (a pick alone shows nothing). The last ✅ reveals the vote, and the **day section** shows it
-    seat by seat under the night's deaths (`/history` and 📜 on the section have the earlier days); the sheriff's
+    seat by seat under the night's deaths (📜 on the section has the earlier days); the sheriff's
     ballot counts 1.5, marked ⭐:
     ```
     📊 第 3 天的結果
@@ -260,8 +260,9 @@ The role card has **🖼 角色圖** beside 👁: your role's picture, **blurred
 
 ## Commands at a Werewolf table
 
-`/role` (the role card again) · `/history` (every vote, seat by seat, and who died each night; after the game, every
-role and every night's actions too) · `/table` (the board and your open prompt again) · `/rules` · `/leave`; and the
+`/role` (the role card again) · **📜 本局紀錄** on the day section, the review and the post-game card (every vote,
+seat by seat, and who died each night; after the game, every role and every night's actions too — `/history` is
+retired) · `/table` (the board and your open prompt again) · `/rules` · `/leave`; and the
 two typed moves, **/boom** (a werewolf's self-destruct) and **/duel <seat>** (the knight's duel) — also behind
 **⚡ 發動技能** on your latest message by day. Every other move is a button: typed text is no move (the owner's live check) — in person the bot points at the buttons, online it is table
 talk. The host's board carries 🏁 to end a game early (after a confirmation).

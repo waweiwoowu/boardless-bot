@@ -1334,11 +1334,12 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
   const best = highlights(view, ctx);
   if (best.length > 0) lines.push('', t('✨ 本局亮點', '✨ Highlights'), ...best);
   lines.push('', t('誰出了失敗，永遠不會公開。', 'Who played the Fail cards is never revealed.'));
-  // The vote track is no longer sent at the end (the friends' game: one message too many); it is a command away.
+  // The vote track is no longer sent at the end (the friends' game: one message too many); it is a button away, on
+  // this very message (Q28: the button instead of /history).
   lines.push(
     t(
-      '📜 每一次提案誰贊成、誰反對：輸入 /history',
-      '📜 Who voted how on every team: send /history',
+      '📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」',
+      '📜 Who voted how on every team: "📜 Game record" below',
     ),
   );
   return [{text: lines.join('\n'), silent: true}];

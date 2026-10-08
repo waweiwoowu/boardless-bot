@@ -278,6 +278,14 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **The game record is a button, not `/history` (Q28, `feat/live-check-2`).** A finished game's review now carries
+  **📜 本局紀錄**: it turns the review into the record in place, ⬅️ 回到復盤 turns it back — during the outro beside
+  ▶️ 繼續, and after it for as long as the table stays on that game (a new game or closing the table takes the button
+  away; after a restart the review is rebuilt from the log on the press). The review's last line says so instead of
+  "輸入 /history". `/history` leaves the command menu, `/help`, `/rules` and the "did you mean" hints — it still
+  answers, unlisted, until P7 removes it: nobody typed it in the two-account live check, and the sections' 📜 was
+  pressed 45 times.
+
 - **No grey buttons (Q20, `fix/p5-review`).** Telegram Web shows a message with a grey (`disabled`) button as "This
   message is currently not supported" (P5's live check), which made Werewolf's night, the 上警 choice, every vote and
   the badge, and Avalon's team, unusable there until a pick. A ✅ that can't do anything yet is now a plain button

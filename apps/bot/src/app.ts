@@ -42,7 +42,6 @@ const PUBLIC_COMMANDS = [
   'table',
   'leave',
   'role',
-  'history',
   'name',
   'rules',
   'stats',
@@ -61,6 +60,9 @@ const BOT_COMMANDS: ReadonlySet<string> = new Set<string>([
   'create',
   'open',
   'language',
+  // Hidden since the two-account live check (Q28): 📜 on the sections, the review and the post-game card does it.
+  // Still answered through -alpha.5, then removed (P7).
+  'history',
 ]);
 
 /** The command a message is (`/Join 4821` → `join`), or undefined when it isn't one. */

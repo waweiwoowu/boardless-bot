@@ -1925,8 +1925,8 @@ function summary(view: WerewolfView, ctx: RenderContext): UiMessage[] {
   lines.push(
     '',
     t(
-      '📜 每一天誰投給誰、每一夜誰出局：輸入 /history',
-      '📜 Who voted for whom each day, who died each night: send /history',
+      '📜 每一天誰投給誰、每一夜誰出局：按下面的「📜 本局紀錄」',
+      '📜 Who voted for whom each day, who died each night: "📜 Game record" below',
     ),
   );
   return [{text: lines.join('\n'), silent: true}];

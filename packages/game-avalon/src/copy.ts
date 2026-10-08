@@ -327,7 +327,7 @@ export function rulesText(lang: Lang): string {
       '• 奧伯倫：不認識其他邪惡方，其他邪惡方也不認識奧伯倫；梅林看得到奧伯倫。\n' +
       '• 莫德雷德的爪牙：普通的邪惡方。\n\n' +
       '各輪任務人數：5 人 2・3・2・3・3｜6 人 2・3・4・3・4｜7 人 2・3・3・4*・4｜8–10 人 3・4・4・5*・5（* 需 2 張失敗）\n' +
-      '指令：/role 再看一次身分，/history 投票紀錄，/table 看板與按鈕。',
+      '指令：/role 再看一次身分，/table 看板與按鈕；投票紀錄：按投票結果或復盤下面的「📜 本局紀錄」。',
     '🏰 Avalon (5–10 players)\n' +
       "Good (Arthur's loyal servants) against Evil (Mordred's minions). The bot deals the roles in private; the " +
       'evil players know each other (except Oberon).\n\n' +
@@ -357,7 +357,7 @@ export function rulesText(lang: Lang): string {
       "• Oberon doesn't know the other evil players and they don't know Oberon; Merlin sees Oberon.\n" +
       '• Minion of Mordred: a plain evil player.\n\n' +
       'Team sizes: 5 players 2·3·2·3·3 | 6: 2·3·4·3·4 | 7: 2·3·3·4*·4 | 8–10: 3·4·4·5*·5 (* needs 2 Fails)\n' +
-      'Commands: /role shows your role again, /history the vote track, /table the board and buttons.',
+      'Commands: /role shows your role again, /table the board and buttons; the vote track: "📜 Game record" under the vote results or the review.',
   );
 }
 

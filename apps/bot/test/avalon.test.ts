@@ -979,14 +979,36 @@ describe('the outro: the result alone first, then the review (the friends’ gam
     expect(w.buttonsOf(tidied)).toEqual([]);
     const review = w.transport.last(wang.id)!;
     expect(review.message.text).toMatch(
-      /^📜 復盤｜阿瓦隆 4821\n[\s\S]*\n📜 每一次提案誰贊成、誰反對：輸入 \/history\n\n按「▶️ 繼續」回到牌桌，或等 20 秒。$/,
+      /^📜 復盤｜阿瓦隆 4821\n[\s\S]*\n📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」\n\n按「▶️ 繼續」回到牌桌，或等 20 秒。$/,
     );
+    const labels = (m: {message: {buttons?: unknown}}) =>
+      w.buttonsOf(m as Parameters<typeof w.buttonsOf>[0]).map((b) => b.label);
+    expect(labels(review)).toEqual(['📜 本局紀錄', '▶️ 繼續']);
+    // Q28 (the two-account live check): 📜 turns the review into the record in place, ⬅️ turns it back — no new
+    // message, ▶️ still there while the outro is on it.
+    const sent = w.transport.messages(wang.id).length;
+    expect(await w.tap(wang, '本局紀錄')).toEqual({});
+    const asRecord = w.transport.get(wang.id, review.id)!;
+    expect(asRecord.message.text).toMatch(
+      /^📜 投票紀錄｜阿瓦隆 4821\n[\s\S]*\n\n按「▶️ 繼續」回到牌桌，或等 20 秒。$/,
+    );
+    expect(labels(asRecord)).toEqual(['⬅️ 回到復盤', '▶️ 繼續']);
+    expect(await w.tap(wang, '回到復盤')).toEqual({});
+    expect(w.transport.get(wang.id, review.id)!.message.text).toMatch(/^📜 復盤｜阿瓦隆 4821/);
+    expect(w.transport.messages(wang.id)).toHaveLength(sent);
     expect(w.texts(wang).some((t) => t.includes('上一局'))).toBe(false);
     expect(await w.tap(wang, '繼續')).toEqual({});
-    expect(w.transport.get(wang.id, review.id)!.message.text).toMatch(/輸入 \/history$/);
+    // The review keeps 📜 once the outro is over, for as long as the table stays on this game.
+    const kept = w.transport.get(wang.id, review.id)!;
+    expect(kept.message.text).toMatch(/按下面的「📜 本局紀錄」$/);
+    expect(labels(kept)).toEqual(['📜 本局紀錄']);
     expect(w.last(wang)).toContain('\n上一局：');
-    // No vote track at the end any more: /history has it.
+    // No vote track at the end any more: 📜 has it.
     expect(w.texts(wang).some((t) => t.startsWith('📜 投票紀錄'))).toBe(false);
+    const toRecord = w.buttonsOf(kept).find((b) => b.label === '📜 本局紀錄')!;
+    expect(await w.pressData(wang, (toRecord as {data: string}).data)).toEqual({});
+    expect(w.transport.get(wang.id, review.id)!.message.text).toMatch(/^📜 投票紀錄｜阿瓦隆 4821/);
+    expect(labels(w.transport.get(wang.id, review.id)!)).toEqual(['⬅️ 回到復盤']);
     // The others are still on the result, until 20 s after the end.
     expect(w.last(hua)).toMatch(/或等 20 秒。$/);
     const late = w.find(hua, '看復盤').data;
@@ -1018,6 +1040,35 @@ describe('the outro: the result alone first, then the review (the friends’ gam
     expect(texts.some((t) => t.includes('上一局'))).toBe(false);
     expect(texts.slice(review + 1).some((t) => t.startsWith('🎭'))).toBe(true);
     expect(w.runner.outroHeld(w.tableOf(ming)!.id, hua.id)).toBe(false);
+  });
+
+  it('keeps 📜 on the review until the table moves on — across a restart — then the button has expired (Q28)', async () => {
+    const w = await ended();
+    const reviewOf = (p: typeof hua) => {
+      const m = w.transport.messages(p.id).find((x) => x.message.text.startsWith('📜 復盤'))!;
+      const data = (w.buttonsOf(m).find((b) => b.label === '📜 本局紀錄') as {data: string}).data;
+      return {id: m.id, data};
+    };
+    for (const p of [hua, ming]) {
+      await w.tap(p, '看復盤');
+      await w.tap(p, '繼續');
+    }
+    const huas = reviewOf(hua);
+    const mings = reviewOf(ming);
+    // After a restart the review is rebuilt from the log on the press.
+    w.runner.stop();
+    const after = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
+    after.runner.recover(after.scheduler.now());
+    await after.settle();
+    expect(await after.pressData(hua, huas.data)).toEqual({});
+    expect(after.transport.get(hua.id, huas.id)!.message.text).toMatch(/^📜 投票紀錄｜阿瓦隆 4821/);
+    // A rematch: the table moves on. Hua's review — known again since the press — loses its button; Ming's, which
+    // the restart forgot, keeps its text and button, and the button has expired.
+    await after.tap(ming, '再來一局');
+    expect(after.buttonsOf(after.transport.get(hua.id, huas.id)!)).toEqual([]);
+    expect(after.transport.get(hua.id, huas.id)!.message.text).toMatch(/^📜 復盤｜阿瓦隆 4821/);
+    expect(await after.pressData(ming, mings.data)).toEqual({text: '這個按鈕已過期'});
+    expect(await after.pressData(hua, huas.data)).toEqual({text: '這個按鈕已過期'});
   });
 });
 

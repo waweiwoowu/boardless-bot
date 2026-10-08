@@ -466,7 +466,8 @@ describe('the record (05 §9)', () => {
     // The review alone at the end (the friends' game); the track is /history's, from the omniscient view then.
     const review = avalonUi.summary(avalonRules.view(s, 'omniscient'), ctxFor(5));
     expect(review).toHaveLength(1);
-    expect(review[0]!.text).toMatch(/\n📜 每一次提案誰贊成、誰反對：輸入 \/history$/);
+    // Q28: the record is a button on this very message, not /history.
+    expect(review[0]!.text).toMatch(/\n📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」$/);
     const [track] = avalonUi.history!(avalonRules.view(s, 'omniscient'), ctxFor(5));
     expect(track!.text).toContain('😈 邪惡方：2 刺客、5 莫甘娜');
     expect(track!.text).toContain(' 1-1 👑1 → 1,2😈　否決\n    ✅ 4 5😈　❌ 1 2😈 3\n');

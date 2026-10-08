@@ -514,6 +514,10 @@ export class TableService {
         // 📜 / ⬅️ on the last section: the record or the section, edited in place, whatever the step.
         this.o.runner.showRecord(table.id, chatId, cb.arg === 'rec');
         return {};
+      case 'rvrec':
+      case 'rvback':
+        // 📜 / ⬅️ on a finished game's review (Q28, in place of /history): until the table moves on.
+        return this.o.runner.showReviewRecord(table.id, chatId, cb.arg === 'rvrec') ? {} : expired;
     }
     // 🚪 on the host's board (Q22): `out<N>` asks, `outok<N>` takes the seat out — answered by state (whether it can
     // still be taken out), since the phase may well have moved on while the host read the question.

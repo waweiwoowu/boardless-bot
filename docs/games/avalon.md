@@ -35,7 +35,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or — in person only — type it: 贊成 / 反對, approve / reject, y / n (online, typed words are table talk). A vote can be changed until the
    last one is in (unless the table locked votes). Then the vote prompt goes, and everyone's **vote section** shows
    the result, seat by seat — one message, titled 📊 上次投票結果 so it doesn't look like the next vote, edited in
-   place with each new vote and when the quest is over (`/history` has the earlier ones):
+   place with each new vote and when the quest is over (its 📜 本局紀錄 has the earlier ones):
    ```
    📊 上次投票結果
    第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
@@ -70,8 +70,8 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    their 👁 popup, and the Assassin gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
 10. **The end:** every role on the final board, and the result alone — who won and how — with **▶️ 看復盤**; the
    review (復盤: every role, the Lady's results, the highlights) follows on the press or after 20 seconds, with
-   **▶️ 繼續**; then the post-game card, with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone). The vote track is
-   `/history` (the review says so) or 📜.
+   **▶️ 繼續** and **📜 本局紀錄**, which turns the review into the vote track in place (⬅️ 回到復盤 turns it back) and
+   stays on it until the table moves on; then the post-game card, with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone).
 11. **📜 on the vote section, during the game:** turns that message into the record so far, and ⬅️ 回到最新結果 turns it
    back — in place, no new message.
 
@@ -135,9 +135,10 @@ as PNG (JPEG works too) and can be replaced file by file.
 
 ## Commands at an Avalon table
 
-`/role` (the role card again) · `/history` (the vote track: public facts during the game, every role after it) ·
-`/table` (the board and your open prompt again) · `/rules` (the rules, with this table's settings; away from a table,
-a button per game) · `/leave`. Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
+`/role` (the role card again) · `/table` (the board and your open prompt again) · `/rules` (the rules, with this table's settings; away from a table,
+a button per game) · `/leave`. The vote track (public facts during the game, every role after it) is a button, **📜
+本局紀錄** — on the vote section, the review and the post-game card; `/history` is retired (it still answers, unlisted,
+until P7 removes it). Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
 buttons — the host makes a table public with 📣 公開 on the lobby card (tables are private by default).
 The host's board carries 🏁 to end a game early (after a confirmation).
 
@@ -171,7 +172,7 @@ The host's board carries 🏁 to end a game early (after a confirmation).
   little ✅ toast).
 - **A short chat:** results don't arrive as new messages and finished prompts are deleted, so during a game the chat
   ends with the role card, the vote section (the last vote, nearest your buttons) and whatever you have to do now;
-  every quest so far is on the pinned board. `/table` brings the board and the vote section back to the bottom — typing something (a vote, `/history`) puts its reply between them, so the reply
+  every quest so far is on the pinned board. `/table` brings the board and the vote section back to the bottom — typing something (a vote, `/role`) puts its reply between them, so the reply
   reminds you of `/table`. Results don't buzz — your next prompt does.
 - **The language** follows each phone's Telegram language (繁體中文 for Chinese, English for English); anyone can
   switch with `/lang` (繁體中文, English, or back to Telegram's). A role card already sent stays as it was: `/role`

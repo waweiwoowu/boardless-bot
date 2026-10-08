@@ -460,7 +460,7 @@ export function rulesText(lang: Lang): string {
       '• 騎士：白天發言時（競選警長除外）輸入 /duel 座號，決鬥一次：對方是狼人就出局，直接天黑；是好人，騎士出局，白天繼續。\n\n' +
       '勝利：狼人全部出局，好人勝。屠邊：神職全部出局或平民全部出局，狼人勝；屠城：好人全部出局，狼人勝。每次有人出局都會檢查。\n\n' +
       '本桌規則（房主可在設定改）：女巫只有第一晚可以自救；同守同救會死；只有第一晚死者有遺言（白天出局的都有，自爆、被帶走、決鬥的除外）；狼人意見不同時選最多的；放逐平票 PK 一次；翻牌的白痴不能再被放逐；狼人可以自爆，競選時自爆就沒有警長。\n' +
-      '指令：/role 再看一次身分，/history 本局紀錄，/table 看板與按鈕。',
+      '指令：/role 再看一次身分，/table 看板與按鈕；本局紀錄：按白天結果或復盤下面的「📜 本局紀錄」。',
     '🐺 Werewolf (6–12 players)\n' +
       'Good (the gods and the villagers) against the Wolves. The bot is the narrator: it deals, runs the night, ' +
       'counts the votes and tells the results, so everyone plays.\n\n' +
@@ -502,6 +502,6 @@ export function rulesText(lang: Lang): string {
       'dies; last words for the first night’s dead only (the day’s always, but a self-destruct, a take or a duel); ' +
       'the wolves split goes to the most picked; one PK on a tied exile; a revealed idiot can’t be exiled again; ' +
       'the wolves may self-destruct, and in the election that leaves no sheriff.\n' +
-      'Commands: /role shows your role again, /history the game record, /table the board and buttons.',
+      'Commands: /role shows your role again, /table the board and buttons; the game record: "📜 Game record" under the day’s results or the review.',
   );
 }

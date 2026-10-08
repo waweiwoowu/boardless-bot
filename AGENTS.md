@@ -272,7 +272,7 @@ decisions. A new initiative gets a new folder. Current:
 - **Golden transcripts change only on purpose:** after an intended change, `UPDATE_GOLDEN=1 pnpm --filter console
   test`, then review the diff like code — it is every message every player got.
 - **Owner commands answer exactly like an unknown command** for everyone else, so they can't be discovered — and
-  "did you mean /history?" (a mistyped command) only ever suggests a command the caller may use.
+  "did you mean /stats?" (a mistyped command) only ever suggests a listed command the caller may use.
 - **Telegram limits:** callback data ≤ 64 bytes, text ≤ 4096 characters (split longer output), popups ≤ 200
   characters, ~30 messages/s overall. `@grammyjs/auto-retry` with `rethrowHttpErrors: true`, and `sendChatAction`
   bypassing it.
@@ -283,7 +283,8 @@ decisions. A new initiative gets a new folder. Current:
   `release`; a game's opening announcement waits for it (P3's live checks: the role card got lost in five messages).
 - **A finished game ends the same way round** (the outro: the result alone with ▶️ 看復盤, or 20 s): the review and the
   post-game card follow. The table service skips the card for a chat the runner still holds (`outroHeld`); a rematch
-  or a closing table flushes the outro first. The review no longer carries the vote track: `/history` does.
+  or a closing table flushes the outro first. The review no longer carries the vote track: its **📜 本局紀錄** turns it
+  into the record in place (Q28; `/history` is unlisted, still answering until P7).
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
   **sections** (Avalon's last vote, Werewolf's latest day — dawn, shots, the vote; each game's history is on its
   board) are edited in place, so their results don't buzz: the next prompt does. The owner's live check of Werewolf

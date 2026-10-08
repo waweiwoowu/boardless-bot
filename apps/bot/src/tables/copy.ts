@@ -390,6 +390,8 @@ export function tableCopy(lang: Lang) {
     /** The last section turns into the game's record and back, in place (no new message as /history sends). */
     recordButton: () => t('📜 本局紀錄', '📜 Game record'),
     recordBackButton: () => t('⬅️ 回到最新結果', '⬅️ Back to the latest'),
+    /** A finished game's review turned into its record (📜, Q28) goes back with this. */
+    reviewBackButton: () => t('⬅️ 回到復盤', '⬅️ Back to the review'),
     outroHint: (seconds: number) =>
       t(
         `按「▶️ 看復盤」，或等 ${seconds} 秒。`,
