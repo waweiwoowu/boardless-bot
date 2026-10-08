@@ -102,9 +102,15 @@ the owner's friend hosted from their own phone, 39 games in person, no error —
 **at a 上帝視角 table a dying player's 👁 shows every role during their own last words, shot or badge** (High: on by
 default online; the property test's model shares the assumption), the witch's 👁 reads "今晚救了 null 號" after any save,
 and Avalon's record lists a round's ↩️ before its proposals; the witch's "failed" self-save was 同守同救, told nowhere.
-Its requests are designed there and open as **Q27–Q31**: the in-person night's tell (the witch idle until the wolves
-decide), `/history` replaced by buttons, timer steppers with 不限時, a last-10-seconds countdown, art styles outside git.
-**Still open:** that fix branch, then the owner's answers and P6; the owner's Telegram Web check (Q20); from P4, online
+Its requests became **Q27–Q31**, decided by the owner on 2026-10-08 (the recommendations), and **everything is built
+on the umbrella branch `feat/live-check-2`** (2026-10-09, [15 §8](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)):
+the three fixes and 同守同救 told; **🌙 夜晚兩段**, a two-part night in person (the witch's first pick a suspect, then two
+questions for everyone once the wolves decide; no rules-version bump); 📜 on the review and `/history` unlisted; timer
+steppers (➖ / ➕) with 不限時 per stage; a countdown in a timed prompt's last 10 seconds; **art styles** (畫風) in a
+git-ignored, mounted `art/` (`ART_DIR`, **schema v4**: `tables.art`, `games.art`); an ended game's record with every role
+(the engine's `reveal`); the dev banner's revision — 668 tests, nine golden transcripts. Found while building: a game
+ended mid-quest keeps its played cards in the log (D10, R26, open). **Still open:** the owner's live check of that
+branch, then merge and P6; the owner's Telegram Web check (Q20); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
@@ -112,7 +118,7 @@ art (18 placeholders); the friends' check of their notes; an online game with re
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q26 decided, Q27–Q31 open) is in `11_risks-and-open-questions.md` §2; the review before P6 is
+  every decision (Q1–Q31 decided) is in `11_risks-and-open-questions.md` §2; the review before P6 is
   `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`. Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
@@ -278,7 +284,8 @@ prints the build tag.
 - **Datastore: SQLite** (better-sqlite3, WAL), one file in `DATA_DIR`, chosen over Postgres on purpose
   ([08 §1a](.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)). Schema versioned with
   `PRAGMA user_version` (v1 P0: `users`, `audit`; v2 P1: `tables`, `seats`, `games`, `game_events`, `game_players`,
-  `ui_messages`, `users.active_table_id`; v3 after P2's live checks: `tables.public`) and **additive migrations**.
+  `ui_messages`, `users.active_table_id`; v3 after P2's live checks: `tables.public`; v4 after the two-account live
+  check, on `feat/live-check-2`: `tables.art`, `games.art`) and **additive migrations**.
   Dev and prod use separate databases; nightly backups (P3) go to `DATA_DIR/backups`. v2 is in prod (since the first deploy), so a schema
   change is always a new migration; an image older than the database refuses to start, so a rollback across a
   migration needs a backup.

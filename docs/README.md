@@ -64,9 +64,11 @@ names Merlin for a departed Assassin) and left out of the statistics, self-votes
 lists what remains ([Avalon](games/avalon.md#known-issues-2026-10-06),
 [Werewolf](games/werewolf.md#known-issues-2026-10-06)). **The first live check with two real accounts** (the
 evening of 2026-10-06, [15](../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) found
-three bugs to fix first — above all, **keep Werewolf's 👻 上帝視角 off until then** (a dying player's 👁 shows every role
-during their own last words) — and five requests for the owner to decide (Q27–Q31). **Next: those fixes, then P6, 誰是臥底
-(Who's the Spy).**
+three bugs — above all, a dying player's 👁 showed every role during their own last words at a 上帝視角 table — and five
+requests the owner decided (Q27–Q31). **All of it is built on `feat/live-check-2`**: the fixes; Werewolf's two-part
+night (🌙 夜晚兩段, on in person); the game record as a button on the review (`/history` unlisted); timers with ➖ / ➕ and
+不限時, and a countdown in their last 10 seconds; art styles ([how to add one](art-styles.md)). Until a build with it
+runs, keep 👻 上帝視角 off. **Next: its live check, then P6, 誰是臥底 (Who's the Spy).**
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases

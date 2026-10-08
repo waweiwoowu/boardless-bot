@@ -132,7 +132,8 @@ protected. **A piped script runs unattended** with fixed seeds, table codes and 
 prints the same transcript: `pnpm console < apps\console\test\scripts\avalon-5p.txt`. That is how the **golden
 transcripts** work (`apps/console/test/golden/`): the console's tests replay every script — a whole five-player
 Avalon game, ten seats with fake players, seven online with the Lady and the timers, Werewolf at nine seats in person,
-at twelve online and at twelve in person with the sheriff and the advanced roles, and the toy game's two — and compare
+at twelve online and at twelve in person with the sheriff and the advanced roles, at six in person with the two-part
+night (🌙 夜晚兩段: the other in-person scripts turn it off in ⚙️), and the toy game's two — and compare
 the output byte for byte. After an
 intended change to what players see, rewrite them and review the diff like code (`pnpm build` first: the console runs
 the games built):

@@ -66,9 +66,11 @@ with 🚪; Avalon's evil team names Merlin for a departed Assassin) and left out
 rule — 644 tests; merged (PR #19). **The first live check with two real accounts** (the evening of 2026-10-06,
 [15](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) found three bugs for
 `feat/live-check-2` — at a 上帝視角 table a dying player's 👁 shows every role during their own last words, shot or badge
-(High: on by default online); "今晚救了 null 號" in the witch's 👁; Avalon's ↩️ out of order in the record — and opened
-Q27–Q31 (the in-person night's tell, `/history` as buttons, timer steppers and a countdown, art styles). Then P6
-(誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
+(High: on by default online); "今晚救了 null 號" in the witch's 👁; Avalon's ↩️ out of order in the record — and Q27–Q31,
+decided by the owner (the recommendations). **All of it is built on `feat/live-check-2`** (2026-10-09): the fixes, the
+two-part night (🌙 夜晚兩段), 📜 on the review with `/history` unlisted, timer steppers with 不限時, a last-10-seconds
+countdown, art styles in a mounted `art/` (schema v4), an ended game's record with every role (`reveal`) — 668 tests.
+Next: its live check and merge, then P6 (誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
@@ -107,7 +109,7 @@ contract and the runner): `apps/bot` runs tables and games end to end — the gr
 `tables/` (TableService and the lobby card, table talk), `runtime/` (GameRunner: dispatch, effects, deadlines and
 reminders, recovery, the record), `transport/` (the Outbox, the callback codec, the Transport interface),
 `telegram/` (the thin grammY shell and its transport), `stats/` (`/stats`, `/top`, the rebuild), `admin.ts` and
-`backup.ts` (the owner's `/admin`, nightly backups), `dev/` (fake players, `/dev as`) and `store/` (schema v3). `packages/engine` holds the
+`backup.ts` (the owner's `/admin`, nightly backups), `dev/` (fake players, `/dev as`) and `store/` (schema v4). `packages/engine` holds the
 contracts every game implements; `packages/game-avalon` and `packages/game-werewolf` are the games on it;
 `apps/console` drives the same core from a terminal. The layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md),
 the contract in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md), each game's invariants in
