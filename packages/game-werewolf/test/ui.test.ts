@@ -141,26 +141,35 @@ describe('the night prompt (S4, 06 §9)', () => {
     };
     const peekOf = (seat: number) => werewolfUi.peek!(view(s, seat), ctxFor(9, 'zh', seat));
     const first = alike(s, seats(9));
-    expect(first).toContain('狼人決定後，每個人還有兩題；大家都答完了，天才會亮。');
+    // Each step named in the title (the owner's check, 2026-10-09: "clearer message for the steps flow").
+    expect(first).toMatch(/^🌙 第 1 夜 · 第 1／3 步\n/);
+    expect(first).toContain(
+      '每個人都有 3 步，平民也是：狼人決定後才有第 2、3 步；大家都答完了，天才會亮。',
+    );
     expect(first).toContain('請一直看著手機，直到天亮。');
     // The witch's first pick is a suspect: her 👁 says so, and that her questions come after the wolves'.
     expect(peekOf(2)).toContain(
-      '第一段點的是懷疑對象（賽後統計），選好按 ✅；狼人決定後，第二段問你解藥、毒藥',
+      '第 1 步點的是懷疑對象（賽後統計），選好按 ✅；狼人決定後，第 2 步問解藥、第 3 步問毒藥',
     );
     // Through the first part, waiting for the pack: the witch, the seer and a villager alike.
     for (const seat of [2, 1, 4]) s = pickAt(s, seat, 9).state;
-    expect(alike(s, [2, 1, 4])).toContain('（狼人決定後，第二段的兩題就來…）');
+    // Where the next steps will come, without a buzz.
+    const waiting = alike(s, [2, 1, 4]);
+    expect(waiting).toMatch(/^🌙 第 1 夜 · 第 1／3 步 ✅\n/);
+    expect(waiting).toContain(
+      '⏳ 等狼人決定。第 2、3 步會直接出現在這則訊息裡（不會響），請一直看著手機。',
+    );
     for (const seat of [3, 5, 6]) s = pickAt(s, seat, 9).state;
     for (const wolf of [7, 8, 9]) s = pickAt(s, wolf, 4).state;
     // The pack decided: everyone's first question of the second part, the same words, the wolves' too.
-    expect(alike(s, seats(9))).toContain(
-      '第二段・第 1 題（共 2 題）：選一位玩家（或「🙅 不選」），再按「✅ 確定」。',
-    );
+    const second = alike(s, seats(9));
+    expect(second).toMatch(/^🌙 第 1 夜 · 第 2／3 步\n/);
+    expect(second).toContain('選一位玩家（或「🙅 不選」），再按「✅ 確定」。\n這一步問什麼');
     expect(peekOf(2)).toContain(
-      '今晚被刀：4 號｜解藥：點 4 號＝救，🙅＝不救，再按 ✅（接著問毒藥）',
+      '今晚被刀：4 號｜第 2 步・解藥：點 4 號＝救，🙅＝不救，再按 ✅（第 3 步問毒藥）',
     );
-    expect(peekOf(5)).toContain('第二段第 1 題：猜猜今晚誰被刀了（只是猜，沒有作用），選好按 ✅');
-    expect(peekOf(7)).toContain('第二段第 1 題：猜猜今晚誰被刀了');
+    expect(peekOf(5)).toContain('第 2 步：猜猜今晚誰被刀了（只是猜，沒有作用），選好按 ✅');
+    expect(peekOf(7)).toContain('第 2 步：猜猜今晚誰被刀了');
     // The role's pick is made: its instruction gives way to the question's (the seer's said 點座號＝查驗 in a draft).
     expect(peekOf(1)).toContain('查驗：9 號狼人');
     expect(peekOf(1)).not.toContain('點座號＝查驗');
@@ -168,12 +177,14 @@ describe('the night prompt (S4, 06 §9)', () => {
     expect(peekOf(5)).not.toContain('懷疑對象');
     // Her yes, then the poison's question: a 🙅 on a night she saved; the villager's second guess.
     s = pickAt(pickAt(s, 2, 4).state, 5, 7).state;
-    expect(alike(s, [2, 5])).toContain('第二段・第 2 題（共 2 題）');
-    expect(peekOf(2)).toContain('今晚救了 4 號；毒藥這題按 🙅 再按 ✅');
-    expect(peekOf(5)).toContain('第二段第 2 題：你最懷疑誰是狼（只是猜），選好按 ✅');
+    expect(alike(s, [2, 5])).toMatch(/^🌙 第 1 夜 · 第 3／3 步\n/);
+    expect(peekOf(2)).toContain('今晚救了 4 號；第 3 步・毒藥按 🙅 再按 ✅');
+    expect(peekOf(5)).toContain('第 3 步：你最懷疑誰是狼（只是猜），選好按 ✅');
     // Done: the decoy's 👁 still says its suspect of the night, not a guess.
     s = pickAt(s, 5, 8).state;
-    expect(alike(s, [5])).toContain('✅ 已確定（選了誰：按 👁 看）\n（等天亮…）');
+    expect(alike(s, [5])).toMatch(
+      /^🌙 第 1 夜 · 3 步都完成了 ✅\n\n✅ 已確定（選了誰：按 👁 看）\n⏳ 等其他人答完，天亮。/,
+    );
     expect(peekOf(5)).toContain('今晚懷疑 9 號');
   });
 

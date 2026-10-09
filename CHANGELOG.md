@@ -28,18 +28,23 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   (edited in place) into two more questions: the witch's antidote and poison (both every night, a 🙅 where a potion
   can't be used), a guess for anyone else, which does nothing. Every move is still one `NightMove`; dawn, the night's
   record and the decoys' statistics read the first part's picks; the second part has a deadline of its own (half a
-  night) when the timers are on. The night prompt also asks everyone to keep their eyes on the phone until dawn. A deal
+  night) when the timers are on. The night prompt also asks everyone to keep their eyes on the phone until dawn, and
+  (since the owner's check of the merged branch: "clearer message for the steps flow") its title names the step —
+  "🌙 第 1 夜 · 第 2／3 步", then "3 步都完成了 ✅" — and the wait after the first says steps 2 and 3 will appear in that
+  same message, without a buzz; 👁 says "第 2 步・解藥…", "第 3 步：你最懷疑誰是狼…". A deal
   without the setting (a game in flight at the deploy) plays as before, so there is no rules-version bump. A new
   golden transcript plays it (`werewolf-6p-two-part`); the other in-person scripts turn it off to keep their course.
 - **A countdown in a timed prompt's last 10 seconds (Q30, `feat/live-check-2`).** The line "⏰ 限時 1 分 30 秒（12:03:30
-  截止）" turns into "⏳ 剩 10 秒（12:03:30 截止）", then 5, 3, 2 and 1 — silent edits of the prompt itself, no new message,
-  on every prompt that shows the line (awaited or not, so a phone never says more than the line does). Five edits
-  per chat stay within Telegram's one message a second per chat; a restart inside the last ten seconds picks up at
+  截止）" turns into "⏳ 剩 10 秒（12:03:30 截止）", then 5, 4, 3, 2 and 1 — silent edits of the prompt itself, no new message,
+  on every prompt that shows the line (awaited or not, so a phone never says more than the line does). Six edits
+  per chat stay within Telegram's one message a second per chat (the 4 came with the owner's check of the merged
+  branch: "from 5 to 1 looks weird"); a restart inside the last ten seconds picks up at
   the next tick. In one timed game of the two-account live check five deadlines passed unnoticed. Every game gets it
   from the runtime.
 - **Timer steppers and 不限時 (Q29, `feat/live-check-2`).** In ⏱️ 各階段時限 every timer is a row
-  `[ ➖ ] [ 投票：1 分 30 秒 ] [ ➕ ]` — one step down or up a finer list (stopping at its ends; the middle button still
-  cycles) — and each list starts at **不限時**: that stage alone gets no deadline, reminder or countdown, while the
+  `[ ➖ ] [ 投票：1 分 30 秒 ] [ ➕ ]` — one step down or up a finer list — and **不限時** is the middle button's (the owner's check
+  of the merged branch: ➖ stops at the shortest time; the middle button, pressed again, gives back the time set before
+  — Q32 — or, after a restart, the mode's default): that stage alone gets no deadline, reminder or countdown, while the
   others keep theirs. Avalon's 湖中女神 row is shown whenever the timers are (it was hidden while she was off, which
   the two-account live check took for a missing setting); Werewolf's 🌙 夜晚最短 is a stepper too (10 s to 90 s). Every
   earlier value is still in its list. Generic: the engine's `SettingField.stepper`.

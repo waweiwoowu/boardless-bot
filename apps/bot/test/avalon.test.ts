@@ -559,7 +559,12 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     // A move doesn't put the old line back (the deadline is the same): the leader's pick edits the prompt.
     await w.say(ken, '1');
     expect(line()).toBe('⏳ 5 s left (closes at 12:02:00)');
-    await tick(w, 5_000); // the deadline: the vote opens, for everyone
+    // Then every second (the owner's check, 2026-10-09: "from 5 to 1" skipped 4).
+    for (const left of [4, 3, 2, 1]) {
+      await tick(w, 1_000);
+      expect(line()).toBe(`⏳ ${left} s left (closes at 12:02:00)`);
+    }
+    await tick(w, 1_000); // the deadline: the vote opens, for everyone
     const vote = w.transport.last(wang.id)!;
     expect(vote.message.text).toMatch(/⏰ 限時 1 分 30 秒（12:03:30 截止）$/);
     await w.tap(wang, '贊成'); // voted, still open (changeable until the last): it counts down too
@@ -602,11 +607,21 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     ]);
     await press(1, 2);
     expect(rows()[1]).toBe('➖ 投票：2 分 ➕');
-    for (let i = 0; i < 7; i++) await press(1, 0); // past the lowest: it stays there
-    expect(rows()[1]).toBe('➖ 投票：不限時 ➕');
-    await press(1, 1); // the middle still cycles
+    // ➖ stops at the lowest timed value: 不限時 is the middle button's (the owner's check, 2026-10-09).
+    for (let i = 0; i < 7; i++) await press(1, 0);
     expect(rows()[1]).toBe('➖ 投票：15 秒 ➕');
+    await press(1, 1);
+    expect(rows()[1]).toBe('➖ 投票：不限時 ➕');
     await press(1, 0);
+    expect(rows()[1]).toBe('➖ 投票：不限時 ➕');
+    await press(1, 1); // pressed again: the value set before (Q32)
+    expect(rows()[1]).toBe('➖ 投票：15 秒 ➕');
+    await press(1, 2);
+    await press(1, 1);
+    expect(rows()[1]).toBe('➖ 投票：不限時 ➕');
+    await press(1, 2); // ➕ leaves 不限時 for the lowest timed value
+    expect(rows()[1]).toBe('➖ 投票：15 秒 ➕');
+    await press(1, 1);
     expect(card().text).toContain('\n⏱️ 時限：選隊伍 2 分・投票 不限時・出任務 1 分・刺殺 3 分');
     await w.say(ming, '/go');
     // Online the seats are reversed in the test world: 1 Ken leads.
@@ -618,6 +633,35 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     w.scheduler.advance(30 * 60_000);
     await w.settle();
     expect(w.logs.some((l) => l.includes('DefaultsApplied') || l.includes('reminded'))).toBe(false);
+  });
+
+  it("gives a timer the mode's default from 不限時 when the value before is forgotten (Q32)", async () => {
+    const w = world({codes: ['4821'], games});
+    await w.say(ming, '/new 阿瓦隆');
+    for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
+    await w.tap(ming, '設定');
+    await w.tap(ming, '模式'); // → 線上: the timers on, the vote's 1 分 30 秒
+    await w.tap(ming, '各階段時限');
+    const card = (at: typeof w) => {
+      const row = at.store.ui.live(ming.id, at.tableOf(ming)!.id, 'lobby')!;
+      return at.transport.get(ming.id, row.message_id)!.message;
+    };
+    const vote = (at: typeof w) => card(at).buttons![1]!;
+    await w.pressData(ming, (vote(w)[2] as {data: string}).data); // 2 分
+    await w.pressData(ming, (vote(w)[1] as {data: string}).data); // 不限時, 2 分 kept in memory
+    expect(
+      vote(w)
+        .map((b) => b.label)
+        .join(' '),
+    ).toBe('➖ 投票：不限時 ➕');
+    // A restart forgets it: the middle button gives the mode's default instead.
+    const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
+    await again.pressData(ming, (vote(again)[1] as {data: string}).data);
+    expect(
+      vote(again)
+        .map((b) => b.label)
+        .join(' '),
+    ).toBe('➖ 投票：1 分 30 秒 ➕');
   });
 
   it('relays "ok" typed during an online vote as table talk, not a vote (Q23; 14 F8, C9)', async () => {

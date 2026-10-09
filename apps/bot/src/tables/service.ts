@@ -101,6 +101,11 @@ function cryptoShuffle<T>(items: readonly T[]): T[] {
 export class TableService {
   /** The host's lobby-card menu, per table and chat (in memory: a restart shows the main card again). */
   private readonly menus = new Map<string, LobbyView>();
+  /**
+   * A stepper's value from before its middle button set 不限時 (Q32), per table and field, which the button gives back
+   * (in memory, kept across games: after a restart it gives the mode's default; forgotten with the mode or the table).
+   */
+  private readonly untimed = new Map<string, string | number | boolean>();
   /** When each table's host last used 🔔, and at which step (⏭️'s grace counts a 🔔 of the same phase only). */
   private readonly reminded = new Map<number, {at: number; step: number}>();
   /** When each player's last message was relayed. */
@@ -970,6 +975,11 @@ export class TableService {
       if (key.startsWith(`${tableId}:`)) this.menus.delete(key);
   }
 
+  private forgetUntimed(tableId: number): void {
+    for (const key of [...this.untimed.keys()])
+      if (key.startsWith(`${tableId}:`)) this.untimed.delete(key);
+  }
+
   /** Redraw what a table shows: the lobby cards, or the boards during a game. */
   private redraw(tableId: number): void {
     const table = this.o.store.tables.get(tableId);
@@ -1174,6 +1184,7 @@ export class TableService {
           now,
         );
       });
+      this.forgetUntimed(table.id);
       return show({kind: 'settings'});
     }
     const [, verb, number] = /^([sapktgdu])(\d{1,2})$/.exec(arg) ?? [];
@@ -1186,15 +1197,38 @@ export class TableService {
         const settings = this.settingsOf(table, game);
         // A menu drawn before 自訂 was switched off can still show a toggle that no longer applies.
         if (field.shown && !field.shown(settings)) return show({kind: 'settings'});
-        const at = field.values.indexOf(settings[field.key] as string | number | boolean);
-        const next = field.values[(at + 1) % field.values.length];
+        const value = settings[field.key] as string | number | boolean;
+        const at = field.values.indexOf(value);
+        let next = field.values[(at + 1) % field.values.length];
+        if (field.stepper) {
+          // A stepper's middle button (the owner's check of Q29, 2026-10-09) is 不限時, its list's first value — and,
+          // pressed again, the value set before it (Q32), else the mode's default, else the lowest timed one.
+          const off = field.values[0];
+          const memo = `${table.id}:${field.key}`;
+          if (value !== off) {
+            this.untimed.set(memo, value);
+            next = off;
+          } else {
+            const fallback = game.module.settings.defaults(
+              store.seats.list(table.id).length,
+              table.mode,
+            ) as Record<string, unknown>;
+            next =
+              [this.untimed.get(memo), fallback[field.key], field.values[1]].find(
+                (v): v is string | number | boolean =>
+                  v !== off && field.values.includes(v as string | number | boolean),
+              ) ?? off;
+            this.untimed.delete(memo);
+          }
+        }
         const parsed = game.module.settings.schema.parse({...settings, [field.key]: next});
         store.tables.setSettings(table.id, JSON.stringify(parsed), now);
         return show(field.group ? {kind: 'group', group: field.group} : {kind: 'settings'});
       }
       case 'd':
       case 'u': {
-        // A stepper's ➖ / ➕ (Q29): one value down or up the list, stopping at its ends.
+        // A stepper's ➖ / ➕ (Q29): one value down or up the list, stopping at its top and — ➖ — above 不限時, the
+        // list's first value, which only the middle button sets (the owner's check, 2026-10-09); ➕ leaves it.
         const field = game.module.settings.fields[n];
         if (!field?.stepper) return undefined;
         const settings = this.settingsOf(table, game);
@@ -1203,7 +1237,9 @@ export class TableService {
           ? {kind: 'group', group: field.group}
           : {kind: 'settings'};
         const at = field.values.indexOf(settings[field.key] as string | number | boolean);
-        const to = Math.min(field.values.length - 1, Math.max(0, at + (verb === 'u' ? 1 : -1)));
+        const lowest = Math.min(1, field.values.length - 1);
+        const to =
+          verb === 'u' ? Math.min(field.values.length - 1, at + 1) : at > lowest ? at - 1 : at;
         if (at !== -1 && to !== at) {
           const parsed = game.module.settings.schema.parse({
             ...settings,
@@ -1404,6 +1440,7 @@ export class TableService {
       store.audit.record({action: 'table_closed', detail: `${table.code} ${reason}`}, now);
     });
     this.dropMenus(table.id);
+    this.forgetUntimed(table.id);
     this.o.log(`[table] ${table.code} closed: ${reason}`);
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);

@@ -86,7 +86,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 | 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
 | 改票 (changing a vote) | 公布前可改 (until the last vote) · 不能改 (final on the tap) | 公布前可改 |
 | 🌊 湖中女神 (Lady of the Lake) | 關 · 開 — used after quests 2–4; suggested from 7 players | 關 |
-| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕**, down to **不限時** (that stage alone untimed; the host's ⏭️ still works): 選隊伍 30 s–10 min, 投票 15 s–3 min, 出任務 15 s–2 min, 湖中女神 30 s–5 min (its row is there even with her off), 刺殺 1–15 min. A timed prompt counts down its last 10 seconds | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
+| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕** (one step; ➖ stops at the shortest time) and **不限時** on the middle button — pressed again, it gives back the time set before (that stage alone untimed; the host's ⏭️ still works): 選隊伍 30 s–10 min, 投票 15 s–3 min, 出任務 15 s–2 min, 湖中女神 30 s–5 min (its row is there even with her off), 刺殺 1–15 min. A timed prompt counts down its last 10 seconds (10, then every second from 5) | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
 | ↩️ 隊長可撤回一次 (take a team back) | 開 · 關 — a house rule: until the last vote is in, the leader may take the team back and pick again, once per turn | 開 |
 
 The standard setups:

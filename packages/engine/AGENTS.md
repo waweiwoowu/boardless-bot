@@ -85,8 +85,10 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
   `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.
 - **Steppers (the two-account live check, Q29):** a `SettingField` with `stepper: true` is drawn as
-  `[ ➖ ] [ label: value ] [ ➕ ]` — its `values` in order, ➖ / ➕ one step and stopping at the ends, the middle still
-  cycling. A timer's `0` is 不限時: the game gives that stage no deadline (both games' timers, Werewolf's shortest night).
+  `[ ➖ ] [ label: value ] [ ➕ ]` — its `values` in order, ➖ / ➕ one step, the first value ("off") left to the middle
+  button — which sets it and, pressed again, gives back the value from before (the owner's check, 2026-10-09; Q32). A
+  timer's `0` is 不限時: the game gives that stage no deadline (both games' timers; Werewolf's shortest night, whose 0
+  is none).
 - **Settings:** `validate(settings, players, mode)` lists what keeps the table from starting at this count and mode
   (Avalon refuses the eyes-closed script online); a field's `shown(settings)` hides it from the menu and the settings
   line when it doesn't apply (Avalon's role toggles outside 自訂); fields with the same `group` get one button on the

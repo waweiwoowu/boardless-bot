@@ -116,10 +116,10 @@ export const OUTRO_MS = 20_000;
 
 /**
  * The countdown in a timed prompt's last seconds (Q30, the two-account live check: five deadlines passed unnoticed in
- * one game): the deadline line is edited at each of these, silently — five edits, within Telegram's one message a
- * second per chat.
+ * one game): the deadline line is edited at each of these, silently — six edits, one a second from 5 (the owner's check,
+ * 2026-10-09, added 4), within Telegram's one message a second per chat.
  */
-export const COUNTDOWN_TICKS: readonly number[] = [10, 5, 3, 2, 1];
+export const COUNTDOWN_TICKS: readonly number[] = [10, 5, 4, 3, 2, 1];
 
 /**
  * How long the 🖼 role picture stays in the chat. A photo spoiler, once tapped, stays open like a text one (the

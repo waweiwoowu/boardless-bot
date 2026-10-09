@@ -175,7 +175,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       ),
       `s${index}`,
     );
-  // A stepper (Q29, the timers): ➖ and ➕ beside the field's own button, which still cycles.
+  // A stepper (Q29, the timers): ➖ and ➕ beside the field's own button, which sets 不限時 and gives the value back.
   const fieldRow = (entry: ReturnType<typeof shownFields>[number]): UiButton[] =>
     entry.field.stepper
       ? [

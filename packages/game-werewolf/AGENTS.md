@@ -55,7 +55,10 @@ before the bot or the console sees it.
   `witch_one_potion`, secret; `night.saving` until her poison's ✅ writes `night.witch`), a guess for anyone else.
   `pendingAtNight` is everyone with a question open; `pickFinal` is ✅ alone; the second part's deadline is half a
   night after the decision; defaults finish every question (`confirmTwoPart` in a loop). Each seat's progress and the
-  witch's `saving` are secret (the property flips them). A deal without the setting plays in one part: no
+  witch's `saving` are secret (the property flips them). The prompt's title names the step, the same for every role at
+  that point ("第 1 夜 · 第 2／3 步", "3 步都完成了 ✅"; the owner's check, 2026-10-09), and the wait after step 1 says
+  steps 2 and 3 appear in that same message — an edit, never a buzz: only phones through step 1 would ring, and no wolf
+  is still on it once the pack has decided. A deal without the setting plays in one part: no
   rules-version bump.
 - **The witch gets the narrator's two questions** (the second live check, 2026-10-05; `witchAsks`), each a pick and ✅:
   the antidote while she can save tonight's target (any other seat: the secret `witch_save_only`), and — after her ✅

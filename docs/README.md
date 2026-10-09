@@ -68,8 +68,9 @@ three bugs — above all, a dying player's 👁 showed every role during their o
 requests the owner decided (Q27–Q31). **All of it is built on `feat/live-check-2`**: the fixes; Werewolf's two-part
 night (🌙 夜晚兩段, on in person); the game record as a button on the review (`/history` unlisted); timers with ➖ / ➕ and
 不限時, and a countdown in their last 10 seconds; art styles ([how to add one](art-styles.md)). Until a build with it
-runs, keep 👻 上帝視角 off. It is merged and the owner checked it on the test bot (2026-10-09): three small changes come
-next (a timer's middle button sets 不限時, a countdown tick at 4 s, the two-part night's steps said plainly). **Then P6,
+runs, keep 👻 上帝視角 off. It is merged and the owner checked it on the test bot (2026-10-09): three small changes followed
+(a timer's middle button sets 不限時 and gives the time before back, a countdown tick at 4 s, the two-part night's
+steps said plainly). **Then P6,
 誰是臥底 (Who's the Spy).**
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 

@@ -197,10 +197,12 @@ describe('a table of 狼人殺', () => {
     const witchPerson = bySeat[witch - 1]!;
     const promptOf = (p: Person) =>
       w.transport.messages(p.id).find((m) => m.message.text.startsWith('🌙'))!;
-    expect(promptOf(witchPerson).message.text).toMatch(/每個人還有兩題|two more questions/);
+    expect(promptOf(witchPerson).message.text).toMatch(/每個人都有 3 步|Everyone has 3 steps/);
     // The witch's first pick is a suspect: accepted before the wolves have decided, like anyone's.
     await pick(w, witchPerson, bySeat, prey === 1 ? 2 : 1);
-    expect(w.last(witchPerson)).toMatch(/第二段的兩題就來|two more questions…/);
+    expect(w.last(witchPerson)).toMatch(
+      /第 2、3 步會直接出現在這則訊息裡|Steps 2 and 3 will appear right here/,
+    );
     for (const seat of [1, 2, 3, 4, 5, 6].filter((s) => s !== witch && !wolves.includes(s))) {
       await pick(w, bySeat[seat - 1]!, bySeat, prey === seat ? 1 : prey);
     }
@@ -211,8 +213,7 @@ describe('a table of 狼人殺', () => {
     await pick(w, bySeat[wolves[1]! - 1]!, bySeat, prey);
     expect(SIX.map((p) => w.transport.messages(p.id).length)).toEqual(counts);
     const asked = SIX.map((p) => promptOf(p).message.text);
-    for (const text of asked)
-      expect(text).toMatch(/第二段・第 1 題（共 2 題）|Second part, question 1 of 2/);
+    for (const text of asked) expect(text).toMatch(/第 2／3 步|step 2 of 3/);
     expect(new Set(asked.filter((t) => t.startsWith('🌙 第'))).size).toBe(1);
     // Everyone answers twice — the witch saves the target, then 🙅 to the poison; the others guess.
     for (const p of SIX) {

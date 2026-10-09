@@ -154,7 +154,7 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   doesn't change it). A reminder, like the host's 🔔 (`remind`), sends the **awaited** seats' open prompts again at the
   bottom — new messages, so they buzz — with the old ones deleted. The host's board has 🔔 and ⏭️ while someone is
   awaited; ⏭️ (`skip`) asks first (the game's `skipText`) and its answer carries the step, so a phase that moved on
-  makes it stale; 🔔 cools down 30 s per table. **The countdown** (Q30): `arm()` also sets a tick at 10, 5, 3, 2 and 1
+  makes it stale; 🔔 cools down 30 s per table. **The countdown** (Q30): `arm()` also sets a tick at 10, 5, 4, 3, 2 and 1
   seconds before each deadline (`COUNTDOWN_TICKS`, only those still ahead); a tick (`countdown`) records
   `{step, key, at, left}` and redraws every open prompt of that key, whose line then reads "⏳ 剩 5 秒（…截止）" — while
   the record still matches the deadline, so a re-arm after a move keeps it and a moved deadline drops it. Silent
@@ -226,9 +226,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   `tables.public`. `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that
   table and still public. `/rules` alone, away from a table, is a picker (`r:0:0:<game>`) like `/new`'s.
-- **A stepper** (`SettingField.stepper`, Q29: the timers): a row `➖ (d<i>) · the field (s<i>) · ➕ (u<i>)`; a press moves one
-  value along the list and stops at its ends, an unknown stored value stays put. A submenu with a stepper gives every
-  field its own row.
+- **A stepper** (`SettingField.stepper`, Q29: the timers): a row `➖ (d<i>) · the field (s<i>) · ➕ (u<i>)`. ➖ / ➕ move one
+  value along the list and stop at its top and — ➖ — **above its first value** (0, 不限時), which **only the middle
+  button sets** (the owner's check, 2026-10-09); pressed again it gives back the value from before (`untimed`, in
+  memory, kept across games, forgotten with the mode or the table: Q32), else the mode's default. An unknown stored value stays put under
+  ➖ / ➕. A submenu with a stepper gives every field its own row.
 - **A settings group** (`SettingField.group`: Avalon's 自訂 roles) is one blue button on ⚙️ (`g<i>`, the group's
   first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️. Its
   buttons go two a row only while every label fits half a phone's row (`labelWidth` ≤ 20: a CJK character counts

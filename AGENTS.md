@@ -71,7 +71,7 @@ decided by the owner (the recommendations). **All of it is built on `feat/live-c
 two-part night (🌙 夜晚兩段), 📜 on the review with `/history` unlisted, timer steppers with 不限時, a last-10-seconds
 countdown, art styles in a mounted `art/` (schema v4), an ended game's record with every role (`reveal`) — 668 tests.
 Merged (PR #21) and checked live (2026-10-09): three small changes asked (the stepper's middle button = 不限時, a
-countdown tick at 4 s, the two-part night's steps said plainly) for `fix/live-check-2-followups`. Next: that branch,
+countdown tick at 4 s, the two-part night's steps said plainly) — built on `fix/live-check-2-followups` (669 tests). Next: its merge,
 then P6 (誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
