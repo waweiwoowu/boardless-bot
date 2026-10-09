@@ -70,7 +70,9 @@ rule — 644 tests; merged (PR #19). **The first live check with two real accoun
 decided by the owner (the recommendations). **All of it is built on `feat/live-check-2`** (2026-10-09): the fixes, the
 two-part night (🌙 夜晚兩段), 📜 on the review with `/history` unlisted, timer steppers with 不限時, a last-10-seconds
 countdown, art styles in a mounted `art/` (schema v4), an ended game's record with every role (`reveal`) — 668 tests.
-Next: its live check and merge, then P6 (誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
+Merged (PR #21) and checked live (2026-10-09): three small changes asked (the stepper's middle button = 不限時, a
+countdown tick at 4 s, the two-part night's steps said plainly) for `fix/live-check-2-followups`. Next: that branch,
+then P6 (誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
