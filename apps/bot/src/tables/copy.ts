@@ -42,6 +42,9 @@ export function tableCopy(lang: Lang) {
     setting: (label: string, value: string) => t(`${label} ${value}`, `${label}: ${value}`),
     /** A line of the host's ⚙️ menu: tapping it moves to the next value. */
     settingButton: (label: string, value: string) => t(`${label}：${value}`, `${label}: ${value}`),
+    /** A stepper's buttons (Q29): one value down or up its list. */
+    stepDown: () => '➖',
+    stepUp: () => '➕',
     issue: (text: string) => `⚠️ ${text}`,
     locked: () => t('🔒 已鎖桌：不接受新玩家', '🔒 Locked: no new players'),
     publicTable: () =>
@@ -90,6 +93,11 @@ export function tableCopy(lang: Lang) {
 
     // the host's menus, drawn on the host's own lobby card
     settingsMenu: () => t('⚙️ 點一下切換設定：', '⚙️ Tap a setting to change it:'),
+    /** 🎨 畫風 (Q31): the pictures' style, the host's choice like the mode. */
+    artSetting: (name: string) => t(`🎨 畫風：${name}`, `🎨 Art: ${name}`),
+    artLine: (name: string) => t(`🎨 畫風：${name}`, `🎨 Art: ${name}`),
+    artDefault: () => t('預設', 'default'),
+    artRandom: () => t('🎲 每局隨機', '🎲 a new one each game'),
     modeSetting: (mode: Mode) =>
       t('模式：', 'Mode: ') + (mode === 'online' ? t('線上', 'online') : t('面對面', 'in person')),
     modeNote: () =>
@@ -327,6 +335,9 @@ export function tableCopy(lang: Lang) {
             `⏰ 限時 ${duration(seconds, 'zh')}（${clock} 截止）`,
             `⏰ ${duration(seconds, 'en')} to answer (closes at ${clock})`,
           ),
+    /** A timed prompt's last seconds (Q30): the line counts down, edited in place. */
+    countdown: (left: number, clock: string) =>
+      t(`⏳ 剩 ${left} 秒（${clock} 截止）`, `⏳ ${left} s left (closes at ${clock})`),
     remindButton: () => t('🔔 提醒', '🔔 Remind'),
     skipButton: () => t('⏭️ 略過', '⏭️ Skip'),
     confirmSkipButton: () => t('⏭️ 確定略過', '⏭️ Skip now'),
@@ -390,6 +401,8 @@ export function tableCopy(lang: Lang) {
     /** The last section turns into the game's record and back, in place (no new message as /history sends). */
     recordButton: () => t('📜 本局紀錄', '📜 Game record'),
     recordBackButton: () => t('⬅️ 回到最新結果', '⬅️ Back to the latest'),
+    /** A finished game's review turned into its record (📜, Q28) goes back with this. */
+    reviewBackButton: () => t('⬅️ 回到復盤', '⬅️ Back to the review'),
     outroHint: (seconds: number) =>
       t(
         `按「▶️ 看復盤」，或等 ${seconds} 秒。`,

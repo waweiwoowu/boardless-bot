@@ -10,6 +10,8 @@ node_modules/
 **/dist/
 **/test/
 data/
+# Art styles are mounted at run time, never baked into the image (docs/art-styles.md).
+art/
 *.db
 *.db-wal
 *.db-shm

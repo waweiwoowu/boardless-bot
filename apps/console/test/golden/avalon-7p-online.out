@@ -265,8 +265,8 @@ boardless[1 小明]> :wait 45
 (45 s later)
 [1 小明] 🗑 #5
 boardless[1 小明]> :wait 45
+[1 小明] ✏️ #6: 🗳️ 第 1 輪・第 1 次提案
   · [game] 1000 g1 system -> DefaultsApplied, VotesRevealed
-[1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
   · [game] 1000 g1 seat:5 -> QuestCardPlayed
   · [game] 1000 g1 seat:6 -> QuestCardPlayed, QuestResolved, TeamBuilding
   · [game] 1000 g1 seat:2 -> DraftChanged
@@ -278,6 +278,8 @@ boardless[1 小明]> :wait 45
   · [game] 1000 g1 seat:5 -> VoteCast
   · [game] 1000 g1 seat:6 -> VoteCast
 (45 s later)
+[1 小明] ✏️ #6: 🗳️ 第 1 輪・第 1 次提案
+[1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
 [1 小明] 🗑 #6
 [1 小明] 📨 #7 🔕
   │ 📊 上次投票結果
@@ -294,7 +296,6 @@ boardless[1 小明]> :wait 45
   │ 
   │ → 5、6 號出任務：✅ 成功（0 張失敗）
   │ [1 📜 本局紀錄]
-[1 小明] ✏️ #4: 🏰 阿瓦隆｜桌號 1000
 [1 小明] 📨 #8
   │ 🗳️ 第 2 輪・第 1 次提案
   │ 
@@ -531,10 +532,11 @@ boardless[1 小明]> :tap 看復盤
   │ 🎯 最會看人：5 號 🤖 小美（5 票裡 3 票看對）
   │ 
   │ 誰出了失敗，永遠不會公開。
-  │ 📜 每一次提案誰贊成、誰反對：輸入 /history
+  │ 📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」
   │ 
   │ 按「▶️ 繼續」回到牌桌，或等 20 秒。
-  │ [1 ▶️ 繼續]
+  │ [1 📜 本局紀錄]
+  │ [2 ▶️ 繼續]
 boardless[1 小明]> # The review comes with its own ▶️: the post-game card waits for it.
 boardless[1 小明]> :tap 繼續
 [1 小明] ✏️ #16
@@ -551,7 +553,8 @@ boardless[1 小明]> :tap 繼續
   │ 🎯 最會看人：5 號 🤖 小美（5 票裡 3 票看對）
   │ 
   │ 誰出了失敗，永遠不會公開。
-  │ 📜 每一次提案誰贊成、誰反對：輸入 /history
+  │ 📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」
+  │ [1 📜 本局紀錄]
 [1 小明] 📨 #17 🔕
   │ 🏰 阿瓦隆｜桌號 1000
   │ 房主：小明　模式：線上

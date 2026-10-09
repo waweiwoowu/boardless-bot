@@ -16,6 +16,8 @@ export interface TableRow {
   locked: number;
   /** 1 = listed by `/join` without a code (schema v3); 0 = joined with the code only (the default). */
   public: number;
+  /** The art style (schema v4, Q31): null = the default pictures, a style's id, or 'random' (one per game). */
+  art: string | null;
   created_at: number;
   updated_at: number;
   closed_at: number | null;
@@ -94,6 +96,11 @@ export class TableRepo {
 
   setPublic(id: number, listed: boolean, now: number): void {
     this.set(id, 'public', listed ? 1 : 0, now);
+  }
+
+  /** The host's 🎨 畫風 (Q31): null = the default pictures. No seat changes: the step stays. */
+  setArt(id: number, art: string | null, now: number): void {
+    this.set(id, 'art', art, now);
   }
 
   /**

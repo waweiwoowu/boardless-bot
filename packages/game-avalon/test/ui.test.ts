@@ -248,6 +248,24 @@ describe('prompts', () => {
     expect(avalonUi.retired!(promptOf(open, 2), view(over, 2), ctxFor(5, 'zh', 2))).toBeNull();
   });
 
+  it('lists a round’s take-backs in the order they happened, two leaders in one round (15 L3)', () => {
+    // The two-account live check: every ↩️ of the round came first ("1-1 ↩️ / 1-2 ↩️ / 1-1 否決 / 1-2 投票中").
+    let s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
+    s = play(s, {seat: 1}, {type: 'withdraw'}).state;
+    s = voteAll(propose(s, [1, 3]), Array(5).fill(false)).state;
+    s = propose(s, [2, 3]);
+    s = play(s, {seat: 2}, {type: 'withdraw'}).state;
+    s = propose(s, [2, 4]);
+    const record = avalonUi.history!(view(s, 3), ctxFor(5, 'zh', 3))[0]!.text;
+    const order = [...record.matchAll(/ 1-\d 👑\d → [\d,]+　\S+/g)].map((m) => m[0]);
+    expect(order).toEqual([
+      ' 1-1 👑1 → 1,2　↩️',
+      ' 1-1 👑1 → 1,3　否決',
+      ' 1-2 👑2 → 2,3　↩️',
+      ' 1-2 👑2 → 2,4　🗳️',
+    ]);
+  });
+
   it('keeps a locked vote on screen, without buttons, until the reveal', () => {
     let s = propose(dealt(FIVE, {leader: 1, settings: {voteChanges: 'locked'}}), [1, 2]);
     s = play(s, {seat: 3}, {type: 'vote', approve: true}).state;
@@ -448,7 +466,8 @@ describe('the record (05 §9)', () => {
     // The review alone at the end (the friends' game); the track is /history's, from the omniscient view then.
     const review = avalonUi.summary(avalonRules.view(s, 'omniscient'), ctxFor(5));
     expect(review).toHaveLength(1);
-    expect(review[0]!.text).toMatch(/\n📜 每一次提案誰贊成、誰反對：輸入 \/history$/);
+    // Q28: the record is a button on this very message, not /history.
+    expect(review[0]!.text).toMatch(/\n📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」$/);
     const [track] = avalonUi.history!(avalonRules.view(s, 'omniscient'), ctxFor(5));
     expect(track!.text).toContain('😈 邪惡方：2 刺客、5 莫甘娜');
     expect(track!.text).toContain(' 1-1 👑1 → 1,2😈　否決\n    ✅ 4 5😈　❌ 1 2😈 3\n');

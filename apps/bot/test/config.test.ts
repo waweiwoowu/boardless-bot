@@ -114,6 +114,20 @@ describe('loadConfig — paths', () => {
     expect(loadConfig({platform: 'linux'}).dataDir).toBe(resolve(repo, 'data'));
   });
 
+  it('ART_DIR (Q31): <root>/art in dev, /art in the container, a relative one against the root', () => {
+    try {
+      expect(loadConfig({root: ROOT, platform: 'linux'}).artDir).toBe(resolve(ROOT, 'art'));
+      process.env.APP_ENV = 'prod';
+      expect(loadConfig({root: ROOT, platform: 'linux'}).artDir).toBe('/art');
+      delete process.env.APP_ENV;
+      process.env.ART_DIR = './pictures';
+      expect(loadConfig({root: ROOT, platform: 'linux'}).artDir).toBe(resolve(ROOT, 'pictures'));
+    } finally {
+      delete process.env.APP_ENV;
+      delete process.env.ART_DIR;
+    }
+  });
+
   it('resolves a relative DATA_DIR against the root, and keeps an absolute one', () => {
     process.env.DATA_DIR = './somewhere/data';
     expect(loadConfig({root: ROOT}).dataDir).toBe(resolve(ROOT, 'somewhere', 'data'));

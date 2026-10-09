@@ -80,6 +80,69 @@ describe('game images (03 §3)', () => {
   });
 });
 
+describe('art styles (畫風, Q31)', () => {
+  it('reads the styles in ART_DIR: their names, their pictures, the default’s for what a style lacks', () => {
+    const art = mkdtempSync(join(tmpdir(), 'boardless-art-'));
+    dirs.push(art);
+    const style = (id: string, files: Record<string, string>, name?: object) => {
+      mkdirSync(join(art, id, 'avalon', 'roles'), {recursive: true});
+      if (name) writeFileSync(join(art, id, 'style.json'), JSON.stringify({name}));
+      const manifest: Record<string, {file: string}> = {};
+      for (const [asset, file] of Object.entries(files)) {
+        writeFileSync(join(art, id, 'avalon', file), PNG);
+        manifest[asset] = {file};
+      }
+      writeFileSync(join(art, id, 'avalon', 'manifest.json'), JSON.stringify(manifest));
+    };
+    style('watercolor', {'roles/merlin': 'roles/merlin.png'}, {zh: '水彩', en: 'Watercolour'});
+    style('ink', {'roles/assassin': 'roles/assassin.jpg'});
+    style('Bad Name', {'roles/merlin': 'roles/merlin.png'});
+    mkdirSync(join(art, 'empty'));
+    const logs: string[] = [];
+    const catalog = new AssetCatalog(
+      [avalonGame as GameDef, werewolfGame as GameDef],
+      (l) => logs.push(l),
+      art,
+    );
+    // The style's own picture; the default's for one it lacks, and with no style.
+    expect(catalog.file('avalon', 'roles/merlin', 'watercolor')).toBe(
+      join(art, 'watercolor', 'avalon', 'roles', 'merlin.png'),
+    );
+    expect(catalog.file('avalon', 'roles/servant', 'watercolor')).toBe(
+      catalog.file('avalon', 'roles/servant'),
+    );
+    expect(catalog.file('avalon', 'roles/merlin', null)).toBe(
+      catalog.file('avalon', 'roles/merlin'),
+    );
+    expect(catalog.file('avalon', 'roles/merlin', 'gone')).toBe(
+      catalog.file('avalon', 'roles/merlin'),
+    );
+    // Only the styles with pictures for the game; a style without style.json is named by its folder.
+    expect(catalog.stylesOf('avalon')).toEqual([
+      {id: 'ink', name: {zh: 'ink', en: 'ink'}},
+      {id: 'watercolor', name: {zh: '水彩', en: 'Watercolour'}},
+    ]);
+    expect(catalog.stylesOf('werewolf')).toEqual([]);
+    expect(catalog.styleName('watercolor', 'en')).toBe('Watercolour');
+    expect(catalog.styleCounts()).toEqual([
+      {style: 'ink', games: [{game: 'avalon', images: 1}]},
+      {style: 'watercolor', games: [{game: 'avalon', images: 1}]},
+    ]);
+    expect(logs).toEqual([
+      `[assets] art style "Bad Name" left out: its folder's name must be a-z, 0-9, - or _ (24 at most)`,
+      `[assets] art style empty left out: no game's pictures in it`,
+    ]);
+    // No ART_DIR on disk: no styles, nothing logged.
+    const none: string[] = [];
+    expect(
+      new AssetCatalog([avalonGame as GameDef], (l) => none.push(l), join(art, 'nope')).stylesOf(
+        'avalon',
+      ),
+    ).toEqual([]);
+    expect(none).toEqual([]);
+  });
+});
+
 describe('a picture through Telegram', () => {
   it('uploads the file once, blurred and protected, then sends it again by Telegram’s id', async () => {
     const calls: Array<{photo: unknown; options: Record<string, unknown>}> = [];

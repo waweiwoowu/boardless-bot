@@ -27,7 +27,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ stats/         StatsService: /stats, /top (08 §4–§5); rebuild.ts recomputes game_players from the logs
   │                 (stats-rebuild.ts is its entry: pnpm stats:rebuild, or node apps/bot/dist/stats-rebuild.js)
   ├─ dev/           DevTools: fake players, /dev as — built only outside prod
-  ├─ store/         SQLite: migrations (v3), users, audit, tables, seats, games (+ events, players), ui-messages,
+  ├─ store/         SQLite: migrations (v4), users, audit, tables, seats, games (+ events, players), ui-messages,
   │                 stats (the read-only statistics queries)
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
   ├─ admin.ts       the owner's /admin: the overview, end a table, maintenance mode, a backup now
@@ -103,8 +103,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   the intro's end. An early end (`abort`) sends a held chat only the reason. The intro lives in memory: recovery
   lines every chat up, and `resync` edits the role card in place, which removes a ▶️ left by the restart.
 - **The record** (`history()`, for `/history` and 📜): the live game from the seat's view; else the table's last game
-  rebuilt from its snapshot and log — the omniscient view once it has an outcome (S2), the public one if it was ended
-  early — drawn with the seats as `game_players` recorded them (the table may have renumbered since). `role()` sends
+  rebuilt from its snapshot and log — the omniscient view once it has an outcome (S2); one ended early (aborted) shows
+  every role too, through the game's `reveal` (15 §5: nobody plays it on), else the public view — drawn with the seats
+  as `game_players` recorded them (the table may have renumbered since). `role()` sends
   the role card again and deletes the old one.
 - **A rejection a game marks `secret` isn't logged at all**: its seat would say who is good, and even a line without
   one would follow the presser's own `tapped` line. Unlogged, a refused secret press looks like any stale tap. **In
@@ -118,10 +119,23 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   edits the result without ▶️ and sends the review with ▶️ 繼續 (`outro2`, slot `review`); from `review` it takes that
   ▶️ off and calls `onOutroDone` → `tables.outroDone` (the card, unpinned). A press for a step already past does
   nothing. A rematch or a closing table calls `flushOutro`: the review, no buttons, no card. In memory: a restart
-  loses a pending review (`/history` has the record).
+  loses a pending review (the post-game card's 📜 has the record).
+- **📜 on the review** (Q28, the two-account live check: the button instead of `/history`): with a `history`, the
+  review's last message (slot `review`) carries 📜 本局紀錄 (`h:…:rvrec`) — beside ▶️ 繼續 during the outro, alone
+  after it, also without an outro. A press (`showReviewRecord`, answered by state) draws the slot as the record of the
+  table's last game (omniscient: it is over), ⬅️ 回到復盤 (`rvback`) back (`drawReview`, `reviews` in memory). After a
+  restart a press rebuilds the review from the log (`lastFinished`). `flushOutro` (a new game, closing) retires every
+  review without its button (`retireReviews`); one the restart forgot keeps a button that has expired (the slot isn't
+  live). `/history` is unlisted (menu, `/help`, "did you mean") but still answers until P7.
 - **📜 on the last section:** when the game has a `history`, the runtime adds 📜 本局紀錄 (`h:…:rec`) to the last
   section; a press (`showRecord`, answered by state) draws that slot as the record, with ⬅️ (`h:…:sec`) to go back —
   per game and chat, in memory, redrawn with every dispatch like any section; the end draws it back without 📜.
+- **Art styles** (畫風, Q31): `AssetCatalog` also reads `config.artDir` (`ART_DIR`: `<style>/style.json`,
+  `<style>/<game>/manifest.json`); `file(game, asset, style)` falls back to the default's picture, `stylesOf(game)` lists
+  the styles with pictures for a game. The table's choice is `tables.art` (null, a style id, `random`), set by ⚙️'s
+  🎨 (`h:…:art`, cycling; no step move) and shown on the card only when the game has styles; `runner.artFor` deals a
+  game its style (`games.art`: a random one from `deriveRng(seed, 'art')`, a style gone from disk → the default), and
+  `roleImageFile` sends the game's style. Never baked into the image (`.dockerignore`); compose mounts `./art`.
 - **The 🖼 role picture** (game images): `AssetCatalog` (`assets.ts`) reads each game's manifest at boot and leaves
   out a bad entry with one log line. The role card gets 🖼 beside 👁 when the seat has a picture; a press
   (`pk:…:img`, `roleImage`) shows it in a section slot keyed `role-image` — blurred, protected, silent — and
@@ -140,7 +154,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   doesn't change it). A reminder, like the host's 🔔 (`remind`), sends the **awaited** seats' open prompts again at the
   bottom — new messages, so they buzz — with the old ones deleted. The host's board has 🔔 and ⏭️ while someone is
   awaited; ⏭️ (`skip`) asks first (the game's `skipText`) and its answer carries the step, so a phase that moved on
-  makes it stale; 🔔 cools down 30 s per table. **While whom the game awaits is a secret** (its `waitSecret`:
+  makes it stale; 🔔 cools down 30 s per table. **The countdown** (Q30): `arm()` also sets a tick at 10, 5, 3, 2 and 1
+  seconds before each deadline (`COUNTDOWN_TICKS`, only those still ahead); a tick (`countdown`) records
+  `{step, key, at, left}` and redraws every open prompt of that key, whose line then reads "⏳ 剩 5 秒（…截止）" — while
+  the record still matches the deadline, so a re-arm after a move keeps it and a moved deadline drops it. Silent
+  edits, every prompt with the line alike. **While whom the game awaits is a secret** (its `waitSecret`:
   Werewolf's night; Q21, the review's F2 and F5) the host's 🔔 and ⏭️ stay the whole phase, 🔔 answers "已提醒還沒確定的
   玩家" and logs no count (nor does the halfway reminder's line), and a ⏭️ with nobody left answers like one that
   skipped (`skip` returns ok, nothing dispatched). **⏭️'s grace** (`skipAfter`): before it the table service answers
@@ -208,6 +226,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   `tables.public`. `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that
   table and still public. `/rules` alone, away from a table, is a picker (`r:0:0:<game>`) like `/new`'s.
+- **A stepper** (`SettingField.stepper`, Q29: the timers): a row `➖ (d<i>) · the field (s<i>) · ➕ (u<i>)`; a press moves one
+  value along the list and stops at its ends, an unknown stored value stays put. A submenu with a stepper gives every
+  field its own row.
 - **A settings group** (`SettingField.group`: Avalon's 自訂 roles) is one blue button on ⚙️ (`g<i>`, the group's
   first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️. Its
   buttons go two a row only while every label fits half a phone's row (`labelWidth` ≤ 20: a CJK character counts
@@ -277,7 +298,7 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
 - **Migrations are additive and append-only** (`store/migrations.ts`): one per `user_version`, 1, 2, 3… with no gaps,
   each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
   v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`;
-  v3 (after P2's live checks) `tables.public`.
+  v3 (after P2's live checks) `tables.public`; v4 (the two-account live check's Q31) `tables.art` and `games.art`.
 - **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
   (D10), inside the commit that resolves the secret.
 - `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a

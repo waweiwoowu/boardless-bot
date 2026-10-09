@@ -46,10 +46,6 @@ export function messages(lang: Lang) {
     {command: 'leave', description: t('離開牌桌', 'Leave the table')},
     {command: 'role', description: t('再看一次我的身分', 'Show my role again')},
     {
-      command: 'history',
-      description: t('本局紀錄（投票與結果）', 'Game record (votes and results)'),
-    },
-    {
       command: 'name',
       description: t('設定暱稱（例：/name 小明）', 'Set your nickname (e.g. /name Amy)'),
     },
@@ -91,7 +87,6 @@ export function messages(lang: Lang) {
           '/table 目前的牌桌、座位與設定（遊戲中：把看板和按鈕重新排到最下面）\n' +
           '/leave 離開牌桌\n' +
           '/role 再看一次我的身分\n' +
-          '/history 本局紀錄（投票與結果）\n' +
           '/name 設定暱稱\n' +
           '/rules 遊戲規則\n' +
           '/stats 我的戰績（/stats 阿瓦隆 看詳細）\n' +
@@ -106,7 +101,6 @@ export function messages(lang: Lang) {
           '/table Your table, seats and settings (in a game: the board and buttons back at the bottom)\n' +
           '/leave Leave the table\n' +
           '/role Show my role again\n' +
-          '/history Game record (votes and results)\n' +
           '/name Set your nickname\n' +
           '/rules Game rules\n' +
           '/stats My record (/stats avalon for the details)\n' +

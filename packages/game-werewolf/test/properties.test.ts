@@ -44,9 +44,9 @@ const settingsArb: fc.Arbitrary<WerewolfSettings> = fc.record({
   decoys: fc.boolean(),
   nightMin: fc.constantFrom(0, 20, 30, 45),
   timers: fc.boolean(),
-  nightSeconds: fc.constantFrom(30, 60, 90, 120),
-  speechSeconds: fc.constantFrom(60, 90, 120, 180),
-  voteSeconds: fc.constantFrom(30, 45, 60, 90),
+  nightSeconds: fc.constantFrom(0, 30, 60, 90, 120),
+  speechSeconds: fc.constantFrom(0, 60, 90, 120, 180),
+  voteSeconds: fc.constantFrom(0, 30, 45, 60, 90),
   lastWordsSeconds: fc.constantFrom(30, 60, 90),
   sheriff: fc.boolean(),
   boom: fc.boolean(),
@@ -55,6 +55,8 @@ const settingsArb: fc.Arbitrary<WerewolfSettings> = fc.record({
   wolfKing: fc.boolean(),
   whiteWolf: fc.boolean(),
   selfVote: fc.boolean(),
+  // The two-part night (Q27): played whenever decoys are on too.
+  twoPart: fc.boolean(),
 });
 
 /** A count and settings the game accepts: a custom pick that can't be dealt falls back to the preset. */
@@ -152,8 +154,13 @@ function classOf(state: WerewolfState, viewer: number | null, seat: number): str
     state.idiot === seat ||
     state.duels.some((d) => d.seat === seat);
   if (shown) return `public:${seat}`;
-  // The dead at a 上帝視角 table see every role: two werewolves that self-destructed are told apart there.
-  if (viewer !== null && !state.alive[viewer - 1] && state.settings.deadSeeAll) {
+  // The dead at a 上帝視角 table see every role: two werewolves that self-destructed are told apart there — once their
+  // own badge and step are over, never during them (the two-account live check, 15 L1: this model used to say "dead",
+  // like the code, so it couldn't catch every role shown during a hunter's aim).
+  const stepsAhead =
+    viewer !== null &&
+    (state.queue.includes(viewer) || state.step?.seat === viewer || state.badge?.seat === viewer);
+  if (viewer !== null && !state.alive[viewer - 1] && state.settings.deadSeeAll && !stepsAhead) {
     return `role:${role}`;
   }
   const wolfShown =
@@ -260,6 +267,22 @@ describe('secrecy', () => {
               };
               assertHidden(werewolfGame, state, unsure, except(...knows));
             });
+            // A two-part night (Q27): how far a seat is through its night is its own, and so is the witch's yes to
+            // the antidote.
+            if (state.settings.twoPart && state.settings.decoys) {
+              night.answered.forEach((n, i) => {
+                const other = {
+                  ...state,
+                  tonight: {...night, answered: night.answered.with(i, n === 2 ? 1 : 2)},
+                };
+                assertHidden(werewolfGame, state, other, except(i + 1));
+              });
+              const witch = night.tasks.indexOf('witch') + 1;
+              if (witch > 0) {
+                const other = {...state, tonight: {...night, saving: !night.saving}};
+                assertHidden(werewolfGame, state, other, except(witch));
+              }
+            }
             // The witch's decision is hers alone.
             if (night.witch) {
               const witch = night.tasks.indexOf('witch') + 1;

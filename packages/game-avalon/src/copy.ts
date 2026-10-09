@@ -53,6 +53,11 @@ export function rolesLine(roles: readonly RoleId[], lang: Lang): string {
 }
 
 /** "1 分 30 秒" / "1 min 30 s": a deadline, as the settings and the lobby card say it. */
+/** A stage's time limit: its duration, or 不限時 for 0 (Q29). */
+export function limit(seconds: number, lang: Lang): string {
+  return seconds === 0 ? pick(lang)('不限時', 'no limit') : duration(seconds, lang);
+}
+
 export function duration(seconds: number, lang: Lang): string {
   const t = pick(lang);
   const m = Math.floor(seconds / 60);
@@ -96,11 +101,11 @@ export function lobbyLines(settings: AvalonSettings, players: number, lang: Lang
   }
   if (settings.timers) {
     const parts = [
-      t('選隊伍 ', 'team ') + duration(settings.teamSeconds, lang),
-      t('投票 ', 'vote ') + duration(settings.voteSeconds, lang),
-      t('出任務 ', 'quest ') + duration(settings.questSeconds, lang),
-      ...(settings.lady ? [t('湖中女神 ', 'Lady ') + duration(settings.ladySeconds, lang)] : []),
-      t('刺殺 ', 'Assassin ') + duration(settings.assassinSeconds, lang),
+      t('選隊伍 ', 'team ') + limit(settings.teamSeconds, lang),
+      t('投票 ', 'vote ') + limit(settings.voteSeconds, lang),
+      t('出任務 ', 'quest ') + limit(settings.questSeconds, lang),
+      ...(settings.lady ? [t('湖中女神 ', 'Lady ') + limit(settings.ladySeconds, lang)] : []),
+      t('刺殺 ', 'Assassin ') + limit(settings.assassinSeconds, lang),
     ];
     lines.push(t('⏱️ 時限：', '⏱️ Timers: ') + parts.join(t('・', ' · ')));
   }
@@ -162,7 +167,7 @@ export function settingLabel(key: string, lang: Lang): string {
     case 'questSeconds':
       return t('出任務', 'Quest cards');
     case 'ladySeconds':
-      return t('湖中女神', 'Lady of the Lake');
+      return t('湖中女神（開啟時）', 'Lady of the Lake (when on)');
     case 'assassinSeconds':
       return t('刺殺', 'Naming Merlin');
     default:
@@ -204,7 +209,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
     case 'questSeconds':
     case 'ladySeconds':
     case 'assassinSeconds':
-      return typeof value === 'number' ? duration(value, lang) : String(value);
+      return typeof value === 'number' ? limit(value, lang) : String(value);
     default:
       return String(value);
   }
@@ -327,7 +332,7 @@ export function rulesText(lang: Lang): string {
       '• 奧伯倫：不認識其他邪惡方，其他邪惡方也不認識奧伯倫；梅林看得到奧伯倫。\n' +
       '• 莫德雷德的爪牙：普通的邪惡方。\n\n' +
       '各輪任務人數：5 人 2・3・2・3・3｜6 人 2・3・4・3・4｜7 人 2・3・3・4*・4｜8–10 人 3・4・4・5*・5（* 需 2 張失敗）\n' +
-      '指令：/role 再看一次身分，/history 投票紀錄，/table 看板與按鈕。',
+      '指令：/role 再看一次身分，/table 看板與按鈕；投票紀錄：按投票結果或復盤下面的「📜 本局紀錄」。',
     '🏰 Avalon (5–10 players)\n' +
       "Good (Arthur's loyal servants) against Evil (Mordred's minions). The bot deals the roles in private; the " +
       'evil players know each other (except Oberon).\n\n' +
@@ -357,7 +362,7 @@ export function rulesText(lang: Lang): string {
       "• Oberon doesn't know the other evil players and they don't know Oberon; Merlin sees Oberon.\n" +
       '• Minion of Mordred: a plain evil player.\n\n' +
       'Team sizes: 5 players 2·3·2·3·3 | 6: 2·3·4·3·4 | 7: 2·3·3·4*·4 | 8–10: 3·4·4·5*·5 (* needs 2 Fails)\n' +
-      'Commands: /role shows your role again, /history the vote track, /table the board and buttons.',
+      'Commands: /role shows your role again, /table the board and buttons; the vote track: "📜 Game record" under the vote results or the review.',
   );
 }
 

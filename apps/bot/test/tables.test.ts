@@ -505,8 +505,11 @@ describe('/name, /table and /rules', () => {
     await lobby(w, [ming, hua]);
     await w.say(hua, '/name志明');
     expect(w.last(hua)).toBe('✅ 你在牌桌上的名字是「志明」。');
+    // /history left the menu and the hints (Q28): 📜 does it.
     await w.say(hua, '/histroy');
-    expect(w.last(hua)).toBe('沒有 /histroy 這個指令，你是要 /history 嗎？');
+    expect(w.last(hua)).toBe('我不認識這個指令。輸入 /help 看看能做什麼。');
+    await w.say(hua, '/tabel');
+    expect(w.last(hua)).toBe('沒有 /tabel 這個指令，你是要 /table 嗎？');
     await w.say(hua, '/stat');
     expect(w.last(hua)).toBe('沒有 /stat 這個指令，你是要 /stats 嗎？');
     // Nothing close: the usual answer. Owner commands are never suggested to anyone else.

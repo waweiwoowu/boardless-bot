@@ -1,3 +1,6 @@
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, type AvalonEvent, type RoleId} from '@boardless/game-avalon';
@@ -430,7 +433,7 @@ describe('/role and /history', () => {
     expect(w.last(ming)).toBe('這桌還沒有玩完任何一局。');
   });
 
-  it('shows a game ended early as its public record, after the seats have moved up', async () => {
+  it('shows a game ended early with every role, after the seats have moved up (15 §5)', async () => {
     const {w} = await started();
     await w.say(ming, '1 2');
     await w.tap(ming, '確認隊伍');
@@ -439,11 +442,14 @@ describe('/role and /history', () => {
     await w.tap(ming, '確定結束');
     await w.say(wang, '/leave'); // the seats renumber: Amy is 3 now
     await w.say(amy, '/history');
-    // No outcome, so no omniscient view (S2): the public record, numbered as that game was.
-    expect(w.last(amy)).toBe(
-      '📜 Vote track | Avalon 4821\n\nRound 1 (2 players)\n 1-1 👑1 → 1,2  rejected\n    ✅ 5  ❌ 1 2 3 4\n\n' +
-        'Rejections: round 1 ×1',
+    // Nobody plays it on: its record shows every role (the game's `reveal`), numbered as that game was — the
+    // two-account live check's "failed" self-save nobody could check. Still no result: it has no outcome.
+    expect(w.last(amy)).toMatch(
+      /^📜 Vote track \| Avalon 4821\n\nGood: .+\n😈 Evil: .+\n\nRound 1 \(2 players\)\n 1-1 👑1(😈)? → 1(😈)?,2(😈)?  rejected\n/,
     );
+    expect(w.last(amy)).toContain('Rejections: round 1 ×1');
+    const game = w.store.games.latestOfTable(w.tableOf(ming)!.id)!;
+    expect(w.store.games.players(game.id).every((p) => p.won === null)).toBe(true);
   });
 });
 
@@ -531,6 +537,87 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
       ),
     );
     expect(w.logs.filter((l) => l.includes('DefaultsApplied'))).toHaveLength(2);
+  });
+
+  it('counts down a timed prompt’s last 10 seconds, silently, on every prompt with the line (Q30)', async () => {
+    // The two-account live check: five deadlines passed unnoticed — the line said when, once.
+    const {w} = await online();
+    // The live prompt of a kind in a chat (the halfway reminder sends it again at 60 s, as a new message).
+    const live = (world: World, p: typeof wang, key: string) => {
+      const row = world.store.ui.live(p.id, world.tableOf(p)!.id, 'prompt', key)!;
+      return world.transport.get(p.id, row.message_id)!;
+    };
+    const line = () => live(w, ken, 'team').message.text.split('\n').at(-1);
+    await tick(w, 109_000);
+    expect(line()).toBe('⏰ 2 min to answer (closes at 12:02:00)');
+    const sent = w.transport.messages(ken.id).length;
+    await tick(w, 1_000);
+    expect(line()).toBe('⏳ 10 s left (closes at 12:02:00)');
+    expect(w.transport.messages(ken.id)).toHaveLength(sent); // an edit, not a new message
+    await tick(w, 5_000);
+    expect(line()).toBe('⏳ 5 s left (closes at 12:02:00)');
+    // A move doesn't put the old line back (the deadline is the same): the leader's pick edits the prompt.
+    await w.say(ken, '1');
+    expect(line()).toBe('⏳ 5 s left (closes at 12:02:00)');
+    await tick(w, 5_000); // the deadline: the vote opens, for everyone
+    const vote = w.transport.last(wang.id)!;
+    expect(vote.message.text).toMatch(/⏰ 限時 1 分 30 秒（12:03:30 截止）$/);
+    await w.tap(wang, '贊成'); // voted, still open (changeable until the last): it counts down too
+    await tick(w, 83_000); // 12:03:23 — 7 s left: then a restart
+    w.runner.stop();
+    const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
+    again.runner.recover(again.scheduler.now());
+    await again.settle();
+    await tick(again, 2_000);
+    for (const p of [wang, hua]) {
+      expect(live(again, p, 'vote').message.text.split('\n').at(-1)).toBe(
+        '⏳ 剩 5 秒（12:03:30 截止）',
+      );
+    }
+  });
+
+  it('steps each timer with ➖ / ➕, down to 不限時 — a stage that then has no deadline (Q29)', async () => {
+    // The two-account live check: − / + and 不限時 per stage, and the Lady's row there even with her off.
+    const w = world({codes: ['4821'], games});
+    await w.say(ming, '/new 阿瓦隆');
+    for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
+    await w.tap(ming, '設定');
+    await w.tap(ming, '模式'); // → 線上: the timers on
+    await w.tap(ming, '首任隊長'); // random → seat 1
+    await w.tap(ming, '各階段時限');
+    const card = () => {
+      const row = w.store.ui.live(ming.id, w.tableOf(ming)!.id, 'lobby')!;
+      return w.transport.get(ming.id, row.message_id)!.message;
+    };
+    const rows = () => (card().buttons ?? []).map((r) => r.map((b) => b.label).join(' '));
+    const press = (row: number, col: number) =>
+      w.pressData(ming, (card().buttons![row]![col] as {data: string}).data);
+    expect(rows()).toEqual([
+      '➖ 選隊伍：2 分 ➕',
+      '➖ 投票：1 分 30 秒 ➕',
+      '➖ 出任務：1 分 ➕',
+      '➖ 湖中女神（開啟時）：1 分 30 秒 ➕',
+      '➖ 刺殺：3 分 ➕',
+      '⬅️ 返回',
+    ]);
+    await press(1, 2);
+    expect(rows()[1]).toBe('➖ 投票：2 分 ➕');
+    for (let i = 0; i < 7; i++) await press(1, 0); // past the lowest: it stays there
+    expect(rows()[1]).toBe('➖ 投票：不限時 ➕');
+    await press(1, 1); // the middle still cycles
+    expect(rows()[1]).toBe('➖ 投票：15 秒 ➕');
+    await press(1, 0);
+    expect(card().text).toContain('\n⏱️ 時限：選隊伍 2 分・投票 不限時・出任務 1 分・刺殺 3 分');
+    await w.say(ming, '/go');
+    // Online the seats are reversed in the test world: 1 Ken leads.
+    expect(w.last(ken)).toMatch(/\n\n⏰ 2 min to answer \(closes at 12:02:00\)$/);
+    await w.say(ken, '1 2');
+    await w.tap(ken, 'Confirm');
+    expect(w.last(wang)).toMatch(/^🗳️/);
+    expect(w.last(wang)).not.toContain('⏰');
+    w.scheduler.advance(30 * 60_000);
+    await w.settle();
+    expect(w.logs.some((l) => l.includes('DefaultsApplied') || l.includes('reminded'))).toBe(false);
   });
 
   it('relays "ok" typed during an online vote as table talk, not a vote (Q23; 14 F8, C9)', async () => {
@@ -979,14 +1066,36 @@ describe('the outro: the result alone first, then the review (the friends’ gam
     expect(w.buttonsOf(tidied)).toEqual([]);
     const review = w.transport.last(wang.id)!;
     expect(review.message.text).toMatch(
-      /^📜 復盤｜阿瓦隆 4821\n[\s\S]*\n📜 每一次提案誰贊成、誰反對：輸入 \/history\n\n按「▶️ 繼續」回到牌桌，或等 20 秒。$/,
+      /^📜 復盤｜阿瓦隆 4821\n[\s\S]*\n📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」\n\n按「▶️ 繼續」回到牌桌，或等 20 秒。$/,
     );
+    const labels = (m: {message: {buttons?: unknown}}) =>
+      w.buttonsOf(m as Parameters<typeof w.buttonsOf>[0]).map((b) => b.label);
+    expect(labels(review)).toEqual(['📜 本局紀錄', '▶️ 繼續']);
+    // Q28 (the two-account live check): 📜 turns the review into the record in place, ⬅️ turns it back — no new
+    // message, ▶️ still there while the outro is on it.
+    const sent = w.transport.messages(wang.id).length;
+    expect(await w.tap(wang, '本局紀錄')).toEqual({});
+    const asRecord = w.transport.get(wang.id, review.id)!;
+    expect(asRecord.message.text).toMatch(
+      /^📜 投票紀錄｜阿瓦隆 4821\n[\s\S]*\n\n按「▶️ 繼續」回到牌桌，或等 20 秒。$/,
+    );
+    expect(labels(asRecord)).toEqual(['⬅️ 回到復盤', '▶️ 繼續']);
+    expect(await w.tap(wang, '回到復盤')).toEqual({});
+    expect(w.transport.get(wang.id, review.id)!.message.text).toMatch(/^📜 復盤｜阿瓦隆 4821/);
+    expect(w.transport.messages(wang.id)).toHaveLength(sent);
     expect(w.texts(wang).some((t) => t.includes('上一局'))).toBe(false);
     expect(await w.tap(wang, '繼續')).toEqual({});
-    expect(w.transport.get(wang.id, review.id)!.message.text).toMatch(/輸入 \/history$/);
+    // The review keeps 📜 once the outro is over, for as long as the table stays on this game.
+    const kept = w.transport.get(wang.id, review.id)!;
+    expect(kept.message.text).toMatch(/按下面的「📜 本局紀錄」$/);
+    expect(labels(kept)).toEqual(['📜 本局紀錄']);
     expect(w.last(wang)).toContain('\n上一局：');
-    // No vote track at the end any more: /history has it.
+    // No vote track at the end any more: 📜 has it.
     expect(w.texts(wang).some((t) => t.startsWith('📜 投票紀錄'))).toBe(false);
+    const toRecord = w.buttonsOf(kept).find((b) => b.label === '📜 本局紀錄')!;
+    expect(await w.pressData(wang, (toRecord as {data: string}).data)).toEqual({});
+    expect(w.transport.get(wang.id, review.id)!.message.text).toMatch(/^📜 投票紀錄｜阿瓦隆 4821/);
+    expect(labels(w.transport.get(wang.id, review.id)!)).toEqual(['⬅️ 回到復盤']);
     // The others are still on the result, until 20 s after the end.
     expect(w.last(hua)).toMatch(/或等 20 秒。$/);
     const late = w.find(hua, '看復盤').data;
@@ -1018,6 +1127,35 @@ describe('the outro: the result alone first, then the review (the friends’ gam
     expect(texts.some((t) => t.includes('上一局'))).toBe(false);
     expect(texts.slice(review + 1).some((t) => t.startsWith('🎭'))).toBe(true);
     expect(w.runner.outroHeld(w.tableOf(ming)!.id, hua.id)).toBe(false);
+  });
+
+  it('keeps 📜 on the review until the table moves on — across a restart — then the button has expired (Q28)', async () => {
+    const w = await ended();
+    const reviewOf = (p: typeof hua) => {
+      const m = w.transport.messages(p.id).find((x) => x.message.text.startsWith('📜 復盤'))!;
+      const data = (w.buttonsOf(m).find((b) => b.label === '📜 本局紀錄') as {data: string}).data;
+      return {id: m.id, data};
+    };
+    for (const p of [hua, ming]) {
+      await w.tap(p, '看復盤');
+      await w.tap(p, '繼續');
+    }
+    const huas = reviewOf(hua);
+    const mings = reviewOf(ming);
+    // After a restart the review is rebuilt from the log on the press.
+    w.runner.stop();
+    const after = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
+    after.runner.recover(after.scheduler.now());
+    await after.settle();
+    expect(await after.pressData(hua, huas.data)).toEqual({});
+    expect(after.transport.get(hua.id, huas.id)!.message.text).toMatch(/^📜 投票紀錄｜阿瓦隆 4821/);
+    // A rematch: the table moves on. Hua's review — known again since the press — loses its button; Ming's, which
+    // the restart forgot, keeps its text and button, and the button has expired.
+    await after.tap(ming, '再來一局');
+    expect(after.buttonsOf(after.transport.get(hua.id, huas.id)!)).toEqual([]);
+    expect(after.transport.get(hua.id, huas.id)!.message.text).toMatch(/^📜 復盤｜阿瓦隆 4821/);
+    expect(await after.pressData(ming, mings.data)).toEqual({text: '這個按鈕已過期'});
+    expect(await after.pressData(hua, huas.data)).toEqual({text: '這個按鈕已過期'});
   });
 });
 
@@ -1115,5 +1253,79 @@ describe('🖼 the role picture (game images, 2026-10-05)', () => {
     await w.say(ming, '/end');
     await w.tap(ming, '確定結束');
     expect(w.transport.get(wang.id, shown.id)!.deleted).toBe(true);
+  });
+});
+
+describe('🎨 畫風 (art styles, Q31)', () => {
+  /** An ART_DIR with one style that has Merlin's picture only (the rest fall back to the default's). */
+  function artDir(): string {
+    const dir = mkdtempSync(join(tmpdir(), 'boardless-art-'));
+    mkdirSync(join(dir, 'watercolor', 'avalon', 'roles'), {recursive: true});
+    writeFileSync(
+      join(dir, 'watercolor', 'style.json'),
+      JSON.stringify({name: {zh: '水彩', en: 'Watercolour'}}),
+    );
+    writeFileSync(
+      join(dir, 'watercolor', 'avalon', 'roles', 'merlin.png'),
+      Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+    );
+    writeFileSync(
+      join(dir, 'watercolor', 'avalon', 'manifest.json'),
+      JSON.stringify({'roles/merlin': {file: 'roles/merlin.png'}}),
+    );
+    return dir;
+  }
+
+  it('offers the styles on ⚙️ — the default, each one, 🎲 — and deals a game with the one chosen', async () => {
+    const art = artDir();
+    try {
+      const w = world({codes: ['4821'], games, config: {artDir: art}});
+      await w.say(ming, '/new 阿瓦隆');
+      for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
+      await w.tap(ming, '設定');
+      const labels = () => w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label);
+      expect(labels()).toContain('🎨 畫風：預設');
+      await w.tap(ming, '畫風');
+      expect(labels()).toContain('🎨 畫風：水彩');
+      expect(w.pinned(hua)[0]).toContain('🎨 畫風：水彩');
+      expect(w.pinned(amy)[0]).toContain('🎨 Art: Watercolour');
+      await w.tap(ming, '畫風');
+      expect(labels()).toContain('🎨 畫風：🎲 每局隨機');
+      await w.tap(ming, '畫風');
+      expect(labels()).toContain('🎨 畫風：預設');
+      expect(w.pinned(hua)[0]).not.toContain('畫風');
+      await w.tap(ming, '畫風'); // 水彩 again
+      await w.tap(ming, '返回');
+      await w.say(ming, '/go');
+      const table = w.tableOf(ming)!;
+      const game = w.store.games.get(w.runner.gameOf(table.id)!)!;
+      expect(game.art).toBe('watercolor');
+      // 🖼: the style's picture for the role it has, the default's for one it lacks.
+      const sent = async (p: Person) => {
+        await w.tap(p, p.lang === 'en' ? 'Role picture' : '角色圖');
+        return w.transport.messages(p.id).findLast((m) => m.message.photo)!.message.photo!.file;
+      };
+      const roles = JSON.parse(w.store.games.events(game.id)[0]!.payload_json).roles as string[];
+      const merlin = FIVE[roles.indexOf('merlin')]!;
+      const other = FIVE[roles.findIndex((r) => r !== 'merlin')]!;
+      expect(await sent(merlin)).toBe(join(art, 'watercolor', 'avalon', 'roles', 'merlin.png'));
+      expect(await sent(other)).not.toContain(art);
+    } finally {
+      rmSync(art, {recursive: true, force: true});
+    }
+  });
+
+  it('shows no 🎨 when there is no style, and a style gone from disk deals the default', async () => {
+    const w = world({codes: ['4821'], games});
+    await w.say(ming, '/new 阿瓦隆');
+    for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
+    await w.tap(ming, '設定');
+    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).some((b) => b.label.includes('畫風'))).toBe(
+      false,
+    );
+    w.store.tables.setArt(w.tableOf(ming)!.id, 'watercolor', 0);
+    await w.tap(ming, '返回');
+    await w.say(ming, '/go');
+    expect(w.store.games.get(w.runner.gameOf(w.tableOf(ming)!.id)!)!.art).toBeNull();
   });
 });

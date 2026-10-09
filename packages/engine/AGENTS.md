@@ -53,6 +53,10 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   it at once, so the log has it and the outcome can mark the seat `left` (`SeatResult.left`: no result in the
   statistics); `remove(state, seat)` is the host's 🚪 for a departed seat (Werewolf: out, as a death), undefined when
   it can't be taken out now. A game without them still works: the seat gets its defaults, and is credited.
+- **A game ended early (`reveal`, 15 §5):** `reveal(state)` is the state of an aborted game as its record shows it —
+  marked over, every secret out, **no outcome** (no result, no statistics); the runtime asks its omniscient view for
+  the record only. Without it, an ended game's record is the public view. A quest card or anything never revealed stays
+  out of every view, this one too.
 - **Statistics (P3):** `stats(state)` writes each seat's numbers at the end; the bot sums them per player into a
   `PlayerRecord` (games, wins, per team and role, every number summed — overall, per team, per role) and the UI's
   `record(record, lang, detail)` words it for `/stats` (a line or two, or the whole card). Public facts and the
@@ -80,6 +84,9 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
   `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.
+- **Steppers (the two-account live check, Q29):** a `SettingField` with `stepper: true` is drawn as
+  `[ ➖ ] [ label: value ] [ ➕ ]` — its `values` in order, ➖ / ➕ one step and stopping at the ends, the middle still
+  cycling. A timer's `0` is 不限時: the game gives that stage no deadline (both games' timers, Werewolf's shortest night).
 - **Settings:** `validate(settings, players, mode)` lists what keeps the table from starting at this count and mode
   (Avalon refuses the eyes-closed script online); a field's `shown(settings)` hides it from the menu and the settings
   line when it doesn't apply (Avalon's role toggles outside 自訂); fields with the same `group` get one button on the

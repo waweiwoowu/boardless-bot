@@ -1177,7 +1177,8 @@ function stageSeconds(state: AvalonState): number | null {
  */
 function deadlines(state: AvalonState): Deadline<AvalonAction>[] {
   const seconds = stageSeconds(state);
-  if (seconds === null || !state.since) return [];
+  // 0 = 不限時 for this stage (Q29): no deadline, no reminder, no countdown — the host's ⏭️ still works.
+  if (!seconds || !state.since) return [];
   return [
     {
       key: state.stage,
@@ -1434,6 +1435,9 @@ export const avalonRules: GameModule<
   awaited,
   talk,
   // A departed seat is recorded (Q22): its result isn't counted, and a departed Assassin's call passes on.
+  // A game ended early: its record shows every role, as at the end (no winner, so no outcome). Quest cards stay out of
+  // every view (D10).
+  reveal: (state) => ({...state, stage: 'over'}),
   leave: (state, seat) => (state.stage === 'over' ? undefined : {type: 'left', seat}),
   parseText,
   autoplay,

@@ -60,6 +60,17 @@ the election, counts the votes and announces every result, so nobody sits out to
    - **平民, 獵人, 白痴, 騎士:** a "suspect" pick that does nothing (it's kept for the statistics) — so no screen shows
      who has a role.
 
+   **🌙 夜晚兩段 (the two-part night, on by default in person).** In the two-account live check the witch was the one
+   player with nothing to do until the wolves decided — hers the one prompt still open while everyone else's said
+   "✅ 已確定". With this house rule the night has two parts **for everyone**: first every living player's pick as
+   above — **the witch's is a suspect, like a villager's** — and once the pack has decided, every prompt turns at the
+   same moment (edited in place: nothing buzzes) into the **second part's two questions**: the witch's antidote, then
+   her poison (both every night: 🙅 where a potion can't be used, and the poison's is a 🙅 on a night she saved); a
+   guess for anyone else ("猜猜今晚誰被刀了", "你最懷疑誰是狼" — they do nothing). The prompt says where you are
+   ("第二段・第 1 題（共 2 題）"), the same words for everyone at that point; 👁 says what your question is. Dawn comes once
+   everyone has answered all three (and after the shortest night). The prompt also asks everyone to keep their eyes
+   on the phone until dawn. Without decoys (online) the house rule doesn't apply.
+
    Online, only the players who act get a night prompt: the wolves, the seer and the guard at once, the witch once the
    wolves have decided; a confirmed pick loses its buttons.
 6. **The sheriff election (⭐, the first day — when 警長 is on, the default).** Dawn doesn't tell the night yet: as at a
@@ -138,7 +149,7 @@ the election, counts the votes and announces every result, so nobody sits out to
 11. **The exile vote (🗳️):** like a night pick, two taps — a seat or **🙅 棄票**, which can still change, then
     **✅ 確定** (grey until there is a pick). Once confirmed the prompt says "✅ 你投了：…" without buttons, and the
     board marks the seat ✅ (a pick alone shows nothing). The last ✅ reveals the vote, and the **day section** shows it
-    seat by seat under the night's deaths (`/history` and 📜 on the section have the earlier days); the sheriff's
+    seat by seat under the night's deaths (📜 on the section has the earlier days); the sheriff's
     ballot counts 1.5, marked ⭐:
     ```
     📊 第 3 天的結果
@@ -171,8 +182,9 @@ the election, counts the votes and announces every result, so nobody sits out to
 | 📜 本桌規則 › (house rules) | the rules groups disagree on, below | standard |
 | 👻 上帝視角 (the dead see all) | 關 · 開 — the dead see every role in their 👁 | 開 online, 關 in person |
 | 🌙 夜晚大家都點 (everyone taps at night) | 開 · 關 — every living player gets the night prompt | 開 in person, 關 online |
-| 🌙 夜晚最短 (shortest night) | 關 · 20 秒 · 30 秒 · 45 秒 — plus up to 10 s at random | 20 秒 in person, 關 online |
-| ⏱️ 時限 (timers) | 關 · 開 — each on its own menu (⏱️ 各階段時限 ›): 夜晚 30 s–2 min, 發言 1–3 min, 投票 30 s–1 min 30 s, 遺言／技能 30 s–1 min 30 s | 開 online (1 min · 1 min 30 s · 45 s · 1 min), 關 in person |
+| 🌙 夜晚兩段 (the two-part night) | 開 · 關 — with 夜晚大家都點 on: everyone picks, then everyone answers two more once the wolves decide (above) | 開 in person |
+| 🌙 夜晚最短 (shortest night) | ➖ / ➕: 關 · 10 · 20 · 30 · 45 · 60 · 90 秒 — plus up to 10 s at random | 20 秒 in person, 關 online |
+| ⏱️ 時限 (timers) | 關 · 開 — each on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕**, down to **不限時** (that stage alone untimed; the host's ⏭️ still works): 夜晚 30 s–3 min, 發言 30 s–4 min, 投票 15 s–1 min 30 s, 遺言／技能 30 s–2 min. A timed prompt counts down its last 10 seconds | 開 online (1 min · 1 min 30 s · 45 s · 1 min), 關 in person |
 | ⭐ 警長 (the sheriff) | 選 · 不選 | 選 |
 
 Switching 模式 (面對面 / 線上) applies that mode's defaults. The **house rules** (📜 本桌規則 ›) start at the standard
@@ -223,8 +235,8 @@ explained on the lobby card and blocks ▶️ ("9 人局最多 4 個狼人，選
 | 騎士 Knight | by day, that the duel is theirs — ⚡ 發動技能 or /duel (and once it is used) |
 | 守衛 · 獵人 · 白痴 · 平民 | their own role |
 
-All of it is in the 👁 popup, never in a message. At a 上帝視角 table the dead see every role there too — meant to
-start once their last words and any shot are over; today it starts at death (see Known issues).
+All of it is in the 👁 popup, never in a message. At a 上帝視角 table the dead see every role there too — once their
+own badge, last words and any shot are over, never during them.
 
 ## Role pictures
 
@@ -260,8 +272,9 @@ The role card has **🖼 角色圖** beside 👁: your role's picture, **blurred
 
 ## Commands at a Werewolf table
 
-`/role` (the role card again) · `/history` (every vote, seat by seat, and who died each night; after the game, every
-role and every night's actions too) · `/table` (the board and your open prompt again) · `/rules` · `/leave`; and the
+`/role` (the role card again) · **📜 本局紀錄** on the day section, the review and the post-game card (every vote,
+seat by seat, and who died each night; after the game, every role and every night's actions too — `/history` is
+retired) · `/table` (the board and your open prompt again) · `/rules` · `/leave`; and the
 two typed moves, **/boom** (a werewolf's self-destruct) and **/duel <seat>** (the knight's duel) — also behind
 **⚡ 發動技能** on your latest message by day. Every other move is a button: typed text is no move (the owner's live check) — in person the bot points at the buttons, online it is table
 talk. The host's board carries 🏁 to end a game early (after a confirmation).
@@ -324,15 +337,15 @@ Anything else — a good player at night, someone out of turn, anyone during a v
 ## Known issues (2026-10-06)
 
 **Found in the two-account live check** (the evening of 2026-10-06,
-[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)), to be fixed on
-`fix/live-check-2`:
+[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) and fixed on
+`feat/live-check-2` — until a build with it runs, keep 👻 上帝視角 off:
 
-- **Keep 👻 上帝視角 off for now — online too, where it is on by default.** A dead player's 👁 shows every role from
-  the moment they die, *during* their own last words: a hunter or a wolf king would shoot knowing every role, a white
-  wolf king take the seer, a sheriff hand the badge to the right player, and the last words could name every wolf.
-- **The witch's 👁 says "今晚救了 null 號"** after she saves anyone. The save itself works (her antidote shows 0).
-- **"My self-save didn't work"** — check 同守同救: if the guard protected the witch the same night, she dies at a 死亡
-  table. Nothing says so yet; the review will.
+- **上帝視角 during one's own last words:** a dead player's 👁 showed every role from the moment of death, so a hunter or
+  a wolf king could aim, a white wolf king take and a sheriff pass the badge knowing every role. The sight now begins
+  once their own badge, last words and shot are over.
+- **The witch's 👁 said "今晚救了 null 號"** after any save (the save itself worked); it names the seat now.
+- **"My self-save didn't work"** — it was 同守同救: the guard had protected the witch the same night, and at a 死亡 table
+  that kills. The review now says "同守同救：2 號出局", and the guard's and witch's 👁 say "同守同救會死".
 
 [The review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)'s findings are
 fixed (`fix/p5-review`, merged as PR #19; 14 §10): no grey ✅ (a ✅ before a pick is plain and says "先點一位玩家"); after ✅ your

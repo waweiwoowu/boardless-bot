@@ -895,7 +895,9 @@ describe('the review before P6’s rules questions (Q24, F16)', () => {
     const old = at({});
     const {selfVote: _, ...settings} = old.settings;
     expect(args({...old, settings: settings as WerewolfSettings}, 4)).toContain('4');
-    expect(werewolfSettings.fields.at(-1)).toMatchObject({key: 'selfVote', group: 'houserules'});
+    // Appended after the review's fields (a ⚙️ button carries its field's index); the two-part night came after it.
+    expect(werewolfSettings.fields.at(-2)).toMatchObject({key: 'selfVote', group: 'houserules'});
+    expect(werewolfSettings.fields.at(-1)).toMatchObject({key: 'twoPart'});
   });
 
   it('skips the sheriff election when the held night’s deaths decide the game (F16)', () => {
@@ -907,5 +909,42 @@ describe('the review before P6’s rules questions (Q24, F16)', () => {
     // A night that decides nothing still holds the election first.
     const quiet = night(dealt(roles, SHERIFF), {kill: 2});
     expect(types(quiet.events)).toContain('ElectionBegan');
+  });
+});
+
+describe('上帝視角 after one’s own steps (the two-account live check, 15 L1)', () => {
+  // A dead player saw every role during their own last words: a hunter's aim, a white wolf king's take and a sheriff's
+  // badge would have been made knowing every role. The sight comes once the seat's own badge and step are over.
+  const sight = (s: WerewolfState, seat: number) => werewolfRules.view(s, {seat}).deadSight;
+
+  it('waits for a dead sheriff’s badge and step', () => {
+    let s = night(dealt(NINE, {...SHERIFF, deadSeeAll: true}), {kill: 1}).state;
+    s = voteAll(endSpeeches(enlist(s, [1, 7]).state), {2: 1, 3: 1, 4: 1}).state;
+    expect(s.stage).toBe('badge');
+    expect(sight(s, 1)).toBeNull();
+    s = hand(s, 1, 6).state;
+    expect(s.step?.seat).toBe(1);
+    expect(sight(s, 1)).toBeNull();
+    s = play(s, {seat: 1}, {type: 'pass'}).state;
+    expect(sight(s, 1)).toEqual(NINE);
+  });
+
+  it('waits for each of a dawn’s dead in turn — the hunter at his aim, the next one in the queue', () => {
+    let s = night(dealt(NINE, {deadSeeAll: true}), {kill: 3, poison: 5}).state;
+    expect(s.queue).toEqual([3, 5]);
+    expect(sight(s, 3)).toBeNull();
+    expect(sight(s, 5)).toBeNull();
+    s = play(s, {seat: 3}, {type: 'aim', target: 7}).state;
+    expect(sight(s, 3)).toBeNull();
+    s = play(s, {seat: 3}, {type: 'shoot'}).state;
+    // 7, shot, has a step of their own now; 3 is done.
+    expect(sight(s, 3)).toEqual(NINE);
+    expect(sight(s, 7)).toBeNull();
+    expect(sight(s, 5)).toBeNull();
+    s = passSteps(s);
+    for (const seat of [3, 5, 7]) expect(sight(s, seat)).toEqual(NINE);
+    // The living never get it, nor anyone at a table without 上帝視角.
+    expect(sight(s, 1)).toBeNull();
+    expect(sight(passSteps(night(dealt(NINE), {kill: 3}).state), 3)).toBeNull();
   });
 });

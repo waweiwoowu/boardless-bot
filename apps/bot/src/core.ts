@@ -101,7 +101,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
   }
   const games = createRegistry(opts.games ?? gamesFor(config), {prod: config.appEnv === 'prod'});
   // Each game's pictures (its assets/manifest.json), read once (03 §3, game images).
-  const assets = new AssetCatalog(games.list(), log);
+  const assets = new AssetCatalog(games.list(), log, config.artDir);
   // The services refer to each other through these late-bound hooks: the outbox reports a 403 to the tables, the
   // runner reports ends to the tables and every dispatch to the dev tools.
   let tables: TableService | undefined;
@@ -137,6 +137,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     runner,
     scheduler,
     log,
+    assets,
     ...(opts.code ? {code: opts.code} : {}),
     ...(opts.shuffle ? {shuffle: opts.shuffle} : {}),
   });

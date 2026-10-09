@@ -56,7 +56,8 @@ before the bot or the console sees it.
 - **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
   name) and `CREDITS.md`; `index.ts` points `GameDef.assets` there, `roleImage` names `roles/<myRole>`. Every role in
   `ROLES` needs its picture (a test checks).
-- **The end:** `summary` is the review alone, ending with the `/history` hint; the vote track is no longer sent.
+- **The end:** `summary` is the review alone, ending with the hint to its 📜 本局紀錄 (the runtime's button on that
+  message, Q28); the vote track is no longer sent.
 - **The team's ✅** is plain until the draft has the team's size, green then — never grey (Q20: Telegram Web can't show
   it); a press before gets `decide`'s `team_size` refusal, the count it needs.
 - **Typed votes in person only (Q23):** the deal records the mode (`Dealt.mode`; absent in a log from before 2026-10-06 =
@@ -92,10 +93,9 @@ before the bot or the console sees it.
 `evolve`'s default branch (F3: it throws on an unknown event type). **Left as recommended:** the vote prompt shows the
 seat's own vote before the reveal (F17).
 
-**Open from the two-account live check** ([15 L3](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md),
-2026-10-06), for `fix/live-check-2`: `history()` prints a round's withdrawals before all its proposals — with two ↩️ in
-one round the record reads out of order; it must interleave them by attempt (a ↩️ before the proposal that took its
-number). Proposed, for the owner (Q28–Q30): 📜 on the review instead of `/history`, timer steppers with 不限時 (the
+**From the two-account live check** ([15 L3](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md),
+2026-10-06), **fixed on `feat/live-check-2`**: `history()` printed a round's withdrawals before all its proposals; it
+now sorts them together by attempt, a ↩️ before the proposal that took its number. Proposed, for the owner (Q28–Q30): 📜 on the review instead of `/history`, timer steppers with 不限時 (the
 Lady's row always shown), a last-10-seconds countdown.
 
 ## Tests

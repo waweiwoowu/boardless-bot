@@ -66,6 +66,11 @@ export function rolesLine(roles: readonly RoleId[], lang: Lang): string {
 }
 
 /** "1 分 30 秒" / "1 min 30 s": a deadline, as the settings and the lobby card say it. */
+/** A stage's time limit: its duration, or 不限時 for 0 (Q29). */
+export function limit(seconds: number, lang: Lang): string {
+  return seconds === 0 ? pick(lang)('不限時', 'no limit') : duration(seconds, lang);
+}
+
 export function duration(seconds: number, lang: Lang): string {
   const t = pick(lang);
   const m = Math.floor(seconds / 60);
@@ -138,10 +143,10 @@ export function lobbyLines(settings: WerewolfSettings, players: number, lang: La
     lines.push(
       t('⏱️ 時限：', '⏱️ Timers: ') +
         [
-          t('夜晚 ', 'night ') + duration(settings.nightSeconds, lang),
-          t('發言 ', 'speech ') + duration(settings.speechSeconds, lang),
-          t('投票 ', 'vote ') + duration(settings.voteSeconds, lang),
-          t('遺言 ', 'last words ') + duration(settings.lastWordsSeconds, lang),
+          t('夜晚 ', 'night ') + limit(settings.nightSeconds, lang),
+          t('發言 ', 'speech ') + limit(settings.speechSeconds, lang),
+          t('投票 ', 'vote ') + limit(settings.voteSeconds, lang),
+          t('遺言 ', 'last words ') + limit(settings.lastWordsSeconds, lang),
         ].join(t('・', ' · ')),
     );
   }
@@ -205,6 +210,8 @@ export function settingLabel(key: string, lang: Lang): string {
       return t('👻 上帝視角', '👻 The dead see all');
     case 'decoys':
       return t('🌙 夜晚大家都點', '🌙 Everyone taps at night');
+    case 'twoPart':
+      return t('🌙 夜晚兩段', '🌙 Two-part night');
     case 'nightMin':
       return t('🌙 夜晚最短', '🌙 Shortest night');
     case 'timers':
@@ -274,6 +281,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
       return value ? t('選', 'elected') : t('不選', 'none');
     case 'deadSeeAll':
     case 'decoys':
+    case 'twoPart':
     case 'timers':
       return value ? t('開', 'on') : t('關', 'off');
     case 'nightMin':
@@ -282,7 +290,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
     case 'speechSeconds':
     case 'voteSeconds':
     case 'lastWordsSeconds':
-      return typeof value === 'number' ? duration(value, lang) : String(value);
+      return typeof value === 'number' ? limit(value, lang) : String(value);
     default:
       return String(value);
   }
@@ -375,6 +383,16 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
       );
     case 'witch_no_poison':
       return t('毒藥已經用完了：只能按 🙅', 'The poison is gone: you can only tap 🙅');
+    case 'witch_no_antidote':
+      return t(
+        '今晚解藥不能用：這題按 🙅 再按 ✅',
+        'The antidote can’t be used tonight: tap 🙅, then ✅',
+      );
+    case 'witch_one_potion':
+      return t(
+        '今晚已經用了解藥，一晚只能用一瓶：這題按 🙅 再按 ✅',
+        'You used the antidote tonight, one potion a night: tap 🙅, then ✅',
+      );
     case 'witch_poison_self':
       return t('不能毒自己', "You can't poison yourself");
     case 'not_your_turn':
@@ -448,7 +466,8 @@ export function rulesText(lang: Lang): string {
       '• 預言家：查驗一人是好人還是狼人，確定後結果在 👁。\n' +
       '• 守衛：守護一人（可以守自己），不能連續兩晚守同一人。\n' +
       '• 女巫：一瓶解藥、一瓶毒藥，整局各一次，一晚只能用一瓶。狼人決定後，先問解藥：看到誰被殺，點他＝救，🙅＝不救，按 ✅；不救就接著問毒藥：點一位＝毒（被殺的人也可以），🙅＝不用，按 ✅。\n' +
-      '• 面對面時，每個活著的人都會收到一樣的夜晚按鈕：平民點的只是「懷疑對象」（賽後統計用），這樣看別人的手機也看不出誰有身分。\n\n' +
+      '• 面對面時，每個活著的人都會收到一樣的夜晚按鈕：平民點的只是「懷疑對象」（賽後統計用），這樣看別人的手機也看不出誰有身分。\n' +
+      '• 夜晚兩段（面對面預設開）：大家先點一位（女巫點的是懷疑對象）；狼人決定後，每個人再答兩題——女巫是解藥、毒藥，其他人是猜一猜（沒有作用）——所以沒有人只是在等。\n\n' +
       '警長（有開的話）：第一夜之後、公布死訊之前先選警長，昨晚出局的人也還能參加。每個人決定上不上警，再按「✅ 確定」；上警的人輪流發言，隨時可以「🏳️ 退水」（退水的人不能投票）；沒上警的人投票，平票就 PK 再投一次，再平就沒有警長。只有一人上警就直接當選。警長：放逐投票算 1.5 票；每天決定發言從哪邊開始，自己最後發言；出局時把警徽交給一人或撕掉。\n\n' +
       '天亮：公布昨晚出局的人（不說原因）。同守同救的人會死；被毒的人一定死。\n' +
       '白天：\n' +
@@ -460,7 +479,7 @@ export function rulesText(lang: Lang): string {
       '• 騎士：白天發言時（競選警長除外）輸入 /duel 座號，決鬥一次：對方是狼人就出局，直接天黑；是好人，騎士出局，白天繼續。\n\n' +
       '勝利：狼人全部出局，好人勝。屠邊：神職全部出局或平民全部出局，狼人勝；屠城：好人全部出局，狼人勝。每次有人出局都會檢查。\n\n' +
       '本桌規則（房主可在設定改）：女巫只有第一晚可以自救；同守同救會死；只有第一晚死者有遺言（白天出局的都有，自爆、被帶走、決鬥的除外）；狼人意見不同時選最多的；放逐平票 PK 一次；翻牌的白痴不能再被放逐；狼人可以自爆，競選時自爆就沒有警長。\n' +
-      '指令：/role 再看一次身分，/history 本局紀錄，/table 看板與按鈕。',
+      '指令：/role 再看一次身分，/table 看板與按鈕；本局紀錄：按白天結果或復盤下面的「📜 本局紀錄」。',
     '🐺 Werewolf (6–12 players)\n' +
       'Good (the gods and the villagers) against the Wolves. The bot is the narrator: it deals, runs the night, ' +
       'counts the votes and tells the results, so everyone plays.\n\n' +
@@ -475,7 +494,10 @@ export function rulesText(lang: Lang): string {
       'first: she sees who they attacked, taps them to save them or 🙅, then ✅; no save, and the poison next: a ' +
       'player (the attacked one too) or 🙅, then ✅.\n' +
       '• In person every living player gets the same night buttons: a villager’s pick is only a "suspect" (for ' +
-      'the stats), so no screen shows who has a role.\n\n' +
+      'the stats), so no screen shows who has a role.\n' +
+      '• The two-part night (on in person by default): everyone picks first (the witch a suspect); once the wolves ' +
+      'have decided, everyone answers two more — the witch the antidote and the poison, the others a guess that does ' +
+      'nothing — so nobody is the one just waiting.\n\n' +
       'The sheriff (when on): after the first night, before its deaths are told, the table elects a sheriff — the ' +
       'night’s dead still take part. Everyone says whether they run, then "✅ Confirm"; the candidates speak in ' +
       'turn and may withdraw any time ("🏳️ Withdraw": no vote then); the others vote, a tie goes to a PK, a second ' +
@@ -502,6 +524,6 @@ export function rulesText(lang: Lang): string {
       'dies; last words for the first night’s dead only (the day’s always, but a self-destruct, a take or a duel); ' +
       'the wolves split goes to the most picked; one PK on a tied exile; a revealed idiot can’t be exiled again; ' +
       'the wolves may self-destruct, and in the election that leaves no sheriff.\n' +
-      'Commands: /role shows your role again, /history the game record, /table the board and buttons.',
+      'Commands: /role shows your role again, /table the board and buttons; the game record: "📜 Game record" under the day’s results or the review.',
   );
 }

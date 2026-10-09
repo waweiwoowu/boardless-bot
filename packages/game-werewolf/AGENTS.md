@@ -46,6 +46,17 @@ before the bot or the console sees it.
   or ⏭️, an unconfirmed pick stands, like Avalon's Lady and Assassin — **folded from `DefaultsApplied` itself**
   (`nightDefaults`), never a `NightMove` per seat: their count after a system move would say how many of the awaited
   were wolves.
+- **The two-part night** (Q27, the two-account live check; `twoPart`, a house rule at the end of `fields`, on by default in
+  person, in effect only with decoys): every living seat's first pick is its role's move — **the witch's a suspect**,
+  no `witch_wait` — kept in `night.first` (dawn, `nightRecord` and the suspects read `rolePick`); once the pack decides
+  (`packDecides`: the last wolf's ✅, `WolvesDecided`, a wolf taken out) `openPartTwo` gives everyone through the first
+  part — and a wolf the deadline overtook — the second part at once: two questions each (`night.answered` counts
+  0–3), the witch's antidote then poison **every night** (a 🙅 where a potion can't be used: `witch_no_antidote`,
+  `witch_one_potion`, secret; `night.saving` until her poison's ✅ writes `night.witch`), a guess for anyone else.
+  `pendingAtNight` is everyone with a question open; `pickFinal` is ✅ alone; the second part's deadline is half a
+  night after the decision; defaults finish every question (`confirmTwoPart` in a loop). Each seat's progress and the
+  witch's `saving` are secret (the property flips them). A deal without the setting plays in one part: no
+  rules-version bump.
 - **The witch gets the narrator's two questions** (the second live check, 2026-10-05; `witchAsks`), each a pick and ✅:
   the antidote while she can save tonight's target (any other seat: the secret `witch_save_only`), and — after her ✅
   on 🙅, which starts her pick again (`saveDeclined`) — the poison, on anyone but herself, the target too. A save is
@@ -92,7 +103,9 @@ before the bot or the console sees it.
   hunter learns he can't shoot in his own popup only.
 - **The board is public:** 💀, ⭐ the sheriff, who shot and as what, a revealed idiot, the knight who duelled, a
   werewolf that self-destructed or lost a duel, the speaker, who has voted — never how, never a hidden role before the
-  end. The dead see every role only in their 👁 popup, and only at a 上帝視角 table (off in person).
+  end. The dead see every role only in their 👁 popup, only at a 上帝視角 table (off in person), and **only once their own
+  badge and step are over** (`deadSight`: not while the seat is in `queue`, at its step or its badge — the two-account
+  live check found every role on screen during a hunter's aim; the secrecy property's model says the same now).
 - **One day section, no news messages (the live check):** `sections` is one slot, `day` — the latest day in the order
   it happened: the election (P5), the night's deaths (told after it), shots, the badge, a self-destruct, a duel, the
   vote seat by seat with its PK, the idiot's card — edited in place and silent; `announce` says only the end. Dawn and
@@ -173,14 +186,11 @@ night controls (F2, F4, F5), anyone's aim (F10), leaving (F9), self-votes (F15) 
 (F16). The role-specific refusal words (F7) stay in `copy.ts`, marked `secret`: the runner shows them online only, and
 in person in the seat's 👁.
 
-**Open gaps from the two-account live check** ([15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md),
-2026-10-06), for `fix/live-check-2`: **`deadSight` is given from the moment of death** (`view`: `dead && deadSeeAll`),
-so at a 上帝視角 table a seat sees every role during its own badge step, death step (last words, a shot, a take) and its
-wait in `queue` — it must start once the seat's own steps are over, and the secrecy property's `classOf` must stop
-exempting every dead viewer (it shares the bug). **`witchDone` lacks the saved seat**: the 👁 reads `view.kill`, null
-once the antidote is spent (`witchSeesAfterSave` off), so it says "今晚救了 null 號". **A 同守同救 death is explained
-nowhere** (`nightActions` and the guard's and witch's 👁). The in-person night's tell — the witch can't move until the
-pack decides — is Q27 (a two-part night proposed).
+**The two-account live check's gaps** ([15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md),
+2026-10-06) are **fixed on `feat/live-check-2`**: `deadSight` waits for the seat's own steps (L1, the property's
+`classOf` too); `witchDone.saved` names the seat she saved (L2: it read `view.kill`, null once the antidote was
+spent); a 同守同救 death is told in `nightActions` and the guard's and witch's 👁 say the rule while it can bite
+(`clashKills`, L4).
 
 ## Tests
 

@@ -12,6 +12,38 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **Art styles (畫風, Q31, `feat/live-check-2`).** Role pictures can come in styles beyond the default: the default stays
+  in git with each game; other styles live in the repo's git-ignored `art/` folder (`ART_DIR`, a new key: dev
+  `<root>/art`, the container `/art`) — `<style>/style.json` (its names) and `<style>/<game>/manifest.json` (the
+  default's ids) — never baked into the image: compose mounts `./art` read-only, so new pictures need a restart, not a
+  rebuild. A picture a style lacks is the default's. The host picks on ⚙️ — **🎨 畫風**: 預設, each style the game has,
+  🎲 每局隨機 — and the lobby card says it; a game keeps the style it was dealt with (a random one drawn from its seed).
+  The boot lists each style it found. **Schema v4**: `tables.art` and `games.art` (NULL = the default for everything
+  before). How to add a style and back it up (a private repo of its own): `docs/art-styles.md`.
+- **Werewolf: 🌙 夜晚兩段, the two-part night (Q27, `feat/live-check-2`).** In person the witch could do nothing until
+  the wolves had decided, so hers was the one prompt still open while everyone else's said "✅ 已確定" — the friend in
+  the two-account live check spotted it, and players were tapping confirmed prompts to look busy. With this house rule
+  (on by default in person, with decoys) the night has two parts for everyone: first every living player's pick — the
+  witch's a suspect, like a villager's — then, once the pack has decided, every prompt turns at the same moment
+  (edited in place) into two more questions: the witch's antidote and poison (both every night, a 🙅 where a potion
+  can't be used), a guess for anyone else, which does nothing. Every move is still one `NightMove`; dawn, the night's
+  record and the decoys' statistics read the first part's picks; the second part has a deadline of its own (half a
+  night) when the timers are on. The night prompt also asks everyone to keep their eyes on the phone until dawn. A deal
+  without the setting (a game in flight at the deploy) plays as before, so there is no rules-version bump. A new
+  golden transcript plays it (`werewolf-6p-two-part`); the other in-person scripts turn it off to keep their course.
+- **A countdown in a timed prompt's last 10 seconds (Q30, `feat/live-check-2`).** The line "⏰ 限時 1 分 30 秒（12:03:30
+  截止）" turns into "⏳ 剩 10 秒（12:03:30 截止）", then 5, 3, 2 and 1 — silent edits of the prompt itself, no new message,
+  on every prompt that shows the line (awaited or not, so a phone never says more than the line does). Five edits
+  per chat stay within Telegram's one message a second per chat; a restart inside the last ten seconds picks up at
+  the next tick. In one timed game of the two-account live check five deadlines passed unnoticed. Every game gets it
+  from the runtime.
+- **Timer steppers and 不限時 (Q29, `feat/live-check-2`).** In ⏱️ 各階段時限 every timer is a row
+  `[ ➖ ] [ 投票：1 分 30 秒 ] [ ➕ ]` — one step down or up a finer list (stopping at its ends; the middle button still
+  cycles) — and each list starts at **不限時**: that stage alone gets no deadline, reminder or countdown, while the
+  others keep theirs. Avalon's 湖中女神 row is shown whenever the timers are (it was hidden while she was off, which
+  the two-account live check took for a missing setting); Werewolf's 🌙 夜晚最短 is a stepper too (10 s to 90 s). Every
+  earlier value is still in its list. Generic: the engine's `SettingField.stepper`.
+
 - **A seat that leaves mid-game (Q22, `fix/p5-review`).** The game now records a departure (the engine's `leave`), and
   **a seat that left gets no result**: neither a win nor a loss, so `/stats`, `/top` and `pnpm stats:rebuild` leave it
   out. **Werewolf:** the departed seat no longer stays a living "ghost" until the table exiles an empty chair — the
@@ -278,6 +310,21 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **A game ended early shows its cards (15 §5, `feat/live-check-2`).** The record of a game the host ended (or an idle
+  or closed table ended) was the public view — so in the two-account live check nobody could see why a witch's
+  self-save "failed". Nobody plays such a game on, so its record (📜 on the post-game card) now shows every role and,
+  for Werewolf, every finished night's actions, like a finished game's; it still has no result and counts in no
+  statistics. Generic: the engine's optional `reveal`, given by both games. Quest cards stay unattributed (D10).
+- **The dev banner names its commit** (15 §5): on the host, where the image's `BOT_REVISION` is unset, the boot asks git
+  — `starting boardless 0.1.0+7b86295-dirty` — and `/health` says the same, so a dev log says which build ran.
+- **The game record is a button, not `/history` (Q28, `feat/live-check-2`).** A finished game's review now carries
+  **📜 本局紀錄**: it turns the review into the record in place, ⬅️ 回到復盤 turns it back — during the outro beside
+  ▶️ 繼續, and after it for as long as the table stays on that game (a new game or closing the table takes the button
+  away; after a restart the review is rebuilt from the log on the press). The review's last line says so instead of
+  "輸入 /history". `/history` leaves the command menu, `/help`, `/rules` and the "did you mean" hints — it still
+  answers, unlisted, until P7 removes it: nobody typed it in the two-account live check, and the sections' 📜 was
+  pressed 45 times.
+
 - **No grey buttons (Q20, `fix/p5-review`).** Telegram Web shows a message with a grey (`disabled`) button as "This
   message is currently not supported" (P5's live check), which made Werewolf's night, the 上警 choice, every vote and
   the badge, and Avalon's team, unusable there until a pick. A ✅ that can't do anything yet is now a plain button
@@ -402,6 +449,19 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Fixed
 
+- **Werewolf: 上帝視角 no longer shows every role during a dying player's own last words (`feat/live-check-2`).** At a
+  table where the dead see all (the online default), a dead player's 👁 showed every role from the moment of death — so
+  during their badge, their last words, a hunter's or wolf king's aim and a white wolf king's take. The sight now
+  begins once the seat's own steps are over. The secrecy property shared the mistake (it treated every dead viewer as
+  knowing everything) and now catches it. Found in the two-account live check (2026-10-06).
+- **Werewolf: the witch's 👁 names the seat she saved** — it said "今晚救了 null 號" after any save, once the antidote was
+  spent and the target no longer shown.
+- **Avalon's record lists take-backs in order.** With two ↩️ in one round, every take-back came before the round's
+  proposals ("1-1 ↩️ / 1-2 ↩️ / 1-1 否決"); they now come by proposal number, each before the team that took its number —
+  in 📜, `/history` and the review's record alike. Found in the two-account live check.
+- **Werewolf: a 同守同救 death is explained.** The review's night line ends "同守同救：5 號出局" when the guard's protection
+  and the witch's antidote on one seat killed it, and the guard's and the witch's 👁 say "同守同救會死" while the house
+  rule can bite — a witch's self-save "didn't work" in the live check because the guard had protected her too.
 - **One game can no longer stop the boot (`fix/p5-review`).** Recovery rebuilt each game inside a `try` but redrew its
   chats outside it, so one game whose state couldn't be drawn — a rollback across a new event type — stopped the
   process, and Docker restarted it into the same failure. Each game is now recovered on its own and ended as

@@ -151,6 +151,12 @@ export interface SettingField<S = any> {
    * they come to.
    */
   group?: string;
+  /**
+   * A number the host moves step by step (the two-account live check, Q29: the timers): the menu draws
+   * `[ ➖ ] [ label: value ] [ ➕ ]`, ➖ and ➕ moving one value down or up the list (stopping at its ends), the middle
+   * button still cycling. Put the values in order. A timer's `0` reads 不限時 and gives that stage no deadline.
+   */
+  stepper?: boolean;
 }
 
 export interface SettingsSpec<S> {
@@ -206,6 +212,13 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   prompts(state: State, seat: Seat): Prompt<Action>[];
   /** Defined once the game is over. */
   outcome(state: State): Outcome | undefined;
+  /**
+   * A game ended early (the host's 🏁, an idle or closed table) as its record shows it: nobody plays it on, so every
+   * secret is out, as at the end — the state marked over, without an outcome (no result, no statistics). The runtime
+   * asks the omniscient view of it for the record only (the two-account live check: a "failed" self-save nobody could
+   * check). Without it, an ended game's record is the public view.
+   */
+  reveal?(state: State): State;
   /** Open deadlines and the action that closes each. */
   deadlines?(state: State): Deadline<Action>[];
   /**

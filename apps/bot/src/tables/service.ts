@@ -1,6 +1,7 @@
 import {randomInt} from 'node:crypto';
 import type {GameDef, GameRegistry, Lang, Mode, UiButton} from '@boardless/engine';
 import type {Answer, Caller} from '../caller.js';
+import type {AssetCatalog} from '../assets.js';
 import type {BotConfig} from '../config.js';
 import type {Log} from '../log.js';
 import {
@@ -32,6 +33,8 @@ export interface TableServiceOptions {
   runner: GameRunner;
   scheduler: Scheduler;
   log: Log;
+  /** The pictures and their art styles (Q31): 🎨 畫風 on ⚙️ offers the styles this game has. */
+  assets: AssetCatalog;
   /** A random table code of `digits` digits; crypto-random by default (the console's scripted mode passes its own). */
   code?: (digits: number) => string;
   /** The order an online table's seats are shuffled into; crypto-random by default. */
@@ -514,6 +517,10 @@ export class TableService {
         // 📜 / ⬅️ on the last section: the record or the section, edited in place, whatever the step.
         this.o.runner.showRecord(table.id, chatId, cb.arg === 'rec');
         return {};
+      case 'rvrec':
+      case 'rvback':
+        // 📜 / ⬅️ on a finished game's review (Q28, in place of /history): until the table moves on.
+        return this.o.runner.showReviewRecord(table.id, chatId, cb.arg === 'rvrec') ? {} : expired;
     }
     // 🚪 on the host's board (Q22): `out<N>` asks, `outok<N>` takes the seat out — answered by state (whether it can
     // still be taken out), since the phase may well have moved on while the host read the question.
@@ -1004,6 +1011,12 @@ export class TableService {
         lastGame: table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined,
         history,
         claim: !a.host && hostIdle(ctx.hostSeenAt, this.now()),
+        art: {
+          current: table.art,
+          styles: this.o.assets
+            .stylesOf(game.module.id)
+            .map((s) => ({id: s.id, name: this.o.assets.styleName(s.id, a.lang)})),
+        },
       });
       const fresh = opts.fresh === 'all' || opts.fresh === a.chatId;
       this.o.outbox.show({chatId: a.chatId, tableId, kind: 'lobby'}, card, {
@@ -1138,6 +1151,18 @@ export class TableService {
     }
     if (arg === 'ax') return show({kind: 'seats', order: []});
     const game = this.o.games.get(table.game_type)!;
+    if (arg === 'art') {
+      // 🎨 畫風 (Q31): the default, each style this game has, then 🎲 one per game — and round again.
+      const styles = this.o.assets.stylesOf(game.module.id).map((s) => s.id);
+      const cycle: Array<string | null> = [
+        null,
+        ...styles,
+        ...(styles.length > 0 ? ['random'] : []),
+      ];
+      const at = cycle.indexOf(table.art);
+      store.tables.setArt(table.id, cycle[(at + 1) % cycle.length] ?? null, now);
+      return show({kind: 'settings'});
+    }
     if (arg === 'sm') {
       const mode: Mode = table.mode === 'online' ? 'in_person' : 'online';
       const players = store.seats.list(table.id).length;
@@ -1151,7 +1176,7 @@ export class TableService {
       });
       return show({kind: 'settings'});
     }
-    const [, verb, number] = /^([sapktg])(\d{1,2})$/.exec(arg) ?? [];
+    const [, verb, number] = /^([sapktgdu])(\d{1,2})$/.exec(arg) ?? [];
     if (!verb || number === undefined) return undefined;
     const n = Number(number);
     switch (verb) {
@@ -1166,6 +1191,27 @@ export class TableService {
         const parsed = game.module.settings.schema.parse({...settings, [field.key]: next});
         store.tables.setSettings(table.id, JSON.stringify(parsed), now);
         return show(field.group ? {kind: 'group', group: field.group} : {kind: 'settings'});
+      }
+      case 'd':
+      case 'u': {
+        // A stepper's ➖ / ➕ (Q29): one value down or up the list, stopping at its ends.
+        const field = game.module.settings.fields[n];
+        if (!field?.stepper) return undefined;
+        const settings = this.settingsOf(table, game);
+        if (field.shown && !field.shown(settings)) return show({kind: 'settings'});
+        const menu: LobbyView = field.group
+          ? {kind: 'group', group: field.group}
+          : {kind: 'settings'};
+        const at = field.values.indexOf(settings[field.key] as string | number | boolean);
+        const to = Math.min(field.values.length - 1, Math.max(0, at + (verb === 'u' ? 1 : -1)));
+        if (at !== -1 && to !== at) {
+          const parsed = game.module.settings.schema.parse({
+            ...settings,
+            [field.key]: field.values[to],
+          });
+          store.tables.setSettings(table.id, JSON.stringify(parsed), now);
+        }
+        return show(menu);
       }
       case 'g': {
         // A group's own menu, opened by the field it starts with (if it still applies).

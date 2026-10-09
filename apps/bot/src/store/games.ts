@@ -22,6 +22,8 @@ export interface GameRow {
   snapshot_seq: number;
   started_at: number;
   ended_at: number | null;
+  /** The art style it was dealt with (schema v4, Q31): null = the default pictures. */
+  art: string | null;
 }
 
 /** A `game_events` row: the log, the source of truth (08 §1). */
@@ -60,6 +62,8 @@ export interface NewGame {
   mode: Mode;
   playerCount: number;
   startStep: number;
+  /** The art style (Q31): null = the default pictures. */
+  art?: string | null;
 }
 
 export interface NewEvent {
@@ -90,12 +94,12 @@ export class GameRepo {
     return this.db
       .prepare(
         `INSERT INTO games (table_id, game_type, rules_version, seed, settings_json, mode, player_count,
-                            start_step, status, started_at)
+                            start_step, status, started_at, art)
          VALUES (@tableId, @gameType, @rulesVersion, @seed, @settingsJson, @mode, @playerCount, @startStep,
-                 'playing', @now)
+                 'playing', @now, @art)
          RETURNING *`,
       )
-      .get({...game, now}) as GameRow;
+      .get({...game, art: game.art ?? null, now}) as GameRow;
   }
 
   get(id: number): GameRow | undefined {

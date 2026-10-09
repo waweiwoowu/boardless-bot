@@ -65,10 +65,12 @@ the host's night controls with a grace, no typed votes online, a departed seat r
 with 🚪; Avalon's evil team names Merlin for a departed Assassin) and left out of the statistics, self-votes a house
 rule — 644 tests; merged (PR #19). **The first live check with two real accounts** (the evening of 2026-10-06,
 [15](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) found three bugs for
-`fix/live-check-2` — at a 上帝視角 table a dying player's 👁 shows every role during their own last words, shot or badge
-(High: on by default online); "今晚救了 null 號" in the witch's 👁; Avalon's ↩️ out of order in the record — and opened
-Q27–Q31 (the in-person night's tell, `/history` as buttons, timer steppers and a countdown, art styles). Then P6
-(誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
+`feat/live-check-2` — at a 上帝視角 table a dying player's 👁 shows every role during their own last words, shot or badge
+(High: on by default online); "今晚救了 null 號" in the witch's 👁; Avalon's ↩️ out of order in the record — and Q27–Q31,
+decided by the owner (the recommendations). **All of it is built on `feat/live-check-2`** (2026-10-09): the fixes, the
+two-part night (🌙 夜晚兩段), 📜 on the review with `/history` unlisted, timer steppers with 不限時, a last-10-seconds
+countdown, art styles in a mounted `art/` (schema v4), an ended game's record with every role (`reveal`) — 668 tests.
+Next: its live check and merge, then P6 (誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
@@ -107,7 +109,7 @@ contract and the runner): `apps/bot` runs tables and games end to end — the gr
 `tables/` (TableService and the lobby card, table talk), `runtime/` (GameRunner: dispatch, effects, deadlines and
 reminders, recovery, the record), `transport/` (the Outbox, the callback codec, the Transport interface),
 `telegram/` (the thin grammY shell and its transport), `stats/` (`/stats`, `/top`, the rebuild), `admin.ts` and
-`backup.ts` (the owner's `/admin`, nightly backups), `dev/` (fake players, `/dev as`) and `store/` (schema v3). `packages/engine` holds the
+`backup.ts` (the owner's `/admin`, nightly backups), `dev/` (fake players, `/dev as`) and `store/` (schema v4). `packages/engine` holds the
 contracts every game implements; `packages/game-avalon` and `packages/game-werewolf` are the games on it;
 `apps/console` drives the same core from a terminal. The layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md),
 the contract in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md), each game's invariants in
@@ -272,7 +274,7 @@ decisions. A new initiative gets a new folder. Current:
 - **Golden transcripts change only on purpose:** after an intended change, `UPDATE_GOLDEN=1 pnpm --filter console
   test`, then review the diff like code — it is every message every player got.
 - **Owner commands answer exactly like an unknown command** for everyone else, so they can't be discovered — and
-  "did you mean /history?" (a mistyped command) only ever suggests a command the caller may use.
+  "did you mean /stats?" (a mistyped command) only ever suggests a listed command the caller may use.
 - **Telegram limits:** callback data ≤ 64 bytes, text ≤ 4096 characters (split longer output), popups ≤ 200
   characters, ~30 messages/s overall. `@grammyjs/auto-retry` with `rethrowHttpErrors: true`, and `sendChatAction`
   bypassing it.
@@ -283,7 +285,8 @@ decisions. A new initiative gets a new folder. Current:
   `release`; a game's opening announcement waits for it (P3's live checks: the role card got lost in five messages).
 - **A finished game ends the same way round** (the outro: the result alone with ▶️ 看復盤, or 20 s): the review and the
   post-game card follow. The table service skips the card for a chat the runner still holds (`outroHeld`); a rematch
-  or a closing table flushes the outro first. The review no longer carries the vote track: `/history` does.
+  or a closing table flushes the outro first. The review no longer carries the vote track: its **📜 本局紀錄** turns it
+  into the record in place (Q28; `/history` is unlisted, still answering until P7).
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
   **sections** (Avalon's last vote, Werewolf's latest day — dawn, shots, the vote; each game's history is on its
   board) are edited in place, so their results don't buzz: the next prompt does. The owner's live check of Werewolf
@@ -328,6 +331,9 @@ decisions. A new initiative gets a new folder. Current:
   in `apps/bot/Dockerfile`, or it works in dev and fails in the image — a new game package needs its `package.json`
   in the `base` stage, its `dist/` in the runner and, with pictures, its `assets/`, as `game-avalon` and
   `game-werewolf` have.
+- **Art styles beyond the default live outside git and outside the image** (Q31): the repo's git-ignored `art/`
+  (`ART_DIR`), mounted read-only in prod — a new folder there needs no `COPY` in the Dockerfile, on purpose; the
+  default style stays in each game's `assets/`, which every role must fill. `docs/art-styles.md`.
 - **Game images live with their game** (`packages/game-<id>/assets/`: `manifest.json`, PNG or JPEG — not WebP): a UI
   names one by id, the bot resolves and uploads it. A secret picture (a role) is sent blurred and deleted after 15 s:
   a photo spoiler stays open once tapped, like a text one.

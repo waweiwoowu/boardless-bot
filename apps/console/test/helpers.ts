@@ -21,6 +21,7 @@ export const CONFIG: BotConfig = {
   devFakePlayers: true,
   outboxMaxCallsPerSec: 25,
   backupKeepDays: 14,
+  artDir: '/unused-art',
 };
 
 /**

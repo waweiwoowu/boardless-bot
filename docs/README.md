@@ -15,6 +15,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Set up the test bot and run Boardless on my PC | [development.md](development.md) |
 | Deploy to the Docker container, check it, roll back | [deployment.md](deployment.md) |
 | Know every environment variable and its default | [configuration.md](configuration.md) |
+| Add an art style (畫風), or replace the default pictures | [art-styles.md](art-styles.md) |
 | Host an Avalon table: the flow, the settings, who knows what | [games/avalon.md](games/avalon.md) |
 | Host a Werewolf table: the night, the day, the house rules | [games/werewolf.md](games/werewolf.md) |
 | Play a test table alone (fake players), or simulate ten players in the console | [development.md](development.md#playing-a-test-table) |
@@ -29,7 +30,7 @@ flight, and the owner can fill seats with fake players or simulate ten players a
 
 **P2 brings 阿瓦隆 (Avalon), the first real game**, in every profile ([how it plays](games/avalon.md)): role cards that
 tell each role what it knows, team picks by tap or typed seat numbers, votes revealed seat by seat, identical quest
-prompts with Fail cards never attributed, the assassination, the review and the vote track (`/history`). It is built
+prompts with Fail cards never attributed, the assassination, the review and the vote track (📜 本局紀錄; `/history` until its retirement). It is built
 and tested, and has been played live on the test bot (5 to 10 players, across a restart); `/lang` switches a player between 繁體中文
 and English, and the results show in messages edited in place (since P3's live checks the last vote, with every quest on the
 board); `v0.1.0-alpha.1` is tagged for one
@@ -63,9 +64,11 @@ names Merlin for a departed Assassin) and left out of the statistics, self-votes
 lists what remains ([Avalon](games/avalon.md#known-issues-2026-10-06),
 [Werewolf](games/werewolf.md#known-issues-2026-10-06)). **The first live check with two real accounts** (the
 evening of 2026-10-06, [15](../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) found
-three bugs to fix first — above all, **keep Werewolf's 👻 上帝視角 off until then** (a dying player's 👁 shows every role
-during their own last words) — and five requests for the owner to decide (Q27–Q31). **Next: those fixes, then P6, 誰是臥底
-(Who's the Spy).**
+three bugs — above all, a dying player's 👁 showed every role during their own last words at a 上帝視角 table — and five
+requests the owner decided (Q27–Q31). **All of it is built on `feat/live-check-2`**: the fixes; Werewolf's two-part
+night (🌙 夜晚兩段, on in person); the game record as a button on the review (`/history` unlisted); timers with ➖ / ➕ and
+不限時, and a countdown in their last 10 seconds; art styles ([how to add one](art-styles.md)). Until a build with it
+runs, keep 👻 上帝視角 off. **Next: its live check, then P6, 誰是臥底 (Who's the Spy).**
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases

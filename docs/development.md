@@ -94,7 +94,7 @@ by day ⚡ 發動技能 on your latest message opens your own abilities (the kni
    `packages/game-avalon/assets/`, PNG or JPEG: swap a file and restart the bot, which remembers Telegram's id for the
    old one; prod needs the image rebuilt) — alone at first:
    ▶️ 看好了，繼續 (or 20 seconds) brings a pinned board and, when it is their turn, a prompt: the leader taps or types seats (`1 3 4`), everyone votes (or types 贊成/反對, approve/reject),
-   the team plays its cards. `/history` shows the vote track; `/table` sends the board and buttons again; `/leave`
+   the team plays its cards. 📜 on the vote section shows the vote track; `/table` sends the board and buttons again; `/leave`
    asks first during a game.
 6. Stop the bot mid-game (Ctrl+C) and start it again: the game resumes, every board marked "🔄 已恢復".
 
@@ -132,7 +132,8 @@ protected. **A piped script runs unattended** with fixed seeds, table codes and 
 prints the same transcript: `pnpm console < apps\console\test\scripts\avalon-5p.txt`. That is how the **golden
 transcripts** work (`apps/console/test/golden/`): the console's tests replay every script — a whole five-player
 Avalon game, ten seats with fake players, seven online with the Lady and the timers, Werewolf at nine seats in person,
-at twelve online and at twelve in person with the sheriff and the advanced roles, and the toy game's two — and compare
+at twelve online and at twelve in person with the sheriff and the advanced roles, at six in person with the two-part
+night (🌙 夜晚兩段: the other in-person scripts turn it off in ⚙️), and the toy game's two — and compare
 the output byte for byte. After an
 intended change to what players see, rewrite them and review the diff like code (`pnpm build` first: the console runs
 the games built):

@@ -35,7 +35,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or — in person only — type it: 贊成 / 反對, approve / reject, y / n (online, typed words are table talk). A vote can be changed until the
    last one is in (unless the table locked votes). Then the vote prompt goes, and everyone's **vote section** shows
    the result, seat by seat — one message, titled 📊 上次投票結果 so it doesn't look like the next vote, edited in
-   place with each new vote and when the quest is over (`/history` has the earlier ones):
+   place with each new vote and when the quest is over (its 📜 本局紀錄 has the earlier ones):
    ```
    📊 上次投票結果
    第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
@@ -70,8 +70,8 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    their 👁 popup, and the Assassin gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
 10. **The end:** every role on the final board, and the result alone — who won and how — with **▶️ 看復盤**; the
    review (復盤: every role, the Lady's results, the highlights) follows on the press or after 20 seconds, with
-   **▶️ 繼續**; then the post-game card, with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone). The vote track is
-   `/history` (the review says so) or 📜.
+   **▶️ 繼續** and **📜 本局紀錄**, which turns the review into the vote track in place (⬅️ 回到復盤 turns it back) and
+   stays on it until the table moves on; then the post-game card, with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone).
 11. **📜 on the vote section, during the game:** turns that message into the record so far, and ⬅️ 回到最新結果 turns it
    back — in place, no new message.
 
@@ -86,7 +86,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 | 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
 | 改票 (changing a vote) | 公布前可改 (until the last vote) · 不能改 (final on the tap) | 公布前可改 |
 | 🌊 湖中女神 (Lady of the Lake) | 關 · 開 — used after quests 2–4; suggested from 7 players | 關 |
-| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›): 選隊伍 1–5 min, 投票 45 s–3 min, 出任務 30 s–2 min, 湖中女神 1–3 min, 刺殺 2–10 min | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
+| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕**, down to **不限時** (that stage alone untimed; the host's ⏭️ still works): 選隊伍 30 s–10 min, 投票 15 s–3 min, 出任務 15 s–2 min, 湖中女神 30 s–5 min (its row is there even with her off), 刺殺 1–15 min. A timed prompt counts down its last 10 seconds | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
 | ↩️ 隊長可撤回一次 (take a team back) | 開 · 關 — a house rule: until the last vote is in, the leader may take the team back and pick again, once per turn | 開 |
 
 The standard setups:
@@ -135,9 +135,10 @@ as PNG (JPEG works too) and can be replaced file by file.
 
 ## Commands at an Avalon table
 
-`/role` (the role card again) · `/history` (the vote track: public facts during the game, every role after it) ·
-`/table` (the board and your open prompt again) · `/rules` (the rules, with this table's settings; away from a table,
-a button per game) · `/leave`. Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
+`/role` (the role card again) · `/table` (the board and your open prompt again) · `/rules` (the rules, with this table's settings; away from a table,
+a button per game) · `/leave`. The vote track (public facts during the game, every role after it) is a button, **📜
+本局紀錄** — on the vote section, the review and the post-game card; `/history` is retired (it still answers, unlisted,
+until P7 removes it). Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
 buttons — the host makes a table public with 📣 公開 on the lobby card (tables are private by default).
 The host's board carries 🏁 to end a game early (after a confirmation).
 
@@ -171,7 +172,7 @@ The host's board carries 🏁 to end a game early (after a confirmation).
   little ✅ toast).
 - **A short chat:** results don't arrive as new messages and finished prompts are deleted, so during a game the chat
   ends with the role card, the vote section (the last vote, nearest your buttons) and whatever you have to do now;
-  every quest so far is on the pinned board. `/table` brings the board and the vote section back to the bottom — typing something (a vote, `/history`) puts its reply between them, so the reply
+  every quest so far is on the pinned board. `/table` brings the board and the vote section back to the bottom — typing something (a vote, `/role`) puts its reply between them, so the reply
   reminds you of `/table`. Results don't buzz — your next prompt does.
 - **The language** follows each phone's Telegram language (繁體中文 for Chinese, English for English); anyone can
   switch with `/lang` (繁體中文, English, or back to Telegram's). A role card already sent stays as it was: `/role`
@@ -190,9 +191,9 @@ relayed: people talk out loud.
 ## Known issues (2026-10-06)
 
 **Found in the two-account live check** (the evening of 2026-10-06,
-[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)): **📜's record lists a round's
-↩️ 撤回 lines before its proposals** — with two take-backs in one round, read them by their numbers (1-1, 1-2), not their
-order. To be fixed on `fix/live-check-2`. The 湖中女神's timer is in ⏱️ once the Lady is on.
+[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) and fixed on
+`feat/live-check-2`: 📜's record listed a round's ↩️ 撤回 lines before its proposals; they now come in order, each before
+the team that took its number. The 湖中女神's timer is in ⏱️ whether she is on or not (it was there only once she was), and every timer has ➖ / ➕ and 不限時.
 
 [The review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)'s findings are
 fixed (`fix/p5-review`, merged as PR #19; 14 §10): **online, a typed "ok" or "好" is table talk**, never a vote — vote with the buttons

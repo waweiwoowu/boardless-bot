@@ -308,6 +308,13 @@ boardless[1 小明]> :wait 29
   · [game] 1000 g1 reminded 1 (vote)
 (29 s later)
 [1 小明] 🗑 #9
+[1 小明] ✏️ #10
+  │ 🗳️ 第 3/3 輪：選 1 或 2
+  │ 多數的一方每人得 1 分；平手時幸運數字勝出。
+  │ （也可以直接輸入 1 或 2）
+  │ 
+  │ ⏳ 剩 1 秒（12:00:30 截止）
+  │ [1 1] [2 2]
 boardless[1 小明]> :wait 1
   · [game] 1000 g1 system -> RoundRevealed, GameOver
 [1 小明] ✏️ #4

@@ -11,6 +11,10 @@ dist/
 
 # Runtime data: the SQLite database (and, from P3, its backups)
 data/
+
+# Art styles beyond the default (畫風, Q31): outside git (big binaries, someone else's pictures) and outside the
+# image — mounted read-only in prod. Back them up as a private repo of their own: docs/art-styles.md.
+/art/
 *.db
 *.db-wal
 *.db-shm

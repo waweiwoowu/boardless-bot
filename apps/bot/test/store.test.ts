@@ -97,7 +97,7 @@ describe('migrate — the user_version runner', () => {
     expect(tables(db)).not.toContain('half_done');
   });
 
-  it('moves a v2 database (P1, prod since P2) to v3: its tables stay, private', () => {
+  it('moves a v2 database (P1, prod since P2) on: its tables stay, private', () => {
     const db = rawDb();
     migrate(db, MIGRATIONS.slice(0, 2));
     db.prepare(
@@ -107,10 +107,33 @@ describe('migrate — the user_version runner', () => {
       `INSERT INTO tables (code, game_type, mode, host_user_id, settings_json, status, created_at, updated_at)
        VALUES ('4821', 'avalon', 'in_person', 100, '{}', 'lobby', 1, 1)`,
     ).run();
-    expect(migrate(db).applied).toEqual([{version: 3, name: 'public tables'}]);
+    expect(migrate(db).applied).toEqual([
+      {version: 3, name: 'public tables'},
+      {version: 4, name: 'art styles'},
+    ]);
     expect(db.prepare('SELECT code, public FROM tables').all()).toEqual([
       {code: '4821', public: 0},
     ]);
+  });
+
+  it('moves a v3 database (prod since P2’s live checks) to v4: every table and game on the default art', () => {
+    const db = rawDb();
+    migrate(db, MIGRATIONS.slice(0, 3));
+    db.prepare(
+      "INSERT INTO users (telegram_id, first_name, created_at, updated_at) VALUES (100, 'Amy', 1, 1)",
+    ).run();
+    db.prepare(
+      `INSERT INTO tables (code, game_type, mode, host_user_id, settings_json, status, created_at, updated_at)
+       VALUES ('4821', 'werewolf', 'in_person', 100, '{}', 'finished', 1, 1)`,
+    ).run();
+    db.prepare(
+      `INSERT INTO games (table_id, game_type, rules_version, seed, settings_json, mode, player_count, start_step,
+                          status, started_at)
+       VALUES (1, 'werewolf', 4, 's', '{}', 'in_person', 6, 1, 'finished', 1)`,
+    ).run();
+    expect(migrate(db).applied).toEqual([{version: 4, name: 'art styles'}]);
+    expect(db.prepare('SELECT code, art FROM tables').all()).toEqual([{code: '4821', art: null}]);
+    expect(db.prepare('SELECT id, art FROM games').all()).toEqual([{id: 1, art: null}]);
   });
 
   it('moves a v1 database (P0) to the newest and keeps its users', () => {
@@ -119,7 +142,7 @@ describe('migrate — the user_version runner', () => {
     db.prepare(
       "INSERT INTO users (telegram_id, first_name, created_at, updated_at) VALUES (100, 'Amy', 1, 1)",
     ).run();
-    expect(migrate(db).applied.map((a) => a.version)).toEqual([2, 3]);
+    expect(migrate(db).applied.map((a) => a.version)).toEqual([2, 3, 4]);
     expect(db.prepare('SELECT telegram_id, first_name, active_table_id FROM users').all()).toEqual([
       {telegram_id: 100, first_name: 'Amy', active_table_id: null},
     ]);

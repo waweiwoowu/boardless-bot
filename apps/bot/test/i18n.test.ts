@@ -51,7 +51,6 @@ describe('command menus', () => {
       'table',
       'leave',
       'role',
-      'history',
       'name',
       'rules',
       'stats',

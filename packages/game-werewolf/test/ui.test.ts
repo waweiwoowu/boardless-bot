@@ -127,6 +127,56 @@ describe('the night prompt (S4, 06 §9)', () => {
     expect(peekOf(5)).toContain('今晚懷疑 4 號');
   });
 
+  it('reads alike for every role at each point of a two-part night; 👁 says what each question is (Q27)', () => {
+    // NINE: 1 seer, 2 witch, 3 hunter, 4–6 villagers, 7–9 werewolves.
+    let s = dealt(NINE, {decoys: true, twoPart: true, nightMin: 0});
+    const render = (st: WerewolfState, at: readonly number[]) =>
+      at.map((seat) =>
+        werewolfUi.prompt(promptOf(st, seat), view(st, seat), ctxFor(9, 'zh', seat)),
+      );
+    const alike = (st: WerewolfState, at: readonly number[]) => {
+      const r = render(st, at);
+      for (const x of r) expect(x).toEqual(r[0]);
+      return r[0]!.text;
+    };
+    const peekOf = (seat: number) => werewolfUi.peek!(view(s, seat), ctxFor(9, 'zh', seat));
+    const first = alike(s, seats(9));
+    expect(first).toContain('狼人決定後，每個人還有兩題；大家都答完了，天才會亮。');
+    expect(first).toContain('請一直看著手機，直到天亮。');
+    // The witch's first pick is a suspect: her 👁 says so, and that her questions come after the wolves'.
+    expect(peekOf(2)).toContain(
+      '第一段點的是懷疑對象（賽後統計），選好按 ✅；狼人決定後，第二段問你解藥、毒藥',
+    );
+    // Through the first part, waiting for the pack: the witch, the seer and a villager alike.
+    for (const seat of [2, 1, 4]) s = pickAt(s, seat, 9).state;
+    expect(alike(s, [2, 1, 4])).toContain('（狼人決定後，第二段的兩題就來…）');
+    for (const seat of [3, 5, 6]) s = pickAt(s, seat, 9).state;
+    for (const wolf of [7, 8, 9]) s = pickAt(s, wolf, 4).state;
+    // The pack decided: everyone's first question of the second part, the same words, the wolves' too.
+    expect(alike(s, seats(9))).toContain(
+      '第二段・第 1 題（共 2 題）：選一位玩家（或「🙅 不選」），再按「✅ 確定」。',
+    );
+    expect(peekOf(2)).toContain(
+      '今晚被刀：4 號｜解藥：點 4 號＝救，🙅＝不救，再按 ✅（接著問毒藥）',
+    );
+    expect(peekOf(5)).toContain('第二段第 1 題：猜猜今晚誰被刀了（只是猜，沒有作用），選好按 ✅');
+    expect(peekOf(7)).toContain('第二段第 1 題：猜猜今晚誰被刀了');
+    // The role's pick is made: its instruction gives way to the question's (the seer's said 點座號＝查驗 in a draft).
+    expect(peekOf(1)).toContain('查驗：9 號狼人');
+    expect(peekOf(1)).not.toContain('點座號＝查驗');
+    expect(peekOf(5)).toContain('今晚懷疑 9 號');
+    expect(peekOf(5)).not.toContain('懷疑對象');
+    // Her yes, then the poison's question: a 🙅 on a night she saved; the villager's second guess.
+    s = pickAt(pickAt(s, 2, 4).state, 5, 7).state;
+    expect(alike(s, [2, 5])).toContain('第二段・第 2 題（共 2 題）');
+    expect(peekOf(2)).toContain('今晚救了 4 號；毒藥這題按 🙅 再按 ✅');
+    expect(peekOf(5)).toContain('第二段第 2 題：你最懷疑誰是狼（只是猜），選好按 ✅');
+    // Done: the decoy's 👁 still says its suspect of the night, not a guess.
+    s = pickAt(s, 5, 8).state;
+    expect(alike(s, [5])).toContain('✅ 已確定（選了誰：按 👁 看）\n（等天亮…）');
+    expect(peekOf(5)).toContain('今晚懷疑 9 號');
+  });
+
   it('acks every night pick the same, whatever it meant (a toast can be glimpsed)', () => {
     expect(werewolfUi.ack!({type: 'night', target: 3}, 'zh')).toBe(
       werewolfUi.ack!({type: 'night', target: 0}, 'zh'),
@@ -190,8 +240,28 @@ describe('the 👁 popup (no secret in a message’s text)', () => {
     expect(werewolfUi.peek!(view(s, 2), ctxFor(12, 'zh', 2))).toContain('｜今晚毒了 7 號');
   });
 
+  it('names the seat the witch saved in her 👁 — herself or another, seeing the target after or not (15 L2)', () => {
+    // The two-account live check: "今晚救了 null 號" — the view dropped the target once the antidote was spent.
+    for (const [target, sees] of [
+      [2, false],
+      [4, false],
+      [4, true],
+    ] as const) {
+      let s = dealt(NINE, {witchSelfSave: 'always', witchSeesAfterSave: sees});
+      for (const wolf of [7, 8, 9]) s = pickAt(s, wolf, target).state;
+      s = pickAt(s, 2, target).state;
+      const peek = werewolfUi.peek!(view(s, 2), ctxFor(9, 'zh', 2));
+      expect(peek).toContain(`解藥 0・毒藥 1｜今晚救了 ${target} 號`);
+      expect(peek).not.toContain('null');
+    }
+  });
+
   it('lets the dead see every role at a 上帝視角 table — in the popup, never on the board', () => {
-    const s = passSteps(night(dealt(NINE, {deadSeeAll: true}), {kill: 4}).state);
+    // Not during their own step (15 L1): their last words and any shot come before it.
+    const dying = night(dealt(NINE, {deadSeeAll: true}), {kill: 4}).state;
+    expect(dying.step?.seat).toBe(4);
+    expect(werewolfUi.peek!(view(dying, 4), ctxFor(9, 'zh', 4))).not.toContain('全部身分');
+    const s = passSteps(dying);
     expect(werewolfUi.peek!(view(s, 4), ctxFor(9, 'zh', 4))).toContain(
       '全部身分：1預 2女 3獵 4民 5民 6民 7狼 8狼 9狼',
     );
@@ -360,6 +430,67 @@ describe('the end', () => {
     );
     const [record] = werewolfUi.history!(omniscient, ctxFor(9));
     expect(record!.text).toContain('  → 3 號 小王 被放逐\n 💥 3 → 7🐺\n');
+  });
+
+  it('explains a 同守同救 death in the review, and the guard and the witch are told the rule (15 L4)', () => {
+    // The two-account live check: a witch's self-save "didn't work" — the guard had protected her too.
+    const TEN_GUARD = [
+      'seer',
+      'witch',
+      'hunter',
+      'guard',
+      'villager',
+      'villager',
+      'villager',
+      'wolf',
+      'wolf',
+      'wolf',
+    ] as const;
+    let s = dealt([...TEN_GUARD]);
+    const guardPeek = (st: WerewolfState) => werewolfUi.peek!(view(st, 4), ctxFor(10, 'zh', 4));
+    expect(guardPeek(s)).toContain('｜同守同救會死');
+    s = pickAt(s, 4, 5).state;
+    for (const wolf of [8, 9, 10]) s = pickAt(s, wolf, 5).state;
+    const witchPeek = werewolfUi.peek!(view(s, 2), ctxFor(10, 'zh', 2));
+    expect(witchPeek).toContain('今晚被刀：5 號｜解藥：點 5 號＝救');
+    expect(witchPeek).toContain('｜同守同救會死');
+    s = pickAt(pickAt(s, 2, 5).state, 1, 8).state;
+    s = dawn(s).state;
+    expect(s.deaths).toEqual([{seat: 5, cause: 'wolves', night: 1, day: null}]);
+    const over = werewolfRules.evolve(s, {type: 'GameOver', winner: 'good', reason: 'wolves_dead'});
+    const [review] = werewolfUi.summary(werewolfRules.view(over, 'omniscient'), ctxFor(10));
+    expect(review!.text).toContain('🌙 第 1 夜：守 5｜狼刀 5｜女巫救 5｜同守同救：5 號出局');
+    // Under the house rule they survive, and nobody is told of a rule that can't bite.
+    const lives = dealt([...TEN_GUARD], {guardSaveClash: 'survives'});
+    expect(guardPeek(lives)).not.toContain('同守同救');
+    expect(werewolfUi.peek!(view(dealt(NINE), 2), ctxFor(9, 'zh', 2))).not.toContain('同守同救');
+  });
+
+  it('shows a game ended early with every role and night (reveal, 15 §5), without an outcome', () => {
+    // g143 of the two-account live check: guarded and saved, the witch died — and the host ended the game, so the
+    // record (public then) never said why.
+    const TEN_GUARD = [
+      'seer',
+      'witch',
+      'hunter',
+      'guard',
+      'villager',
+      'villager',
+      'villager',
+      'wolf',
+      'wolf',
+      'wolf',
+    ] as const;
+    let s = dealt([...TEN_GUARD]);
+    s = pickAt(s, 4, 2).state;
+    for (const wolf of [8, 9, 10]) s = pickAt(s, wolf, 2).state;
+    s = dawn(pickAt(pickAt(s, 2, 2).state, 1, 8).state).state;
+    expect(() => werewolfRules.view(s, 'omniscient')).toThrow();
+    const ended = werewolfRules.reveal!(s);
+    expect(werewolfRules.outcome(ended)).toBeUndefined();
+    const [record] = werewolfUi.history!(werewolfRules.view(ended, 'omniscient'), ctxFor(10));
+    expect(record!.text).toContain('2 女巫');
+    expect(record!.text).toContain('守 2｜狼刀 2｜女巫救 2｜同守同救：2 號出局');
   });
 
   it('keeps the record to public facts during the game', () => {
