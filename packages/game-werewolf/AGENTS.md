@@ -186,6 +186,19 @@ before the bot or the console sees it.
   wrongly; the stats rebuild skips the older games.
 - **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
   name) and `CREDITS.md`; every role in `ROLES` needs its picture (the bot's assets test checks).
+- **The owner's dev tools** (dev only, 2026-10-12; [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md),
+  06 §14): `setup` swaps a pinned role in after the shuffle (`pinRoles`) and deals `Shielded` for a seat shielded from
+  the start. **The shield is a rule in `decide`:** `state.shields`, the `shield` action (the system's only — `not_a_seat`
+  from anyone else; no prompt offers it), `Shielded` (public). While a seat's is on (`shieldedNow`), nobody else's move
+  may take it out: a wolf's pick and the witch's poison (`harmfulPick`) are refused `shielded`, **secretly**; it is no
+  choice in an exile vote (`choicesOf`) and a ballot for it is refused; a dying player's aim at it is refused in words
+  alike for everyone (the step still lists it: the screen draws every living seat); the knight's duel on it is refused
+  secretly whatever it is, and ⚡'s screen has no ⚔️ for it; a kill or poison decided on it before it came on does
+  nothing at dawn (`nightDeaths`). **Turning it on** (`shieldOn`) takes it out of what already aims at it — the wolves'
+  picks (confirmed ones too, while the pack hasn't decided, or `wolf_tie` could leave the last wolf stuck), the
+  witch's unconfirmed poison, exile ballots (cast again), a dying player's aim. Its own moves stay its own. **Fake
+  players** aim elsewhere (a pick of it counts as none). `view.shielded` puts 🛡️ on the board. No rules-version bump: a
+  game without one plays as before.
 
 **The review before P6's gaps** ([14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md),
 2026-10-06) are **fixed on `fix/p5-review`** — the invariants above: the confirmed pick off the prompt (F6), the host's
@@ -201,7 +214,10 @@ spent); a 同守同救 death is told in `nightActions` and the guard's and witch
 
 ## Tests
 
-`test/full.test.ts` is P5's: the registry and 自訂's special wolves, the election (held before the dawn, secret
+`test/dev.test.ts` is the owner's dev tools' (16): a pinned deal, and the shield move by move — from the deal, the
+system's only, the wolves and the poison refused secretly while harmless picks pass, dawn sparing a kill decided before,
+turning it on undoing picks, ballots and an aim, the duel, off again — with a property over 150 random games (the pinned,
+shielded seat 1 is always the witch and never dies of anyone else's move). `test/full.test.ts` is P5's: the registry and 自訂's special wolves, the election (held before the dawn, secret
 choices, 退水, the PK, every way it ends, the deadline), the sheriff (the order, 1.5 votes, the badge — the idiot's too),
 the self-destruct (refusals, the badge lost or the election deferred, the white wolf king's take), the wolf king's
 shots, the knight's duel both ways and a sheriff knight's, and the new stats; `test/ui-full.test.ts` P5's screens.

@@ -466,6 +466,8 @@ function board(view: WerewolfView, ctx: RenderContext): UiMessage {
     if (view.stage === 'over' && role) {
       marks.push(roleName(role, ctx.lang) + (view.winner === TEAM_OF[role] ? ' 🏆' : ''));
     } else {
+      // The owner's dev shield (16): public, so nobody wonders why the seat can't be picked.
+      if (view.alive[s - 1] && view.shielded.includes(s)) marks.push('🛡️');
       marks.push(...shownMarks(view, s, ctx));
       if (e && view.alive[s - 1]) {
         if (!e.revealed) marks.push(e.decided.includes(s) ? '✅' : '⏳');
@@ -2496,6 +2498,9 @@ export const werewolfUi: GameUi<WerewolfView, WerewolfAction, WerewolfSettings> 
   history,
   lobby: lobbyLines,
   rules: rulesText,
+  // The dev tools' 🎭 buttons (16): a role id from another build reads as itself.
+  roleName: (role, lang) =>
+    (ROLES as readonly string[]).includes(role) ? roleName(role as RoleId, lang) : role,
   settingLabel,
   settingValue,
   issue: issueText,

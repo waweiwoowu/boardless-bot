@@ -9,6 +9,7 @@ import {BoardlessApp} from './app.js';
 import {AssetCatalog} from './assets.js';
 import {Backups} from './backup.js';
 import type {BotConfig} from './config.js';
+import {DevPrefs} from './dev/prefs.js';
 import {DevTools} from './dev/tools.js';
 import {log as processLog, type Log} from './log.js';
 import {Metrics} from './metrics.js';
@@ -72,6 +73,11 @@ export interface CoreOptions {
   outbox?: Pick<OutboxOptions, 'now' | 'sleep'>;
   /** Where nightly backups go (`DATA_DIR/backups`); none without it (the console, the tests). */
   backupDir?: string;
+  /**
+   * Where the owner's dev preferences are kept across restarts (16: `DATA_DIR/dev-prefs.json`), when the dev tools are
+   * on; in memory only without it (the console, the tests).
+   */
+  devPrefsFile?: string;
   /** What /admin says it runs ("0.1.0+3f1c2ab"), and since when. */
   build?: string;
   startedAt?: number;
@@ -102,6 +108,13 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
   const games = createRegistry(opts.games ?? gamesFor(config), {prod: config.appEnv === 'prod'});
   // Each game's pictures (its assets/manifest.json), read once (03 §3, game images).
   const assets = new AssetCatalog(games.list(), log, config.artDir);
+  // The dev tools are built only outside prod with DEV_FAKE_PLAYERS on (the first of two guards): fake players, and the
+  // owner's 🎭 and 🛡️ (16) — their preferences, their lobby card's 🧪 and their board's toggle.
+  const devOn = config.appEnv !== 'prod' && config.devFakePlayers;
+  const devOwner = devOn ? config.ownerTelegramId : undefined;
+  const devPrefs = devOn
+    ? new DevPrefs({...(opts.devPrefsFile ? {file: opts.devPrefsFile} : {}), log})
+    : undefined;
   // The services refer to each other through these late-bound hooks: the outbox reports a 403 to the tables, the
   // runner reports ends to the tables and every dispatch to the dev tools.
   let tables: TableService | undefined;
@@ -128,6 +141,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     onOutroDone: (tableId, chatId) => tables?.outroDone(tableId, chatId),
     onGameEnded: (end) => tables?.onGameEnded(end),
     onAfterDispatch: (gameId) => dev?.onAfterDispatch(gameId),
+    ...(devOwner === undefined ? {} : {devOwner}),
   });
   tables = new TableService({
     config,
@@ -140,19 +154,19 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     assets,
     ...(opts.code ? {code: opts.code} : {}),
     ...(opts.shuffle ? {shuffle: opts.shuffle} : {}),
+    ...(devPrefs && devOwner !== undefined ? {dev: {owner: devOwner, prefs: devPrefs}} : {}),
   });
-  dev =
-    config.appEnv !== 'prod' && config.devFakePlayers
-      ? new DevTools({
-          store,
-          runner,
-          tables,
-          outbox,
-          scheduler,
-          log,
-          ...(opts.fakeDelay ? {delay: opts.fakeDelay} : {}),
-        })
-      : undefined;
+  dev = devOn
+    ? new DevTools({
+        store,
+        runner,
+        tables,
+        outbox,
+        scheduler,
+        log,
+        ...(opts.fakeDelay ? {delay: opts.fakeDelay} : {}),
+      })
+    : undefined;
   const stats = new StatsService({store, games, outbox});
   const backups = opts.backupDir
     ? new Backups({

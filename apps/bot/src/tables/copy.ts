@@ -435,6 +435,90 @@ export function tableCopy(lang: Lang) {
     },
     gameEndedBoard: () => t('🏁 本局提前結束', '🏁 Ended early'),
     gameMissing: () => t('這局遊戲已經結束了。', 'That game is over.'),
+
+    // --- the owner's dev tools (16, dev only: 🎭 a pinned role, 🛡️ the Werewolf shield) ------------------------
+    devButton: () => t('🧪 開發工具', '🧪 Dev tools'),
+    /** What the owner's lobby card says is set: "🧪 開發：你會拿到 女巫｜🛡️ 開局有護盾". */
+    devLine: (parts: string[]) => t('🧪 開發：', '🧪 Dev: ') + parts.join(t('｜', ' · ')),
+    devPinPart: (name: string, inPlay: boolean) =>
+      inPlay
+        ? t(`你會拿到 ${name}`, `you get ${name}`)
+        : t(`你會拿到 ${name}（這局沒有：隨機發）`, `you get ${name} (not in this deal: random)`),
+    devShieldPart: () => t('🛡️ 開局有護盾', '🛡️ shielded from the start'),
+    /**
+     * The dev menu on the owner's card, one line a part: 🎭 when the game takes a pinned role (`roles` to pick from, at
+     * `count` players), 🛡️ when it has a shield.
+     */
+    devMenu: (pins: boolean, shield: boolean, count: number, roles: number) =>
+      [
+        t(
+          '🧪 開發工具（只有你看得到，正式版沒有）',
+          '🧪 Dev tools (only you see them; never in prod)',
+        ),
+        ...(pins
+          ? [
+              roles > 0
+                ? t(
+                    `🎭 指定角色：點一個，之後每局開始都發給你，直到選 🎲 隨機。這局的角色（${count} 人）：`,
+                    `🎭 Pin a role: tap one and every game dealt from now on gives it to you, until 🎲 Random. This deal’s roles (${count} players):`,
+                  )
+                : t(
+                    `🎭 指定角色：這些設定在 ${count} 人發不出牌，先改設定或人數。`,
+                    `🎭 Pin a role: these settings deal nothing at ${count} players; change them or the count first.`,
+                  ),
+            ]
+          : []),
+        ...(shield
+          ? [
+              t(
+                '🛡️ 護盾：開著的話，每局開局就有護盾，遊戲中用看板上的按鈕隨時開關。有護盾時，別人的刀、毒、放逐票、開槍和決鬥都選不到你。',
+                '🛡️ Shield: when on, every game starts with you shielded; toggle it any time with the button on your board. While shielded, nobody else’s kill, poison, exile vote, shot or duel can pick you.',
+              ),
+            ]
+          : []),
+      ].join('\n'),
+    devRandomButton: () => t('🎲 隨機', '🎲 Random'),
+    devShieldButton: (on: boolean) =>
+      on ? t('🛡️ 護盾：開', '🛡️ Shield: on') : t('🛡️ 護盾：關', '🛡️ Shield: off'),
+    /** The board's 🛡️ pressed, or `/dev shield` during a game. */
+    devShieldNow: (on: boolean) =>
+      on
+        ? t('🛡️ 護盾開了：別人選不到你', '🛡️ Shield on: nobody else can pick you')
+        : t('🛡️ 護盾關了：和大家一樣', '🛡️ Shield off: like everyone else'),
+    /** `/dev shield` in a lobby: what the next games start with. */
+    devShieldPref: (on: boolean) =>
+      on
+        ? t(
+            '🛡️ 護盾：開。之後每局開局就有護盾，遊戲中用看板上的按鈕隨時開關。',
+            '🛡️ Shield: on. Every game from now on starts with you shielded; your board’s button toggles it.',
+          )
+        : t('🛡️ 護盾：關。之後的遊戲照常。', '🛡️ Shield: off. Games play as usual.'),
+    devNoShield: (game: string) =>
+      t(`${game}沒有護盾（只有狼人殺有）。`, `${game} has no shield (Werewolf only).`),
+    devNoRoles: (game: string) => t(`${game}沒有可以指定的角色。`, `${game} has no roles to pin.`),
+    devGameOver: () => t('這局已經結束了。', 'This game is over.'),
+    /** `/dev role 女巫`: the pin, for the next deal (this one, if the table is still in its lobby). */
+    devRolePinned: (name: string, game: string, playing: boolean) =>
+      t(
+        `🎭 ${game}：${playing ? '下一局起' : '開局時'}你會拿到 ${name}（/dev role off 改回隨機）。`,
+        `🎭 ${game}: ${playing ? 'from the next game' : 'when it starts'} you get ${name} (/dev role off for random).`,
+      ),
+    devRoleRandom: (game: string) =>
+      t(`🎲 ${game}：角色改回隨機發。`, `🎲 ${game}: roles are dealt at random again.`),
+    /** `/dev role` alone: the pin, and what this deal could give. */
+    /** `pinned`: what the card says of the pin (`devPinPart`); undefined: random. */
+    devRoleNow: (game: string, pinned: string | undefined, roles: string) =>
+      t(
+        `🎭 ${game}：${pinned ?? '隨機發'}。可以選：${roles}。\n` +
+          '/dev role <角色> 指定，/dev role off 改回隨機；牌桌訊息的「🧪 開發工具」也可以選。',
+        `🎭 ${game}: ${pinned ?? 'dealt at random'}. You can pick: ${roles}.\n` +
+          '/dev role <role> to pin one, /dev role off for random — or 🧪 Dev tools on the table’s card.',
+      ),
+    devRoleUnknown: (name: string, roles: string) =>
+      t(
+        `這局沒有「${name}」。可以選：${roles}`,
+        `No “${name}” in this deal. You can pick: ${roles}`,
+      ),
   };
 }
 

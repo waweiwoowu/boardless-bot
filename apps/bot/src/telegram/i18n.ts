@@ -234,7 +234,10 @@ export function messages(lang: Lang) {
         ? [
             {
               command: 'dev',
-              description: t('開發工具：假玩家、換座位', 'Dev tools: fake players, take a seat'),
+              description: t(
+                '開發工具：假玩家、換座位、指定角色、護盾',
+                'Dev tools: fake players, seats, your role, the shield',
+              ),
             },
           ]
         : []),
@@ -244,10 +247,16 @@ export function messages(lang: Lang) {
       t(
         '🧪 開發工具（只在測試機器人）：\n' +
           '/dev fake 6 — 加 6 位假玩家到你的牌桌（大廳中）\n' +
-          '/dev as 3 — 和 3 號假玩家交換座位，替他行動',
+          '/dev as 3 — 和 3 號假玩家交換座位，替他行動\n' +
+          '/dev role 女巫 — 之後每局都發給你這個角色（/dev role off 改回隨機）\n' +
+          '/dev shield — 狼人殺護盾：別人的刀、毒、票、槍、決鬥都選不到你（大廳中：之後開局就開著；遊戲中：立刻開關）\n' +
+          '牌桌訊息上的「🧪 開發工具」也能選角色、開護盾；遊戲中看板上的「🛡️ 護盾」隨時開關。',
         '🧪 Dev tools (test bot only):\n' +
           '/dev fake 6 — seat 6 fake players at your table (in the lobby)\n' +
-          '/dev as 3 — swap seats with fake player #3 and play as them',
+          '/dev as 3 — swap seats with fake player #3 and play as them\n' +
+          '/dev role witch — every game from now on deals you this role (/dev role off for random)\n' +
+          '/dev shield — the Werewolf shield: nobody else’s kill, poison, vote, shot or duel can pick you (in the lobby: on from the next game; in a game: at once)\n' +
+          '🧪 Dev tools on the table’s card picks a role and the shield too; in a game, 🛡️ on your board toggles it.',
       ),
 
     // --- the bot's profile (09 §3), synced at boot ------------------------------------------------------------

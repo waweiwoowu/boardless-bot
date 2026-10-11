@@ -26,7 +26,8 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    i18n.ts        the bot-level copy, langFor(), menus — grammY-free     message-limit.ts
   ├─ stats/         StatsService: /stats, /top (08 §4–§5); rebuild.ts recomputes game_players from the logs
   │                 (stats-rebuild.ts is its entry: pnpm stats:rebuild, or node apps/bot/dist/stats-rebuild.js)
-  ├─ dev/           DevTools: fake players, /dev as — built only outside prod
+  ├─ dev/           DevTools: fake players, /dev as, /dev role, /dev shield, the dv buttons (16) — built only
+  │                 outside prod; prefs.ts: the owner's dev preferences (DATA_DIR/dev-prefs.json)
   ├─ store/         SQLite: migrations (v4), users, audit, tables, seats, games (+ events, players), ui-messages,
   │                 stats (the read-only statistics queries)
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
@@ -256,6 +257,27 @@ builds `DevTools` only when `APP_ENV !== 'prod'` and `DEV_FAKE_PLAYERS` is on, a
 `DEV_FAKE_PLAYERS=true` in prod. Without them, `/dev` answers like an unknown command. A fake seat moves after a short
 delay through the same `dispatch`, using the game's `autoplay` (once per phase for a game without one).
 
+**🎭 a pinned role and 🛡️ the shield** (2026-10-12, [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)),
+built with the same guards — `buildCore` makes the preferences (`DevPrefs`), the table service's `dev` and the runner's
+`devOwner` only alongside `DevTools`:
+- **The owner's preferences** (`dev/prefs.ts`): a role pinned per game and whether 狼人殺 games start shielded, kept
+  until changed — in `DATA_DIR/dev-prefs.json` when `index.ts` gives the file (`CoreOptions.devPrefsFile`), in memory in
+  the console and the tests.
+- **The lobby card** (`tables/service.ts`, `lobby.ts`): the owner's own card — host or not — at a game with a pin
+  (`composition` + `roleName`) or a shield ends with **🧪 開發工具** and, when something is set, a line ("🧪 開發：你會拿到
+  女巫｜🛡️ 開局有護盾"); 🧪 opens a menu on that card (`LobbyView` `dev`, `LobbyDev`): the roles at the table's count —
+  the game's limits while it has fewer or more — ✓ on the pinned one, 🎲 隨機, 🛡️ 護盾 (a game with `shield`), ⬅️.
+- **The deal** (`start`): `devDeal` puts the owner's seat's pin and shield in the runner's `start(…, dev)` →
+  `setup({…, dev})`, after an online table's seats are dealt; the runner logs which seats, never the role.
+- **The game** (`runner`): the owner's board carries **🛡️ 護盾：開／關** while their seat has a shield (`shieldRow`,
+  `devOwner`); `shieldOf` / `setShield` read and dispatch the game's `shield` as the system. `/dev as` moves the shield
+  with the owner (off where they were, as it was where they sit now).
+- **The buttons** are the bot's own namespace `dv` (`dv:<code>:<step>:<arg>`: `menu`, `back`, `r_<role>`, `rx`, `sh`,
+  `gs`), passed by the app to `DevTools.press` only for the owner (anyone else's has expired) and answered by state.
+- **The commands:** `/dev role [<role>|off]` (a role of this deal, by name in either language, id or a unique part of a
+  name; alone, what is set and what can be) and `/dev shield [on|off]` (in a lobby the preference, during a game the
+  shield now; alone it turns over).
+
 ## Telegram (`telegram/`)
 
 - **Middleware order:** (1) reach — a sender who isn't on the deny-list and isn't a bot, in a **private** chat;
@@ -274,7 +296,7 @@ delay through the same `dispatch`, using the game's `autoplay` (once per phase f
   alone it shows the name with ✏️ 改名字 (`nm:0:0:edit`), after which the next text (within 5 minutes, before any
   command) is the name — ahead of a move or table talk; a refused name keeps the wait.
 - **Owner commands answer like an unknown command** for anyone else (`/whitelist`, `/dev`, `/admin`), and the
-  owner's `/admin` buttons (`ad:0:0:<verb>`) have expired for anyone else.
+  owner's `/admin` buttons (`ad:0:0:<verb>`) and dev buttons (`dv:…`, 16) have expired for anyone else.
 - **`/lang`** (in `app.ts`, buttons in the `l` namespace) stores `users.lang`; `langFor` reads it before the client's
   `language_code` for every message, fan-out included. The table service redraws only that user's view. The command
   menu can't follow it: menus are per Telegram language (a per-chat menu would be a Bot API call from a handler).

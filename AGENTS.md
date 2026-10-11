@@ -74,8 +74,13 @@ Merged (PR #21) and checked live (2026-10-09): three small changes asked (the st
 countdown tick at 4 s, the two-part night's steps said plainly) — built on `fix/live-check-2-followups` (669 tests); played in person with real people (2026-10-11): T2 and T4
 pass; then a timed check on Telegram Web (C1, C2, Q20 pass), Q33 decided (the witch's unusable steps are guesses), 🏁
 asking on the message it was pressed on, and the end waiting for each player's ▶️ — all built there and checked
-(an art style deferred to the next PR). Next: its
-merge, then P6 (誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
+(an art style deferred to the next PR); merged (PR #22). Next: the deploy, then P6 (誰是臥底); the owner's Telegram
+Web check is still to come. **The owner's dev tools** (2026-10-12,
+[16](.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)): after re-dealing a six-seat
+狼人殺 some twenty times to test the witch, **🎭** pins the role a deal gives the owner's seat (both games) and **🛡️**
+keeps the owner in a 狼人殺 game — nobody else's kill, poison, exile ballot, shot or duel can take them out — from
+**🧪 開發工具** on the owner's lobby card, `/dev role`, `/dev shield` and a toggle on their board; built (699 tests),
+the owner's live check and Q34 to come. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
@@ -224,7 +229,8 @@ decisions. A new initiative gets a new folder. Current:
   press gets a popup, never an action, and a press only picks an option the seat is offered now: the action never
   comes from the button. One live prompt per kind per seat; prompts are retired visibly when their phase ends — or
   deleted, when the game's sections show the outcome (Avalon).
-- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad` and `nm` are the bot's own** (`nm`: `/name`'s ✏️; table actions, the 👁 peek,
+- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad`, `nm` and `dv` are the bot's own** (`nm`: `/name`'s ✏️;
+  `dv`: the owner's dev buttons, 🧪 and 🛡️; table actions, the 👁 peek,
   the game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker, the owner's `/admin`); a
   game prompt's `ns` must be another one (the runtime refuses) — Avalon's Lady of the Lake is `ld`, not `l`;
   Werewolf's night is `nt`, a death's step `dt`, a speech `sp`, and P5's 上警 `en`, the campaign's 退水 `cp`, the
@@ -273,9 +279,14 @@ decisions. A new initiative gets a new folder. Current:
   Werewolf's ⚡ 發動技能 offers the same moves as buttons everyone gets alike.
 - **The LLM never decides game state.** It only supplies word pairs, which code validates; games run from the pool or
   the static list when the LLM is down. Qwen3 on vLLM needs `chat_template_kwargs: {enable_thinking: false}`.
-- **Dev-only features** (fake players, `/dev`, the toy game, the console) are structurally absent in prod, behind two
-  independent guards: `buildCore` doesn't build them there, and `loadConfig` refuses `DEV_FAKE_PLAYERS=true` (the
-  game registry refuses a dev-only game in prod too). Without the dev tools `/dev` answers like an unknown command.
+- **Dev-only features** (fake players, `/dev`, the toy game, the console; the owner's 🎭 pinned role and 🛡️ shield)
+  are structurally absent in prod, behind two independent guards: `buildCore` doesn't build them there, and
+  `loadConfig` refuses `DEV_FAKE_PLAYERS=true` (the game registry refuses a dev-only game in prod too). Without the dev
+  tools `/dev` answers like an unknown command and a `dv` button has expired. A game honours the dev tools only through
+  its contract — `SetupInput.dev` (pins swapped in after the shuffle, the deal recorded as dealt) and Werewolf's
+  `shield`, a system action whose rules live in `decide` like any other — so a game without them plays as before
+  ([16](.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)). The owner's preferences
+  are kept in `DATA_DIR/dev-prefs.json` (dev only, not the database).
 - **Golden transcripts change only on purpose:** after an intended change, `UPDATE_GOLDEN=1 pnpm --filter console
   test`, then review the diff like code — it is every message every player got.
 - **Owner commands answer exactly like an unknown command** for everyone else, so they can't be discovered — and

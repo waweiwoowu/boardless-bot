@@ -7,7 +7,7 @@ import {tableCopy} from '../src/tables/copy.js';
 const cjk = /[㐀-鿿]/;
 
 /** The strings that take a list. */
-const LISTS = new Set(['settingsLine', 'rulesList']);
+const LISTS = new Set(['settingsLine', 'rulesList', 'devLine']);
 
 /** Every string the copy can produce, its arguments filled with `1` (or a list of one). */
 function all(lang: 'zh' | 'en'): Array<[string, string]> {

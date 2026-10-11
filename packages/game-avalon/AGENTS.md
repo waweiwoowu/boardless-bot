@@ -56,6 +56,10 @@ before the bot or the console sees it.
 - **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
   name) and `CREDITS.md`; `index.ts` points `GameDef.assets` there, `roleImage` names `roles/<myRole>`. Every role in
   `ROLES` needs its picture (a test checks).
+- **The owner's pinned role** (dev only, 2026-10-12; [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)):
+  `setup` applies `SetupInput.dev.pins` with the engine's `pinRoles` after its shuffle — the first leader is drawn as
+  before, the deal recorded as dealt — and `composition` / `roleName` give the dev tools' 🎭 its choices. Avalon has
+  no shield.
 - **The end:** `summary` is the review alone, ending with the hint to its 📜 本局紀錄 (the runtime's button on that
   message, Q28); the vote track is no longer sent.
 - **The team's ✅** is plain until the draft has the team's size, green then — never grey (Q20: Telegram Web can't show

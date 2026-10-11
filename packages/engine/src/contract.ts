@@ -182,6 +182,23 @@ export interface SetupInput<S> {
    * so a deadline counted from it gives the whole time once the prompts are there.
    */
   now: number;
+  /** The owner's dev tools' part of this deal (dev only: never set in prod). */
+  dev?: DevDeal;
+}
+
+/**
+ * How the owner's dev tools rig a deal for testing (16, 2026-10-12: a 6-player game restarted some twenty times to be
+ * dealt the witch). Only the dev tools set it — `buildCore` builds them outside prod only — and a game honours what it
+ * can: the deal is recorded as dealt, so a replay needs nothing of this.
+ */
+export interface DevDeal {
+  /**
+   * Seats dealt a chosen role (🎭): after the shuffle, the game swaps it in from a seat that drew it ({@link pinRoles}),
+   * so the rest of the deal stays as random as before. A role this deal doesn't hand out is left alone.
+   */
+  pins?: ReadonlyArray<{seat: Seat; role: string}>;
+  /** Seats whose dev shield is on from the start (🛡️; a game with {@link GameModule.shield} only). */
+  shield?: readonly Seat[];
 }
 
 export interface GameModule<State, Action, Event extends GameEvent, Settings, View> {
@@ -286,6 +303,19 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   talk?(state: State, seat: Seat): {channel: string; to: Seat[]} | null;
   /** A fake player's move (dev); without it, fake players pick a random option of a random open prompt. */
   autoplay?(state: State, seat: Seat, rng: Rng): Action | undefined;
+  /**
+   * The roles a deal at this count hands out, repeats included, in the game's order — public, like the lobby's roles
+   * line; undefined when these settings don't work at this count. The dev tools' 🎭 offers them ({@link DevDeal.pins}).
+   */
+  composition?(settings: Settings, players: number): readonly string[] | undefined;
+  /**
+   * Dev only (16): the action that turns the owner's shield on or off for a seat — while it is on, nobody else's move
+   * can take that seat out of the game; the game's own rules say how (Werewolf: no kill, poison, exile ballot, shot or
+   * duel may pick it). The dev tools dispatch it as the system; no prompt ever offers it. Undefined: not now (over).
+   */
+  shield?(state: State, seat: Seat, on: boolean): Action | undefined;
+  /** Dev only: the seats with a shield — on or off now; a seat whose shield was never turned on isn't listed. */
+  shields?(state: State): ReadonlyArray<{seat: Seat; on: boolean}>;
   /** Whether an event's payload is secret: masked in logs, hidden from history (08 §2 `secret`). */
   secret?(event: Event): boolean;
   /**
@@ -361,6 +391,8 @@ export interface GameUi<View, Action, Settings = unknown> {
   lobby?(settings: Settings, players: number, lang: Lang): string[];
   /** `/rules <game>`. */
   rules(lang: Lang): string;
+  /** A role's name, one of {@link GameModule.composition}'s (the dev tools' 🎭 buttons and `/dev role`). */
+  roleName?(role: string, lang: Lang): string;
   settingLabel(key: string, lang: Lang): string;
   settingValue(key: string, value: unknown, lang: Lang): string;
   issue(issue: Issue, lang: Lang): string;

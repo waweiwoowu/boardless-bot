@@ -196,6 +196,34 @@ describe('setup', () => {
     expect(start.leader).toBeLessThanOrEqual(7);
   });
 
+  it('deals the owner’s pinned role to its seat (dev, 16): the same shuffle and leader, two seats swapped', () => {
+    const deal = (pins?: Array<{seat: number; role: string}>) =>
+      avalonRules.setup({
+        players: 7,
+        settings: settings(),
+        mode: 'in_person',
+        rng: createRng('pin'),
+        now: T0,
+        ...(pins ? {dev: {pins}} : {}),
+      });
+    const roles = (events: ReturnType<typeof deal>) =>
+      events[0]?.type === 'Dealt' ? events[0].roles : [];
+    const plain = roles(deal());
+    for (const role of ['merlin', 'assassin', 'servant']) {
+      const pinned = roles(deal([{seat: 4, role}]));
+      expect(pinned[3]).toBe(role);
+      expect([...pinned].sort()).toEqual([...plain].sort());
+      expect(pinned.filter((r, i) => r !== plain[i]).length).toBeLessThanOrEqual(2);
+      // The pin draws nothing: the first leader is the same.
+      expect(deal([{seat: 4, role}])[1]).toEqual(deal()[1]);
+    }
+    // Mordred isn't in the 7-seat preset: the deal as shuffled. The dev tools' 🎭 lists what is.
+    expect(composition(settings(), 7)).not.toContain('mordred');
+    expect(roles(deal([{seat: 4, role: 'mordred'}]))).toEqual(plain);
+    expect(avalonRules.composition!(settings(), 7)).toEqual(composition(settings(), 7));
+    expect(avalonRules.composition!(settings(), 4)).toBeUndefined();
+  });
+
   it('gives seat 1 the first lead when the host asks for it', () => {
     const [, start] = avalonRules.setup({
       players: 5,

@@ -70,6 +70,7 @@ export type {
   NightRecord,
   NightTask,
   Reveal,
+  Shield,
   Shot,
   Speeches,
   Stage,

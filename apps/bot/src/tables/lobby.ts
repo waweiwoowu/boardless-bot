@@ -13,7 +13,23 @@ export type LobbyView =
   | {kind: 'players'}
   | {kind: 'player'; seat: number}
   /** 🏁 結束牌桌's question, asked on the card itself (the owner's check, 2026-10-11: a new message went unseen). */
-  | {kind: 'close'};
+  | {kind: 'close'}
+  /** The owner's 🧪 dev menu (16, dev only), on their own card whether or not they host. */
+  | {kind: 'dev'};
+
+/** The owner's dev tools on their own lobby card (16, dev only): what is set, and the 🎭 menu's choices. */
+export interface LobbyDev {
+  /** Whether the game takes a pinned role (🎭): its `composition` and role names. */
+  pins: boolean;
+  /** The roles a deal hands out at `count`, once each, named in the reader's language: the 🎭 buttons. */
+  roles: Array<{role: string; name: string}>;
+  /** The count those roles are for: the table's, or the game's limits while it has fewer or more. */
+  count: number;
+  /** The role pinned for this game, and whether this deal hands it out (else it is dealt at random); null: random. */
+  pin: {role: string; name: string; inPlay: boolean} | null;
+  /** Whether the next game starts with the owner shielded (🛡️); absent: the game has no shield. */
+  shield?: boolean;
+}
 
 export interface LobbyCardInput {
   ctx: TableContext;
@@ -38,6 +54,8 @@ export interface LobbyCardInput {
    * (null = the default, 'random' = one per game). No styles: no 🎨.
    */
   art?: {current: string | null; styles: Array<{id: string; name: string}>};
+  /** The owner's own card with the dev tools on (16): 🧪, and what they have set. Absent for everyone else. */
+  dev?: LobbyDev;
 }
 
 /** A table's art style as the card says it: the default, 🎲, or a style's name. */
@@ -129,6 +147,16 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
   if (table.public) lines.push(copy.publicTable());
   if (table.mode === 'online') lines.push(copy.onlineTalk());
   if (input.lastGame) lines.push(copy.lastGame(input.lastGame));
+  // The owner's dev tools (16): what the next deal gives them, said wherever they look at the table.
+  const dev = input.dev;
+  if (dev && (dev.pin || dev.shield)) {
+    lines.push(
+      copy.devLine([
+        ...(dev.pin ? [copy.devPinPart(dev.pin.name, dev.pin.inPlay)] : []),
+        ...(dev.shield ? [copy.devShieldPart()] : []),
+      ]),
+    );
+  }
   if (host) lines.push(copy.invite(table.code));
   else if (me !== undefined)
     lines.push(table.status === 'finished' ? copy.finishedWaiting() : copy.waiting(me));
@@ -156,6 +184,33 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
 
   // After a game: its record (📜 本局紀錄), for everyone at the table.
   const history = input.history ? [btn(copy.historyButton(), 'hist')] : [];
+  // The owner's dev buttons (16): a namespace of their own, which only the owner's presses get through.
+  const devBtn = (label: string, arg: string): UiButton => ({
+    label,
+    data: encodeCallback({ns: 'dv', code: table.code, step: table.step, arg}),
+  });
+  const devRow = dev ? [[devBtn(copy.devButton(), 'menu')]] : [];
+
+  if (dev && view.kind === 'dev') {
+    lines.push('', copy.devMenu(dev.pins, dev.shield !== undefined, dev.count, dev.roles.length));
+    const mark = (on: boolean) => (on ? ' ✓' : '');
+    return {
+      text: lines.join('\n'),
+      silent: true,
+      buttons: [
+        ...(dev.pins
+          ? fitted([
+              ...dev.roles.map((r) =>
+                devBtn(`${r.name}${mark(dev.pin?.role === r.role)}`, `r_${r.role}`),
+              ),
+              devBtn(`${copy.devRandomButton()}${mark(dev.pin === null)}`, 'rx'),
+            ])
+          : []),
+        ...(dev.shield !== undefined ? [[devBtn(copy.devShieldButton(dev.shield), 'sh')]] : []),
+        [devBtn(copy.backButton(), 'back')],
+      ],
+    };
+  }
 
   if (!host) {
     return {
@@ -165,6 +220,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
         ...(invite.length ? [invite] : []),
         ...(input.claim ? [[btn(copy.claimButton(), 'claim')]] : []),
         [...history, btn(copy.leaveButton(), 'leave')],
+        ...devRow,
       ],
     };
   }
@@ -273,6 +329,9 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       }
       break;
     }
+    case 'dev':
+      // Drawn above for the owner's card; anyone else's (the dev tools off) gets the main card.
+      break;
     case 'close':
       lines.push('', copy.confirmCloseTable());
       return {
@@ -307,6 +366,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
         table.locked ? btn(copy.unlockButton(), 'unlock') : btn(copy.lockButton(), 'lock'),
         btn(copy.closeButton(), 'close'),
       ],
+      ...devRow,
     ],
   };
 }

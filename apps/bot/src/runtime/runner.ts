@@ -5,6 +5,7 @@ import {
   isRejection,
   type Actor,
   type Deadline,
+  type DevDeal,
   type GameDef,
   type GameEvent,
   type GameRegistry,
@@ -91,6 +92,11 @@ export interface RunnerOptions {
   outro?: boolean;
   /** A chat's outro is over: the table service shows it the post-game card. */
   onOutroDone?: (tableId: number, chatId: number) => void;
+  /**
+   * The owner's chat when the dev tools are on (never in prod): their board carries the toggle of their dev shield,
+   * while their seat has one (16).
+   */
+  devOwner?: number;
 }
 
 /**
@@ -226,9 +232,10 @@ export class GameRunner {
 
   /**
    * Deal a new game at a lobby (or finished) table: the setup events and a first snapshot, committed together with
-   * the table's new status and step; then role cards, pinned boards and the first prompts.
+   * the table's new status and step; then role cards, pinned boards and the first prompts. `dev`: the owner's dev
+   * tools' part of the deal (16: a pinned role, a shield) — the table service passes it outside prod only.
    */
-  start(tableId: number, now: number): number {
+  start(tableId: number, now: number, dev?: DevDeal): number {
     const {store} = this.o;
     const before = tableContext(store, tableId, this.o.defaultLang);
     const {table, seats} = before;
@@ -249,6 +256,7 @@ export class GameRunner {
       mode: table.mode,
       rng: deriveRng(seed, 'setup'),
       now: now + intro,
+      ...(dev ? {dev} : {}),
     });
     const state = events.reduce((s, e) => module.evolve(s, e), module.initial());
     const game = store.transaction(() => {
@@ -286,6 +294,14 @@ export class GameRunner {
     this.live.set(game.id, live);
     this.byTable.set(tableId, game.id);
     this.o.log(`[game] ${table.code} g${game.id} started: ${module.id}, ${seats.length} players`);
+    if (dev) {
+      // Which seats the dev tools touched, never the role: the log stays as masked as a game's (S6).
+      const what = [
+        ...(dev.pins ?? []).map((p) => `seat ${p.seat}'s role pinned`),
+        ...(dev.shield ?? []).map((seat) => `seat ${seat} shielded`),
+      ];
+      this.o.log(`[dev] ${table.code} g${game.id}: ${what.join(', ')}`);
+    }
     if (intro > 0) {
       const gameId = game.id;
       this.intros.set(gameId, {
@@ -947,6 +963,23 @@ export class GameRunner {
     return this.dispatch(live.game.id, 'host', action, {now});
   }
 
+  /** The dev shield on a seat (16): on or off, or undefined when it has none (or the game has no shield). */
+  shieldOf(tableId: number, seat: number): boolean | undefined {
+    const live = this.liveAt(tableId);
+    return live?.def.module.shields?.(live.state).find((s) => s.seat === seat)?.on;
+  }
+
+  /**
+   * Turn the dev shield on a seat on or off (16): the game's `shield`, dispatched as the system — the dev tools' own
+   * move (no prompt offers it). `no_game` when the table has no game with a shield now.
+   */
+  setShield(tableId: number, seat: number, on: boolean, now: number): DispatchResult {
+    const live = this.liveAt(tableId);
+    const action = live?.def.module.shield?.(live.state, seat, on);
+    if (!live || action === undefined) return {ok: false, reason: 'no_game'};
+    return this.dispatch(live.game.id, 'system', action, {now});
+  }
+
   /** Give the fake players their cue without a dispatch (a seat changed hands: `/dev as`). */
   nudge(tableId: number): void {
     const gameId = this.byTable.get(tableId);
@@ -1423,8 +1456,12 @@ export class GameRunner {
     if (!playing) return {...board, text, silent: true};
     if (!a.host) {
       // The host has gone quiet (04 §9): anyone at the table may take over, to move the game on or end it.
-      return hostIdle(ctx.hostSeenAt, this.o.scheduler.now())
-        ? {...board, text, silent: true, buttons: [[button(copy.claimButton(), 'claim')]]}
+      const claim = hostIdle(ctx.hostSeenAt, this.o.scheduler.now())
+        ? [[button(copy.claimButton(), 'claim')]]
+        : [];
+      const rows = [...claim, ...this.shieldRow(live, ctx, a)];
+      return rows.length > 0
+        ? {...board, text, silent: true, buttons: rows}
         : {...board, text, silent: true};
     }
     // The host's powers over a slow table (04 §9): 🔔 buzzes whoever the game waits for, ⏭️ gives them its defaults.
@@ -1463,8 +1500,30 @@ export class GameRunner {
       ...board,
       text,
       silent: true,
-      buttons: [...nudge, ...out, [button(copy.endGameButton(), 'end')]],
+      buttons: [
+        ...nudge,
+        ...out,
+        [button(copy.endGameButton(), 'end')],
+        ...this.shieldRow(live, ctx, a),
+      ],
     };
+  }
+
+  /**
+   * The owner's dev shield toggle (16), on their own board while their seat has a shield: the state it is in, a tap
+   * turns it over. Answered by state (the step is the game's first), like 👁.
+   */
+  private shieldRow(live: LiveGame, ctx: TableContext, a: Audience): UiButton[][] {
+    if (this.o.devOwner === undefined || a.chatId !== this.o.devOwner) return [];
+    const on = live.def.module.shields?.(live.state).find((s) => s.seat === a.seat)?.on;
+    if (on === undefined) return [];
+    const data = encodeCallback({
+      ns: 'dv',
+      code: ctx.table.code,
+      step: live.game.start_step,
+      arg: 'gs',
+    });
+    return [[{label: tableCopy(a.lang).devShieldButton(on), data}]];
   }
 
   /** The role card: spoilered and protected by the game's UI, plus the 👁 button when it can show a popup (S5). */

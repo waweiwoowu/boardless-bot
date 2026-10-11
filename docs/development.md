@@ -101,6 +101,27 @@ by day ⚡ 發動技能 on your latest message opens your own abilities (the kni
 `/dev` with no argument prints its usage. The dev tools exist only outside prod (`DEV_FAKE_PLAYERS`, on by default in
 dev); for anyone but the owner `/dev` answers like an unknown command.
 
+### Testing one role: 🎭 and 🛡️
+
+Testing the witch at six seats used to take a re-deal per try — one deal in six — and then a first night or day she
+might not survive ([16](../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)). Two
+owner-only dev tools save the re-deals:
+
+- **🎭 Pin your role** (阿瓦隆 and 狼人殺). Your own lobby card — host or not — ends with **🧪 開發工具**: it opens a menu
+  on the card with the roles a deal at this count hands out (at the game's minimum while fewer sit, so you can pick
+  before `/dev fake`). Tap one (✓) and every deal from then on gives it to your seat, until **🎲 隨機** — rematches,
+  other tables and restarts included; the card says "🧪 開發：你會拿到 女巫". Typed: `/dev role 女巫` (or `witch`, or a
+  part of a name), `/dev role` to see the choices, `/dev role off`. The rest of the deal stays random.
+- **🛡️ The shield** (狼人殺). On the same menu, **🛡️ 護盾：開** starts every game with you shielded: nobody else's kill,
+  poison, exile vote, hunter's or wolf king's shot, white wolf king's take or knight's duel can take you out — a kill
+  decided before you turned it on does nothing at dawn — and fake players aim elsewhere, so the game goes on around
+  you. During the game **🛡️ 護盾：開／關** on your board turns it over (your vote button for yourself comes back with it
+  off); `/dev shield [on|off]` does the same typed (in a lobby it sets the preference). It follows you on `/dev as`, and
+  every board marks your seat 🛡️. Your own moves stay yours: a self-destruct, a lost duel.
+
+The two are kept in `data/dev-prefs.json` (not the database: `pnpm db:reset` leaves it; delete it to start clean). They
+are rigged games — keep them off when a friend's account plays a check with you.
+
 ## The console
 
 A dev-only simulator of the bot in your terminal: **ten simulated players** (小明, 阿華, 小王, Amy, Ken, …; player 1 is
@@ -133,7 +154,8 @@ prints the same transcript: `pnpm console < apps\console\test\scripts\avalon-5p.
 transcripts** work (`apps/console/test/golden/`): the console's tests replay every script — a whole five-player
 Avalon game, ten seats with fake players, seven online with the Lady and the timers, Werewolf at nine seats in person,
 at twelve online and at twelve in person with the sheriff and the advanced roles, at six in person with the two-part
-night (🌙 夜晚兩段: the other in-person scripts turn it off in ⚙️), and the toy game's two — and compare
+night (🌙 夜晚兩段: the other in-person scripts turn it off in ⚙️), at six with the owner's 🎭 and 🛡️ (the witch pinned,
+the shield toggled), and the toy game's two — and compare
 the output byte for byte. After an
 intended change to what players see, rewrite them and review the diff like code (`pnpm build` first: the console runs
 the games built):
@@ -186,6 +208,7 @@ packages built).
 | bot · `transport` | the callback codec (≤ 64 bytes, forged data refused) and the outbox (FIFO, coalescing, retire/sweep, pins, 403, 400s, network retries, pacing) |
 | bot · `bot`, `bot-setup` | the offline bot over the full core: `/start`, `/help`, fallbacks, the deny-list, other bots, groups, the invite gate, `/whitelist`, a table played through Telegram, an Avalon team typed as `1 3 4` and voted on, log masking, `TelegramTransport`; menus, the profile sync, auto-retry, the API call counter |
 | bot · `config`, `env`, `store`, `store-tables`, `health`, `access`, `i18n`, `copy`, `message-limit` | every env key and its fail-loud cases, `.env` loading, the migration runner and every repository, `/health`, access rules, copy limits and translations, message splitting |
+| engine · `dev`, game-werewolf · `dev`, bot · `dev` | the owner's 🎭 and 🛡️ ([16](../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)): `pinRoles` (a swap after the shuffle, nothing more drawn); Werewolf's shield move by move — the wolves and the poison refused secretly, harmless picks passing, dawn sparing a kill decided before, the vote, a death step's aim, the duel, turning it on mid-phase, off again — with a property over 150 random games (the pinned, shielded seat 1 is always the witch and never dies of anyone else's move); through the bot: 🧪 on the owner's card only, the menu, a pin dealt and dealt again, `/dev role`, an Avalon pin, the board's toggle, `/dev as`, a restart, a whole nine-seat game with the owner shielded, `dev-prefs.json` |
 | console · `golden`, `session` | the golden transcripts, the meta-commands, the dev guard |
 
 616 tests in 36 files at `v0.1.0-alpha.4`; **644** after the review's fixes (`fix/p5-review`), whose missing checks are
@@ -195,7 +218,7 @@ event (`assertStrictEvolve`, in `playRandom`), the host's board at night and ⏭
 and online, a seat that leaves and the host's 🚪, Werewolf online and through two restarts (`werewolf`), the Telegram
 keyboard without grey buttons (`bot`), online Avalon's typed "ok" relayed (`avalon`), and a property over what a seat's
 move logs whatever its role (`game-werewolf's properties`, through the test kit's `onCommand`). C11, the load test,
-is P7's.
+is P7's. **669** after the two-account live check and its follow-ups; **699** in 39 files with the owner's 🎭 and 🛡️.
 
 **The world** (`apps/bot/test/helpers/world.ts`) is the whole core over an in-memory database, the memory transport
 and a hand-driven clock: `await w.say(ming, '/new toy')`, `await w.tap(hua, '開始')`, `w.texts(wang)`,

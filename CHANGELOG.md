@@ -12,6 +12,22 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Added
 
+- **The owner's dev tools for testing one role: 🎭 a pinned role and 🛡️ the shield (dev only, 2026-10-12).** Testing the
+  witch at six seats took some twenty re-deals, and the first night or day often ended the test anyway. **🎭** (阿瓦隆 and
+  狼人殺): **🧪 開發工具** on the owner's own lobby card — host or not — lists the roles a deal at this count hands out;
+  a tap pins one, and every deal from then on gives it to the owner's seat until **🎲 隨機** (`/dev role 女巫`,
+  `/dev role off`). The pin is swapped in after the normal shuffle — two seats change, nothing more is drawn — and the
+  deal is recorded as dealt. **🛡️** (狼人殺): while it is on, nobody else's kill, poison, exile ballot, shot, take or
+  duel can take the owner out — a rule in the game's `decide` (`Shielded`, a system event), not a filter: a kill
+  decided before it came on does nothing at dawn, turning it on takes the seat out of the picks, ballots and aim already
+  on it, and fake players aim elsewhere. Enabled on 🧪's menu (or `/dev shield` in a lobby), it is on from the start of
+  every game; **🛡️ 護盾：開／關** on the owner's board (or `/dev shield`) turns it over any time; it follows the owner on
+  `/dev as`, and every board marks the seat 🛡️. Both kept until changed, across tables and restarts, in
+  `DATA_DIR/dev-prefs.json`; the owner's card says what is set. **Absent in prod** behind the dev tools' two guards; the
+  buttons are the bot's own `dv` namespace (the owner's presses only). The engine's contract gains `SetupInput.dev`
+  (`DevDeal`), `pinRoles`, `composition`, `shield`/`shields` and `GameUi.roleName`; no rules-version bump. A tenth
+  golden transcript (`werewolf-6p-dev-tools`); the other Avalon and Werewolf transcripts gain the owner's 🧪 row. Design:
+  `.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md`.
 - **Art styles (畫風, Q31, `feat/live-check-2`).** Role pictures can come in styles beyond the default: the default stays
   in git with each game; other styles live in the repo's git-ignored `art/` folder (`ART_DIR`, a new key: dev
   `<root>/art`, the container `/art`) — `<style>/style.json` (its names) and `<style>/<game>/manifest.json` (the
