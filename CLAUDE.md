@@ -114,7 +114,9 @@ by the owner on 2026-10-09 ([15 §9](.tasks/analysis/20261002_party-game-telegra
 three changes asked for `fix/live-check-2-followups` — a stepper's middle button sets 不限時 (➖ stops above it), a
 countdown tick at 4 s, the two-part night's steps said plainly — and **Q32** decided (the middle button at 不限時
 gives back the time set before): **all built on that branch** (669 tests, [15 §10](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)).
-**Still open:** its merge, then the deploy and P6; the owner's Telegram Web check (Q20); from P4, online
+Played in person with real people on 2026-10-11 ([15 §11](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)):
+T2 and T4 pass; **Q33** open — the witch stuck twice on a two-part step her potion couldn't be used on (silent
+refusals). **Still open:** Q33, a timed table for C1 and C2, the branch's merge, then the deploy and P6; the owner's Telegram Web check (Q20); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
@@ -122,7 +124,7 @@ art (18 placeholders); the friends' check of their notes; an online game with re
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q32 decided) is in `11_risks-and-open-questions.md` §2; the review before P6 is
+  every decision (Q1–Q32 decided, Q33 open) is in `11_risks-and-open-questions.md` §2; the review before P6 is
   `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`. Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
