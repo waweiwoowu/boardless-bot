@@ -69,7 +69,8 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 9. **Three successes:** everyone gets the same call; evil players find the whole evil team (Oberon included) in
    their 👁 popup, and the Assassin gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
 10. **The end:** every role on the final board, and the result alone — who won and how — with **▶️ 看復盤**; the
-   review (復盤: every role, the Lady's results, the highlights) follows on the press or after 20 seconds, with
+   review (復盤: every role, the Lady's results, the highlights) follows on the press (nothing moves on by itself: the
+   table may want to talk it over, and 👁 on the role card still answers until the next game), with
    **▶️ 繼續** and **📜 本局紀錄**, which turns the review into the vote track in place (⬅️ 回到復盤 turns it back) and
    stays on it until the table moves on; then the post-game card, with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone).
 11. **📜 on the vote section, during the game:** turns that message into the record so far, and ⬅️ 回到最新結果 turns it
@@ -86,7 +87,7 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 | 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
 | 改票 (changing a vote) | 公布前可改 (until the last vote) · 不能改 (final on the tap) | 公布前可改 |
 | 🌊 湖中女神 (Lady of the Lake) | 關 · 開 — used after quests 2–4; suggested from 7 players | 關 |
-| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕**, down to **不限時** (that stage alone untimed; the host's ⏭️ still works): 選隊伍 30 s–10 min, 投票 15 s–3 min, 出任務 15 s–2 min, 湖中女神 30 s–5 min (its row is there even with her off), 刺殺 1–15 min. A timed prompt counts down its last 10 seconds | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
+| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕** (one step; ➖ stops at the shortest time) and **不限時** on the middle button — pressed again, it gives back the time set before (that stage alone untimed; the host's ⏭️ still works): 選隊伍 30 s–10 min, 投票 15 s–3 min, 出任務 15 s–2 min, 湖中女神 30 s–5 min (its row is there even with her off), 刺殺 1–15 min. A timed prompt counts down its last 10 seconds (10, then every second from 5) | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
 | ↩️ 隊長可撤回一次 (take a team back) | 開 · 關 — a house rule: until the last vote is in, the leader may take the team back and pick again, once per turn | 開 |
 
 The standard setups:
@@ -140,7 +141,7 @@ a button per game) · `/leave`. The vote track (public facts during the game, ev
 本局紀錄** — on the vote section, the review and the post-game card; `/history` is retired (it still answers, unlisted,
 until P7 removes it). Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
 buttons — the host makes a table public with 📣 公開 on the lobby card (tables are private by default).
-The host's board carries 🏁 to end a game early (after a confirmation).
+The host's board carries 🏁 to end a game early (it asks on the board itself: 🏁 確定結束 or 取消).
 
 ## Deadlines, 🔔 and ⏭️
 

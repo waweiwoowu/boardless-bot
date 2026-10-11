@@ -109,8 +109,19 @@ questions for everyone once the wolves decide; no rules-version bump); 📜 on t
 steppers (➖ / ➕) with 不限時 per stage; a countdown in a timed prompt's last 10 seconds; **art styles** (畫風) in a
 git-ignored, mounted `art/` (`ART_DIR`, **schema v4**: `tables.art`, `games.art`); an ended game's record with every role
 (the engine's `reveal`); the dev banner's revision — 668 tests, nine golden transcripts. Found while building: a game
-ended mid-quest keeps its played cards in the log (D10, R26, open). **Still open:** the owner's live check of that
-branch, then merge and P6; the owner's Telegram Web check (Q20); from P4, online
+ended mid-quest keeps its played cards in the log (D10, R26, open). **Merged** (PR #21, `5ca3f37`) and **checked live**
+by the owner on 2026-10-09 ([15 §9](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)):
+three changes asked for `fix/live-check-2-followups` — a stepper's middle button sets 不限時 (➖ stops above it), a
+countdown tick at 4 s, the two-part night's steps said plainly — and **Q32** decided (the middle button at 不限時
+gives back the time set before): **all built on that branch** (669 tests, [15 §10](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)).
+Played in person with real people on 2026-10-11 ([15 §11](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)):
+T2 and T4 pass; the witch stuck twice on a two-part step her potion couldn't be used on (silent refusals) became
+**Q33**. The same evening's timed check on Telegram Web passed C1, C2 and **Q20**; the owner decided Q33 (B + C: those
+steps are guesses) and asked for 🏁 to ask on the card or board it was pressed on and for the end to wait for each
+player's ▶️ (👁 still answering after it) — **all built on the branch** ([15 §12](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)).
+The owner checked those the same night ([15 §13](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)):
+all pass, Q33's guess step included; **an art style is deferred to the next PR**.
+**Still open:** the branch's merge, then the deploy and P6; from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
@@ -118,7 +129,7 @@ art (18 placeholders); the friends' check of their notes; an online game with re
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q31 decided) is in `11_risks-and-open-questions.md` §2; the review before P6 is
+  every decision (Q1–Q33 decided) is in `11_risks-and-open-questions.md` §2; the review before P6 is
   `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`. Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.

@@ -5,8 +5,8 @@ boardless[1 小明]> # it short. Every living player's night prompt is the same:
 boardless[1 小明]> # suspect, like a villager's), then, once the pack has decided, the second part's two questions for everyone at once —
 boardless[1 小明]> # edited in place, nothing buzzes — the witch's antidote and poison, a guess for anyone else. The owner leads the pack
 boardless[1 小明]> # to 3, then takes the witch's seat with /dev as 4 before the pack has decided: the antidote's question saves 3; the
-boardless[1 小明]> # poison's is a 🙅 on a night she saved (a poison tapped anyway gets the popup anyone gets, its reason in 👁). Every
-boardless[1 小明]> # move is one NightMove; dawn tells a quiet night.
+boardless[1 小明]> # poison's step, on a night she saved, is only a guess (Q33, 2026-10-11: a witch got stuck tapping seats there): 5 is
+boardless[1 小明]> # accepted and poisons nobody. Every move is one NightMove; dawn tells a quiet night.
 boardless[1 小明]> /new 狼人殺
   · [table] 1000 created by 1001: werewolf
 [1 小明] 📨 #1 🔕
@@ -161,11 +161,11 @@ boardless[1 小明]> :tap 看好了
   │ [3 🏁 結束本局]
 [1 小明] 📌 #4
 [1 小明] 📨 #5
-  │ 🌙 第 1 夜
+  │ 🌙 第 1 夜 · 第 1／3 步
   │ 
   │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
-  │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
-  │ 每個人都要按「✅ 確定」，平民也是：狼人決定後，每個人還有兩題；大家都答完了，天才會亮。
+  │ 這一步做什麼，看你的身分：按「👁 看身分」。
+  │ 每個人都有 3 步，平民也是：狼人決定後才有第 2、3 步；大家都答完了，天才會亮。
   │ 請一直看著手機，直到天亮。
   │ 
   │ 已選：還沒有
@@ -183,7 +183,7 @@ boardless[1 小明]> :tap 看身分
 boardless[1 小明]> :tap 3 🤖 小美
   · [game] 1000 g1 seat:1 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #5: 🌙 第 1 夜
+[1 小明] ✏️ #5: 🌙 第 1 夜 · 第 1／3 步
   · [game] 1000 g1 seat:6 -> NightMove
 boardless[1 小明]> :tap 看身分
   💬 popup: 你是狼人（狼人陣營）｜狼隊友：6 號｜今晚：1→3 號、6→3 號✓｜點座號＝刀人（🙅＝空刀），再按 ✅；狼人都確定才算數，最後確定的不能平票
@@ -201,10 +201,10 @@ boardless[1 小明]> /dev as 4
 [1 小明] ✏️ #4: 🐺 狼人殺｜桌號 1000
 [1 小明] ✏️ #5: ⌛ 已結束
 [1 小明] 📨 #7
-  │ 🌙 第 1 夜
+  │ 🌙 第 1 夜 · 第 1／3 步 ✅
   │ 
   │ ✅ 已確定（選了誰：按 👁 看）
-  │ （狼人決定後，第二段的兩題就來…）
+  │ ⏳ 等狼人決定。第 2、3 步會直接出現在這則訊息裡（不會響），請一直看著手機。
   │ 
   │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
   │ 🐺 狼人：還在選…
@@ -237,7 +237,7 @@ boardless[1 小明]> /dev as 4
   · [game] 1000 g1 seat:6 -> NightMove
   · [game] 1000 g1 seat:1 -> NightMove
 [1 小明] ✏️ #4: 🐺 狼人殺｜桌號 1000
-[1 小明] ✏️ #7: 🌙 第 1 夜
+[1 小明] ✏️ #7: 🌙 第 1 夜 · 第 2／3 步
 boardless[1 小明]> /table
 [1 小明] 📨 #9 🔕
   │ 🐺 狼人殺｜桌號 1000
@@ -258,10 +258,11 @@ boardless[1 小明]> /table
 [1 小明] 🗑 #4
 [1 小明] 📌 #9
 [1 小明] 📨 #10
-  │ 🌙 第 1 夜
+  │ 🌙 第 1 夜 · 第 2／3 步
   │ 
-  │ 第二段・第 1 題（共 2 題）：選一位玩家（或「🙅 不選」），再按「✅ 確定」。
-  │ 這一題問什麼，看你的身分：按「👁 看身分」。
+  │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
+  │ 這一步問什麼，看你的身分：按「👁 看身分」。
+  │ 按了沒反應？按「👁 看身分」看為什麼。
   │ 
   │ 已選：還沒有
   │ 
@@ -274,30 +275,27 @@ boardless[1 小明]> /table
   │ [9 👁 看身分]
 [1 小明] 🗑 #7
 boardless[1 小明]> :tap 看身分
-  💬 popup: 你是女巫（好人陣營）｜解藥 1・毒藥 1｜今晚被刀：3 號｜解藥：點 3 號＝救，🙅＝不救，再按 ✅（接著問毒藥）
+  💬 popup: 你是女巫（好人陣營）｜解藥 1・毒藥 1｜今晚被刀：3 號｜第 2 步・解藥：點 3 號＝救，🙅＝不救，再按 ✅（第 3 步問毒藥）
 boardless[1 小明]> :tap 3 🤖 小美
   · [game] 1000 g1 seat:4 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #10: 🌙 第 1 夜
+[1 小明] ✏️ #10: 🌙 第 1 夜 · 第 2／3 步
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:4 -> NightMove
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #10: 🌙 第 1 夜
+[1 小明] ✏️ #10: 🌙 第 1 夜 · 第 3／3 步
 boardless[1 小明]> :tap 看身分
-  💬 popup: 你是女巫（好人陣營）｜解藥 0・毒藥 1｜今晚救了 3 號；毒藥這題按 🙅 再按 ✅
+  💬 popup: 你是女巫（好人陣營）｜解藥 0・毒藥 1｜今晚救了 3 號；一晚只能用一瓶藥：第 3 步只是猜，點誰都沒有作用，選好按 ✅
 boardless[1 小明]> :tap 5 🤖 Nova
-  💬 popup: 這一下沒有作用：按 👁 看為什麼
-boardless[1 小明]> :tap 看身分
-  💬 popup: ⛔ 剛才那一下：今晚已經用了解藥，一晚只能用一瓶：這題按 🙅 再按 ✅
-（再按一次 👁 看身分）
-boardless[1 小明]> :tap 🙅 不選
   · [game] 1000 g1 seat:4 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #10: 🌙 第 1 夜
+[1 小明] ✏️ #10: 🌙 第 1 夜 · 第 3／3 步
+boardless[1 小明]> :tap 看身分
+  💬 popup: 你是女巫（好人陣營）｜解藥 0・毒藥 1｜今晚救了 3 號；一晚只能用一瓶藥：第 3 步只是猜，點誰都沒有作用，選好按 ✅｜已選：猜 5 號
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:4 -> NightMove
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #10: 🌙 第 1 夜
+[1 小明] ✏️ #10: 🌙 第 1 夜 · 3 步都完成了 ✅
 boardless[1 小明]> :tap 看身分
   💬 popup: 你是女巫（好人陣營）｜解藥 0・毒藥 1｜今晚救了 3 號
 boardless[1 小明]> # Everyone has answered: dawn after the shortest night.

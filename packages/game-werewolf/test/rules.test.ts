@@ -487,12 +487,13 @@ describe('the two-part night (Q27, the two-account live check)', () => {
     s = pickAt(s, 2, 5).state;
     expect(s.antidote).toBe(false);
     expect(witchAsks(s, 2)).toBe('poison');
-    expect(decide(s, {seat: 2}, {type: 'night', target: 7})).toEqual({
-      rejected: 'witch_one_potion',
-      secret: true,
-    });
-    s = pickAt(s, 2, 0).state;
+    // One potion a night: the poison's step is a guess now (Q33) — accepted like anyone's, and it poisons nobody.
+    expect(types(decide(s, {seat: 2}, {type: 'night', target: 7}) as WerewolfEvent[])).toEqual([
+      'NightMove',
+    ]);
+    s = pickAt(s, 2, 7).state;
     expect(s.tonight!.witch).toEqual({save: true, poison: 0});
+    expect(s.poison).toBe(true);
     // Everyone else answers two guesses, which do nothing.
     for (const seat of everyone.filter((x) => x !== 2)) {
       s = pickAt(pickAt(s, seat, 7).state, seat, 3).state;
@@ -522,12 +523,16 @@ describe('the two-part night (Q27, the two-account live check)', () => {
     s = pickAt(s, 2, 9).state;
     expect(s.tonight!.answered[1]).toBe(1);
     expect(witchAsks(s, 2)).toBe('save');
-    // Nobody was attacked: the antidote's question is a 🙅 — the same question every night, whatever she holds.
-    expect(decide(s, {seat: 2}, {type: 'night', target: 5})).toEqual({
-      rejected: 'witch_no_antidote',
+    // Nobody was attacked: the antidote's step comes anyway (the same every night) and is a guess (Q33): any seat is
+    // accepted, and the antidote stays.
+    s = pickAt(s, 2, 5).state;
+    expect(s.antidote).toBe(true);
+    expect(s.tonight!.saving).toBe(false);
+    // The poison is real: not on herself, still a secret refusal.
+    expect(decide(s, {seat: 2}, {type: 'night', target: 2})).toEqual({
+      rejected: 'witch_poison_self',
       secret: true,
     });
-    s = pickAt(s, 2, 0).state;
     s = pickAt(s, 2, 7).state; // the poison
     expect(s.tonight!.witch).toEqual({save: false, poison: 7});
     expect(s.poison).toBe(false);

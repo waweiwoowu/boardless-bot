@@ -114,12 +114,16 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   that seat's next 👁, once; gone with the phase or the seat's next accepted move. Online the game's words.
 - **The outro** (the friends' game, 2026-10-04): when a game finishes, each chat gets the game's last announcement
   alone, with ▶️ 看復盤 (`h:<code>:<step>:outro`, answered by state) in a `section` slot keyed `outro`; the review is
-  held and the table service skips the post-game card (`outroHeld`) until the press or `OUTRO_MS` (20 s, the
-  `outroMs` option, 0 in most tests). Two steps per chat, each with its own timer: `advanceOutro` from `result`
+  held and the table service skips the post-game card (`outroHeld`) until the press — **no timer** since the owner's
+  check of 2026-10-11 (it moved a table that was still talking the game over on to the post-game card); the `outro`
+  option is off in most tests. Two steps per chat, each on its own press: `advanceOutro` from `result`
   edits the result without ▶️ and sends the review with ▶️ 繼續 (`outro2`, slot `review`); from `review` it takes that
   ▶️ off and calls `onOutroDone` → `tables.outroDone` (the card, unpinned). A press for a step already past does
   nothing. A rematch or a closing table calls `flushOutro`: the review, no buttons, no card. In memory: a restart
   loses a pending review (the post-game card's 📜 has the record).
+- **👁 after the end** (the owner's check, 2026-10-11: "看身分" expired the moment a game ended): the role card's 👁 on
+  a finished game answers from the game rebuilt from its log (`peekFinished`, `lastFinished`), with the seat the
+  player had then, until the table's next game starts; a game ended early still has an expired 👁.
 - **📜 on the review** (Q28, the two-account live check: the button instead of `/history`): with a `history`, the
   review's last message (slot `review`) carries 📜 本局紀錄 (`h:…:rvrec`) — beside ▶️ 繼續 during the outro, alone
   after it, also without an outro. A press (`showReviewRecord`, answered by state) draws the slot as the record of the
@@ -154,7 +158,7 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   doesn't change it). A reminder, like the host's 🔔 (`remind`), sends the **awaited** seats' open prompts again at the
   bottom — new messages, so they buzz — with the old ones deleted. The host's board has 🔔 and ⏭️ while someone is
   awaited; ⏭️ (`skip`) asks first (the game's `skipText`) and its answer carries the step, so a phase that moved on
-  makes it stale; 🔔 cools down 30 s per table. **The countdown** (Q30): `arm()` also sets a tick at 10, 5, 3, 2 and 1
+  makes it stale; 🔔 cools down 30 s per table. **The countdown** (Q30): `arm()` also sets a tick at 10, 5, 4, 3, 2 and 1
   seconds before each deadline (`COUNTDOWN_TICKS`, only those still ahead); a tick (`countdown`) records
   `{step, key, at, left}` and redraws every open prompt of that key, whose line then reads "⏳ 剩 5 秒（…截止）" — while
   the record still matches the deadline, so a re-arm after a move keeps it and a moved deadline drops it. Silent
@@ -205,6 +209,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **The host's menus** (⚙️ settings, 🔀 clockwise seats, 👥 players → kick / host transfer) are drawn on the host's own
   lobby card; the menu state is in memory (a restart shows the main card). Changing the mode resets the settings to
   that mode's defaults.
+- **🏁 asks where it was pressed** (the owner's check, 2026-10-11: a question sent as a new message under a card at the
+  top of the chat went unseen, and 🏁 was pressed five times): 🏁 結束牌桌 on the lobby or post-game card turns the
+  host's own card into the question (`{kind: 'close'}`, ✅ `closeyes`, 取消 back to the card), and 🏁 結束本局 on the
+  host's board turns the board into it (`runner.askEnd`, `ending` by game and chat, ✅ `endyes`, 取消 `endno`) —
+  both answered by state; the typed `/close` and `/end` still ask in a message.
 - **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
   may move on while the player reads the question. So is 📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at
   the table: a record doesn't go stale with the seats, and ▶️ on a new game's role card (`h:…:ready`). The exception is ⏭️'s question (`skipok`): it is about
@@ -226,9 +235,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   `tables.public`. `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that
   table and still public. `/rules` alone, away from a table, is a picker (`r:0:0:<game>`) like `/new`'s.
-- **A stepper** (`SettingField.stepper`, Q29: the timers): a row `➖ (d<i>) · the field (s<i>) · ➕ (u<i>)`; a press moves one
-  value along the list and stops at its ends, an unknown stored value stays put. A submenu with a stepper gives every
-  field its own row.
+- **A stepper** (`SettingField.stepper`, Q29: the timers): a row `➖ (d<i>) · the field (s<i>) · ➕ (u<i>)`. ➖ / ➕ move one
+  value along the list and stop at its top and — ➖ — **above its first value** (0, 不限時), which **only the middle
+  button sets** (the owner's check, 2026-10-09); pressed again it gives back the value from before (`untimed`, in
+  memory, kept across games, forgotten with the mode or the table: Q32), else the mode's default. An unknown stored value stays put under
+  ➖ / ➕. A submenu with a stepper gives every field its own row.
 - **A settings group** (`SettingField.group`: Avalon's 自訂 roles) is one blue button on ⚙️ (`g<i>`, the group's
   first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️. Its
   buttons go two a row only while every label fits half a phone's row (`labelWidth` ≤ 20: a CJK character counts

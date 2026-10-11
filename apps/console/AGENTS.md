@@ -48,7 +48,8 @@ review the diff like code. A missing golden file is written on a local run, and 
 - **After `:tap 開始` every chat is on its role card** (the intro): `:tap 看好了` lines up the current player,
   `:wait 20` everyone — until then `:tap 1` presses the card's 👁, not the prompt.
 - **At a game's end every chat is on the result** (the outro): `:tap 看復盤` (`See the review` for English clients)
-  or `:wait 20` for the review, then `:tap 繼續` (`Continue`) or another `:wait 20` for the post-game card.
+  for the review, then `:tap 繼續` (`Continue`) for the post-game card — no timer (the owner's check, 2026-10-11), so
+  each console player taps their own (`:as 2` first); a chat nobody taps stays on the result until a rematch.
 - A picture prints as `🖼 roles/merlin (blurred)` — its asset id, never its file path (which differs per machine).
 - **A Werewolf night pick takes two taps:** the seat, then `:tap ✅ 確定` (`✅ Confirm` for English clients). Fake
   wolves (and `:auto` players) follow the latest pick of a packmate and confirm once every wolf has picked, so the

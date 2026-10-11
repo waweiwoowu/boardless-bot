@@ -153,8 +153,10 @@ export interface SettingField<S = any> {
   group?: string;
   /**
    * A number the host moves step by step (the two-account live check, Q29: the timers): the menu draws
-   * `[ ➖ ] [ label: value ] [ ➕ ]`, ➖ and ➕ moving one value down or up the list (stopping at its ends), the middle
-   * button still cycling. Put the values in order. A timer's `0` reads 不限時 and gives that stage no deadline.
+   * `[ ➖ ] [ label: value ] [ ➕ ]`, ➖ and ➕ moving one value down or up the list. Put the values in order, the
+   * first one "off" (a timer's `0`: 不限時, no deadline for that stage): only the middle button sets it — pressed
+   * again, it gives back the value from before (else the mode's default) — and ➖ stops above it (the owner's check,
+   * 2026-10-09; Q32).
    */
   stepper?: boolean;
 }

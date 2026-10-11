@@ -87,8 +87,8 @@ export interface RunnerOptions {
   onAfterDispatch?: (gameId: number) => void;
   /** How long a new game shows each chat its role card alone ({@link INTRO_MS}); 0 = no intro (most tests). */
   introMs?: number;
-  /** How long a finished game shows each chat its result alone ({@link OUTRO_MS}); 0 = no outro (most tests). */
-  outroMs?: number;
+  /** Whether a finished game shows each chat its result alone first (the outro); off in most tests. Default: on. */
+  outro?: boolean;
   /** A chat's outro is over: the table service shows it the post-game card. */
   onOutroDone?: (tableId: number, chatId: number) => void;
 }
@@ -108,18 +108,11 @@ interface Intro {
 }
 
 /**
- * The end, the other way round (the friends' game, 2026-10-04: three long messages at once): each chat gets the
- * game's last announcement — who won, how — alone, with ▶️ 看復盤; the review and the post-game card follow on the
- * press or after this long.
- */
-export const OUTRO_MS = 20_000;
-
-/**
  * The countdown in a timed prompt's last seconds (Q30, the two-account live check: five deadlines passed unnoticed in
- * one game): the deadline line is edited at each of these, silently — five edits, within Telegram's one message a
- * second per chat.
+ * one game): the deadline line is edited at each of these, silently — six edits, one a second from 5 (the owner's check,
+ * 2026-10-09, added 4), within Telegram's one message a second per chat.
  */
-export const COUNTDOWN_TICKS: readonly number[] = [10, 5, 3, 2, 1];
+export const COUNTDOWN_TICKS: readonly number[] = [10, 5, 4, 3, 2, 1];
 
 /**
  * How long the 🖼 role picture stays in the chat. A photo spoiler, once tapped, stays open like a text one (the
@@ -128,7 +121,11 @@ export const COUNTDOWN_TICKS: readonly number[] = [10, 5, 3, 2, 1];
 export const ROLE_IMAGE_MS = 15_000;
 
 /** A finished game's outro, by table: the chats still on the result, and what each gets next. */
-/** One chat's outro: on the result, then on the review, each with ▶️ and a timer of its own. */
+/**
+ * One chat's outro (the friends' game, 2026-10-04: three long messages at once): on the result, then on the review,
+ * each with ▶️ — and no timer since the owner's check of 2026-10-11: the table may want to talk the game over, and only
+ * the reader's own ▶️ moves the chat on to the post-game card.
+ */
 interface OutroChat {
   stage: 'result' | 'review';
   /** The result as it reads without ▶️. */
@@ -137,7 +134,6 @@ interface OutroChat {
   review: UiMessage[];
   /** Whether the game has a record (`GameUi.history`): the review's last message then carries 📜. */
   record: boolean;
-  timer: unknown;
 }
 
 /**
@@ -199,6 +195,8 @@ export class GameRunner {
   >();
   /** Each chat's review with 📜, by `tableId:chatId`, until the table moves on (in memory). */
   private readonly reviews = new Map<string, ReviewShown>();
+  /** The host's boards asking whether to end the game (🏁, by `gameId:chatId`), until answered or the game ends. */
+  private readonly ending = new Set<string>();
   /**
    * In person, each seat's last secret refusal, by `gameId:seat` (in memory): its reason is said in the seat's next
    * 👁, not in the alert ({@link refusalText}). Gone with the phase, the seat's next accepted move, or once shown.
@@ -575,7 +573,8 @@ export class GameRunner {
    */
   peek(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     const seated = this.seatOf(user, cb.code);
-    if (!seated || cb.step < seated.live.game.start_step) return undefined;
+    if (!seated) return this.peekFinished(user, cb, lang);
+    if (cb.step < seated.live.game.start_step) return undefined;
     const {live, seat} = seated;
     const key = `${live.game.id}:${seat}`;
     const refused = this.refusals.get(key);
@@ -588,6 +587,49 @@ export class GameRunner {
       live.def.module.view(live.state, {seat}),
       renderContext(ctx, lang, seat),
     );
+  }
+
+  /**
+   * 🏁 on the host's board: ask whether to end the game on the board itself, or take the question back (`ask`
+   * false). False when the table has no game running, or the chat is still on its role card: the caller asks in a
+   * message instead.
+   */
+  askEnd(tableId: number, chatId: number, ask: boolean): boolean {
+    const gameId = this.byTable.get(tableId);
+    const live = gameId === undefined ? undefined : this.live.get(gameId);
+    if (!live) return false;
+    const key = `${live.game.id}:${chatId}`;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (!a || this.held(live, a)) return false;
+    if (ask) this.ending.add(key);
+    else this.ending.delete(key);
+    this.o.outbox.show(this.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
+      track: this.track(live, a, ctx.table.step),
+    });
+    return true;
+  }
+
+  /**
+   * 👁 on a finished game's role card (the owner's check, 2026-10-11: "看身分" had expired the moment the game ended,
+   * while the table was still talking it over): the seat's 👁 at the end, from the game rebuilt from its log — until
+   * the table's next game starts. A game ended early has no outcome: its card has expired, as before.
+   */
+  private peekFinished(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
+    if (user.active_table_id === null) return undefined;
+    const table = this.o.store.tables.get(user.active_table_id);
+    if (!table || table.code !== cb.code || this.byTable.has(table.id)) return undefined;
+    const last = this.lastFinished(table.id);
+    if (!last || cb.step < last.game.start_step || !last.def.ui.peek) return undefined;
+    const played = this.o.store.games
+      .players(last.game.id)
+      .find((p) => p.user_id === user.telegram_id);
+    if (!played) return undefined;
+    const ctx = tableContext(this.o.store, table.id, this.o.defaultLang);
+    return last.def.ui.peek(last.def.module.view(last.state, {seat: played.seat_no}), {
+      ...renderContext(ctx, lang, played.seat_no),
+      seats: last.seats,
+    });
   }
 
   /**
@@ -1079,9 +1121,6 @@ export class GameRunner {
     this.intros.clear();
     for (const timer of this.imageTimers.values()) this.o.scheduler.clearTimeout(timer);
     this.imageTimers.clear();
-    for (const chats of this.outros.values()) {
-      for (const o of chats.values()) this.o.scheduler.clearTimeout(o.timer);
-    }
     this.outros.clear();
     this.live.clear();
     this.byTable.clear();
@@ -1214,6 +1253,7 @@ export class GameRunner {
   private drop(gameId: number): void {
     this.disarm(gameId);
     this.countdowns.delete(gameId);
+    for (const key of [...this.ending]) if (key.startsWith(`${gameId}:`)) this.ending.delete(key);
     this.forgetRefusals(gameId);
     for (const key of [...this.records]) if (key.startsWith(`${gameId}:`)) this.records.delete(key);
     const live = this.live.get(gameId);
@@ -1405,6 +1445,20 @@ export class GameRunner {
       const name = ctx.infos.find((i) => i.seat === seat)?.name ?? '';
       return [button(copy.removeSeatButton(copy.seat(seat, name)), `out${seat}`)];
     });
+    if (this.ending.has(`${live.game.id}:${a.chatId}`)) {
+      // 🏁's question, on the board it was pressed on (the owner's check, 2026-10-11): answered by state.
+      return {
+        ...board,
+        text: `${text}\n\n${copy.confirmEndGame()}`,
+        silent: true,
+        buttons: [
+          [
+            {...button(copy.confirmEndButton(), 'endyes'), style: 'danger'},
+            button(copy.cancelButton(), 'endno'),
+          ],
+        ],
+      };
+    }
     return {
       ...board,
       text,
@@ -1716,7 +1770,7 @@ export class GameRunner {
   ): void {
     const {module, ui} = live.def;
     const phaseChanged = !before || before.phase !== live.phase;
-    const outroMs = this.o.outroMs ?? OUTRO_MS;
+    const outro = this.o.outro ?? true;
     // The chats whose result is shown alone (the outro), and what each gets next.
     const held = new Map<number, {end: UiMessage; review: UiMessage[]; record: boolean}>();
     for (const a of ctx.audience) {
@@ -1782,7 +1836,7 @@ export class GameRunner {
         opts.ended && module.outcome(live.state)
           ? ui.summary(module.view(live.state, 'omniscient'), rc)
           : [];
-      const end = review.length > 0 && outroMs > 0 ? notes.at(-1) : undefined;
+      const end = review.length > 0 && outro ? notes.at(-1) : undefined;
       for (const message of end ? notes.slice(0, -1) : notes) this.o.outbox.send(a.chatId, message);
       if (!end && review.length > 0) {
         // No outro: the review at once, its last message with 📜 when the game has a record.
@@ -1816,7 +1870,7 @@ export class GameRunner {
         );
       }
     }
-    if (held.size > 0) this.startOutro(ctx.table.id, held, outroMs);
+    if (held.size > 0) this.startOutro(ctx.table.id, held);
   }
 
   // --- the outro ---------------------------------------------------------------------------------------------------
@@ -1835,10 +1889,9 @@ export class GameRunner {
       step: ctx.table.step,
       arg: 'outro',
     });
-    const seconds = Math.round((this.o.outroMs ?? OUTRO_MS) / 1000);
     return {
       ...end,
-      text: `${end.text}\n\n${copy.outroHint(seconds)}`,
+      text: `${end.text}\n\n${copy.outroHint()}`,
       buttons: [...(end.buttons ?? []), [{label: copy.outroButton(), data}]],
     };
   }
@@ -1846,33 +1899,25 @@ export class GameRunner {
   private startOutro(
     tableId: number,
     held: Map<number, {end: UiMessage; review: UiMessage[]; record: boolean}>,
-    ms: number,
   ): void {
     this.flushOutro(tableId); // a game ended right after another (never in practice): the last one's goes first
     const chats = new Map<number, OutroChat>();
     for (const [chatId, {end, review, record}] of held) {
-      chats.set(chatId, {
-        stage: 'result',
-        end,
-        review,
-        record,
-        timer: this.o.scheduler.setTimeout(() => this.advanceOutro(tableId, chatId, 'result'), ms),
-      });
+      chats.set(chatId, {stage: 'result', end, review, record});
     }
     this.outros.set(tableId, chats);
   }
 
   /**
-   * One chat's outro moves on from `from` (its ▶️, or its timer): from the result to the review — the result loses
+   * One chat's outro moves on from `from` (its ▶️): from the result to the review — the result loses
    * ▶️, the review comes with a ▶️ of its own — and from the review to the table: the review loses ▶️ and the table
-   * service shows the post-game card. A press or a timer for a stage already past does nothing.
+   * service shows the post-game card. A press for a stage already past does nothing.
    */
   private advanceOutro(tableId: number, chatId: number, from: OutroChat['stage']): void {
     try {
       const chats = this.outros.get(tableId);
       const o = chats?.get(chatId);
       if (!chats || !o || o.stage !== from) return;
-      this.o.scheduler.clearTimeout(o.timer);
       if (from === 'result') {
         this.o.outbox.retire(this.outroSlot(tableId, chatId, 'outro'), withoutButtons(o.end));
         const last = o.review.at(-1);
@@ -1881,10 +1926,6 @@ export class GameRunner {
           o.stage = 'review';
           if (o.record) this.reviews.set(this.reviewKey(tableId, chatId), {last, record: false});
           this.drawReview(tableId, chatId, last, true);
-          o.timer = this.o.scheduler.setTimeout(
-            () => this.advanceOutro(tableId, chatId, 'review'),
-            this.o.outroMs ?? OUTRO_MS,
-          );
           return;
         }
       }
@@ -1943,10 +1984,9 @@ export class GameRunner {
             ],
           };
     if (this.outros.get(tableId)?.get(chatId)?.stage === 'review') {
-      const seconds = Math.round((this.o.outroMs ?? OUTRO_MS) / 1000);
       message = {
         ...message,
-        text: `${message.text}\n\n${copy.reviewHint(seconds)}`,
+        text: `${message.text}\n\n${copy.reviewHint()}`,
         buttons: [...(message.buttons ?? []), [button(copy.reviewButton(), 'outro2')]],
       };
     }
@@ -2109,7 +2149,6 @@ export class GameRunner {
     const chats = this.outros.get(tableId);
     this.outros.delete(tableId);
     for (const [chatId, o] of chats ?? []) {
-      this.o.scheduler.clearTimeout(o.timer);
       if (o.stage === 'result') {
         this.o.outbox.retire(this.outroSlot(tableId, chatId, 'outro'), withoutButtons(o.end));
         for (const message of o.review) this.o.outbox.send(chatId, message);

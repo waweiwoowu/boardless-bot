@@ -51,11 +51,18 @@ before the bot or the console sees it.
   no `witch_wait` — kept in `night.first` (dawn, `nightRecord` and the suspects read `rolePick`); once the pack decides
   (`packDecides`: the last wolf's ✅, `WolvesDecided`, a wolf taken out) `openPartTwo` gives everyone through the first
   part — and a wolf the deadline overtook — the second part at once: two questions each (`night.answered` counts
-  0–3), the witch's antidote then poison **every night** (a 🙅 where a potion can't be used: `witch_no_antidote`,
-  `witch_one_potion`, secret; `night.saving` until her poison's ✅ writes `night.witch`), a guess for anyone else.
+  0–3), the witch's antidote then poison **every night** — **a step whose potion she can't use is a guess, like anyone's**
+  (Q33, the owner's friends in person, 2026-10-11: a witch stuck there tapping silent refusals for a minute and a half):
+  the antidote's when `canSave` is false, the poison's on a night she saves or with no poison left — any seat or 🙅 is
+  accepted and the confirmation uses nothing; the antidote's step while she can save still refuses another seat
+  (`witch_save_only`, secret), and the poison never takes herself (`witch_poison_self`); `night.saving` until her
+  poison's ✅ writes `night.witch` — a guess for anyone else. Steps 2 and 3 say to everyone "按了沒反應？按「👁 看身分」看為什麼。".
   `pendingAtNight` is everyone with a question open; `pickFinal` is ✅ alone; the second part's deadline is half a
   night after the decision; defaults finish every question (`confirmTwoPart` in a loop). Each seat's progress and the
-  witch's `saving` are secret (the property flips them). A deal without the setting plays in one part: no
+  witch's `saving` are secret (the property flips them). The prompt's title names the step, the same for every role at
+  that point ("第 1 夜 · 第 2／3 步", "3 步都完成了 ✅"; the owner's check, 2026-10-09), and the wait after step 1 says
+  steps 2 and 3 appear in that same message — an edit, never a buzz: only phones through step 1 would ring, and no wolf
+  is still on it once the pack has decided. A deal without the setting plays in one part: no
   rules-version bump.
 - **The witch gets the narrator's two questions** (the second live check, 2026-10-05; `witchAsks`), each a pick and ✅:
   the antidote while she can save tonight's target (any other seat: the secret `witch_save_only`), and — after her ✅

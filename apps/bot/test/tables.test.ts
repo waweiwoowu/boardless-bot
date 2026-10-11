@@ -351,8 +351,17 @@ describe('host powers', () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua]);
     const t = w.tableOf(ming)!;
+    // Asked on the card itself (the owner's check, 2026-10-11: a new message under a card at the top went unseen).
+    const card = () =>
+      w.transport.get(ming.id, w.store.ui.live(ming.id, t.id, 'lobby')!.message_id)!;
+    const sent = w.transport.messages(ming.id).length;
     await w.tap(ming, '結束牌桌');
-    expect(w.last(ming)).toBe('確定要結束牌桌嗎？所有人都會離開。');
+    expect(w.transport.messages(ming.id)).toHaveLength(sent);
+    expect(card().message.text).toMatch(/\n\n確定要結束牌桌嗎？所有人都會離開。$/);
+    expect(w.buttonsOf(card()).map((b) => b.label)).toEqual(['🏁 確定結束牌桌', '取消']);
+    await w.tap(ming, '取消'); // back to the card as it was
+    expect(card().message.text).not.toContain('確定要結束牌桌嗎');
+    await w.tap(ming, '結束牌桌');
     await w.tap(ming, '確定結束牌桌');
     expect(w.store.tables.get(t.id)?.status).toBe('closed');
     for (const p of [ming, hua]) {

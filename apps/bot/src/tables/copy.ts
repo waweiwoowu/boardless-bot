@@ -389,24 +389,24 @@ export function tableCopy(lang: Lang) {
         `🖼 Your picture is at the bottom, gone in ${seconds} s`,
       ),
     noRoleImage: () => t('這局沒有角色圖', 'No role picture in this game'),
-    /** A finished game's result, alone in the chat until this is pressed or the outro runs out. */
+    /** A finished game's result, alone in the chat until this is pressed (no timer since the owner's check, 2026-10-11). */
     outroButton: () => t('▶️ 看復盤', '▶️ See the review'),
     /** The review's own ▶️: the post-game card comes on it, so the review isn't pushed away (the friends' notes). */
     reviewButton: () => t('▶️ 繼續', '▶️ Continue'),
-    reviewHint: (seconds: number) =>
+    reviewHint: () =>
       t(
-        `按「▶️ 繼續」回到牌桌，或等 ${seconds} 秒。`,
-        `Press "▶️ Continue" to go back to the table, or wait ${seconds} s.`,
+        '聊完了，按「▶️ 繼續」回到牌桌。',
+        'Done talking it over? Press "▶️ Continue" to go back to the table.',
       ),
     /** The last section turns into the game's record and back, in place (no new message as /history sends). */
     recordButton: () => t('📜 本局紀錄', '📜 Game record'),
     recordBackButton: () => t('⬅️ 回到最新結果', '⬅️ Back to the latest'),
     /** A finished game's review turned into its record (📜, Q28) goes back with this. */
     reviewBackButton: () => t('⬅️ 回到復盤', '⬅️ Back to the review'),
-    outroHint: (seconds: number) =>
+    outroHint: () =>
       t(
-        `按「▶️ 看復盤」，或等 ${seconds} 秒。`,
-        `Press "▶️ See the review", or wait ${seconds} s.`,
+        '按「▶️ 看復盤」看每個人的身分和經過。',
+        'Press "▶️ See the review" for everyone’s role and how it went.',
       ),
     /** A new game's role card, alone in the chat until this is pressed or the intro runs out. */
     introButton: () => t('▶️ 看好了，繼續', '▶️ Got it, go on'),

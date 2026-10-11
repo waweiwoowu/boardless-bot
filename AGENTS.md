@@ -70,7 +70,12 @@ rule — 644 tests; merged (PR #19). **The first live check with two real accoun
 decided by the owner (the recommendations). **All of it is built on `feat/live-check-2`** (2026-10-09): the fixes, the
 two-part night (🌙 夜晚兩段), 📜 on the review with `/history` unlisted, timer steppers with 不限時, a last-10-seconds
 countdown, art styles in a mounted `art/` (schema v4), an ended game's record with every role (`reveal`) — 668 tests.
-Next: its live check and merge, then P6 (誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
+Merged (PR #21) and checked live (2026-10-09): three small changes asked (the stepper's middle button = 不限時, a
+countdown tick at 4 s, the two-part night's steps said plainly) — built on `fix/live-check-2-followups` (669 tests); played in person with real people (2026-10-11): T2 and T4
+pass; then a timed check on Telegram Web (C1, C2, Q20 pass), Q33 decided (the witch's unusable steps are guesses), 🏁
+asking on the message it was pressed on, and the end waiting for each player's ▶️ — all built there and checked
+(an art style deferred to the next PR). Next: its
+merge, then P6 (誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
@@ -283,8 +288,9 @@ decisions. A new initiative gets a new folder. Current:
 - **A new game opens with each chat's role card alone** (the intro: ▶️ 看好了，繼續, or 20 s): the board, the
   sections and the prompts follow, drawn from the state then. Anything sent to a held chat goes through the runner's
   `release`; a game's opening announcement waits for it (P3's live checks: the role card got lost in five messages).
-- **A finished game ends the same way round** (the outro: the result alone with ▶️ 看復盤, or 20 s): the review and the
-  post-game card follow. The table service skips the card for a chat the runner still holds (`outroHeld`); a rematch
+- **A finished game ends the same way round** (the outro: the result alone with ▶️ 看復盤): the review (▶️ 繼續) and the
+  post-game card follow, **each only on that chat's own press** — no timer since the owner's check of 2026-10-11 (the
+  table may want to talk the game over), and the role card's 👁 keeps answering until the next game starts. The table service skips the card for a chat the runner still holds (`outroHeld`); a rematch
   or a closing table flushes the outro first. The review no longer carries the vote track: its **📜 本局紀錄** turns it
   into the record in place (Q28; `/history` is unlisted, still answering until P7).
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's

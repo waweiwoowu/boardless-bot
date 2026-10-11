@@ -135,12 +135,22 @@ y
 :tap 2 阿華
 :tap 4 Amy
 :tap Name
-# The result alone first (the outro): Ken goes on with ▶️ See the review, the others' reviews come at 20 s.
+# The result alone first (the outro): Ken goes on with ▶️ See the review.
 :tap See the review
 :tap Continue
-# The others: the review at 20 s (with its own ▶️), then the post-game card 20 s later.
-:wait 20
-:wait 20
+# The others go on when they like — no timer since the owner's check (2026-10-11): each presses ▶️ twice.
+:as 1
+:tap 看復盤
+:tap 繼續
+:as 2
+:tap 看復盤
+:tap 繼續
+:as 3
+:tap 看復盤
+:tap 繼續
+:as 4
+:tap See the review
+:tap Continue
 # After the game: the vote track from the post-game card (the review no longer sends it).
 :as 3
 :tap 本局紀錄

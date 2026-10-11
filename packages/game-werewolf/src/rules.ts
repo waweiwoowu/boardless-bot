@@ -1996,16 +1996,17 @@ function nightPick(
   ];
   const same = night.picks[me - 1] === target;
   if (twoPart(state) && (night.answered[me - 1] ?? 0) > 0) {
-    // The second part (Q27): the witch's antidote, then her poison — a 🙅 where a potion can't be used; anyone else's
-    // pick is a guess that does nothing. Her refusals are secret, like every one that would say a role.
+    // The second part (Q27): the witch's antidote, then her poison; anyone else's pick is a guess that does nothing.
+    // A step whose potion she can't use tonight is a guess for her too (Q33: in person a witch tapped seats there for
+    // a minute and a half, each a silent refusal) — the confirmation uses no potion it can't. Her refusals are
+    // secret, like every one that would say a role.
     if (task !== 'witch' || target === 0) return same ? [] : move;
     if (night.answered[me - 1] === 1) {
-      if (!canSave(state)) return reject('witch_no_antidote', undefined, true);
+      if (!canSave(state)) return same ? [] : move;
       if (target !== night.kill) return reject('witch_save_only', {seat: night.kill ?? 0}, true);
       return same ? [] : move;
     }
-    if (night.saving) return reject('witch_one_potion', undefined, true);
-    if (!state.poison) return reject('witch_no_poison', undefined, true);
+    if (night.saving || !state.poison) return same ? [] : move;
     if (target === me) return reject('witch_poison_self', undefined, true);
     return same ? [] : move;
   }
