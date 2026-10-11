@@ -74,7 +74,7 @@ Merged (PR #21) and checked live (2026-10-09): three small changes asked (the st
 countdown tick at 4 s, the two-part night's steps said plainly) — built on `fix/live-check-2-followups` (669 tests); played in person with real people (2026-10-11): T2 and T4
 pass; then a timed check on Telegram Web (C1, C2, Q20 pass), Q33 decided (the witch's unusable steps are guesses), 🏁
 asking on the message it was pressed on, and the end waiting for each player's ▶️ — all built there and checked
-(but Q33's guess step; an art style deferred to the next PR). Next: its
+(an art style deferred to the next PR). Next: its
 merge, then P6 (誰是臥底); the owner's Telegram Web check is still to come. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:

@@ -120,8 +120,8 @@ T2 and T4 pass; the witch stuck twice on a two-part step her potion couldn't be 
 steps are guesses) and asked for 🏁 to ask on the card or board it was pressed on and for the end to wait for each
 player's ▶️ (👁 still answering after it) — **all built on the branch** ([15 §12](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)).
 The owner checked those the same night ([15 §13](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)):
-all pass but Q33's guess step, not reached (the witch never saved); **an art style is deferred to the next PR**.
-**Still open:** Q33's guess step as the witch, the branch's merge, then the deploy and P6; from P4, online
+all pass, Q33's guess step included; **an art style is deferred to the next PR**.
+**Still open:** the branch's merge, then the deploy and P6; from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
