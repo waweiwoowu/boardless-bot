@@ -5,7 +5,7 @@ import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, type AvalonEvent, type RoleId} from '@boardless/game-avalon';
 import {describe, expect, it} from 'vitest';
-import {INTRO_MS, OUTRO_MS} from '../src/runtime/runner.js';
+import {INTRO_MS} from '../src/runtime/runner.js';
 import {tableCopy} from '../src/tables/copy.js';
 import {decodeCallback} from '../src/transport/callback.js';
 import {PEOPLE, world, type Person, type World} from './helpers/world.js';
@@ -1073,7 +1073,7 @@ describe('the outro: the result alone first, then the review (the friends’ gam
   };
   /** Five people at 4821; five teams rejected in a row: evil wins, with the real outro. */
   async function ended() {
-    const w = world({codes: ['4821'], games, outro: OUTRO_MS});
+    const w = world({codes: ['4821'], games, outro: true});
     await w.say(ming, '/new 阿瓦隆');
     for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
     await w.tap(ming, '設定');
@@ -1090,13 +1090,13 @@ describe('the outro: the result alone first, then the review (the friends’ gam
   }
   const END = '😈 邪惡方獲勝！同一輪 5 次提案都被否決。';
 
-  it('shows the result with ▶️ 看復盤; the review and the post-game card follow on the press, or at 20 s', async () => {
+  it('shows the result with ▶️ 看復盤; the review and the post-game card follow on each press only', async () => {
     const w = await ended();
     for (const p of FIVE) {
       expect(w.last(p)).toMatch(
         p.lang === 'en'
-          ? /^😈 Evil wins! .+\n\nPress "▶️ See the review", or wait 20 s\.$/
-          : /^😈 邪惡方獲勝！同一輪 5 次提案都被否決。\n\n按「▶️ 看復盤」，或等 20 秒。$/,
+          ? /^😈 Evil wins! .+\n\nPress "▶️ See the review" for everyone’s role and how it went\.$/
+          : /^😈 邪惡方獲勝！同一輪 5 次提案都被否決。\n\n按「▶️ 看復盤」看每個人的身分和經過。$/,
       );
       expect(w.texts(p).some((t) => t.startsWith('📜'))).toBe(false);
       expect(w.texts(p).some((t) => t.includes('上一局'))).toBe(false); // no post-game card yet
@@ -1110,7 +1110,7 @@ describe('the outro: the result alone first, then the review (the friends’ gam
     expect(w.buttonsOf(tidied)).toEqual([]);
     const review = w.transport.last(wang.id)!;
     expect(review.message.text).toMatch(
-      /^📜 復盤｜阿瓦隆 4821\n[\s\S]*\n📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」\n\n按「▶️ 繼續」回到牌桌，或等 20 秒。$/,
+      /^📜 復盤｜阿瓦隆 4821\n[\s\S]*\n📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」\n\n聊完了，按「▶️ 繼續」回到牌桌。$/,
     );
     const labels = (m: {message: {buttons?: unknown}}) =>
       w.buttonsOf(m as Parameters<typeof w.buttonsOf>[0]).map((b) => b.label);
@@ -1121,7 +1121,7 @@ describe('the outro: the result alone first, then the review (the friends’ gam
     expect(await w.tap(wang, '本局紀錄')).toEqual({});
     const asRecord = w.transport.get(wang.id, review.id)!;
     expect(asRecord.message.text).toMatch(
-      /^📜 投票紀錄｜阿瓦隆 4821\n[\s\S]*\n\n按「▶️ 繼續」回到牌桌，或等 20 秒。$/,
+      /^📜 投票紀錄｜阿瓦隆 4821\n[\s\S]*\n\n聊完了，按「▶️ 繼續」回到牌桌。$/,
     );
     expect(labels(asRecord)).toEqual(['⬅️ 回到復盤', '▶️ 繼續']);
     expect(await w.tap(wang, '回到復盤')).toEqual({});
@@ -1140,18 +1140,22 @@ describe('the outro: the result alone first, then the review (the friends’ gam
     expect(await w.pressData(wang, (toRecord as {data: string}).data)).toEqual({});
     expect(w.transport.get(wang.id, review.id)!.message.text).toMatch(/^📜 投票紀錄｜阿瓦隆 4821/);
     expect(labels(w.transport.get(wang.id, review.id)!)).toEqual(['⬅️ 回到復盤']);
-    // The others are still on the result, until 20 s after the end.
-    expect(w.last(hua)).toMatch(/或等 20 秒。$/);
-    const late = w.find(hua, '看復盤').data;
-    await tick(w, OUTRO_MS); // the review, with ▶️ 繼續
-    for (const p of [ming, hua, amy, ken]) expect(w.last(p)).toMatch(/^📜 (復盤|Review)/);
-    await tick(w, OUTRO_MS); // the table
+    // The others are still on the result — an hour later too: no timer moves a chat on (the owner's check,
+    // 2026-10-11: the table may want to talk it over), and their role card's 👁 still answers.
+    await tick(w, 60 * 60_000);
     for (const p of [ming, hua, amy, ken]) {
-      expect(
-        w.texts(p).filter((t) => t.startsWith('📜 復盤') || t.startsWith('📜 Review')),
-      ).toHaveLength(1);
-      expect(w.last(p)).toMatch(/\n(上一局|Last game)/);
+      expect(w.last(p)).toMatch(/^😈 (邪惡方獲勝|Evil wins)/);
+      expect(w.texts(p).some((t) => t.startsWith('📜'))).toBe(false);
     }
+    expect(await w.tap(hua, '看身分')).toEqual({text: expect.stringMatching(/^你是/), alert: true});
+    const late = w.find(hua, '看復盤').data;
+    await w.tap(hua, '看復盤'); // the review, with ▶️ 繼續
+    expect(w.last(hua)).toMatch(/^📜 復盤/);
+    await w.tap(hua, '繼續'); // the table
+    expect(
+      w.texts(hua).filter((t) => t.startsWith('📜 復盤') || t.startsWith('📜 Review')),
+    ).toHaveLength(1);
+    expect(w.last(hua)).toMatch(/\n上一局/);
     // A ▶️ pressed after that does nothing; the record still comes from the post-game card's 📜.
     const count = w.transport.messages(hua.id).length;
     expect(await w.pressData(hua, late)).toEqual({});

@@ -11,7 +11,9 @@ export type LobbyView =
   | {kind: 'group'; group: string}
   | {kind: 'seats'; order: number[]}
   | {kind: 'players'}
-  | {kind: 'player'; seat: number};
+  | {kind: 'player'; seat: number}
+  /** 🏁 結束牌桌's question, asked on the card itself (the owner's check, 2026-10-11: a new message went unseen). */
+  | {kind: 'close'};
 
 export interface LobbyCardInput {
   ctx: TableContext;
@@ -271,6 +273,15 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       }
       break;
     }
+    case 'close':
+      lines.push('', copy.confirmCloseTable());
+      return {
+        text: lines.join('\n'),
+        silent: true,
+        buttons: [
+          [btn(copy.confirmCloseButton(), 'closeyes', 'danger'), btn(copy.cancelButton(), 'mm')],
+        ],
+      };
     case 'main':
       break;
   }

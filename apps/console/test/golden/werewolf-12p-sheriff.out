@@ -3328,22 +3328,22 @@ boardless[4 Amy]> :wait 30
 [2 阿華] 📨 #174
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
-  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
 [3 小王] 📨 #175
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
-  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
 [4 Amy] 📨 #176
   │ 🐺 The wolves win! Every god is out.
   │ 
-  │ Press "▶️ See the review", or wait 20 s.
+  │ Press "▶️ See the review" for everyone’s role and how it went.
   │ [1 ▶️ See the review]
 [1 小明] 📨 #177
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
-  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
 boardless[4 Amy]> # The result alone first (the outro): ▶️ brings the review — the election, the duel, the self-destruct, the badge — then
 boardless[4 Amy]> # its own ▶️ the post-game card.
@@ -3380,7 +3380,7 @@ boardless[4 Amy]> :tap See the review
   │ 
   │ 📜 Who voted for whom each day, who died each night: "📜 Game record" below
   │ 
-  │ Press "▶️ Continue" to go back to the table, or wait 20 s.
+  │ Done talking it over? Press "▶️ Continue" to go back to the table.
   │ [1 📜 Game record]
   │ [2 ▶️ Continue]
 boardless[4 Amy]> :tap Continue

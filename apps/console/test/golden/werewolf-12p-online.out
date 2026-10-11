@@ -2483,22 +2483,22 @@ boardless[1 小明]> :tap ✅ 確定
 [4 Amy] 📨 #79
   │ 🐺 The wolves win! Every god is out.
   │ 
-  │ Press "▶️ See the review", or wait 20 s.
+  │ Press "▶️ See the review" for everyone’s role and how it went.
   │ [1 ▶️ See the review]
 [3 小王] 📨 #80
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
-  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
 [2 阿華] 📨 #81
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
-  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
 [1 小明] 📨 #82
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
-  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
 boardless[1 小明]> # The result alone first (the outro): ▶️ 看復盤 brings the review — every night's actions — then its own ▶️ the card.
 boardless[1 小明]> :tap 看復盤
@@ -2528,7 +2528,7 @@ boardless[1 小明]> :tap 看復盤
   │ 
   │ 📜 每一天誰投給誰、每一夜誰出局：按下面的「📜 本局紀錄」
   │ 
-  │ 按「▶️ 繼續」回到牌桌，或等 20 秒。
+  │ 聊完了，按「▶️ 繼續」回到牌桌。
   │ [1 📜 本局紀錄]
   │ [2 ▶️ 繼續]
 boardless[1 小明]> :tap 繼續

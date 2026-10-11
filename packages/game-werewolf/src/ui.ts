@@ -614,6 +614,13 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
         'What this step asks depends on your role: tap "👁 Show my role".',
       ),
     );
+    // Q33: a refused tap is silent but for its alert — said to everyone alike, where the witch got stuck.
+    b.line(
+      t(
+        '按了沒反應？按「👁 看身分」看為什麼。',
+        'A tap did nothing? Tap "👁 Show my role" to see why.',
+      ),
+    );
     b.line();
     b.line(t('已選：', 'Picked: ') + choiceText(view.myPick, ctx));
   } else {
@@ -1707,13 +1714,23 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
         // What the pick will do once confirmed, so a tap by mistake is seen before ✅.
         const mine = view.myPick;
         const twoQuestions = view.settings.twoPart;
+        // A step whose potion she can't use (two parts, Q33) is a guess, like anyone's: any seat or 🙅, no effect.
+        const guessed = (m: number | null) =>
+          m === null
+            ? []
+            : [
+                m === 0
+                  ? t('已選：不選', 'picked: nobody')
+                  : t(`已選：猜 ${m} 號`, `picked: #${m}`),
+              ];
         if (view.witchAsks === 'save' && twoQuestions && !canSaveNow(view)) {
-          // Two parts: the question comes every night — a 🙅 when the antidote can't be used.
+          // Two parts: the question comes every night — a guess when the antidote can't be used.
           parts.push(
             t(
-              '第 2 步・解藥：今晚不能用，按 🙅 再按 ✅',
-              'step 2, antidote: not tonight — 🙅, then ✅',
+              '第 2 步・解藥：今晚不能用——這一步只是猜，點誰都沒有作用，選好按 ✅',
+              'step 2, antidote: not tonight — this step is only a guess, no effect; then ✅',
             ),
+            ...guessed(mine),
           );
         } else if (view.witchAsks === 'save') {
           parts.push(
@@ -1736,12 +1753,22 @@ function peek(view: WerewolfView, ctx: RenderContext): string {
           }
           if (clashKills(view)) parts.push(clashLine(ctx));
         } else if (view.witchSaving !== null) {
-          // Two parts: a night she saved, one potion — the poison's question is a 🙅.
+          // Two parts: a night she saved, one potion — the poison's step is a guess (Q33).
           parts.push(
             t(
-              `今晚救了 ${view.witchSaving} 號；第 3 步・毒藥按 🙅 再按 ✅`,
-              `tonight: saving #${view.witchSaving}; step 3, poison: 🙅 then ✅`,
+              `今晚救了 ${view.witchSaving} 號；一晚只能用一瓶藥：第 3 步只是猜，點誰都沒有作用，選好按 ✅`,
+              `tonight: saving #${view.witchSaving}; one potion a night: step 3 is only a guess, no effect; then ✅`,
             ),
+            ...guessed(mine),
+          );
+        } else if (twoQuestions && !p?.poison) {
+          // Two parts, the poison gone: its step is a guess too (Q33).
+          parts.push(
+            t(
+              '第 3 步・毒藥用完了：這一步只是猜，點誰都沒有作用，選好按 ✅',
+              'step 3, no poison left: this step is only a guess, no effect; then ✅',
+            ),
+            ...guessed(mine),
           );
         } else {
           const step = twoQuestions ? t('第 3 步・', 'step 3, ') : '';

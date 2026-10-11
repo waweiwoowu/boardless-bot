@@ -5,8 +5,8 @@
 # suspect, like a villager's), then, once the pack has decided, the second part's two questions for everyone at once —
 # edited in place, nothing buzzes — the witch's antidote and poison, a guess for anyone else. The owner leads the pack
 # to 3, then takes the witch's seat with /dev as 4 before the pack has decided: the antidote's question saves 3; the
-# poison's is a 🙅 on a night she saved (a poison tapped anyway gets the popup anyone gets, its reason in 👁). Every
-# move is one NightMove; dawn tells a quiet night.
+# poison's step, on a night she saved, is only a guess (Q33, 2026-10-11: a witch got stuck tapping seats there): 5 is
+# accepted and poisons nobody. Every move is one NightMove; dawn tells a quiet night.
 /new 狼人殺
 :tap 設定
 :tap ⭐ 警長
@@ -28,7 +28,6 @@
 :tap 看身分
 :tap 5 🤖 Nova
 :tap 看身分
-:tap 🙅 不選
 :tap ✅ 確定
 :tap 看身分
 # Everyone has answered: dawn after the shortest night.

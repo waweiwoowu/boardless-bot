@@ -512,7 +512,7 @@ boardless[1 小明]> :tap 成功
 [1 小明] 📨 #15
   │ 😈 邪惡方獲勝！三個任務失敗。
   │ 
-  │ 按「▶️ 看復盤」，或等 20 秒。
+  │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
 boardless[1 小明]> # The result alone first (the outro): ▶️ 看復盤 brings the owner the review and the post-game card.
 boardless[1 小明]> :tap 看復盤
@@ -534,7 +534,7 @@ boardless[1 小明]> :tap 看復盤
   │ 誰出了失敗，永遠不會公開。
   │ 📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」
   │ 
-  │ 按「▶️ 繼續」回到牌桌，或等 20 秒。
+  │ 聊完了，按「▶️ 繼續」回到牌桌。
   │ [1 📜 本局紀錄]
   │ [2 ▶️ 繼續]
 boardless[1 小明]> # The review comes with its own ▶️: the post-game card waits for it.

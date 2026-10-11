@@ -178,7 +178,13 @@ describe('the night prompt (S4, 06 §9)', () => {
     // Her yes, then the poison's question: a 🙅 on a night she saved; the villager's second guess.
     s = pickAt(pickAt(s, 2, 4).state, 5, 7).state;
     expect(alike(s, [2, 5])).toMatch(/^🌙 第 1 夜 · 第 3／3 步\n/);
-    expect(peekOf(2)).toContain('今晚救了 4 號；第 3 步・毒藥按 🙅 再按 ✅');
+    expect(alike(s, [2, 5])).toContain('按了沒反應？按「👁 看身分」看為什麼。'); // Q33's shared line
+    // One potion a night: her third step is a guess, like anyone's (Q33) — no refusal to get stuck on.
+    expect(peekOf(2)).toContain(
+      '今晚救了 4 號；一晚只能用一瓶藥：第 3 步只是猜，點誰都沒有作用，選好按 ✅',
+    );
+    s = pickAt(s, 2, 6).state; // a seat, then ✅: accepted, poisons nobody
+    expect(s.tonight!.witch).toEqual({save: true, poison: 0});
     expect(peekOf(5)).toContain('第 3 步：你最懷疑誰是狼（只是猜），選好按 ✅');
     // Done: the decoy's 👁 still says its suspect of the night, not a guess.
     s = pickAt(s, 5, 8).state;

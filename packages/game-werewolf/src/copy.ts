@@ -383,16 +383,6 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
       );
     case 'witch_no_poison':
       return t('毒藥已經用完了：只能按 🙅', 'The poison is gone: you can only tap 🙅');
-    case 'witch_no_antidote':
-      return t(
-        '今晚解藥不能用：這題按 🙅 再按 ✅',
-        'The antidote can’t be used tonight: tap 🙅, then ✅',
-      );
-    case 'witch_one_potion':
-      return t(
-        '今晚已經用了解藥，一晚只能用一瓶：這題按 🙅 再按 ✅',
-        'You used the antidote tonight, one potion a night: tap 🙅, then ✅',
-      );
     case 'witch_poison_self':
       return t('不能毒自己', "You can't poison yourself");
     case 'not_your_turn':

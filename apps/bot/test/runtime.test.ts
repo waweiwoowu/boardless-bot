@@ -188,8 +188,17 @@ describe('a game, end to end (the toy game)', () => {
 
   it('the host can end it early: prompts closed, everyone told, a post-game card to go again', async () => {
     const {w, gameId} = await started();
+    // Asked on the board itself (the owner's check, 2026-10-11: 🏁 pressed five times, its question unseen below).
+    const board = () =>
+      w.transport.get(ming.id, w.store.ui.live(ming.id, w.tableOf(ming)!.id, 'board')!.message_id)!;
+    const sent = w.transport.messages(ming.id).length;
     await w.tap(ming, '結束本局');
-    expect(w.last(ming)).toBe('確定要結束本局嗎？');
+    expect(w.transport.messages(ming.id)).toHaveLength(sent);
+    expect(board().message.text).toMatch(/\n\n確定要結束本局嗎？$/);
+    expect(w.buttonsOf(board()).map((b) => b.label)).toEqual(['🏁 確定結束', '取消']);
+    expect(await w.tap(ming, '取消')).toEqual({text: '已取消'});
+    expect(w.buttonsOf(board()).map((b) => b.label)).toContain('🏁 結束本局');
+    await w.tap(ming, '結束本局');
     await w.tap(ming, '確定結束');
     expect(w.store.games.get(gameId)).toMatchObject({
       status: 'aborted',

@@ -66,7 +66,8 @@ the election, counts the votes and announces every result, so nobody sits out to
    above — **the witch's is a suspect, like a villager's** — and once the pack has decided, every prompt turns at the
    same moment (edited in place: nothing buzzes — the wait before says steps 2 and 3 will appear in that same message)
    into the **second part's two questions**: the witch's antidote, then
-   her poison (both every night: 🙅 where a potion can't be used, and the poison's is a 🙅 on a night she saved); a
+   her poison (both every night; a step whose potion she can't use — the antidote spent or not usable tonight, the poison
+   on a night she saved or once it's gone — is only a guess, like everyone else's: any seat or 🙅, no effect); a
    guess for anyone else ("猜猜今晚誰被刀了", "你最懷疑誰是狼" — they do nothing). The prompt's title says where you are —
    "🌙 第 1 夜 · 第 2／3 步", then "3 步都完成了 ✅" (the owner's check, 2026-10-09) — the same words for everyone at
    that point; 👁 says what your question is. Dawn comes once
@@ -171,10 +172,11 @@ the election, counts the votes and announces every result, so nobody sits out to
 12. **Win checks** after every death, in the order the deaths happened (the wolves' kill, then the poison, then a
     shot): the game ends the moment a side has won — before any shot a last wolf exiled would have had.
 13. **The end:** every role on the final board (🏆 on the winners), and the result alone with **▶️ 看復盤**; the review
-    (復盤) follows on the press or after 20 seconds — every role, every night's actions ("🌙 第 1 夜：狼刀 10｜女巫救
+    (復盤) follows on the press — every role, every night's actions ("🌙 第 1 夜：狼刀 10｜女巫救
     10｜驗 7 = 狼"), each day's election, exile, shots, badge, self-destruct and duel in order, and highlights (the
     seer's finds, the sheriff elected, the sharpest voter, the wolves still standing) — with **▶️ 繼續**, then the
-    post-game card (🔁 再來一局, 📜 本局紀錄).
+    post-game card (🔁 再來一局, 📜 本局紀錄). Nothing moves on by itself: each player goes on with their own ▶️, so the
+    table can talk the game over; 👁 on the role card still answers until the next game.
 
 ## Settings (⚙️)
 
@@ -279,7 +281,7 @@ seat by seat, and who died each night; after the game, every role and every nigh
 retired) · `/table` (the board and your open prompt again) · `/rules` · `/leave`; and the
 two typed moves, **/boom** (a werewolf's self-destruct) and **/duel <seat>** (the knight's duel) — also behind
 **⚡ 發動技能** on your latest message by day. Every other move is a button: typed text is no move (the owner's live check) — in person the bot points at the buttons, online it is table
-talk. The host's board carries 🏁 to end a game early (after a confirmation).
+talk. The host's board carries 🏁 to end a game early (it asks on the board itself: 🏁 確定結束 or 取消).
 
 ## Deadlines, 🔔 and ⏭️
 

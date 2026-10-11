@@ -315,6 +315,20 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **The end waits for each player's ▶️ (the owner's check, 2026-10-11).** The result and the review used to move on
+  by themselves after 20 seconds each, to the post-game card — while the table was still talking the game over. Now
+  each chat goes on only with its own ▶️ 看復盤 and ▶️ 繼續 (a rematch or closing the table still clears them), for
+  Avalon and Werewolf alike; and **👁 on the role card keeps answering after the end** — it had expired the moment the
+  game ended — until the table's next game starts.
+- **🏁 asks on the message it was pressed on (the owner's check, 2026-10-11).** 結束牌桌's question came as a new message
+  under a table card usually at the top of the chat, so the host thought the button didn't work and pressed it again
+  and again (five times in one game). Now 🏁 結束牌桌 turns the host's own table card into the question (🏁 確定結束牌桌 /
+  取消), and 🏁 結束本局 on the board does the same on the board; the typed `/close` and `/end` still ask in a message.
+- **Werewolf: the witch can't get stuck on a step she can't use (Q33, the owner's friends in person, 2026-10-11).** In a
+  two-part night, a witch who had saved someone tapped seats on the poison's step for a minute and a half — each a
+  silent refusal she never opened 👁 for. Now a step whose potion she can't use tonight (the antidote spent or not
+  usable, the poison on a night she saves or once it's gone) is a guess like everyone else's: any seat or 🙅 is
+  accepted and uses nothing, and her 👁 says so. Steps 2 and 3 also say to everyone "按了沒反應？按「👁 看身分」看為什麼。".
 - **A game ended early shows its cards (15 §5, `feat/live-check-2`).** The record of a game the host ended (or an idle
   or closed table ended) was the public view — so in the two-account live check nobody could see why a witch's
   self-save "failed". Nobody plays such a game on, so its record (📜 on the post-game card) now shows every role and,

@@ -498,6 +498,22 @@ export class TableService {
         if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
         this.close(table, 'host_closed');
         return settle();
+      case 'closeyes':
+        // The same answer asked on the host's card (no message of its own to delete): closing retires the card.
+        if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
+        this.close(table, 'host_closed');
+        return {};
+      case 'endyes':
+        // 🏁 結束本局 asked on the host's board (the owner's check, 2026-10-11): the end retires the board.
+        if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
+        if (table.status === 'playing') {
+          const gameId = this.o.runner.gameOf(table.id);
+          if (gameId !== undefined) this.o.runner.abort(gameId, 'host_ended', this.now());
+        }
+        return {};
+      case 'endno':
+        this.o.runner.askEnd(table.id, chatId, false);
+        return {text: copy.cancelled()};
       case 'hist':
         // A record doesn't go stale with the seats: anyone at the table, whatever the step.
         this.history(caller);
@@ -544,7 +560,9 @@ export class TableService {
     }
     if (!this.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
     if (cb.arg === 'end') {
-      this.end(caller);
+      // Asked on the board itself (the owner's check, 2026-10-11: a question sent as a new message went unseen, and
+      // 🏁 was pressed five times); the typed /end still asks in a message.
+      if (!this.o.runner.askEnd(table.id, chatId, true)) this.end(caller);
       return {};
     }
     if (cb.arg === 'remind') return this.remind(table, caller.lang);
@@ -580,7 +598,8 @@ export class TableService {
     if (cb.arg === 'skipok') {
       return this.o.runner.skip(table.id, cb.step, this.now()).ok ? settle() : settle(expired.text);
     }
-    if (cb.arg === 'close') {
+    if (cb.arg === 'close' && table.status === 'playing') {
+      // A card left from before the game: the question in a message, as `/close` asks it.
       this.confirm(caller, table, copy.confirmCloseTable(), copy.confirmCloseButton(), 'closeok');
       return {};
     }
@@ -1125,6 +1144,9 @@ export class TableService {
       this.refreshLobby(table.id);
       return {};
     };
+    // 🏁 結束牌桌: the question on the host's own card (the owner's check, 2026-10-11: sent as a new message under a card
+    // at the top of the chat, it went unseen and the button seemed dead); ✅ is `closeyes`, 取消 the main card.
+    if (arg === 'close') return show({kind: 'close'});
     if (arg === 'go') {
       const problem = this.start(caller, seated);
       return problem ? {text: problem, alert: true} : {};
