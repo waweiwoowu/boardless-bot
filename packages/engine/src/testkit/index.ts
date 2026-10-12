@@ -1,6 +1,7 @@
 import {
   isRejection,
   type Command,
+  type DevDeal,
   type GameDef,
   type GameEvent,
   type GameModule,
@@ -51,6 +52,8 @@ export interface PlayOptions {
    * always used when no seat has anything to do. Default 0.1.
    */
   timeouts?: number;
+  /** The owner's dev tools' part of the deal (16): pinned roles, a shield from the start. */
+  dev?: DevDeal;
   /** Called after every event: invariant checks. */
   onEvent?(state: unknown, event: GameEvent, index: number): void;
   /**
@@ -115,6 +118,7 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
       mode,
       rng: deriveRng(opts.seed, 'setup'),
       now,
+      ...(opts.dev ? {dev: opts.dev} : {}),
     }),
   );
   assertStrictEvolve(module, state);

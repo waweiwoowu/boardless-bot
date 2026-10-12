@@ -120,8 +120,22 @@ T2 and T4 pass; the witch stuck twice on a two-part step her potion couldn't be 
 steps are guesses) and asked for 🏁 to ask on the card or board it was pressed on and for the end to wait for each
 player's ▶️ (👁 still answering after it) — **all built on the branch** ([15 §12](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)).
 The owner checked those the same night ([15 §13](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)):
-all pass, Q33's guess step included; **an art style is deferred to the next PR**.
-**Still open:** the branch's merge, then the deploy and P6; from P4, online
+all pass, Q33's guess step included; **an art style is deferred to the next PR**. The branch is merged (PR #22,
+`8b31bd9`). **The owner's dev tools** (2026-10-12, [16](.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)):
+after re-dealing a six-seat 狼人殺 some twenty times to test the witch, **🎭** pins the role a deal gives the owner's seat
+(both games: swapped in after the shuffle, `SetupInput.dev`) and **🛡️** keeps the owner in a 狼人殺 game (a rule in
+`decide`: nobody else's kill, poison, exile ballot, shot, take or duel can take them out; fake players aim elsewhere),
+from **🧪 開發工具** on the owner's lobby card, `/dev role`, `/dev shield` and a toggle on their board — outside prod by
+construction; built (699 tests, a tenth golden transcript), committed (`079aaaa`) on the branch now named
+`feat/owner-dev-tools` and
+checked live the next morning (16 §7: D1–D5, D7, D8 pass from the logs). **The second round** the same day (16 §9):
+the shield became **矛盾** — 🛡️ 盾, **🔱 矛** (the fake players' kill, check, poison, shot, take, duel, ballot and badge
+aimed at the owner, never the guard or the antidote: to test 獵人 and 狼王) or off, one at a time (`StanceSet`; the
+board's 🔱 矛｜🛡️ 盾｜關, `/dev spear`) — and **🔮 透視** lists every fake player's role on the owner's board (both games,
+`seatRoles`, `/dev god`); 709 tests (`eaf8472`); checked live that noon (16 §9.6: D10–D14, D16 pass), then the buttons
+reordered 矛 before 盾 (§9.7); D6 passed on a second try that afternoon (§9.8); to merge before the friend's-account
+checks (D9, D15), which stay open with **Q34** and **Q35**.
+**Still open:** the deploy and P6; from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
@@ -129,8 +143,9 @@ art (18 placeholders); the friends' check of their notes; an online game with re
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 decided) is in `11_risks-and-open-questions.md` §2; the review before P6 is
-  `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`. Keep that folder current while its phases are
+  every decision (Q1–Q33 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2; the review before P6 is
+  `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the owner's dev tools (🎭,
+  矛盾, 🔮) `16_dev-role-pick-and-shield.md`. Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
 

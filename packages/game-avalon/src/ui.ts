@@ -1403,6 +1403,9 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
   history,
   lobby: lobbyLines,
   rules: rulesText,
+  // The dev tools' 🎭 buttons (16): a role id from another build reads as itself.
+  roleName: (role, lang) =>
+    (ROLES as readonly string[]).includes(role) ? roleName(role as RoleId, lang) : role,
   settingLabel,
   settingValue,
   issue: issueText,

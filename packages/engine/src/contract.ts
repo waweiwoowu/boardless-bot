@@ -182,7 +182,31 @@ export interface SetupInput<S> {
    * so a deadline counted from it gives the whole time once the prompts are there.
    */
   now: number;
+  /** The owner's dev tools' part of this deal (dev only: never set in prod). */
+  dev?: DevDeal;
 }
+
+/**
+ * How the owner's dev tools rig a deal for testing (16, 2026-10-12: a 6-player game restarted some twenty times to be
+ * dealt the witch). Only the dev tools set it — `buildCore` builds them outside prod only — and a game honours what it
+ * can: the deal is recorded as dealt, so a replay needs nothing of this.
+ */
+export interface DevDeal {
+  /**
+   * Seats dealt a chosen role (🎭): after the shuffle, the game swaps it in from a seat that drew it ({@link pinRoles}),
+   * so the rest of the deal stays as random as before. A role this deal doesn't hand out is left alone.
+   */
+  pins?: ReadonlyArray<{seat: Seat; role: string}>;
+  /** Seats whose 矛盾 is set from the start (🛡️ or 🔱; a game with {@link GameModule.stance} only). */
+  stances?: ReadonlyArray<{seat: Seat; stance: DevStance}>;
+}
+
+/**
+ * The owner's 矛盾 on a seat (16, dev only): **`shield`** (盾, 🛡️) — nobody else's move can take the seat out of the
+ * game — or **`spear`** (矛, 🔱) — the fake players aim their moves at it, to draw a kill, a vote or a shot. One at a
+ * time: a seat has one stance or none. What each one does is the game's own rules (Werewolf: 06 §14).
+ */
+export type DevStance = 'shield' | 'spear';
 
 export interface GameModule<State, Action, Event extends GameEvent, Settings, View> {
   /** `avalon`, `werewolf`, `spy` (`toy` in dev). */
@@ -286,6 +310,25 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   talk?(state: State, seat: Seat): {channel: string; to: Seat[]} | null;
   /** A fake player's move (dev); without it, fake players pick a random option of a random open prompt. */
   autoplay?(state: State, seat: Seat, rng: Rng): Action | undefined;
+  /**
+   * The roles a deal at this count hands out, repeats included, in the game's order — public, like the lobby's roles
+   * line; undefined when these settings don't work at this count. The dev tools' 🎭 offers them ({@link DevDeal.pins}).
+   */
+  composition?(settings: Settings, players: number): readonly string[] | undefined;
+  /**
+   * Dev only (16): the action that sets the owner's 矛盾 on a seat — {@link DevStance}, or null for neither. The game's
+   * own rules say what each does (Werewolf: the shield in `decide`, the spear in the fake players' `autoplay`). The dev
+   * tools dispatch it as the system; no prompt ever offers it. Undefined: not now (over).
+   */
+  stance?(state: State, seat: Seat, stance: DevStance | null): Action | undefined;
+  /** Dev only: the seats whose 矛盾 was ever set, with the stance they have now (null: off). */
+  stances?(state: State): ReadonlyArray<{seat: Seat; stance: DevStance | null}>;
+  /**
+   * Dev only (16, 🔮 透視): who holds which role — every seat, `out` once it is out of the game (Werewolf's dead), one of
+   * {@link composition}'s roles named by {@link GameUi.roleName}. The dev tools show the fake players' on the owner's
+   * board; nothing else may ever read it.
+   */
+  seatRoles?(state: State): ReadonlyArray<{seat: Seat; role: string; out?: boolean}>;
   /** Whether an event's payload is secret: masked in logs, hidden from history (08 §2 `secret`). */
   secret?(event: Event): boolean;
   /**
@@ -361,6 +404,8 @@ export interface GameUi<View, Action, Settings = unknown> {
   lobby?(settings: Settings, players: number, lang: Lang): string[];
   /** `/rules <game>`. */
   rules(lang: Lang): string;
+  /** A role's name, one of {@link GameModule.composition}'s (the dev tools' 🎭 buttons and `/dev role`). */
+  roleName?(role: string, lang: Lang): string;
   settingLabel(key: string, lang: Lang): string;
   settingValue(key: string, value: unknown, lang: Lang): string;
   issue(issue: Issue, lang: Lang): string;

@@ -25,7 +25,7 @@ it is in [`docs/development.md`](../../docs/development.md#the-console).
 ## Golden transcripts
 
 `test/scripts/*.txt` play through `runScript` and must match `test/golden/*.out` byte for byte: every message, edit,
-pin and log line every player got. Nine so far: a whole five-player Avalon game (`avalon-5p`), ten seats with fake
+pin and log line every player got. Ten so far: a whole five-player Avalon game (`avalon-5p`), ten seats with fake
 players (`avalon-10p`), an online seven-seat game with the Lady of the Lake and the timers — a reminder and a
 deadline's default included, time moved with `:wait` (`avalon-7p-online`, P3) — Werewolf at nine seats in person,
 the owner against eight fakes (`werewolf-9p`, P4), and at twelve online, four console players and eight fakes
@@ -34,8 +34,11 @@ typed moves — and both turn P5's sheriff and self-destruct off in ⚙️, so t
 in person with the sheriff and the advanced roles (`werewolf-12p-sheriff`, P5: the election and its PK before the
 first dawn, a duel, a self-destruct and its take, the badge twice, 1.5 votes, the sheriff's order on an English
 client), Werewolf at six in person with the two-part night (`werewolf-6p-two-part`, the two-account live check's Q27:
-the witch's suspect, the pack's decision opening everyone's second part, her antidote and her poison's 🙅) — and the
-toy game's two. A long script prints edits one line each (`:edits off`) where the
+the witch's suspect, the pack's decision opening everyone's second part, her antidote and her poison's 🙅), Werewolf at
+six with the owner's dev tools (`werewolf-6p-dev-tools`, 16: 🧪's menu pins 女巫, sets 🛡️ 盾 and turns 🔮 on; the seed
+that makes the owner a wolf deals them the witch; the fakes' roles under the owner's board; 🛡️ on every board, 矛盾's
+buttons on the owner's — 關 and 🛡️ 盾 printed in full while they bring their vote button back and take it away; on day
+2 🔱 矛, and every fake ballot gets the owner voted out) — and the toy game's two. A long script prints edits one line each (`:edits off`) where the
 full boards add nothing, and in full where they matter (a restart, the final boards). After an intended change: `UPDATE_GOLDEN=1 pnpm --filter console test`, then
 review the diff like code. A missing golden file is written on a local run, and fails in CI.
 
@@ -82,3 +85,7 @@ review the diff like code. A missing golden file is written on a local run, and 
   night answers three times (the pick, then two questions), each a tap and `:tap ✅ 確定`.
 - **The sheriff is on by default (P5):** a script for the core game turns it (⭐ 警長) and 狼人自爆 off in ⚙️; with it
   on, the first dawn opens the election (`:tap 上警` / `:tap 不上警`, then ✅) before the night is told.
+- **Player 1 is the owner with the dev tools on**, so at 阿瓦隆 and 狼人殺 their lobby card ends with **🧪 開發工具** (a
+  last row: the buttons above keep their numbers; the toy game has none). `/dev role …`, `/dev shield …`,
+  `/dev spear …` and `/dev god …` work as on the bot; a pin or 矛盾 changes a scripted game's course from the deal on
+  (a spear set mid-game, from the fakes' next moves), 🔮 only adds lines to the owner's board (16).

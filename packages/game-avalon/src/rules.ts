@@ -1,6 +1,7 @@
 import {
   isRejection,
   parseSeatList,
+  pinRoles,
   reject,
   type Command,
   type Deadline,
@@ -1411,12 +1412,13 @@ export const avalonRules: GameModule<
   aliases: ['阿瓦隆', '抵抗組織', '抵抗组织', 'resistance', 'the resistance'],
   settings: avalonSettings,
   initial,
-  setup({players, settings, mode, rng, now}: SetupInput<AvalonSettings>): AvalonEvent[] {
+  setup({players, settings, mode, rng, now, dev}: SetupInput<AvalonSettings>): AvalonEvent[] {
     const roles = composition(settings, players);
     if (!roles) throw new Error(`no Avalon setup for ${players} players with these settings`);
     const leader = settings.firstLeader === 'seat1' ? 1 : 1 + rng.int(players);
     return [
-      {type: 'Dealt', players, settings, roles: rng.shuffle(roles), mode},
+      // The owner's pinned role (dev only, 16) is swapped in after the shuffle: the deal is recorded as dealt.
+      {type: 'Dealt', players, settings, roles: pinRoles(rng.shuffle(roles), dev?.pins), mode},
       {type: 'TeamBuilding', round: 1, attempt: 1, leader, at: now},
       // The Lady starts at the first leader's right (05 §1).
       ...(settings.lady
@@ -1441,6 +1443,10 @@ export const avalonRules: GameModule<
   leave: (state, seat) => (state.stage === 'over' ? undefined : {type: 'left', seat}),
   parseText,
   autoplay,
+  // The roles a deal hands out at this count: the dev tools' 🎭 offers them (16).
+  composition: (settings, players) => composition(settings, players) ?? undefined,
+  // 🔮 透視 (16): who holds what, for the owner's board in dev only.
+  seatRoles: (state) => state.roles.map((role, i) => ({seat: i + 1, role})),
   secret: (event) =>
     event.type === 'Dealt' ||
     event.type === 'VoteCast' ||

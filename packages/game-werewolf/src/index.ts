@@ -73,6 +73,7 @@ export type {
   Shot,
   Speeches,
   Stage,
+  Stance,
   TableRules,
   Vote,
   WerewolfAction,

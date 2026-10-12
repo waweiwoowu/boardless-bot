@@ -183,6 +183,10 @@ export class BoardlessApp {
       return this.o.tables.press(caller, cb, messageId);
     }
     if (cb.ns === 'ad') return this.o.admin.press(caller, cb, messageId);
+    if (cb.ns === 'dv') {
+      // The owner's dev buttons (16): expired for anyone else, and wherever the dev tools are off (prod).
+      return caller.owner && this.o.dev ? this.o.dev.press(caller, cb) : expired;
+    }
     if (cb.ns === 'l') {
       const choice = LANG_WORDS[cb.arg];
       if (!choice) return expired;

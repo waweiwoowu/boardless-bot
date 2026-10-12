@@ -438,6 +438,12 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
       return t(`不能和 ${p.seat} 號決鬥`, `You can't duel #${p.seat}`);
     case 'duel_usage':
       return t('決鬥要加座號，例如：/duel 5', 'A duel takes a seat number, e.g. /duel 5');
+    case 'shielded':
+      // The owner's dev shield (16): only in dev, where the board shows 🛡️ on the seat.
+      return t(
+        `${p.seat} 號開著開發用的盾 🛡️：選別人`,
+        `#${p.seat} has the dev shield 🛡️: pick someone else`,
+      );
     case 'stale':
       return t('這一步已經過去了', 'That step is over');
     default:

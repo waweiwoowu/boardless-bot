@@ -10,6 +10,8 @@ export {
   type Actor,
   type Command,
   type Deadline,
+  type DevDeal,
+  type DevStance,
   type GameDef,
   type GameEvent,
   type GameModule,
@@ -28,6 +30,7 @@ export {
   type StoredEvent,
   type Viewer,
 } from './contract.js';
+export {pinRoles} from './dev.js';
 export {createRegistry, GameRegistry} from './registry.js';
 export {createRng, deriveRng, type Rng} from './rng.js';
 export {parseSeatList, type SeatListResult} from './seats.js';

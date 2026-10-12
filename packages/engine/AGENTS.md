@@ -11,6 +11,7 @@ src/seats.ts      parseSeatList: typed seat numbers (`1 3 4`, `1、3、4`, `１�
 src/speech.ts     speech turns (P4): aroundTable, nextAround, startTurns, speakerOf, passTurn, turnsDone, upcoming,
                   speechTalk, turnDeadline — Werewolf's day and PK now, 誰是臥底's descriptions in P6
 src/registry.ts   GameRegistry: games by id and alias; refuses a dev-only game in prod
+src/dev.ts        pinRoles: the owner's pinned roles (🎭, dev only — 16), swapped into a shuffled deal
 src/testkit/      @boardless/engine/testkit: playRandom, replay, assertHidden, assertPlainJson, deepEqual
 src/toy/          @boardless/engine/toy: 多數決, the dev-only toy game (decision Q9)
 ```
@@ -84,6 +85,17 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
   `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.
+- **The owner's dev tools (16, 2026-10-12; dev only — never set or dispatched in prod):** `SetupInput.dev` (`DevDeal`)
+  carries `pins` — seats and the role each must be dealt, which `setup` applies **after its shuffle** with `pinRoles`
+  (two seats swap; nothing more is drawn, so the rest of the setup is what the seed always gave; a role the deal doesn't
+  hand out leaves it alone; the deal is recorded as dealt) — and `stances`, seats with a 矛盾 set from the start.
+  `composition(settings, players)` lists the roles a deal at this count hands out (🎭's choices) and `GameUi.roleName`
+  names them. `stance(state, seat, stance)` is the action the dev tools dispatch **as the system** to set a seat's
+  `DevStance` — `shield` (盾), `spear` (矛) or null; one at a time — no prompt offers it, so `decide` accepts it from the
+  system only — and `stances(state)` the seats that have had one; what each does is the game's own rules (Werewolf, 06
+  §14: the shield in `decide`, the spear in the fake players' `autoplay`). `seatRoles(state)` says who holds which role
+  (`out` once out of the game) — 🔮 透視, read by the runner for the owner's board only. A game without these hooks gets
+  none of it.
 - **Steppers (the two-account live check, Q29):** a `SettingField` with `stepper: true` is drawn as
   `[ ➖ ] [ label: value ] [ ➕ ]` — its `values` in order, ➖ / ➕ one step, the first value ("off") left to the middle
   button — which sets it and, pressed again, gives back the value from before (the owner's check, 2026-10-09; Q32). A
@@ -125,7 +137,7 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 
 ## The test kit (`@boardless/engine/testkit`)
 
-`playRandom(game, {players, seed, settings?, timeouts?, onEvent?, onCommand?})` plays a whole game with random legal
+`playRandom(game, {players, seed, settings?, timeouts?, dev?, onEvent?, onCommand?})` plays a whole game with random legal
 moves (the game's `autoplay`, else random options; deadlines pass now and then) and throws when it gets stuck or
 doesn't end. It applies the game's `scrub` after every command, as the store does, so `events` is the log as stored and
 a replay of it must rebuild the same state; it checks once that `evolve` throws on an unknown event type
