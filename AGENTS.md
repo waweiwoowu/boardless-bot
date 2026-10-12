@@ -211,7 +211,9 @@ P5 and P6 follow the pattern the owner set for P2–P4; `-beta.N` and `-rc.N` ta
 Design lives in dated folders under `.tasks/analysis/` (`YYYYMMDD_<slug>/`, numbered files, `00_overview.md`
 first). **Keep the active one current while its phases are implemented:** mark phases done, record deviations and
 decisions. A new initiative gets a new folder. Current:
-[`20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/00_overview.md).
+[`20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/00_overview.md), and
+[`20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (the redesign of role pictures, analysis
+only).
 
 ## Things easy to get wrong
 
@@ -355,7 +357,9 @@ decisions. A new initiative gets a new folder. Current:
   `game-werewolf` have.
 - **Art styles beyond the default live outside git and outside the image** (Q31): the repo's git-ignored `art/`
   (`ART_DIR`), mounted read-only in prod — a new folder there needs no `COPY` in the Dockerfile, on purpose; the
-  default style stays in each game's `assets/`, which every role must fill. `docs/art-styles.md`.
+  default style stays in each game's `assets/`, which every role must fill. `docs/art-styles.md`. **To be replaced**
+  by a folder per role and no styles ([20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md),
+  decided 2026-10-13, not built yet) — until then this is what the code does.
 - **Game images live with their game** (`packages/game-<id>/assets/`: `manifest.json`, PNG or JPEG — not WebP): a UI
   names one by id, the bot resolves and uploads it. A secret picture (a role) is sent blurred and deleted after 15 s:
   a photo spoiler stays open once tapped, like a text one.

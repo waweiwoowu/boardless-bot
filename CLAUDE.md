@@ -134,7 +134,12 @@ aimed at the owner, never the guard or the antidote: to test 獵人 and 狼王) 
 board's 🔱 矛｜🛡️ 盾｜關, `/dev spear`) — and **🔮 透視** lists every fake player's role on the owner's board (both games,
 `seatRoles`, `/dev god`); 709 tests (`eaf8472`); checked live that noon (16 §9.6: D10–D14, D16 pass), then the buttons
 reordered 矛 before 盾 (§9.7); D6 passed on a second try that afternoon (§9.8); to merge before the friend's-account
-checks (D9, D15), which stay open with **Q34** and **Q35**.
+checks (D9, D15), which stay open with **Q34** and **Q35**. **Role pictures** (2026-10-12/13,
+[20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md), analysis only, on `feat/role-images`): the
+deferred art-style check became a redesign — a folder per role (`art/<game>/roles/<role>/`, extras beside), any file
+name (the friend's Gemini names kept), one picture per player drawn from the game's seed, the host's 🎨 removed, the
+folders in git and the pictures not (no backup: the friend keeps the originals), ids reserved for the friend's 28
+planned roles; **Q36–Q45 all decided** by the owner on 2026-10-13.
 **Still open:** the deploy and P6; from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
@@ -143,9 +148,11 @@ art (18 placeholders); the friends' check of their notes; an online game with re
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2; the review before P6 is
-  `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the owner's dev tools (🎭,
-  矛盾, 🔮) `16_dev-role-pick-and-shield.md`. Keep that folder current while its phases are
+  every decision (Q1–Q33 and Q36–Q45 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
+  the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
+  owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`. **Role pictures** have their own folder,
+  [`.tasks/analysis/20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (Q36–Q45 in its `11`,
+  summarised in the main plan's). Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
 
