@@ -126,13 +126,15 @@ after re-dealing a six-seat 狼人殺 some twenty times to test the witch, **�
 (both games: swapped in after the shuffle, `SetupInput.dev`) and **🛡️** keeps the owner in a 狼人殺 game (a rule in
 `decide`: nobody else's kill, poison, exile ballot, shot, take or duel can take them out; fake players aim elsewhere),
 from **🧪 開發工具** on the owner's lobby card, `/dev role`, `/dev shield` and a toggle on their board — outside prod by
-construction; built (699 tests, a tenth golden transcript), committed on `feat/dev-role-and-shield` (`079aaaa`) and
+construction; built (699 tests, a tenth golden transcript), committed (`079aaaa`) on the branch now named
+`feat/owner-dev-tools` and
 checked live the next morning (16 §7: D1–D5, D7, D8 pass from the logs). **The second round** the same day (16 §9):
 the shield became **矛盾** — 🛡️ 盾, **🔱 矛** (the fake players' kill, check, poison, shot, take, duel, ballot and badge
 aimed at the owner, never the guard or the antidote: to test 獵人 and 狼王) or off, one at a time (`StanceSet`; the
 board's 🔱 矛｜🛡️ 盾｜關, `/dev spear`) — and **🔮 透視** lists every fake player's role on the owner's board (both games,
 `seatRoles`, `/dev god`); 709 tests (`eaf8472`); checked live that noon (16 §9.6: D10–D14, D16 pass), then the buttons
-reordered 矛 before 盾 (§9.7); a friend's-account check, **Q34** and **Q35** open.
+reordered 矛 before 盾 (§9.7); D6 passed on a second try that afternoon (§9.8); to merge before the friend's-account
+checks (D9, D15), which stay open with **Q34** and **Q35**.
 **Still open:** the deploy and P6; from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
