@@ -221,10 +221,11 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
               devBtn(`${copy.devRandomButton()}${mark(dev.pin === null)}`, 'rx'),
             ])
           : []),
-        // 矛盾: one at a time, so a row of three with ✓ on the one the next game starts with.
+        // 矛盾: one at a time, so a row of three with ✓ on the one the next game starts with — 矛 before 盾, as the
+        // word reads (the owner's check, 2026-10-12).
         ...(dev.stance !== undefined
           ? [
-              (['shield', 'spear', null] as const).map((s) =>
+              (['spear', 'shield', null] as const).map((s) =>
                 devBtn(`${copy.devStanceButton(s)}${mark(dev.stance === s)}`, STANCE_ARG[`${s}`]),
               ),
             ]

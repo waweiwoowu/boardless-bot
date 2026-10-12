@@ -268,11 +268,11 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   (`composition` + `roleName`), a 矛盾 (`stance`) or roles to see (`seatRoles`) ends with **🧪 開發工具** and, when
   something is set, a line ("🧪 開發：你會拿到 女巫｜🛡️ 開局：盾｜🔮 透視"); 🧪 opens a menu on that card (`LobbyView`
   `dev`, `LobbyDev`): the roles at the table's count — the game's limits while it has fewer or more — ✓ on the pinned
-  one, 🎲 隨機; `🛡️ 盾｜🔱 矛｜關` (a game with `stance`, ✓ on the next games'); `🔮 透視：開／關`; ⬅️.
+  one, 🎲 隨機; `🔱 矛｜🛡️ 盾｜關` (a game with `stance`, ✓ on the next games'); `🔮 透視：開／關`; ⬅️.
 - **The deal** (`start`): `devDeal` puts the owner's seat's pin and stance in the runner's `start(…, dev)` →
   `setup({…, dev})`, after an online table's seats are dealt; the runner logs which seats ("seat 1 shielded", "seat 1
   speared"), never the role.
-- **The game** (`runner`): the owner's board carries **🛡️ 盾｜🔱 矛｜關** once their seat has a stance set in the game
+- **The game** (`runner`): the owner's board carries **🔱 矛｜🛡️ 盾｜關** once their seat has a stance set in the game
   (`stanceRow`, `devOwner`); `stanceOf` / `setStance` read and dispatch the game's `stance` as the system. With 🔮 on
   (`devSight`) the owner's board ends with the fake players' roles while the game runs (`sightLines`: `seatRoles`, a line
   per role, 💀 out; never a person's seat or the owner's own). `/dev as` moves the stance with the owner (off where they

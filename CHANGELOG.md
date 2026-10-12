@@ -24,7 +24,7 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   aim elsewhere; **🔱 矛** — the fake players' kill, check, poison, shot, take, duel, ballot and badge all go to the owner,
   and the guard and the antidote never cover them, at the rate the fakes act anyway: the owner as the hunter dies to the
   pack the first night and shoots. Both are one system event (`StanceSet`). Set on 🧪's menu (or `/dev shield`,
-  `/dev spear` in a lobby), it holds from the start of every game; **🛡️ 盾｜🔱 矛｜關** on the owner's board (or the same
+  `/dev spear` in a lobby), it holds from the start of every game; **🔱 矛｜🛡️ 盾｜關** on the owner's board (or the same
   commands) switches it any time; it follows the owner on `/dev as`, and every board marks the seat 🛡️ or 🔱. **🔮 透視**
   (both games; 🧪's menu or `/dev god`): the owner's board lists every fake player's role, by role, 💀 on the dead —
   never a person's. All kept until changed, across tables and restarts, in `DATA_DIR/dev-prefs.json`; the owner's card
@@ -32,7 +32,8 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   (the owner's presses only). The engine's contract gains `SetupInput.dev` (`DevDeal`), `DevStance`, `pinRoles`,
   `composition`, `stance`/`stances`, `seatRoles` and `GameUi.roleName`; no rules-version bump, and without them the fake
   players draw as before. A tenth golden transcript (`werewolf-6p-dev-tools`); the other Avalon and Werewolf
-  transcripts gain the owner's 🧪 row. Checked live the morning after the first round (🎭 and 🛡️). Design:
+  transcripts gain the owner's 🧪 row. Checked live the morning after the first round (🎭 and 🛡️) and at noon after the second (🔱 and 🔮); the
+  buttons read 🔱 矛 before 🛡️ 盾, as the word does. Design:
   `.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md`.
 - **Art styles (畫風, Q31, `feat/live-check-2`).** Role pictures can come in styles beyond the default: the default stays
   in git with each game; other styles live in the repo's git-ignored `art/` folder (`ART_DIR`, a new key: dev

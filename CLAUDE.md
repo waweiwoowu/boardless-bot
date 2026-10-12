@@ -130,8 +130,9 @@ construction; built (699 tests, a tenth golden transcript), committed on `feat/d
 checked live the next morning (16 §7: D1–D5, D7, D8 pass from the logs). **The second round** the same day (16 §9):
 the shield became **矛盾** — 🛡️ 盾, **🔱 矛** (the fake players' kill, check, poison, shot, take, duel, ballot and badge
 aimed at the owner, never the guard or the antidote: to test 獵人 and 狼王) or off, one at a time (`StanceSet`; the
-board's 🛡️ 盾｜🔱 矛｜關, `/dev spear`) — and **🔮 透視** lists every fake player's role on the owner's board (both games,
-`seatRoles`, `/dev god`); 709 tests; its live check (16 §9.6), **Q34** and **Q35** open.
+board's 🔱 矛｜🛡️ 盾｜關, `/dev spear`) — and **🔮 透視** lists every fake player's role on the owner's board (both games,
+`seatRoles`, `/dev god`); 709 tests (`eaf8472`); checked live that noon (16 §9.6: D10–D14, D16 pass), then the buttons
+reordered 矛 before 盾 (§9.7); a friend's-account check, **Q34** and **Q35** open.
 **Still open:** the deploy and P6; from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.

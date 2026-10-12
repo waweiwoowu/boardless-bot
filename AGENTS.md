@@ -82,7 +82,8 @@ keeps the owner in a 狼人殺 game — nobody else's kill, poison, exile ballot
 **🧪 開發工具** on the owner's lobby card, `/dev role`, `/dev shield` and a toggle on their board; built and checked live
 the next morning (D1–D5, D7, D8 pass). The same day the shield became **矛盾** — 🛡️ 盾, **🔱 矛** (every fake player's
 kill, ballot, shot and duel aimed at the owner, to test 獵人 and 狼王) or off — and **🔮 透視** lists the fake players'
-roles on the owner's board (both games); 709 tests, their live check, Q34 and Q35 to come. No release yet: **`v0.1.0` is
+roles on the owner's board (both games); 709 tests, checked live (D10–D14, D16 pass), the buttons then ordered 矛 before
+盾; a friend's-account check, Q34 and Q35 to come. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).

@@ -475,8 +475,8 @@ export function tableCopy(lang: Lang) {
         ...(stance
           ? [
               t(
-                '🛡️🔱 矛盾（一次一個，每局開局就開著，遊戲中用看板上的按鈕隨時換）：🛡️ 盾＝別人的刀、毒、放逐票、開槍和決鬥都選不到你；🔱 矛＝假玩家的刀、毒、票、槍、決鬥和警徽都衝著你來（守衛和解藥不救你），用來測試獵人、狼王這些死了才發動的角色。',
-                '🛡️🔱 Spear and shield (one at a time, on from the start of every game; switch any time with your board’s buttons): 🛡️ Shield = nobody else’s kill, poison, exile vote, shot or duel can pick you; 🔱 Spear = the fake players’ kill, poison, votes, shots, duels and badge all go to you (the guard and the antidote never save you) — to test the hunter, the wolf king and every role that acts when it dies.',
+                '🔱🛡️ 矛盾（一次一個，每局開局就開著，遊戲中用看板上的按鈕隨時換）：🔱 矛＝假玩家的刀、毒、票、槍、決鬥和警徽都衝著你來（守衛和解藥不救你），用來測試獵人、狼王這些死了才發動的角色；🛡️ 盾＝別人的刀、毒、放逐票、開槍和決鬥都選不到你。',
+                '🔱🛡️ Spear and shield (one at a time, on from the start of every game; switch any time with your board’s buttons): 🔱 Spear = the fake players’ kill, poison, votes, shots, duels and badge all go to you (the guard and the antidote never save you) — to test the hunter, the wolf king and every role that acts when it dies; 🛡️ Shield = nobody else’s kill, poison, exile vote, shot or duel can pick you.',
               ),
             ]
           : []),
@@ -490,7 +490,7 @@ export function tableCopy(lang: Lang) {
           : []),
       ].join('\n'),
     devRandomButton: () => t('🎲 隨機', '🎲 Random'),
-    /** One of the 矛盾 buttons — on 🧪's menu and on the owner's board: 🛡️ 盾, 🔱 矛, 關. */
+    /** One of the 矛盾 buttons — on 🧪's menu and on the owner's board: 🔱 矛, 🛡️ 盾, 關. */
     devStanceButton: (stance: DevStance | null) =>
       stance === 'shield'
         ? t('🛡️ 盾', '🛡️ Shield')

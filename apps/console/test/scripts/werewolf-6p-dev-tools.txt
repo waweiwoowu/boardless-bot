@@ -4,7 +4,7 @@
 # deal hands out — the owner pins 女巫 (✓, and the card says so) — 矛盾's 🛡️ 盾 for the next games, and 🔮 透視. The
 # fixed seed would make the owner a werewolf (see werewolf-6p-two-part); the pin swaps the witch in, so 1 is the witch,
 # 2 the seer, 4 and 6 the wolves, 3 and 5 villagers. Every board marks seat 1 🛡️; the owner's carries 矛盾's buttons
-# (🛡️ 盾 / 🔱 矛 / 關) and, under 🔮, the five fake players' roles.
+# (🔱 矛 / 🛡️ 盾 / 關) and, under 🔮, the five fake players' roles.
 /new 狼人殺
 :tap 設定
 :tap ⭐ 警長

@@ -118,7 +118,7 @@ the re-deals and the waiting:
   kill decided before you turned it on does nothing at dawn — and fake players aim elsewhere, so the game goes on
   around you. **🔱 矛** is the opposite: every fake player's kill, check, poison, shot, take, duel, vote and badge goes to
   you, and the guard and the antidote never cover you — so as the hunter you die to the pack the first night and shoot,
-  as 狼王 the pack or the day takes you, as the idiot you are voted out. During the game **🛡️ 盾｜🔱 矛｜關** on your
+  as 狼王 the pack or the day takes you, as the idiot you are voted out. During the game **🔱 矛｜🛡️ 盾｜關** on your
   board switches it (🛡️ 盾 through the night and 🔱 矛 during the day's speeches gets you voted out, not killed);
   `/dev shield [on|off]` and `/dev spear [on|off]` do the same typed (in a lobby they set the preference; `off` turns
   either off). It follows you on `/dev as`, and every board marks your seat 🛡️ or 🔱. Your own moves stay yours, and a

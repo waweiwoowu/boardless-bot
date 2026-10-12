@@ -1523,7 +1523,7 @@ export class GameRunner {
 
   /**
    * The owner's 矛盾 (16), on their own board once their seat has one set (from the deal, `/dev shield` or
-   * `/dev spear`): 🛡️ 盾, 🔱 矛 and 關, ✓ on the one on now; a tap sets it. Answered by state (the step is the game's
+   * `/dev spear`): 🔱 矛, 🛡️ 盾 and 關, ✓ on the one on now; a tap sets it. Answered by state (the step is the game's
    * first), like 👁.
    */
   private stanceRow(live: LiveGame, ctx: TableContext, a: Audience): UiButton[][] {
@@ -1535,7 +1535,8 @@ export class GameRunner {
       label: `${copy.devStanceButton(stance)}${entry.stance === stance ? ' ✓' : ''}`,
       data: encodeCallback({ns: 'dv', code: ctx.table.code, step: live.game.start_step, arg}),
     });
-    return [[button('shield', 'gs'), button('spear', 'gp'), button(null, 'gn')]];
+    // 矛 before 盾, as the word reads (the owner's check, 2026-10-12).
+    return [[button('spear', 'gp'), button('shield', 'gs'), button(null, 'gn')]];
   }
 
   /**
