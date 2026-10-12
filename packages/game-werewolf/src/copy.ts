@@ -441,7 +441,7 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
     case 'shielded':
       // The owner's dev shield (16): only in dev, where the board shows 🛡️ on the seat.
       return t(
-        `${p.seat} 號有開發護盾 🛡️：選別人`,
+        `${p.seat} 號開著開發用的盾 🛡️：選別人`,
         `#${p.seat} has the dev shield 🛡️: pick someone else`,
       );
     case 'stale':

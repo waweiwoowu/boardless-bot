@@ -222,6 +222,9 @@ describe('setup', () => {
     expect(roles(deal([{seat: 4, role: 'mordred'}]))).toEqual(plain);
     expect(avalonRules.composition!(settings(), 7)).toEqual(composition(settings(), 7));
     expect(avalonRules.composition!(settings(), 4)).toBeUndefined();
+    // 🔮 透視 (dev, 16): who holds what, seat by seat — for the owner's board only.
+    const dealt = deal().reduce(avalonRules.evolve, avalonRules.initial());
+    expect(avalonRules.seatRoles!(dealt)).toEqual(plain.map((role, i) => ({seat: i + 1, role})));
   });
 
   it('gives seat 1 the first lead when the host asks for it', () => {

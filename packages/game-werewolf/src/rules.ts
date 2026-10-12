@@ -10,6 +10,7 @@ import {
   turnsDone,
   type Command,
   type Deadline,
+  type DevStance,
   type GameModule,
   type Outcome,
   type Prompt,
@@ -290,13 +291,15 @@ export interface Lapse {
 }
 
 /**
- * The owner's dev shield on a seat (16, dev only — never dispatched in prod): while `on`, nobody else's move can take
- * the seat out of the game — the wolves' kill, the witch's poison, an exile ballot, a shot or a take, a duel. Public:
- * the board shows 🛡️.
+ * The owner's 矛盾 on a seat (16, dev only — never dispatched in prod). **`shield`** (盾): nobody else's move can take
+ * the seat out of the game — the wolves' kill, the witch's poison, an exile ballot, a shot or a take, a duel (in
+ * `decide`). **`spear`** (矛): the fake players aim at it — the pack's kill, the poison, a vote, a shot or a take, a duel,
+ * the badge, the seer's check — but never protect it (the guard, the antidote), so the attack lands (in `autoplay`;
+ * a person's moves are their own). null: neither, since it was set. Public: the board shows 🛡️ or 🔱.
  */
-export interface Shield {
+export interface Stance {
   seat: Seat;
-  on: boolean;
+  stance: DevStance | null;
 }
 
 export interface WerewolfState {
@@ -371,8 +374,8 @@ export interface WerewolfState {
    * (`SeatRemoved`), never credited with the result. Absent in a state saved before 2026-10-06.
    */
   departed?: Seat[];
-  /** The owner's dev shields (16), by seat: absent in every game the dev tools didn't shield. */
-  shields?: Shield[];
+  /** The owner's 矛盾 (16), by seat: absent in every game the dev tools didn't set one in. */
+  stances?: Stance[];
   winner: Team | null;
   reason: EndReason | null;
 }
@@ -411,8 +414,8 @@ export type WerewolfAction =
   | {type: 'left'; seat: Seat}
   /** The host takes a seat that left out of the game (Q22): out, as a death. */
   | {type: 'remove'; seat: Seat}
-  /** The owner's dev shield on a seat, on or off (16): the system's, from the dev tools only. */
-  | {type: 'shield'; seat: Seat; on: boolean}
+  /** The owner's 矛盾 on a seat — a shield, a spear or neither (16): the system's, from the dev tools only. */
+  | {type: 'stance'; seat: Seat; stance: DevStance | null}
   /**
    * The defaults for whoever hasn't acted in `phase` (refused once it has moved on): `timeout` from the deadline,
    * `skip` from the host's ⏭️ (or the system, for seats that left); `dawn` when a finished night's shortest length is up.
@@ -538,9 +541,11 @@ export type WerewolfEvent =
    */
   | {type: 'SeatRemoved'; seat: Seat; at: number}
   /**
-   * The owner's dev shield on a seat turned on or off (16, public: the board shows 🛡️). Only the dev tools dispatch
-   * it, so no game outside dev has one; dealt with the roles when the owner set it before the start.
+   * The owner's 矛盾 on a seat set (16, public: the board shows 🛡️ or 🔱). Only the dev tools dispatch it, so no game
+   * outside dev has one; dealt with the roles when the owner set it before the start.
    */
+  | {type: 'StanceSet'; seat: Seat; stance: DevStance | null}
+  /** The shield alone, as 16's first build logged it (dev games only): read as a `StanceSet`, never written. */
   | {type: 'Shielded'; seat: Seat; on: boolean}
   /** `at`: when, so a night the defaults complete gets its dawn. */
   | ({type: 'DefaultsApplied'; at: number} & Lapse)
@@ -610,6 +615,8 @@ export interface WerewolfView {
   departed: Seat[];
   /** The seats with the owner's dev shield on now (16, public: 🛡️ on the board). */
   shielded: Seat[];
+  /** The seats with the owner's dev spear on now (16, public: 🔱 on the board). */
+  speared: Seat[];
   winner: Team | null;
   reason: EndReason | null;
   /** Every seat's role: in the omniscient view, and in every view once the game is over. */
@@ -707,11 +714,19 @@ const isLiving = (state: WerewolfState, seat: number): boolean =>
   isSeat(state, seat) && state.alive[seat - 1] === true;
 /** The seats that left the table (a state saved before 2026-10-06 has none). */
 const departedOf = (state: WerewolfState): Seat[] => state.departed ?? [];
-/** The owner's dev shields (16): none in a game the dev tools didn't shield. */
-const shieldsOf = (state: WerewolfState): Shield[] => state.shields ?? [];
+/** The owner's 矛盾 (16): none in a game the dev tools didn't set one in. */
+const stancesOf = (state: WerewolfState): Stance[] => state.stances ?? [];
 /** Whether a seat's dev shield is on now: nobody else may pick it to take it out (16). */
 const shieldedNow = (state: WerewolfState, seat: number): boolean =>
-  shieldsOf(state).some((s) => s.seat === seat && s.on);
+  stancesOf(state).some((s) => s.seat === seat && s.stance === 'shield');
+/**
+ * The seat a fake player aims at for the owner's dev spear (16): the living seat with a spear on — never the fake's own
+ * (its moves stay its own) — or null.
+ */
+const spearFor = (state: WerewolfState, seat: Seat): Seat | null =>
+  stancesOf(state).find(
+    (s) => s.stance === 'spear' && s.seat !== seat && state.alive[s.seat - 1] === true,
+  )?.seat ?? null;
 const livingWolves = (state: WerewolfState): Seat[] =>
   livingSeats(state).filter((s) => isWolf(state.roles[s - 1]));
 const fold = (state: WerewolfState, events: readonly WerewolfEvent[]): WerewolfState =>
@@ -1886,14 +1901,17 @@ function seatRemoved(state: WerewolfState, seat: Seat, at: number): WerewolfStat
   return next;
 }
 
-// --- the owner's dev shield (16) ------------------------------------------------------------------------------------
+// --- the owner's 矛盾 (16) -----------------------------------------------------------------------------------------
 
-/** The dev shield on a seat turned on or off (`Shielded`), folded. */
-function shieldSet(state: WerewolfState, seat: Seat, on: boolean): WerewolfState {
-  const shields = [...shieldsOf(state).filter((s) => s.seat !== seat), {seat, on}].sort(
+/** The 矛盾 on a seat set (`StanceSet`), folded: a shield coming on takes the seat out of what aims at it. */
+function stanceSet(state: WerewolfState, seat: Seat, stance: DevStance | null): WerewolfState {
+  const was = stancesOf(state).find((s) => s.seat === seat)?.stance ?? null;
+  const stances = [...stancesOf(state).filter((s) => s.seat !== seat), {seat, stance}].sort(
     (a, b) => a.seat - b.seat,
   );
-  return on ? shieldOn({...state, shields}, seat) : {...state, shields};
+  return stance === 'shield' && was !== 'shield'
+    ? shieldOn({...state, stances}, seat)
+    : {...state, stances};
 }
 
 /**
@@ -2348,11 +2366,16 @@ function decide(
     if (actor !== 'host') return reject('not_a_seat');
     return removeSeat(state, action.seat, now, rng);
   }
-  if (action.type === 'shield') {
-    // The owner's dev shield (16): the dev tools' own move, as the system — no prompt offers it to a seat or the host.
+  if (action.type === 'stance') {
+    // The owner's 矛盾 (16): the dev tools' own move, as the system — no prompt offers it to a seat or the host.
     if (actor !== 'system' || !isSeat(state, action.seat)) return reject('not_a_seat');
-    const entry = shieldsOf(state).find((s) => s.seat === action.seat);
-    return entry?.on === action.on ? [] : [{type: 'Shielded', seat: action.seat, on: action.on}];
+    if (action.stance !== null && action.stance !== 'shield' && action.stance !== 'spear') {
+      return reject('not_a_seat');
+    }
+    const entry = stancesOf(state).find((s) => s.seat === action.seat);
+    return entry !== undefined && entry.stance === action.stance
+      ? []
+      : [{type: 'StanceSet', seat: action.seat, stance: action.stance}];
   }
   if (typeof actor !== 'object' || !isSeat(state, actor.seat)) return reject('not_a_seat');
   const me = actor.seat;
@@ -2505,8 +2528,10 @@ function evolveEvent(state: WerewolfState, event: WerewolfEvent): WerewolfState 
       return {...state, departed: [...departedOf(state), event.seat]};
     case 'SeatRemoved':
       return seatRemoved(state, event.seat, event.at);
+    case 'StanceSet':
+      return stanceSet(state, event.seat, event.stance);
     case 'Shielded':
-      return shieldSet(state, event.seat, event.on);
+      return stanceSet(state, event.seat, event.on ? 'shield' : null);
     case 'Dealt':
       return {
         ...initial(),
@@ -3044,8 +3069,11 @@ function view(state: WerewolfState, viewer: Viewer): WerewolfView {
     duels: state.duels,
     log: state.log,
     departed: departedOf(state),
-    shielded: shieldsOf(state)
-      .filter((s) => s.on)
+    shielded: stancesOf(state)
+      .filter((s) => s.stance === 'shield')
+      .map((s) => s.seat),
+    speared: stancesOf(state)
+      .filter((s) => s.stance === 'spear')
       .map((s) => s.seat),
     winner: state.winner,
     reason: state.reason,
@@ -3406,7 +3434,9 @@ function talk(state: WerewolfState, seat: Seat): {channel: string; to: Seat[]} |
 /**
  * A fake wolf's pick (dev): the pick a packmate confirmed (the most confirmed, the latest of a tie), else the latest
  * pick a packmate made — so a person playing a wolf leads the fakes, who follow whoever moved last — else a random
- * prey (空刀 now and then). Never a seat the owner's dev shield covers (16): a pick of it counts as none.
+ * prey (空刀 now and then). Never a seat the owner's dev shield covers (16): a pick of it counts as none. The owner's
+ * spear (16) comes before every pick but a confirmed one — whatever the seat is, a wolf too — so a pack only fakes
+ * lead kills it, and a confirmation never leaves the pack split.
  */
 function fakeWolfPick(state: WerewolfState, seat: Seat, rng: Rng): number {
   const night = state.tonight!;
@@ -3424,6 +3454,8 @@ function fakeWolfPick(state: WerewolfState, seat: Seat, rng: Rng): number {
       ? top[0]!
       : latest(sure.filter((w) => top.includes(night.picks[w - 1]!)))!;
   }
+  const lure = spearFor(state, seat);
+  if (lure !== null) return lure;
   const led = latest(mates);
   if (led !== undefined) return led;
   // Nobody else has picked: keep the pick made, or make one.
@@ -3435,29 +3467,39 @@ function fakeWolfPick(state: WerewolfState, seat: Seat, rng: Rng): number {
   return prey.length === 0 || rng.int(100) < 8 ? 0 : rng.pick(prey);
 }
 
-/** A fake player's night pick (dev), before confirming it. */
+/**
+ * A fake player's night pick (dev), before confirming it. The owner's spear (16) draws what the fake does to it — the
+ * seer's check, the poison (unless the pack's kill is on it already: the cause would change) — but never a
+ * protection, the guard's or the antidote, which would undo the attack it is for.
+ */
 function fakeNightPick(state: WerewolfState, seat: Seat, task: NightTask, rng: Rng): number {
   const others = livingSeats(state).filter((s) => s !== seat);
+  const lure = spearFor(state, seat);
   switch (task) {
     case 'kill':
       return fakeWolfPick(state, seat, rng);
     case 'guard': {
-      const allowed = livingSeats(state).filter((s) => s !== state.guardLast);
-      return rng.int(100) < 10 ? 0 : rng.pick(allowed);
+      const allowed = livingSeats(state).filter((s) => s !== state.guardLast && s !== lure);
+      return allowed.length === 0 || rng.int(100) < 10 ? 0 : rng.pick(allowed);
     }
     case 'check': {
       const unchecked = others.filter((s) => !state.checks.some((c) => c.target === s));
+      if (lure !== null && unchecked.includes(lure)) return lure;
       return unchecked.length > 0 ? rng.pick(unchecked) : 0;
     }
     case 'witch': {
       // The antidote's question: a save more often than not; then the poison's, now and then (never the target seen).
       const kill = state.tonight!.kill ?? 0;
-      if (witchAsks(state) === 'save') return canSave(state) && rng.int(100) < 60 ? kill : 0;
+      if (witchAsks(state) === 'save') {
+        if (kill !== 0 && kill === lure) return 0;
+        return canSave(state) && rng.int(100) < 60 ? kill : 0;
+      }
       if (state.tonight!.saving) return 0;
       const victims = others.filter(
         (s) => !(witchSees(state) && s === kill) && !shieldedNow(state, s),
       );
-      return state.poison && victims.length > 0 && rng.int(100) < 25 ? rng.pick(victims) : 0;
+      if (!state.poison || victims.length === 0 || rng.int(100) >= 25) return 0;
+      return lure !== null && lure !== kill ? lure : rng.pick(victims);
     }
     case 'decoy':
       return others.length > 0 ? rng.pick(others) : 0;
@@ -3470,7 +3512,10 @@ function fakeSpeech(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction 
   const def = ROLE_DEFS[role];
   if (duelWindow(state) && def.duel && !state.duels.some((d) => d.seat === seat)) {
     const others = livingSeats(state).filter((s) => s !== seat && !shieldedNow(state, s));
-    if (others.length > 0 && rng.int(100) < 25) return {type: 'duel', target: rng.pick(others)};
+    const lure = spearFor(state, seat);
+    if (others.length > 0 && rng.int(100) < 25) {
+      return {type: 'duel', target: lure ?? rng.pick(others)};
+    }
   }
   if (state.settings.boom && def.boom !== null && isExile(state.speeches!.kind)) {
     if (rng.int(100) < 3) return {type: 'boom'};
@@ -3484,7 +3529,9 @@ function fakeSpeech(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction 
  * poisons. A dying hunter (or wolf king, or a white wolf king after his self-destruct) shoots; speeches end at once
  * (the knight duels now and then, a wolf seldom self-destructs); votes go at random (an abstention now and then), then
  * ✅. The election: a third run, a candidate withdraws now and then; a sheriff passes the badge more often than not.
- * Nothing once the seat has done its part.
+ * Nothing once the seat has done its part. The owner's spear (16) changes whom a fake aims at, never how often it acts:
+ * the pack's kill, a check, the poison, a shot or a take, a duel, a ballot and the badge go to that seat whenever they
+ * can (`spearFor`); the guard and the antidote never cover it.
  */
 function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | undefined {
   switch (state.stage) {
@@ -3533,6 +3580,8 @@ function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | 
       if (ability(state, seat) !== null) {
         if (step.aim !== null) return {type: 'shoot'};
         const targets = livingSeats(state).filter((s) => !shieldedNow(state, s));
+        const lure = spearFor(state, seat);
+        if (lure !== null && targets.includes(lure)) return {type: 'aim', target: lure};
         return targets.length > 0 ? {type: 'aim', target: rng.pick(targets)} : {type: 'pass'};
       }
       return {type: 'pass'};
@@ -3542,7 +3591,9 @@ function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | 
       if (!badge || badge.seat !== seat) return undefined;
       if (badge.pick !== null) return {type: 'confirm'};
       const to = badgeTargets(state);
-      return {type: 'badge', target: to.length === 0 || rng.int(100) < 30 ? 0 : rng.pick(to)};
+      if (to.length === 0 || rng.int(100) < 30) return {type: 'badge', target: 0};
+      const lure = spearFor(state, seat);
+      return {type: 'badge', target: lure !== null && to.includes(lure) ? lure : rng.pick(to)};
     }
     case 'direction':
       return state.sheriff === seat
@@ -3569,9 +3620,11 @@ function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | 
       if (!vote || !vote.voters.includes(seat) || vote.confirmed[seat - 1]) return undefined;
       if (vote.ballots[seat - 1] !== null) return {type: 'confirm'};
       const others = choicesOf(state, vote, seat).filter((c) => c !== seat);
+      if (others.length === 0 || rng.int(100) < 10) return {type: 'vote', target: 0};
+      const lure = spearFor(state, seat);
       return {
         type: 'vote',
-        target: others.length === 0 || rng.int(100) < 10 ? 0 : rng.pick(others),
+        target: lure !== null && others.includes(lure) ? lure : rng.pick(others),
       };
     }
     default:
@@ -3716,17 +3769,23 @@ export const werewolfRules: GameModule<
   setup({players, settings, rng, now, dev}: SetupInput<WerewolfSettings>): WerewolfEvent[] {
     const roles = composition(settings, players);
     if (!roles) throw new Error(`no Werewolf setup for ${players} players with these settings`);
-    // The owner's dev tools (16): a pinned role swapped in after the shuffle, and a shield on from the start.
+    // The owner's dev tools (16): a pinned role swapped in after the shuffle, and a 矛盾 set from the start.
     const dealt: WerewolfEvent = {
       type: 'Dealt',
       players,
       settings,
       roles: pinRoles(rng.shuffle(roles), dev?.pins),
     };
-    const shields: WerewolfEvent[] = (dev?.shield ?? [])
-      .filter((seat) => Number.isInteger(seat) && seat >= 1 && seat <= players)
-      .map((seat) => ({type: 'Shielded', seat, on: true}));
-    return [dealt, ...shields, nightFalls(evolve(initial(), dealt), now, rng)];
+    const stances: WerewolfEvent[] = (dev?.stances ?? [])
+      .filter(
+        ({seat, stance}) =>
+          Number.isInteger(seat) &&
+          seat >= 1 &&
+          seat <= players &&
+          (stance === 'shield' || stance === 'spear'),
+      )
+      .map(({seat, stance}) => ({type: 'StanceSet', seat, stance}));
+    return [dealt, ...stances, nightFalls(evolve(initial(), dealt), now, rng)];
   },
   decide,
   evolve,
@@ -3768,10 +3827,13 @@ export const werewolfRules: GameModule<
   autoplay,
   // The roles a deal hands out at this count: the dev tools' 🎭 offers them (16).
   composition: (settings, players) => composition(settings, players) ?? undefined,
-  // The owner's dev shield (16): dispatched by the dev tools only, as the system.
-  shield: (state, seat, on) =>
-    state.stage === 'over' || state.stage === 'setup' ? undefined : {type: 'shield', seat, on},
-  shields: (state) => shieldsOf(state),
+  // The owner's 矛盾 (16): dispatched by the dev tools only, as the system.
+  stance: (state, seat, stance) =>
+    state.stage === 'over' || state.stage === 'setup' ? undefined : {type: 'stance', seat, stance},
+  stances: (state) => stancesOf(state),
+  // 🔮 透視 (16): who holds what, for the owner's board in dev only.
+  seatRoles: (state) =>
+    state.roles.map((role, i) => ({seat: i + 1, role, out: state.alive[i] !== true})),
   secret: (event) =>
     event.type === 'Dealt' ||
     event.type === 'NightMove' ||

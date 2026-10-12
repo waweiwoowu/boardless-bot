@@ -197,9 +197,16 @@ export interface DevDeal {
    * so the rest of the deal stays as random as before. A role this deal doesn't hand out is left alone.
    */
   pins?: ReadonlyArray<{seat: Seat; role: string}>;
-  /** Seats whose dev shield is on from the start (🛡️; a game with {@link GameModule.shield} only). */
-  shield?: readonly Seat[];
+  /** Seats whose 矛盾 is set from the start (🛡️ or 🔱; a game with {@link GameModule.stance} only). */
+  stances?: ReadonlyArray<{seat: Seat; stance: DevStance}>;
 }
+
+/**
+ * The owner's 矛盾 on a seat (16, dev only): **`shield`** (盾, 🛡️) — nobody else's move can take the seat out of the
+ * game — or **`spear`** (矛, 🔱) — the fake players aim their moves at it, to draw a kill, a vote or a shot. One at a
+ * time: a seat has one stance or none. What each one does is the game's own rules (Werewolf: 06 §14).
+ */
+export type DevStance = 'shield' | 'spear';
 
 export interface GameModule<State, Action, Event extends GameEvent, Settings, View> {
   /** `avalon`, `werewolf`, `spy` (`toy` in dev). */
@@ -309,13 +316,19 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
    */
   composition?(settings: Settings, players: number): readonly string[] | undefined;
   /**
-   * Dev only (16): the action that turns the owner's shield on or off for a seat — while it is on, nobody else's move
-   * can take that seat out of the game; the game's own rules say how (Werewolf: no kill, poison, exile ballot, shot or
-   * duel may pick it). The dev tools dispatch it as the system; no prompt ever offers it. Undefined: not now (over).
+   * Dev only (16): the action that sets the owner's 矛盾 on a seat — {@link DevStance}, or null for neither. The game's
+   * own rules say what each does (Werewolf: the shield in `decide`, the spear in the fake players' `autoplay`). The dev
+   * tools dispatch it as the system; no prompt ever offers it. Undefined: not now (over).
    */
-  shield?(state: State, seat: Seat, on: boolean): Action | undefined;
-  /** Dev only: the seats with a shield — on or off now; a seat whose shield was never turned on isn't listed. */
-  shields?(state: State): ReadonlyArray<{seat: Seat; on: boolean}>;
+  stance?(state: State, seat: Seat, stance: DevStance | null): Action | undefined;
+  /** Dev only: the seats whose 矛盾 was ever set, with the stance they have now (null: off). */
+  stances?(state: State): ReadonlyArray<{seat: Seat; stance: DevStance | null}>;
+  /**
+   * Dev only (16, 🔮 透視): who holds which role — every seat, `out` once it is out of the game (Werewolf's dead), one of
+   * {@link composition}'s roles named by {@link GameUi.roleName}. The dev tools show the fake players' on the owner's
+   * board; nothing else may ever read it.
+   */
+  seatRoles?(state: State): ReadonlyArray<{seat: Seat; role: string; out?: boolean}>;
   /** Whether an event's payload is secret: masked in logs, hidden from history (08 §2 `secret`). */
   secret?(event: Event): boolean;
   /**

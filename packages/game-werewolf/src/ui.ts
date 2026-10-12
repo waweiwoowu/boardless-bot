@@ -466,8 +466,9 @@ function board(view: WerewolfView, ctx: RenderContext): UiMessage {
     if (view.stage === 'over' && role) {
       marks.push(roleName(role, ctx.lang) + (view.winner === TEAM_OF[role] ? ' 🏆' : ''));
     } else {
-      // The owner's dev shield (16): public, so nobody wonders why the seat can't be picked.
+      // The owner's 矛盾 (16): public, so nobody wonders why the seat can't be picked — or is picked every time.
       if (view.alive[s - 1] && view.shielded.includes(s)) marks.push('🛡️');
+      if (view.alive[s - 1] && view.speared.includes(s)) marks.push('🔱');
       marks.push(...shownMarks(view, s, ctx));
       if (e && view.alive[s - 1]) {
         if (!e.revealed) marks.push(e.decided.includes(s) ? '✅' : '⏳');

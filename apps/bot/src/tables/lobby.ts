@@ -1,4 +1,4 @@
-import type {GameDef, Lang, Mode, UiButton, UiMessage} from '@boardless/engine';
+import type {DevStance, GameDef, Lang, Mode, UiButton, UiMessage} from '@boardless/engine';
 import type {TableContext} from '../runtime/context.js';
 import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
@@ -17,6 +17,9 @@ export type LobbyView =
   /** The owner's 🧪 dev menu (16, dev only), on their own card whether or not they host. */
   | {kind: 'dev'};
 
+/** 🧪's 矛盾 buttons on the lobby card (16): `sh` the shield, `sp` the spear, `sn` neither. */
+const STANCE_ARG: Record<`${DevStance | null}`, string> = {shield: 'sh', spear: 'sp', null: 'sn'};
+
 /** The owner's dev tools on their own lobby card (16, dev only): what is set, and the 🎭 menu's choices. */
 export interface LobbyDev {
   /** Whether the game takes a pinned role (🎭): its `composition` and role names. */
@@ -27,8 +30,10 @@ export interface LobbyDev {
   count: number;
   /** The role pinned for this game, and whether this deal hands it out (else it is dealt at random); null: random. */
   pin: {role: string; name: string; inPlay: boolean} | null;
-  /** Whether the next game starts with the owner shielded (🛡️); absent: the game has no shield. */
-  shield?: boolean;
+  /** The 矛盾 the next game starts with (🛡️ shield, 🔱 spear, null: neither); absent: the game has none. */
+  stance?: DevStance | null;
+  /** Whether 🔮 透視 is on (the fake players' roles on the owner's board); absent: the game has no roles to show. */
+  sight?: boolean;
 }
 
 export interface LobbyCardInput {
@@ -149,11 +154,12 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
   if (input.lastGame) lines.push(copy.lastGame(input.lastGame));
   // The owner's dev tools (16): what the next deal gives them, said wherever they look at the table.
   const dev = input.dev;
-  if (dev && (dev.pin || dev.shield)) {
+  if (dev && (dev.pin || dev.stance || dev.sight)) {
     lines.push(
       copy.devLine([
         ...(dev.pin ? [copy.devPinPart(dev.pin.name, dev.pin.inPlay)] : []),
-        ...(dev.shield ? [copy.devShieldPart()] : []),
+        ...(dev.stance ? [copy.devStancePart(dev.stance)] : []),
+        ...(dev.sight ? [copy.devSightPart()] : []),
       ]),
     );
   }
@@ -192,7 +198,16 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
   const devRow = dev ? [[devBtn(copy.devButton(), 'menu')]] : [];
 
   if (dev && view.kind === 'dev') {
-    lines.push('', copy.devMenu(dev.pins, dev.shield !== undefined, dev.count, dev.roles.length));
+    lines.push(
+      '',
+      copy.devMenu(
+        dev.pins,
+        dev.stance !== undefined,
+        dev.sight !== undefined,
+        dev.count,
+        dev.roles.length,
+      ),
+    );
     const mark = (on: boolean) => (on ? ' ✓' : '');
     return {
       text: lines.join('\n'),
@@ -206,7 +221,15 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
               devBtn(`${copy.devRandomButton()}${mark(dev.pin === null)}`, 'rx'),
             ])
           : []),
-        ...(dev.shield !== undefined ? [[devBtn(copy.devShieldButton(dev.shield), 'sh')]] : []),
+        // 矛盾: one at a time, so a row of three with ✓ on the one the next game starts with.
+        ...(dev.stance !== undefined
+          ? [
+              (['shield', 'spear', null] as const).map((s) =>
+                devBtn(`${copy.devStanceButton(s)}${mark(dev.stance === s)}`, STANCE_ARG[`${s}`]),
+              ),
+            ]
+          : []),
+        ...(dev.sight !== undefined ? [[devBtn(copy.devSightButton(dev.sight), 'sg')]] : []),
         [devBtn(copy.backButton(), 'back')],
       ],
     };

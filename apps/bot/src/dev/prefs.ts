@@ -1,12 +1,18 @@
 import {readFileSync, writeFileSync} from 'node:fs';
+import type {DevStance} from '@boardless/engine';
 import {errorText, type Log} from '../log.js';
 
-/** One user's dev preferences: the role each game deals them, and whether their games start shielded. */
+/**
+ * One user's dev preferences: the role each game deals them, the 矛盾 their games start with, and whether their board
+ * shows the fake players' roles.
+ */
 interface Prefs {
   /** Game id → the role pinned for it (🎭). */
   pins: Record<string, string>;
-  /** Whether the next games start with their shield on (🛡️, Werewolf). */
-  shield: boolean;
+  /** The 矛盾 the next games start with (🛡️ shield, 🔱 spear; Werewolf), or null for neither. */
+  stance: DevStance | null;
+  /** Whether their board lists the fake players' roles (🔮 透視). */
+  sight: boolean;
 }
 
 export interface DevPrefsOptions {
@@ -15,11 +21,13 @@ export interface DevPrefsOptions {
   log: Log;
 }
 
+const isStance = (value: unknown): value is DevStance => value === 'shield' || value === 'spear';
+
 /**
  * The owner's dev preferences (16, dev only — built with the dev tools, never in prod): the role each game deals them
- * (🎭) and whether a game starts with their shield on (🛡️). They hold until changed, across tables and rematches, and
+ * (🎭), the 矛盾 a game starts with (🛡️ / 🔱) and 🔮 透視. They hold until changed, across tables and rematches, and
  * across restarts when the process gives a file — `tsx watch` restarts the dev bot on every save. Nothing here touches
- * a game: the table service reads them when a game is dealt.
+ * a game: the table service reads them when a game is dealt, the runner when it draws the owner's board.
  */
 export class DevPrefs {
   private readonly byUser = new Map<number, Prefs>();
@@ -41,26 +49,39 @@ export class DevPrefs {
     this.save();
   }
 
-  /** Whether the user's games start shielded. */
-  shield(user: number): boolean {
-    return this.byUser.get(user)?.shield ?? false;
+  /** The 矛盾 the user's games start with, or null. */
+  stance(user: number): DevStance | null {
+    return this.byUser.get(user)?.stance ?? null;
   }
 
-  setShield(user: number, on: boolean): void {
-    this.of(user).shield = on;
+  setStance(user: number, stance: DevStance | null): void {
+    this.of(user).stance = stance;
+    this.save();
+  }
+
+  /** Whether the user's board lists the fake players' roles (🔮). */
+  sight(user: number): boolean {
+    return this.byUser.get(user)?.sight ?? false;
+  }
+
+  setSight(user: number, on: boolean): void {
+    this.of(user).sight = on;
     this.save();
   }
 
   private of(user: number): Prefs {
     let prefs = this.byUser.get(user);
     if (!prefs) {
-      prefs = {pins: {}, shield: false};
+      prefs = {pins: {}, stance: null, sight: false};
       this.byUser.set(user, prefs);
     }
     return prefs;
   }
 
-  /** Read the file, keeping what it says that makes sense: a missing file is a fresh start, a broken one is logged. */
+  /**
+   * Read the file, keeping what it says that makes sense: a missing file is a fresh start, a broken one is logged. A
+   * file from 16's first build says `shield: true` for the shield.
+   */
   private load(): void {
     if (!this.o.file) return;
     let raw: string;
@@ -75,8 +96,12 @@ export class DevPrefs {
       for (const [id, value] of Object.entries(data)) {
         const user = Number(id);
         if (!Number.isSafeInteger(user) || typeof value !== 'object' || value === null) continue;
-        const {pins, shield} = value as Partial<Prefs>;
-        const kept: Prefs = {pins: {}, shield: shield === true};
+        const {pins, stance, sight, shield} = value as Partial<Prefs> & {shield?: unknown};
+        const kept: Prefs = {
+          pins: {},
+          stance: isStance(stance) ? stance : shield === true ? 'shield' : null,
+          sight: sight === true,
+        };
         for (const [game, role] of Object.entries(pins ?? {})) {
           if (typeof role === 'string') kept.pins[game] = role;
         }

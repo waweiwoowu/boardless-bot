@@ -235,8 +235,8 @@ export function messages(lang: Lang) {
             {
               command: 'dev',
               description: t(
-                '開發工具：假玩家、換座位、指定角色、護盾',
-                'Dev tools: fake players, seats, your role, the shield',
+                '開發工具：假玩家、換座位、指定角色、矛盾、透視',
+                'Dev tools: fake players, seats, your role, spear and shield, god view',
               ),
             },
           ]
@@ -249,14 +249,18 @@ export function messages(lang: Lang) {
           '/dev fake 6 — 加 6 位假玩家到你的牌桌（大廳中）\n' +
           '/dev as 3 — 和 3 號假玩家交換座位，替他行動\n' +
           '/dev role 女巫 — 之後每局都發給你這個角色（/dev role off 改回隨機）\n' +
-          '/dev shield — 狼人殺護盾：別人的刀、毒、票、槍、決鬥都選不到你（大廳中：之後開局就開著；遊戲中：立刻開關）\n' +
-          '牌桌訊息上的「🧪 開發工具」也能選角色、開護盾；遊戲中看板上的「🛡️ 護盾」隨時開關。',
+          '/dev shield — 狼人殺的盾 🛡️：別人的刀、毒、票、槍、決鬥都選不到你\n' +
+          '/dev spear — 狼人殺的矛 🔱：假玩家的刀、毒、票、槍、決鬥都衝著你來（盾和矛一次一個；大廳中：之後開局就開著；遊戲中：立刻換；off 關掉）\n' +
+          '/dev god — 透視 🔮：遊戲中看板列出假玩家的身分\n' +
+          '牌桌訊息上的「🧪 開發工具」也能選角色、矛盾和透視；遊戲中看板上的「🛡️ 盾／🔱 矛／關」隨時換。',
         '🧪 Dev tools (test bot only):\n' +
           '/dev fake 6 — seat 6 fake players at your table (in the lobby)\n' +
           '/dev as 3 — swap seats with fake player #3 and play as them\n' +
           '/dev role witch — every game from now on deals you this role (/dev role off for random)\n' +
-          '/dev shield — the Werewolf shield: nobody else’s kill, poison, vote, shot or duel can pick you (in the lobby: on from the next game; in a game: at once)\n' +
-          '🧪 Dev tools on the table’s card picks a role and the shield too; in a game, 🛡️ on your board toggles it.',
+          '/dev shield — the Werewolf shield 🛡️: nobody else’s kill, poison, vote, shot or duel can pick you\n' +
+          '/dev spear — the Werewolf spear 🔱: the fake players’ kill, poison, votes, shots and duels all come for you (one of the two at a time; in the lobby: on from the next game; in a game: at once; off turns it off)\n' +
+          '/dev god — god view 🔮: your board lists the fake players’ roles during a game\n' +
+          '🧪 Dev tools on the table’s card picks a role, the spear or shield, and god view too; in a game, 🛡️ / 🔱 / Off on your board switches it.',
       ),
 
     // --- the bot's profile (09 §3), synced at boot ------------------------------------------------------------

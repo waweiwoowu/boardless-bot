@@ -1445,6 +1445,8 @@ export const avalonRules: GameModule<
   autoplay,
   // The roles a deal hands out at this count: the dev tools' 🎭 offers them (16).
   composition: (settings, players) => composition(settings, players) ?? undefined,
+  // 🔮 透視 (16): who holds what, for the owner's board in dev only.
+  seatRoles: (state) => state.roles.map((role, i) => ({seat: i + 1, role})),
   secret: (event) =>
     event.type === 'Dealt' ||
     event.type === 'VoteCast' ||

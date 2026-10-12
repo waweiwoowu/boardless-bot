@@ -109,7 +109,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
   // Each game's pictures (its assets/manifest.json), read once (03 §3, game images).
   const assets = new AssetCatalog(games.list(), log, config.artDir);
   // The dev tools are built only outside prod with DEV_FAKE_PLAYERS on (the first of two guards): fake players, and the
-  // owner's 🎭 and 🛡️ (16) — their preferences, their lobby card's 🧪 and their board's toggle.
+  // owner's 🎭, 矛盾 and 🔮 (16) — their preferences, their lobby card's 🧪, their board's 矛盾 and roles.
   const devOn = config.appEnv !== 'prod' && config.devFakePlayers;
   const devOwner = devOn ? config.ownerTelegramId : undefined;
   const devPrefs = devOn
@@ -141,7 +141,9 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     onOutroDone: (tableId, chatId) => tables?.outroDone(tableId, chatId),
     onGameEnded: (end) => tables?.onGameEnded(end),
     onAfterDispatch: (gameId) => dev?.onAfterDispatch(gameId),
-    ...(devOwner === undefined ? {} : {devOwner}),
+    ...(devOwner === undefined || !devPrefs
+      ? {}
+      : {devOwner, devSight: () => devPrefs.sight(devOwner)}),
   });
   tables = new TableService({
     config,

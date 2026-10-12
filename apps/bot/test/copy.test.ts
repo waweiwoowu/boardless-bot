@@ -7,13 +7,13 @@ import {tableCopy} from '../src/tables/copy.js';
 const cjk = /[㐀-鿿]/;
 
 /** The strings that take a list. */
-const LISTS = new Set(['settingsLine', 'rulesList', 'devLine']);
+const LISTS = new Set(['settingsLine', 'rulesList', 'devLine', 'devSightLine']);
 
 /** Every string the copy can produce, its arguments filled with `1` (or a list of one). */
 function all(lang: 'zh' | 'en'): Array<[string, string]> {
   return Object.entries(tableCopy(lang)).map(([name, fn]) => {
     const call = fn as (...args: unknown[]) => string;
-    return [name, LISTS.has(name) ? call(['1']) : call(1, 1, 1)];
+    return [name, LISTS.has(name) ? call(['1'], ['1']) : call(1, 1, 1)];
   });
 }
 

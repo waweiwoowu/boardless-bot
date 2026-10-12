@@ -22,8 +22,9 @@ export interface DevToolsOptions {
 /**
  * The owner's dev tools (12 P1): fake players that fill seats and play random legal moves, so one person can test a
  * ten-player game, and `/dev as <seat>` to play a fake player's seat; since 2026-10-12 (16) the role a game deals the
- * owner (`/dev role`, 🎭) and the owner's shield in Werewolf (`/dev shield`, 🛡️), also on the 🧪 buttons of the
- * owner's lobby card and board (the `dv` namespace). **Structurally absent in prod**, guarded twice like the
+ * owner (`/dev role`, 🎭), the owner's 矛盾 in Werewolf (`/dev shield`, 🛡️; `/dev spear`, 🔱) and the fake players'
+ * roles on the owner's board (`/dev god`, 🔮), also on the 🧪 buttons of the owner's lobby card and board (the `dv`
+ * namespace). **Structurally absent in prod**, guarded twice like the
  * reference's `/role` (01 L16): `buildCore` never builds this in prod, and `loadConfig` refuses `DEV_FAKE_PLAYERS=true`
  * there; without it, `/dev` answers like an unknown command and a `dv` button has expired.
  */
@@ -39,8 +40,8 @@ export class DevTools {
   }
 
   /**
-   * `/dev fake <n>` · `/dev as <seat>` · `/dev role [<role>|off]` · `/dev shield [on|off]` (the owner only; the caller
-   * checks).
+   * `/dev fake <n>` · `/dev as <seat>` · `/dev role [<role>|off]` · `/dev shield [on|off]` · `/dev spear [on|off]` ·
+   * `/dev god [on|off]` (the owner only; the caller checks).
    */
   command(caller: Caller, args: readonly string[]): void {
     const [sub, arg] = args;
@@ -51,12 +52,17 @@ export class DevTools {
       reply = this.o.tables.takeSeat(caller, n);
     // A role's name may have a space in it (`/dev role wolf king`).
     else if (sub === 'role') reply = this.o.tables.devRole(caller, args.slice(1).join(' '));
-    else if (sub === 'shield') reply = this.o.tables.devShield(caller, arg ?? '');
+    // 矛盾 (Werewolf): one at a time — `on` sets that one, `off` turns either off.
+    else if (sub === 'shield' || sub === '盾')
+      reply = this.o.tables.devStance(caller, 'shield', arg ?? '');
+    else if (sub === 'spear' || sub === '矛')
+      reply = this.o.tables.devStance(caller, 'spear', arg ?? '');
+    else if (sub === 'god' || sub === '透視') reply = this.o.tables.devSight(caller, arg ?? '');
     else reply = messages(caller.lang).devUsage();
     this.o.outbox.send(caller.user.telegram_id, {text: reply});
   }
 
-  /** A `dv` button (the app lets only the owner's through): 🧪's menu on the lobby card, 🛡️ on the board. */
+  /** A `dv` button (the app lets only the owner's through): 🧪's menu on the lobby card, 矛盾 on the board. */
   press(caller: Caller, cb: CallbackData): Answer {
     return this.o.tables.devPress(caller, cb);
   }

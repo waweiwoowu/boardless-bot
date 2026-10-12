@@ -1,9 +1,10 @@
 # 狼人殺 at six seats with the owner's dev tools (16, 2026-10-12: a six-player game restarted some twenty times to be
 # dealt the witch, and then the first night's kill or poison often ended the test). The owner and five fake players,
 # the sheriff off to keep it short. 🧪 開發工具 on the owner's own lobby card opens the dev menu: the roles a six-seat
-# deal hands out — the owner pins 女巫 (✓, and the card says so) — and the shield, on for the next games. The fixed seed
-# would make the owner a werewolf (see werewolf-6p-two-part); the pin swaps the witch in, so 1 is the witch, 2 the
-# seer, 4 and 6 the wolves, 3 and 5 villagers. Every board marks seat 1 🛡️, and the owner's carries the toggle.
+# deal hands out — the owner pins 女巫 (✓, and the card says so) — 矛盾's 🛡️ 盾 for the next games, and 🔮 透視. The
+# fixed seed would make the owner a werewolf (see werewolf-6p-two-part); the pin swaps the witch in, so 1 is the witch,
+# 2 the seer, 4 and 6 the wolves, 3 and 5 villagers. Every board marks seat 1 🛡️; the owner's carries 矛盾's buttons
+# (🛡️ 盾 / 🔱 矛 / 關) and, under 🔮, the five fake players' roles.
 /new 狼人殺
 :tap 設定
 :tap ⭐ 警長
@@ -11,7 +12,8 @@
 /dev fake 5
 :tap 開發工具
 :tap 女巫
-:tap 護盾
+:tap 🛡️ 盾
+:tap 透視
 :tap 返回
 :edits off
 :tap 開始
@@ -32,12 +34,12 @@
 /table
 :tap 結束發言
 # The day's vote: no fake voted for 1, and the owner's own prompt has no button for 1 (self-votes are allowed at this
-# table: the shield takes it out). 🛡️ on the board turns the shield off — 1 is a choice again and the mark goes — and
-# on again; each a system move, Shielded.
+# table: the shield takes it out). 關 on the board turns 矛盾 off — 1 is a choice again and the mark goes — and 🛡️ 盾
+# on again; each a system move, StanceSet.
 /table
 :edits on
-:tap 🛡️ 護盾
-:tap 🛡️ 護盾
+:tap 關
+:tap 🛡️ 盾
 :edits off
 :tap 3 🤖 小美
 :tap ✅ 確定
@@ -55,3 +57,11 @@
 :tap ✅ 確定
 :wait 60
 /table
+# Day 2: the owner switches to 🔱 矛 on the board — 🔱 on every board — and ends the speech: every fake ballot goes to
+# 1, so the witch is voted out, and with both gods gone the wolves win (屠邊).
+:edits on
+:tap 🔱 矛
+:edits off
+:tap 結束發言
+:tap 4 🤖 大雄
+:tap ✅ 確定

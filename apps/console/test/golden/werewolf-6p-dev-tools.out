@@ -1,9 +1,10 @@
 boardless[1 小明]> # 狼人殺 at six seats with the owner's dev tools (16, 2026-10-12: a six-player game restarted some twenty times to be
 boardless[1 小明]> # dealt the witch, and then the first night's kill or poison often ended the test). The owner and five fake players,
 boardless[1 小明]> # the sheriff off to keep it short. 🧪 開發工具 on the owner's own lobby card opens the dev menu: the roles a six-seat
-boardless[1 小明]> # deal hands out — the owner pins 女巫 (✓, and the card says so) — and the shield, on for the next games. The fixed seed
-boardless[1 小明]> # would make the owner a werewolf (see werewolf-6p-two-part); the pin swaps the witch in, so 1 is the witch, 2 the
-boardless[1 小明]> # seer, 4 and 6 the wolves, 3 and 5 villagers. Every board marks seat 1 🛡️, and the owner's carries the toggle.
+boardless[1 小明]> # deal hands out — the owner pins 女巫 (✓, and the card says so) — 矛盾's 🛡️ 盾 for the next games, and 🔮 透視. The
+boardless[1 小明]> # fixed seed would make the owner a werewolf (see werewolf-6p-two-part); the pin swaps the witch in, so 1 is the witch,
+boardless[1 小明]> # 2 the seer, 4 and 6 the wolves, 3 and 5 villagers. Every board marks seat 1 🛡️; the owner's carries 矛盾's buttons
+boardless[1 小明]> # (🛡️ 盾 / 🔱 矛 / 關) and, under 🔮, the five fake players' roles.
 boardless[1 小明]> /new 狼人殺
   · [table] 1000 created by 1001: werewolf
 [1 小明] 📨 #1 🔕
@@ -135,12 +136,14 @@ boardless[1 小明]> :tap 開發工具
   │ 
   │ 🧪 開發工具（只有你看得到，正式版沒有）
   │ 🎭 指定角色：點一個，之後每局開始都發給你，直到選 🎲 隨機。這局的角色（6 人）：
-  │ 🛡️ 護盾：開著的話，每局開局就有護盾，遊戲中用看板上的按鈕隨時開關。有護盾時，別人的刀、毒、放逐票、開槍和決鬥都選不到你。
+  │ 🛡️🔱 矛盾（一次一個，每局開局就開著，遊戲中用看板上的按鈕隨時換）：🛡️ 盾＝別人的刀、毒、放逐票、開槍和決鬥都選不到你；🔱 矛＝假玩家的刀、毒、票、槍、決鬥和警徽都衝著你來（守衛和解藥不救你），用來測試獵人、狼王這些死了才發動的角色。
+  │ 🔮 透視：開著的話，遊戲中你的看板會列出每個假玩家的身分（真人的不列）。
   │ [1 預言家] [2 女巫]
   │ [3 平民] [4 狼人]
   │ [5 🎲 隨機 ✓]
-  │ [6 🛡️ 護盾：關]
-  │ [7 ⬅️ 返回]
+  │ [6 🛡️ 盾] [7 🔱 矛] [8 關 ✓]
+  │ [9 🔮 透視：關]
+  │ [10 ⬅️ 返回]
 boardless[1 小明]> :tap 女巫
 [1 小明] ✏️ #1
   │ 🐺 狼人殺｜桌號 1000
@@ -162,13 +165,15 @@ boardless[1 小明]> :tap 女巫
   │ 
   │ 🧪 開發工具（只有你看得到，正式版沒有）
   │ 🎭 指定角色：點一個，之後每局開始都發給你，直到選 🎲 隨機。這局的角色（6 人）：
-  │ 🛡️ 護盾：開著的話，每局開局就有護盾，遊戲中用看板上的按鈕隨時開關。有護盾時，別人的刀、毒、放逐票、開槍和決鬥都選不到你。
+  │ 🛡️🔱 矛盾（一次一個，每局開局就開著，遊戲中用看板上的按鈕隨時換）：🛡️ 盾＝別人的刀、毒、放逐票、開槍和決鬥都選不到你；🔱 矛＝假玩家的刀、毒、票、槍、決鬥和警徽都衝著你來（守衛和解藥不救你），用來測試獵人、狼王這些死了才發動的角色。
+  │ 🔮 透視：開著的話，遊戲中你的看板會列出每個假玩家的身分（真人的不列）。
   │ [1 預言家] [2 女巫 ✓]
   │ [3 平民] [4 狼人]
   │ [5 🎲 隨機]
-  │ [6 🛡️ 護盾：關]
-  │ [7 ⬅️ 返回]
-boardless[1 小明]> :tap 護盾
+  │ [6 🛡️ 盾] [7 🔱 矛] [8 關 ✓]
+  │ [9 🔮 透視：關]
+  │ [10 ⬅️ 返回]
+boardless[1 小明]> :tap 🛡️ 盾
 [1 小明] ✏️ #1
   │ 🐺 狼人殺｜桌號 1000
   │ 房主：小明　模式：面對面
@@ -184,17 +189,48 @@ boardless[1 小明]> :tap 護盾
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
   │ ⭐ 警長：不選
   │ 📜 本桌規則：標準（/rules 看細節）
-  │ 🧪 開發：你會拿到 女巫｜🛡️ 開局有護盾
+  │ 🧪 開發：你會拿到 女巫｜🛡️ 開局：盾
   │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
   │ 
   │ 🧪 開發工具（只有你看得到，正式版沒有）
   │ 🎭 指定角色：點一個，之後每局開始都發給你，直到選 🎲 隨機。這局的角色（6 人）：
-  │ 🛡️ 護盾：開著的話，每局開局就有護盾，遊戲中用看板上的按鈕隨時開關。有護盾時，別人的刀、毒、放逐票、開槍和決鬥都選不到你。
+  │ 🛡️🔱 矛盾（一次一個，每局開局就開著，遊戲中用看板上的按鈕隨時換）：🛡️ 盾＝別人的刀、毒、放逐票、開槍和決鬥都選不到你；🔱 矛＝假玩家的刀、毒、票、槍、決鬥和警徽都衝著你來（守衛和解藥不救你），用來測試獵人、狼王這些死了才發動的角色。
+  │ 🔮 透視：開著的話，遊戲中你的看板會列出每個假玩家的身分（真人的不列）。
   │ [1 預言家] [2 女巫 ✓]
   │ [3 平民] [4 狼人]
   │ [5 🎲 隨機]
-  │ [6 🛡️ 護盾：開]
-  │ [7 ⬅️ 返回]
+  │ [6 🛡️ 盾 ✓] [7 🔱 矛] [8 關]
+  │ [9 🔮 透視：關]
+  │ [10 ⬅️ 返回]
+boardless[1 小明]> :tap 透視
+[1 小明] ✏️ #1
+  │ 🐺 狼人殺｜桌號 1000
+  │ 房主：小明　模式：面對面
+  │ 玩家 6 人（需要 6–12 人）
+  │  1 號 小明 🏠（你）
+  │  2 號 🤖 阿福
+  │  3 號 🤖 小美
+  │  4 號 🤖 大雄
+  │  5 號 🤖 Nova
+  │  6 號 🤖 Pixel
+  │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 不選｜🌙 夜晚兩段 開
+  │ 角色（6 人）：預言家、女巫、平民×2｜狼人×2
+  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
+  │ ⭐ 警長：不選
+  │ 📜 本桌規則：標準（/rules 看細節）
+  │ 🧪 開發：你會拿到 女巫｜🛡️ 開局：盾｜🔮 透視
+  │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
+  │ 
+  │ 🧪 開發工具（只有你看得到，正式版沒有）
+  │ 🎭 指定角色：點一個，之後每局開始都發給你，直到選 🎲 隨機。這局的角色（6 人）：
+  │ 🛡️🔱 矛盾（一次一個，每局開局就開著，遊戲中用看板上的按鈕隨時換）：🛡️ 盾＝別人的刀、毒、放逐票、開槍和決鬥都選不到你；🔱 矛＝假玩家的刀、毒、票、槍、決鬥和警徽都衝著你來（守衛和解藥不救你），用來測試獵人、狼王這些死了才發動的角色。
+  │ 🔮 透視：開著的話，遊戲中你的看板會列出每個假玩家的身分（真人的不列）。
+  │ [1 預言家] [2 女巫 ✓]
+  │ [3 平民] [4 狼人]
+  │ [5 🎲 隨機]
+  │ [6 🛡️ 盾 ✓] [7 🔱 矛] [8 關]
+  │ [9 🔮 透視：開]
+  │ [10 ⬅️ 返回]
 boardless[1 小明]> :tap 返回
 [1 小明] ✏️ #1
   │ 🐺 狼人殺｜桌號 1000
@@ -211,7 +247,7 @@ boardless[1 小明]> :tap 返回
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
   │ ⭐ 警長：不選
   │ 📜 本桌規則：標準（/rules 看細節）
-  │ 🧪 開發：你會拿到 女巫｜🛡️ 開局有護盾
+  │ 🧪 開發：你會拿到 女巫｜🛡️ 開局：盾｜🔮 透視
   │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
   │ [1 ⚙️ 設定] [2 🔀 座位] [3 👥 玩家]
   │ [4 ▶️ 開始遊戲（6 人）]
@@ -282,9 +318,14 @@ boardless[1 小明]> :tap 看好了
   │ 
   │ 🌙 天黑請閉眼：大家完成夜晚行動…
   │ 🐺 狼人：已經決定了
+  │ 
+  │ 🔮 透視（假玩家）
+  │ 預言家：2
+  │ 平民：3、5
+  │ 狼人：4、6
   │ [1 🔔 提醒] [2 ⏭️ 略過]
   │ [3 🏁 結束本局]
-  │ [4 🛡️ 護盾：開]
+  │ [4 🛡️ 盾 ✓] [5 🔱 矛] [6 關]
 [1 小明] 📌 #4
 [1 小明] 📨 #5
   │ 🌙 第 1 夜 · 第 1／3 步
@@ -399,9 +440,14 @@ boardless[1 小明]> /table
   │ 
   │ 🗣️ 1 號 小明 發言中（5/6）
   │ 接下來：2 號
+  │ 
+  │ 🔮 透視（假玩家）
+  │ 預言家：2
+  │ 平民：3、5
+  │ 狼人：4、6
   │ [1 🔔 提醒] [2 ⏭️ 略過]
   │ [3 🏁 結束本局]
-  │ [4 🛡️ 護盾：開]
+  │ [4 🛡️ 盾 ✓] [5 🔱 矛] [6 關]
 [1 小明] 🗑 #4
 [1 小明] 📌 #12
 [1 小明] 📨 #13 🔕
@@ -454,8 +500,8 @@ boardless[1 小明]> :tap 結束發言
   │ [7 ✅ 確定]
 [1 小明] ✏️ #12: 🐺 狼人殺｜桌號 1000
 boardless[1 小明]> # The day's vote: no fake voted for 1, and the owner's own prompt has no button for 1 (self-votes are allowed at this
-boardless[1 小明]> # table: the shield takes it out). 🛡️ on the board turns the shield off — 1 is a choice again and the mark goes — and
-boardless[1 小明]> # on again; each a system move, Shielded.
+boardless[1 小明]> # table: the shield takes it out). 關 on the board turns 矛盾 off — 1 is a choice again and the mark goes — and 🛡️ 盾
+boardless[1 小明]> # on again; each a system move, StanceSet.
 boardless[1 小明]> /table
 [1 小明] 📨 #17 🔕
   │ 🐺 狼人殺｜桌號 1000
@@ -472,9 +518,14 @@ boardless[1 小明]> /table
   │ ☀️ 第 1 夜：平安夜
   │ 
   │ 🗳️ 放逐投票中 5/6
+  │ 
+  │ 🔮 透視（假玩家）
+  │ 預言家：2
+  │ 平民：3、5
+  │ 狼人：4、6
   │ [1 🔔 提醒] [2 ⏭️ 略過]
   │ [3 🏁 結束本局]
-  │ [4 🛡️ 護盾：開]
+  │ [4 🛡️ 盾 ✓] [5 🔱 矛] [6 關]
 [1 小明] 🗑 #12
 [1 小明] 📌 #17
 [1 小明] 📨 #18 🔕
@@ -497,9 +548,9 @@ boardless[1 小明]> /table
 [1 小明] 🗑 #16
 boardless[1 小明]> :edits on
 edits printed in full
-boardless[1 小明]> :tap 🛡️ 護盾
-  · [game] 1000 g1 system -> Shielded
-  💬 toast: 🛡️ 護盾關了：和大家一樣
+boardless[1 小明]> :tap 關
+  · [game] 1000 g1 system -> StanceSet
+  💬 toast: 矛盾關了：和大家一樣
 [1 小明] ✏️ #17
   │ 🐺 狼人殺｜桌號 1000
   │ 
@@ -515,9 +566,14 @@ boardless[1 小明]> :tap 🛡️ 護盾
   │ ☀️ 第 1 夜：平安夜
   │ 
   │ 🗳️ 放逐投票中 5/6
+  │ 
+  │ 🔮 透視（假玩家）
+  │ 預言家：2
+  │ 平民：3、5
+  │ 狼人：4、6
   │ [1 🔔 提醒] [2 ⏭️ 略過]
   │ [3 🏁 結束本局]
-  │ [4 🛡️ 護盾：關]
+  │ [4 🛡️ 盾] [5 🔱 矛] [6 關 ✓]
 [1 小明] ✏️ #19
   │ 🗳️ 第 1 天放逐投票
   │ 
@@ -529,9 +585,9 @@ boardless[1 小明]> :tap 🛡️ 護盾
   │ [4 4 🤖 大雄] [5 5 🤖 Nova] [6 6 🤖 Pixel]
   │ [7 🙅 棄票]
   │ [8 ✅ 確定]
-boardless[1 小明]> :tap 🛡️ 護盾
-  · [game] 1000 g1 system -> Shielded
-  💬 toast: 🛡️ 護盾開了：別人選不到你
+boardless[1 小明]> :tap 🛡️ 盾
+  · [game] 1000 g1 system -> StanceSet
+  💬 toast: 🛡️ 盾：別人選不到你
 [1 小明] ✏️ #17
   │ 🐺 狼人殺｜桌號 1000
   │ 
@@ -547,9 +603,14 @@ boardless[1 小明]> :tap 🛡️ 護盾
   │ ☀️ 第 1 夜：平安夜
   │ 
   │ 🗳️ 放逐投票中 5/6
+  │ 
+  │ 🔮 透視（假玩家）
+  │ 預言家：2
+  │ 平民：3、5
+  │ 狼人：4、6
   │ [1 🔔 提醒] [2 ⏭️ 略過]
   │ [3 🏁 結束本局]
-  │ [4 🛡️ 護盾：開]
+  │ [4 🛡️ 盾 ✓] [5 🔱 矛] [6 關]
 [1 小明] ✏️ #19
   │ 🗳️ 第 1 天放逐投票
   │ 
@@ -744,9 +805,14 @@ boardless[1 小明]> /table
   │ 💀 第 2 夜：3 號 🤖 小美
   │ 
   │ 🗣️ 1 號 小明 發言中（4/4）
+  │ 
+  │ 🔮 透視（假玩家）
+  │ 預言家：2💀
+  │ 平民：3💀、5
+  │ 狼人：4、6
   │ [1 🔔 提醒] [2 ⏭️ 略過]
   │ [3 🏁 結束本局]
-  │ [4 🛡️ 護盾：開]
+  │ [4 🛡️ 盾 ✓] [5 🔱 矛] [6 關]
 [1 小明] 🗑 #17
 [1 小明] 📌 #28
 [1 小明] 📨 #29 🔕
@@ -763,3 +829,78 @@ boardless[1 小明]> /table
   │ [1 ⏭️ 結束發言]
   │ [2 ⚡ 發動技能]
 [1 小明] 🗑 #27
+boardless[1 小明]> # Day 2: the owner switches to 🔱 矛 on the board — 🔱 on every board — and ends the speech: every fake ballot goes to
+boardless[1 小明]> # 1, so the witch is voted out, and with both gods gone the wolves win (屠邊).
+boardless[1 小明]> :edits on
+edits printed in full
+boardless[1 小明]> :tap 🔱 矛
+  · [game] 1000 g1 system -> StanceSet
+  💬 toast: 🔱 矛：假玩家都衝著你來
+[1 小明] ✏️ #28
+  │ 🐺 狼人殺｜桌號 1000
+  │ 
+  │ ☀️ 第 2 天｜存活 4/6
+  │ 
+  │  1 號 小明 🏠（你）　🔱 🗣️
+  │  2 號 🤖 阿福　💀
+  │  3 號 🤖 小美　💀
+  │  4 號 🤖 大雄
+  │  5 號 🤖 Nova
+  │  6 號 🤖 Pixel
+  │ 
+  │ ☀️ 第 1 夜：平安夜
+  │ 🗳️ 第 1 天：2、3 號平票 → PK
+  │ ⚖️ 第 1 天 PK：2 號 🤖 阿福 被放逐
+  │ 💀 第 2 夜：3 號 🤖 小美
+  │ 
+  │ 🗣️ 1 號 小明 發言中（4/4）
+  │ 
+  │ 🔮 透視（假玩家）
+  │ 預言家：2💀
+  │ 平民：3💀、5
+  │ 狼人：4、6
+  │ [1 🔔 提醒] [2 ⏭️ 略過]
+  │ [3 🏁 結束本局]
+  │ [4 🛡️ 盾] [5 🔱 矛 ✓] [6 關]
+boardless[1 小明]> :edits off
+edits one line each
+boardless[1 小明]> :tap 結束發言
+  · [game] 1000 g1 seat:1 -> SpeechEnded, VoteBegan
+  💬 toast: ✅ 發言結束
+[1 小明] ✏️ #28: 🐺 狼人殺｜桌號 1000
+[1 小明] 🗑 #30
+[1 小明] 📨 #31
+  │ 🗳️ 第 2 天放逐投票
+  │ 
+  │ 投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。
+  │ 確定前都可以改。
+  │ 
+  │ 已選：還沒有
+  │ [1 1 小明] [2 4 🤖 大雄] [3 5 🤖 Nova]
+  │ [4 6 🤖 Pixel]
+  │ [5 🙅 棄票]
+  │ [6 ✅ 確定]
+  · [game] 1000 g1 seat:4 -> VoteCast
+  · [game] 1000 g1 seat:5 -> VoteCast
+  · [game] 1000 g1 seat:6 -> VoteCast
+  · [game] 1000 g1 seat:4 -> VoteConfirmed
+  · [game] 1000 g1 seat:5 -> VoteConfirmed
+  · [game] 1000 g1 seat:6 -> VoteConfirmed
+[1 小明] ✏️ #28: 🐺 狼人殺｜桌號 1000
+[1 小明] ✏️ #28: 🐺 狼人殺｜桌號 1000
+boardless[1 小明]> :tap 4 🤖 大雄
+  · [game] 1000 g1 seat:1 -> VoteCast
+  💬 toast: ✅ 已選（再按「✅ 確定」）
+[1 小明] ✏️ #31: 🗳️ 第 2 天放逐投票
+boardless[1 小明]> :tap ✅ 確定
+  · [game] 1000 g1 seat:1 -> VoteConfirmed, VotesRevealed, Exiled, GameOver
+  · [game] 1000 g1 over: gods_dead
+  💬 toast: ✅ 已確定
+[1 小明] ✏️ #28: 🐺 狼人殺｜桌號 1000
+[1 小明] 🗑 #31
+[1 小明] ✏️ #29: 📊 第 2 天的結果
+[1 小明] 📨 #32
+  │ 🐺 狼人陣營獲勝！神職全數出局。
+  │ 
+  │ 按「▶️ 看復盤」看每個人的身分和經過。
+  │ [1 ▶️ 看復盤]

@@ -11,6 +11,7 @@ export {
   type Command,
   type Deadline,
   type DevDeal,
+  type DevStance,
   type GameDef,
   type GameEvent,
   type GameModule,

@@ -33,7 +33,7 @@ including any Windows host. **Staging** (P7) runs the prod image on the test bot
 | `/health` listens on | `127.0.0.1` only | every interface; compose publishes it on `127.0.0.1:18090` (prod) |
 | Bot profile texts | 🧪 test-bot name and texts | prod (`APP_ENV=prod`) or 🧪 (staging) |
 | Games offered | 阿瓦隆, 狼人殺 and the dev-only toy game (多數決) | 阿瓦隆 and 狼人殺 (staging also the toy game); never the toy game in prod |
-| Dev tools (fake players, `/dev`, 🎭 and 🛡️) | on (`DEV_FAKE_PLAYERS`) | off; refused in prod |
+| Dev tools (fake players, `/dev`, 🎭, 矛盾 and 🔮) | on (`DEV_FAKE_PLAYERS`) | off; refused in prod |
 
 ## Boot checks
 
@@ -77,7 +77,7 @@ answers like an unknown command.
 | Variable | Default | Meaning |
 |---|---|---|
 | `APP_ENV` | `dev` on a host, `prod` in the container | The profile (above). |
-| `DATA_DIR` | dev `<repo>/data`, else `/data` | Where `boardless.db` (SQLite) lives. **Separate databases per environment.** In dev also `logs/` and the owner's `dev-prefs.json` (🎭, 🛡️). |
+| `DATA_DIR` | dev `<repo>/data`, else `/data` | Where `boardless.db` (SQLite) lives. **Separate databases per environment.** In dev also `logs/` and the owner's `dev-prefs.json` (🎭, 矛盾, 🔮). |
 | `HEALTH_PORT` | `8090` | `GET /health`. Not 8080, which another bot uses on this PC. In Docker it stays 8090 inside the container; compose publishes `127.0.0.1:18090`. |
 | `TZ` | `Asia/Taipei` | Time zone for timestamps shown to players (e.g. the `/whitelist` list). |
 | `DEFAULT_LANG` | `zh` | `zh` or `en`: the language for clients that are neither Chinese nor English, and the default command menu. Chinese clients always get 繁體中文 and English clients English. |
@@ -90,7 +90,7 @@ answers like an unknown command.
 | `TABLE_CODE_DIGITS` | `4` | Digits in a table code (`4821`), 4–6. 5 if the code space ever gets crowded. |
 | `TABLE_IDLE_CLOSE_MINUTES` | `120` | A lobby, or a table between games, with no activity for this long is closed (5–10080). Its players are told. |
 | `GAME_IDLE_ABORT_HOURS` | `12` | A game with no activity for this long is ended and its table closed (1–168). The history stays. |
-| `DEV_FAKE_PLAYERS` | `true` in dev, `false` elsewhere | The owner's dev tools: `/dev fake <n>` seats fake players who play random moves, `/dev as <seat>` takes a fake player's seat, `/dev role <role>` pins the role every deal gives the owner (🎭, also on 🧪 開發工具 on their lobby card), `/dev shield` keeps them in a 狼人殺 game (🛡️, toggled on their board) — the last two kept in `DATA_DIR/dev-prefs.json`. **Refused in prod** — the bot won't start with it on. |
+| `DEV_FAKE_PLAYERS` | `true` in dev, `false` elsewhere | The owner's dev tools: `/dev fake <n>` seats fake players who play random moves, `/dev as <seat>` takes a fake player's seat, `/dev role <role>` pins the role every deal gives the owner (🎭, also on 🧪 開發工具 on their lobby card), `/dev shield` keeps them in a 狼人殺 game (🛡️ 盾) and `/dev spear` turns every fake player's attack on them (🔱 矛) — one at a time, switched on their board — and `/dev god` lists the fake players' roles on their board (🔮 透視) — the last three kept in `DATA_DIR/dev-prefs.json`. **Refused in prod** — the bot won't start with it on. |
 | `OUTBOX_MAX_CALLS_PER_SEC` | `25` | At most this many Bot API calls start per second (1–30), below Telegram's ~30/s. |
 
 ### Operations (P3)

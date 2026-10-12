@@ -1,5 +1,13 @@
 import {randomInt} from 'node:crypto';
-import type {DevDeal, GameDef, GameRegistry, Lang, Mode, UiButton} from '@boardless/engine';
+import type {
+  DevDeal,
+  DevStance,
+  GameDef,
+  GameRegistry,
+  Lang,
+  Mode,
+  UiButton,
+} from '@boardless/engine';
 import type {Answer, Caller} from '../caller.js';
 import type {AssetCatalog} from '../assets.js';
 import type {BotConfig} from '../config.js';
@@ -47,8 +55,8 @@ export interface TableServiceOptions {
   /** The order an online table's seats are shuffled into; crypto-random by default. */
   shuffle?: <T>(items: readonly T[]) => T[];
   /**
-   * The owner's dev tools (16): their preferences — a pinned role per game, the Werewolf shield — which their own lobby
-   * card shows (🧪) and every new deal takes. Given only with the dev tools on (never in prod).
+   * The owner's dev tools (16): their preferences — a pinned role per game, Werewolf's 矛盾, 🔮 透視 — which their own
+   * lobby card shows (🧪) and every new deal takes. Given only with the dev tools on (never in prod).
    */
   dev?: {owner: number; prefs: DevPrefs};
 }
@@ -114,6 +122,29 @@ function matchRole(
   const partial = names.filter((n) => n.keys.some((k) => k.includes(want)));
   return partial.length === 1 ? partial[0]!.role : undefined;
 }
+
+/**
+ * A dev switch's word (16): true for `on`/`開`, false for `off`/`關`, undefined for none (turn it over), null for any
+ * other word.
+ */
+function onOff(arg: string): boolean | undefined | null {
+  const word = arg.normalize('NFKC').trim().toLowerCase();
+  if (word === '') return undefined;
+  return /^(on|開)$/.test(word) ? true : /^(off|關)$/.test(word) ? false : null;
+}
+
+/** 矛盾 on the owner's board (16): `gs` the shield, `gp` the spear, `gn` off. */
+const BOARD_STANCE = new Map<string, DevStance | 'off'>([
+  ['gs', 'shield'],
+  ['gp', 'spear'],
+  ['gn', 'off'],
+]);
+/** 矛盾 on 🧪's menu (16): what the next games start with. */
+const MENU_STANCE = new Map<string, DevStance | 'off'>([
+  ['sh', 'shield'],
+  ['sp', 'spear'],
+  ['sn', 'off'],
+]);
 
 function cryptoShuffle<T>(items: readonly T[]): T[] {
   const out = [...items];
@@ -826,11 +857,11 @@ export class TableService {
     this.o.log(
       `[dev] ${table.code} ${caller.user.telegram_id} takes seat ${target} (was ${seat.seat_no})`,
     );
-    // The owner's dev shield follows them (16): off where they were, as it was where they sit now.
-    const shielded = this.o.runner.shieldOf(table.id, seat.seat_no);
-    if (gameId !== undefined && shielded !== undefined) {
-      this.o.runner.setShield(table.id, seat.seat_no, false, this.now());
-      this.o.runner.setShield(table.id, target, shielded, this.now());
+    // The owner's 矛盾 follows them (16): off where they were, as it was where they sit now.
+    const stance = this.o.runner.stanceOf(table.id, seat.seat_no);
+    if (gameId !== undefined && stance !== undefined) {
+      this.o.runner.setStance(table.id, seat.seat_no, null, this.now());
+      this.o.runner.setStance(table.id, target, stance, this.now());
     }
     if (gameId !== undefined) {
       this.o.runner.resync(table.id, {chatId: caller.user.telegram_id});
@@ -885,10 +916,11 @@ export class TableService {
   }
 
   /**
-   * `/dev shield [on|off]` (dev, 16; a game with a shield — Werewolf): during a game the owner's shield now, else
-   * whether the next games start with it on. Without an argument it turns over. Returns the answer.
+   * `/dev shield [on|off]` and `/dev spear [on|off]` (dev, 16; a game with a 矛盾 — Werewolf): during a game the
+   * owner's stance now, else the one the next games start with. `on` sets that one — one at a time, so the other goes —
+   * and `off` turns the 矛盾 off; alone it turns that one on, or off when it is on. Returns the answer.
    */
-  devShield(caller: Caller, arg: string): string {
+  devStance(caller: Caller, which: DevStance, arg: string): string {
     const copy = tableCopy(caller.lang);
     const dev = this.o.dev;
     const seated = this.seated(caller.user);
@@ -896,24 +928,42 @@ export class TableService {
     if (!seated) return copy.notSeated();
     const {table, seat} = seated;
     const game = this.o.games.get(table.game_type)!;
-    if (!game.module.shield) return copy.devNoShield(game.ui.name(caller.lang));
-    const word = arg.normalize('NFKC').trim().toLowerCase();
-    const want = /^(on|開)$/.test(word) ? true : /^(off|關)$/.test(word) ? false : undefined;
-    if (word !== '' && want === undefined) return messages(caller.lang).devUsage();
+    if (!game.module.stance) return copy.devNoStance(game.ui.name(caller.lang));
+    const want = onOff(arg);
+    if (want === null) return messages(caller.lang).devUsage();
+    const next = (now: DevStance | null): DevStance | null =>
+      (want ?? now !== which) ? which : null;
     if (table.status === 'playing') {
-      const on = want ?? !(this.o.runner.shieldOf(table.id, seat.seat_no) ?? false);
-      const result = this.o.runner.setShield(table.id, seat.seat_no, on, this.now());
-      return result.ok ? copy.devShieldNow(on) : copy.devGameOver();
+      const stance = next(this.o.runner.stanceOf(table.id, seat.seat_no) ?? null);
+      const result = this.o.runner.setStance(table.id, seat.seat_no, stance, this.now());
+      return result.ok ? copy.devStanceNow(stance) : copy.devGameOver();
     }
-    const on = want ?? !dev.prefs.shield(dev.owner);
-    dev.prefs.setShield(dev.owner, on);
+    const stance = next(dev.prefs.stance(dev.owner));
+    dev.prefs.setStance(dev.owner, stance);
     this.devRedraw(table);
-    return copy.devShieldPref(on);
+    return copy.devStancePref(stance);
+  }
+
+  /**
+   * `/dev god [on|off]` (dev, 16): 🔮 透視 — the owner's board lists the fake players' roles, in every game until turned
+   * off; alone it turns over. A game in progress shows it at once. Returns the answer.
+   */
+  devSight(caller: Caller, arg: string): string {
+    const dev = this.o.dev;
+    if (!dev) return messages(caller.lang).devUsage();
+    const want = onOff(arg);
+    if (want === null) return messages(caller.lang).devUsage();
+    const on = want ?? !dev.prefs.sight(dev.owner);
+    dev.prefs.setSight(dev.owner, on);
+    const seated = this.seated(caller.user);
+    if (seated?.table.status === 'playing') this.o.runner.refresh(seated.table.id);
+    else if (seated) this.devRedraw(seated.table);
+    return tableCopy(caller.lang).devSightNow(on);
   }
 
   /**
    * A `dv` button (dev, 16; the app lets only the owner's presses through): 🧪's menu on the owner's lobby card — a
-   * role to pin, 🎲 random, the shield for the next games, ⬅️ — and 🛡️ on their board during a game. Answered by
+   * role to pin, 🎲 random, the 矛盾 for the next games, 🔮, ⬅️ — and 矛盾 on their board during a game. Answered by
    * state: a menu doesn't go stale with the seats.
    */
   devPress(caller: Caller, cb: CallbackData): Answer {
@@ -924,12 +974,13 @@ export class TableService {
     const {table, seat} = seated;
     const game = this.o.games.get(table.game_type);
     if (!game) return expired;
-    if (cb.arg === 'gs') {
-      // 🛡️ on the board: the shield on the owner's seat now, turned over.
-      const on = this.o.runner.shieldOf(table.id, seat.seat_no);
-      if (on === undefined) return expired;
-      const result = this.o.runner.setShield(table.id, seat.seat_no, !on, this.now());
-      return result.ok ? {text: tableCopy(caller.lang).devShieldNow(!on)} : expired;
+    const onBoard = BOARD_STANCE.get(cb.arg);
+    if (onBoard !== undefined) {
+      // 矛盾 on the board: the owner's seat's stance now.
+      if (this.o.runner.stanceOf(table.id, seat.seat_no) === undefined) return expired;
+      const stance = onBoard === 'off' ? null : onBoard;
+      const result = this.o.runner.setStance(table.id, seat.seat_no, stance, this.now());
+      return result.ok ? {text: tableCopy(caller.lang).devStanceNow(stance)} : expired;
     }
     // The lobby card's menu: a card left from before the game has expired.
     if (table.status === 'playing') return expired;
@@ -939,6 +990,12 @@ export class TableService {
       this.refreshLobby(table.id, {only: caller.user.telegram_id});
       return {};
     };
+    const inMenu = MENU_STANCE.get(cb.arg);
+    if (inMenu !== undefined) {
+      if (!game.module.stance) return expired;
+      dev.prefs.setStance(dev.owner, inMenu === 'off' ? null : inMenu);
+      return show({kind: 'dev'});
+    }
     switch (cb.arg) {
       case 'menu':
         return show({kind: 'dev'});
@@ -947,9 +1004,9 @@ export class TableService {
       case 'rx':
         dev.prefs.setPin(dev.owner, game.module.id, null);
         return show({kind: 'dev'});
-      case 'sh':
-        if (!game.module.shield) return expired;
-        dev.prefs.setShield(dev.owner, !dev.prefs.shield(dev.owner));
+      case 'sg':
+        if (!game.module.seatRoles) return expired;
+        dev.prefs.setSight(dev.owner, !dev.prefs.sight(dev.owner));
         return show({kind: 'dev'});
     }
     const role = /^r_([A-Za-z0-9]{1,30})$/.exec(cb.arg)?.[1];
@@ -1009,8 +1066,9 @@ export class TableService {
     if (!dev || chatId !== dev.owner) return undefined;
     const roleName = game.ui.roleName;
     const pins = game.module.composition !== undefined && roleName !== undefined;
-    const shield = game.module.shield !== undefined;
-    if (!pins && !shield) return undefined;
+    const stance = game.module.stance !== undefined;
+    const sight = game.module.seatRoles !== undefined && roleName !== undefined;
+    if (!pins && !stance && !sight) return undefined;
     const {roles, count} = pins ? this.devRoles(table, game) : {roles: [], count: 0};
     const pinned = pins ? dev.prefs.pin(dev.owner, game.module.id) : undefined;
     return {
@@ -1021,22 +1079,23 @@ export class TableService {
         pinned === undefined
           ? null
           : {role: pinned, name: roleName!(pinned, lang), inPlay: roles.includes(pinned)},
-      ...(shield ? {shield: dev.prefs.shield(dev.owner)} : {}),
+      ...(stance ? {stance: dev.prefs.stance(dev.owner)} : {}),
+      ...(sight ? {sight: dev.prefs.sight(dev.owner)} : {}),
     };
   }
 
-  /** What the owner's dev tools add to a new deal (16): their pinned role at their seat, their shield on. */
+  /** What the owner's dev tools add to a new deal (16): their pinned role at their seat, their 矛盾 set. */
   private devDeal(table: TableRow, game: GameDef): DevDeal | undefined {
     const dev = this.o.dev;
     if (!dev) return undefined;
     const seat = this.o.store.seats.ofUser(table.id, dev.owner);
     if (!seat || seat.status === 'left') return undefined;
     const role = game.module.composition ? dev.prefs.pin(dev.owner, game.module.id) : undefined;
-    const shield = game.module.shield !== undefined && dev.prefs.shield(dev.owner);
-    if (role === undefined && !shield) return undefined;
+    const stance = game.module.stance !== undefined ? dev.prefs.stance(dev.owner) : null;
+    if (role === undefined && stance === null) return undefined;
     return {
       ...(role === undefined ? {} : {pins: [{seat: seat.seat_no, role}]}),
-      ...(shield ? {shield: [seat.seat_no]} : {}),
+      ...(stance === null ? {} : {stances: [{seat: seat.seat_no, stance}]}),
     };
   }
 
@@ -1342,7 +1401,7 @@ export class TableService {
       );
     }
     this.dropMenus(table.id);
-    // Outside prod, the owner's dev tools (16): a pinned role, a shield — after an online table's seats are dealt.
+    // Outside prod, the owner's dev tools (16): a pinned role, a 矛盾 — after an online table's seats are dealt.
     this.o.runner.start(table.id, this.now(), this.devDeal(table, game));
     return undefined;
   }

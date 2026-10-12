@@ -1,4 +1,4 @@
-import type {Lang, Mode} from '@boardless/engine';
+import type {DevStance, Lang, Mode} from '@boardless/engine';
 
 const pick =
   (lang: Lang) =>
@@ -436,20 +436,24 @@ export function tableCopy(lang: Lang) {
     gameEndedBoard: () => t('🏁 本局提前結束', '🏁 Ended early'),
     gameMissing: () => t('這局遊戲已經結束了。', 'That game is over.'),
 
-    // --- the owner's dev tools (16, dev only: 🎭 a pinned role, 🛡️ the Werewolf shield) ------------------------
+    // --- the owner's dev tools (16, dev only: 🎭 a pinned role, 矛盾 in Werewolf, 🔮 透視) -----------------------
     devButton: () => t('🧪 開發工具', '🧪 Dev tools'),
-    /** What the owner's lobby card says is set: "🧪 開發：你會拿到 女巫｜🛡️ 開局有護盾". */
+    /** What the owner's lobby card says is set: "🧪 開發：你會拿到 女巫｜🛡️ 開局：盾｜🔮 透視". */
     devLine: (parts: string[]) => t('🧪 開發：', '🧪 Dev: ') + parts.join(t('｜', ' · ')),
     devPinPart: (name: string, inPlay: boolean) =>
       inPlay
         ? t(`你會拿到 ${name}`, `you get ${name}`)
         : t(`你會拿到 ${name}（這局沒有：隨機發）`, `you get ${name} (not in this deal: random)`),
-    devShieldPart: () => t('🛡️ 開局有護盾', '🛡️ shielded from the start'),
+    devStancePart: (stance: DevStance) =>
+      stance === 'shield'
+        ? t('🛡️ 開局：盾', '🛡️ shield from the start')
+        : t('🔱 開局：矛', '🔱 spear from the start'),
+    devSightPart: () => t('🔮 透視', '🔮 god view'),
     /**
      * The dev menu on the owner's card, one line a part: 🎭 when the game takes a pinned role (`roles` to pick from, at
-     * `count` players), 🛡️ when it has a shield.
+     * `count` players), 矛盾 when it has one, 🔮 when it can show roles.
      */
-    devMenu: (pins: boolean, shield: boolean, count: number, roles: number) =>
+    devMenu: (pins: boolean, stance: boolean, sight: boolean, count: number, roles: number) =>
       [
         t(
           '🧪 開發工具（只有你看得到，正式版沒有）',
@@ -468,33 +472,69 @@ export function tableCopy(lang: Lang) {
                   ),
             ]
           : []),
-        ...(shield
+        ...(stance
           ? [
               t(
-                '🛡️ 護盾：開著的話，每局開局就有護盾，遊戲中用看板上的按鈕隨時開關。有護盾時，別人的刀、毒、放逐票、開槍和決鬥都選不到你。',
-                '🛡️ Shield: when on, every game starts with you shielded; toggle it any time with the button on your board. While shielded, nobody else’s kill, poison, exile vote, shot or duel can pick you.',
+                '🛡️🔱 矛盾（一次一個，每局開局就開著，遊戲中用看板上的按鈕隨時換）：🛡️ 盾＝別人的刀、毒、放逐票、開槍和決鬥都選不到你；🔱 矛＝假玩家的刀、毒、票、槍、決鬥和警徽都衝著你來（守衛和解藥不救你），用來測試獵人、狼王這些死了才發動的角色。',
+                '🛡️🔱 Spear and shield (one at a time, on from the start of every game; switch any time with your board’s buttons): 🛡️ Shield = nobody else’s kill, poison, exile vote, shot or duel can pick you; 🔱 Spear = the fake players’ kill, poison, votes, shots, duels and badge all go to you (the guard and the antidote never save you) — to test the hunter, the wolf king and every role that acts when it dies.',
+              ),
+            ]
+          : []),
+        ...(sight
+          ? [
+              t(
+                '🔮 透視：開著的話，遊戲中你的看板會列出每個假玩家的身分（真人的不列）。',
+                '🔮 God view: when on, your board lists every fake player’s role during a game (not real players’).',
               ),
             ]
           : []),
       ].join('\n'),
     devRandomButton: () => t('🎲 隨機', '🎲 Random'),
-    devShieldButton: (on: boolean) =>
-      on ? t('🛡️ 護盾：開', '🛡️ Shield: on') : t('🛡️ 護盾：關', '🛡️ Shield: off'),
-    /** The board's 🛡️ pressed, or `/dev shield` during a game. */
-    devShieldNow: (on: boolean) =>
-      on
-        ? t('🛡️ 護盾開了：別人選不到你', '🛡️ Shield on: nobody else can pick you')
-        : t('🛡️ 護盾關了：和大家一樣', '🛡️ Shield off: like everyone else'),
-    /** `/dev shield` in a lobby: what the next games start with. */
-    devShieldPref: (on: boolean) =>
+    /** One of the 矛盾 buttons — on 🧪's menu and on the owner's board: 🛡️ 盾, 🔱 矛, 關. */
+    devStanceButton: (stance: DevStance | null) =>
+      stance === 'shield'
+        ? t('🛡️ 盾', '🛡️ Shield')
+        : stance === 'spear'
+          ? t('🔱 矛', '🔱 Spear')
+          : t('關', 'Off'),
+    /** The board's 矛盾 pressed, or `/dev shield` / `/dev spear` during a game. */
+    devStanceNow: (stance: DevStance | null) =>
+      stance === 'shield'
+        ? t('🛡️ 盾：別人選不到你', '🛡️ Shield: nobody else can pick you')
+        : stance === 'spear'
+          ? t('🔱 矛：假玩家都衝著你來', '🔱 Spear: the fake players all come for you')
+          : t('矛盾關了：和大家一樣', 'Spear and shield off: like everyone else'),
+    /** `/dev shield` / `/dev spear` in a lobby: what the next games start with. */
+    devStancePref: (stance: DevStance | null) =>
+      stance === 'shield'
+        ? t(
+            '🛡️ 盾：之後每局開局就開著，遊戲中用看板上的按鈕隨時換。',
+            '🛡️ Shield: on from the start of every game from now on; your board’s buttons switch it.',
+          )
+        : stance === 'spear'
+          ? t(
+              '🔱 矛：之後每局開局就開著，遊戲中用看板上的按鈕隨時換。',
+              '🔱 Spear: on from the start of every game from now on; your board’s buttons switch it.',
+            )
+          : t('矛盾：關。之後的遊戲照常。', 'Spear and shield: off. Games play as usual.'),
+    devNoStance: (game: string) =>
+      t(`${game}沒有矛盾（只有狼人殺有）。`, `${game} has no spear or shield (Werewolf only).`),
+    devSightButton: (on: boolean) =>
+      on ? t('🔮 透視：開', '🔮 God view: on') : t('🔮 透視：關', '🔮 God view: off'),
+    /** 🔮 turned on or off (`/dev god`, 🧪's menu). */
+    devSightNow: (on: boolean) =>
       on
         ? t(
-            '🛡️ 護盾：開。之後每局開局就有護盾，遊戲中用看板上的按鈕隨時開關。',
-            '🛡️ Shield: on. Every game from now on starts with you shielded; your board’s button toggles it.',
+            '🔮 透視：開。遊戲中你的看板會列出假玩家的身分。',
+            '🔮 God view: on. Your board lists the fake players’ roles during a game.',
           )
-        : t('🛡️ 護盾：關。之後的遊戲照常。', '🛡️ Shield: off. Games play as usual.'),
-    devNoShield: (game: string) =>
-      t(`${game}沒有護盾（只有狼人殺有）。`, `${game} has no shield (Werewolf only).`),
+        : t('🔮 透視：關。', '🔮 God view: off.'),
+    devNoSight: (game: string) => t(`${game}沒有身分可以透視。`, `${game} has no roles to see.`),
+    /** The owner's board with 🔮 on: a title, then a line per role. */
+    devSightTitle: () => t('🔮 透視（假玩家）', '🔮 God view (fake players)'),
+    /** One role's seats; `💀` marks a seat out of the game. */
+    devSightLine: (role: string, seats: string[]) =>
+      t(`${role}：${seats.join('、')}`, `${role}: ${seats.join(', ')}`),
     devNoRoles: (game: string) => t(`${game}沒有可以指定的角色。`, `${game} has no roles to pin.`),
     devGameOver: () => t('這局已經結束了。', 'This game is over.'),
     /** `/dev role 女巫`: the pin, for the next deal (this one, if the table is still in its lobby). */

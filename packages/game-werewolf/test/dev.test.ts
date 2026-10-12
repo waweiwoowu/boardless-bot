@@ -1,9 +1,9 @@
-import {createRng, type DevDeal} from '@boardless/engine';
+import {createRng, isRejection, type DevDeal, type DevStance} from '@boardless/engine';
 import {deepEqual, playRandom, replay} from '@boardless/engine/testkit';
 import fc from 'fast-check';
 import {describe, expect, it} from 'vitest';
 import {werewolfGame, werewolfRules, type RoleId} from '../src/index.js';
-import type {WerewolfEvent, WerewolfState} from '../src/rules.js';
+import type {WerewolfAction, WerewolfEvent, WerewolfState} from '../src/rules.js';
 import {
   dawn,
   dealt,
@@ -15,20 +15,36 @@ import {
   pickAt,
   play,
   T0,
+  TEN,
   witchAsks,
 } from './helpers.js';
 
 /**
- * The owner's dev tools in the game (16, 2026-10-12): a pinned role swapped into the deal, and the shield — while on,
- * nobody else's move can take the seat out: no kill, poison, exile ballot, shot, take or duel may pick it, and a kill
- * decided on it before it came on does nothing at dawn. The bot's tests cover the buttons and the commands.
+ * The owner's dev tools in the game (16, 2026-10-12): a pinned role swapped into the deal, and 矛盾 — the shield (盾:
+ * while on, nobody else's move can take the seat out: no kill, poison, exile ballot, shot, take or duel may pick it, and
+ * a kill decided on it before it came on does nothing at dawn) or the spear (矛: the fake players aim at it, and never
+ * protect it), one at a time. 🔮's roles too. The bot's tests cover the buttons and the commands.
  */
 
 type Dealt = Extract<WerewolfEvent, {type: 'Dealt'}>;
 
-/** The dev tools' shield on a seat, on or off, as the system dispatches it. */
-const shield = (s: WerewolfState, seat: number, on = true) =>
-  play(s, 'system', {type: 'shield', seat, on}).state;
+/** The dev tools' 矛盾 on a seat, as the system dispatches it. */
+const stance = (s: WerewolfState, seat: number, to: DevStance | null) =>
+  play(s, 'system', {type: 'stance', seat, stance: to}).state;
+/** The dev tools' shield on a seat, on or off. */
+const shield = (s: WerewolfState, seat: number, on = true) => stance(s, seat, on ? 'shield' : null);
+
+/** A fake player's move at a seat (the dev tools' `autoplay`), with a draw of its own. */
+const fake = (s: WerewolfState, seat: number, seed = 'fake') =>
+  werewolfRules.autoplay!(s, seat, createRng(seed));
+/** The targets a fake's move names over forty draws (`target` of a night pick, a vote, an aim or a duel). */
+const targets = (s: WerewolfState, seat: number): Set<number> =>
+  new Set(
+    Array.from({length: 40}, (_, i) => {
+      const a = fake(s, seat, `draw${i}`);
+      return a && 'target' in a ? a.target : -1;
+    }),
+  );
 
 /** The night prompt's, the vote's or a death step's seat buttons for a seat, as their args. */
 const args = (s: WerewolfState, seat: number, key: string) =>
@@ -72,27 +88,36 @@ describe('the dev shield (🛡️)', () => {
       mode: 'in_person',
       rng: createRng('shield'),
       now: T0,
-      dev: {shield: [1, 9]},
+      dev: {
+        stances: [
+          {seat: 1, stance: 'shield'},
+          {seat: 9, stance: 'shield'},
+        ],
+      },
     });
     // Seat 9 isn't at a six-seat table.
-    expect(events.map((e) => e.type)).toEqual(['Dealt', 'Shielded', 'NightFell']);
+    expect(events.map((e) => e.type)).toEqual(['Dealt', 'StanceSet', 'NightFell']);
     let s = events.reduce(werewolfRules.evolve, werewolfRules.initial());
     expect(werewolfRules.view(s, 'public').shielded).toEqual([1]);
     expect(werewolfRules.view(s, {seat: 4}).shielded).toEqual([1]);
-    expect(werewolfRules.shields!(s)).toEqual([{seat: 1, on: true}]);
+    expect(werewolfRules.stances!(s)).toEqual([{seat: 1, stance: 'shield'}]);
     for (const actor of [{seat: 1}, {seat: 2}, 'host'] as const) {
-      expect(decide(s, actor, {type: 'shield', seat: 1, on: false})).toEqual({
+      expect(decide(s, actor, {type: 'stance', seat: 1, stance: null})).toEqual({
         rejected: 'not_a_seat',
       });
     }
-    expect(decide(s, 'system', {type: 'shield', seat: 1, on: true})).toEqual([]);
+    expect(decide(s, 'system', {type: 'stance', seat: 1, stance: 'shield'})).toEqual([]);
     s = shield(s, 1, false);
     expect(werewolfRules.view(s, 'public').shielded).toEqual([]);
-    // Off, it stays listed: the owner's board keeps its toggle.
-    expect(werewolfRules.shields!(s)).toEqual([{seat: 1, on: false}]);
-    expect(werewolfRules.shield!(s, 1, true)).toEqual({type: 'shield', seat: 1, on: true});
+    // Off, it stays listed: the owner's board keeps its buttons.
+    expect(werewolfRules.stances!(s)).toEqual([{seat: 1, stance: null}]);
+    expect(werewolfRules.stance!(s, 1, 'shield')).toEqual({
+      type: 'stance',
+      seat: 1,
+      stance: 'shield',
+    });
     // A game without the dev tools has none.
-    expect(werewolfRules.shields!(dealt(NINE))).toEqual([]);
+    expect(werewolfRules.stances!(dealt(NINE))).toEqual([]);
   });
 
   it('keeps the wolves off the seat at night — a secret refusal — while anyone else may pick it', () => {
@@ -235,7 +260,7 @@ describe('the dev shield (🛡️)', () => {
     expect(s.deaths.map((d) => d.seat)).toEqual([4]);
   });
 
-  it('replays: a log with the shield in it rebuilds the same state', () => {
+  it('replays: a log with 矛盾 in it — and 16’s first build’s Shielded — rebuilds the same state', () => {
     let s = shield(dealt(NINE), 4);
     const events: WerewolfEvent[] = [];
     const log = (r: {state: WerewolfState; events: WerewolfEvent[]}) => {
@@ -243,7 +268,8 @@ describe('the dev shield (🛡️)', () => {
       return r.state;
     };
     s = log(night(s, {kill: 5, check: 7}));
-    s = log(play(s, 'system', {type: 'shield', seat: 4, on: false}));
+    s = log(play(s, 'system', {type: 'stance', seat: 4, stance: 'spear'}));
+    s = log(play(s, 'system', {type: 'stance', seat: 4, stance: null}));
     const start: WerewolfEvent[] = [
       {type: 'Dealt', players: 9, settings: dealt(NINE).settings, roles: NINE},
       {type: 'NightFell', night: 1, at: T0, minEnd: T0, endDelay: 0},
@@ -275,7 +301,7 @@ describe('the dev shield (🛡️)', () => {
             mode,
             settings,
             timeouts: 0.15,
-            dev: {pins: [{seat: 1, role: 'witch'}], shield: [1]},
+            dev: {pins: [{seat: 1, role: 'witch'}], stances: [{seat: 1, stance: 'shield'}]},
           });
           const state = result.state as WerewolfState;
           // 🎭: the witch at every count's preset or custom pick that has one.
@@ -292,6 +318,187 @@ describe('the dev shield (🛡️)', () => {
         },
       ),
       {numRuns: 150},
+    );
+  });
+});
+
+/**
+ * Every fake move in seat order, round after round — and the system's dawn once a night's picks are in — until `done`
+ * or nobody has a move: a table of fake players, as the dev tools run one.
+ */
+function fakesUntil(state: WerewolfState, done: (s: WerewolfState) => boolean): WerewolfState {
+  let s = state;
+  for (let round = 0; round < 100 && !done(s); round++) {
+    let moved = false;
+    for (let seat = 1; seat <= s.players && !done(s); seat++) {
+      const action = fake(s, seat, `round${round}:${seat}`);
+      if (!action) continue;
+      const result = decide(s, {seat}, action);
+      if (isRejection(result)) continue;
+      s = result.reduce(werewolfRules.evolve, s);
+      moved = true;
+    }
+    if (!moved && s.stage === 'night' && s.tonight?.dawnAt != null) s = dawn(s).state;
+    else if (!moved) break;
+  }
+  return s;
+}
+
+describe('the dev spear (🔱)', () => {
+  it('is set from the deal or by the system, one at a time with the shield, and public', () => {
+    const events = werewolfRules.setup({
+      players: 6,
+      settings: werewolfRules.settings.defaults(6, 'in_person'),
+      mode: 'in_person',
+      rng: createRng('spear'),
+      now: T0,
+      dev: {stances: [{seat: 2, stance: 'spear'}]},
+    });
+    expect(events.map((e) => e.type)).toEqual(['Dealt', 'StanceSet', 'NightFell']);
+    let s = events.reduce(werewolfRules.evolve, werewolfRules.initial());
+    expect(werewolfRules.view(s, {seat: 5})).toMatchObject({speared: [2], shielded: []});
+    // The shield in its place: one at a time.
+    s = stance(s, 2, 'shield');
+    expect(werewolfRules.view(s, 'public')).toMatchObject({speared: [], shielded: [2]});
+    s = stance(s, 2, 'spear');
+    expect(werewolfRules.view(s, 'public')).toMatchObject({speared: [2], shielded: []});
+    expect(werewolfRules.stances!(s)).toEqual([{seat: 2, stance: 'spear'}]);
+    expect(decide(s, {seat: 2}, {type: 'stance', seat: 2, stance: null})).toEqual({
+      rejected: 'not_a_seat',
+    });
+    // The spear decides nothing: a person may pick whom they like, the seat itself included.
+    expect(decide(s, {seat: 2}, {type: 'night', target: 5})).not.toHaveProperty('rejected');
+  });
+
+  it('draws the fake wolves’ kill — a wolf’s own seat too — unless a packmate confirmed another', () => {
+    const s = stance(dealt(NINE), 4, 'spear');
+    for (const w of [7, 8, 9]) expect(targets(s, w)).toEqual(new Set([4]));
+    // The owner a wolf: the pack goes for them.
+    expect(targets(stance(dealt(NINE), 7, 'spear'), 8)).toEqual(new Set([7]));
+    // A confirmed pick comes first, so a fake's ✅ never leaves the pack split (wolf_tie).
+    let led = play(s, {seat: 7}, {type: 'night', target: 5}).state;
+    led = play(led, {seat: 7}, {type: 'confirm'}).state;
+    expect(targets(led, 8)).toEqual(new Set([5]));
+    // The spear's own seat plays as it likes: its moves are its own.
+    expect(targets(stance(dealt(NINE), 7, 'spear'), 7)).not.toEqual(new Set([7]));
+  });
+
+  it('draws the seer’s check and the poison, never the guard or the antidote', () => {
+    // Ten seats: 1 seer, 2 witch, 3 hunter, 4 guard, 8–10 wolves; the spear on 5.
+    const s = stance(dealt(TEN), 5, 'spear');
+    expect(targets(s, 1)).toEqual(new Set([5]));
+    expect(targets(s, 4).has(5)).toBe(false);
+    // The pack takes 5: the witch doesn't save it.
+    let w = s;
+    for (const wolf of [8, 9, 10]) w = pickAt(w, wolf, 5).state;
+    expect(witchAsks(w, 2)).toBe('save');
+    expect(targets(w, 2)).toEqual(new Set([0]));
+    // The pack takes 6 and she lets it: her poison, when she uses it, goes to 5.
+    let p = s;
+    for (const wolf of [8, 9, 10]) p = pickAt(p, wolf, 6).state;
+    p = pickAt(p, 2, 0).state;
+    expect(witchAsks(p, 2)).toBe('poison');
+    expect(targets(p, 2)).toEqual(new Set([0, 5]));
+  });
+
+  it('a night of fake players kills the spear’s hunter by the pack — so he may shoot', () => {
+    let s = stance(dealt(TEN), 3, 'spear');
+    s = fakesUntil(s, (x) => x.stage !== 'night');
+    expect(s.deaths.find((d) => d.seat === 3)).toMatchObject({cause: 'wolves'});
+    expect(s.stage).toBe('death');
+  });
+
+  it('draws a dying player’s shot, the exile votes and the knight’s duel', () => {
+    // The hunter (3) dies in the night: his shot goes to the spear.
+    const shot = stance(night(dealt(NINE), {kill: 3}).state, 5, 'spear');
+    expect(fake(shot, 3)).toEqual({type: 'aim', target: 5});
+    // The day's vote: every fake ballot is for 4, or none (an abstention now and then).
+    const vote = stance(endSpeeches(passSteps(night(dealt(NINE), {kill: 6}).state)), 4, 'spear');
+    expect(vote.stage).toBe('vote');
+    for (const voter of vote.vote!.voters.filter((v) => v !== 4)) {
+      expect(targets(vote, voter)).toEqual(new Set([0, 4]));
+    }
+    // The knight, when he duels, duels the spear.
+    const roles: RoleId[] = [
+      'seer',
+      'witch',
+      'knight',
+      'villager',
+      'villager',
+      'villager',
+      'wolf',
+      'wolf',
+      'wolfKing',
+    ];
+    let day = stance(night(dealt(roles), {kill: 0}).state, 5, 'spear');
+    while (day.speeches!.order[day.speeches!.at] !== 3) {
+      day = play(day, {seat: day.speeches!.order[day.speeches!.at]!}, {type: 'endSpeech'}).state;
+    }
+    const duels = Array.from({length: 40}, (_, i) => fake(day, 3, `duel${i}`)).filter(
+      (a): a is Extract<WerewolfAction, {type: 'duel'}> => a?.type === 'duel',
+    );
+    expect(duels.length).toBeGreaterThan(0);
+    expect(new Set(duels.map((d) => d.target))).toEqual(new Set([5]));
+  });
+
+  it('every fake aim, duel, vote and badge it can draw goes to it (random games)', () => {
+    let runs = 0;
+    let fell = 0;
+    fc.assert(
+      fc.property(
+        fc.integer({min: 6, max: 12}),
+        fc.string({minLength: 1, maxLength: 16}),
+        fc.boolean(),
+        fc.boolean(),
+        fc.boolean(),
+        (players, seed, inPerson, sheriff, custom) => {
+          const mode = inPerson ? 'in_person' : 'online';
+          const preset = {...werewolfRules.settings.defaults(players, mode), sheriff, timers: true};
+          const special = {...preset, roles: 'custom' as const, knight: true, whiteWolf: true};
+          const settings =
+            custom && werewolfRules.settings.validate(special, players, mode).length === 0
+              ? special
+              : preset;
+          const missed: string[] = [];
+          const result = playRandom(werewolfGame, {
+            players,
+            seed,
+            mode,
+            settings,
+            timeouts: 0.15,
+            dev: {stances: [{seat: 1, stance: 'spear'}]},
+            onCommand: (before, command, decided) => {
+              const s = before as WerewolfState;
+              const a = command.action as WerewolfAction;
+              const actor = command.actor;
+              if (isRejection(decided) || typeof actor !== 'object' || actor.seat === 1) return;
+              if (!s.alive[0]) return;
+              const off = (target: number) => target !== 0 && target !== 1;
+              if ((a.type === 'aim' || a.type === 'duel') && a.target !== 1) missed.push(a.type);
+              if (a.type === 'vote' && off(a.target) && s.vote?.candidates.includes(1)) {
+                missed.push('vote');
+              }
+              if (a.type === 'badge' && off(a.target) && s.idiot !== 1) missed.push('badge');
+            },
+          });
+          expect(missed).toEqual([]);
+          runs += 1;
+          if (!(result.state as WerewolfState).alive[0]) fell += 1;
+          expect(deepEqual(replay(werewolfGame, result.events), result.state)).toBe(true);
+        },
+      ),
+      {numRuns: 120},
+    );
+    // The point of it: the seat rarely lives to the end.
+    expect(fell / runs).toBeGreaterThan(0.9);
+  });
+});
+
+describe('🔮 透視: who holds what', () => {
+  it('lists every seat’s role, out once dead — for the dev tools’ board only', () => {
+    const s = night(dealt(NINE), {kill: 4}).state;
+    expect(werewolfRules.seatRoles!(s)).toEqual(
+      NINE.map((role, i) => ({seat: i + 1, role, out: i === 3})),
     );
   });
 });

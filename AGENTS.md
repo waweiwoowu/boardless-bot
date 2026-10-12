@@ -79,8 +79,10 @@ Web check is still to come. **The owner's dev tools** (2026-10-12,
 [16](.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)): after re-dealing a six-seat
 狼人殺 some twenty times to test the witch, **🎭** pins the role a deal gives the owner's seat (both games) and **🛡️**
 keeps the owner in a 狼人殺 game — nobody else's kill, poison, exile ballot, shot or duel can take them out — from
-**🧪 開發工具** on the owner's lobby card, `/dev role`, `/dev shield` and a toggle on their board; built (699 tests),
-the owner's live check and Q34 to come. No release yet: **`v0.1.0` is
+**🧪 開發工具** on the owner's lobby card, `/dev role`, `/dev shield` and a toggle on their board; built and checked live
+the next morning (D1–D5, D7, D8 pass). The same day the shield became **矛盾** — 🛡️ 盾, **🔱 矛** (every fake player's
+kill, ballot, shot and duel aimed at the owner, to test 獵人 and 狼王) or off — and **🔮 透視** lists the fake players'
+roles on the owner's board (both games); 709 tests, their live check, Q34 and Q35 to come. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
@@ -230,7 +232,7 @@ decisions. A new initiative gets a new folder. Current:
   comes from the button. One live prompt per kind per seat; prompts are retired visibly when their phase ends — or
   deleted, when the game's sections show the outcome (Avalon).
 - **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad`, `nm` and `dv` are the bot's own** (`nm`: `/name`'s ✏️;
-  `dv`: the owner's dev buttons, 🧪 and 🛡️; table actions, the 👁 peek,
+  `dv`: the owner's dev buttons, 🧪 and 矛盾's; table actions, the 👁 peek,
   the game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker, the owner's `/admin`); a
   game prompt's `ns` must be another one (the runtime refuses) — Avalon's Lady of the Lake is `ld`, not `l`;
   Werewolf's night is `nt`, a death's step `dt`, a speech `sp`, and P5's 上警 `en`, the campaign's 退水 `cp`, the
@@ -279,14 +281,16 @@ decisions. A new initiative gets a new folder. Current:
   Werewolf's ⚡ 發動技能 offers the same moves as buttons everyone gets alike.
 - **The LLM never decides game state.** It only supplies word pairs, which code validates; games run from the pool or
   the static list when the LLM is down. Qwen3 on vLLM needs `chat_template_kwargs: {enable_thinking: false}`.
-- **Dev-only features** (fake players, `/dev`, the toy game, the console; the owner's 🎭 pinned role and 🛡️ shield)
+- **Dev-only features** (fake players, `/dev`, the toy game, the console; the owner's 🎭 pinned role, 矛盾 and 🔮)
   are structurally absent in prod, behind two independent guards: `buildCore` doesn't build them there, and
   `loadConfig` refuses `DEV_FAKE_PLAYERS=true` (the game registry refuses a dev-only game in prod too). Without the dev
   tools `/dev` answers like an unknown command and a `dv` button has expired. A game honours the dev tools only through
-  its contract — `SetupInput.dev` (pins swapped in after the shuffle, the deal recorded as dealt) and Werewolf's
-  `shield`, a system action whose rules live in `decide` like any other — so a game without them plays as before
-  ([16](.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)). The owner's preferences
-  are kept in `DATA_DIR/dev-prefs.json` (dev only, not the database).
+  its contract — `SetupInput.dev` (pins swapped in after the shuffle, the deal recorded as dealt), Werewolf's `stance`
+  (a system action: the shield's rules live in `decide` like any other, the spear's in its fake players' `autoplay`)
+  and `seatRoles` (read for the owner's board only, 🔮) — so a game without them plays as before, the fakes' draws
+  included ([16](.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)). The owner's
+  preferences are kept in `DATA_DIR/dev-prefs.json` (dev only, not the database). 🔮 lists fake players only — a
+  person's role is never on another chat's screen, dev or not.
 - **Golden transcripts change only on purpose:** after an intended change, `UPDATE_GOLDEN=1 pnpm --filter console
   test`, then review the diff like code — it is every message every player got.
 - **Owner commands answer exactly like an unknown command** for everyone else, so they can't be discovered — and

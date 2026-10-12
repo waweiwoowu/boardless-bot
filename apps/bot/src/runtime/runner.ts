@@ -6,6 +6,7 @@ import {
   type Actor,
   type Deadline,
   type DevDeal,
+  type DevStance,
   type GameDef,
   type GameEvent,
   type GameRegistry,
@@ -93,10 +94,12 @@ export interface RunnerOptions {
   /** A chat's outro is over: the table service shows it the post-game card. */
   onOutroDone?: (tableId: number, chatId: number) => void;
   /**
-   * The owner's chat when the dev tools are on (never in prod): their board carries the toggle of their dev shield,
-   * while their seat has one (16).
+   * The owner's chat when the dev tools are on (never in prod): their board carries the 矛盾 buttons while their seat
+   * has one set (16), and — with {@link devSight} — the fake players' roles.
    */
   devOwner?: number;
+  /** Whether the owner's 🔮 透視 is on (16, dev only): their board lists the fake players' roles. */
+  devSight?: () => boolean;
 }
 
 /**
@@ -233,7 +236,7 @@ export class GameRunner {
   /**
    * Deal a new game at a lobby (or finished) table: the setup events and a first snapshot, committed together with
    * the table's new status and step; then role cards, pinned boards and the first prompts. `dev`: the owner's dev
-   * tools' part of the deal (16: a pinned role, a shield) — the table service passes it outside prod only.
+   * tools' part of the deal (16: a pinned role, a 矛盾) — the table service passes it outside prod only.
    */
   start(tableId: number, now: number, dev?: DevDeal): number {
     const {store} = this.o;
@@ -298,7 +301,9 @@ export class GameRunner {
       // Which seats the dev tools touched, never the role: the log stays as masked as a game's (S6).
       const what = [
         ...(dev.pins ?? []).map((p) => `seat ${p.seat}'s role pinned`),
-        ...(dev.shield ?? []).map((seat) => `seat ${seat} shielded`),
+        ...(dev.stances ?? []).map(
+          (s) => `seat ${s.seat} ${s.stance === 'shield' ? 'shielded' : 'speared'}`,
+        ),
       ];
       this.o.log(`[dev] ${table.code} g${game.id}: ${what.join(', ')}`);
     }
@@ -963,19 +968,22 @@ export class GameRunner {
     return this.dispatch(live.game.id, 'host', action, {now});
   }
 
-  /** The dev shield on a seat (16): on or off, or undefined when it has none (or the game has no shield). */
-  shieldOf(tableId: number, seat: number): boolean | undefined {
+  /**
+   * The 矛盾 on a seat (16): its stance, null when it is off — or undefined when it was never set there (or the table
+   * has no game with one now).
+   */
+  stanceOf(tableId: number, seat: number): DevStance | null | undefined {
     const live = this.liveAt(tableId);
-    return live?.def.module.shields?.(live.state).find((s) => s.seat === seat)?.on;
+    return live?.def.module.stances?.(live.state).find((s) => s.seat === seat)?.stance;
   }
 
   /**
-   * Turn the dev shield on a seat on or off (16): the game's `shield`, dispatched as the system — the dev tools' own
-   * move (no prompt offers it). `no_game` when the table has no game with a shield now.
+   * Set the 矛盾 on a seat (16): the game's `stance`, dispatched as the system — the dev tools' own move (no prompt
+   * offers it). `no_game` when the table has no game with one now.
    */
-  setShield(tableId: number, seat: number, on: boolean, now: number): DispatchResult {
+  setStance(tableId: number, seat: number, stance: DevStance | null, now: number): DispatchResult {
     const live = this.liveAt(tableId);
-    const action = live?.def.module.shield?.(live.state, seat, on);
+    const action = live?.def.module.stance?.(live.state, seat, stance);
     if (!live || action === undefined) return {ok: false, reason: 'no_game'};
     return this.dispatch(live.game.id, 'system', action, {now});
   }
@@ -1447,8 +1455,12 @@ export class GameRunner {
     const copy = tableCopy(a.lang);
     const view = live.def.module.view(live.state, {seat: a.seat});
     const board = withoutButtons(live.def.ui.board(view, this.rc(ctx, a)));
-    const text = opts.recovered ? `${board.text}\n${copy.recovered()}` : board.text;
     const playing = !opts.ended && this.live.has(live.game.id);
+    // The owner's 🔮 (16, dev only) while the game runs: the fake players' roles under the board.
+    const sight = playing ? this.sightLines(live, ctx, a) : '';
+    const text = opts.recovered
+      ? `${board.text}${sight}\n${copy.recovered()}`
+      : `${board.text}${sight}`;
     const button = (label: string, arg: string) => ({
       label,
       data: encodeCallback({ns: 'h', code: ctx.table.code, step: ctx.table.step, arg}),
@@ -1459,7 +1471,7 @@ export class GameRunner {
       const claim = hostIdle(ctx.hostSeenAt, this.o.scheduler.now())
         ? [[button(copy.claimButton(), 'claim')]]
         : [];
-      const rows = [...claim, ...this.shieldRow(live, ctx, a)];
+      const rows = [...claim, ...this.stanceRow(live, ctx, a)];
       return rows.length > 0
         ? {...board, text, silent: true, buttons: rows}
         : {...board, text, silent: true};
@@ -1504,26 +1516,49 @@ export class GameRunner {
         ...nudge,
         ...out,
         [button(copy.endGameButton(), 'end')],
-        ...this.shieldRow(live, ctx, a),
+        ...this.stanceRow(live, ctx, a),
       ],
     };
   }
 
   /**
-   * The owner's dev shield toggle (16), on their own board while their seat has a shield: the state it is in, a tap
-   * turns it over. Answered by state (the step is the game's first), like 👁.
+   * The owner's 矛盾 (16), on their own board once their seat has one set (from the deal, `/dev shield` or
+   * `/dev spear`): 🛡️ 盾, 🔱 矛 and 關, ✓ on the one on now; a tap sets it. Answered by state (the step is the game's
+   * first), like 👁.
    */
-  private shieldRow(live: LiveGame, ctx: TableContext, a: Audience): UiButton[][] {
+  private stanceRow(live: LiveGame, ctx: TableContext, a: Audience): UiButton[][] {
     if (this.o.devOwner === undefined || a.chatId !== this.o.devOwner) return [];
-    const on = live.def.module.shields?.(live.state).find((s) => s.seat === a.seat)?.on;
-    if (on === undefined) return [];
-    const data = encodeCallback({
-      ns: 'dv',
-      code: ctx.table.code,
-      step: live.game.start_step,
-      arg: 'gs',
+    const entry = live.def.module.stances?.(live.state).find((s) => s.seat === a.seat);
+    if (!entry) return [];
+    const copy = tableCopy(a.lang);
+    const button = (stance: DevStance | null, arg: string): UiButton => ({
+      label: `${copy.devStanceButton(stance)}${entry.stance === stance ? ' ✓' : ''}`,
+      data: encodeCallback({ns: 'dv', code: ctx.table.code, step: live.game.start_step, arg}),
     });
-    return [[{label: tableCopy(a.lang).devShieldButton(on), data}]];
+    return [[button('shield', 'gs'), button('spear', 'gp'), button(null, 'gn')]];
+  }
+
+  /**
+   * 🔮 透視 (16, dev only): with the owner's on, their board ends with the fake players' roles — a line per role, in the
+   * order the seats hold them, 💀 on a seat out of the game. Never a person's seat (a friend in a two-account check),
+   * never the owner's own; nothing once the game is over (the board shows every role then).
+   */
+  private sightLines(live: LiveGame, ctx: TableContext, a: Audience): string {
+    if (this.o.devOwner === undefined || a.chatId !== this.o.devOwner) return '';
+    if (!this.o.devSight?.()) return '';
+    const name = live.def.ui.roleName;
+    const held = live.def.module.seatRoles?.(live.state);
+    if (!name || !held) return '';
+    const fakes = new Set(ctx.infos.filter((i) => i.fake && i.seat !== a.seat).map((i) => i.seat));
+    const byRole = new Map<string, string[]>();
+    for (const {seat, role, out} of held) {
+      if (!fakes.has(seat)) continue;
+      byRole.set(role, [...(byRole.get(role) ?? []), `${seat}${out ? '💀' : ''}`]);
+    }
+    if (byRole.size === 0) return '';
+    const copy = tableCopy(a.lang);
+    const lines = [...byRole].map(([role, seats]) => copy.devSightLine(name(role, a.lang), seats));
+    return `\n\n${copy.devSightTitle()}\n${lines.join('\n')}`;
   }
 
   /** The role card: spoilered and protected by the game's UI, plus the 👁 button when it can show a popup (S5). */
