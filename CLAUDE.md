@@ -142,8 +142,11 @@ Gemini names kept; `.jfif` taken, read by its bytes), one picture per player dra
 dealt — players who share a role get different ones — the placeholder for an empty folder, the host's 🎨 removed
 (`tables.art`, `games.art` unused), the folders in git and the pictures not (51 `.gitkeep`; no backup: the friend keeps
 the originals), 28 role ids reserved (`RESERVED_ROLES`, `GameDef.art`), uploads named by their content, a boot report
-and `pnpm art:check --list`, `docs/role-art.md` (and a 繁體中文 copy) replacing `docs/art-styles.md`; 731 tests, the
-golden transcripts unchanged. Next: the friend's set copied into `art/`, the live check (V1–V13), merge.
+and `pnpm art:check --list`, `docs/role-art.md` (and a 繁體中文 copy) replacing `docs/art-styles.md`; the golden
+transcripts unchanged. The friend's set is copied into `art/`, and the owner's live check that evening (phone and
+Telegram Web) passed V1, V3–V6, V8–V10, V12 and V13; its one finding is fixed — 🖼 now answers after a finished game,
+like 👁, and keeps the picture until the next game (734 tests). Next: V7, the fix's check, Merlin's card back in its
+folder, the merge.
 **Still open:** the deploy and P6; from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (the friend's TCG set to check live on `feat/role-images`; 白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
