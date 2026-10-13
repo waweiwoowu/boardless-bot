@@ -144,10 +144,11 @@ dealt — players who share a role get different ones — the placeholder for an
 the originals), 28 role ids reserved (`RESERVED_ROLES`, `GameDef.art`), uploads named by their content, a boot report
 and `pnpm art:check --list`, `docs/role-art.md` (and a 繁體中文 copy) replacing `docs/art-styles.md`; the golden
 transcripts unchanged. The friend's set is copied into `art/`, and the owner's live check that evening (phone and
-Telegram Web) passed V1, V3–V6, V8–V10, V12 and V13; its one finding is fixed — 🖼 now answers after a finished game,
-like 👁, and keeps the picture until the next game (734 tests). Next: V7, the fix's check, Merlin's card back in its
-folder, the merge.
-**Still open:** the deploy and P6; from P4, online
+Telegram Web) passed every check, the fix of its one finding included — 🖼 now answers after a finished game, like
+👁, and keeps the picture until the next game (734 tests). **Prod runs this branch's build since 2026-10-13** (the
+owner's deploy for V11; schema v3 → v4, so the image before can't start on the volume — a rollback means the last nightly
+backup from before it). Next: the check's blank `test_servant.png` out of `art/`, the PR, the merge, prod redeployed from `main`.
+**Still open:** P6 (the deploy was done on 2026-10-13, with `feat/role-images`' build); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (the friend's TCG set to check live on `feat/role-images`; 白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 

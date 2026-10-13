@@ -345,7 +345,7 @@ Anything else — a good player at night, someone out of turn, anyone during a v
 
 **Found in the two-account live check** (the evening of 2026-10-06,
 [15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) and fixed on
-`feat/live-check-2` — until a build with it runs, keep 👻 上帝視角 off:
+`feat/live-check-2` — on `@BoardlessBot` since 2026-10-13 (before that, 👻 上帝視角 had to stay off):
 
 - **上帝視角 during one's own last words:** a dead player's 👁 showed every role from the moment of death, so a hunter or
   a wolf king could aim, a white wolf king take and a sheriff pass the badge knowing every role. The sight now begins
