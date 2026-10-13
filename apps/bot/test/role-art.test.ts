@@ -1,8 +1,25 @@
+import {existsSync, readdirSync} from 'node:fs';
+import {join} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {describe, expect, it} from 'vitest';
 import {gamesFor} from '../src/core.js';
+import {findWorkspaceRoot} from '../src/env.js';
 
+const ROOT = findWorkspaceRoot()!;
+const ART = join(ROOT, 'art');
 const games = gamesFor({appEnv: 'prod'});
+
+/** Every folder under art/ that holds a `.gitkeep`: what git keeps of it (the pictures are ignored). */
+function keptFolders(dir: string, rel = ''): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, {withFileTypes: true})) {
+    if (!entry.isDirectory()) continue;
+    const path = rel ? `${rel}/${entry.name}` : entry.name;
+    if (existsSync(join(dir, entry.name, '.gitkeep'))) out.push(path);
+    out.push(...keptFolders(join(dir, entry.name), path));
+  }
+  return out;
+}
 
 describe('role art: the ids (20261012_role-images 06)', () => {
   it('every game the bot offers names its role art: its roles, reserved roles and extras', () => {
@@ -35,5 +52,25 @@ describe('role art: the ids (20261012_role-images 06)', () => {
     expect(count((g) => g.art!.roles)).toBe(18);
     expect(count((g) => g.art!.reserved)).toBe(28);
     expect(count((g) => g.art!.extras)).toBe(5);
+  });
+});
+
+describe('role art: the folders in git (04 §1)', () => {
+  it('has a folder with a .gitkeep for every id the code knows, and none for anything else', () => {
+    const expected = games.flatMap((g) => {
+      const art = g.art!;
+      return [
+        ...[...art.roles, ...art.reserved.map((r) => r.id)].map(
+          (id) => `${g.module.id}/roles/${id}`,
+        ),
+        ...art.extras.map((e) => `${g.module.id}/extras/${e.id}`),
+      ];
+    });
+    expect(keptFolders(ART).sort()).toEqual(expected.sort());
+  });
+
+  it('keeps its README and credits beside them', () => {
+    expect(existsSync(join(ART, 'README.md'))).toBe(true);
+    expect(existsSync(join(ART, 'CREDITS.md'))).toBe(true);
   });
 });
