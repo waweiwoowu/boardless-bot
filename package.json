@@ -19,6 +19,7 @@
     "env:check": "node scripts/env-check.mjs",
     "db:reset": "tsx scripts/db-reset.ts",
     "stats:rebuild": "tsx apps/bot/src/stats-rebuild.ts",
+    "art:check": "tsx apps/bot/src/art-check.ts",
     "clean": "pnpm -r exec rimraf dist"
   },
   "devDependencies": {
