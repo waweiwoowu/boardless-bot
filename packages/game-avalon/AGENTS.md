@@ -55,7 +55,10 @@ before the bot or the console sees it.
   from before has neither field and offers it.
 - **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
   name) and `CREDITS.md`; `index.ts` points `GameDef.assets` there, `roleImage` names `roles/<myRole>`. Every role in
-  `ROLES` needs its picture (a test checks).
+  `ROLES` needs its placeholder (a test checks). **The role pictures** are in the repo's `art/avalon/roles/<role>/`
+  (20261012_role-images): `GameDef.art` names its folders — `ROLES`, `RESERVED_ROLES` (`roles.ts`: Good and Evil
+  Lancelot, reserved for later) and `EXTRAS` (the card back, the Lady of the Lake, Excalibur). A new role takes its
+  reserved id, moved from `RESERVED_ROLES` into `ROLES` in the PR that builds it.
 - **The owner's pinned role** (dev only, 2026-10-12; [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)):
   `setup` applies `SetupInput.dev.pins` with the engine's `pinRoles` after its shuffle — the first leader is drawn as
   before, the deal recorded as dealt — and `composition` / `roleName` give the dev tools' 🎭 its choices; `seatRoles`

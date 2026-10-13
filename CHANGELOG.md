@@ -35,14 +35,27 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   transcripts gain the owner's 🧪 row. Checked live the morning after the first round (🎭 and 🛡️) and at noon after the second (🔱 and 🔮); the
   buttons read 🔱 矛 before 🛡️ 盾, as the word does. Design:
   `.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md`.
-- **Art styles (畫風, Q31, `feat/live-check-2`).** Role pictures can come in styles beyond the default: the default stays
-  in git with each game; other styles live in the repo's git-ignored `art/` folder (`ART_DIR`, a new key: dev
-  `<root>/art`, the container `/art`) — `<style>/style.json` (its names) and `<style>/<game>/manifest.json` (the
-  default's ids) — never baked into the image: compose mounts `./art` read-only, so new pictures need a restart, not a
-  rebuild. A picture a style lacks is the default's. The host picks on ⚙️ — **🎨 畫風**: 預設, each style the game has,
-  🎲 每局隨機 — and the lobby card says it; a game keeps the style it was dealt with (a random one drawn from its seed).
-  The boot lists each style it found. **Schema v4**: `tables.art` and `games.art` (NULL = the default for everything
-  before). How to add a style and back it up (a private repo of its own): `docs/art-styles.md`.
+- **Role pictures: a folder per role (`feat/role-images`, 2026-10-13).** The 🖼 角色圖 on a role card sends one of
+  its role's pictures from the repo's `art/` folder (`ART_DIR`, a new key: dev `<root>/art`, the container `/art`):
+  `art/<game>/roles/<role>/` holds any number of PNG or JPEG pictures under **any name** (`.jfif` taken: what a file
+  is comes from its bytes), with one level of batch subfolders; `art/<game>/extras/<name>/` holds pictures that aren't
+  roles (card backs, the Lady of the Lake, the badge), kept for later. Each game, each player gets one of their role's
+  pictures — drawn from the game's seed, the same all game and after a restart; **players who share a role get
+  different ones** while there are enough — and a role whose folder is empty shows its placeholder (each game's
+  `assets/`, in the image). **The folders are in git, the pictures are not**: a `.gitkeep` in each of the 51 — the 18
+  roles, **28 role ids reserved** for roles not built yet (the friend's card page: 善良/邪惡蘭斯洛特, 狼美人, 丘比特, 熊…)
+  and 5 extras — with `art/README.md` and `art/CREDITS.md`; never baked into the image: compose mounts `./art`
+  read-only, so new pictures need a restart, not a rebuild. The boot logs a report — the roles with pictures, those on
+  their placeholder, what is kept for later, what was left out ("did you mean wolfKing?") — and **`pnpm art:check
+  [--list] [<folder>]`** prints it, with every folder's pictures, to look a delivery over before it goes in (a card in
+  the wrong folder would show a player the wrong role). An upload is named by its content (`merlin.jpg`), never the
+  file's own name; which seat got which picture is never logged. The engine's `GameDef` gains `art` (`GameArt`: a
+  game's roles, reserved ids and extras); each game exports `RESERVED_ROLES` and `EXTRAS`. **This replaces the art
+  styles** (畫風, Q31) built on `feat/live-check-2` — a folder per style, the host's 🎨 on ⚙️ — before any release:
+  AI-made pictures don't fall into styles, and a picture only its own player sees makes a table-wide style
+  meaningless (Q36–Q45, decided 2026-10-13). An old ⚙️ still on screen has expired; **schema v4**'s `tables.art` and
+  `games.art` stay, unused. For whoever draws: `docs/role-art.md` (and a 繁體中文 copy); design:
+  `.tasks/analysis/20261012_role-images/`.
 - **Werewolf: 🌙 夜晚兩段, the two-part night (Q27, `feat/live-check-2`).** In person the witch could do nothing until
   the wolves had decided, so hers was the one prompt still open while everyone else's said "✅ 已確定" — the friend in
   the two-account live check spotted it, and players were tapping confirmed prompts to look busy. With this house rule

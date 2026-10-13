@@ -135,14 +135,18 @@ board's 🔱 矛｜🛡️ 盾｜關, `/dev spear`) — and **🔮 透視** list
 `seatRoles`, `/dev god`); 709 tests (`eaf8472`); checked live that noon (16 §9.6: D10–D14, D16 pass), then the buttons
 reordered 矛 before 盾 (§9.7); D6 passed on a second try that afternoon (§9.8); to merge before the friend's-account
 checks (D9, D15), which stay open with **Q34** and **Q35**. **Role pictures** (2026-10-12/13,
-[20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md), analysis only, on `feat/role-images`): the
-deferred art-style check became a redesign — a folder per role (`art/<game>/roles/<role>/`, extras beside), any file
-name (the friend's Gemini names kept), one picture per player drawn from the game's seed, the host's 🎨 removed, the
-folders in git and the pictures not (no backup: the friend keeps the originals), ids reserved for the friend's 28
-planned roles; **Q36–Q45 all decided** by the owner on 2026-10-13.
+[20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md)): the deferred art-style check became a
+redesign, **Q36–Q45 all decided** by the owner on 2026-10-13 and **built on `feat/role-images`** (2026-10-13): a folder
+per role (`art/<game>/roles/<role>/`, extras beside) holding any number of pictures under any name (the friend's
+Gemini names kept; `.jfif` taken, read by its bytes), one picture per player drawn from the game's seed over the roles
+dealt — players who share a role get different ones — the placeholder for an empty folder, the host's 🎨 removed
+(`tables.art`, `games.art` unused), the folders in git and the pictures not (51 `.gitkeep`; no backup: the friend keeps
+the originals), 28 role ids reserved (`RESERVED_ROLES`, `GameDef.art`), uploads named by their content, a boot report
+and `pnpm art:check --list`, `docs/role-art.md` (and a 繁體中文 copy) replacing `docs/art-styles.md`; 731 tests, the
+golden transcripts unchanged. Next: the friend's set copied into `art/`, the live check (V1–V13), merge.
 **Still open:** the deploy and P6; from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
-art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+art (the friend's TCG set to check live on `feat/role-images`; 白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 
@@ -293,6 +297,7 @@ UPDATE_GOLDEN=1 pnpm --filter console test   # rewrite the golden transcripts af
 pnpm env:check                    # env files vs their *.example templates, by key name only
 pnpm db:reset                     # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
 pnpm stats:rebuild                # recompute every finished game's statistics from its event log
+pnpm art:check --list             # the role pictures in art/ (or a delivery's folder): the report, every folder's files
 ```
 
 Windows scripts: `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs),

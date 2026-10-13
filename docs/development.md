@@ -189,6 +189,7 @@ pnpm format:check            # prettier --check . (the whole repo, as CI checks 
 pnpm env:check               # env files vs their templates, by key name
 pnpm db:reset --dry-run      # list the dev database files; without --dry-run, delete them
 pnpm stats:rebuild           # recompute every finished game's statistics from its event log
+pnpm art:check --list        # the role pictures in art/: the boot's report, then every folder's pictures
 curl.exe -s http://localhost:8090/health
 ```
 

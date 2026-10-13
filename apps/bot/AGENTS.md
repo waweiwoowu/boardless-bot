@@ -135,17 +135,29 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **📜 on the last section:** when the game has a `history`, the runtime adds 📜 本局紀錄 (`h:…:rec`) to the last
   section; a press (`showRecord`, answered by state) draws that slot as the record, with ⬅️ (`h:…:sec`) to go back —
   per game and chat, in memory, redrawn with every dispatch like any section; the end draws it back without 📜.
-- **Art styles** (畫風, Q31): `AssetCatalog` also reads `config.artDir` (`ART_DIR`: `<style>/style.json`,
-  `<style>/<game>/manifest.json`); `file(game, asset, style)` falls back to the default's picture, `stylesOf(game)` lists
-  the styles with pictures for a game. The table's choice is `tables.art` (null, a style id, `random`), set by ⚙️'s
-  🎨 (`h:…:art`, cycling; no step move) and shown on the card only when the game has styles; `runner.artFor` deals a
-  game its style (`games.art`: a random one from `deriveRng(seed, 'art')`, a style gone from disk → the default), and
-  `roleImageFile` sends the game's style. Never baked into the image (`.dockerignore`); compose mounts `./art`.
-- **The 🖼 role picture** (game images): `AssetCatalog` (`assets.ts`) reads each game's manifest at boot and leaves
-  out a bad entry with one log line. The role card gets 🖼 beside 👁 when the seat has a picture; a press
-  (`pk:…:img`, `roleImage`) shows it in a section slot keyed `role-image` — blurred, protected, silent — and
-  `outbox.remove`s it after `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync. `TelegramTransport`
-  sends a `photo` with `sendPhoto`, uploading the file once and reusing Telegram's `file_id` (in memory).
+- **Role art** ([20261012_role-images](../../.tasks/analysis/20261012_role-images/00_overview.md)): `AssetCatalog`
+  (`assets.ts`) reads `config.artDir` (`ART_DIR`) at boot — `<game>/roles/<id>/` and `<game>/extras/<id>/` for every
+  id a game's `GameDef.art` names (its roles, reserved roles and extras), a folder id compared without regard to case,
+  files under any name and one level of batch subfolders, what a file is from its bytes (`sniffImage`: PNG or JPEG,
+  `.jfif` taken). `pool(game, asset)` is a role's pictures in code-point order of their paths (`byCodePoint`: the same
+  on Windows and in the container); `file(game, asset)` its placeholder; `has()` either. Nothing is fatal: what can't
+  be used is collected, and `report()` — logged at boot by `index.ts`, printed by `pnpm art:check` (`art-check.ts`,
+  with `listing()` for `--list`) — says the roles with pictures, those on their placeholder, what is kept for later
+  and what was left out ("did you mean wolfKing?", from the id or a Chinese/English name: `typo.ts`), files and
+  folders, never seats. No `ART_DIR` on disk: placeholders only, nothing reported. Never baked into the image
+  (`.dockerignore`); compose mounts `./art`.
+- **The 🖼 role picture**: the role card gets 🖼 beside 👁 when the seat's role has a picture (`hasRoleImage`: every
+  role has its placeholder); a press (`pk:…:img`, `roleImage`) shows it in a section slot keyed `role-image` — blurred,
+  protected, silent — and `outbox.remove`s it after `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync.
+  **Which picture** (`roleImageFile`, `runtime/pictures.ts`'s `pickPicture`): its role's pool shuffled from the game's
+  seed (`art:<game>/<asset>`), the seats dealt that role taking the pictures in turn in seat order — different ones
+  while the pool lasts (Q43), the same at every press and after a restart, nothing stored. The deal is `dealtOf`: the
+  first role each seat's view named, folded from the start of the log once per game (`dealtArt`, dropped with the
+  game); a seat whose role has changed since draws on its own (`art:<seat>:<asset>`), so nobody else's moves. An empty
+  pool, or a picture gone from disk, gives the placeholder. **The pick is never logged** (a path holds its role).
+  `TelegramTransport` sends a `photo` with `sendPhoto`, uploading the file once — named by its content
+  (`uploadName`: `merlin.jpg` for a `.jfif`) — and reusing Telegram's `file_id` (in memory); a file gone from disk
+  fails with a neutral message, never its path.
 - **The 👁 row on any message:** a message the game marks `peek` gets the row (`withPeek`); the role card has it
   anyway. No secret goes in a message's text. A **prompt** marked `peek` gets it too (P4), under its options and
   after its deadline note: Werewolf's night prompt and death step, whose meaning is the seat's role, are answered
@@ -338,7 +350,8 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
 - **Migrations are additive and append-only** (`store/migrations.ts`): one per `user_version`, 1, 2, 3… with no gaps,
   each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
   v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`;
-  v3 (after P2's live checks) `tables.public`; v4 (the two-account live check's Q31) `tables.art` and `games.art`.
+  v3 (after P2's live checks) `tables.public`; v4 (the two-account live check's Q31) `tables.art` and `games.art` —
+  unused since the role-images redesign removed the art styles: nothing writes or reads them, they stay (additive).
 - **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
   (D10), inside the commit that resolves the secret.
 - `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a

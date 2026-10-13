@@ -25,8 +25,8 @@ services:
       TZ: Asia/Taipei
       HEALTH_PORT: '8090'
       DATA_DIR: /data
-      # Art styles beyond the default (畫風, Q31): the repo's git-ignored art/ folder, read-only — drop pictures in and
-      # restart; no rebuild (docs/art-styles.md).
+      # The role pictures: the repo's art/ folder (a folder per role; the pictures git-ignored), read-only — drop
+      # pictures in and restart; no rebuild (docs/role-art.md).
       ART_DIR: /art
     volumes:
       - boardless-data:/data

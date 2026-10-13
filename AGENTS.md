@@ -83,7 +83,10 @@ keeps the owner in a 狼人殺 game — nobody else's kill, poison, exile ballot
 the next morning (D1–D5, D7, D8 pass). The same day the shield became **矛盾** — 🛡️ 盾, **🔱 矛** (every fake player's
 kill, ballot, shot and duel aimed at the owner, to test 獵人 and 狼王) or off — and **🔮 透視** lists the fake players'
 roles on the owner's board (both games); 709 tests, checked live (D10–D14, D16 pass), the buttons then ordered 矛 before
-盾; a friend's-account check, Q34 and Q35 to come. No release yet: **`v0.1.0` is
+盾; a friend's-account check, Q34 and Q35 to come. **Role pictures** (2026-10-13,
+[20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md), built on `feat/role-images`): a folder
+per role in `art/` (in git; its pictures not), any number of pictures under any name, one per player drawn from the
+game's seed — the art styles' 🎨 gone, 28 role ids reserved for later, `pnpm art:check`. No release yet: **`v0.1.0` is
 the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
 Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
@@ -149,6 +152,7 @@ pnpm console          # the multi-seat simulator (dev only; a piped script runs 
 pnpm env:check        # env files vs their *.example templates, by key name only
 pnpm db:reset         # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
 pnpm stats:rebuild    # recompute every finished game's statistics from its event log
+pnpm art:check        # the role pictures in art/ as the bot reads them (--list: every folder's files)
 ```
 
 There is no ESLint: the gate is **typecheck + test + Prettier**, and **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml))
@@ -212,8 +216,8 @@ Design lives in dated folders under `.tasks/analysis/` (`YYYYMMDD_<slug>/`, numb
 first). **Keep the active one current while its phases are implemented:** mark phases done, record deviations and
 decisions. A new initiative gets a new folder. Current:
 [`20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/00_overview.md), and
-[`20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (the redesign of role pictures, analysis
-only).
+[`20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (the redesign of role pictures, built on
+`feat/role-images`).
 
 ## Things easy to get wrong
 
@@ -355,11 +359,21 @@ only).
   in `apps/bot/Dockerfile`, or it works in dev and fails in the image — a new game package needs its `package.json`
   in the `base` stage, its `dist/` in the runner and, with pictures, its `assets/`, as `game-avalon` and
   `game-werewolf` have.
-- **Art styles beyond the default live outside git and outside the image** (Q31): the repo's git-ignored `art/`
-  (`ART_DIR`), mounted read-only in prod — a new folder there needs no `COPY` in the Dockerfile, on purpose; the
-  default style stays in each game's `assets/`, which every role must fill. `docs/art-styles.md`. **To be replaced**
-  by a folder per role and no styles ([20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md),
-  decided 2026-10-13, not built yet) — until then this is what the code does.
-- **Game images live with their game** (`packages/game-<id>/assets/`: `manifest.json`, PNG or JPEG — not WebP): a UI
-  names one by id, the bot resolves and uploads it. A secret picture (a role) is sent blurred and deleted after 15 s:
-  a photo spoiler stays open once tapped, like a text one.
+- **Role pictures live in `art/`, a folder per role** ([20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md)):
+  `art/<game>/roles/<role>/` and `art/<game>/extras/<name>/` (`ART_DIR`, mounted read-only in prod — no `COPY` in the
+  Dockerfile, on purpose), any number of PNG or JPEG pictures under **any name**, one level of batch subfolders. **The
+  folders are in git, the pictures are not** (`.gitignore`'s whitelist: a `.gitkeep` per folder, `README.md`,
+  `CREDITS.md`). The folder decides the role, so a picture in the wrong folder would show a player the wrong role, and
+  nothing in code can catch it: look at a delivery with `pnpm art:check --list`. A seat's picture is drawn from the
+  game's seed over the roles dealt (`runtime/pictures.ts`) and **never logged** — its path holds its role. There is no
+  art style to choose (🎨 is gone: a picture is seen by its own player only). `docs/role-art.md`.
+- **A new role takes its reserved id** (each game's `RESERVED_ROLES`, 20261012_role-images 06): its `art/` folder is
+  already in git and its pictures may be waiting. A role that was never reserved gets its id first — in
+  `RESERVED_ROLES` (or straight in `ROLES`), a folder with a `.gitkeep` under `art/<game>/roles/`, a row in
+  `docs/role-art.md` — and `role-art.test.ts` checks the three agree. An id is lowerCamelCase, unique without regard
+  to case, and never renamed once pictures exist.
+- **Game images live with their game** (`packages/game-<id>/assets/`: `manifest.json`, PNG or JPEG — not WebP): the
+  placeholders, in git and in the image — what a role shows while its `art/` folder is empty. Every role a game deals
+  must have one (a test checks), so 🖼 is on every role card alike. A UI names a picture by id (`roles/merlin`); the bot
+  resolves and uploads it, named by its content (`merlin.jpg`, whatever the file is called). A secret picture (a role)
+  is sent blurred and deleted after 15 s: a photo spoiler stays open once tapped, like a text one.

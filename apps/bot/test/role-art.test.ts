@@ -1,4 +1,4 @@
-import {existsSync, readdirSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {describe, expect, it} from 'vitest';
@@ -72,5 +72,18 @@ describe('role art: the folders in git (04 §1)', () => {
   it('keeps its README and credits beside them', () => {
     expect(existsSync(join(ART, 'README.md'))).toBe(true);
     expect(existsSync(join(ART, 'CREDITS.md'))).toBe(true);
+  });
+});
+
+describe('role art: the doc (docs/role-art.md)', () => {
+  it('names every folder the code knows, so the doc can’t fall behind it', () => {
+    const doc = readFileSync(join(ROOT, 'docs', 'role-art.md'), 'utf8');
+    for (const g of games) {
+      const art = g.art!;
+      for (const id of [...art.roles, ...art.reserved.map((r) => r.id)]) {
+        expect(doc, `${g.module.id} ${id}`).toContain(`| \`${id}\` |`);
+      }
+      for (const e of art.extras) expect(doc).toContain(`| \`${g.module.id}/extras/${e.id}\` |`);
+    }
   });
 });
