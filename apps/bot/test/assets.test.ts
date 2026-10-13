@@ -9,7 +9,7 @@ import type {Api} from 'grammy';
 import {afterEach, describe, expect, it} from 'vitest';
 import {AssetCatalog, byCodePoint, sniffImage} from '../src/assets.js';
 import {gamesFor} from '../src/core.js';
-import {TelegramTransport} from '../src/telegram/transport.js';
+import {TelegramTransport, uploadName} from '../src/telegram/transport.js';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const dirs: string[] = [];
@@ -243,7 +243,9 @@ describe('role art (20261012_role-images 04)', () => {
 });
 
 describe('a picture through Telegram', () => {
-  it('uploads the file once, blurred and protected, then sends it again by Telegram’s id', async () => {
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+
+  function fakeApi() {
     const calls: Array<{photo: unknown; options: Record<string, unknown>}> = [];
     const api = {
       sendPhoto: (_chat: number, photo: unknown, options: Record<string, unknown>) => {
@@ -251,16 +253,30 @@ describe('a picture through Telegram', () => {
         return Promise.resolve({message_id: 7, photo: [{file_id: 'small'}, {file_id: 'large'}]});
       },
     } as unknown as Api;
+    return {api, calls};
+  }
+
+  /** A file in a temp folder. */
+  function onDisk(name: string, bytes: Buffer): string {
+    const dir = mkdtempSync(join(tmpdir(), 'boardless-photo-'));
+    dirs.push(dir);
+    writeFileSync(join(dir, name), bytes);
+    return join(dir, name);
+  }
+
+  it('uploads the file once, blurred and protected, then sends it again by Telegram’s id', async () => {
+    const {api, calls} = fakeApi();
     const transport = new TelegramTransport(api);
+    const file = onDisk('merlin.png', PNG);
     const message = {
       text: '🖼 你的角色',
-      photo: {asset: 'roles/merlin', file: '/assets/roles/merlin.png', spoiler: true},
+      photo: {asset: 'roles/merlin', file, spoiler: true},
       protect: true,
       silent: true,
     };
     expect(await transport.send(100, message)).toBe(7);
     await transport.send(100, message);
-    expect(calls[0]!.photo).toMatchObject({fileData: '/assets/roles/merlin.png'});
+    expect(calls[0]!.photo).toMatchObject({fileData: file, filename: 'merlin.png'});
     expect(calls[0]!.options).toEqual({
       caption: '🖼 你的角色',
       has_spoiler: true,
@@ -268,5 +284,33 @@ describe('a picture through Telegram', () => {
       protect_content: true,
     });
     expect(calls[1]!.photo).toBe('large');
+  });
+
+  it('names an upload by its content (Q40): a .jfif goes as <id>.jpg, a PNG named .jpg as <id>.png', async () => {
+    expect(uploadName('roles/merlin', onDisk('style3_梅林.jfif', JPEG))).toBe('merlin.jpg');
+    expect(uploadName('roles/servant', onDisk('Gemini_Generated_Image_7c6o3f.JPG', PNG))).toBe(
+      'servant.png',
+    );
+    const {api, calls} = fakeApi();
+    const file = onDisk('Gemini_Generated_Image_kqieo7kqieo7kqie.jfif', JPEG);
+    await new TelegramTransport(api).send(100, {
+      text: '🖼',
+      photo: {asset: 'roles/wolfKing', file, spoiler: true},
+    });
+    expect(calls[0]!.photo).toMatchObject({fileData: file, filename: 'wolfKing.jpg'});
+  });
+
+  it('fails without naming the file when the picture is gone from disk', async () => {
+    const {api, calls} = fakeApi();
+    const gone = join(tmpdir(), 'boardless-gone', 'roles', 'merlin', 'x.jfif');
+    const sending = new TelegramTransport(api).send(100, {
+      text: '🖼',
+      photo: {asset: 'roles/merlin', file: gone},
+    });
+    await expect(sending).rejects.toMatchObject({
+      kind: 'failed',
+      message: 'the picture is no longer on disk',
+    });
+    expect(calls).toEqual([]);
   });
 });

@@ -1,6 +1,9 @@
+import {existsSync} from 'node:fs';
+import {extname} from 'node:path';
 import type {UiButton, UiMessage} from '@boardless/engine';
 import {GrammyError, HttpError, InputFile, type Api} from 'grammy';
 import type {InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity} from 'grammy/types';
+import {imageFormat} from '../assets.js';
 import {TransportError, type Transport, type TransportErrorKind} from '../transport/transport.js';
 import {splitMessageText, TELEGRAM_TEXT_LIMIT} from './message-limit.js';
 
@@ -50,6 +53,17 @@ export function telegramErrorKind(err: unknown): TransportErrorKind {
   return 'failed';
 }
 
+/**
+ * The name a picture is uploaded under (Q40, 20261012_role-images 04 §4): its asset id's last part and its content's
+ * extension — the friend's `style3_梅林.jfif` goes as `merlin.jpg` — so Telegram never gets `.jfif` (whether it takes one
+ * as a photo is unknown) nor a file's own name, whatever the artist called it.
+ */
+export function uploadName(asset: string, file: string): string {
+  const format = imageFormat(file);
+  const ext = format === 'png' ? '.png' : format === 'jpeg' ? '.jpg' : extname(file).toLowerCase();
+  return `${asset.split('/').at(-1) ?? 'picture'}${ext}`;
+}
+
 const LIMIT = TELEGRAM_TEXT_LIMIT;
 /** A photo's caption is shorter than a message (Bot API: 1024 characters). */
 const CAPTION_LIMIT = 1024;
@@ -90,13 +104,19 @@ export class TelegramTransport implements Transport {
 
   /**
    * A picture with the text as its caption (≤ 1024 characters), blurred with `has_spoiler` when asked. Uploaded from
-   * disk the first time (PNG or JPEG), by Telegram's file id after that — in memory: a restart uploads once more.
+   * disk the first time (PNG or JPEG, named by its content: {@link uploadName}), by Telegram's file id after that — in
+   * memory: a restart uploads once more. A file gone from disk fails without its path in the error: the outbox logs
+   * the error, and a role picture's path holds its role.
    */
   private async sendPhoto(chatId: number, message: UiMessage, file: string): Promise<number> {
     const entities = spoilerEntities(message);
     const known = this.photoIds.get(file);
+    if (!known && !existsSync(file)) {
+      throw new TransportError('failed', 'the picture is no longer on disk');
+    }
+    const upload = () => new InputFile(file, uploadName(message.photo?.asset ?? 'picture', file));
     const sent = await this.call(() =>
-      this.api.sendPhoto(chatId, known ?? new InputFile(file), {
+      this.api.sendPhoto(chatId, known ?? upload(), {
         caption: message.text.slice(0, CAPTION_LIMIT),
         ...(entities ? {caption_entities: entities} : {}),
         ...(message.photo?.spoiler ? {has_spoiler: true} : {}),
