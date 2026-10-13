@@ -11,6 +11,7 @@ import type {TableService} from './tables/service.js';
 import {langFor, messages} from './telegram/i18n.js';
 import {decodeCallback, encodeCallback} from './transport/callback.js';
 import type {Outbox} from './transport/outbox.js';
+import {typoDistance} from './typo.js';
 
 export interface AppOptions {
   config: BotConfig;
@@ -73,22 +74,7 @@ export function commandName(text: string): string | undefined {
 /** Whether the bot reads this command itself (its own, an alias, the owner's): never a game's move. */
 export const isBotCommand = (name: string): boolean => BOT_COMMANDS.has(name);
 
-/** Edit distance with adjacent swaps (`histroy` → `history` is 1): a mistyped command's closeness to a real one. */
-export function typoDistance(a: string, b: string): number {
-  const d: number[][] = Array.from({length: a.length + 1}, (_, i) =>
-    Array.from({length: b.length + 1}, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
-  );
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        d[i]![j] = Math.min(d[i]![j]!, d[i - 2]![j - 2]! + 1);
-      }
-    }
-  }
-  return d[a.length]![b.length]!;
-}
+export {typoDistance};
 
 /**
  * The one command a mistyped name most likely meant: one edit away (two for longer names), and no tie. `game`: the

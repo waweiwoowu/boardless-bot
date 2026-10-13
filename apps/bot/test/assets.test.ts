@@ -1,13 +1,14 @@
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join, relative, sep} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, ROLES} from '@boardless/game-avalon';
 import {ROLES as WEREWOLF_ROLES, werewolfGame} from '@boardless/game-werewolf';
 import type {Api} from 'grammy';
 import {afterEach, describe, expect, it} from 'vitest';
-import {AssetCatalog} from '../src/assets.js';
+import {AssetCatalog, byCodePoint, sniffImage} from '../src/assets.js';
+import {gamesFor} from '../src/core.js';
 import {TelegramTransport} from '../src/telegram/transport.js';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -80,66 +81,164 @@ describe('game images (03 §3)', () => {
   });
 });
 
-describe('art styles (畫風, Q31)', () => {
-  it('reads the styles in ART_DIR: their names, their pictures, the default’s for what a style lacks', () => {
+describe('role art (20261012_role-images 04)', () => {
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+  const WEBP = Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1');
+  const PSD = Buffer.from('8BPS\0\x01', 'latin1');
+  const prod = gamesFor({appEnv: 'prod'});
+
+  /** A temp ART_DIR holding these files (`path: bytes`; a path ending in `/` is an empty folder). */
+  function artDir(files: Record<string, Buffer | string>): string {
     const art = mkdtempSync(join(tmpdir(), 'boardless-art-'));
     dirs.push(art);
-    const style = (id: string, files: Record<string, string>, name?: object) => {
-      mkdirSync(join(art, id, 'avalon', 'roles'), {recursive: true});
-      if (name) writeFileSync(join(art, id, 'style.json'), JSON.stringify({name}));
-      const manifest: Record<string, {file: string}> = {};
-      for (const [asset, file] of Object.entries(files)) {
-        writeFileSync(join(art, id, 'avalon', file), PNG);
-        manifest[asset] = {file};
+    for (const [path, bytes] of Object.entries(files)) {
+      const full = join(art, ...path.split('/'));
+      if (path.endsWith('/')) {
+        mkdirSync(full, {recursive: true});
+        continue;
       }
-      writeFileSync(join(art, id, 'avalon', 'manifest.json'), JSON.stringify(manifest));
-    };
-    style('watercolor', {'roles/merlin': 'roles/merlin.png'}, {zh: '水彩', en: 'Watercolour'});
-    style('ink', {'roles/assassin': 'roles/assassin.jpg'});
-    style('Bad Name', {'roles/merlin': 'roles/merlin.png'});
-    mkdirSync(join(art, 'empty'));
+      mkdirSync(join(full, '..'), {recursive: true});
+      writeFileSync(full, bytes);
+    }
+    return art;
+  }
+
+  it('reads a folder per role: any name, any case, a batch, .jfif — and reports what it leaves out', () => {
+    const art = artDir({
+      'README.md': '# art/',
+      'CREDITS.md': '# Credits',
+      '_old/roles/x.png': PNG,
+      'avalon/roles/Merlin/.gitkeep': '',
+      'avalon/roles/Merlin/style3_梅林.jfif': JPEG,
+      'avalon/roles/servant/.gitkeep': '',
+      'avalon/roles/servant/b.png': PNG,
+      'avalon/roles/servant/a.JPG': PNG, // a PNG named .JPG: the bytes decide
+      'avalon/roles/servant/Z.png': PNG,
+      'avalon/roles/servant/～.png': PNG,
+      'avalon/roles/servant/😀.png': PNG,
+      'avalon/roles/servant/tcg/x.jfif': JPEG,
+      'avalon/roles/servant/tcg/old/y.png': PNG,
+      'avalon/roles/servant/_parked.png': PNG,
+      'avalon/roles/servant/notes.md': 'drawn by…',
+      'avalon/roles/servant/Thumbs.db': 'x',
+      'avalon/roles/servant/fake.jpg': WEBP,
+      'avalon/roles/servant/pic.webp': WEBP,
+      'avalon/roles/servant/sketch.psd': PSD,
+      'avalon/roles/servant/named.bmp': PNG,
+      'avalon/roles/servant/empty.png': '',
+      'avalon/roles/goodLancelot/a.png': PNG,
+      'avalon/roles/梅林/m.png': PNG,
+      'avalon/roles/stray.png': PNG,
+      'avalon/extras/back/back.png': PNG,
+      'avalon/extras/sword/s.png': PNG,
+      'avalon/pictures/p.png': PNG,
+      'werewolf/roles/seer/Gemini_Generated_Image_490gjc490gjc490g.jfif': JPEG,
+      'werewolf/roles/cupid/c.jfif': JPEG,
+      'werewolf/roles/wolf_king/w.png': PNG,
+      'werewolf/roles/idiot/': '',
+      'tcg/avalon/manifest.json': '{}', // an art style of the old layout
+    });
     const logs: string[] = [];
-    const catalog = new AssetCatalog(
-      [avalonGame as GameDef, werewolfGame as GameDef],
-      (l) => logs.push(l),
-      art,
-    );
-    // The style's own picture; the default's for one it lacks, and with no style.
-    expect(catalog.file('avalon', 'roles/merlin', 'watercolor')).toBe(
-      join(art, 'watercolor', 'avalon', 'roles', 'merlin.png'),
-    );
-    expect(catalog.file('avalon', 'roles/servant', 'watercolor')).toBe(
-      catalog.file('avalon', 'roles/servant'),
-    );
-    expect(catalog.file('avalon', 'roles/merlin', null)).toBe(
-      catalog.file('avalon', 'roles/merlin'),
-    );
-    expect(catalog.file('avalon', 'roles/merlin', 'gone')).toBe(
-      catalog.file('avalon', 'roles/merlin'),
-    );
-    // Only the styles with pictures for the game; a style without style.json is named by its folder.
-    expect(catalog.stylesOf('avalon')).toEqual([
-      {id: 'ink', name: {zh: 'ink', en: 'ink'}},
-      {id: 'watercolor', name: {zh: '水彩', en: 'Watercolour'}},
+    const catalog = new AssetCatalog(prod, (l) => logs.push(l), art);
+    expect(logs).toEqual([]); // role art reports, it doesn't log as it reads
+    const pool = (game: string, asset: string) =>
+      catalog.pool(game, asset).map((f) => relative(art, f).split(sep).join('/'));
+    // A folder found whatever its case; any name, a non-ASCII one too.
+    expect(pool('avalon', 'roles/merlin')).toEqual(['avalon/roles/Merlin/style3_梅林.jfif']);
+    // Code-point order (not UTF-16's, which would put 😀 before ～), a batch's pictures in the same pool.
+    expect(pool('avalon', 'roles/servant')).toEqual([
+      'avalon/roles/servant/Z.png',
+      'avalon/roles/servant/a.JPG',
+      'avalon/roles/servant/b.png',
+      'avalon/roles/servant/tcg/x.jfif',
+      'avalon/roles/servant/～.png',
+      'avalon/roles/servant/😀.png',
     ]);
-    expect(catalog.stylesOf('werewolf')).toEqual([]);
-    expect(catalog.styleName('watercolor', 'en')).toBe('Watercolour');
-    expect(catalog.styleCounts()).toEqual([
-      {style: 'ink', games: [{game: 'avalon', images: 1}]},
-      {style: 'watercolor', games: [{game: 'avalon', images: 1}]},
+    // A reserved role and an extra: read, kept for later.
+    expect(pool('avalon', 'roles/goodLancelot')).toEqual(['avalon/roles/goodLancelot/a.png']);
+    expect(pool('avalon', 'extras/back')).toEqual(['avalon/extras/back/back.png']);
+    expect(pool('werewolf', 'roles/cupid')).toEqual(['werewolf/roles/cupid/c.jfif']);
+    // Nothing for a role without pictures, nor for a misspelt folder's role.
+    expect(pool('avalon', 'roles/percival')).toEqual([]);
+    expect(pool('werewolf', 'roles/wolfKing')).toEqual([]);
+    expect(catalog.has('werewolf', 'roles/wolfKing')).toBe(true); // its placeholder
+    expect(catalog.report()).toEqual([
+      'role art: avalon 2/8 roles (7 pictures), werewolf 1/10 roles (1 picture)',
+      '[art] avalon: no picture for percival, assassin, morgana, mordred, oberon, minion — their placeholders are used',
+      '[art] werewolf: no picture for witch, hunter, guard, idiot, knight, villager, wolf, wolfKing, whiteWolf — their placeholders are used',
+      '[art] kept for later — avalon: roles goodLancelot; extras back; werewolf: roles cupid',
+      '[art] avalon/extras/sword: not an extra of avalon (left out)',
+      '[art] avalon/pictures: not roles/ or extras/ (left out)',
+      '[art] avalon/roles/servant/empty.png: empty (left out)',
+      '[art] avalon/roles/servant/fake.jpg: WebP — PNG or JPEG only (left out)',
+      '[art] avalon/roles/servant/named.bmp: a PNG named .bmp — .png, .jpg, .jpeg or .jfif only (left out)',
+      '[art] avalon/roles/servant/pic.webp: WebP — PNG or JPEG only (left out)',
+      '[art] avalon/roles/servant/sketch.psd: not a picture (.psd) (left out)',
+      '[art] avalon/roles/servant/tcg/old: a folder inside a batch — one level only (left out)',
+      "[art] avalon/roles/stray.png: outside a role's folder (left out)",
+      '[art] avalon/roles/梅林: not a role of avalon — did you mean merlin? (left out)',
+      '[art] tcg: not a game with role art (left out)',
+      '[art] werewolf/roles/wolf_king: not a role of werewolf — did you mean wolfKing? (left out)',
     ]);
-    expect(logs).toEqual([
-      `[assets] art style "Bad Name" left out: its folder's name must be a-z, 0-9, - or _ (24 at most)`,
-      `[assets] art style empty left out: no game's pictures in it`,
+    // `art:check --list`: each folder the code knows, its names, and its pictures.
+    const listing = catalog.listing();
+    expect(listing.slice(0, 4)).toEqual([
+      'avalon/roles/merlin 梅林: 1 picture',
+      '  Merlin/style3_梅林.jfif',
+      'avalon/roles/percival 派西維爾: none',
+      'avalon/roles/servant 亞瑟的忠臣: 6 pictures',
     ]);
-    // No ART_DIR on disk: no styles, nothing logged.
-    const none: string[] = [];
-    expect(
-      new AssetCatalog([avalonGame as GameDef], (l) => none.push(l), join(art, 'nope')).stylesOf(
-        'avalon',
-      ),
-    ).toEqual([]);
-    expect(none).toEqual([]);
+    expect(listing).toContain('  servant/tcg/x.jfif');
+    expect(listing).toContain('avalon/roles/goodLancelot 善良蘭斯洛特 (kept for later): 1 picture');
+    expect(listing).toContain('werewolf/extras/badge 警徽 (kept for later): none');
+  });
+
+  it('a checkout’s empty folders: every role on its placeholder, said once per game', () => {
+    const art = artDir({'README.md': '# art/', 'avalon/roles/merlin/.gitkeep': ''});
+    const catalog = new AssetCatalog(prod, () => {}, art);
+    expect(catalog.report()).toEqual([
+      'role art: avalon 0/8 roles (0 pictures), werewolf 0/10 roles (0 pictures)',
+      '[art] avalon: no picture for any role yet — the placeholders are used',
+      '[art] werewolf: no picture for any role yet — the placeholders are used',
+    ]);
+  });
+
+  it('without ART_DIR: the placeholders only, nothing logged, nothing to report', () => {
+    const logs: string[] = [];
+    const catalog = new AssetCatalog(prod, (l) => logs.push(l), join(tmpdir(), 'boardless-no-art'));
+    expect(catalog.artDir).toBeUndefined();
+    expect(catalog.report()).toEqual([]);
+    expect(catalog.listing()).toEqual([]);
+    expect(catalog.pool('avalon', 'roles/merlin')).toEqual([]);
+    expect(catalog.file('avalon', 'roles/merlin')).toBeDefined();
+    expect(logs).toEqual([]);
+  });
+
+  it('every role a game deals keeps a placeholder, so 🖼 is on every role card alike', () => {
+    const catalog = new AssetCatalog(prod, () => {});
+    for (const def of prod) {
+      for (const role of def.art!.roles) {
+        expect(
+          catalog.file(def.module.id, `roles/${role}`),
+          `${def.module.id} ${role}`,
+        ).toBeDefined();
+      }
+    }
+  });
+
+  it('tells a picture by its bytes', () => {
+    expect(sniffImage(PNG)).toBe('png');
+    expect(sniffImage(JPEG)).toBe('jpeg');
+    expect(sniffImage(WEBP)).toBe('WebP');
+    expect(sniffImage(Buffer.from('GIF89a', 'latin1'))).toBe('GIF');
+    expect(sniffImage(Buffer.from('\0\0\0\x18ftypheic', 'latin1'))).toBe('HEIC');
+    expect(sniffImage(Buffer.from('\0\0\0\x18ftypavif', 'latin1'))).toBe('AVIF');
+    expect(sniffImage(PSD)).toBeUndefined();
+    expect(sniffImage(new Uint8Array())).toBeUndefined();
+  });
+
+  it('sorts by code point', () => {
+    expect(['😀', '～', 'a', 'Z', 'é'].sort(byCodePoint)).toEqual(['Z', 'a', 'é', '～', '😀']);
   });
 });
 

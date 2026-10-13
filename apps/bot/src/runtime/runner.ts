@@ -2190,10 +2190,7 @@ export class GameRunner {
   /** The game's picture for this seat's role, if it has one on disk — in the game's art style when it has it. */
   private roleImageFile(live: LiveGame, seat: number): {asset: string; file: string} | undefined {
     const asset = live.def.ui.roleImage?.(live.def.module.view(live.state, {seat}));
-    const file =
-      asset === undefined
-        ? undefined
-        : this.o.assets?.file(live.def.module.id, asset, live.game.art);
+    const file = asset === undefined ? undefined : this.o.assets?.file(live.def.module.id, asset);
     return asset !== undefined && file !== undefined ? {asset, file} : undefined;
   }
 
