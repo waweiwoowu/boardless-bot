@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import {existsSync} from 'node:fs';
 import {
   deriveRng,
   isOpen,
@@ -42,6 +43,7 @@ import {
   type Audience,
   type TableContext,
 } from './context.js';
+import {pickPicture} from './pictures.js';
 import type {Scheduler} from './scheduler.js';
 
 /** A game being played: its row, its rules and UI, and its state rebuilt from the log (03 §9: cached in memory). */
@@ -192,6 +194,11 @@ export class GameRunner {
   private readonly records = new Set<string>();
   /** The deletion timer of each chat's 🖼 role picture, while one is shown (in memory). */
   private readonly imageTimers = new Map<number, unknown>();
+  /**
+   * The role picture each seat was dealt, by game: seat → asset id (`roles/merlin`), folded from the start of the log
+   * once per game and boot ({@link dealtOf}). The picking reads the deal, never the roles now (05 §5).
+   */
+  private readonly dealtArt = new Map<number, ReadonlyMap<number, string>>();
   /** Tables whose last game's outro is still running (in memory). */
   private readonly outros = new Map<number, Map<number, OutroChat>>();
   /**
@@ -1296,6 +1303,7 @@ export class GameRunner {
     for (const key of [...this.ending]) if (key.startsWith(`${gameId}:`)) this.ending.delete(key);
     this.forgetRefusals(gameId);
     for (const key of [...this.records]) if (key.startsWith(`${gameId}:`)) this.records.delete(key);
+    this.dealtArt.delete(gameId);
     const live = this.live.get(gameId);
     this.live.delete(gameId);
     if (live && this.byTable.get(live.game.table_id) === gameId)
@@ -1585,9 +1593,10 @@ export class GameRunner {
   private roleCard(live: LiveGame, ctx: TableContext, a: Audience): UiMessage {
     const {ui, module} = live.def;
     const card = ui.roleCard!(module.view(live.state, {seat: a.seat}), this.rc(ctx, a));
-    // 👁, and 🖼 beside it when the game has a picture for this seat's role.
+    // 👁, and 🖼 beside it when the game has a picture for this seat's role — every role has one, its placeholder at
+    // least, so 🖼 is on every role card alike.
     const peek = this.peekRow(live, ctx, a);
-    if (peek[0] && this.roleImageFile(live, a.seat)) {
+    if (peek[0] && this.hasRoleImage(live, a.seat)) {
       peek[0].push({
         label: tableCopy(a.lang).roleImageButton(),
         data: encodeCallback({
@@ -2187,11 +2196,68 @@ export class GameRunner {
     this.sections(live, ctx, a);
   }
 
-  /** The game's picture for this seat's role, if it has one on disk — in the game's art style when it has it. */
+  /** The asset id of the picture for this seat's role now (`roles/merlin`), if the game names one. */
+  private roleAsset(live: LiveGame, seat: number): string | undefined {
+    return live.def.ui.roleImage?.(live.def.module.view(live.state, {seat}));
+  }
+
+  /** Whether this seat's role has a picture: one under `ART_DIR`, or its placeholder. */
+  private hasRoleImage(live: LiveGame, seat: number): boolean {
+    const asset = this.roleAsset(live, seat);
+    return asset !== undefined && (this.o.assets?.has(live.def.module.id, asset) ?? false);
+  }
+
+  /**
+   * The seat's role picture (20261012_role-images 05): one of its role's pictures under `ART_DIR`, drawn from the
+   * game's seed over the roles dealt ({@link pickPicture}) — the same at every press and after a restart, different for
+   * seats that share a role while the pool lasts — else the role's placeholder. **Never logged:** a picture's path
+   * holds its role. A picture gone from disk since the boot gives the placeholder (a failed upload's log line would
+   * name its path).
+   */
   private roleImageFile(live: LiveGame, seat: number): {asset: string; file: string} | undefined {
-    const asset = live.def.ui.roleImage?.(live.def.module.view(live.state, {seat}));
-    const file = asset === undefined ? undefined : this.o.assets?.file(live.def.module.id, asset);
-    return asset !== undefined && file !== undefined ? {asset, file} : undefined;
+    const asset = this.roleAsset(live, seat);
+    const {assets} = this.o;
+    if (asset === undefined || !assets) return undefined;
+    const game = live.def.module.id;
+    const drawn = pickPicture({
+      seed: live.game.seed,
+      game,
+      seat,
+      dealt: this.dealtOf(live),
+      now: asset,
+      pool: assets.pool(game, asset),
+    });
+    const file = drawn !== undefined && existsSync(drawn) ? drawn : assets.file(game, asset);
+    return file === undefined ? undefined : {asset, file};
+  }
+
+  /**
+   * The picture each seat was dealt: the first role its view named, folded from the start of the log until every seat
+   * has one (the deal is the log's first event) — so a role that changes later moves nobody else's picture (05 §5).
+   * Once per game and boot.
+   */
+  private dealtOf(live: LiveGame): ReadonlyMap<number, string> {
+    const known = this.dealtArt.get(live.game.id);
+    if (known) return known;
+    const {module, ui} = live.def;
+    const dealt = new Map<number, string>();
+    let state = module.initial();
+    for (const row of this.o.store.games.events(live.game.id)) {
+      state = module.evolve(state, JSON.parse(row.payload_json) as GameEvent);
+      for (let seat = 1; seat <= live.game.player_count; seat++) {
+        if (dealt.has(seat)) continue;
+        let asset: string | undefined;
+        try {
+          asset = ui.roleImage?.(module.view(state, {seat}));
+        } catch {
+          // A state between two of the deal's events may not have a view yet: no role shown so far.
+        }
+        if (asset !== undefined) dealt.set(seat, asset);
+      }
+      if (dealt.size === live.game.player_count) break;
+    }
+    this.dealtArt.set(live.game.id, dealt);
+    return dealt;
   }
 
   /** The role picture's slot: tracked, so it can be deleted (a section slot nothing else draws into). */

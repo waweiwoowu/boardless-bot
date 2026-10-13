@@ -1,3 +1,6 @@
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, sep} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, type AvalonEvent, type RoleId} from '@boardless/game-avalon';
@@ -20,8 +23,12 @@ const games = [avalonGame as GameDef, toyGame as GameDef];
 const HINT = tableCopy('zh').tableHint();
 
 /** Five people at an Avalon table (4821), seat 1 leading first, started. */
-async function started(opts: {settings?: string[]} = {}) {
-  const w = world({codes: ['4821'], games});
+async function started(opts: {settings?: string[]; artDir?: string} = {}) {
+  const w = world({
+    codes: ['4821'],
+    games,
+    ...(opts.artDir ? {config: {artDir: opts.artDir}} : {}),
+  });
   await w.say(ming, '/new 阿瓦隆');
   for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
   await w.tap(ming, '設定');
@@ -1298,6 +1305,85 @@ describe('🖼 the role picture (game images, 2026-10-05)', () => {
     await w.say(ming, '/end');
     await w.tap(ming, '確定結束');
     expect(w.transport.get(wang.id, shown.id)!.deleted).toBe(true);
+  });
+});
+
+describe('🖼 role pictures from ART_DIR (20261012_role-images 05)', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+
+  /** An ART_DIR: three servant pictures, one of Merlin's (a .jfif), nothing for the other roles. */
+  function artDir(): string {
+    const dir = mkdtempSync(join(tmpdir(), 'boardless-art-'));
+    const put = (path: string, bytes: Buffer) => {
+      mkdirSync(join(dir, path, '..'), {recursive: true});
+      writeFileSync(join(dir, path), bytes);
+    };
+    put('avalon/roles/servant/Gemini_Generated_Image_7c6o3f.jfif', JPEG);
+    put('avalon/roles/servant/b.png', PNG);
+    put('avalon/roles/servant/tcg/c.png', PNG);
+    put('avalon/roles/merlin/style3_梅林.jfif', JPEG);
+    return dir;
+  }
+
+  /** The file of the last picture a person's 🖼 sent. */
+  async function shown(w: World, p: Person): Promise<string> {
+    await w.tap(p, p.lang === 'en' ? 'Role picture' : '角色圖');
+    return w.transport.messages(p.id).findLast((m) => m.message.photo)!.message.photo!.file!;
+  }
+
+  it('deals each seat one of its role’s pictures — servants different ones, the same at every press and after a restart', async () => {
+    const art = artDir();
+    try {
+      // 基本版 at five: Merlin, two servants, the Assassin, a minion.
+      const {w, gameId, roles} = await started({settings: ['角色：標準'], artDir: art});
+      const seatsOf = (role: RoleId) => FIVE.filter((_, i) => roles[i] === role);
+      const [s1, s2] = seatsOf('servant');
+      const servants = [await shown(w, s1!), await shown(w, s2!)];
+      for (const file of servants)
+        expect(file.startsWith(join(art, 'avalon', 'roles', 'servant'))).toBe(true);
+      expect(servants[0]).not.toBe(servants[1]); // Q43: different pictures while the pool lasts
+      expect(await shown(w, seatsOf('merlin')[0]!)).toBe(
+        join(art, 'avalon', 'roles', 'merlin', 'style3_梅林.jfif'),
+      );
+      // No picture of the Assassin's in ART_DIR: its placeholder, from the game's package.
+      expect(await shown(w, seatsOf('assassin')[0]!)).toMatch(
+        /assets[\\/]roles[\\/]assassin\.png$/,
+      );
+      // A second press: the same picture.
+      expect(await shown(w, s1!)).toBe(servants[0]);
+      // The log names no file, and no role: the press is pk:4821:N:img.
+      expect(
+        w.logs.some((l) => l.includes(art) || /servant|merlin|Gemini|\.jfif|\.png/.test(l)),
+      ).toBe(false);
+      // After a restart: the same pictures, from the game's seed and its deal.
+      w.runner.stop();
+      const again = world({
+        store: w.store,
+        scheduler: w.scheduler,
+        transport: w.transport,
+        games,
+        config: {artDir: art},
+      });
+      again.runner.recover(again.scheduler.now());
+      await again.settle();
+      expect([await shown(again, s1!), await shown(again, s2!)]).toEqual(servants);
+      expect(again.store.games.get(gameId)!.art).toBeNull();
+    } finally {
+      rmSync(art, {recursive: true, force: true});
+    }
+  });
+
+  it('falls back to the placeholder for a picture gone from disk since the boot', async () => {
+    const art = artDir();
+    try {
+      const {w, roles} = await started({settings: ['角色：標準'], artDir: art});
+      const merlin = FIVE[roles.indexOf('merlin')]!;
+      rmSync(join(art, 'avalon', 'roles', 'merlin'), {recursive: true, force: true});
+      expect(await shown(w, merlin)).toMatch(/assets[\\/]roles[\\/]merlin\.png$/);
+    } finally {
+      rmSync(art, {recursive: true, force: true});
+    }
   });
 });
 
