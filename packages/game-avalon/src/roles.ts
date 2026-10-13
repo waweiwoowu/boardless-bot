@@ -1,4 +1,4 @@
-import type {Seat} from '@boardless/engine';
+import type {ArtName, Seat} from '@boardless/engine';
 
 /**
  * Avalon's roles and its two official tables (05 §2–§3): the good/evil split and the team size of each quest, per
@@ -21,6 +21,22 @@ export const ROLES: readonly RoleId[] = [
   'mordred',
   'oberon',
   'minion',
+];
+
+/**
+ * Roles not built yet whose ids are fixed (20261012_role-images 06 §3: the friend's card page, 阿瓦隆擴充): their
+ * pictures may wait in `art/avalon/roles/<id>/` until the role is built — under this id, moved into {@link ROLES}.
+ */
+export const RESERVED_ROLES: readonly ArtName[] = [
+  {id: 'goodLancelot', zh: '善良蘭斯洛特', en: 'Good Lancelot'},
+  {id: 'evilLancelot', zh: '邪惡蘭斯洛特', en: 'Evil Lancelot'},
+];
+
+/** Pictures that aren't roles (06 §4), in `art/avalon/extras/<id>/`: none is shown yet. */
+export const EXTRAS: readonly ArtName[] = [
+  {id: 'back', zh: '牌背', en: 'Card back'},
+  {id: 'lady', zh: '湖中女神', en: 'Lady of the Lake'},
+  {id: 'excalibur', zh: '王者之劍', en: 'Excalibur'},
 ];
 
 export const TEAM_OF: Readonly<Record<RoleId, Team>> = {
