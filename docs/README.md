@@ -15,7 +15,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Set up the test bot and run Boardless on my PC | [development.md](development.md) |
 | Deploy to the Docker container, check it, roll back | [deployment.md](deployment.md) |
 | Know every environment variable and its default | [configuration.md](configuration.md) |
-| Add an art style (畫風), or replace the default pictures | [art-styles.md](art-styles.md) |
+| Add role pictures (角色圖) — a folder per role — or replace the placeholders | [role-art.md](role-art.md) (畫圖的人：[繁體中文](role-art.zh-TW.md)) |
 | Host an Avalon table: the flow, the settings, who knows what | [games/avalon.md](games/avalon.md) |
 | Host a Werewolf table: the night, the day, the house rules | [games/werewolf.md](games/werewolf.md) |
 | Play a test table alone (fake players), or simulate ten players in the console | [development.md](development.md#playing-a-test-table) |
@@ -67,8 +67,9 @@ evening of 2026-10-06, [15](../.tasks/analysis/20261002_party-game-telegram-bot/
 three bugs — above all, a dying player's 👁 showed every role during their own last words at a 上帝視角 table — and five
 requests the owner decided (Q27–Q31). **All of it is built on `feat/live-check-2`**: the fixes; Werewolf's two-part
 night (🌙 夜晚兩段, on in person); the game record as a button on the review (`/history` unlisted); timers with ➖ / ➕ and
-不限時, and a countdown in their last 10 seconds; art styles ([how to add one](art-styles.md)). Until a build with it
-runs, keep 👻 上帝視角 off. It is merged and the owner checked it on the test bot (2026-10-09): three small changes followed
+不限時, and a countdown in their last 10 seconds; art styles (since replaced by a folder of pictures per role:
+[role-art.md](role-art.md)). It runs on `@BoardlessBot` since 2026-10-13 (with
+`feat/role-images`' build); before that, 👻 上帝視角 had to stay off. It is merged and the owner checked it on the test bot (2026-10-09): three small changes followed
 (a timer's middle button sets 不限時 and gives the time before back, a countdown tick at 4 s, the two-part night's
 steps said plainly), and friends played it in person (2026-10-11): from it, the witch's steps she can't use became
 guesses (Q33), 🏁 asks on the message it was pressed on, and the end waits for each player's ▶️ —

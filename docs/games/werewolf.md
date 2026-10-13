@@ -245,8 +245,11 @@ own badge, last words and any shot are over, never during them.
 ## Role pictures
 
 The role card has **🖼 角色圖** beside 👁: your role's picture, **blurred** (tap to see) and protected, deleted after
-**15 seconds**. The pictures are placeholders for now (a pale card: blue for good, red for the wolves); they live in
-`packages/game-werewolf/assets/roles/` as PNG (JPEG works too) and can be replaced file by file.
+**15 seconds** (once the game is over, 🖼 still answers and the picture stays, until the table's next game).
+**Each role has a folder of pictures** (`art/werewolf/roles/<role>/`): every game, each player gets
+one of their role's, the same all game long; players who share a role (the wolves, the villagers) get different ones
+while there are enough. A role whose folder is empty shows its placeholder (a pale card: blue for good, red for the
+wolves, in `packages/game-werewolf/assets/roles/`). Adding pictures: [role-art.md](../role-art.md).
 
 ## Anti-peek, around one table
 
@@ -342,7 +345,7 @@ Anything else — a good player at night, someone out of turn, anyone during a v
 
 **Found in the two-account live check** (the evening of 2026-10-06,
 [15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) and fixed on
-`feat/live-check-2` — until a build with it runs, keep 👻 上帝視角 off:
+`feat/live-check-2` — on `@BoardlessBot` since 2026-10-13 (before that, 👻 上帝視角 had to stay off):
 
 - **上帝視角 during one's own last words:** a dead player's 👁 showed every role from the moment of death, so a hunter or
   a wolf king could aim, a white wolf king take and a sheriff pass the badge knowing every role. The sight now begins

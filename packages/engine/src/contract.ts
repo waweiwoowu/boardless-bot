@@ -455,6 +455,27 @@ export interface Section {
   bump?: string;
 }
 
+/** A role not built yet, or a picture that isn't a role: its id — its folder's name under `ART_DIR` — and its names. */
+export interface ArtName {
+  id: string;
+  zh: string;
+  en: string;
+}
+
+/**
+ * What a game's role pictures may be called (20261012_role-images 04, 06): the folders the bot reads under
+ * `ART_DIR/<game>/` — `roles/<id>/` and `extras/<id>/`, each a pool of pictures with any file names. The bot stays
+ * generic: it tells a role it deals from one kept for later, and either from a misspelt folder ("did you mean…").
+ */
+export interface GameArt {
+  /** Every role the game deals, by id (`roles/<id>`, the asset ids `GameUi.roleImage` names): its pictures are dealt. */
+  roles: readonly string[];
+  /** Roles not built yet whose ids are fixed — a reserved id is a promise: their pictures wait, kept for later. */
+  reserved: readonly ArtName[];
+  /** Pictures that aren't roles (a card back, the Lady of the Lake): `extras/<id>/`, kept for later. */
+  extras: readonly ArtName[];
+}
+
 /**
  * A game as the registry holds it: its rules and its UI. The `any` defaults are what let one list hold games of
  * different types; each game is fully typed inside its own package.
@@ -470,7 +491,10 @@ export interface GameDef<
   ui: GameUi<View, Action, Settings>;
   /**
    * The game's images: an absolute folder holding `manifest.json` (asset id → `{file, alt?}`) and the files (PNG or
-   * JPEG), shipped with the game's package (`packages/game-<id>/assets/`). Absent: a game without pictures.
+   * JPEG), shipped with the game's package (`packages/game-<id>/assets/`) — the placeholders, the picture a role shows
+   * while its folder under `ART_DIR` is empty. Absent: a game without pictures.
    */
   assets?: string;
+  /** The ids its role pictures go by under `ART_DIR` ({@link GameArt}). Absent: a game without role art. */
+  art?: GameArt;
 }

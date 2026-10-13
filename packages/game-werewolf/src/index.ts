@@ -7,6 +7,7 @@ import {
   type WerewolfState,
   type WerewolfView,
 } from './rules.js';
+import {EXTRAS, RESERVED_ROLES, ROLES} from './roles.js';
 import type {WerewolfSettings} from './settings.js';
 import {werewolfUi} from './ui.js';
 
@@ -19,6 +20,7 @@ import {werewolfUi} from './ui.js';
  */
 export {werewolfRules, werewolfUi};
 export {
+  EXTRAS,
   GODS,
   isGod,
   isWolf,
@@ -26,6 +28,7 @@ export {
   MIN_PLAYERS,
   presetWolves,
   PRESETS,
+  RESERVED_ROLES,
   ROLE_DEFS,
   ROLES,
   seatsWith,
@@ -91,6 +94,8 @@ export const werewolfGame: GameDef<
 > = {
   module: werewolfRules,
   ui: werewolfUi,
-  // packages/game-werewolf/assets, beside dist/: the role pictures and their manifest (copied into the image too).
+  // packages/game-werewolf/assets, beside dist/: the placeholder role pictures and their manifest (in the image too).
   assets: fileURLToPath(new URL('../assets/', import.meta.url)),
+  // The role pictures' folders under ART_DIR (20261012_role-images): art/werewolf/roles/<id>/, …/extras/<id>/.
+  art: {roles: ROLES, reserved: RESERVED_ROLES, extras: EXTRAS},
 };

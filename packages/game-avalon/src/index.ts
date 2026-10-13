@@ -7,6 +7,7 @@ import {
   type AvalonState,
   type AvalonView,
 } from './rules.js';
+import {EXTRAS, RESERVED_ROLES, ROLES} from './roles.js';
 import type {AvalonSettings} from './settings.js';
 import {avalonUi} from './ui.js';
 
@@ -25,6 +26,8 @@ export {
   MAX_PLAYERS,
   MIN_PLAYERS,
   nextLeader,
+  EXTRAS,
+  RESERVED_ROLES,
   ROLES,
   TEAM_OF,
   teamSize,
@@ -64,6 +67,8 @@ export const avalonGame: GameDef<
 > = {
   module: avalonRules,
   ui: avalonUi,
-  // packages/game-avalon/assets, beside dist/: the role pictures and their manifest (copied into the image too).
+  // packages/game-avalon/assets, beside dist/: the placeholder role pictures and their manifest (in the image too).
   assets: fileURLToPath(new URL('../assets/', import.meta.url)),
+  // The role pictures' folders under ART_DIR (20261012_role-images): art/avalon/roles/<id>/, art/avalon/extras/<id>/.
+  art: {roles: ROLES, reserved: RESERVED_ROLES, extras: EXTRAS},
 };

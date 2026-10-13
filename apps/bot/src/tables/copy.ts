@@ -93,11 +93,6 @@ export function tableCopy(lang: Lang) {
 
     // the host's menus, drawn on the host's own lobby card
     settingsMenu: () => t('⚙️ 點一下切換設定：', '⚙️ Tap a setting to change it:'),
-    /** 🎨 畫風 (Q31): the pictures' style, the host's choice like the mode. */
-    artSetting: (name: string) => t(`🎨 畫風：${name}`, `🎨 Art: ${name}`),
-    artLine: (name: string) => t(`🎨 畫風：${name}`, `🎨 Art: ${name}`),
-    artDefault: () => t('預設', 'default'),
-    artRandom: () => t('🎲 每局隨機', '🎲 a new one each game'),
     modeSetting: (mode: Mode) =>
       t('模式：', 'Mode: ') + (mode === 'online' ? t('線上', 'online') : t('面對面', 'in person')),
     modeNote: () =>
@@ -388,6 +383,9 @@ export function tableCopy(lang: Lang) {
         `🖼 角色圖在最下面，${seconds} 秒後刪除`,
         `🖼 Your picture is at the bottom, gone in ${seconds} s`,
       ),
+    /** 🖼 once the game is over (the owner's check, 2026-10-13): the roles are out, so the picture stays. */
+    roleImageCaptionKept: () => t('🖼 你的角色（點一下顯示）', '🖼 Your role (tap to reveal)'),
+    roleImageKept: () => t('🖼 角色圖在最下面', '🖼 Your picture is at the bottom'),
     noRoleImage: () => t('這局沒有角色圖', 'No role picture in this game'),
     /** A finished game's result, alone in the chat until this is pressed (no timer since the owner's check, 2026-10-11). */
     outroButton: () => t('▶️ 看復盤', '▶️ See the review'),

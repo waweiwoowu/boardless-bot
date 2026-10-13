@@ -1,3 +1,6 @@
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame} from '@boardless/game-avalon';
@@ -27,8 +30,12 @@ const NO_SHERIFF = '⭐ 警長';
 const ONE_PART = '🌙 夜晚兩段';
 
 /** Six people at a 狼人殺 table (4821), started — in person unless `online`. */
-async function started(opts: {online?: boolean; settings?: string[]} = {}) {
-  const w = world({codes: ['4821'], games});
+async function started(opts: {online?: boolean; settings?: string[]; artDir?: string} = {}) {
+  const w = world({
+    codes: ['4821'],
+    games,
+    ...(opts.artDir ? {config: {artDir: opts.artDir}} : {}),
+  });
   await w.say(ming, '/new 狼人殺');
   for (const p of SIX.slice(1)) await w.say(p, '/join 4821');
   if (opts.online || opts.settings) {
@@ -760,5 +767,38 @@ describe('P5 at a table of 狼人殺', () => {
     expect(types().indexOf('ElectionEnded')).toBeLessThan(types().indexOf('DawnBroke'));
     expect(w.pinned(hua)[0]).toContain(' 1 號 小明 🏠　⭐ 警長');
     expect(w.pinned(hua)[0]).toContain('⭐ 第 1 天：只有 1 號 小明 在選：當選警長');
+  });
+});
+
+describe('🖼 role pictures from ART_DIR (20261012_role-images 05)', () => {
+  it('gives the two wolves different pictures and the villagers the one there is', async () => {
+    const art = mkdtempSync(join(tmpdir(), 'boardless-art-'));
+    try {
+      const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      for (const path of ['wolf/a.png', 'wolf/b.png', 'villager/v.png']) {
+        mkdirSync(join(art, 'werewolf', 'roles', path, '..'), {recursive: true});
+        writeFileSync(join(art, 'werewolf', 'roles', path), PNG);
+      }
+      // Six seats: two wolves, the seer, the witch, two villagers.
+      const {w, roles, bySeat} = await started({artDir: art});
+      const shown = async (seat: number) => {
+        const p = bySeat[seat - 1]!;
+        await w.tap(p, p.lang === 'en' ? 'Role picture' : '角色圖');
+        return w.transport.messages(p.id).findLast((m) => m.message.photo)!.message.photo!.file!;
+      };
+      const wolves = await Promise.all(seatsOf(roles, (r) => r === 'wolf').map(shown));
+      expect(wolves).toHaveLength(2);
+      expect(new Set(wolves).size).toBe(2);
+      const villagers = [];
+      for (const seat of seatsOf(roles, (r) => r === 'villager')) villagers.push(await shown(seat));
+      expect(villagers).toEqual([
+        join(art, 'werewolf', 'roles', 'villager', 'v.png'),
+        join(art, 'werewolf', 'roles', 'villager', 'v.png'),
+      ]);
+      const [seer] = seatsOf(roles, (r) => r === 'seer');
+      expect(await shown(seer!)).toMatch(/assets[\\/]roles[\\/]seer\.png$/);
+    } finally {
+      rmSync(art, {recursive: true, force: true});
+    }
   });
 });

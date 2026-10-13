@@ -106,7 +106,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     store = openStore(dbPath);
   }
   const games = createRegistry(opts.games ?? gamesFor(config), {prod: config.appEnv === 'prod'});
-  // Each game's pictures (its assets/manifest.json), read once (03 §3, game images).
+  // Each game's pictures, read once: its placeholders (assets/manifest.json, 03 §3) and its role art under ART_DIR.
   const assets = new AssetCatalog(games.list(), log, config.artDir);
   // The dev tools are built only outside prod with DEV_FAKE_PLAYERS on (the first of two guards): fake players, and the
   // owner's 🎭, 矛盾 and 🔮 (16) — their preferences, their lobby card's 🧪, their board's 矛盾 and roles.
@@ -153,7 +153,6 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     runner,
     scheduler,
     log,
-    assets,
     ...(opts.code ? {code: opts.code} : {}),
     ...(opts.shuffle ? {shuffle: opts.shuffle} : {}),
     ...(devPrefs && devOwner !== undefined ? {dev: {owner: devOwner, prefs: devPrefs}} : {}),

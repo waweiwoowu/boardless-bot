@@ -97,7 +97,7 @@ answers like an unknown command.
 
 | Key | Default | What it does |
 |---|---|---|
-| `ART_DIR` | `<repo>/art` (`/art` in the container) | Art styles beyond the default (畫風, Q31): `<style>/style.json` and `<style>/<game>/manifest.json`, read once at boot; a missing folder means none. Git-ignored and never in the image — compose mounts the repo's `art/` read-only. How to add one: [art-styles.md](art-styles.md). A relative path resolves against the repo root; on Windows in dev, never `/art` (that is `C:\art`). |
+| `ART_DIR` | `<repo>/art` (`/art` in the container) | The role pictures: `<game>/roles/<role>/` and `<game>/extras/<name>/`, any number of PNG or JPEG pictures under any names, read once at boot; a missing folder means the placeholders only. Its folders are in git, its pictures are not, and it is never in the image — compose mounts the repo's `art/` read-only. How to add pictures: [role-art.md](role-art.md); `pnpm art:check` reports on it. A relative path resolves against the repo root; on Windows in dev, never `/art` (that is `C:\art`). |
 | `BACKUP_KEEP_DAYS` | `14` | Nightly backups of the database — one per day, from 04:00 in `TZ` — go to `DATA_DIR/backups` (`/data/backups` in the volume) and are kept this many days (1–365); the newest always stays. The owner's `/admin backup` takes one at once. |
 
 ### Coming with later phases

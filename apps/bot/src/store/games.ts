@@ -22,7 +22,10 @@ export interface GameRow {
   snapshot_seq: number;
   started_at: number;
   ended_at: number | null;
-  /** The art style it was dealt with (schema v4, Q31): null = the default pictures. */
+  /**
+   * The art style it was dealt with (schema v4, Q31). Unused since the role-images redesign removed the styles
+   * (20261012_role-images): null in every game since — the column stays, migrations being additive.
+   */
   art: string | null;
 }
 
@@ -62,8 +65,6 @@ export interface NewGame {
   mode: Mode;
   playerCount: number;
   startStep: number;
-  /** The art style (Q31): null = the default pictures. */
-  art?: string | null;
 }
 
 export interface NewEvent {
@@ -94,12 +95,12 @@ export class GameRepo {
     return this.db
       .prepare(
         `INSERT INTO games (table_id, game_type, rules_version, seed, settings_json, mode, player_count,
-                            start_step, status, started_at, art)
+                            start_step, status, started_at)
          VALUES (@tableId, @gameType, @rulesVersion, @seed, @settingsJson, @mode, @playerCount, @startStep,
-                 'playing', @now, @art)
+                 'playing', @now)
          RETURNING *`,
       )
-      .get({...game, art: game.art ?? null, now}) as GameRow;
+      .get({...game, now}) as GameRow;
   }
 
   get(id: number): GameRow | undefined {

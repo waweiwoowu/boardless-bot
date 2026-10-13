@@ -1,6 +1,6 @@
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join, sep} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, type AvalonEvent, type RoleId} from '@boardless/game-avalon';
@@ -23,8 +23,12 @@ const games = [avalonGame as GameDef, toyGame as GameDef];
 const HINT = tableCopy('zh').tableHint();
 
 /** Five people at an Avalon table (4821), seat 1 leading first, started. */
-async function started(opts: {settings?: string[]} = {}) {
-  const w = world({codes: ['4821'], games});
+async function started(opts: {settings?: string[]; artDir?: string} = {}) {
+  const w = world({
+    codes: ['4821'],
+    games,
+    ...(opts.artDir ? {config: {artDir: opts.artDir}} : {}),
+  });
   await w.say(ming, '/new 阿瓦隆');
   for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
   await w.tap(ming, '設定');
@@ -1302,76 +1306,162 @@ describe('🖼 the role picture (game images, 2026-10-05)', () => {
     await w.tap(ming, '確定結束');
     expect(w.transport.get(wang.id, shown.id)!.deleted).toBe(true);
   });
+
+  it('keeps answering after a finished game, like 👁 — the same picture, kept — until the next game (2026-10-13)', async () => {
+    const {w, roles} = await started();
+    const asSeen = async () => {
+      expect(await w.tap(hua, '角色圖')).toEqual({text: '🖼 角色圖在最下面，15 秒後刪除'});
+      return w.transport.last(hua.id)!.message.photo!.file;
+    };
+    const during = await asSeen();
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const leader = FIVE[attempt - 1]!;
+      await w.say(leader, '1 2');
+      await w.tap(leader, leader.lang === 'en' ? 'Confirm' : '確認隊伍');
+      await voteAll(w, [false, false, false, false, false]);
+    }
+    expect(w.runner.gameOf(w.tableOf(ming)!.id)).toBeUndefined(); // over: evil wins
+    // The owner's live check: it answered 已過期 here. Now the picture comes, as during the game, but stays.
+    expect(await w.tap(hua, '角色圖')).toEqual({text: '🖼 角色圖在最下面'});
+    const after = w.transport.last(hua.id)!;
+    expect(after.message).toMatchObject({
+      text: '🖼 你的角色（點一下顯示）',
+      photo: {asset: `roles/${roles[1]}`, file: during, spoiler: true},
+      protect: true,
+      silent: true,
+    });
+    w.scheduler.advance(60 * 60_000);
+    await w.settle();
+    expect(w.transport.get(hua.id, after.id)!.deleted).toBe(false); // an hour later: still there
+    // A second press replaces it; 👁 answers too.
+    await w.tap(hua, '角色圖');
+    expect(w.transport.get(hua.id, after.id)!.deleted).toBe(true);
+    const kept = w.transport.last(hua.id)!;
+    expect(await w.tap(hua, '看身分')).toEqual({text: expect.stringMatching(/^你是/), alert: true});
+    // The next game: the kept picture goes, and the last game's 🖼 has expired.
+    const old = w.find(hua, '角色圖').data;
+    await w.tap(ming, '再來一局');
+    expect(w.transport.get(hua.id, kept.id)!.deleted).toBe(true);
+    expect(await w.pressData(hua, old)).toEqual({text: '這個按鈕已過期'});
+  });
+
+  it('has expired after a game ended early, like 👁', async () => {
+    const {w} = await started();
+    const old = w.find(hua, '角色圖').data;
+    await w.say(ming, '/end');
+    await w.tap(ming, '確定結束');
+    expect(await w.pressData(hua, old)).toEqual({text: '這個按鈕已過期'});
+  });
+
+  it('a picture kept after the end goes when the table closes', async () => {
+    const {w} = await started();
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const leader = FIVE[attempt - 1]!;
+      await w.say(leader, '1 2');
+      await w.tap(leader, leader.lang === 'en' ? 'Confirm' : '確認隊伍');
+      await voteAll(w, [false, false, false, false, false]);
+    }
+    await w.tap(amy, 'Role picture');
+    const kept = w.transport.last(amy.id)!;
+    expect(kept.message.text).toBe('🖼 Your role (tap to reveal)');
+    await w.tap(ming, '結束牌桌'); // on the post-game card: it asks in place
+    await w.tap(ming, '確定結束牌桌');
+    expect(w.transport.get(amy.id, kept.id)!.deleted).toBe(true);
+  });
 });
 
-describe('🎨 畫風 (art styles, Q31)', () => {
-  /** An ART_DIR with one style that has Merlin's picture only (the rest fall back to the default's). */
+describe('🖼 role pictures from ART_DIR (20261012_role-images 05)', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+
+  /** An ART_DIR: three servant pictures, one of Merlin's (a .jfif), nothing for the other roles. */
   function artDir(): string {
     const dir = mkdtempSync(join(tmpdir(), 'boardless-art-'));
-    mkdirSync(join(dir, 'watercolor', 'avalon', 'roles'), {recursive: true});
-    writeFileSync(
-      join(dir, 'watercolor', 'style.json'),
-      JSON.stringify({name: {zh: '水彩', en: 'Watercolour'}}),
-    );
-    writeFileSync(
-      join(dir, 'watercolor', 'avalon', 'roles', 'merlin.png'),
-      Buffer.from([0x89, 0x50, 0x4e, 0x47]),
-    );
-    writeFileSync(
-      join(dir, 'watercolor', 'avalon', 'manifest.json'),
-      JSON.stringify({'roles/merlin': {file: 'roles/merlin.png'}}),
-    );
+    const put = (path: string, bytes: Buffer) => {
+      mkdirSync(join(dir, path, '..'), {recursive: true});
+      writeFileSync(join(dir, path), bytes);
+    };
+    put('avalon/roles/servant/Gemini_Generated_Image_7c6o3f.jfif', JPEG);
+    put('avalon/roles/servant/b.png', PNG);
+    put('avalon/roles/servant/tcg/c.png', PNG);
+    put('avalon/roles/merlin/style3_梅林.jfif', JPEG);
     return dir;
   }
 
-  it('offers the styles on ⚙️ — the default, each one, 🎲 — and deals a game with the one chosen', async () => {
+  /** The file of the last picture a person's 🖼 sent. */
+  async function shown(w: World, p: Person): Promise<string> {
+    await w.tap(p, p.lang === 'en' ? 'Role picture' : '角色圖');
+    return w.transport.messages(p.id).findLast((m) => m.message.photo)!.message.photo!.file!;
+  }
+
+  it('deals each seat one of its role’s pictures — servants different ones, the same at every press and after a restart', async () => {
     const art = artDir();
     try {
-      const w = world({codes: ['4821'], games, config: {artDir: art}});
-      await w.say(ming, '/new 阿瓦隆');
-      for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
-      await w.tap(ming, '設定');
-      const labels = () => w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label);
-      expect(labels()).toContain('🎨 畫風：預設');
-      await w.tap(ming, '畫風');
-      expect(labels()).toContain('🎨 畫風：水彩');
-      expect(w.pinned(hua)[0]).toContain('🎨 畫風：水彩');
-      expect(w.pinned(amy)[0]).toContain('🎨 Art: Watercolour');
-      await w.tap(ming, '畫風');
-      expect(labels()).toContain('🎨 畫風：🎲 每局隨機');
-      await w.tap(ming, '畫風');
-      expect(labels()).toContain('🎨 畫風：預設');
-      expect(w.pinned(hua)[0]).not.toContain('畫風');
-      await w.tap(ming, '畫風'); // 水彩 again
-      await w.tap(ming, '返回');
-      await w.say(ming, '/go');
-      const table = w.tableOf(ming)!;
-      const game = w.store.games.get(w.runner.gameOf(table.id)!)!;
-      expect(game.art).toBe('watercolor');
-      // 🖼: the style's picture for the role it has, the default's for one it lacks.
-      const sent = async (p: Person) => {
-        await w.tap(p, p.lang === 'en' ? 'Role picture' : '角色圖');
-        return w.transport.messages(p.id).findLast((m) => m.message.photo)!.message.photo!.file;
-      };
-      const roles = JSON.parse(w.store.games.events(game.id)[0]!.payload_json).roles as string[];
-      const merlin = FIVE[roles.indexOf('merlin')]!;
-      const other = FIVE[roles.findIndex((r) => r !== 'merlin')]!;
-      expect(await sent(merlin)).toBe(join(art, 'watercolor', 'avalon', 'roles', 'merlin.png'));
-      expect(await sent(other)).not.toContain(art);
+      // 基本版 at five: Merlin, two servants, the Assassin, a minion.
+      const {w, gameId, roles} = await started({settings: ['角色：標準'], artDir: art});
+      const seatsOf = (role: RoleId) => FIVE.filter((_, i) => roles[i] === role);
+      const [s1, s2] = seatsOf('servant');
+      const servants = [await shown(w, s1!), await shown(w, s2!)];
+      for (const file of servants)
+        expect(file.startsWith(join(art, 'avalon', 'roles', 'servant'))).toBe(true);
+      expect(servants[0]).not.toBe(servants[1]); // Q43: different pictures while the pool lasts
+      expect(await shown(w, seatsOf('merlin')[0]!)).toBe(
+        join(art, 'avalon', 'roles', 'merlin', 'style3_梅林.jfif'),
+      );
+      // No picture of the Assassin's in ART_DIR: its placeholder, from the game's package.
+      expect(await shown(w, seatsOf('assassin')[0]!)).toMatch(
+        /assets[\\/]roles[\\/]assassin\.png$/,
+      );
+      // A second press: the same picture.
+      expect(await shown(w, s1!)).toBe(servants[0]);
+      // The log names no file, and no role: the press is pk:4821:N:img.
+      expect(
+        w.logs.some((l) => l.includes(art) || /servant|merlin|Gemini|\.jfif|\.png/.test(l)),
+      ).toBe(false);
+      // After a restart: the same pictures, from the game's seed and its deal.
+      w.runner.stop();
+      const again = world({
+        store: w.store,
+        scheduler: w.scheduler,
+        transport: w.transport,
+        games,
+        config: {artDir: art},
+      });
+      again.runner.recover(again.scheduler.now());
+      await again.settle();
+      expect([await shown(again, s1!), await shown(again, s2!)]).toEqual(servants);
+      expect(again.store.games.get(gameId)!.art).toBeNull();
     } finally {
       rmSync(art, {recursive: true, force: true});
     }
   });
 
-  it('shows no 🎨 when there is no style, and a style gone from disk deals the default', async () => {
+  it('falls back to the placeholder for a picture gone from disk since the boot', async () => {
+    const art = artDir();
+    try {
+      const {w, roles} = await started({settings: ['角色：標準'], artDir: art});
+      const merlin = FIVE[roles.indexOf('merlin')]!;
+      rmSync(join(art, 'avalon', 'roles', 'merlin'), {recursive: true, force: true});
+      expect(await shown(w, merlin)).toMatch(/assets[\\/]roles[\\/]merlin\.png$/);
+    } finally {
+      rmSync(art, {recursive: true, force: true});
+    }
+  });
+});
+
+describe('no 🎨 (20261012_role-images: no art style to choose)', () => {
+  it('has no 🎨 on ⚙️ nor on the card; a stale 🎨 press has expired; a game is dealt no style', async () => {
     const w = world({codes: ['4821'], games});
     await w.say(ming, '/new 阿瓦隆');
     for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
     await w.tap(ming, '設定');
-    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).some((b) => b.label.includes('畫風'))).toBe(
-      false,
-    );
-    w.store.tables.setArt(w.tableOf(ming)!.id, 'watercolor', 0);
+    const card = w.transport.pinned(ming.id)[0]!;
+    expect(w.buttonsOf(card).some((b) => b.label.includes('🎨'))).toBe(false);
+    expect(card.message.text).not.toContain('🎨');
+    // A ⚙️ drawn before the deploy still carries 🎨 (h:<code>:<step>:art): it has expired, like any old button.
+    const {step} = w.tableOf(ming)!;
+    expect(await w.pressData(ming, `h:4821:${step}:art`)).toEqual({text: '這個按鈕已過期'});
+    expect(w.tableOf(ming)!.art).toBeNull();
     await w.tap(ming, '返回');
     await w.say(ming, '/go');
     expect(w.store.games.get(w.runner.gameOf(w.tableOf(ming)!.id)!)!.art).toBeNull();

@@ -12,9 +12,14 @@ dist/
 # Runtime data: the SQLite database (and, from P3, its backups)
 data/
 
-# Art styles beyond the default (畫風, Q31): outside git (big binaries, someone else's pictures) and outside the
-# image — mounted read-only in prod. Back them up as a private repo of their own: docs/art-styles.md.
-/art/
+# Role pictures (20261012_role-images): art/'s folders are in git — a .gitkeep in each role's and extra's folder, its
+# README and CREDITS — and the pictures are not (big binaries, someone else's pictures); outside the image too, mounted
+# read-only in prod. docs/role-art.md.
+/art/**
+!/art/**/
+!/art/**/.gitkeep
+!/art/README.md
+!/art/CREDITS.md
 *.db
 *.db-wal
 *.db-shm

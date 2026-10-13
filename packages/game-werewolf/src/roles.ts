@@ -1,4 +1,4 @@
-import type {Seat} from '@boardless/engine';
+import type {ArtName, Seat} from '@boardless/engine';
 
 /**
  * 狼人殺's roles, its presets and its win checks (06 §1, §2, §5, §6): pure data and arithmetic. **The role registry**
@@ -97,6 +97,46 @@ export const ROLES: readonly RoleId[] = [
   'wolf',
   'wolfKing',
   'whiteWolf',
+];
+
+/**
+ * Roles not built yet whose ids are fixed (20261012_role-images 06 §3: the friend's card page — the Chinese apps'
+ * 擴充, then the 經典桌遊 of *The Werewolves of Miller's Hollow*): their pictures may wait in
+ * `art/werewolf/roles/<id>/` until the role is built — under this id, moved into {@link ROLES} and {@link ROLE_DEFS}.
+ */
+export const RESERVED_ROLES: readonly ArtName[] = [
+  {id: 'gravekeeper', zh: '守墓人', en: 'Gravekeeper'},
+  {id: 'demonHunter', zh: '獵魔人', en: 'Demon Hunter'},
+  {id: 'medium', zh: '通靈師', en: 'Medium'},
+  {id: 'dreamer', zh: '攝夢人', en: 'Dreamer'},
+  {id: 'magician', zh: '魔術師', en: 'Magician'},
+  {id: 'silentElder', zh: '禁言長老', en: 'Silent Elder'},
+  {id: 'wolfBeauty', zh: '狼美人', en: 'Wolf Beauty'},
+  {id: 'hiddenWolf', zh: '隱狼', en: 'Hidden Wolf'},
+  {id: 'evilKnight', zh: '惡靈騎士', en: 'Evil Spirit Knight'},
+  {id: 'nightmare', zh: '夢魘', en: 'Nightmare'},
+  {id: 'gargoyle', zh: '石像鬼', en: 'Gargoyle'},
+  {id: 'mechanicalWolf', zh: '機械狼', en: 'Mechanical Wolf'},
+  {id: 'bloodMoon', zh: '血月使徒', en: 'Blood Moon Apostle'},
+  {id: 'raven', zh: '烏鴉', en: 'Raven'},
+  {id: 'littleGirl', zh: '小女孩', en: 'Little Girl'},
+  {id: 'elder', zh: '長老', en: 'Elder'},
+  {id: 'scapegoat', zh: '替罪羊', en: 'Scapegoat'},
+  {id: 'wildChild', zh: '野孩子', en: 'Wild Child'},
+  {id: 'thief', zh: '盜賊', en: 'Thief'},
+  {id: 'fox', zh: '狐狸', en: 'Fox'},
+  {id: 'bear', zh: '熊', en: 'Bear Tamer'},
+  {id: 'bigBadWolf', zh: '大野狼', en: 'Big Bad Wolf'},
+  {id: 'cupid', zh: '丘比特', en: 'Cupid'},
+  {id: 'piper', zh: '吹笛人', en: 'Pied Piper'},
+  {id: 'sister', zh: '兩姐妹', en: 'Two Sisters'},
+  {id: 'brother', zh: '三兄弟', en: 'Three Brothers'},
+];
+
+/** Pictures that aren't roles (06 §4), in `art/werewolf/extras/<id>/`: none is shown yet. */
+export const EXTRAS: readonly ArtName[] = [
+  {id: 'back', zh: '牌背', en: 'Card back'},
+  {id: 'badge', zh: '警徽', en: "Sheriff's badge"},
 ];
 
 export const GODS: readonly GodId[] = ['seer', 'witch', 'hunter', 'guard', 'idiot', 'knight'];

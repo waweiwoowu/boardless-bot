@@ -130,7 +130,8 @@ before the bot or the console sees it.
   werewolf is a wolf), its night task, the deaths after which it may shoot (the hunter: all but the poison; the wolf
   king: an exile or the pack's kill, never a skill's death nor his own self-destruct), its self-destruct (`take`: the
   white wolf king takes one along) and its duel (the knight). The rules ask the registry (`isWolf`, `ability`), not role
-  names. A new role is an entry there, its copy, its picture (every role needs one) and its tests; the special wolves
+  names. A new role is an entry there, its copy, its placeholder (every role needs one) and its tests — under its
+  reserved id when it has one (moved from `RESERVED_ROLES`, its `art/` folder already in git); the special wolves
   replace plain ones in the 自訂 count, and a role toggle goes at the end of `fields`.
 - **The sheriff election comes before the first night's deaths are told (P5, 06 §5):** at the first dawn (`electionDue`)
   the night is **held** — `tonight` stays set, nobody's death is applied — so the night's dead decide, run and vote like
@@ -185,7 +186,10 @@ before the bot or the console sees it.
   to what the events mean is a new version, so a game in progress at the deploy ends with a notice instead of replaying
   wrongly; the stats rebuild skips the older games.
 - **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
-  name) and `CREDITS.md`; every role in `ROLES` needs its picture (the bot's assets test checks).
+  name) and `CREDITS.md`; every role in `ROLES` needs its placeholder (the bot's assets test checks). **The role
+  pictures** are in the repo's `art/werewolf/roles/<role>/` (20261012_role-images): `GameDef.art` names its folders —
+  `ROLES`, `RESERVED_ROLES` (`roles.ts`: the 26 roles of the friend's card page not built yet, from 守墓人 to 三兄弟) and
+  `EXTRAS` (the card back, the badge).
 - **The owner's dev tools** (dev only, 2026-10-12; [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md),
   06 §14): `setup` swaps a pinned role in after the shuffle (`pinRoles`) and deals a `StanceSet` for a seat with a 矛盾
   from the start. A seat has one stance or none: `state.stances`, the `stance` action (the system's only — `not_a_seat`

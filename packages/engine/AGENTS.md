@@ -71,8 +71,12 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   began (`since`) — **without `from` unless asked**, so a speech isn't buzzed halfway. The game still decides who
   speaks and when a round begins; Werewolf's day and PK use it, and 誰是臥底's descriptions will (P6).
 - **Images (2026-10-05):** `GameDef.assets` is the game's folder (`manifest.json`: asset id → `{file, alt}`, PNG or
-  JPEG); `GameUi.roleImage(view)` names the seat's role picture by id; `UiMessage.photo: {asset, file?, spoiler?}`
-  sends one (the text is its caption, ≤ 1024 characters; the runtime fills in `file`). A picture is sent, never edited.
+  JPEG) — the placeholders; `GameUi.roleImage(view)` names the seat's role picture by id; `UiMessage.photo: {asset,
+  file?, spoiler?}` sends one (the text is its caption, ≤ 1024 characters; the runtime fills in `file`). A picture is
+  sent, never edited. **Role art** (20261012_role-images): `GameDef.art` (`GameArt`) names the folders the bot reads
+  under `ART_DIR/<game>/` — `roles` (every role the game deals: `roles/<id>`, the ids `roleImage` names), `reserved`
+  (roles not built yet whose ids are fixed, `ArtName`: id, 中文, English) and `extras` (pictures that aren't roles) —
+  so the bot tells a role it deals from one kept for later, and either from a misspelt folder.
 - **Typed commands (P5):** `commands` lists the commands a game reads (lower-case, no slash: Werewolf's `boom`,
   `duel`) and `command(state, seat, name, args)` turns one into an action or a `Rejection` — for a move that must not
   be a button anyone could see on a phone (06 §9). The bot tries them after its own commands, for a seat at that game,

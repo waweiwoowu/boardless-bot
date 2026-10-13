@@ -10,7 +10,7 @@ node_modules/
 **/dist/
 **/test/
 data/
-# Art styles are mounted at run time, never baked into the image (docs/art-styles.md).
+# Role pictures (art/) are mounted at run time, never baked into the image (docs/role-art.md).
 art/
 *.db
 *.db-wal

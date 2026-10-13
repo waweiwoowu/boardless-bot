@@ -134,18 +134,33 @@ aimed at the owner, never the guard or the antidote: to test 獵人 and 狼王) 
 board's 🔱 矛｜🛡️ 盾｜關, `/dev spear`) — and **🔮 透視** lists every fake player's role on the owner's board (both games,
 `seatRoles`, `/dev god`); 709 tests (`eaf8472`); checked live that noon (16 §9.6: D10–D14, D16 pass), then the buttons
 reordered 矛 before 盾 (§9.7); D6 passed on a second try that afternoon (§9.8); to merge before the friend's-account
-checks (D9, D15), which stay open with **Q34** and **Q35**.
-**Still open:** the deploy and P6; from P4, online
+checks (D9, D15), which stay open with **Q34** and **Q35**. **Role pictures** (2026-10-12/13,
+[20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md)): the deferred art-style check became a
+redesign, **Q36–Q45 all decided** by the owner on 2026-10-13 and **built on `feat/role-images`** (2026-10-13): a folder
+per role (`art/<game>/roles/<role>/`, extras beside) holding any number of pictures under any name (the friend's
+Gemini names kept; `.jfif` taken, read by its bytes), one picture per player drawn from the game's seed over the roles
+dealt — players who share a role get different ones — the placeholder for an empty folder, the host's 🎨 removed
+(`tables.art`, `games.art` unused), the folders in git and the pictures not (51 `.gitkeep`; no backup: the friend keeps
+the originals), 28 role ids reserved (`RESERVED_ROLES`, `GameDef.art`), uploads named by their content, a boot report
+and `pnpm art:check --list`, `docs/role-art.md` (and a 繁體中文 copy) replacing `docs/art-styles.md`; the golden
+transcripts unchanged. The friend's set is copied into `art/`, and the owner's live check that evening (phone and
+Telegram Web) passed every check, the fix of its one finding included — 🖼 now answers after a finished game, like
+👁, and keeps the picture until the next game (734 tests). **Prod runs this branch's build since 2026-10-13** (the
+owner's deploy for V11; schema v3 → v4, so the image before can't start on the volume — a rollback means the last nightly
+backup from before it). Next: the check's blank `test_servant.png` out of `art/`, the PR, the merge, prod redeployed from `main`.
+**Still open:** P6 (the deploy was done on 2026-10-13, with `feat/role-images`' build); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
-art (18 placeholders); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+art (the friend's TCG set to check live on `feat/role-images`; 白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2; the review before P6 is
-  `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the owner's dev tools (🎭,
-  矛盾, 🔮) `16_dev-role-pick-and-shield.md`. Keep that folder current while its phases are
+  every decision (Q1–Q33 and Q36–Q45 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
+  the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
+  owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`. **Role pictures** have their own folder,
+  [`.tasks/analysis/20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (Q36–Q45 in its `11`,
+  summarised in the main plan's). Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
 
@@ -286,6 +301,7 @@ UPDATE_GOLDEN=1 pnpm --filter console test   # rewrite the golden transcripts af
 pnpm env:check                    # env files vs their *.example templates, by key name only
 pnpm db:reset                     # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
 pnpm stats:rebuild                # recompute every finished game's statistics from its event log
+pnpm art:check --list             # the role pictures in art/ (or a delivery's folder): the report, every folder's files
 ```
 
 Windows scripts: `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs),

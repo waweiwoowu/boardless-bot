@@ -113,10 +113,9 @@ async function main(): Promise<void> {
     }` + (core.dev ? '; dev tools on (fake players, /dev)' : ''),
   );
   for (const {game, images} of core.assets.counts()) log(`images: ${game} ${images}`);
-  // Art styles beyond the default (Q31), from ART_DIR: each with its pictures per game.
-  for (const {style, games} of core.assets.styleCounts()) {
-    log(`art style: ${style} (${games.map((g) => `${g.game} ${g.images}`).join(', ')})`);
-  }
+  // Role art from ART_DIR (20261012_role-images 04 §7): the roles with pictures, what is kept for later, what was left
+  // out — files and folders, never seats.
+  for (const line of core.assets.report()) log(line);
   const {from, to, applied} = store.schema;
   log(
     applied.length === 0
