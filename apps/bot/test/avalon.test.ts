@@ -1,6 +1,3 @@
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, type AvalonEvent, type RoleId} from '@boardless/game-avalon';
@@ -1304,74 +1301,19 @@ describe('🖼 the role picture (game images, 2026-10-05)', () => {
   });
 });
 
-describe('🎨 畫風 (art styles, Q31)', () => {
-  /** An ART_DIR with one style that has Merlin's picture only (the rest fall back to the default's). */
-  function artDir(): string {
-    const dir = mkdtempSync(join(tmpdir(), 'boardless-art-'));
-    mkdirSync(join(dir, 'watercolor', 'avalon', 'roles'), {recursive: true});
-    writeFileSync(
-      join(dir, 'watercolor', 'style.json'),
-      JSON.stringify({name: {zh: '水彩', en: 'Watercolour'}}),
-    );
-    writeFileSync(
-      join(dir, 'watercolor', 'avalon', 'roles', 'merlin.png'),
-      Buffer.from([0x89, 0x50, 0x4e, 0x47]),
-    );
-    writeFileSync(
-      join(dir, 'watercolor', 'avalon', 'manifest.json'),
-      JSON.stringify({'roles/merlin': {file: 'roles/merlin.png'}}),
-    );
-    return dir;
-  }
-
-  it('offers the styles on ⚙️ — the default, each one, 🎲 — and deals a game with the one chosen', async () => {
-    const art = artDir();
-    try {
-      const w = world({codes: ['4821'], games, config: {artDir: art}});
-      await w.say(ming, '/new 阿瓦隆');
-      for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
-      await w.tap(ming, '設定');
-      const labels = () => w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label);
-      expect(labels()).toContain('🎨 畫風：預設');
-      await w.tap(ming, '畫風');
-      expect(labels()).toContain('🎨 畫風：水彩');
-      expect(w.pinned(hua)[0]).toContain('🎨 畫風：水彩');
-      expect(w.pinned(amy)[0]).toContain('🎨 Art: Watercolour');
-      await w.tap(ming, '畫風');
-      expect(labels()).toContain('🎨 畫風：🎲 每局隨機');
-      await w.tap(ming, '畫風');
-      expect(labels()).toContain('🎨 畫風：預設');
-      expect(w.pinned(hua)[0]).not.toContain('畫風');
-      await w.tap(ming, '畫風'); // 水彩 again
-      await w.tap(ming, '返回');
-      await w.say(ming, '/go');
-      const table = w.tableOf(ming)!;
-      const game = w.store.games.get(w.runner.gameOf(table.id)!)!;
-      expect(game.art).toBe('watercolor');
-      // 🖼: the style's picture for the role it has, the default's for one it lacks.
-      const sent = async (p: Person) => {
-        await w.tap(p, p.lang === 'en' ? 'Role picture' : '角色圖');
-        return w.transport.messages(p.id).findLast((m) => m.message.photo)!.message.photo!.file;
-      };
-      const roles = JSON.parse(w.store.games.events(game.id)[0]!.payload_json).roles as string[];
-      const merlin = FIVE[roles.indexOf('merlin')]!;
-      const other = FIVE[roles.findIndex((r) => r !== 'merlin')]!;
-      expect(await sent(merlin)).toBe(join(art, 'watercolor', 'avalon', 'roles', 'merlin.png'));
-      expect(await sent(other)).not.toContain(art);
-    } finally {
-      rmSync(art, {recursive: true, force: true});
-    }
-  });
-
-  it('shows no 🎨 when there is no style, and a style gone from disk deals the default', async () => {
+describe('no 🎨 (20261012_role-images: no art style to choose)', () => {
+  it('has no 🎨 on ⚙️ nor on the card; a stale 🎨 press has expired; a game is dealt no style', async () => {
     const w = world({codes: ['4821'], games});
     await w.say(ming, '/new 阿瓦隆');
     for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
     await w.tap(ming, '設定');
-    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).some((b) => b.label.includes('畫風'))).toBe(
-      false,
-    );
-    w.store.tables.setArt(w.tableOf(ming)!.id, 'watercolor', 0);
+    const card = w.transport.pinned(ming.id)[0]!;
+    expect(w.buttonsOf(card).some((b) => b.label.includes('🎨'))).toBe(false);
+    expect(card.message.text).not.toContain('🎨');
+    // A ⚙️ drawn before the deploy still carries 🎨 (h:<code>:<step>:art): it has expired, like any old button.
+    const {step} = w.tableOf(ming)!;
+    expect(await w.pressData(ming, `h:4821:${step}:art`)).toEqual({text: '這個按鈕已過期'});
+    expect(w.tableOf(ming)!.art).toBeNull();
     await w.tap(ming, '返回');
     await w.say(ming, '/go');
     expect(w.store.games.get(w.runner.gameOf(w.tableOf(ming)!.id)!)!.art).toBeNull();

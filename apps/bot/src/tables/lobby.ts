@@ -54,25 +54,8 @@ export interface LobbyCardInput {
   history?: boolean;
   /** The host has gone quiet: the reader (not the host) may take over (👑 接手房主, 04 §9). */
   claim?: boolean;
-  /**
-   * The art styles this game has beyond the default (Q31), named in the reader's language, and the table's choice
-   * (null = the default, 'random' = one per game). No styles: no 🎨.
-   */
-  art?: {current: string | null; styles: Array<{id: string; name: string}>};
   /** The owner's own card with the dev tools on (16): 🧪, and what they have set. Absent for everyone else. */
   dev?: LobbyDev;
-}
-
-/** A table's art style as the card says it: the default, 🎲, or a style's name. */
-function artName(
-  art: NonNullable<LobbyCardInput['art']>,
-  current: string | null,
-  lang: Lang,
-): string {
-  const copy = tableCopy(lang);
-  if (current === null) return copy.artDefault();
-  if (current === 'random') return copy.artRandom();
-  return art.styles.find((s) => s.id === current)?.name ?? copy.artDefault();
 }
 
 /** The menu's fields that apply to these settings, with their index in the game's list (the button's `s<i>`). */
@@ -144,10 +127,6 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     ...(game.ui.lobby?.(settings, infos.length, lang) ?? []),
     ...settingsIssues(game, settings, infos.length, table.mode, lang).map((i) => copy.issue(i)),
   ];
-  const art = input.art;
-  if (art && art.styles.length > 0 && art.current !== null) {
-    lines.push(copy.artLine(artName(art, art.current, lang)));
-  }
   if (table.locked) lines.push(copy.locked());
   if (table.public) lines.push(copy.publicTable());
   if (table.mode === 'online') lines.push(copy.onlineTalk());
@@ -270,10 +249,6 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     case 'settings': {
       lines.push('', copy.settingsMenu(), copy.modeNote());
       const rows: UiButton[][] = [[btn(copy.modeSetting(table.mode), 'sm')]];
-      // 🎨 畫風 (Q31): the bot's, like the mode — a game's settings are a fixed list, the styles whatever is on disk.
-      if (art && art.styles.length > 0) {
-        rows.push([btn(copy.artSetting(artName(art, art.current, lang)), 'art')]);
-      }
       const groups = new Set<string>();
       for (const entry of shownFields(game, settings)) {
         const {group} = entry.field;

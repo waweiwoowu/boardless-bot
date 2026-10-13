@@ -275,7 +275,6 @@ export class GameRunner {
           mode: table.mode,
           playerCount: seats.length,
           startStep: step,
-          art: this.artFor(table.art, module.id, seed),
         },
         now,
       );
@@ -2186,19 +2185,6 @@ export class GameRunner {
     if (on) this.records.add(key);
     else this.records.delete(key);
     this.sections(live, ctx, a);
-  }
-
-  /**
-   * A new game's art style (Q31): the table's, if it still has pictures for this game; with 🎲, one of the default and
-   * every style that has, drawn from the game's seed (so a test, or a replay, draws the same).
-   */
-  private artFor(art: string | null, gameId: string, seed: string): string | null {
-    const styles = (this.o.assets?.stylesOf(gameId) ?? []).map((s) => s.id);
-    if (art === 'random') {
-      const pool: Array<string | null> = [null, ...styles];
-      return deriveRng(seed, 'art').pick(pool);
-    }
-    return art !== null && styles.includes(art) ? art : null;
   }
 
   /** The game's picture for this seat's role, if it has one on disk — in the game's art style when it has it. */

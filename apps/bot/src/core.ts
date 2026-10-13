@@ -153,7 +153,6 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     runner,
     scheduler,
     log,
-    assets,
     ...(opts.code ? {code: opts.code} : {}),
     ...(opts.shuffle ? {shuffle: opts.shuffle} : {}),
     ...(devPrefs && devOwner !== undefined ? {dev: {owner: devOwner, prefs: devPrefs}} : {}),
