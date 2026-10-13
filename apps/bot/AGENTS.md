@@ -148,7 +148,11 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   (`.dockerignore`); compose mounts `./art`.
 - **The 🖼 role picture**: the role card gets 🖼 beside 👁 when the seat's role has a picture (`hasRoleImage`: every
   role has its placeholder); a press (`pk:…:img`, `roleImage`) shows it in a section slot keyed `role-image` — blurred,
-  protected, silent — and `outbox.remove`s it after `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync.
+  protected, silent — and `outbox.remove`s it after `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync. **After a finished
+  game** (the owner's live check of role pictures, 2026-10-13: it said 已過期 while 👁 answered) a press is answered
+  like 👁's `peekFinished` — `roleImageFinished`: the game rebuilt from its log (`lastFinished`), the same draw, the
+  picture sent into the same slot but **kept** (no timer, "🖼 你的角色（點一下顯示）"), and removed by `flushOutro` when
+  the table's next game starts or the table closes; a game ended early has an expired 🖼, like its 👁.
   **Which picture** (`roleImageFile`, `runtime/pictures.ts`'s `pickPicture`): its role's pool shuffled from the game's
   seed (`art:<game>/<asset>`), the seats dealt that role taking the pictures in turn in seat order — different ones
   while the pool lasts (Q43), the same at every press and after a restart, nothing stored. The deal is `dealtOf`: the

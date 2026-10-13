@@ -1306,6 +1306,68 @@ describe('🖼 the role picture (game images, 2026-10-05)', () => {
     await w.tap(ming, '確定結束');
     expect(w.transport.get(wang.id, shown.id)!.deleted).toBe(true);
   });
+
+  it('keeps answering after a finished game, like 👁 — the same picture, kept — until the next game (2026-10-13)', async () => {
+    const {w, roles} = await started();
+    const asSeen = async () => {
+      expect(await w.tap(hua, '角色圖')).toEqual({text: '🖼 角色圖在最下面，15 秒後刪除'});
+      return w.transport.last(hua.id)!.message.photo!.file;
+    };
+    const during = await asSeen();
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const leader = FIVE[attempt - 1]!;
+      await w.say(leader, '1 2');
+      await w.tap(leader, leader.lang === 'en' ? 'Confirm' : '確認隊伍');
+      await voteAll(w, [false, false, false, false, false]);
+    }
+    expect(w.runner.gameOf(w.tableOf(ming)!.id)).toBeUndefined(); // over: evil wins
+    // The owner's live check: it answered 已過期 here. Now the picture comes, as during the game, but stays.
+    expect(await w.tap(hua, '角色圖')).toEqual({text: '🖼 角色圖在最下面'});
+    const after = w.transport.last(hua.id)!;
+    expect(after.message).toMatchObject({
+      text: '🖼 你的角色（點一下顯示）',
+      photo: {asset: `roles/${roles[1]}`, file: during, spoiler: true},
+      protect: true,
+      silent: true,
+    });
+    w.scheduler.advance(60 * 60_000);
+    await w.settle();
+    expect(w.transport.get(hua.id, after.id)!.deleted).toBe(false); // an hour later: still there
+    // A second press replaces it; 👁 answers too.
+    await w.tap(hua, '角色圖');
+    expect(w.transport.get(hua.id, after.id)!.deleted).toBe(true);
+    const kept = w.transport.last(hua.id)!;
+    expect(await w.tap(hua, '看身分')).toEqual({text: expect.stringMatching(/^你是/), alert: true});
+    // The next game: the kept picture goes, and the last game's 🖼 has expired.
+    const old = w.find(hua, '角色圖').data;
+    await w.tap(ming, '再來一局');
+    expect(w.transport.get(hua.id, kept.id)!.deleted).toBe(true);
+    expect(await w.pressData(hua, old)).toEqual({text: '這個按鈕已過期'});
+  });
+
+  it('has expired after a game ended early, like 👁', async () => {
+    const {w} = await started();
+    const old = w.find(hua, '角色圖').data;
+    await w.say(ming, '/end');
+    await w.tap(ming, '確定結束');
+    expect(await w.pressData(hua, old)).toEqual({text: '這個按鈕已過期'});
+  });
+
+  it('a picture kept after the end goes when the table closes', async () => {
+    const {w} = await started();
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const leader = FIVE[attempt - 1]!;
+      await w.say(leader, '1 2');
+      await w.tap(leader, leader.lang === 'en' ? 'Confirm' : '確認隊伍');
+      await voteAll(w, [false, false, false, false, false]);
+    }
+    await w.tap(amy, 'Role picture');
+    const kept = w.transport.last(amy.id)!;
+    expect(kept.message.text).toBe('🖼 Your role (tap to reveal)');
+    await w.tap(ming, '結束牌桌'); // on the post-game card: it asks in place
+    await w.tap(ming, '確定結束牌桌');
+    expect(w.transport.get(amy.id, kept.id)!.deleted).toBe(true);
+  });
 });
 
 describe('🖼 role pictures from ART_DIR (20261012_role-images 05)', () => {

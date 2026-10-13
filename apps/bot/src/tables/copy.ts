@@ -383,6 +383,9 @@ export function tableCopy(lang: Lang) {
         `🖼 角色圖在最下面，${seconds} 秒後刪除`,
         `🖼 Your picture is at the bottom, gone in ${seconds} s`,
       ),
+    /** 🖼 once the game is over (the owner's check, 2026-10-13): the roles are out, so the picture stays. */
+    roleImageCaptionKept: () => t('🖼 你的角色（點一下顯示）', '🖼 Your role (tap to reveal)'),
+    roleImageKept: () => t('🖼 角色圖在最下面', '🖼 Your picture is at the bottom'),
     noRoleImage: () => t('這局沒有角色圖', 'No role picture in this game'),
     /** A finished game's result, alone in the chat until this is pressed (no timer since the owner's check, 2026-10-11). */
     outroButton: () => t('▶️ 看復盤', '▶️ See the review'),

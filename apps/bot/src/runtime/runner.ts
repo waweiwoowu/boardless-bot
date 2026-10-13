@@ -563,7 +563,8 @@ export class GameRunner {
    */
   roleImage(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     const seated = this.seatOf(user, cb.code);
-    if (!seated || cb.step < seated.live.game.start_step) return undefined;
+    if (!seated) return this.roleImageFinished(user, cb, lang);
+    if (cb.step < seated.live.game.start_step) return undefined;
     const {live, seat} = seated;
     const copy = tableCopy(lang);
     const found = this.roleImageFile(live, seat);
@@ -592,6 +593,54 @@ export class GameRunner {
       }, ROLE_IMAGE_MS),
     );
     return copy.roleImageSent(seconds);
+  }
+
+  /**
+   * 🖼 after the end (the owner's live check of role pictures, 2026-10-13: it said "已過期" the moment the game ended,
+   * while 👁 kept answering): the finished game's picture of the seat's role — the same draw as during the game — still
+   * blurred and protected, but **kept**: the roles are out once the game is over, so it isn't deleted after
+   * {@link ROLE_IMAGE_MS}, only when the table's next game starts or the table closes ({@link flushOutro}). Until then,
+   * like 👁 ({@link peekFinished}); a game ended early has an expired 🖼, as its 👁.
+   */
+  private roleImageFinished(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
+    if (user.active_table_id === null) return undefined;
+    const table = this.o.store.tables.get(user.active_table_id);
+    if (!table || table.code !== cb.code || this.byTable.has(table.id)) return undefined;
+    const last = this.lastFinished(table.id);
+    if (!last || cb.step < last.game.start_step) return undefined;
+    const played = this.o.store.games
+      .players(last.game.id)
+      .find((p) => p.user_id === user.telegram_id);
+    if (!played) return undefined;
+    const ctx = tableContext(this.o.store, table.id, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === user.telegram_id);
+    if (!a) return undefined;
+    const game: LiveGame = {
+      game: last.game,
+      def: last.def,
+      state: last.state,
+      seq: 0,
+      phase: last.def.module.phase(last.state),
+    };
+    const found = this.roleImageFile(game, played.seat_no, false);
+    if (!found) return tableCopy(lang).noRoleImage();
+    this.o.scheduler.clearTimeout(this.imageTimers.get(a.chatId));
+    this.imageTimers.delete(a.chatId);
+    this.o.outbox.show(
+      this.imageSlot(table.id, a.chatId),
+      {
+        text: tableCopy(a.lang).roleImageCaptionKept(),
+        photo: {asset: found.asset, file: found.file, spoiler: true},
+        protect: true,
+        silent: true,
+      },
+      {
+        track: {gameId: last.game.id, seat: played.seat_no, step: table.step},
+        fresh: true,
+        previous: 'delete',
+      },
+    );
+    return tableCopy(lang).roleImageKept();
   }
 
   /**
@@ -2214,7 +2263,11 @@ export class GameRunner {
    * holds its role. A picture gone from disk since the boot gives the placeholder (a failed upload's log line would
    * name its path).
    */
-  private roleImageFile(live: LiveGame, seat: number): {asset: string; file: string} | undefined {
+  private roleImageFile(
+    live: LiveGame,
+    seat: number,
+    keep = true,
+  ): {asset: string; file: string} | undefined {
     const asset = this.roleAsset(live, seat);
     const {assets} = this.o;
     if (asset === undefined || !assets) return undefined;
@@ -2223,7 +2276,7 @@ export class GameRunner {
       seed: live.game.seed,
       game,
       seat,
-      dealt: this.dealtOf(live),
+      dealt: this.dealtOf(live, keep),
       now: asset,
       pool: assets.pool(game, asset),
     });
@@ -2234,9 +2287,9 @@ export class GameRunner {
   /**
    * The picture each seat was dealt: the first role its view named, folded from the start of the log until every seat
    * has one (the deal is the log's first event) — so a role that changes later moves nobody else's picture (05 §5).
-   * Once per game and boot.
+   * Once per game and boot; a finished game's (`keep` false: 🖼 after the end) isn't kept.
    */
-  private dealtOf(live: LiveGame): ReadonlyMap<number, string> {
+  private dealtOf(live: LiveGame, keep = true): ReadonlyMap<number, string> {
     const known = this.dealtArt.get(live.game.id);
     if (known) return known;
     const {module, ui} = live.def;
@@ -2256,7 +2309,7 @@ export class GameRunner {
       }
       if (dealt.size === live.game.player_count) break;
     }
-    this.dealtArt.set(live.game.id, dealt);
+    if (keep) this.dealtArt.set(live.game.id, dealt);
     return dealt;
   }
 
@@ -2305,5 +2358,9 @@ export class GameRunner {
       }
     }
     this.retireReviews(tableId);
+    // A role picture kept after the end goes with the game it showed (roleImageFinished).
+    for (const a of tableContext(this.o.store, tableId, this.o.defaultLang).audience) {
+      this.dropImage(tableId, a.chatId);
+    }
   }
 }

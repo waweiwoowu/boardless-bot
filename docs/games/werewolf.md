@@ -245,7 +245,8 @@ own badge, last words and any shot are over, never during them.
 ## Role pictures
 
 The role card has **🖼 角色圖** beside 👁: your role's picture, **blurred** (tap to see) and protected, deleted after
-**15 seconds**. **Each role has a folder of pictures** (`art/werewolf/roles/<role>/`): every game, each player gets
+**15 seconds** (once the game is over, 🖼 still answers and the picture stays, until the table's next game).
+**Each role has a folder of pictures** (`art/werewolf/roles/<role>/`): every game, each player gets
 one of their role's, the same all game long; players who share a role (the wolves, the villagers) get different ones
 while there are enough. A role whose folder is empty shows its placeholder (a pale card: blue for good, red for the
 wolves, in `packages/game-werewolf/assets/roles/`). Adding pictures: [role-art.md](../role-art.md).

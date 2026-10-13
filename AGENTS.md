@@ -376,4 +376,6 @@ decisions. A new initiative gets a new folder. Current:
   placeholders, in git and in the image — what a role shows while its `art/` folder is empty. Every role a game deals
   must have one (a test checks), so 🖼 is on every role card alike. A UI names a picture by id (`roles/merlin`); the bot
   resolves and uploads it, named by its content (`merlin.jpg`, whatever the file is called). A secret picture (a role)
-  is sent blurred and deleted after 15 s: a photo spoiler stays open once tapped, like a text one.
+  is sent blurred and deleted after 15 s: a photo spoiler stays open once tapped, like a text one. Once a game is over
+  (finished, not ended early) its 🖼 keeps answering like 👁, and the picture stays — the roles are out — until the
+  table's next game or its closing.

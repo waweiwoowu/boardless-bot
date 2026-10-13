@@ -49,7 +49,9 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
   their placeholder, what is kept for later, what was left out ("did you mean wolfKing?") — and **`pnpm art:check
   [--list] [<folder>]`** prints it, with every folder's pictures, to look a delivery over before it goes in (a card in
   the wrong folder would show a player the wrong role). An upload is named by its content (`merlin.jpg`), never the
-  file's own name; which seat got which picture is never logged. The engine's `GameDef` gains `art` (`GameArt`: a
+  file's own name; which seat got which picture is never logged. Once a game is over (finished, not ended early) 🖼
+  keeps answering like 👁 and the picture isn't deleted after 15 seconds — the roles are out — until the table's next
+  game or its closing (the owner's live check, 2026-10-13: it had answered 已過期). The engine's `GameDef` gains `art` (`GameArt`: a
   game's roles, reserved ids and extras); each game exports `RESERVED_ROLES` and `EXTRAS`. **This replaces the art
   styles** (畫風, Q31) built on `feat/live-check-2` — a folder per style, the host's 🎨 on ⚙️ — before any release:
   AI-made pictures don't fall into styles, and a picture only its own player sees makes a table-wide style

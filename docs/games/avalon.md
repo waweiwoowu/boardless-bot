@@ -119,7 +119,8 @@ evil), and only they see it until the end.
 ## Role pictures
 
 The role card has **🖼 角色圖** beside 👁: it sends your role's picture, **blurred** (tap to see) and protected, and
-deletes it after **15 seconds** — a tapped picture stays visible on a phone, so it doesn't stay. **Each role has a
+deletes it after **15 seconds** — a tapped picture stays visible on a phone, so it doesn't stay. Once the game is
+over, 🖼 still answers (like 👁) and the picture stays, until the table's next game. **Each role has a
 folder of pictures** (`art/avalon/roles/<role>/`): every game, each player gets one of their role's, the same all game
 long; players who share a role (the servants, the minions) get different ones while there are enough. A role whose
 folder is empty shows its placeholder (a pale card: blue for good, red for evil, in `packages/game-avalon/assets/roles/`).
