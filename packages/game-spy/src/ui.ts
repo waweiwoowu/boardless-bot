@@ -712,7 +712,8 @@ function highlights(view: SpyView, ctx: RenderContext): string[] {
     .map((s) => ({s, out: view.outs.find((o) => o.seat === s)?.round ?? null}))
     .sort((a, b) => (b.out ?? Infinity) - (a.out ?? Infinity));
   const top = lasted[0];
-  if (top) {
+  // Worth saying once a spy lasted past the first vote.
+  if (top && (top.out === null || top.out > 1)) {
     lines.push(
       top.out === null
         ? t(

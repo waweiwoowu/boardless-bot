@@ -19,6 +19,7 @@
   "dependencies": {
     "@boardless/engine": "workspace:*",
     "@boardless/game-avalon": "workspace:*",
+    "@boardless/game-spy": "workspace:*",
     "@boardless/game-werewolf": "workspace:*",
     "@boardless/wordgen": "workspace:*",
     "@grammyjs/auto-retry": "^2.0.2",

@@ -32,6 +32,9 @@ importers:
       '@boardless/game-avalon':
         specifier: workspace:*
         version: link:../../packages/game-avalon
+      '@boardless/game-spy':
+        specifier: workspace:*
+        version: link:../../packages/game-spy
       '@boardless/game-werewolf':
         specifier: workspace:*
         version: link:../../packages/game-werewolf

@@ -7,7 +7,9 @@ import {findWorkspaceRoot} from '../src/env.js';
 
 const ROOT = findWorkspaceRoot()!;
 const ART = join(ROOT, 'art');
-const games = gamesFor({appEnv: 'prod'});
+const offered = gamesFor({appEnv: 'prod'});
+/** The games with role art: 誰是臥底 has none — a picture of 平民 or 臥底 would tell a player their side (07 §1). */
+const games = offered.filter((g) => g.art);
 
 /** Every folder under art/ that holds a `.gitkeep`: what git keeps of it (the pictures are ignored). */
 function keptFolders(dir: string, rel = ''): string[] {
@@ -23,10 +25,15 @@ function keptFolders(dir: string, rel = ''): string[] {
 
 describe('role art: the ids (20261012_role-images 06)', () => {
   it('every game the bot offers names its role art: its roles, reserved roles and extras', () => {
-    expect(games.map((g) => [g.module.id, Boolean(g.art)])).toEqual([
+    expect(offered.map((g) => [g.module.id, Boolean(g.art)])).toEqual([
       ['avalon', true],
       ['werewolf', true],
+      ['spy', false],
     ]);
+    // Without role art, no picture either: 🖼 never shows on its role card.
+    const spy = offered.find((g) => g.module.id === 'spy');
+    expect(spy?.assets).toBeUndefined();
+    expect(spy?.ui.roleImage).toBeUndefined();
   });
 
   it.each(games.map((g) => [g.module.id, g] as const))(

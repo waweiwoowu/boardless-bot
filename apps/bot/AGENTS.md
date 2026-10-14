@@ -12,7 +12,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
            → the outbox's transport → recovery of open games → the idle sweep → long polling
   │
   ├─ core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, app, metrics}: no grammY;
-  │                 gamesFor: Avalon and Werewolf in every profile, the toy game outside prod
+  │                 gamesFor: Avalon, Werewolf and 誰是臥底 in every profile, the toy game outside prod
   ├─ app.ts         BoardlessApp: the router — commands, typed input, buttons (the console drives it too)
   ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep,
   │                 /role and /history (📜)
