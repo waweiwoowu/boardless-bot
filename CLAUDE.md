@@ -10,6 +10,8 @@ the release procedure — the same split as `references/another-bot`.
 @packages/engine/AGENTS.md
 @packages/game-avalon/AGENTS.md
 @packages/game-werewolf/AGENTS.md
+@packages/game-spy/AGENTS.md
+@packages/wordgen/AGENTS.md
 @apps/console/AGENTS.md
 
 ## What this project is
@@ -149,8 +151,19 @@ Telegram Web) passed every check, the fix of its one finding included — 🖼 n
 owner's deploy for V11; schema v3 → v4, so the image before can't start on the volume — a rollback means the last nightly
 backup from before it). **Merged** (PR #24, `8f74ea6`) and **tagged `v0.1.0-alpha.5`** by the owner (2026-10-13): a
 pre-release between phases, so **P6's is `-alpha.6`**; prod runs `8f74ea6` (`/health`, 2026-10-14). **P6a (誰是臥底 with
-the static word list) is being built on the umbrella branch `feat/p6a-spy`** (2026-10-14).
-**Still open:** P6; from P4, online
+the static word list) is built on the umbrella branch `feat/p6a-spy`** (2026-10-14,
+[12 P6a](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p6a-outcome-2026-10-14),
+[07 §8](.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)): **the engine's content hook**
+(`GameModule.content`, `SetupInput.content`: the runner's source draws a deal's content before `setup`, from the game's
+seed; the deal records it), **`packages/wordgen`** (234 zh-TW pairs in 16 categories, written for the bot — not
+collected from websites — and held by tests to 07 §5.3's rules; `pairKey`, `pickPair`), **schema v5** (`word_pairs`
+synced from the list at boot, `games.pair_id`, `pair_ratings`), **`packages/game-spy`** (nobody told their side, the
+word in 👁 only, no role pictures; descriptions spoken in person and typed online — stored, relayed in the round's
+section, refused secretly when they say the speaker's word; the vote and its PK; the 白板 and its guess; leaving; the
+timers), offered in every profile, and **👍/👎 on the post-game card** (a pair retired once its 👎 lead by 3); 847
+tests in 50 files, twelve golden transcripts (`spy-6p`, `spy-6p-online`), the image booted; **Q46 and Q47** (its choices,
+and who writes the list) and the owner's live check (S1–S9, 6a's exit) are next, then 6b.
+**Still open:** P6 (6a's live check, 6b); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
@@ -158,7 +171,7 @@ art (白痴 not drawn yet); the friends' check of their notes; an online game wi
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 and Q36–Q45 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
+  every decision (Q1–Q33 and Q36–Q45 decided, Q34–Q35 and Q46–Q47 open) is in `11_risks-and-open-questions.md` §2;
   the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
   owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`. **Role pictures** have their own folder,
   [`.tasks/analysis/20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (Q36–Q45 in its `11`,
@@ -331,7 +344,8 @@ prints the build tag.
   ([08 §1a](.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)). Schema versioned with
   `PRAGMA user_version` (v1 P0: `users`, `audit`; v2 P1: `tables`, `seats`, `games`, `game_events`, `game_players`,
   `ui_messages`, `users.active_table_id`; v3 after P2's live checks: `tables.public`; v4 after the two-account live
-  check, on `feat/live-check-2`: `tables.art`, `games.art`) and **additive migrations**.
+  check, on `feat/live-check-2`: `tables.art`, `games.art`; v5 with P6a: `word_pairs`, `games.pair_id`,
+  `pair_ratings`) and **additive migrations**.
   Dev and prod use separate databases; nightly backups (P3) go to `DATA_DIR/backups`. v2 is in prod (since the first deploy), so a schema
   change is always a new migration; an image older than the database refuses to start, so a rollback across a
   migration needs a backup.

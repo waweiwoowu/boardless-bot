@@ -60,7 +60,7 @@ in SQLite — never imported (games depend on the engine only).
 - **Table talk online:** nobody talks while a round is described (the speaker's text is the move) or the 白板 guesses;
   the vote is the table's to discuss (`table`); those out talk among themselves (`out`).
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index. **Categories are wordgen's**:
-  `CATEGORIES` and the static list's category ids must agree (the bot's `words.test.ts` checks).
+  `CATEGORIES` and the static list's category ids must agree (the bot's `spy.test.ts` checks).
 - **No role pictures:** a picture of 平民 or 臥底 would tell a player the side the game keeps from them — no `assets`,
   no `art`, no `roleImage`.
 

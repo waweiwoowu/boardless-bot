@@ -27,7 +27,7 @@ it at boot, and hands `pickPair` its candidates; 誰是臥底 gets the pair thro
   first), **no word in two pairs**, ten pairs or more per category, thirty or more per difficulty.
 - **Never a role's name** as a word: 白板, 臥底, 平民 would read as the game's own words.
 - **Category ids are 誰是臥底's**: its settings name each category (繁體中文 and English), so a new category is added in
-  both places — the bot's `words.test.ts` checks the two lists agree.
+  both places — the bot's `spy.test.ts` checks the two lists agree.
 - **A pair's identity is its `pairKey`** (`word_pairs.pair_key`, unique): editing a pair's words makes a new pair (the
   old one is retired at the next sync), moving it to another category or difficulty keeps its id, ratings and history.
 - **Words are zh-TW only** (Q25): an English client still gets Chinese words.
