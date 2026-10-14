@@ -86,9 +86,11 @@ roles on the owner's board (both games); 709 tests, checked live (D10–D14, D16
 盾; a friend's-account check, Q34 and Q35 to come. **Role pictures** (2026-10-13,
 [20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md), built on `feat/role-images`): a folder
 per role in `art/` (in git; its pictures not), any number of pictures under any name, one per player drawn from the
-game's seed — the art styles' 🎨 gone, 28 role ids reserved for later, `pnpm art:check`. No release yet: **`v0.1.0` is
-the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
-Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
+game's seed — the art styles' 🎨 gone, 28 role ids reserved for later, `pnpm art:check`; merged (PR #24, `8f74ea6`) and
+**tagged `v0.1.0-alpha.5`** by the owner — prod runs that build. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
+and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` =
+Werewolf, `-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live
+checks' fixes; all five tagged) — so P6, 誰是臥底, ends with **`-alpha.6`**. The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
 ## Hard rules
@@ -192,7 +194,8 @@ branches cut from an up-to-date `main`.
 SemVer with **one shared version string**: the root `package.json` and every workspace `package.json` carry the
 same `version` (`0.1.0` now: the open cycle toward the first release). Releases are tags `vX.Y.Z` on `main`;
 pre-releases are tagged on `main` and don't bump the version or close the changelog: `-alpha.N` ends a plan phase
-for the owner's and friends' tests, `-beta.N` shares the finished plan more widely (a trip), `-rc.N` is a release
+for the owner's and friends' tests (or names a build between phases worth going back to: `-alpha.5`, the role pictures),
+`-beta.N` shares the finished plan more widely (a trip), `-rc.N` is a release
 candidate. Every PR adds to the root [`CHANGELOG.md`](CHANGELOG.md) `[Unreleased]`. Cutting a release follows the
 **`release vX.Y.Z`** procedure in [CLAUDE.md](CLAUDE.md#release-procedure-release-vxyz).
 
@@ -205,10 +208,12 @@ minor of its own.
 | `v0.1.0-alpha.2` | Avalon complete: Lady of the Lake, online mode, history and stats | P3 |
 | `v0.1.0-alpha.3` | Werewolf core, the bot as 主持人 | P4 |
 | `v0.1.0-alpha.4` | Werewolf full: sheriff, self-destruct, advanced roles | P5 |
-| `v0.1.0-alpha.5` | Who's the Spy, static words then LLM word pairs | P6 |
+| `v0.1.0-alpha.5` | Role pictures (a folder per role), with the review's and the live checks' fixes and the owner's dev tools since alpha.4 | — (between P5 and P6) |
+| `v0.1.0-alpha.6` | Who's the Spy, static words then LLM word pairs | P6 |
 | `v0.1.0` | Hardening, ops, docs: the first release | P7 |
 
-P5 and P6 follow the pattern the owner set for P2–P4; `-beta.N` and `-rc.N` tags may come between P7 and `v0.1.0`.
+P5 and P6 follow the pattern the owner set for P2–P4; `-alpha.5` (tagged by the owner on `8f74ea6`, the role pictures'
+merge, 2026-10-13) moved P6's tag to `-alpha.6`. `-beta.N` and `-rc.N` tags may come between P7 and `v0.1.0`.
 
 ## Analysis folders
 

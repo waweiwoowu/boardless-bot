@@ -53,8 +53,10 @@ scripts\docker-up.bat 0.1.0-alpha.4                                      # deplo
 
 The release procedure does this after the rehearsal on the test bot (CLAUDE.md, "Release procedure"). The builds
 of the alphas so far — **named on this PC since 2026-10-06** (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`): alpha.1
-`0.1.0-d08020e`, alpha.2 `0.1.0-9d7c717`, alpha.3 `0.1.0-2f78849`, alpha.4 `0.1.0-c0db0cb`. From the next tag on,
-tag with `git tag -a` (alpha.1–4 are lightweight tags; re-creating them would rewrite pushed tags).
+`0.1.0-d08020e`, alpha.2 `0.1.0-9d7c717`, alpha.3 `0.1.0-2f78849`, alpha.4 `0.1.0-c0db0cb`. **alpha.5** (the role
+pictures, tagged 2026-10-13) is `0.1.0-8f74ea6`, the image prod runs — not yet named on this PC:
+`docker tag boardless-bot:0.1.0-8f74ea6 boardless-bot:0.1.0-alpha.5`. From the next tag on, tag with `git tag -a`
+(alpha.1–5 are lightweight tags; re-creating them would rewrite pushed tags).
 
 ## Check it
 

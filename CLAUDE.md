@@ -147,10 +147,12 @@ transcripts unchanged. The friend's set is copied into `art/`, and the owner's l
 Telegram Web) passed every check, the fix of its one finding included — 🖼 now answers after a finished game, like
 👁, and keeps the picture until the next game (734 tests). **Prod runs this branch's build since 2026-10-13** (the
 owner's deploy for V11; schema v3 → v4, so the image before can't start on the volume — a rollback means the last nightly
-backup from before it). Next: the check's blank `test_servant.png` out of `art/`, the PR, the merge, prod redeployed from `main`.
-**Still open:** P6 (the deploy was done on 2026-10-13, with `feat/role-images`' build); from P4, online
+backup from before it). **Merged** (PR #24, `8f74ea6`) and **tagged `v0.1.0-alpha.5`** by the owner (2026-10-13): a
+pre-release between phases, so **P6's is `-alpha.6`**; prod runs `8f74ea6` (`/health`, 2026-10-14). **P6a (誰是臥底 with
+the static word list) is being built on the umbrella branch `feat/p6a-spy`** (2026-10-14).
+**Still open:** P6; from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
-art (the friend's TCG set to check live on `feat/role-images`; 白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+art (白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 
@@ -203,9 +205,11 @@ the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
 
 **Current release target: `0.1.0`** — the whole plan, P0–P7 (the owner's decision, 2026-10-03). Each phase from P2
 ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `-alpha.2` after P3 (tagged), `-alpha.3` after P4
-(tagged), `-alpha.4` after P5 (tagged), `-alpha.5` after P6, and so on. No release yet.
+(tagged), `-alpha.4` after P5 (tagged), `-alpha.5` between P5 and P6 (the role pictures' merge, `8f74ea6`; tagged by
+the owner on 2026-10-13), `-alpha.6` after P6, and so on. No release yet.
 
-**Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase, tested by
+**Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase (or a build
+between phases worth naming, like `-alpha.5`), tested by
 the owner and invited friends, `-beta.N` = the finished plan shared more widely (a trip, a bigger game night),
 `-rc.N` = a release candidate.
 They sort **below** the final (`0.1.0-alpha.1 < 0.1.0-beta.1 < 0.1.0-rc.1 < 0.1.0`), are tagged directly on a `main`

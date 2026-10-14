@@ -7,8 +7,9 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 2026-10-03): every `package.json` reads
-`0.1.0` from here on, through an `-alpha.N` tag at the end of each phase from P2 (`v0.1.0-alpha.1` = Avalon) and any
-`-beta`/`-rc` tags after P7, until `release v0.1.0` closes this section.
+`0.1.0` from here on, through an `-alpha.N` tag at the end of each phase from P2 (`v0.1.0-alpha.1` = Avalon; `-alpha.5`,
+between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-rc` tags after P7, until
+`release v0.1.0` closes this section.
 
 ### Added
 
