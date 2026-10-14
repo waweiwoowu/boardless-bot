@@ -49,6 +49,22 @@ describe('playRandom', () => {
     );
   });
 
+  it('hands a game’s content to its setup, as the bot does from its content source (P6)', () => {
+    let seen: unknown = 'none';
+    const wordy = {
+      ...idle,
+      content: 'wordPair',
+      setup: (input: {content?: unknown}) => {
+        seen = input.content;
+        return [{type: 'Tick' as const}];
+      },
+    };
+    expect(() =>
+      playRandom(wordy, {players: 2, seed: 'x', content: {a: '牛奶', b: '豆漿'}}),
+    ).toThrow(/stuck/);
+    expect(seen).toEqual({a: '牛奶', b: '豆漿'});
+  });
+
   it('refuses a game whose evolve folds an event type it does not know (the review before P6, F3)', () => {
     const lax = {...idle, evolve: (s: Counter) => ({n: s.n + 1})};
     expect(() => playRandom(lax, {players: 2, seed: 'x'})).toThrow(

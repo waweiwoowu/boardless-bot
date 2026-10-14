@@ -184,6 +184,12 @@ export interface SetupInput<S> {
   now: number;
   /** The owner's dev tools' part of this deal (dev only: never set in prod). */
   dev?: DevDeal;
+  /**
+   * What the game's {@link GameModule.content} asked the bot for, drawn just before this deal (P6: 誰是臥底's word
+   * pair). A pure engine can't read a pool or a history (the review before P6, 14 §7), so the bot draws it — from the
+   * game's seed — and `setup` records it in the deal: a replay never needs it again. Absent for a game without one.
+   */
+  content?: unknown;
 }
 
 /**
@@ -218,6 +224,12 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   readonly aliases: readonly string[];
   /** Registered only outside prod: real players never see it (the toy game). */
   readonly devOnly?: boolean;
+  /**
+   * The content a deal needs from outside the engine, by kind (P6: 誰是臥底's `wordPair`): the bot's content source of
+   * that kind draws it before `setup`, which gets it as {@link SetupInput.content} and records it in the deal. The bot
+   * refuses to start a game whose kind it has no source for.
+   */
+  readonly content?: string;
   readonly settings: SettingsSpec<Settings>;
 
   initial(): State;

@@ -54,6 +54,8 @@ export interface PlayOptions {
   timeouts?: number;
   /** The owner's dev tools' part of the deal (16): pinned roles, a shield from the start. */
   dev?: DevDeal;
+  /** What a game's `content` hook would get from the bot (P6: 誰是臥底's word pair), handed to `setup`. */
+  content?: unknown;
   /** Called after every event: invariant checks. */
   onEvent?(state: unknown, event: GameEvent, index: number): void;
   /**
@@ -119,6 +121,7 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
       rng: deriveRng(opts.seed, 'setup'),
       now,
       ...(opts.dev ? {dev: opts.dev} : {}),
+      ...(opts.content === undefined ? {} : {content: opts.content}),
     }),
   );
   assertStrictEvolve(module, state);
