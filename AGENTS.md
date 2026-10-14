@@ -243,12 +243,13 @@ decisions. A new initiative gets a new folder. Current:
   press gets a popup, never an action, and a press only picks an option the seat is offered now: the action never
   comes from the button. One live prompt per kind per seat; prompts are retired visibly when their phase ends — or
   deleted, when the game's sections show the outcome (Avalon).
-- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad`, `nm` and `dv` are the bot's own** (`nm`: `/name`'s ✏️;
-  `dv`: the owner's dev buttons, 🧪 and 矛盾's; table actions, the 👁 peek,
-  the game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker, the owner's `/admin`); a
+- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad`, `nm`, `dv` and `wp` are the bot's own** (`nm`: `/name`'s ✏️;
+  `dv`: the owner's dev buttons, 🧪 and 矛盾's; `wp`: 👍/👎 for 誰是臥底's pair on the post-game card; table actions, the
+  👁 peek, the game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker, the owner's `/admin`); a
   game prompt's `ns` must be another one (the runtime refuses) — Avalon's Lady of the Lake is `ld`, not `l`;
   Werewolf's night is `nt`, a death's step `dt`, a speech `sp`, and P5's 上警 `en`, the campaign's 退水 `cp`, the
-  badge `bd`, the sheriff's order `dr`, ⚡ 發動技能's own prompt `ab`.
+  badge `bd`, the sheriff's order `dr`, ⚡ 發動技能's own prompt `ab`; 誰是臥底's turn `ds`, its vote `v`, the 白板's
+  guess `gs`.
 - **Rules live only in each game's `decide()`.** The UI may hide an illegal button but never decides legality.
 - **One active table per user** (`users.active_table_id`, set and cleared with the seat). Identity is `from.id`.
 - **Same screen for everyone** where alignment could leak: identical quest buttons (and the same "card played"

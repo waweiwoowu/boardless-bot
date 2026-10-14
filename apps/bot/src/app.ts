@@ -165,7 +165,14 @@ export class BoardlessApp {
     const expired: Answer = {text: messages(caller.lang).buttonExpired()};
     const cb = decodeCallback(data);
     if (!cb) return expired;
-    if (cb.ns === 'h' || cb.ns === 'n' || cb.ns === 'j' || cb.ns === 'r' || cb.ns === 'nm') {
+    if (
+      cb.ns === 'h' ||
+      cb.ns === 'n' ||
+      cb.ns === 'j' ||
+      cb.ns === 'r' ||
+      cb.ns === 'nm' ||
+      cb.ns === 'wp'
+    ) {
       return this.o.tables.press(caller, cb, messageId);
     }
     if (cb.ns === 'ad') return this.o.admin.press(caller, cb, messageId);

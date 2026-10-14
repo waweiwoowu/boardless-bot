@@ -260,6 +260,12 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **A host who went quiet** (no update for `HOST_CLAIM_AFTER_MS`, 10 minutes, from `users.last_seen_at`): everyone
   else's lobby card and board get 👑 接手房主 when drawn (`/table` draws it); a press is answered by state (the host
   still quiet now), moves the host (audited `host_claim`) and tells the table.
+- **👍 / 👎 for 誰是臥底's pair** (07 §5.5, P6a): at a finished table whose last game finished with a pair
+  (`games.pair_id`), the post-game card of **each player who played it** says the words ("🔤 上一局的詞：牛奶／豆漿——
+  好玩嗎？") and carries 👍 好玩 · 👎 不好玩 (`wp:<code>:<gameId>:u|d`, answered by state: the game must still be the
+  table's latest, and the presser in its `game_players`), ✓ on their rating; the same button again takes it back.
+  `WordPairs.rate` keeps one rating per player and game (`pair_ratings`) and retires the pair once its 👎 lead by
+  three (`[words] pair 37 retired by its ratings`), bringing it back if they change their minds.
 - **Public tables:** private by default; the host's 📣 / 🙈 (`pub` / `priv`, audited, no step move) sets
   `tables.public`. `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that

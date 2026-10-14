@@ -168,6 +168,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     ...(opts.code ? {code: opts.code} : {}),
     ...(opts.shuffle ? {shuffle: opts.shuffle} : {}),
     ...(devPrefs && devOwner !== undefined ? {dev: {owner: devOwner, prefs: devPrefs}} : {}),
+    words,
   });
   dev = devOn
     ? new DevTools({

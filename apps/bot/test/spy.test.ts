@@ -63,6 +63,25 @@ function speaker(w: World, gameId: number, bySeat: readonly Person[]): Person | 
   return seat === undefined ? undefined : bySeat[seat - 1];
 }
 
+/** Every speaker ends their turn, then everyone votes the spy out: the civilians win in round 1. */
+async function playToEnd(
+  w: World,
+  gameId: number,
+  deal: Extract<SpyEvent, {type: 'Dealt'}>,
+  bySeat: readonly Person[],
+) {
+  for (let i = 0; i < 6; i++) {
+    const who = speaker(w, gameId, bySeat)!;
+    await w.tap(who, say(who, '✅ 說完了', '✅ Done'));
+  }
+  const spy = deal.roles.indexOf('spy') + 1;
+  for (const [i, p] of bySeat.entries()) {
+    const target = i + 1 === spy ? (spy % 6) + 1 : spy;
+    await w.tap(p, `${target} ${bySeat[target - 1]!.name}`);
+    await w.tap(p, say(p, '✅ 確定', '✅ Confirm'));
+  }
+}
+
 describe('誰是臥底 through the core (P6a)', () => {
   it('reads its categories from the word list: the two agree, and every one has pairs', () => {
     expect([...CATEGORIES]).toEqual([...CATEGORY_IDS]);
@@ -181,5 +200,45 @@ describe('誰是臥底 through the core (P6a)', () => {
     expect(w.buttonsOf(w.transport.last(ming.id)!).map((b) => b.label)).toContain('🕵️ 誰是臥底');
     await w.say(amy, '/rules spy');
     expect(w.last(amy)).toMatch(/^🕵️ Who's the Spy \(4–12 players\)/);
+  });
+
+  it('lets those who played rate the pair 👍 / 👎 on the post-game card, and retires one the table disliked', async () => {
+    const {w, gameId, deal, bySeat} = await started();
+    await playToEnd(w, gameId, deal, bySeat);
+    const pairId = w.store.games.get(gameId)!.pair_id!;
+    const pair = w.store.wordPairs.get(pairId)!;
+    const card = () =>
+      w.transport
+        .messages(ming.id)
+        .findLast((m) => m.message.text.startsWith('🕵️ 誰是臥底｜桌號'))!;
+    expect(card().message.text).toContain(
+      `🔤 上一局的詞：${pair.word_a}／${pair.word_b}——好玩嗎？`,
+    );
+    expect(await w.tap(ming, '👍 好玩')).toEqual({text: '👍 謝謝評分'});
+    expect(w.buttonsOf(card()).map((b) => b.label)).toContain('👍 好玩 ✓');
+    // The same again takes it back.
+    expect(await w.tap(ming, '👍 好玩')).toEqual({text: '已取消評分'});
+    expect(w.store.wordPairs.get(pairId)).toMatchObject({up_votes: 0, down_votes: 0});
+    // Three 👎 more than 👍: no game is dealt it again.
+    for (const p of [ming, hua, owner]) await w.tap(p, '👎 不好玩');
+    expect(w.store.wordPairs.get(pairId)).toMatchObject({down_votes: 3, retired_reason: 'rated'});
+    expect(w.logs).toContain(`[words] pair ${pairId} retired by its ratings (👍 0, 👎 3)`);
+    // A rematch: the old card's buttons have expired, and the new deal is another pair.
+    const step = w.tableOf(ming)!.step;
+    const old = w.find(hua, '👎 不好玩');
+    await w.say(ming, '/go');
+    expect(w.tableOf(ming)!.step).toBeGreaterThan(step);
+    expect(w.app.press(w.caller(hua), old.data)).toEqual({text: '這個按鈕已過期'});
+    expect(w.store.games.get(w.runner.gameOf(w.tableOf(ming)!.id)!)!.pair_id).not.toBe(pairId);
+  });
+
+  it('shows no rating to someone who didn’t play the game', async () => {
+    const {w, gameId, deal, bySeat} = await started();
+    await playToEnd(w, gameId, deal, bySeat);
+    const late = {id: 777, name: '晚到', lang: 'zh-hant'};
+    await w.say(late, '/join 4821');
+    expect(w.texts(late).some((t) => t.includes('上一局的詞'))).toBe(false);
+    const forged = w.find(ming, '👍 好玩').data;
+    expect(w.app.press(w.caller(late), forged)).toEqual({text: '這個按鈕已過期'});
   });
 });
