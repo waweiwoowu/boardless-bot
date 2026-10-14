@@ -28,8 +28,8 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │                 (stats-rebuild.ts is its entry: pnpm stats:rebuild, or node apps/bot/dist/stats-rebuild.js)
   ├─ dev/           DevTools: fake players, /dev as, /dev role, /dev shield|spear, /dev god, the dv buttons (16) — built only
   │                 outside prod; prefs.ts: the owner's dev preferences (DATA_DIR/dev-prefs.json)
-  ├─ store/         SQLite: migrations (v4), users, audit, tables, seats, games (+ events, players), ui-messages,
-  │                 stats (the read-only statistics queries)
+  ├─ store/         SQLite: migrations (v5), users, audit, tables, seats, games (+ events, players), ui-messages,
+  │                 stats (the read-only statistics queries), word-pairs (誰是臥底's pairs, games' pairs, ratings)
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
   ├─ admin.ts       the owner's /admin: the overview, end a table, maintenance mode, a backup now
   ├─ backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
@@ -355,7 +355,9 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
   v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`;
   v3 (after P2's live checks) `tables.public`; v4 (the two-account live check's Q31) `tables.art` and `games.art` —
-  unused since the role-images redesign removed the art styles: nothing writes or reads them, they stay (additive).
+  unused since the role-images redesign removed the art styles: nothing writes or reads them, they stay (additive);
+  v5 (P6a) `word_pairs`, `games.pair_id` (the pair a 誰是臥底 game was dealt) and `pair_ratings` (👍/👎 per player and
+  game).
 - **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
   (D10), inside the commit that resolves the secret.
 - `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a

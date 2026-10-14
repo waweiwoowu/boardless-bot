@@ -27,6 +27,8 @@ export interface GameRow {
    * (20261012_role-images): null in every game since — the column stays, migrations being additive.
    */
   art: string | null;
+  /** The word pair a 誰是臥底 game was dealt (schema v5, `word_pairs.id`); null for every other game. */
+  pair_id: number | null;
 }
 
 /** A `game_events` row: the log, the source of truth (08 §1). */

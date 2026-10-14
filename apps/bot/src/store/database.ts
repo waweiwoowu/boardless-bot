@@ -7,6 +7,7 @@ import {StatsRepo} from './stats.js';
 import {TableRepo} from './tables.js';
 import {UiMessageRepo} from './ui-messages.js';
 import {UserRepo} from './users.js';
+import {WordPairRepo} from './word-pairs.js';
 
 /** The database file in `DATA_DIR`: one SQLite file for everything (08 §1a). */
 export const DB_FILE = 'boardless.db';
@@ -24,6 +25,8 @@ export interface Store {
   readonly ui: UiMessageRepo;
   /** The statistics queries (08 §4): read-only, over `game_players`. */
   readonly stats: StatsRepo;
+  /** 誰是臥底's word pairs, the pair each game was dealt and the players' ratings (schema v5, 07 §5). */
+  readonly wordPairs: WordPairRepo;
   /**
    * Run `fn` in one transaction: all of its writes, or none (a nested call joins the outer one). Synchronous, like
    * every call here — which is what keeps dispatch lock-free (03 §9).
@@ -57,6 +60,7 @@ export function openStore(path: string): Store {
       games: new GameRepo(db),
       ui: new UiMessageRepo(db),
       stats: new StatsRepo(db),
+      wordPairs: new WordPairRepo(db),
       transaction: <T>(fn: () => T): T => db.transaction(fn)(),
       backup: async (destination: string) => {
         await db.backup(destination);
