@@ -392,6 +392,14 @@ describe('the 白板’s guess (07 §6)', () => {
 });
 
 describe('deadlines and defaults (03 §7, 07 §6)', () => {
+  it('starts no turn before the round began: a move during the intro leaves the next speaker the whole time', () => {
+    // The round's first turn begins at the intro's end (T0 here); a fake speaker moves at once, 20 s "before" it.
+    const s = dealt(SIX, {timers: true}, {mode: 'online'});
+    const early = play(s, {seat: 1}, {type: 'describe', text: '常見的東西'}, T0 - 20_000).state;
+    expect(early.turns!.since).toBe(T0);
+    expect(spyRules.deadlines!(early)[0]).toMatchObject({key: 'describe', at: T0 + 60_000});
+  });
+
   it('times a description from its turn, without the halfway reminder; a vote and a guess with it', () => {
     const s = dealt(SIX, {timers: true}, {mode: 'online'});
     expect(spyRules.deadlines!(s)).toEqual([

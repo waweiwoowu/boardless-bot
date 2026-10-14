@@ -681,10 +681,14 @@ function evolve(state: SpyState, event: SpyEvent): SpyState {
     case 'Described':
     case 'TurnEnded': {
       const turns = state.turns!;
+      // The next turn begins now — never before this one did: a move made during the intro (a fake speaker's, a
+      // speaker typing ahead), before the round's first turn began at the intro's end, leaves the next speaker the
+      // whole time from then.
+      const at = Math.max(event.at, turns.since);
       return {
         ...state,
-        since: event.at,
-        turns: {...turns, ...passTurn(turns, event.at)},
+        since: at,
+        turns: {...turns, ...passTurn(turns, at)},
         descriptions: [
           ...state.descriptions,
           {
