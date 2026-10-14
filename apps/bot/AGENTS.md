@@ -19,6 +19,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
   ├─ runtime/       GameRunner: start, dispatch, effects, deadlines, recovery, the record, the dev hooks
   │    context.ts     a table's seats, names and audience                scheduler.ts  real / manual clock
+  │    content.ts     the content sources a deal may need (P6: wordPair)  pictures.ts   who gets which role picture
   ├─ transport/     Outbox (the only way out), callback.ts (codec), transport.ts (interface), memory.ts
   ├─ telegram/      the ONLY folder that imports grammY
   │    bot.ts         middleware (reach, log, caller + gate) → app; menus, profile, countApiCalls, installAutoRetry
@@ -33,6 +34,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
   ├─ admin.ts       the owner's /admin: the overview, end a table, maintenance mode, a backup now
   ├─ backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
+  ├─ word-pairs.ts  誰是臥底's word pairs (P6): the static list synced at boot, the wordPair source, the 👍/👎
   ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
   ├─ health.ts      /health (health-check.ts is the Docker probe)
   └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts (stdout; in dev also DATA_DIR/logs/dev-<date>.log), reply.ts
@@ -92,6 +94,16 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **Aside options** (P5's live check: Werewolf's ⚡ 發動技能): a prompt whose options are all `aside` waits on nobody
   (`isOpen`): `waiting()` leaves its seat out (no fake move), it gets no deadline note, and the halfway reminder and
   🔔 don't send it again. Its buttons work like any other's.
+- **Content (P6, `runtime/content.ts`):** a game whose module names a `content` kind (誰是臥底's `wordPair`) gets it from
+  the runner's source of that kind, asked in `start()` **before `setup`** and synchronously — the table, its seated
+  users, the parsed settings, the mode and an RNG derived from the game's seed (`content`, so the console's scripted
+  runs deal the same pair) — and passed on as `SetupInput.content`; the source's `record(gameId)` runs inside the
+  start's transaction. A kind without a source throws before anything is written (`buildCore` wires every kind).
+  **The word-pair source** (`word-pairs.ts`, `WordPairs`): wordgen's static list synced into `word_pairs` by
+  `buildCore` (`wordSync`, logged at boot as `words: 234 static pairs`); the candidates of the table's category and
+  difficulty (relaxed to the category, the difficulty, any, when empty); wordgen's `pickPair` away from the table's
+  last `TABLE_WINDOW` (30) games' pairs and each seated player's last `PLAYER_WINDOW` (50); `games.pair_id`,
+  `times_used`, `last_used_at` written by `record`. **Never logged:** which pair a game got.
 - **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
   first view, so a game can announce its opening (Avalon's eyes-closed script for the host).
 - **The intro** (after P3's live checks): a game with a role card opens with **each chat's role card alone**, with

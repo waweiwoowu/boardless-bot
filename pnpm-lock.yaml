@@ -35,6 +35,9 @@ importers:
       '@boardless/game-werewolf':
         specifier: workspace:*
         version: link:../../packages/game-werewolf
+      '@boardless/wordgen':
+        specifier: workspace:*
+        version: link:../../packages/wordgen
       '@grammyjs/auto-retry':
         specifier: ^2.0.2
         version: 2.0.2(grammy@1.46.0)
