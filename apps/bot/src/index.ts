@@ -116,6 +116,13 @@ async function main(): Promise<void> {
   // Role art from ART_DIR (20261012_role-images 04 §7): the roles with pictures, what is kept for later, what was left
   // out — files and folders, never seats.
   for (const line of core.assets.report()) log(line);
+  const {from, to, applied} = store.schema;
+  log(
+    applied.length === 0
+      ? `database ${store.path} (schema v${to})`
+      : `database ${store.path}: schema v${from} -> v${to} ` +
+          `(${applied.map((a) => `v${a.version} ${a.name}`).join('; ')})`,
+  );
   // 誰是臥底's static word list, synced into the database (P6): what changed since the last boot.
   const ws = core.wordSync;
   log(
@@ -123,13 +130,6 @@ async function main(): Promise<void> {
       (ws.added + ws.moved + ws.removed + ws.restored === 0
         ? ''
         : ` (${ws.added} new, ${ws.moved} moved, ${ws.removed} removed, ${ws.restored} back)`),
-  );
-  const {from, to, applied} = store.schema;
-  log(
-    applied.length === 0
-      ? `database ${store.path} (schema v${to})`
-      : `database ${store.path}: schema v${from} -> v${to} ` +
-          `(${applied.map((a) => `v${a.version} ${a.name}`).join('; ')})`,
   );
 
   const health = await startHealthServer(config.healthPort, {
