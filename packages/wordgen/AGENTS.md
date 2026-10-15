@@ -7,7 +7,8 @@
 src/pairs.zh-TW.json  the static list (6a): category → difficulty → [["牛奶", "豆漿"], …]
 src/pairs.ts          STATIC_PAIRS (flattened, the file's order) and CATEGORY_IDS
 src/words.ts          normalizeWord, pairKey, pairProblem (07 §5.3's rules), Difficulty
-src/pick.ts           pickPair: the pair a game is dealt, against what its table and players have seen (07 §5.5)
+src/pick.ts           pickPair: the pair a game is dealt, against what its table and players have seen (07 §5.5);
+                      pickWidening: the same over lists that widen, narrowest first (Q49)
 ```
 
 Pure and dependency-free: no I/O, no clock, no `Math.random()` — the picker takes a `Draw` (the engine's `Rng` fits).
@@ -31,3 +32,7 @@ it at boot, and hands `pickPair` its candidates; 誰是臥底 gets the pair thro
 - **A pair's identity is its `pairKey`** (`word_pairs.pair_key`, unique): editing a pair's words makes a new pair (the
   old one is retired at the next sync), moving it to another category or difficulty keeps its id, ratings and history.
 - **Words are zh-TW only** (Q25): an English client still gets Chinese words.
+- **A setting's few pairs are not dealt in turn** (Q49, the owner's checks of 2026-10-15): 13 of the 48 category ×
+  difficulty cells hold two pairs, so the bot hands `pickWidening` the lists narrowest first and it deals from the first
+  with a fresh pair (then one the table hasn't played, then the narrowest's oldest) — one draw, from that list, so a
+  setting with a fresh pair draws what `pickPair` would. 6b's pool should fill the small cells first.

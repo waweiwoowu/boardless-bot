@@ -36,7 +36,8 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
   written for the bot, not collected from websites, and held by tests to 2–6 Han characters, neither word inside the
   other, no pair twice and no word in two pairs. Synced into the database at every boot (`words: 234 static pairs`); a
   game is dealt a pair of its table's category and difficulty that neither the table played in its last 30 games nor a
-  seated player saw in their last 50. The words are in Chinese for English phones too (Q25).
+  seated player saw in their last 50 — and once a narrow setting's few pairs have all been seen, one of its category
+  (then its difficulty, then any) instead of the same few in turn (Q49, from the owner's checks). The words are in Chinese for English phones too (Q25).
 - **👍 / 👎 for a pair:** after a 誰是臥底 game, the post-game card of everyone who played it says its words and asks
   "好玩嗎？" — 👍 好玩 · 👎 不好玩, ✓ on yours, the same button again takes it back; once a pair's 👎 outnumber its 👍 by
   three, no table is dealt it again.

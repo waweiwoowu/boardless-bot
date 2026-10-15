@@ -165,9 +165,10 @@ tests in 50 files, twelve golden transcripts (`spy-6p`, `spy-6p-online`), the im
 and who writes the list) **kept by the owner** (2026-10-15). **Its live checks** ([17](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)):
 four friends in person (2026-10-14: two games, a PK, a rematch) and the owner with fake players (2026-10-15, ten
 games: restarts mid-vote and mid-round, the 白板 and its guess wrong and right, the reveal off, a lapsed vote,
-`/lang en`) — S2, S4, S6, S9, S11, S14 and S16 pass; online (S3), `/leave` (S12) and six people still to play.
-**Q48** (a rating pressed as the next game starts is lost) kept as built; **Q49** (with a category and a difficulty
-set, a table alternates that cell's two or three pairs) to fix before the merge. Then 6b.
+`/lang en`) — ten of sixteen checks pass; online (S3), `/leave` (S12) and six people still to play. **Q48** (a rating
+pressed as the next game starts is lost) kept as built; **Q49** (with a category and a difficulty set, a table
+alternated that cell's two or three pairs) **built** (`161e8b5`: wordgen's `pickWidening`; 852 tests), 6b's pool to
+fill the small cells first. Ready to merge; then 6b.
 **Still open:** P6 (6a's live check, 6b); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
@@ -176,7 +177,7 @@ art (白痴 not drawn yet); the friends' check of their notes; an online game wi
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 and Q36–Q48 decided, Q34–Q35 and Q49 open) is in `11_risks-and-open-questions.md` §2;
+  every decision (Q1–Q33 and Q36–Q49 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
   the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
   owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`, 誰是臥底's checks and their records
   `17_spy-verification.md`. **Role pictures** have their own folder,

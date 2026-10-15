@@ -101,8 +101,9 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   start's transaction. A kind without a source throws before anything is written (`buildCore` wires every kind).
   **The word-pair source** (`word-pairs.ts`, `WordPairs`): wordgen's static list synced into `word_pairs` by
   `buildCore` (`wordSync`, logged at boot as `words: 234 static pairs`); the candidates of the table's category and
-  difficulty (relaxed to the category, the difficulty, any, when empty); wordgen's `pickPair` away from the table's
-  last `TABLE_WINDOW` (30) games' pairs and each seated player's last `PLAYER_WINDOW` (50); `games.pair_id`,
+  difficulty, of its category, of its difficulty and of any, handed to wordgen's `pickWidening` — the first list with
+  a pair neither the table's last `TABLE_WINDOW` (30) games nor a seated player's last `PLAYER_WINDOW` (50) had, then
+  one the table hasn't played, then the narrowest's oldest (Q49: a setting's two pairs were dealt in turn); `games.pair_id`,
   `times_used`, `last_used_at` written by `record`. **Never logged:** which pair a game got.
 - **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
   first view, so a game can announce its opening (Avalon's eyes-closed script for the host).

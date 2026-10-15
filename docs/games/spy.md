@@ -63,8 +63,9 @@ its 📜 本局紀錄 turns it into the whole game's record.
 | ⏱️ 時限 (timers) | 關 · 開 — each stage on its own menu (⏱️ 各階段時限 ›) with ➖ / ➕ and 不限時 on the middle button: 描述 30 s–2 min, 投票 15 s–1 min 30 s, 白板猜詞 30 s–2 min | 開 online (1 min · 45 s · 1 min), 關 in person |
 
 The civilians must outnumber the spies' side, or the game would be over at once: a deal that can't ("6 人放 3 位臥底，
-平民要比臥底方多") blocks ▶️ with the reason on the lobby card. With a category whose pairs are all used up, the bot
-widens the choice — the category at any difficulty, then the difficulty in any category, then any pair.
+平民要比臥底方多") blocks ▶️ with the reason on the lobby card. When the category and difficulty have no pair the table and its players haven't seen lately
+(most pairings hold two or three), the bot widens the choice — the category at any difficulty, then the difficulty in
+any category, then any pair — before it deals one of them again.
 
 **At four players** the game is short: one spy, and with 剩 3 人 the first civilian voted out hands the spy the win; a
 three-way tie leaves a PK with a single voter. For more rounds, set 臥底獲勝 to 人數一樣多 (the four friends' games of
@@ -152,8 +153,6 @@ ratings) and restart: the boot syncs it ("words: 234 static pairs (2 new, …)")
   still to come (six people in person is P6a's exit).
 - **A 👍/👎 pressed just as the host starts the next game is lost** (it answers "expired"): rate before the rematch
   (Q48: kept so).
-- **A category and a difficulty together repeat their pairs:** most of those pairings hold two or three pairs, and a
-  table cycles through them (蔬果 · 簡單 alternated two pairs). Set one of the two to 隨機 / 不限 until Q49 is built.
 - **Online, a speaker can't chat during their turn:** whatever they type is the description (07 §4's design). Say
   "我想一下" out loud on a call, or let the deadline pass.
 - **The word-leak check is literal:** it catches the word in any spacing or punctuation, not a hint, a homophone or
