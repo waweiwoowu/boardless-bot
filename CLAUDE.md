@@ -162,7 +162,11 @@ word in 👁 only, no role pictures; descriptions spoken in person and typed onl
 section, refused secretly when they say the speaker's word; the vote and its PK; the 白板 and its guess; leaving; the
 timers), offered in every profile, and **👍/👎 on the post-game card** (a pair retired once its 👎 lead by 3); 847
 tests in 50 files, twelve golden transcripts (`spy-6p`, `spy-6p-online`), the image booted; **Q46 and Q47** (its choices,
-and who writes the list) and the owner's live check (S1–S9, 6a's exit) are next, then 6b.
+and who writes the list) **kept by the owner** (2026-10-15). **Its live checks** ([17](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)):
+four friends in person (2026-10-14: two games, a PK, a rematch) and the owner with fake players (2026-10-15: restarts
+mid-vote and mid-round, the 白板 at seven, the timers) — S4, S6, S8, S11, S14 and S16 pass; online (S3), the 白板's
+guess, six people and the rest still to play; one finding, **Q48** (a rating pressed as the next game starts is lost).
+Then 6b.
 **Still open:** P6 (6a's live check, 6b); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
@@ -171,9 +175,10 @@ art (白痴 not drawn yet); the friends' check of their notes; an online game wi
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 and Q36–Q45 decided, Q34–Q35 and Q46–Q47 open) is in `11_risks-and-open-questions.md` §2;
+  every decision (Q1–Q33 and Q36–Q47 decided, Q34–Q35 and Q48 open) is in `11_risks-and-open-questions.md` §2;
   the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
-  owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`. **Role pictures** have their own folder,
+  owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`, 誰是臥底's checks and their records
+  `17_spy-verification.md`. **Role pictures** have their own folder,
   [`.tasks/analysis/20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (Q36–Q45 in its `11`,
   summarised in the main plan's). Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).

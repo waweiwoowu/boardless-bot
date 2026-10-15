@@ -66,6 +66,10 @@ The civilians must outnumber the spies' side, or the game would be over at once:
 平民要比臥底方多") blocks ▶️ with the reason on the lobby card. With a category whose pairs are all used up, the bot
 widens the choice — the category at any difficulty, then the difficulty in any category, then any pair.
 
+**At four players** the game is short: one spy, and with 剩 3 人 the first civilian voted out hands the spy the win; a
+three-way tie leaves a PK with a single voter. For more rounds, set 臥底獲勝 to 人數一樣多 (the four friends' games of
+2026-10-14 each ended in two rounds or fewer).
+
 ## Who knows what
 
 | Who | Knows |
@@ -141,9 +145,13 @@ the post-game card: once a pair's 👎 outnumber its 👍 by three, no table is 
 JSON (a pair's identity is its two words: editing them makes a new pair, moving it to another category keeps its
 ratings) and restart: the boot syncs it ("words: 234 static pairs (2 new, …)"). **6b** adds pairs from the LLM.
 
-## Known issues (2026-10-14)
+## Known issues (2026-10-15)
 
-- **Not yet checked live** (the owner's 6-player in-person game is P6a's exit: [12](../../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p6--whos-the-spy)).
+- **Checked live in part** ([17](../../.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)): four
+  friends in person and the owner with fake players; online play, the 白板's guess and a six-person table are still to
+  come (six people in person is P6a's exit).
+- **A 👍/👎 pressed just as the host starts the next game is lost** (it answers "expired"): rate before the rematch
+  (Q48).
 - **Online, a speaker can't chat during their turn:** whatever they type is the description (07 §4's design). Say
   "我想一下" out loud on a call, or let the deadline pass.
 - **The word-leak check is literal:** it catches the word in any spacing or punctuation, not a hint, a homophone or
