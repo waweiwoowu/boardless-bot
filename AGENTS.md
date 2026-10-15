@@ -93,7 +93,8 @@ on the umbrella branch `feat/p6a-spy` (2026-10-14, [07 §8](.tasks/analysis/2026
 the engine's content hook, `packages/wordgen` (234 pairs written for the bot), schema v5, `packages/game-spy` (the word
 in 👁 only, nobody told their side, descriptions spoken in person and typed online, the vote and its PK, the 白板 and
 its guess), 👍/👎 on the post-game card; 847 tests; Q46/Q47 kept by the owner; played in person with four friends and checked with
-fake players ([17](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)) — online and six people next. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
+fake players ([17](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)) — a narrow setting's
+pairs repeating (Q49) to fix, online and six people next. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
 and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` =
 Werewolf, `-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live
 checks' fixes; all five tagged) — so P6, 誰是臥底, ends with **`-alpha.6`**. The plan and its progress:

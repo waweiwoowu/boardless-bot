@@ -148,10 +148,12 @@ ratings) and restart: the boot syncs it ("words: 234 static pairs (2 new, …)")
 ## Known issues (2026-10-15)
 
 - **Checked live in part** ([17](../../.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)): four
-  friends in person and the owner with fake players; online play, the 白板's guess and a six-person table are still to
-  come (six people in person is P6a's exit).
+  friends in person and the owner with fake players (the 白板's guess included); online play and a six-person table are
+  still to come (six people in person is P6a's exit).
 - **A 👍/👎 pressed just as the host starts the next game is lost** (it answers "expired"): rate before the rematch
-  (Q48).
+  (Q48: kept so).
+- **A category and a difficulty together repeat their pairs:** most of those pairings hold two or three pairs, and a
+  table cycles through them (蔬果 · 簡單 alternated two pairs). Set one of the two to 隨機 / 不限 until Q49 is built.
 - **Online, a speaker can't chat during their turn:** whatever they type is the description (07 §4's design). Say
   "我想一下" out loud on a call, or let the deadline pass.
 - **The word-leak check is literal:** it catches the word in any spacing or punctuation, not a hint, a homophone or
