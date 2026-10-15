@@ -18,6 +18,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Add role pictures (角色圖) — a folder per role — or replace the placeholders | [role-art.md](role-art.md) (畫圖的人：[繁體中文](role-art.zh-TW.md)) |
 | Host an Avalon table: the flow, the settings, who knows what | [games/avalon.md](games/avalon.md) |
 | Host a Werewolf table: the night, the day, the house rules | [games/werewolf.md](games/werewolf.md) |
+| Host a 誰是臥底 table: the words, the rounds, the vote, the 白板 | [games/spy.md](games/spy.md) |
 | Play a test table alone (fake players), or simulate ten players in the console | [development.md](development.md#playing-a-test-table) |
 | Run the tests, or understand CI | [development.md](development.md#tests) |
 
@@ -73,14 +74,20 @@ night (🌙 夜晚兩段, on in person); the game record as a button on the revi
 (a timer's middle button sets 不限時 and gives the time before back, a countdown tick at 4 s, the two-part night's
 steps said plainly), and friends played it in person (2026-10-11): from it, the witch's steps she can't use became
 guesses (Q33), 🏁 asks on the message it was pressed on, and the end waits for each player's ▶️ —
-checked on the test bot (an art style comes with the next PR). **Then P6, 誰是臥底 (Who's the Spy).**
+checked on the test bot (an art style comes with the next PR). **Role pictures** followed — a folder of pictures per
+role ([role-art.md](role-art.md)) — merged (PR #24) and tagged `v0.1.0-alpha.5`. **Then P6, 誰是臥底 (Who's the
+Spy)** ([how it plays](games/spy.md)): **6a is built** on `feat/p6a-spy` — everyone gets a word, nobody is told their
+side, descriptions round the table (out loud in person, typed and relayed online), the vote with a PK, the 白板 and its
+guess, from a word list of 234 pairs written for the bot, with 👍/👎 after each game; the owner's live check is next,
+then 6b's word pairs from the LLM.
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases
 
 No release yet. **`v0.1.0` is the whole plan** (P0–P7); on the way, each phase from P2 is tagged as a pre-release
 for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `v0.1.0-alpha.2` after P3 (tagged),
-`v0.1.0-alpha.3` after P4 (tagged), `v0.1.0-alpha.4` after P5 (tagged), `v0.1.0-alpha.5` after P6, and so on. Each
+`v0.1.0-alpha.3` after P4 (tagged), `v0.1.0-alpha.4` after P5 (tagged), `v0.1.0-alpha.5` between P5 and P6 (the role
+pictures; tagged), `v0.1.0-alpha.6` after P6, and so on. Each
 tagged build can be redeployed by name ([deployment](deployment.md#deploy-a-tagged-build-by-name)). Release notes
 will be listed here, newest first. Per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
 

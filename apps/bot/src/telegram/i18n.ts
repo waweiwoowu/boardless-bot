@@ -66,14 +66,14 @@ export function messages(lang: Lang) {
     welcome: () =>
       t(
         '👋 歡迎來到「免帶桌遊」！\n' +
-          '出門忘了帶桌遊也沒關係：用手機就能和朋友開桌玩阿瓦隆、狼人殺（誰是臥底陸續推出）。\n' +
+          '出門忘了帶桌遊也沒關係：用手機就能和朋友開桌玩阿瓦隆、狼人殺、誰是臥底。\n' +
           '機器人當主持人：發身分、保管每個秘密、自動計票，還會記錄戰績。\n\n' +
           '• /new 開新牌桌，把桌號告訴朋友\n' +
           '• /join 桌號（或直接輸入桌號）加入朋友的牌桌\n' +
           '輸入 /help 看所有指令。',
         '👋 Welcome to Boardless!\n' +
-          'Forgot the board games? Open a table with your friends right on your phones and play Avalon and ' +
-          "Werewolf (Who's the Spy is coming).\n" +
+          'Forgot the board games? Open a table with your friends right on your phones and play Avalon, ' +
+          "Werewolf and Who's the Spy.\n" +
           'The bot is the host: it deals the roles, keeps every secret, counts the votes and keeps score.\n\n' +
           '• /new opens a table; give its code to your friends\n' +
           "• /join <code> (or just the code) joins a friend's table\n" +
@@ -279,13 +279,13 @@ export function messages(lang: Lang) {
           '• 身分、任務卡、夜晚行動都在你的私訊裡\n' +
           '• 機器人當主持人，自動計票、記錄每一輪\n' +
           '• 結束後看完整復盤與你的戰績\n' +
-          '支援：阿瓦隆、狼人殺、誰是臥底（陸續推出）',
+          '支援：阿瓦隆、狼人殺、誰是臥底',
         'Off on a trip and forgot the board games? Open a table with Boardless!\n' +
           '• /new opens a table; give its code to your friends\n' +
           '• Roles, quest cards and night actions stay in your private chat\n' +
           '• The bot is the host: it counts votes and records every round\n' +
           '• After the game: the full review and your stats\n' +
-          "Games: Avalon and Werewolf; Who's the Spy coming soon",
+          "Games: Avalon, Werewolf and Who's the Spy",
       ),
     /** The profile page and share card (≤ 120 characters). */
     botShortDescription: () =>

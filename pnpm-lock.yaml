@@ -32,9 +32,15 @@ importers:
       '@boardless/game-avalon':
         specifier: workspace:*
         version: link:../../packages/game-avalon
+      '@boardless/game-spy':
+        specifier: workspace:*
+        version: link:../../packages/game-spy
       '@boardless/game-werewolf':
         specifier: workspace:*
         version: link:../../packages/game-werewolf
+      '@boardless/wordgen':
+        specifier: workspace:*
+        version: link:../../packages/wordgen
       '@grammyjs/auto-retry':
         specifier: ^2.0.2
         version: 2.0.2(grammy@1.46.0)
@@ -112,6 +118,25 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.1)(vite@8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15))
 
+  packages/game-spy:
+    dependencies:
+      '@boardless/engine':
+        specifier: workspace:*
+        version: link:../engine
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      fast-check:
+        specifier: ^4.10.2
+        version: 4.10.2
+      vite:
+        specifier: ^8.3.2
+        version: 8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15)
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@24.19.1)(vite@8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15))
+
   packages/game-werewolf:
     dependencies:
       '@boardless/engine':
@@ -124,6 +149,15 @@ importers:
       fast-check:
         specifier: ^4.10.2
         version: 4.10.2
+      vite:
+        specifier: ^8.3.2
+        version: 8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15)
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@24.19.1)(vite@8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15))
+
+  packages/wordgen:
+    devDependencies:
       vite:
         specifier: ^8.3.2
         version: 8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15)

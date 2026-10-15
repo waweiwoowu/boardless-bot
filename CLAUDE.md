@@ -10,6 +10,8 @@ the release procedure — the same split as `references/another-bot`.
 @packages/engine/AGENTS.md
 @packages/game-avalon/AGENTS.md
 @packages/game-werewolf/AGENTS.md
+@packages/game-spy/AGENTS.md
+@packages/wordgen/AGENTS.md
 @apps/console/AGENTS.md
 
 ## What this project is
@@ -147,18 +149,38 @@ transcripts unchanged. The friend's set is copied into `art/`, and the owner's l
 Telegram Web) passed every check, the fix of its one finding included — 🖼 now answers after a finished game, like
 👁, and keeps the picture until the next game (734 tests). **Prod runs this branch's build since 2026-10-13** (the
 owner's deploy for V11; schema v3 → v4, so the image before can't start on the volume — a rollback means the last nightly
-backup from before it). Next: the check's blank `test_servant.png` out of `art/`, the PR, the merge, prod redeployed from `main`.
-**Still open:** P6 (the deploy was done on 2026-10-13, with `feat/role-images`' build); from P4, online
+backup from before it). **Merged** (PR #24, `8f74ea6`) and **tagged `v0.1.0-alpha.5`** by the owner (2026-10-13): a
+pre-release between phases, so **P6's is `-alpha.6`**; prod runs `8f74ea6` (`/health`, 2026-10-14). **P6a (誰是臥底 with
+the static word list) is built on the umbrella branch `feat/p6a-spy`** (2026-10-14,
+[12 P6a](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p6a-outcome-2026-10-14),
+[07 §8](.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)): **the engine's content hook**
+(`GameModule.content`, `SetupInput.content`: the runner's source draws a deal's content before `setup`, from the game's
+seed; the deal records it), **`packages/wordgen`** (234 zh-TW pairs in 16 categories, written for the bot — not
+collected from websites — and held by tests to 07 §5.3's rules; `pairKey`, `pickPair`), **schema v5** (`word_pairs`
+synced from the list at boot, `games.pair_id`, `pair_ratings`), **`packages/game-spy`** (nobody told their side, the
+word in 👁 only, no role pictures; descriptions spoken in person and typed online — stored, relayed in the round's
+section, refused secretly when they say the speaker's word; the vote and its PK; the 白板 and its guess; leaving; the
+timers), offered in every profile, and **👍/👎 on the post-game card** (a pair retired once its 👎 lead by 3); 847
+tests in 50 files, twelve golden transcripts (`spy-6p`, `spy-6p-online`), the image booted; **Q46 and Q47** (its choices,
+and who writes the list) **kept by the owner** (2026-10-15). **Its live checks** ([17](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)):
+four friends in person (2026-10-14: two games, a PK, a rematch) and the owner with fake players (2026-10-15, ten
+games: restarts mid-vote and mid-round, the 白板 and its guess wrong and right, the reveal off, a lapsed vote,
+`/lang en`) — ten of sixteen checks pass; online (S3), `/leave` (S12) and six people still to play. **Q48** (a rating
+pressed as the next game starts is lost) kept as built; **Q49** (with a category and a difficulty set, a table
+alternated that cell's two or three pairs) **built** (`161e8b5`: wordgen's `pickWidening`; 852 tests), 6b's pool to
+fill the small cells first. Ready to merge; then 6b.
+**Still open:** P6 (6a's live check, 6b); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
-art (the friend's TCG set to check live on `feat/role-images`; 白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+art (白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
 
 ## Source of truth
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 and Q36–Q45 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
+  every decision (Q1–Q33 and Q36–Q49 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
   the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
-  owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`. **Role pictures** have their own folder,
+  owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`, 誰是臥底's checks and their records
+  `17_spy-verification.md`. **Role pictures** have their own folder,
   [`.tasks/analysis/20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (Q36–Q45 in its `11`,
   summarised in the main plan's). Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
@@ -203,9 +225,11 @@ the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
 
 **Current release target: `0.1.0`** — the whole plan, P0–P7 (the owner's decision, 2026-10-03). Each phase from P2
 ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `-alpha.2` after P3 (tagged), `-alpha.3` after P4
-(tagged), `-alpha.4` after P5 (tagged), `-alpha.5` after P6, and so on. No release yet.
+(tagged), `-alpha.4` after P5 (tagged), `-alpha.5` between P5 and P6 (the role pictures' merge, `8f74ea6`; tagged by
+the owner on 2026-10-13), `-alpha.6` after P6, and so on. No release yet.
 
-**Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase, tested by
+**Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase (or a build
+between phases worth naming, like `-alpha.5`), tested by
 the owner and invited friends, `-beta.N` = the finished plan shared more widely (a trip, a bigger game night),
 `-rc.N` = a release candidate.
 They sort **below** the final (`0.1.0-alpha.1 < 0.1.0-beta.1 < 0.1.0-rc.1 < 0.1.0`), are tagged directly on a `main`
@@ -327,7 +351,8 @@ prints the build tag.
   ([08 §1a](.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)). Schema versioned with
   `PRAGMA user_version` (v1 P0: `users`, `audit`; v2 P1: `tables`, `seats`, `games`, `game_events`, `game_players`,
   `ui_messages`, `users.active_table_id`; v3 after P2's live checks: `tables.public`; v4 after the two-account live
-  check, on `feat/live-check-2`: `tables.art`, `games.art`) and **additive migrations**.
+  check, on `feat/live-check-2`: `tables.art`, `games.art`; v5 with P6a: `word_pairs`, `games.pair_id`,
+  `pair_ratings`) and **additive migrations**.
   Dev and prod use separate databases; nightly backups (P3) go to `DATA_DIR/backups`. v2 is in prod (since the first deploy), so a schema
   change is always a new migration; an image older than the database refuses to start, so a rollback across a
   migration needs a backup.

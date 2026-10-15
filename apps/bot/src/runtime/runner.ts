@@ -43,6 +43,7 @@ import {
   type Audience,
   type TableContext,
 } from './context.js';
+import type {Content, ContentRequest, ContentSources} from './content.js';
 import {pickPicture} from './pictures.js';
 import type {Scheduler} from './scheduler.js';
 
@@ -102,6 +103,11 @@ export interface RunnerOptions {
   devOwner?: number;
   /** Whether the owner's 🔮 透視 is on (16, dev only): their board lists the fake players' roles. */
   devSight?: () => boolean;
+  /**
+   * The content a game's deal may need, by kind (P6: `wordPair`, 誰是臥底's word pair): asked in {@link start}
+   * before the game's `setup`. A game whose kind has no source here can't start.
+   */
+  content?: ContentSources;
 }
 
 /**
@@ -259,6 +265,17 @@ export class GameRunner {
     const settings = module.settings.schema.parse(JSON.parse(table.settings_json));
     const seed = (this.o.seed ?? newSeed)();
     const intro = def.ui.roleCard && before.audience.length > 0 ? (this.o.introMs ?? INTRO_MS) : 0;
+    // What the deal needs from outside the engine (P6: 誰是臥底's word pair), drawn from the game's own seed.
+    const content = this.contentFor(def, {
+      game: module.id,
+      tableId: table.id,
+      users: seats.flatMap((s) => (s.user_id === null ? [] : [s.user_id])),
+      settings,
+      players: seats.length,
+      mode: table.mode,
+      rng: deriveRng(seed, 'content'),
+      now,
+    });
     // The first stage begins when every chat can see it, at the latest: its deadline counts from the intro's end.
     const events = module.setup({
       players: seats.length,
@@ -267,6 +284,7 @@ export class GameRunner {
       rng: deriveRng(seed, 'setup'),
       now: now + intro,
       ...(dev ? {dev} : {}),
+      ...(content ? {content: content.value} : {}),
     });
     const state = events.reduce((s, e) => module.evolve(s, e), module.initial());
     const game = store.transaction(() => {
@@ -297,6 +315,8 @@ export class GameRunner {
       );
       this.append(created.id, def, events, 0, 'system', now);
       store.games.snapshot(created.id, events.length, JSON.stringify(state));
+      // What the content source dealt is recorded with the game (誰是臥底: the game ↔ pair link of schema v5).
+      content?.record?.(created.id);
       return created;
     });
     const live: LiveGame = {game, def, state, seq: events.length, phase: module.phase(state)};
@@ -1227,6 +1247,20 @@ export class GameRunner {
   private liveAt(tableId: number): LiveGame | undefined {
     const gameId = this.byTable.get(tableId);
     return gameId === undefined ? undefined : this.live.get(gameId);
+  }
+
+  /**
+   * The content a game's deal needs (P6), from the bot's source of its kind; undefined for a game that needs none.
+   * A kind without a source is a wiring mistake (`buildCore` gives every game's), never a player's: it throws before
+   * anything is committed.
+   */
+  private contentFor(def: GameDef, request: ContentRequest): Content | undefined {
+    const kind = def.module.content;
+    if (kind === undefined) return undefined;
+    const source = this.o.content?.[kind];
+    if (!source)
+      throw new Error(`${def.module.id} needs ${kind} content, and this bot has no source`);
+    return source(request);
   }
 
   /** The user's game and seat, if they are playing one — at the table `code` names, when given. */

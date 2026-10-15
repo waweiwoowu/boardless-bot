@@ -163,7 +163,9 @@ transcripts** work (`apps/console/test/golden/`): the console's tests replay eve
 Avalon game, ten seats with fake players, seven online with the Lady and the timers, Werewolf at nine seats in person,
 at twelve online and at twelve in person with the sheriff and the advanced roles, at six in person with the two-part
 night (🌙 夜晚兩段: the other in-person scripts turn it off in ⚙️), at six with the owner's dev tools (the witch pinned,
-🔮 on, 🛡️ 盾 toggled, then 🔱 矛 and the owner voted out), and the toy game's two — and compare
+🔮 on, 🛡️ 盾 toggled, then 🔱 矛 and the owner voted out), 誰是臥底 at six seats in person (a PK tied twice, the spy
+caught in a PK, the post-game 👍) and online (descriptions typed and relayed, one with the word refused), and the toy
+game's two — and compare
 the output byte for byte. After an
 intended change to what players see, rewrite them and review the diff like code (`pnpm build` first: the console runs
 the games built):
@@ -218,6 +220,9 @@ packages built).
 | bot · `bot`, `bot-setup` | the offline bot over the full core: `/start`, `/help`, fallbacks, the deny-list, other bots, groups, the invite gate, `/whitelist`, a table played through Telegram, an Avalon team typed as `1 3 4` and voted on, log masking, `TelegramTransport`; menus, the profile sync, auto-retry, the API call counter |
 | bot · `config`, `env`, `store`, `store-tables`, `health`, `access`, `i18n`, `copy`, `message-limit` | every env key and its fail-loud cases, `.env` loading, the migration runner and every repository, `/health`, access rules, copy limits and translations, message splitting |
 | engine · `dev`, game-werewolf · `dev`, bot · `dev` | the owner's 🎭, 矛盾 and 🔮 ([16](../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)): `pinRoles` (a swap after the shuffle, nothing more drawn); Werewolf's shield move by move — the wolves and the poison refused secretly, harmless picks passing, dawn sparing a kill decided before, the vote, a death step's aim, the duel, turning it on mid-phase, off again — with a property over 150 random games (the pinned, shielded seat 1 is always the witch and never dies of anyone else's move); the spear — the fake wolves, seer, guard and witch on it or off it, shots, ballots, duels — with a property over 120 random games (every fake aim, duel, ballot and badge it can draw goes to seat 1); `seatRoles`; through the bot: 🧪 on the owner's card only, the menu, a pin dealt and dealt again, `/dev role`, an Avalon pin, the board's 矛盾 buttons, `/dev as`, a restart, a whole nine-seat game with the owner shielded and one with the owner a speared hunter (killed the first night, shooting), 🔮 at both games, `dev-prefs.json` |
+| game-spy · `rules`, `properties`, `ui` | 07 §7's matrix (P6a): the deal and its counts, one word each, the civilians' word drawn, round 1 never the 白板, the pin; nobody's side in a view; descriptions in person and online, the word-leak check (secret, own word only); the vote, the PK and its second tie; the win checks both ways, the 白板 with the spies; the guess; deadlines and defaults; a seat leaving at each stage; table talk; fake players; stats; **properties** — termination, exact replay, determinism, and secrecy (a ballot, the roles of two seats still in), each checked to fail on a leaky view, and C3's log property; the card, the board, the prompts and the section the same for every side, no word but in 👁, popups ≤ 200 at twelve seats, English with no Chinese but the words |
+| wordgen · `pairs`, `words`, `pick` | the static list held to 07 §5.3's rules (2–6 Han characters, neither inside the other, no pair twice, no word in two pairs, enough per category and difficulty); `normalizeWord`, `pairKey`, `pairProblem`; `pickPair`'s fresh, table and oldest picks |
+| bot · `spy`, `word-pairs`, `store-word-pairs` | 誰是臥底 through the core: the categories agree, a deal from SQLite linked to its game, the card and 👁 (no word in any message or log line), a six-player game in person to the end with `/stats`, online descriptions relayed and refused, leaving, 👍/👎 on the post-game card (✓, taken back, retired after three 👎, expired after a rematch or for someone who didn't play); the content source (category and difficulty, falling back, the table's and the players' recent pairs, the same pair for the same seed, a kind without a source refused); schema v5's repository (the boot's sync, candidates, recent pairs, ratings) |
 | console · `golden`, `session` | the golden transcripts, the meta-commands, the dev guard |
 
 616 tests in 36 files at `v0.1.0-alpha.4`; **644** after the review's fixes (`fix/p5-review`), whose missing checks are
@@ -228,7 +233,8 @@ and online, a seat that leaves and the host's 🚪, Werewolf online and through 
 keyboard without grey buttons (`bot`), online Avalon's typed "ok" relayed (`avalon`), and a property over what a seat's
 move logs whatever its role (`game-werewolf's properties`, through the test kit's `onCommand`). C11, the load test,
 is P7's. **669** after the two-account live check and its follow-ups; **699** in 39 files with the owner's 🎭 and 🛡️;
-**709** with 矛盾's 🔱 and 🔮 透視.
+**709** with 矛盾's 🔱 and 🔮 透視; **734** with the role pictures (`v0.1.0-alpha.5`); **847** in 50 files with
+誰是臥底 and its word list (P6a, `feat/p6a-spy`).
 
 **The world** (`apps/bot/test/helpers/world.ts`) is the whole core over an in-memory database, the memory transport
 and a hand-driven clock: `await w.say(ming, '/new toy')`, `await w.tap(hua, '開始')`, `w.texts(wang)`,

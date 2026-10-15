@@ -53,6 +53,13 @@ export function tableCopy(lang: Lang) {
         '📣 Public: anyone who sends /join sees this table and can join with a tap',
       ),
     lastGame: (result: string) => t(`上一局：${result}`, `Last game: ${result}`),
+    /** 誰是臥底's pair on the post-game card, for those who played it (07 §5.5): rate it. */
+    rateLine: (words: string) =>
+      t(`🔤 上一局的詞：${words}——好玩嗎？`, `🔤 Last game's words: ${words} — any good?`),
+    rateUpButton: () => t('👍 好玩', '👍 Good pair'),
+    rateDownButton: () => t('👎 不好玩', '👎 Bad pair'),
+    rated: (up: boolean) => (up ? t('👍 謝謝評分', '👍 Thanks!') : t('👎 謝謝評分', '👎 Thanks!')),
+    unrated: () => t('已取消評分', 'Rating taken back'),
     lastWinners: (names: string) => `🏆 ${names}`,
     lastAborted: () => t('提前結束', 'ended early'),
     waiting: (seat: number) =>

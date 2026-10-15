@@ -56,6 +56,11 @@ export interface LobbyCardInput {
   claim?: boolean;
   /** The owner's own card with the dev tools on (16): 🧪, and what they have set. Absent for everyone else. */
   dev?: LobbyDev;
+  /**
+   * At a finished 誰是臥底 table, for a reader who played its last game: that game's pair, to rate 👍 / 👎 (07 §5.5),
+   * and the reader's rating so far.
+   */
+  rating?: {gameId: number; words: string; mine: 1 | -1 | null};
 }
 
 /** The menu's fields that apply to these settings, with their index in the game's list (the button's `s<i>`). */
@@ -131,6 +136,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
   if (table.public) lines.push(copy.publicTable());
   if (table.mode === 'online') lines.push(copy.onlineTalk());
   if (input.lastGame) lines.push(copy.lastGame(input.lastGame));
+  if (input.rating) lines.push(copy.rateLine(input.rating.words));
   // The owner's dev tools (16): what the next deal gives them, said wherever they look at the table.
   const dev = input.dev;
   if (dev && (dev.pin || dev.stance || dev.sight)) {
@@ -169,6 +175,22 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
 
   // After a game: its record (📜 本局紀錄), for everyone at the table.
   const history = input.history ? [btn(copy.historyButton(), 'hist')] : [];
+  // 誰是臥底's pair, rated by those who played it (07 §5.5): the game's id rides in the step, answered by state.
+  const rating = input.rating;
+  const rateRow: UiButton[][] = rating
+    ? [
+        [
+          {
+            label: `${copy.rateUpButton()}${rating.mine === 1 ? ' ✓' : ''}`,
+            data: encodeCallback({ns: 'wp', code: table.code, step: rating.gameId, arg: 'u'}),
+          },
+          {
+            label: `${copy.rateDownButton()}${rating.mine === -1 ? ' ✓' : ''}`,
+            data: encodeCallback({ns: 'wp', code: table.code, step: rating.gameId, arg: 'd'}),
+          },
+        ],
+      ]
+    : [];
   // The owner's dev buttons (16): a namespace of their own, which only the owner's presses get through.
   const devBtn = (label: string, arg: string): UiButton => ({
     label,
@@ -220,6 +242,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       text: lines.join('\n'),
       silent: true,
       buttons: [
+        ...rateRow,
         ...(invite.length ? [invite] : []),
         ...(input.claim ? [[btn(copy.claimButton(), 'claim')]] : []),
         [...history, btn(copy.leaveButton(), 'leave')],
@@ -359,6 +382,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
           : btn(copy.startButton(count), 'go', 'success'),
         ...history,
       ],
+      ...rateRow,
       ...(invite.length ? [invite] : []),
       [
         table.public ? btn(copy.privateButton(), 'priv') : btn(copy.publicButton(), 'pub'),

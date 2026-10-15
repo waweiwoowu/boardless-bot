@@ -7,11 +7,47 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 2026-10-03): every `package.json` reads
-`0.1.0` from here on, through an `-alpha.N` tag at the end of each phase from P2 (`v0.1.0-alpha.1` = Avalon) and any
-`-beta`/`-rc` tags after P7, until `release v0.1.0` closes this section.
+`0.1.0` from here on, through an `-alpha.N` tag at the end of each phase from P2 (`v0.1.0-alpha.1` = Avalon; `-alpha.5`,
+between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-rc` tags after P7, until
+`release v0.1.0` closes this section.
 
 ### Added
 
+- **誰是臥底 (Who's the Spy), with a word list (P6a, `feat/p6a-spy`)**, offered in every profile — `/new 誰是臥底`
+  (also 臥底, `spy`, `undercover`), 4–12 players. Everyone gets a word: most players the civilians' one, one to three
+  spies a word close to it, and an optional **白板** none — and **nobody is told which side they are on**: the card is
+  the same for every phone and the word is in 👁 only (no role picture: one would tell a side). Each round everyone
+  describes their word in turn, from a random player (never the 白板 in round 1), clockwise: **in person** out loud,
+  tapping ✅ 說完了; **online** the speaker's next message *is* the description — kept with the game, relayed in the
+  round's section, and sent back when it says the speaker's own word ("描述不能包含你的詞"). Then everyone votes, a pick
+  and ✅ as in 狼人殺 (no voting for yourself); the most voted is out and the table is told their side; a tie goes to one
+  PK, a second tie puts nobody out. The civilians win once every spy and the 白板 are out; the spies' side — the 白板 with
+  them — once three are left with one of them in. House rules (📜): the side told or kept hidden, the spies winning at
+  parity instead, the 白板 voted out guessing the civilians' word (right, and the spies' side wins), no PK, the next
+  round starting after the last one's first. ⚙️ has the spies (by the count, or 1–3), the 白板, the words' category
+  (➖ / ➕ through 16; the middle button 隨機) and difficulty, and the timers (a description 1 min, a vote 45 s, online by
+  default). One section per chat holds the latest round — the descriptions, the vote seat by seat, the PK, the exit —
+  edited in place and moved to the bottom at each piece of news; the end says both words; the review, 📜 本局紀錄 and
+  `/stats 誰是臥底` (as 平民方 and 臥底方, each role, the votes that found a spy, a spy's rounds) follow. A seat that leaves
+  is out at once and the game goes on. Host guide: `docs/games/spy.md`; design: `.tasks/analysis/…/07_game-whos-the-spy.md`
+  §8.
+- **The word list** (`packages/wordgen`): **234 pairs in 16 categories** (食物, 飲料, 蔬果, 零食甜點, 動物, 居家用品, 地點, 交通,
+  職業, 運動休閒, 身體, 學校辦公, 自然天氣, 3C 科技, 節日文化, 穿搭), each 簡單, 普通 or 困難, in 繁體中文 with Taiwan's words —
+  written for the bot, not collected from websites, and held by tests to 2–6 Han characters, neither word inside the
+  other, no pair twice and no word in two pairs. Synced into the database at every boot (`words: 234 static pairs`); a
+  game is dealt a pair of its table's category and difficulty that neither the table played in its last 30 games nor a
+  seated player saw in their last 50 — and once a narrow setting's few pairs have all been seen, one of its category
+  (then its difficulty, then any) instead of the same few in turn (Q49, from the owner's checks). The words are in Chinese for English phones too (Q25).
+- **👍 / 👎 for a pair:** after a 誰是臥底 game, the post-game card of everyone who played it says its words and asks
+  "好玩嗎？" — 👍 好玩 · 👎 不好玩, ✓ on yours, the same button again takes it back; once a pair's 👎 outnumber its 👍 by
+  three, no table is dealt it again.
+- **Schema v5:** `word_pairs` (the pairs, their use and ratings), `games.pair_id` (the pair each game was dealt, so a
+  table's and a player's recent pairs are a query) and `pair_ratings`. Prod's v4 database migrates on the first boot; the
+  image before can't start on it after, so a rollback means the backup from before the deploy.
+- **The engine's content hook** (P6, the review before P6's first item): a game names the kind of content its deal
+  needs (`GameModule.content`); the bot's source of that kind draws it before the deal, from the game's seed, and `setup`
+  gets it (`SetupInput.content`) and records it in the deal, so a replay never needs it again. The test kit's
+  `playRandom` takes `content`. The bot's callback namespace `wp` (👍/👎) is reserved.
 - **The owner's dev tools for testing one role: 🎭 a pinned role, 矛盾 (🛡️ the shield, 🔱 the spear) and 🔮 透視 (dev
   only, 2026-10-12).** Testing the witch at six seats took some twenty re-deals, and the first night or day often ended
   the test anyway; testing the hunter meant waiting to be killed. **🎭** (阿瓦隆 and
@@ -353,6 +389,10 @@ Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 202
 
 ### Changed
 
+- **The welcome and the bot's profile name 誰是臥底 as a game you can play** (no longer "coming"); the profile is
+  synced at the deploy's first boot.
+- **`/history` stays answered through P6's `-alpha.6`** (Q28 said `-alpha.5`, which the owner tagged on the role
+  pictures), then P7 removes it.
 - **The end waits for each player's ▶️ (the owner's check, 2026-10-11).** The result and the review used to move on
   by themselves after 20 seconds each, to the post-game card — while the table was still talking the game over. Now
   each chat goes on only with its own ▶️ 看復盤 and ▶️ 繼續 (a rematch or closing the table still clears them), for

@@ -62,7 +62,7 @@ const BOT_COMMANDS: ReadonlySet<string> = new Set<string>([
   'open',
   'language',
   // Hidden since the two-account live check (Q28): 📜 on the sections, the review and the post-game card does it.
-  // Still answered through -alpha.5, then removed (P7).
+  // Still answered through P6's -alpha.6 (Q28 said -alpha.5, which went to the role pictures), then removed (P7).
   'history',
 ]);
 
@@ -165,7 +165,14 @@ export class BoardlessApp {
     const expired: Answer = {text: messages(caller.lang).buttonExpired()};
     const cb = decodeCallback(data);
     if (!cb) return expired;
-    if (cb.ns === 'h' || cb.ns === 'n' || cb.ns === 'j' || cb.ns === 'r' || cb.ns === 'nm') {
+    if (
+      cb.ns === 'h' ||
+      cb.ns === 'n' ||
+      cb.ns === 'j' ||
+      cb.ns === 'r' ||
+      cb.ns === 'nm' ||
+      cb.ns === 'wp'
+    ) {
       return this.o.tables.press(caller, cb, messageId);
     }
     if (cb.ns === 'ad') return this.o.admin.press(caller, cb, messageId);

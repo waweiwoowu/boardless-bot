@@ -12,7 +12,9 @@ export interface Migration {
 /**
  * The schema, oldest first (08 §2). Migrations are **additive**: one that has shipped is never edited — a change is
  * a new migration — and a database is never reset to fit the code. v1 came with P0 (users, audit), v2 with P1
- * (tables, seats, games, the event log, game players, UI messages), v3 with P2's live checks (a table can be public).
+ * (tables, seats, games, the event log, game players, UI messages), v3 with P2's live checks (a table can be public),
+ * v4 with the two-account live check (the art styles' columns, unused since the role pictures), v5 with P6 (誰是臥底's
+ * word pairs, the pair each game was dealt, the players' ratings).
  */
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -181,6 +183,51 @@ export const MIGRATIONS: readonly Migration[] = [
         ALTER TABLE tables ADD COLUMN art TEXT;
         -- The style a game was dealt with, so a restart and the record show the same pictures. NULL = the default.
         ALTER TABLE games ADD COLUMN art TEXT;
+      `),
+  },
+  {
+    version: 5,
+    name: 'word pairs',
+    up: (db) =>
+      db.exec(`
+        -- 誰是臥底's word pairs (07 §5, P6): the static list, synced at boot; the LLM's from 6b. One row per pair,
+        -- whichever of its words comes first.
+        CREATE TABLE word_pairs (
+          id             INTEGER PRIMARY KEY,
+          word_a         TEXT NOT NULL,
+          word_b         TEXT NOT NULL,
+          pair_key       TEXT NOT NULL UNIQUE,        -- both words normalized, in order (wordgen's pairKey)
+          category       TEXT NOT NULL,               -- 誰是臥底's category id: food, drink, …
+          difficulty     TEXT NOT NULL,               -- easy | medium | hard
+          source         TEXT NOT NULL,               -- static | llm (6b)
+          model          TEXT,                        -- the LLM that wrote it (6b)
+          prompt_version INTEGER,                     -- the prompt it was asked with (6b)
+          times_used     INTEGER NOT NULL DEFAULT 0,
+          last_used_at   INTEGER,
+          up_votes       INTEGER NOT NULL DEFAULT 0,  -- 👍 from the games that dealt it (pair_ratings, summed)
+          down_votes     INTEGER NOT NULL DEFAULT 0,
+          retired_at     INTEGER,                     -- no longer dealt
+          retired_reason TEXT,                        -- removed (gone from the static list) | rated (more 👎 than 👍)
+          created_at     INTEGER NOT NULL
+        );
+        CREATE INDEX word_pairs_open ON word_pairs (category, difficulty) WHERE retired_at IS NULL;
+
+        -- The pair a game was dealt (07 §5.5): so repeat avoidance per table and per player is a query, kept out of the
+        -- secret deal event (14 §7). NULL for every other game.
+        ALTER TABLE games ADD COLUMN pair_id INTEGER REFERENCES word_pairs (id);
+        CREATE INDEX games_pair ON games (table_id, id) WHERE pair_id IS NOT NULL;
+
+        -- A player's 👍 / 👎 for the pair of a game they played (the post-game card): one per player and game, changeable;
+        -- word_pairs' counts follow.
+        CREATE TABLE pair_ratings (
+          game_id INTEGER NOT NULL REFERENCES games (id),
+          user_id INTEGER NOT NULL REFERENCES users (telegram_id),
+          pair_id INTEGER NOT NULL REFERENCES word_pairs (id),
+          rating  INTEGER NOT NULL,                   -- 1 = 👍, -1 = 👎
+          at      INTEGER NOT NULL,
+          PRIMARY KEY (game_id, user_id)
+        ) WITHOUT ROWID;
+        CREATE INDEX pair_ratings_pair ON pair_ratings (pair_id);
       `),
   },
 ];

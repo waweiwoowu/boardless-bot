@@ -123,6 +123,14 @@ async function main(): Promise<void> {
       : `database ${store.path}: schema v${from} -> v${to} ` +
           `(${applied.map((a) => `v${a.version} ${a.name}`).join('; ')})`,
   );
+  // 誰是臥底's static word list, synced into the database (P6): what changed since the last boot.
+  const ws = core.wordSync;
+  log(
+    `words: ${ws.pairs} static pairs` +
+      (ws.added + ws.moved + ws.removed + ws.restored === 0
+        ? ''
+        : ` (${ws.added} new, ${ws.moved} moved, ${ws.removed} removed, ${ws.restored} back)`),
+  );
 
   const health = await startHealthServer(config.healthPort, {
     appEnv: config.appEnv,

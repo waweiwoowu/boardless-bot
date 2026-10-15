@@ -81,6 +81,12 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   `duel`) and `command(state, seat, name, args)` turns one into an action or a `Rejection` — for a move that must not
   be a button anyone could see on a phone (06 §9). The bot tries them after its own commands, for a seat at that game,
   and masks them in its log there; a refusal that would tell a role is `secret`, like any other.
+- **Content from outside (P6, the review before P6's 14 §7):** `setup` is pure, so a game whose deal needs something
+  only I/O can give — 誰是臥底's word pair, drawn from a SQLite table with each table's and player's history — names a
+  kind of `content` (`'wordPair'`); the bot's content source of that kind draws it **before** the deal (from the
+  game's seed, so a scripted run is the same) and `setup` gets it as `SetupInput.content` and **records it in the
+  deal event**, so a replay never asks again. The bot refuses to start a game whose kind it has no source for; the
+  test kit's `playRandom` takes `content`. Check its shape in `setup` — a bad one is a bug, so throw.
 - **Aside options (P5's live check):** a `PromptOption` with `aside: true` is a button nobody is expected to press —
   Werewolf's ⚡ 發動技能 on every living player's latest prompt by day. Fake players and the test kit never pick one,
   and a prompt whose options are all aside counts as done (`isOpen(prompt)` is false): no deadline note, no reminder,
@@ -167,5 +173,6 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
 - **An unknown event type:** give `evolve` a default branch that throws, so an older build replaying a newer log fails
   inside recovery's `try` (ended `replay_failed`) instead of folding to `undefined` — every game's does since the
   review's fixes, and `playRandom` checks it ([14 F3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)).
-- **`setup` takes no outside content** (players, settings, mode, an RNG and the time): 誰是臥底's word pair, drawn from
-  a pool in SQLite, needs a new input — a content hook run before the start and recorded in the deal (14 §7).
+- **`setup` takes no outside content but its `content`** (players, settings, mode, an RNG, the time, the dev deal):
+  誰是臥底's word pair, drawn from SQLite by the bot, comes in through `GameModule.content` / `SetupInput.content` and is
+  recorded in the deal (14 §7, built in P6) — never read anything else from outside.

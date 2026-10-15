@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {createRegistry, type GameDef, type GameRegistry} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame} from '@boardless/game-avalon';
+import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
 import {Admin} from './admin.js';
 import {BoardlessApp} from './app.js';
@@ -17,8 +18,10 @@ import {GameRunner} from './runtime/runner.js';
 import {realScheduler, type Scheduler} from './runtime/scheduler.js';
 import {StatsService} from './stats/stats.js';
 import {DB_FILE, openStore, type Store} from './store/database.js';
+import type {SyncResult} from './store/word-pairs.js';
 import {TableService} from './tables/service.js';
 import {Outbox, type OutboxOptions} from './transport/outbox.js';
+import {WordPairs} from './word-pairs.js';
 
 /**
  * Everything the bot runs on that is not Telegram (01 §4.1): built once from the config and shared by `index.ts`
@@ -45,6 +48,10 @@ export interface Core {
   assets: AssetCatalog;
   /** The dev tools, built only outside prod with DEV_FAKE_PLAYERS on (the first of two guards). */
   dev: DevTools | undefined;
+  /** 誰是臥底's word pairs (P6): the static list, the content source that deals them, the ratings. */
+  words: WordPairs;
+  /** What the boot's sync of the static list did (for the boot log). */
+  wordSync: SyncResult & {pairs: number};
   app: BoardlessApp;
 }
 
@@ -84,12 +91,12 @@ export interface CoreOptions {
 }
 
 /**
- * The games this process offers, in the order `/new` lists them: Avalon (P2) and Werewolf (P4) everywhere, and outside
- * prod the dev-only toy game (Q9) that plays the framework end to end. The registry refuses a dev-only game in prod as
- * a second guard.
+ * The games this process offers, in the order `/new` lists them: Avalon (P2), Werewolf (P4) and 誰是臥底 (P6)
+ * everywhere, and outside prod the dev-only toy game (Q9) that plays the framework end to end. The registry refuses a
+ * dev-only game in prod as a second guard.
  */
 export function gamesFor(config: Pick<BotConfig, 'appEnv'>): GameDef[] {
-  const games: GameDef[] = [avalonGame as GameDef, werewolfGame as GameDef];
+  const games: GameDef[] = [avalonGame as GameDef, werewolfGame as GameDef, spyGame as GameDef];
   return config.appEnv === 'prod' ? games : [...games, toyGame as GameDef];
 }
 
@@ -106,6 +113,10 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     store = openStore(dbPath);
   }
   const games = createRegistry(opts.games ?? gamesFor(config), {prod: config.appEnv === 'prod'});
+  // 誰是臥底's word pairs (P6): the static list into word_pairs (a no-op once it is there), and the source that deals
+  // a game its pair.
+  const words = new WordPairs({store, log});
+  const wordSync = words.sync(scheduler.now());
   // Each game's pictures, read once: its placeholders (assets/manifest.json, 03 §3) and its role art under ART_DIR.
   const assets = new AssetCatalog(games.list(), log, config.artDir);
   // The dev tools are built only outside prod with DEV_FAKE_PLAYERS on (the first of two guards): fake players, and the
@@ -141,6 +152,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     onOutroDone: (tableId, chatId) => tables?.outroDone(tableId, chatId),
     onGameEnded: (end) => tables?.onGameEnded(end),
     onAfterDispatch: (gameId) => dev?.onAfterDispatch(gameId),
+    content: {wordPair: words.source},
     ...(devOwner === undefined || !devPrefs
       ? {}
       : {devOwner, devSight: () => devPrefs.sight(devOwner)}),
@@ -156,6 +168,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     ...(opts.code ? {code: opts.code} : {}),
     ...(opts.shuffle ? {shuffle: opts.shuffle} : {}),
     ...(devPrefs && devOwner !== undefined ? {dev: {owner: devOwner, prefs: devPrefs}} : {}),
+    words,
   });
   dev = devOn
     ? new DevTools({
@@ -216,6 +229,8 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     stats,
     backups,
     dev,
+    words,
+    wordSync,
     app,
   };
 }

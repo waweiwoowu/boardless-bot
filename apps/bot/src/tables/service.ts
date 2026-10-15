@@ -27,6 +27,7 @@ import {displayName, type UserRow} from '../store/users.js';
 import {langFor, messages} from '../telegram/i18n.js';
 import {encodeCallback, type CallbackData} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
+import type {WordPairs} from '../word-pairs.js';
 import {tableCopy} from './copy.js';
 import {
   lobbyCard,
@@ -56,6 +57,8 @@ export interface TableServiceOptions {
    * lobby card shows (🧪) and every new deal takes. Given only with the dev tools on (never in prod).
    */
   dev?: {owner: number; prefs: DevPrefs};
+  /** 誰是臥底's word pairs (P6): a finished game's pair, rated 👍 / 👎 on the post-game card by those who played it. */
+  words?: WordPairs;
 }
 
 /** A user's place: the table they sit at, and their seat. */
@@ -500,6 +503,7 @@ export class TableService {
       this.reply(caller, copy.renameAsk(NICKNAME_MAX));
       return {};
     }
+    if (cb.ns === 'wp') return this.ratePair(caller, cb);
     if (cb.ns === 'r') {
       // The picker stays: another game's rules are one tap away.
       const game = this.o.games.get(cb.arg);
@@ -1287,10 +1291,17 @@ export class TableService {
     const game = this.o.games.get(table.game_type);
     if (!game) return;
     const settings = this.settingsOf(table, game);
+    const latest = this.o.store.games.latestOfTable(tableId);
     const history =
-      table.status === 'finished' &&
-      game.ui.history !== undefined &&
-      this.o.store.games.latestOfTable(tableId) !== undefined;
+      table.status === 'finished' && game.ui.history !== undefined && latest !== undefined;
+    // 誰是臥底's pair of the last game, for whoever played it to rate (07 §5.5).
+    const pair =
+      table.status === 'finished' && latest?.status === 'finished'
+        ? this.o.words?.pairOf(latest.id)
+        : undefined;
+    const played = new Set(
+      pair && latest ? this.o.store.games.players(latest.id).map((p) => p.user_id) : [],
+    );
     for (const a of ctx.audience) {
       if (opts.only !== undefined && a.chatId !== opts.only) continue;
       // Still on the last game's result: the card comes when the outro ends (`outroDone`).
@@ -1311,6 +1322,15 @@ export class TableService {
         lastGame: table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined,
         history,
         claim: !a.host && hostIdle(ctx.hostSeenAt, this.now()),
+        ...(pair && latest && played.has(a.chatId)
+          ? {
+              rating: {
+                gameId: latest.id,
+                words: `${pair.a}／${pair.b}`,
+                mine: this.o.words!.ratingOf(latest.id, a.chatId),
+              },
+            }
+          : {}),
       });
       const fresh = opts.fresh === 'all' || opts.fresh === a.chatId;
       this.o.outbox.show({chatId: a.chatId, tableId, kind: 'lobby'}, card, {
@@ -1324,6 +1344,38 @@ export class TableService {
           : {}),
       });
     }
+  }
+
+  /**
+   * 👍 / 👎 on the post-game card (07 §5.5): the pair of the table's last game, rated by someone who played it —
+   * answered by state (the game's id rides in the step); the same button again takes the rating back. Their card shows
+   * ✓ on it; the pair is retired once the table's 👎 outweigh its 👍 (`WordPairs.rate`).
+   */
+  private ratePair(caller: Caller, cb: CallbackData): Answer {
+    const copy = tableCopy(caller.lang);
+    const expired: Answer = {text: messages(caller.lang).buttonExpired()};
+    const words = this.o.words;
+    const seated = this.seated(caller.user);
+    if (!words || !seated || seated.table.code !== cb.code || seated.table.status !== 'finished') {
+      return expired;
+    }
+    const game = this.o.store.games.latestOfTable(seated.table.id);
+    const id = caller.user.telegram_id;
+    if (
+      !game ||
+      game.id !== cb.step ||
+      game.status !== 'finished' ||
+      game.pair_id === null ||
+      !this.o.store.games.players(game.id).some((p) => p.user_id === id)
+    ) {
+      return expired;
+    }
+    const wanted = cb.arg === 'u' ? 1 : cb.arg === 'd' ? -1 : undefined;
+    if (wanted === undefined) return expired;
+    const next = words.ratingOf(game.id, id) === wanted ? null : wanted;
+    words.rate(game.id, id, next, this.now());
+    this.refreshLobby(seated.table.id, {only: id});
+    return {text: next === null ? copy.unrated() : copy.rated(next === 1)};
   }
 
   /** How the table's last game ended, for the post-game card. */

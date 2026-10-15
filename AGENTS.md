@@ -3,6 +3,7 @@
 Contributor and agent guide for **Boardless**. This is the **canonical, tool-neutral** guide; each package has its
 own `AGENTS.md` with scoped invariants ([`apps/bot`](apps/bot/AGENTS.md), [`packages/engine`](packages/engine/AGENTS.md),
 [`packages/game-avalon`](packages/game-avalon/AGENTS.md), [`packages/game-werewolf`](packages/game-werewolf/AGENTS.md),
+[`packages/game-spy`](packages/game-spy/AGENTS.md), [`packages/wordgen`](packages/wordgen/AGENTS.md),
 [`apps/console`](apps/console/AGENTS.md)).
 [`CLAUDE.md`](CLAUDE.md) keeps the Claude-Code harness notes, the quick reference and the release procedure. Operator docs live in
 [`docs/`](docs/README.md); design rationale in [`.tasks/analysis/`](.tasks/analysis/).
@@ -86,9 +87,17 @@ roles on the owner's board (both games); 709 tests, checked live (D10–D14, D16
 盾; a friend's-account check, Q34 and Q35 to come. **Role pictures** (2026-10-13,
 [20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md), built on `feat/role-images`): a folder
 per role in `art/` (in git; its pictures not), any number of pictures under any name, one per player drawn from the
-game's seed — the art styles' 🎨 gone, 28 role ids reserved for later, `pnpm art:check`. No release yet: **`v0.1.0` is
-the whole plan** (P0–P7), and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` =
-Avalon complete, `-alpha.3` = Werewolf, `-alpha.4` = Werewolf complete; all four tagged). The plan and its progress:
+game's seed — the art styles' 🎨 gone, 28 role ids reserved for later, `pnpm art:check`; merged (PR #24, `8f74ea6`) and
+**tagged `v0.1.0-alpha.5`** by the owner — prod runs that build. **P6a, 誰是臥底 with the static word list, is built**
+on the umbrella branch `feat/p6a-spy` (2026-10-14, [07 §8](.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)):
+the engine's content hook, `packages/wordgen` (234 pairs written for the bot), schema v5, `packages/game-spy` (the word
+in 👁 only, nobody told their side, descriptions spoken in person and typed online, the vote and its PK, the 白板 and
+its guess), 👍/👎 on the post-game card; 847 tests; Q46/Q47 kept by the owner; played in person with four friends and checked with
+fake players ([17](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)) — a narrow setting's
+pairs no longer repeat (Q49); ready to merge; online and six people still to play. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
+and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` =
+Werewolf, `-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live
+checks' fixes; all five tagged) — so P6, 誰是臥底, ends with **`-alpha.6`**. The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
 ## Hard rules
@@ -113,24 +122,27 @@ apps/bot           the process: grammY adapter (private chats only) → app rout
                    powers) → GameRunner.dispatch() (synchronous) → SQLite (event log, snapshots) → Outbox → Bot API
 apps/console       dev-only multi-seat simulator over the same core (never shipped)                ✅ P1
 packages/engine    game contract (decide / evolve / view / prompts / deadlines), seeded RNG, test kit,
-                   speech turns (P4), typed game commands (P5), the dev-only toy game (多數決)      ✅ P1
+                   speech turns (P4), typed game commands (P5), the content hook (P6), the toy game ✅ P1
 packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens, 05's whole MVP                  ✅ P2
 packages/game-werewolf 狼人殺: the bot as 主持人, the sheriff, the advanced roles, the same shape    ✅ P4–P5
-packages/game-spy  誰是臥底: one package per game, the same shape                                   — P6
-packages/wordgen   誰是臥底 word pairs: static list + optional LLM pool                               — P6
+packages/game-spy  誰是臥底: words dealt through the content hook, nobody told their side, the vote   ✅ P6a
+packages/wordgen   誰是臥底 word pairs: the static list (6a) + the optional LLM pool (6b)             ✅ P6a
 ```
 
-**What exists after P5** (which added no folder: a game's typed commands and `aside` options live in the engine's
-contract and the runner): `apps/bot` runs tables and games end to end — the grammY-free app router (`app.ts`),
-`tables/` (TableService and the lobby card, table talk), `runtime/` (GameRunner: dispatch, effects, deadlines and
-reminders, recovery, the record), `transport/` (the Outbox, the callback codec, the Transport interface),
-`telegram/` (the thin grammY shell and its transport), `stats/` (`/stats`, `/top`, the rebuild), `admin.ts` and
-`backup.ts` (the owner's `/admin`, nightly backups), `dev/` (fake players, `/dev as`) and `store/` (schema v4). `packages/engine` holds the
-contracts every game implements; `packages/game-avalon` and `packages/game-werewolf` are the games on it;
-`apps/console` drives the same core from a terminal. The layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md),
-the contract in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md), each game's invariants in
-[`packages/game-avalon/AGENTS.md`](packages/game-avalon/AGENTS.md) and
-[`packages/game-werewolf/AGENTS.md`](packages/game-werewolf/AGENTS.md); the target design in
+**What exists after P6a** (P5 added no folder; P6a adds `packages/game-spy` and `packages/wordgen`): `apps/bot` runs
+tables and games end to end — the grammY-free app router (`app.ts`), `tables/` (TableService and the lobby card, table
+talk, 👍/👎 for a pair), `runtime/` (GameRunner: dispatch, effects, deadlines and reminders, recovery, the record, the
+content sources), `transport/` (the Outbox, the callback codec, the Transport interface), `telegram/` (the thin grammY
+shell and its transport), `stats/` (`/stats`, `/top`, the rebuild), `admin.ts` and `backup.ts` (the owner's `/admin`,
+nightly backups), `word-pairs.ts` (誰是臥底's pairs: the boot's sync, the `wordPair` source, the ratings), `dev/` (fake
+players, `/dev as`) and `store/` (schema v5). `packages/engine` holds the contracts every game implements;
+`packages/game-avalon`, `packages/game-werewolf` and `packages/game-spy` are the games on it; `packages/wordgen` holds
+the word list and its rules; `apps/console` drives the same core from a terminal. The layer map is in
+[`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md),
+each game's invariants in [`packages/game-avalon/AGENTS.md`](packages/game-avalon/AGENTS.md),
+[`packages/game-werewolf/AGENTS.md`](packages/game-werewolf/AGENTS.md) and
+[`packages/game-spy/AGENTS.md`](packages/game-spy/AGENTS.md), the words' in
+[`packages/wordgen/AGENTS.md`](packages/wordgen/AGENTS.md); the target design in
 [03](.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md).
 
 Key ideas: **pure game engines**; renderers only ever see `view(state, seat)`; every action goes through one
@@ -192,7 +204,8 @@ branches cut from an up-to-date `main`.
 SemVer with **one shared version string**: the root `package.json` and every workspace `package.json` carry the
 same `version` (`0.1.0` now: the open cycle toward the first release). Releases are tags `vX.Y.Z` on `main`;
 pre-releases are tagged on `main` and don't bump the version or close the changelog: `-alpha.N` ends a plan phase
-for the owner's and friends' tests, `-beta.N` shares the finished plan more widely (a trip), `-rc.N` is a release
+for the owner's and friends' tests (or names a build between phases worth going back to: `-alpha.5`, the role pictures),
+`-beta.N` shares the finished plan more widely (a trip), `-rc.N` is a release
 candidate. Every PR adds to the root [`CHANGELOG.md`](CHANGELOG.md) `[Unreleased]`. Cutting a release follows the
 **`release vX.Y.Z`** procedure in [CLAUDE.md](CLAUDE.md#release-procedure-release-vxyz).
 
@@ -205,10 +218,12 @@ minor of its own.
 | `v0.1.0-alpha.2` | Avalon complete: Lady of the Lake, online mode, history and stats | P3 |
 | `v0.1.0-alpha.3` | Werewolf core, the bot as 主持人 | P4 |
 | `v0.1.0-alpha.4` | Werewolf full: sheriff, self-destruct, advanced roles | P5 |
-| `v0.1.0-alpha.5` | Who's the Spy, static words then LLM word pairs | P6 |
+| `v0.1.0-alpha.5` | Role pictures (a folder per role), with the review's and the live checks' fixes and the owner's dev tools since alpha.4 | — (between P5 and P6) |
+| `v0.1.0-alpha.6` | Who's the Spy, static words then LLM word pairs | P6 |
 | `v0.1.0` | Hardening, ops, docs: the first release | P7 |
 
-P5 and P6 follow the pattern the owner set for P2–P4; `-beta.N` and `-rc.N` tags may come between P7 and `v0.1.0`.
+P5 and P6 follow the pattern the owner set for P2–P4; `-alpha.5` (tagged by the owner on `8f74ea6`, the role pictures'
+merge, 2026-10-13) moved P6's tag to `-alpha.6`. `-beta.N` and `-rc.N` tags may come between P7 and `v0.1.0`.
 
 ## Analysis folders
 
@@ -238,12 +253,13 @@ decisions. A new initiative gets a new folder. Current:
   press gets a popup, never an action, and a press only picks an option the seat is offered now: the action never
   comes from the button. One live prompt per kind per seat; prompts are retired visibly when their phase ends — or
   deleted, when the game's sections show the outcome (Avalon).
-- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad`, `nm` and `dv` are the bot's own** (`nm`: `/name`'s ✏️;
-  `dv`: the owner's dev buttons, 🧪 and 矛盾's; table actions, the 👁 peek,
-  the game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker, the owner's `/admin`); a
+- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad`, `nm`, `dv` and `wp` are the bot's own** (`nm`: `/name`'s ✏️;
+  `dv`: the owner's dev buttons, 🧪 and 矛盾's; `wp`: 👍/👎 for 誰是臥底's pair on the post-game card; table actions, the
+  👁 peek, the game picker, the `/lang` picker, a public table from `/join`, the `/rules` picker, the owner's `/admin`); a
   game prompt's `ns` must be another one (the runtime refuses) — Avalon's Lady of the Lake is `ld`, not `l`;
   Werewolf's night is `nt`, a death's step `dt`, a speech `sp`, and P5's 上警 `en`, the campaign's 退水 `cp`, the
-  badge `bd`, the sheriff's order `dr`, ⚡ 發動技能's own prompt `ab`.
+  badge `bd`, the sheriff's order `dr`, ⚡ 發動技能's own prompt `ab`; 誰是臥底's turn `ds`, its vote `v`, the 白板's
+  guess `gs`.
 - **Rules live only in each game's `decide()`.** The UI may hide an illegal button but never decides legality.
 - **One active table per user** (`users.active_table_id`, set and cleared with the seat). Identity is `from.id`.
 - **Same screen for everyone** where alignment could leak: identical quest buttons (and the same "card played"
@@ -288,6 +304,19 @@ decisions. A new initiative gets a new folder. Current:
   Werewolf's ⚡ 發動技能 offers the same moves as buttons everyone gets alike.
 - **The LLM never decides game state.** It only supplies word pairs, which code validates; games run from the pool or
   the static list when the LLM is down. Qwen3 on vLLM needs `chat_template_kwargs: {enable_thinking: false}`.
+- **A game reads nothing from outside its deal but its `content`** (P6, 14 §7): 誰是臥底's word pair comes from the
+  bot's content source of the module's kind (`content: 'wordPair'`), drawn in the runner's `start()` — synchronously,
+  from the game's own seed — and recorded in the deal event, so a replay never asks again; the game ↔ pair link is
+  `games.pair_id` (schema v5), never the secret event. Which pair a game got is never logged.
+- **誰是臥底: nobody is told their side** (07 §1). A seat's view has its word and whether it is the 白板, never
+  `myRole`; the card, the board and every prompt are the same for every side (a test swaps them); the word is in 👁
+  only; **no role pictures** (a picture of 平民 or 臥底 would tell). Online the speaker's typed text **is** the
+  description (Q26: stored, public, relayed in the round's section — not table talk), refused secretly when it says the
+  speaker's *own* word — never checked against the other word, which would tell the speaker their side.
+- **The word list is written for the bot** (`packages/wordgen/src/pairs.zh-TW.json`, Q47): zh-TW with Taiwan's usage,
+  held by tests to 07 §5.3's rules (no word in two pairs). A pair's identity is its two words (`pairKey`): editing them
+  makes a new pair, moving it keeps its history; the boot syncs the file into `word_pairs`. Its category ids are
+  誰是臥底's `CATEGORIES` (a test checks).
 - **Dev-only features** (fake players, `/dev`, the toy game, the console; the owner's 🎭 pinned role, 矛盾 and 🔮)
   are structurally absent in prod, behind two independent guards: `buildCore` doesn't build them there, and
   `loadConfig` refuses `DEV_FAKE_PLAYERS=true` (the game registry refuses a dev-only game in prod too). Without the dev

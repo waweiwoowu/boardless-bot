@@ -216,7 +216,8 @@ describe('role art (20261012_role-images 04)', () => {
 
   it('every role a game deals keeps a placeholder, so 🖼 is on every role card alike', () => {
     const catalog = new AssetCatalog(prod, () => {});
-    for (const def of prod) {
+    // 誰是臥底 has no role art at all (07 §1: a picture would tell a side): no 🖼 on any of its cards.
+    for (const def of prod.filter((g) => g.art)) {
       for (const role of def.art!.roles) {
         expect(
           catalog.file(def.module.id, `roles/${role}`),

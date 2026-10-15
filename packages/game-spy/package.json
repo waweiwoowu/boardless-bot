@@ -1,0 +1,32 @@
+{
+  "name": "@boardless/game-spy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "誰是臥底 (Who's the Spy): words dealt, descriptions in turn, the vote and its PK, the 白板 and its guess — the rules as a pure decider, the views and prompts, and the 繁體中文/English screens.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@boardless/engine": "workspace:*",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "fast-check": "^4.10.2",
+    "vite": "^8.3.2",
+    "vitest": "^5.0.3"
+  }
+}

@@ -12,13 +12,14 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
            → the outbox's transport → recovery of open games → the idle sweep → long polling
   │
   ├─ core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, app, metrics}: no grammY;
-  │                 gamesFor: Avalon and Werewolf in every profile, the toy game outside prod
+  │                 gamesFor: Avalon, Werewolf and 誰是臥底 in every profile, the toy game outside prod
   ├─ app.ts         BoardlessApp: the router — commands, typed input, buttons (the console drives it too)
   ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep,
   │                 /role and /history (📜)
   │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
   ├─ runtime/       GameRunner: start, dispatch, effects, deadlines, recovery, the record, the dev hooks
   │    context.ts     a table's seats, names and audience                scheduler.ts  real / manual clock
+  │    content.ts     the content sources a deal may need (P6: wordPair)  pictures.ts   who gets which role picture
   ├─ transport/     Outbox (the only way out), callback.ts (codec), transport.ts (interface), memory.ts
   ├─ telegram/      the ONLY folder that imports grammY
   │    bot.ts         middleware (reach, log, caller + gate) → app; menus, profile, countApiCalls, installAutoRetry
@@ -28,11 +29,12 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │                 (stats-rebuild.ts is its entry: pnpm stats:rebuild, or node apps/bot/dist/stats-rebuild.js)
   ├─ dev/           DevTools: fake players, /dev as, /dev role, /dev shield|spear, /dev god, the dv buttons (16) — built only
   │                 outside prod; prefs.ts: the owner's dev preferences (DATA_DIR/dev-prefs.json)
-  ├─ store/         SQLite: migrations (v4), users, audit, tables, seats, games (+ events, players), ui-messages,
-  │                 stats (the read-only statistics queries)
+  ├─ store/         SQLite: migrations (v5), users, audit, tables, seats, games (+ events, players), ui-messages,
+  │                 stats (the read-only statistics queries), word-pairs (誰是臥底's pairs, games' pairs, ratings)
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
   ├─ admin.ts       the owner's /admin: the overview, end a table, maintenance mode, a backup now
   ├─ backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
+  ├─ word-pairs.ts  誰是臥底's word pairs (P6): the static list synced at boot, the wordPair source, the 👍/👎
   ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
   ├─ health.ts      /health (health-check.ts is the Docker probe)
   └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts (stdout; in dev also DATA_DIR/logs/dev-<date>.log), reply.ts
@@ -92,6 +94,17 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **Aside options** (P5's live check: Werewolf's ⚡ 發動技能): a prompt whose options are all `aside` waits on nobody
   (`isOpen`): `waiting()` leaves its seat out (no fake move), it gets no deadline note, and the halfway reminder and
   🔔 don't send it again. Its buttons work like any other's.
+- **Content (P6, `runtime/content.ts`):** a game whose module names a `content` kind (誰是臥底's `wordPair`) gets it from
+  the runner's source of that kind, asked in `start()` **before `setup`** and synchronously — the table, its seated
+  users, the parsed settings, the mode and an RNG derived from the game's seed (`content`, so the console's scripted
+  runs deal the same pair) — and passed on as `SetupInput.content`; the source's `record(gameId)` runs inside the
+  start's transaction. A kind without a source throws before anything is written (`buildCore` wires every kind).
+  **The word-pair source** (`word-pairs.ts`, `WordPairs`): wordgen's static list synced into `word_pairs` by
+  `buildCore` (`wordSync`, logged at boot as `words: 234 static pairs`); the candidates of the table's category and
+  difficulty, of its category, of its difficulty and of any, handed to wordgen's `pickWidening` — the first list with
+  a pair neither the table's last `TABLE_WINDOW` (30) games nor a seated player's last `PLAYER_WINDOW` (50) had, then
+  one the table hasn't played, then the narrowest's oldest (Q49: a setting's two pairs were dealt in turn); `games.pair_id`,
+  `times_used`, `last_used_at` written by `record`. **Never logged:** which pair a game got.
 - **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
   first view, so a game can announce its opening (Avalon's eyes-closed script for the host).
 - **The intro** (after P3's live checks): a game with a role card opens with **each chat's role card alone**, with
@@ -248,6 +261,12 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **A host who went quiet** (no update for `HOST_CLAIM_AFTER_MS`, 10 minutes, from `users.last_seen_at`): everyone
   else's lobby card and board get 👑 接手房主 when drawn (`/table` draws it); a press is answered by state (the host
   still quiet now), moves the host (audited `host_claim`) and tells the table.
+- **👍 / 👎 for 誰是臥底's pair** (07 §5.5, P6a): at a finished table whose last game finished with a pair
+  (`games.pair_id`), the post-game card of **each player who played it** says the words ("🔤 上一局的詞：牛奶／豆漿——
+  好玩嗎？") and carries 👍 好玩 · 👎 不好玩 (`wp:<code>:<gameId>:u|d`, answered by state: the game must still be the
+  table's latest, and the presser in its `game_players`), ✓ on their rating; the same button again takes it back.
+  `WordPairs.rate` keeps one rating per player and game (`pair_ratings`) and retires the pair once its 👎 lead by
+  three (`[words] pair 37 retired by its ratings`), bringing it back if they change their minds.
 - **Public tables:** private by default; the host's 📣 / 🙈 (`pub` / `priv`, audited, no step move) sets
   `tables.public`. `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that
@@ -355,7 +374,9 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
   v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`;
   v3 (after P2's live checks) `tables.public`; v4 (the two-account live check's Q31) `tables.art` and `games.art` —
-  unused since the role-images redesign removed the art styles: nothing writes or reads them, they stay (additive).
+  unused since the role-images redesign removed the art styles: nothing writes or reads them, they stay (additive);
+  v5 (P6a) `word_pairs`, `games.pair_id` (the pair a 誰是臥底 game was dealt) and `pair_ratings` (👍/👎 per player and
+  game).
 - **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
   (D10), inside the commit that resolves the secret.
 - `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a
