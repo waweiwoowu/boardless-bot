@@ -1,4 +1,4 @@
-import {pairKey, pickPair, STATIC_PAIRS, type WordPair} from '@boardless/wordgen';
+import {pairKey, pickWidening, STATIC_PAIRS, type WordPair} from '@boardless/wordgen';
 import type {Log} from './log.js';
 import type {ContentSource} from './runtime/content.js';
 import type {Store} from './store/database.js';
@@ -40,10 +40,11 @@ export class WordPairs {
   }
 
   /**
-   * The `wordPair` content source (the runner's, at a 誰是臥底 start): the candidates of the table's category and
-   * difficulty — or, when there are none left, of its category, of its difficulty, of any — and among them one neither
-   * the table played in its last {@link TABLE_WINDOW} games nor a seated player saw in their last {@link PLAYER_WINDOW}
-   * (relaxed in that order, never stuck). Recorded on the game in the start's transaction.
+   * The `wordPair` content source (the runner's, at a 誰是臥底 start): a pair neither the table played in its last
+   * {@link TABLE_WINDOW} games nor a seated player saw in their last {@link PLAYER_WINDOW}, from the table's category and
+   * difficulty — or, when those have none left that way, from its category, its difficulty, any (wordgen's
+   * `pickWidening`: a setting with two pairs moves on instead of dealing them in turn, Q49); with everything seen, one
+   * the table hasn't played, then the setting's oldest. Never stuck. Recorded on the game in the start's transaction.
    */
   readonly source: ContentSource = (request) => {
     const {store} = this.o;
@@ -56,13 +57,11 @@ export class WordPairs {
       typeof settings.difficulty === 'string' && settings.difficulty !== 'any'
         ? settings.difficulty
         : undefined;
-    let candidates: PairCandidate[] = [];
-    for (const filter of [{category, difficulty}, {category}, {difficulty}, {}]) {
-      candidates = store.wordPairs.candidates(filter);
-      if (candidates.length > 0) break;
-    }
-    const picked = pickPair(
-      candidates,
+    const lists: PairCandidate[][] = [{category, difficulty}, {category}, {difficulty}, {}].map(
+      (filter) => store.wordPairs.candidates(filter),
+    );
+    const picked = pickWidening(
+      lists,
       {
         table: new Set(store.wordPairs.recentAtTable(request.tableId, TABLE_WINDOW)),
         players: new Set(store.wordPairs.recentForUsers(request.users, PLAYER_WINDOW)),

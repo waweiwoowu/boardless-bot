@@ -78,12 +78,17 @@ describe('dealing a word pair (07 §5.5)', () => {
 
   it('keeps to the table’s category and difficulty, and falls back when they have nothing', () => {
     const {table, deal} = setup();
-    const t = table('1111');
-    expect(deal(t, [101], {category: 'food', difficulty: 'any'}).pair.category).toBe('food');
+    expect(deal(table('1111'), [101], {category: 'food', difficulty: 'any'}).pair.category).toBe(
+      'food',
+    );
     // Food has no easy pair: its category wins over the difficulty.
-    expect(deal(t, [101], {category: 'food', difficulty: 'easy'}).pair.category).toBe('food');
+    expect(deal(table('2222'), [102], {category: 'food', difficulty: 'easy'}).pair.category).toBe(
+      'food',
+    );
     // A category the list doesn't have (another build's): any pair of the difficulty.
-    expect(deal(t, [101], {category: 'space', difficulty: 'easy'}).pair.category).toBe('drink');
+    expect(deal(table('3333'), [103], {category: 'space', difficulty: 'easy'}).pair.category).toBe(
+      'drink',
+    );
   });
 
   it('doesn’t deal a table a pair it played lately, nor a player one they saw at another table', () => {
@@ -92,12 +97,24 @@ describe('dealing a word pair (07 §5.5)', () => {
     const first = deal(t, [101, 102], {category: 'drink'}).pair.id;
     const second = deal(t, [101, 102], {category: 'drink'}).pair.id;
     expect(second).not.toBe(first);
-    // Both drinks played here: the third is the one dealt longest ago.
-    expect(deal(t, [101, 102], {category: 'drink'}, 's', 20).pair.id).toBe(first);
-    // At another table, 103 has seen nothing, but 102 has seen both drinks: the oldest again, as the table is new.
-    const u = table('2222');
-    const fresh = deal(u, [103], {category: 'drink'}).pair.id;
+    // At another table, 103 has seen nothing: a drink, fresh to them and to the table.
+    const fresh = deal(table('2222'), [103], {category: 'drink'}).pair.id;
     expect([first, second]).toContain(fresh);
+  });
+
+  it('moves on when a setting’s pairs were all seen, instead of dealing them in turn (Q49)', () => {
+    // The owner's checks of 2026-10-15: 蔬果 · 簡單 has two pairs, and nine rematches alternated them.
+    const {table, deal} = setup();
+    const t = table('1111');
+    const easyDrinks = {category: 'drink', difficulty: 'easy'};
+    const first = deal(t, [101], easyDrinks, 's', 10).pair;
+    const second = deal(t, [101], easyDrinks, 's', 20).pair;
+    expect([first.category, second.category]).toEqual(['drink', 'drink']);
+    expect(second.id).not.toBe(first.id);
+    // Both easy drinks played here: the food pair, which nobody has seen, before a drink comes back.
+    expect(deal(t, [101], easyDrinks, 's', 30).pair.category).toBe('food');
+    // Everything played: the setting's pair dealt longest ago.
+    expect(deal(t, [101], easyDrinks, 's', 40).pair.id).toBe(first.id);
   });
 
   it('keeps away from a player’s recent pairs at a new table while it can', () => {

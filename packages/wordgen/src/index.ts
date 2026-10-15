@@ -5,7 +5,14 @@
  * hook. 6b adds the LLM source and the pool.
  */
 export {CATEGORY_IDS, STATIC_PAIRS} from './pairs.js';
-export {pickPair, type Avoid, type Draw, type PairChoice, type PickedBy} from './pick.js';
+export {
+  pickPair,
+  pickWidening,
+  type Avoid,
+  type Draw,
+  type PairChoice,
+  type PickedBy,
+} from './pick.js';
 export {
   DIFFICULTIES,
   normalizeWord,

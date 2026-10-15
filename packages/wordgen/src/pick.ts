@@ -45,3 +45,28 @@ export function pickPair<T extends PairChoice>(
   const oldest = Math.min(...candidates.map(at));
   return {pair: one(candidates.filter((c) => at(c) === oldest)), by: 'oldest'};
 }
+
+/**
+ * The pair to deal from candidate lists that widen, narrowest first (the table's category and difficulty, its category,
+ * its difficulty, any): the first list holding a `fresh` pair, else the first holding one the table hasn't played,
+ * and only then the narrowest's oldest — so a setting with few pairs (two at 蔬果 · 簡單) moves on to its category's
+ * others instead of dealing its few in turn (Q49, the owner's checks of 2026-10-15). One draw, from that list, so a
+ * deal whose narrowest list has a fresh pair draws exactly what {@link pickPair} would. Empty lists are skipped;
+ * undefined when every list is empty.
+ */
+export function pickWidening<T extends PairChoice>(
+  lists: readonly (readonly T[])[],
+  avoid: Avoid,
+  draw: Draw,
+): {pair: T; by: PickedBy; widened: number} | undefined {
+  const fresh = (c: T) => !avoid.table.has(c.id) && !avoid.players.has(c.id);
+  const unplayed = (c: T) => !avoid.table.has(c.id);
+  const filled = lists.filter((list) => list.length > 0);
+  const chosen =
+    filled.find((list) => list.some(fresh)) ??
+    filled.find((list) => list.some(unplayed)) ??
+    filled[0];
+  if (!chosen) return undefined;
+  const picked = pickPair(chosen, avoid, draw)!;
+  return {...picked, widened: lists.indexOf(chosen)};
+}
