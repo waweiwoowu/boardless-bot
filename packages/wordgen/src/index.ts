@@ -5,6 +5,27 @@
  * the game gets the pair through the engine's content hook.
  */
 export {
+  AnswerError,
+  CATEGORY_PROMPTS,
+  EXAMPLES_MAX,
+  generatePairs,
+  PAIRS_FORMAT,
+  pairsRequest,
+  parsePairs,
+  parseReview,
+  PROMPT_VERSION,
+  REVIEW_FORMAT,
+  reviewRequest,
+  screenPairs,
+  USED_MAX,
+  type Generated,
+  type Known,
+  type PairAsk,
+  type RawPair,
+  type Screened,
+  type ScreenReason,
+} from './generate.js';
+export {
   FailoverLlm,
   isAborted,
   modelNameWarnings,
@@ -28,11 +49,17 @@ export {
   type PairChoice,
   type PickedBy,
 } from './pick.js';
+export {TAIWAN_WORDS, toTaiwan} from './taiwan.js';
 export {
+  BLOCKED_PARTS,
+  BLOCKED_WORDS,
+  blockedWord,
   DIFFICULTIES,
+  foldVariants,
   normalizeWord,
   pairKey,
   pairProblem,
+  VARIANTS,
   WORD_MAX,
   WORD_MIN,
   type Difficulty,
