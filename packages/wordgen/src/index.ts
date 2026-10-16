@@ -42,6 +42,16 @@ export {
 } from './llm.js';
 export {CATEGORY_IDS, STATIC_PAIRS} from './pairs.js';
 export {
+  BATCH_MAX,
+  BATCH_MIN,
+  cellKey,
+  lowWater,
+  nextRefill,
+  type Cell,
+  type CellStock,
+  type RefillPlan,
+} from './pool.js';
+export {
   pickPair,
   pickWidening,
   type Avoid,
