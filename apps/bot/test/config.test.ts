@@ -1,7 +1,7 @@
 import type {PathLike} from 'node:fs';
 import {resolve} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {loadConfig} from '../src/config.js';
+import {isLocalHost, loadConfig} from '../src/config.js';
 import {findWorkspaceRoot} from '../src/env.js';
 
 // The container heuristic also looks for /.dockerenv, which exists whenever the suite itself runs in a container
@@ -34,6 +34,17 @@ const KEYS = [
   'DEV_FAKE_PLAYERS',
   'OUTBOX_MAX_CALLS_PER_SEC',
   'BACKUP_KEEP_DAYS',
+  'WORDGEN_LLM_BASE_URL',
+  'WORDGEN_LLM_MODEL',
+  'WORDGEN_LLM_API_KEY',
+  'WORDGEN_LLM_DISABLE_THINKING',
+  'WORDGEN_LLM_FALLBACK_BASE_URL',
+  'WORDGEN_LLM_FALLBACK_MODEL',
+  'WORDGEN_LLM_FALLBACK_API_KEY',
+  'WORDGEN_LLM_FALLBACK_DISABLE_THINKING',
+  'WORDGEN_LLM_TIMEOUT_MS',
+  'WORDGEN_LLM_FALLBACK_COOLDOWN_MS',
+  'WORDGEN_POOL_TARGET',
 ];
 
 let saved: Record<string, string | undefined>;
@@ -304,5 +315,132 @@ describe('loadConfig — tables and games (P1)', () => {
     expect(() => loadConfig()).toThrow(/Invalid DEV_FAKE_PLAYERS=true for APP_ENV=prod/);
     process.env.DEV_FAKE_PLAYERS = 'ture';
     expect(() => loadConfig()).toThrow(/Invalid DEV_FAKE_PLAYERS/);
+  });
+});
+
+describe('loadConfig — the word generator (P6b): local LLMs only (Q50)', () => {
+  const both = () => {
+    process.env.WORDGEN_LLM_BASE_URL = 'http://192.168.1.10:8000/v1';
+    process.env.WORDGEN_LLM_MODEL = 'local-chat';
+    process.env.WORDGEN_LLM_FALLBACK_BASE_URL = 'http://192.168.1.11:8000/v1';
+    process.env.WORDGEN_LLM_FALLBACK_MODEL = 'local-chat';
+  };
+
+  it('is off without a base URL: the static list only, with its defaults', () => {
+    expect(loadConfig()).toMatchObject({
+      wordgenLlm: undefined,
+      wordgenLlmFallback: undefined,
+      wordgenLlmTimeoutMs: 60_000,
+      wordgenLlmFallbackCooldownMs: 60_000,
+      wordgenPoolTarget: 10,
+    });
+  });
+
+  it('reads the owner’s primary and fallback, thinking off for both by default (Qwen3, 01 L18)', () => {
+    both();
+    expect(loadConfig()).toMatchObject({
+      wordgenLlm: {
+        baseUrl: 'http://192.168.1.10:8000/v1',
+        model: 'local-chat',
+        apiKey: 'not-needed',
+        disableThinking: true,
+      },
+      wordgenLlmFallback: {
+        baseUrl: 'http://192.168.1.11:8000/v1',
+        model: 'local-chat',
+        apiKey: 'not-needed',
+        disableThinking: true,
+      },
+    });
+    process.env.WORDGEN_LLM_FALLBACK_DISABLE_THINKING = 'false';
+    process.env.WORDGEN_LLM_TIMEOUT_MS = '30000';
+    process.env.WORDGEN_POOL_TARGET = '0';
+    expect(loadConfig()).toMatchObject({
+      wordgenLlmFallback: {disableThinking: false},
+      wordgenLlmTimeoutMs: 30_000,
+      wordgenPoolTarget: 0,
+    });
+  });
+
+  it('refuses an address that isn’t local: no prompt leaves the network', () => {
+    for (const url of [
+      'https://api.openai.com/v1',
+      'http://8.8.8.8:8000/v1',
+      'http://172.32.0.1/v1',
+      'http://gpu.example.com/v1',
+    ]) {
+      process.env.WORDGEN_LLM_BASE_URL = url;
+      process.env.WORDGEN_LLM_MODEL = 'm';
+      expect(() => loadConfig(), url).toThrow(
+        /Invalid WORDGEN_LLM_BASE_URL: .* is not a local address/,
+      );
+    }
+    both();
+    process.env.WORDGEN_LLM_FALLBACK_BASE_URL = 'https://api.example.ai/v1';
+    expect(() => loadConfig()).toThrow(/Invalid WORDGEN_LLM_FALLBACK_BASE_URL: api\.example\.ai/);
+  });
+
+  it('refuses a URL without its model, a model without its URL, a fallback without a primary, and a bad URL', () => {
+    process.env.WORDGEN_LLM_BASE_URL = 'http://192.168.1.10:8000/v1';
+    expect(() => loadConfig()).toThrow(/Invalid WORDGEN_LLM_BASE_URL: set WORDGEN_LLM_MODEL too/);
+    delete process.env.WORDGEN_LLM_BASE_URL;
+    process.env.WORDGEN_LLM_MODEL = 'local-chat';
+    expect(() => loadConfig()).toThrow(/Invalid WORDGEN_LLM_MODEL: set WORDGEN_LLM_BASE_URL too/);
+    delete process.env.WORDGEN_LLM_MODEL;
+    process.env.WORDGEN_LLM_FALLBACK_BASE_URL = 'http://192.168.1.11:8000/v1';
+    process.env.WORDGEN_LLM_FALLBACK_MODEL = 'local-chat';
+    expect(() => loadConfig()).toThrow(/a fallback needs a primary/);
+    delete process.env.WORDGEN_LLM_FALLBACK_BASE_URL;
+    delete process.env.WORDGEN_LLM_FALLBACK_MODEL;
+    process.env.WORDGEN_LLM_BASE_URL = '192.168.1.10:8000';
+    process.env.WORDGEN_LLM_MODEL = 'm';
+    expect(() => loadConfig()).toThrow(/Invalid WORDGEN_LLM_BASE_URL/);
+    process.env.WORDGEN_LLM_BASE_URL = 'ftp://192.168.1.10/v1';
+    expect(() => loadConfig()).toThrow(/expected an http:\/\/ or https:\/\/ URL/);
+  });
+
+  it('refuses a pool target or a timeout out of range', () => {
+    for (const [key, value] of [
+      ['WORDGEN_POOL_TARGET', '101'],
+      ['WORDGEN_POOL_TARGET', 'ten'],
+      ['WORDGEN_LLM_TIMEOUT_MS', '100'],
+      ['WORDGEN_LLM_FALLBACK_COOLDOWN_MS', '0'],
+    ] as const) {
+      process.env[key] = value;
+      expect(() => loadConfig(), `${key}=${value}`).toThrow(new RegExp(`Invalid ${key}`));
+      delete process.env[key];
+    }
+  });
+
+  it('knows a local address from a hosted one', () => {
+    for (const host of [
+      'localhost',
+      '127.0.0.1',
+      '10.0.0.5',
+      '172.16.0.1',
+      '172.31.255.1',
+      '192.168.1.10',
+      '169.254.1.1',
+      '100.101.102.103',
+      '[::1]',
+      '[fd12:3456::1]',
+      'gpu-box',
+      'host.docker.internal',
+      'llm.lan',
+      'nas.local',
+      'box.home.arpa',
+    ]) {
+      expect(isLocalHost(host), host).toBe(true);
+    }
+    for (const host of [
+      '8.8.8.8',
+      '172.32.0.1',
+      '100.128.0.1',
+      'api.openai.com',
+      '[2001:db8::1]',
+      '',
+    ]) {
+      expect(isLocalHost(host), host).toBe(false);
+    }
   });
 });

@@ -1,0 +1,238 @@
+import {
+  CATEGORY_IDS,
+  cellKey,
+  DIFFICULTIES,
+  EXAMPLES_MAX,
+  generatePairs,
+  isAborted,
+  lowWater,
+  nextRefill,
+  normalizeWord,
+  PROMPT_VERSION,
+  type CellStock,
+  type Llm,
+  type RefillPlan,
+} from '@boardless/wordgen';
+import {errorText, type Log} from './log.js';
+import type {Scheduler} from './runtime/scheduler.js';
+import type {Store} from './store/database.js';
+
+/** After a failed call (a server down, an answer the bot can't read), how long the pool waits — longer each time. */
+export const BACKOFF_MS: readonly number[] = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];
+/** A cell whose batch added nothing waits this long: the model has run out of new pairs there for now. */
+export const STALE_MS = 6 * 60 * 60_000;
+/** Between two calls of one refill: room for the servers' other users (another bot's agent shares them). */
+export const GAP_MS = 2_000;
+/** How long after a kick (the boot, a deal) a refill starts: kicks close together make one run. */
+export const KICK_DELAY_MS = 5_000;
+
+/** The word generator's LLM as the bot uses it: wordgen's `FailoverLlm` in the process, a mock in the tests. */
+export interface WordLlm extends Llm {
+  /** The models that answer: the primary's, and the fallback's when there is one. */
+  readonly models: {primary: string; fallback?: string};
+  /** Whether requests skip the primary now (it failed less than a cooldown ago). */
+  primaryDown(): boolean;
+}
+
+export interface WordPoolOptions {
+  store: Store;
+  /** The local LLMs (Q50: a primary and a fallback). */
+  llm: WordLlm;
+  log: Log;
+  scheduler: Scheduler;
+  /** `WORDGEN_POOL_TARGET`: pairs nobody has been dealt kept ready per category and difficulty. */
+  target: number;
+}
+
+/** What the pool is doing, for `/admin`. */
+export interface PoolStatus {
+  target: number;
+  /** The cell being filled now (`produce/easy`). */
+  filling: string | undefined;
+  /** Until when the pool waits after failures; 0 when it doesn't. */
+  pausedUntil: number;
+  /** The last failure, until a batch succeeds. */
+  lastError: string | undefined;
+  /** Cells below the low-water mark, and those of them waiting after a batch that added nothing. */
+  due: number;
+  stale: number;
+  /** Pairs added since the boot. */
+  added: number;
+}
+
+/**
+ * 誰是臥底's word pool (07 §5.4, 6b): keeps every category × difficulty cell stocked with pairs nobody has been dealt,
+ * asking the local LLMs in the background — the smallest cells first (wordgen's `nextRefill`, Q49) — so a game's start
+ * never waits on them: the deal draws from SQLite as in 6a, and with the LLMs down it draws what is there. One call at
+ * a time, a short gap between calls, a longer wait after each failure; kicked at boot and after each deal. Logs cells
+ * and counts, never a word: the owner reads the logs and plays.
+ */
+export class WordPool {
+  private running = false;
+  private stopped = false;
+  private timer: unknown;
+  private wake: (() => void) | undefined;
+  private inFlight: AbortController | undefined;
+  private failures = 0;
+  private pausedUntil = 0;
+  private lastError: string | undefined;
+  private filling: string | undefined;
+  private added = 0;
+  /** Cells whose batch added nothing, and until when they wait. */
+  private readonly stale = new Map<string, number>();
+
+  constructor(private readonly o: WordPoolOptions) {}
+
+  /** A refill soon (the boot, a deal): one run for kicks close together; nothing while one runs or the pool waits. */
+  kick(): void {
+    if (this.stopped || this.running || this.timer !== undefined || this.o.target <= 0) return;
+    this.timer = this.o.scheduler.setTimeout(() => {
+      this.timer = undefined;
+      void this.run();
+    }, KICK_DELAY_MS);
+  }
+
+  /** The process is stopping: no more calls, the one in flight cancelled, nothing written after it. */
+  stop(): void {
+    this.stopped = true;
+    if (this.timer !== undefined) this.o.scheduler.clearTimeout(this.timer);
+    this.timer = undefined;
+    this.inFlight?.abort();
+    this.wake?.();
+  }
+
+  /** Every cell (the list's categories × the three difficulties) and its pairs nobody has been dealt. */
+  stock(): CellStock[] {
+    const counts = new Map(
+      this.o.store.wordPairs.unusedByCell().map((c) => [`${c.category}/${c.difficulty}`, c.unused]),
+    );
+    return CATEGORY_IDS.flatMap((category) =>
+      DIFFICULTIES.map((difficulty) => ({
+        category,
+        difficulty,
+        unused: counts.get(`${category}/${difficulty}`) ?? 0,
+      })),
+    );
+  }
+
+  status(): PoolStatus {
+    const now = this.o.scheduler.now();
+    const low = lowWater(this.o.target);
+    const due = this.o.target > 0 ? this.stock().filter((c) => c.unused < low) : [];
+    return {
+      target: this.o.target,
+      filling: this.filling,
+      pausedUntil: this.pausedUntil > now ? this.pausedUntil : 0,
+      lastError: this.lastError,
+      due: due.length,
+      stale: due.filter((c) => (this.stale.get(cellKey(c)) ?? 0) > now).length,
+      added: this.added,
+    };
+  }
+
+  /** Refill cell after cell until none needs it, the pool must wait, or the process stops. */
+  private async run(): Promise<void> {
+    if (this.running || this.stopped) return;
+    this.running = true;
+    try {
+      for (;;) {
+        if (this.stopped) return;
+        const now = this.o.scheduler.now();
+        if (this.pausedUntil > now) {
+          // After a failure: try again when the wait is over (a kick meanwhile changes nothing).
+          this.timer = this.o.scheduler.setTimeout(() => {
+            this.timer = undefined;
+            void this.run();
+          }, this.pausedUntil - now);
+          return;
+        }
+        const skip = new Set([...this.stale].filter(([, until]) => until > now).map(([k]) => k));
+        const plan = nextRefill(this.stock(), {target: this.o.target, skip});
+        if (!plan) return;
+        await this.refill(plan);
+        if (this.stopped) return;
+        if (this.pausedUntil <= this.o.scheduler.now()) await this.sleep(GAP_MS);
+      }
+    } finally {
+      this.running = false;
+      this.filling = undefined;
+    }
+  }
+
+  /** One batch for one cell: generated, screened, reviewed, stored. Never throws: a failure makes the pool wait. */
+  private async refill(plan: RefillPlan): Promise<void> {
+    const {store, llm, log, scheduler} = this.o;
+    const key = cellKey(plan);
+    this.filling = key;
+    const used = store.wordPairs.categoryWords(plan.category);
+    const started = scheduler.now();
+    const call = (this.inFlight = new AbortController());
+    try {
+      const out = await generatePairs(
+        llm,
+        {
+          category: plan.category,
+          difficulty: plan.difficulty,
+          count: plan.ask,
+          examples: store.wordPairs.examples(plan.category, plan.difficulty, EXAMPLES_MAX),
+          used,
+        },
+        {keys: store.wordPairs.keys(), words: new Set(used.map(normalizeWord))},
+        {signal: call.signal},
+      );
+      if (this.stopped) return;
+      const now = scheduler.now();
+      const added = store.wordPairs.addGenerated(
+        out.pairs,
+        {
+          category: plan.category,
+          difficulty: plan.difficulty,
+          model: out.model ?? llm.models.primary,
+          promptVersion: PROMPT_VERSION,
+        },
+        now,
+      );
+      this.added += added;
+      this.failures = 0;
+      this.lastError = undefined;
+      const dropped = Object.entries(out.rejected)
+        .map(([why, n]) => `${n} ${why}`)
+        .join(', ');
+      log(
+        `[words] pool: ${key} +${added} (had ${plan.unused}; asked ${plan.ask}, got ${out.offered}` +
+          `${dropped ? `; dropped ${dropped}` : ''}${out.truncated ? '; cut off' : ''}) — ` +
+          `${out.model ?? llm.models.primary}, ${((now - started) / 1000).toFixed(1)} s`,
+      );
+      if (added === 0) {
+        this.stale.set(key, now + STALE_MS);
+        log(`[words] pool: ${key} gave nothing new; it waits ${STALE_MS / 3_600_000} h`);
+      }
+    } catch (err) {
+      if (this.stopped || isAborted(err, call.signal)) return;
+      this.failures += 1;
+      const wait = BACKOFF_MS[Math.min(this.failures, BACKOFF_MS.length) - 1]!;
+      this.pausedUntil = scheduler.now() + wait;
+      this.lastError = errorText(err);
+      log(
+        `[words] pool: ${key} failed (${errorText(err)}); trying again in ${Math.round(wait / 60_000)} min`,
+      );
+    } finally {
+      this.inFlight = undefined;
+    }
+  }
+
+  /** Wait on the scheduler, or until the process stops. */
+  private sleep(ms: number): Promise<void> {
+    if (this.stopped) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = () => {
+        this.wake = undefined;
+        if (this.timer !== undefined) this.o.scheduler.clearTimeout(this.timer);
+        this.timer = undefined;
+        resolve();
+      };
+      this.wake = done;
+      this.timer = this.o.scheduler.setTimeout(done, ms);
+    });
+  }
+}

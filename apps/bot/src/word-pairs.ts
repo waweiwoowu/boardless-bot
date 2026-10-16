@@ -27,7 +27,15 @@ export interface WordPairContent {
  * Never logs which pair a game got: the log is masked like a game's (S6).
  */
 export class WordPairs {
-  constructor(private readonly o: {store: Store; log: Log; pairs?: readonly WordPair[]}) {}
+  constructor(
+    private readonly o: {
+      store: Store;
+      log: Log;
+      pairs?: readonly WordPair[];
+      /** After a deal (6b): the pool's kick — the dealt pair's cell has one pair fewer nobody has played. */
+      onDealt?: () => void;
+    },
+  ) {}
 
   /** The static list into the database (at every boot): what changed, for the boot log. */
   sync(now: number): SyncResult & {pairs: number} {
@@ -77,7 +85,13 @@ export class WordPairs {
       category: row.category,
       difficulty: row.difficulty,
     };
-    return {value, record: (gameId) => store.wordPairs.dealt(row.id, gameId, request.now)};
+    return {
+      value,
+      record: (gameId) => {
+        store.wordPairs.dealt(row.id, gameId, request.now);
+        this.o.onDealt?.();
+      },
+    };
   };
 
   /** The pair a finished game was dealt, for its post-game card: its words and tags, or undefined. */

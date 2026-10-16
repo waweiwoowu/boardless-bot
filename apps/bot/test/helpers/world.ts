@@ -7,6 +7,7 @@ import {ManualScheduler} from '../../src/runtime/scheduler.js';
 import {openStore, type Store} from '../../src/store/database.js';
 import {langFor} from '../../src/telegram/i18n.js';
 import {MemoryTransport, type MemoryMessage} from '../../src/transport/memory.js';
+import type {WordLlm} from '../../src/word-pool.js';
 import {OWNER_ID, testConfig} from './config.js';
 
 /** 2026-10-02 12:00 in Taipei. */
@@ -44,6 +45,8 @@ export interface WorldOptions {
   intro?: number;
   /** A finished game's outro (the result alone, ▶️ 看復盤): off by default. */
   outro?: boolean;
+  /** 誰是臥底's word generator (6b): a mock LLM — none by default, the static list only. */
+  wordLlm?: WordLlm;
 }
 
 /**
@@ -72,6 +75,7 @@ export function world(opts: WorldOptions = {}) {
     games: opts.games ?? [toyGame as GameDef],
     outbox: {now: () => scheduler.now(), sleep: () => Promise.resolve()},
     ...(opts.backupDir ? {backupDir: opts.backupDir, build: '0.1.0+test'} : {}),
+    ...(opts.wordLlm ? {wordLlm: opts.wordLlm} : {}),
   });
   const transport = opts.transport ?? new MemoryTransport();
   core.outbox.attach(transport);
