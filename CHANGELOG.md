@@ -13,6 +13,28 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 
 ### Added
 
+- **誰是臥底's word pairs from the local LLMs (P6b, `feat/p6b-llm-words`).** With `WORDGEN_LLM_*` set, the bot asks the
+  owner's two **local** servers — a primary and a fallback (Q50), never a hosted API: the boot refuses an address off
+  the LAN — for more pairs, **in the background**: every category × difficulty keeps `WORDGEN_POOL_TARGET` (10) pairs
+  nobody has been dealt, refilled once below half, **the thinnest first** (the static list's two-pair cells). The
+  reference's `FailoverLlm` is ported (a failed primary hands the request to the fallback and is skipped for a minute).
+  What the model writes is checked before it is kept: a zh-TW prompt with a JSON schema; converted to Taiwan's words
+  (OpenCC `s2twp`, 臺 → 台, and a map of mainland words: 地鐵 → 捷運, 菠蘿 → 鳳梨); 07 §5.3's rules with a blocklist; no pair
+  already stored and no word the category already has; then **reviewed by the model** as a judge of 07 §5.1 — about half
+  of a batch survives. Those pairs are dealt, rated and retired like the list's; a game never waits for them, and with
+  the servers down it deals what is stored. `/admin` shows the pairs by source, which server answers and what the pool
+  is doing; the log names cells and counts, never a word. Design: `07_game-whos-the-spy.md` §9; checks: `18_…`.
+- **Custom themes for 誰是臥底 (P6b):** 🎨 自訂主題 in ⚙️, on a bot with its local LLMs — tap it, then send the theme
+  (京都旅行, 哈利波特, up to 20 characters); it replaces the category. On ▶️ the LLMs write a dozen of the theme's pairs while
+  every card says 🎲 AI 正在照主題出題 (30 s at most), and the game deals one of them — the review names the theme; the
+  next games deal the others at once. With no answer in time, the game starts from the list and says so. A theme's
+  pairs are kept apart from the deck (schema v6) and shared by every table typing the same theme; the typed theme is
+  masked in the log like table talk.
+- **The engine's settings can be typed and can need the bot** (P6b): `SettingField.text` (the host's next message is
+  the value) and `needs` (a field only where the bot offers it: `llm`), with `GameUi.settingHint`.
+- **`WORDGEN_*`** (both templates, `docs/configuration.md`): `WORDGEN_LLM_BASE_URL`, `…_MODEL`, `…_API_KEY`,
+  `…_DISABLE_THINKING`, their `WORDGEN_LLM_FALLBACK_*` twins, `WORDGEN_LLM_TIMEOUT_MS`,
+  `WORDGEN_LLM_FALLBACK_COOLDOWN_MS`, `WORDGEN_POOL_TARGET`. Unset: the static list only, as before.
 - **誰是臥底 (Who's the Spy), with a word list (P6a, `feat/p6a-spy`)**, offered in every profile — `/new 誰是臥底`
   (also 臥底, `spy`, `undercover`), 4–12 players. Everyone gets a word: most players the civilians' one, one to three
   spies a word close to it, and an optional **白板** none — and **nobody is told which side they are on**: the card is
@@ -389,6 +411,13 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 
 ### Changed
 
+- **Schema v6** (P6b): `word_pairs.theme`, a custom theme's pairs kept apart. The deploy migrates prod's v5 volume; the
+  image before can't start on it after, so a rollback means the nightly backup from before the deploy.
+- **Words are compared with the characters Taiwan writes both ways folded** (P6b: 臺/台, 裏/裡, …), in the word list's
+  keys and in 誰是臥底's own checks: a description saying 陽臺 is refused for 陽台, a guess of 陽臺 is right. The static list
+  holds none of those characters, so no pair and no game played changes.
+- **The static list's sync adopts a pair the LLM wrote** that the list later names (its history kept), instead of
+  failing on the duplicate key.
 - **The welcome and the bot's profile name 誰是臥底 as a game you can play** (no longer "coming"); the profile is
   synced at the deploy's first boot.
 - **`/history` stays answered through P6's `-alpha.6`** (Q28 said `-alpha.5`, which the owner tagged on the role

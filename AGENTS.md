@@ -94,7 +94,13 @@ the engine's content hook, `packages/wordgen` (234 pairs written for the bot), s
 in 👁 only, nobody told their side, descriptions spoken in person and typed online, the vote and its PK, the 白板 and
 its guess), 👍/👎 on the post-game card; 847 tests; Q46/Q47 kept by the owner; played in person with four friends and checked with
 fake players ([17](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)) — a narrow setting's
-pairs no longer repeat (Q49); ready to merge; online and six people still to play. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
+pairs no longer repeat (Q49); merged (PR #25) and deployed; online and six people still to play. **P6b, the LLM word
+pairs, is built** on `feat/p6b-llm-words` (2026-10-17, [07 §9](.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)):
+**local LLMs only, a primary and a fallback** (Q50), the reference's `FailoverLlm` ported, a generator that screens what
+the model writes (OpenCC, Taiwan's words, 07 §5.3's rules) and has it reviewed, a pool that keeps every category ×
+difficulty cell stocked in the background — the smallest first — `WORDGEN_*`, `/admin`'s words, and custom themes
+(🎨 in ⚙️, the start waiting up to 30 s for one batch; schema v6); 941 tests; Q51 and its live checks
+([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)) to come. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
 and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` =
 Werewolf, `-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live
 checks' fixes; all five tagged) — so P6, 誰是臥底, ends with **`-alpha.6`**. The plan and its progress:
@@ -126,7 +132,7 @@ packages/engine    game contract (decide / evolve / view / prompts / deadlines),
 packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens, 05's whole MVP                  ✅ P2
 packages/game-werewolf 狼人殺: the bot as 主持人, the sheriff, the advanced roles, the same shape    ✅ P4–P5
 packages/game-spy  誰是臥底: words dealt through the content hook, nobody told their side, the vote   ✅ P6a
-packages/wordgen   誰是臥底 word pairs: the static list (6a) + the optional LLM pool (6b)             ✅ P6a
+packages/wordgen   誰是臥底 word pairs: the static list (6a) + the local LLMs' generator and pool (6b)  ✅ P6a–P6b
 ```
 
 **What exists after P6a** (P5 added no folder; P6a adds `packages/game-spy` and `packages/wordgen`): `apps/bot` runs
@@ -134,10 +140,12 @@ tables and games end to end — the grammY-free app router (`app.ts`), `tables/`
 talk, 👍/👎 for a pair), `runtime/` (GameRunner: dispatch, effects, deadlines and reminders, recovery, the record, the
 content sources), `transport/` (the Outbox, the callback codec, the Transport interface), `telegram/` (the thin grammY
 shell and its transport), `stats/` (`/stats`, `/top`, the rebuild), `admin.ts` and `backup.ts` (the owner's `/admin`,
-nightly backups), `word-pairs.ts` (誰是臥底's pairs: the boot's sync, the `wordPair` source, the ratings), `dev/` (fake
-players, `/dev as`) and `store/` (schema v5). `packages/engine` holds the contracts every game implements;
-`packages/game-avalon`, `packages/game-werewolf` and `packages/game-spy` are the games on it; `packages/wordgen` holds
-the word list and its rules; `apps/console` drives the same core from a terminal. The layer map is in
+nightly backups), `word-pairs.ts` (誰是臥底's pairs: the boot's sync, the `wordPair` source and its preparation for a
+custom theme, the ratings), `word-pool.ts` and `word-llm.ts` (P6b: the pool refilled in the background, a theme's batch,
+the local LLMs' clients), `dev/` (fake players, `/dev as`) and `store/` (schema v6). `packages/engine` holds the
+contracts every game implements; `packages/game-avalon`, `packages/game-werewolf` and `packages/game-spy` are the games
+on it; `packages/wordgen` holds the word list and its rules, and the LLM side — the ported `FailoverLlm`, the request,
+the screening and the review, the pool's plan; `apps/console` drives the same core from a terminal. The layer map is in
 [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md),
 each game's invariants in [`packages/game-avalon/AGENTS.md`](packages/game-avalon/AGENTS.md),
 [`packages/game-werewolf/AGENTS.md`](packages/game-werewolf/AGENTS.md) and
@@ -304,6 +312,16 @@ decisions. A new initiative gets a new folder. Current:
   Werewolf's ⚡ 發動技能 offers the same moves as buttons everyone gets alike.
 - **The LLM never decides game state.** It only supplies word pairs, which code validates; games run from the pool or
   the static list when the LLM is down. Qwen3 on vLLM needs `chat_template_kwargs: {enable_thinking: false}`.
+- **The word generator's LLMs are local only** (P6b, Q50: a primary and a fallback on the owner's LAN): `loadConfig`
+  refuses a `WORDGEN_LLM_*` base URL that isn't a local address, so no prompt — a table's custom theme included — leaves
+  the network. **Only `index.ts` builds their clients** (`word-llm.ts`): `buildCore` takes them as `wordLlm`, so the
+  console and the tests never reach an LLM (a test hands in a mock). **A start never waits on an LLM** — the deal draws
+  from SQLite, the pool refills in the background — except a custom theme's one batch (`runner.prepare`, outside any
+  handler, 30 s at most, then the list). **Never log a word the LLM wrote, nor a theme** (the typed theme is masked like
+  table talk): the owner reads the logs and plays.
+- **A setting may be typed or need the bot** (P6b, the engine's `SettingField.text` and `needs`): a typed one is the
+  host's next message after its button (like ✏️ 改名字; a command forgets the wait); one whose need this bot lacks
+  (`llm`) is left out of the menu and the settings line and read as its default (`TableService.settingsOf`).
 - **A game reads nothing from outside its deal but its `content`** (P6, 14 §7): 誰是臥底's word pair comes from the
   bot's content source of the module's kind (`content: 'wordPair'`), drawn in the runner's `start()` — synchronously,
   from the game's own seed — and recorded in the deal event, so a replay never asks again; the game ↔ pair link is
@@ -315,8 +333,10 @@ decisions. A new initiative gets a new folder. Current:
   speaker's *own* word — never checked against the other word, which would tell the speaker their side.
 - **The word list is written for the bot** (`packages/wordgen/src/pairs.zh-TW.json`, Q47): zh-TW with Taiwan's usage,
   held by tests to 07 §5.3's rules (no word in two pairs). A pair's identity is its two words (`pairKey`): editing them
-  makes a new pair, moving it keeps its history; the boot syncs the file into `word_pairs`. Its category ids are
-  誰是臥底's `CATEGORIES` (a test checks).
+  makes a new pair, moving it keeps its history; the boot syncs the file into `word_pairs` (and adopts a pair the LLM
+  wrote that the list now names). Its category ids are 誰是臥底's `CATEGORIES` (a test checks). **The LLM's pairs** (6b)
+  pass the same rules after OpenCC and Taiwan's words, with a word unique per category rather than across the list, and
+  a review by the model; words are compared with 臺/台 and the other `VARIANTS` folded — in wordgen and in 誰是臥底 alike.
 - **Dev-only features** (fake players, `/dev`, the toy game, the console; the owner's 🎭 pinned role, 矛盾 and 🔮)
   are structurally absent in prod, behind two independent guards: `buildCore` doesn't build them there, and
   `loadConfig` refuses `DEV_FAKE_PLAYERS=true` (the game registry refuses a dev-only game in prod too). Without the dev

@@ -4,7 +4,7 @@ How 誰是臥底 plays on Boardless — for whoever hosts a table, and for the o
 rules in their own chat with `/rules 誰是臥底` (繁體中文, or English on an English phone); this page is the same game
 seen from the outside. Design and rationale:
 [07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md). **P6a** (2026-10-14): the
-static word list; the LLM's word pairs come with 6b.
+static word list; **P6b** (2026-10-17): more pairs from the owner's local LLMs, and custom themes (*The words*, below).
 
 ## The game in one paragraph
 
@@ -61,6 +61,7 @@ its 📜 本局紀錄 turns it into the whole game's record.
 | 難度 (difficulty) | 不限 · 簡單 · 普通 · 困難 | 不限 |
 | 📜 本桌規則 › (house rules) | **出局公布身分** 公布 / 不公布 · **臥底獲勝** 剩 3 人 / 人數一樣多 · **白板出局猜詞** 不行 / 可以 (with the 白板; needs 公布) · **平票** PK 一次 / 沒人出局 · **每輪發言** 隨機 / 上輪的下一位 | 公布 · 剩 3 人 · 不行 · PK 一次 · 隨機 |
 | ⏱️ 時限 (timers) | 關 · 開 — each stage on its own menu (⏱️ 各階段時限 ›) with ➖ / ➕ and 不限時 on the middle button: 描述 30 s–2 min, 投票 15 s–1 min 30 s, 白板猜詞 30 s–2 min | 開 online (1 min · 45 s · 1 min), 關 in person |
+| 🎨 自訂主題 (custom theme, 6b) | typed: tap it, then send the theme (up to 20 characters); 🗑️ 不用了 clears it. In the category's place while set. Only on a bot with its local LLMs | 無 |
 
 The civilians must outnumber the spies' side, or the game would be over at once: a deal that can't ("6 人放 3 位臥底，
 平民要比臥底方多") blocks ▶️ with the reason on the lobby card. When the category and difficulty have no pair the table and its players haven't seen lately
@@ -144,13 +145,33 @@ word inside the other, no pair twice, no word in two pairs). The words are in Ch
 player has seen in their last 50 (at any table); when everything was seen, the pair dealt longest ago. **👍 / 👎** on
 the post-game card: once a pair's 👎 outnumber its 👍 by three, no table is dealt it again. To change the list, edit the
 JSON (a pair's identity is its two words: editing them makes a new pair, moving it to another category keeps its
-ratings) and restart: the boot syncs it ("words: 234 static pairs (2 new, …)"). **6b** adds pairs from the LLM.
+ratings) and restart: the boot syncs it ("words: 234 static pairs (2 new, …)").
 
-## Known issues (2026-10-15)
+**The LLM's pairs** (6b, 2026-10-17): with `WORDGEN_LLM_*` set ([configuration](../configuration.md)), the bot asks the
+owner's two **local** servers — a primary and a fallback, never a hosted API — for more pairs, in the background: every
+category and difficulty keeps 10 pairs nobody has played yet, the thinnest first (the list's easy and hard ones hold
+two or three). What the model writes is checked before it is kept: converted to Taiwan's words (OpenCC, and a short list
+of mainland words — 地鐵 becomes 捷運), the list's rules, no pair or word the category already has, and then judged
+again by the model; about half survives. Those pairs are dealt like the list's, rated and retired the same way, and
+nothing on screen tells them apart. With the servers down nothing changes for a game: it deals from what is stored.
+`/admin` shows how many there are and what the pool is doing.
+
+**A custom theme** (🎨 自訂主題 in ⚙️, only with the LLMs): tap it, then send the theme as a message — 京都旅行, 哈利波特,
+我們公司, up to 20 characters. While set it replaces the category (the lobby says `題目：主題「京都旅行」…`). On ▶️ the bot
+asks the LLMs for a dozen pairs on the theme while every card says **🎲 AI 正在照主題出題，好了就開始（最多 30 秒）…**, and
+the game starts with one of them (the review names the theme); the next games deal the others without waiting. If no
+pair comes in 30 seconds, the game starts from the list and says so ("🎨 主題「…」這局沒出成題，改用一般題庫。"). Every table
+that types the same theme shares its pairs. 🗑️ 不用了 on 🎨's question takes the theme back.
+
+## Known issues (2026-10-17)
 
 - **Checked live in part** ([17](../../.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)): four
   friends in person and the owner with fake players (the 白板's guess included); online play and a six-person table are
-  still to come (six people in person is P6a's exit).
+  still to come (six people in person is P6a's exit). **The LLM's pairs and custom themes** (6b) are tested against mock
+  LLMs and tried against the owner's servers while building; their live checks are
+  [18](../../.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)'s.
+- **The LLM's taste:** about one pair in ten that survives the checks is still odd (a word few Taiwanese use, two things
+  not quite alike). 👎 them: three net 👎 retire a pair.
 - **A 👍/👎 pressed just as the host starts the next game is lost** (it answers "expired"): rate before the rematch
   (Q48: kept so).
 - **Online, a speaker can't chat during their turn:** whatever they type is the description (07 §4's design). Say

@@ -29,12 +29,16 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │                 (stats-rebuild.ts is its entry: pnpm stats:rebuild, or node apps/bot/dist/stats-rebuild.js)
   ├─ dev/           DevTools: fake players, /dev as, /dev role, /dev shield|spear, /dev god, the dv buttons (16) — built only
   │                 outside prod; prefs.ts: the owner's dev preferences (DATA_DIR/dev-prefs.json)
-  ├─ store/         SQLite: migrations (v5), users, audit, tables, seats, games (+ events, players), ui-messages,
-  │                 stats (the read-only statistics queries), word-pairs (誰是臥底's pairs, games' pairs, ratings)
+  ├─ store/         SQLite: migrations (v6), users, audit, tables, seats, games (+ events, players), ui-messages,
+  │                 stats (the read-only statistics queries), word-pairs (誰是臥底's pairs — the list's, the LLM's, the
+  │                 custom themes' — games' pairs, ratings)
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
-  ├─ admin.ts       the owner's /admin: the overview, end a table, maintenance mode, a backup now
+  ├─ admin.ts       the owner's /admin: the overview (the words too), end a table, maintenance mode, a backup now
   ├─ backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
-  ├─ word-pairs.ts  誰是臥底's word pairs (P6): the static list synced at boot, the wordPair source, the 👍/👎
+  ├─ word-pairs.ts  誰是臥底's word pairs (P6): the static list synced at boot, the wordPair source and its preparation
+  │                 (a custom theme's batch), the 👍/👎
+  ├─ word-pool.ts   the word pool (P6b): every cell refilled in the background from the local LLMs, a theme's batch
+  ├─ word-llm.ts    the local LLMs' clients (the OpenAI SDK → wordgen's FailoverLlm), the banner line, the model check
   ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
   ├─ health.ts      /health (health-check.ts is the Docker probe)
   └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts (stdout; in dev also DATA_DIR/logs/dev-<date>.log), reply.ts
@@ -105,6 +109,18 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   a pair neither the table's last `TABLE_WINDOW` (30) games nor a seated player's last `PLAYER_WINDOW` (50) had, then
   one the table hasn't played, then the narrowest's oldest (Q49: a setting's two pairs were dealt in turn); `games.pair_id`,
   `times_used`, `last_used_at` written by `record`. **Never logged:** which pair a game got.
+- **What a deal needs before its start (P6b, `ContentPrepare`):** a kind may also have a preparation, which the table
+  service asks through `runner.prepare` before a start — a promise to wait on **outside any handler**, then the start goes
+  on and the source draws as usual, synchronously. 誰是臥底's (`WordPairs.prepare`): with a custom theme and none of its
+  pairs left that the table hasn't played lately, the pool writes one batch (`WordPool.writeTheme`, 30 s at most);
+  never rejects. The source then deals one of the theme's pairs (`theme` in the content), or the list's when none is
+  left (`missedTheme`, which the start says).
+- **The word pool (P6b, `word-pool.ts`):** with the local LLMs (`CoreOptions.wordLlm`, built by `index.ts` only), every
+  category × difficulty cell keeps `WORDGEN_POOL_TARGET` pairs nobody has been dealt; below half, a cell is refilled —
+  the smallest first (wordgen's `nextRefill`) — one call at a time, a 2 s gap, 1/5/15/60 min of waiting after a failure,
+  6 h for a cell whose batch added nothing; kicked at boot and after each deal (`onDealt`). `stop()` (the shutdown)
+  cancels the call in flight, writes nothing after it, and leaves a theme's waiting start pending for good. Its log names
+  cells and counts — never a word, never a theme.
 - **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
   first view, so a game can announce its opening (Avalon's eyes-closed script for the host).
 - **The intro** (after P3's live checks): a game with a role card opens with **each chat's role card alone**, with
@@ -271,6 +287,18 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   `tables.public`. `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that
   table and still public. `/rules` alone, away from a table, is a picker (`r:0:0:<game>`) like `/new`'s.
+- **A typed setting** (`SettingField.text`, P6b: 誰是臥底's 🎨 自訂主題): its button (`s<i>`) draws the question on the
+  host's card (`{kind: 'text'}`, the game's `settingHint` under it, 🗑️ `x<i>` to clear) and the host's next message
+  within 5 minutes is the value (`settingTyped`, before a move or table talk; trimmed, one line, at most `max`
+  characters, else refused with why and the wait kept); a command or leaving the question forgets the wait; the
+  middleware logs that message as `(a typed setting)`. **What a setting needs** (`SettingField.needs`): the table service
+  offers `capabilities` (core: `llm` with the local LLMs); a field whose need is missing is left out (`shownFields`) and
+  read as its default (`settingsOf`).
+- **A start that waits** (P6b): when `runner.prepare` returns a promise (a custom theme's batch), ▶️ is answered at once,
+  every card says `🎲 AI 正在照主題出題…` (`preparing`, in memory), a second ▶️ is told to wait, and when the promise
+  settles the game starts (`afterPrepare` → `start(…, prepared)`) — **only if the table is as the host left it**: the same
+  step (no seat change), the same settings, still theirs, still between games; else the card is drawn again. The start's
+  lobby text adds `🎨 主題「…」這局沒出成題，改用一般題庫。` when the theme has no pair to deal (`missedTheme`).
 - **A stepper** (`SettingField.stepper`, Q29: the timers): a row `➖ (d<i>) · the field (s<i>) · ➕ (u<i>)`. ➖ / ➕ move one
   value along the list and stop at its top and — ➖ — **above its first value** (0, 不限時), which **only the middle
   button sets** (the owner's check, 2026-10-09); pressed again it gives back the value from before (`untimed`, in
@@ -327,7 +355,8 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   run). An update from **the bot itself** is Telegram's "pinned a message" notice after a pin: deleted through the
   outbox (`outbox.delete`), unlogged — P1 and P2 logged it as "another bot"; (2) one log line per message or press ("no `tapped` line = the update never arrived"), with a game
   button's choice, text typed at a playing table, and any command there the bot doesn't read itself (a game's move:
-  "(command at a playing table)", `isBotCommand`) masked; (3) the caller — `users.seen()`, the language, the invite
+  "(command at a playing table)", `isBotCommand`) masked — and a host's typed setting ("(a typed setting)", P6b: a custom
+  theme is words a group wrote about itself); (3) the caller — `users.seen()`, the language, the invite
   gate. Then the app (`app.text`, `app.press`, `app.nonText`).
 - **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's
   answer (`answerCallbackQuery`) is the one call a handler makes itself.
@@ -365,6 +394,11 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   not the console or the tests).
 - **Maintenance mode** (`/admin pause`): the table service refuses `/new` and starting a game, in memory (a restart
   ends it); joining and games in progress go on. `/admin end <code>` closes a table as `admin_closed`, audited.
+- **The local LLMs (P6b, `word-llm.ts`):** `index.ts` builds them from `WORDGEN_LLM_*` (`wordLlmFrom`: the OpenAI SDK,
+  no retries of its own, thinking off) and hands them to `buildCore` — nothing else does, so the console and the tests
+  never reach one. The banner's `words` line names both servers and the pool; a primary without a fallback is a
+  warning; each server's `/models` is asked in the background (`checkWordModels`, 5 s probes) and a model it doesn't
+  serve is a `WARNING: [words]` line. `/admin` shows the pairs by source, which server answers, and what the pool does.
 
 ## Store (SQLite)
 
@@ -376,7 +410,7 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   v3 (after P2's live checks) `tables.public`; v4 (the two-account live check's Q31) `tables.art` and `games.art` —
   unused since the role-images redesign removed the art styles: nothing writes or reads them, they stay (additive);
   v5 (P6a) `word_pairs`, `games.pair_id` (the pair a 誰是臥底 game was dealt) and `pair_ratings` (👍/👎 per player and
-  game).
+  game); v6 (P6b) `word_pairs.theme` — a custom theme's pairs, which every query of the general deck leaves out.
 - **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
   (D10), inside the commit that resolves the secret.
 - `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a
