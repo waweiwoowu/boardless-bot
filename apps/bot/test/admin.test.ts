@@ -5,6 +5,7 @@ import {afterEach, describe, expect, it} from 'vitest';
 import {BACKUP_HOUR, backupDayStart, backupName, Backups} from '../src/backup.js';
 import {openStore} from '../src/store/database.js';
 import {tableCopy} from '../src/tables/copy.js';
+import {KICK_DELAY_MS, type WordLlm} from '../src/word-pool.js';
 import {PEOPLE, T0, world} from './helpers/world.js';
 
 /**
@@ -120,6 +121,40 @@ describe('/admin (03 §10)', () => {
       '💾 立刻備份',
       '🔄 重新整理',
     ]);
+  });
+
+  it('says how many word pairs there are, and that the LLM is off without one (6b)', async () => {
+    const w = world();
+    await w.say(owner, '/admin');
+    expect(w.last(owner)).toContain(
+      '\n🔤 詞庫：內建 234 組（還沒出過 234）、AI 0 組（還沒出過 0）\n🤖 AI 出題：關（只用內建詞庫）\n',
+    );
+  });
+
+  it('says what the local LLMs and the pool are doing (6b)', async () => {
+    let down = false;
+    const llm: WordLlm = {
+      models: {primary: 'local-chat', fallback: 'local-chat'},
+      primaryDown: () => down,
+      complete: async () => {
+        throw new Error('connect ECONNREFUSED 192.168.1.10:8000');
+      },
+    };
+    const w = world({wordLlm: llm, config: {wordgenPoolTarget: 10}});
+    await w.say(owner, '/admin');
+    expect(w.last(owner)).toContain(
+      '\n🤖 AI 出題：local-chat 正常，備援 local-chat｜30 格等著補充\n   這次開機補了 0 組\n',
+    );
+    // A refill that fails: the pool waits a minute, and says why.
+    w.pool!.kick();
+    w.scheduler.advance(KICK_DELAY_MS);
+    for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+    down = true;
+    await w.say(owner, '/admin');
+    expect(w.last(owner)).toContain(
+      '\n🤖 AI 出題：主機出錯，改用備援 local-chat｜暫停到 10/02 12:01（connect ECONNREFUSED 192.168.1.10:8000）\n',
+    );
+    w.pool!.stop();
   });
 
   it('pauses new tables and games (maintenance), while a game in progress goes on', async () => {

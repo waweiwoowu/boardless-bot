@@ -221,6 +221,8 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     startedAt: opts.startedAt ?? scheduler.now(),
     tz: config.tz,
     backupKeepDays: config.backupKeepDays,
+    wordLlm: opts.wordLlm,
+    pool,
   });
   const app = new BoardlessApp({
     config,
