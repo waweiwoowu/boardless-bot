@@ -179,8 +179,8 @@ category, and **a review by the model** — shaped by dry runs against the serve
 category × difficulty cell stocked with 10 pairs nobody has been dealt, the smallest cells first, in the background
 (kicked at boot and after each deal; with the LLMs down a start draws what is stored); `WORDGEN_*`; `/admin`'s words;
 **custom themes** (🎨 自訂主題 typed in ⚙️ — the engine's `SettingField.text` and `needs` — ▶️ waiting outside the handler
-up to 30 s for one batch, **schema v6** `word_pairs.theme`); 942 tests, the golden transcripts unchanged, the image booted
-(v0 → v6). **Q51** (its choices) and its live checks
+up to 30 s for one batch, **schema v6** `word_pairs.theme`); 943 tests, the golden transcripts unchanged, the image booted
+(v0 → v6). **Q51** (its choices) **kept by the owner** (2026-10-17); its live checks
 ([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)) are next.
 **Still open:** P6 (6a's live check, 6b); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
@@ -190,7 +190,7 @@ art (白痴 not drawn yet); the friends' check of their notes; an online game wi
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 and Q36–Q50 decided, Q34–Q35 and Q51 open) is in `11_risks-and-open-questions.md` §2;
+  every decision (Q1–Q33 and Q36–Q51 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
   the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
   owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`, 誰是臥底's checks and their records
   `17_spy-verification.md`, the word generator's (P6b) `18_word-generator-verification.md`. **Role pictures** have their own folder,

@@ -58,6 +58,8 @@ Pure but for the LLM it is handed: no network code of its own (the bot builds th
   then the model's own review, which can only drop pairs. Its raw text is never shown to a player.
 - **No word twice in a category** for the LLM's pairs (`Known.words` is the category's or the theme's) — not across the
   whole list as the static list's rule: a model can't meet that (the first dry run kept nothing).
+- **OpenCC's phrase table only for Simplified text** (`toTaiwan`; 18 F1: it rewrote 博客來 as 部落格來): a word already in
+  Traditional characters keeps its spelling; the map holds the Traditional forms of what the phrase table would fix.
 - **`TAIWAN_WORDS` and `VARIANTS` are curated lists**, like the static pairs: a mainland word the review lets through
   (W4 in 18) goes into the map, keyed by OpenCC's output, folded.
 - **Bump `PROMPT_VERSION`** when the prompt changes: it is stored with each pair (`word_pairs.prompt_version`), so the
