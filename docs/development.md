@@ -236,7 +236,7 @@ keyboard without grey buttons (`bot`), online Avalon's typed "ok" relayed (`aval
 move logs whatever its role (`game-werewolf's properties`, through the test kit's `onCommand`). C11, the load test,
 is P7's. **669** after the two-account live check and its follow-ups; **699** in 39 files with the owner's 🎭 and 🛡️;
 **709** with 矛盾's 🔱 and 🔮 透視; **734** with the role pictures (`v0.1.0-alpha.5`); **847** in 50 files with
-誰是臥底 and its word list (P6a, `feat/p6a-spy`); **941** in 57 with the local LLMs' word pairs and custom themes (P6b,
+誰是臥底 and its word list (P6a, `feat/p6a-spy`); **942** in 57 with the local LLMs' word pairs and custom themes (P6b,
 `feat/p6b-llm-words`) — none of which reach a server: the LLMs are mocks (`apps/bot/test/helpers/llm.ts`).
 
 **The world** (`apps/bot/test/helpers/world.ts`) is the whole core over an in-memory database, the memory transport
