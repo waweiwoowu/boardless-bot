@@ -19,7 +19,12 @@ export interface WordPairRow {
   /** `removed`: gone from the static list; `rated`: more 👎 than 👍 (07 §5.5). */
   retired_reason: 'removed' | 'rated' | null;
   created_at: number;
+  /** A custom theme's pair (schema v6): the theme as compared; null for the general deck. */
+  theme: string | null;
 }
+
+/** A themed pair's category: it belongs to its theme, not to one of the list's. */
+export const THEME_CATEGORY = 'theme';
 
 /** A pair as the static list (wordgen) has it, with its key. */
 export interface StaticPair {
@@ -30,12 +35,16 @@ export interface StaticPair {
   difficulty: string;
 }
 
-/** What a sync did: pairs new to the table, moved to another category or difficulty, gone from the list, back. */
+/**
+ * What a sync did: pairs new to the table, moved to another category or difficulty, gone from the list, back — and
+ * adopted: a pair the LLM wrote (6b) that the list now has too, which becomes the list's.
+ */
 export interface SyncResult {
   added: number;
   moved: number;
   removed: number;
   restored: number;
+  adopted: number;
 }
 
 /** A pair the picker may deal: its id, its tags and when it was last dealt. */
@@ -49,6 +58,39 @@ export interface PairCandidate {
 /** 👍 (1) or 👎 (-1). */
 export type Rating = 1 | -1;
 
+/** A pair the LLM wrote, screened and reviewed (wordgen's `generatePairs`), with its key. */
+export interface GeneratedPair {
+  a: string;
+  b: string;
+  key: string;
+}
+
+/** Where a batch of the LLM's pairs belongs and who wrote it. */
+export interface GeneratedMeta {
+  /** One of the list's categories — or {@link THEME_CATEGORY} for a theme's batch. */
+  category: string;
+  difficulty: string;
+  /** The model the server said answered. */
+  model: string;
+  /** wordgen's `PROMPT_VERSION`. */
+  promptVersion: number;
+  /** A custom theme's batch: the theme as compared. */
+  theme?: string;
+}
+
+/** One source's pairs: open (and of those, never dealt) and retired. */
+export interface SourceCounts {
+  open: number;
+  unused: number;
+  retired: number;
+}
+
+/** A themed pair a table may be dealt: its id and when it was last dealt. */
+export interface ThemedCandidate {
+  id: number;
+  lastUsedAt: number | null;
+}
+
 /**
  * `word_pairs`, `pair_ratings` and `games.pair_id` (schema v5): 誰是臥底's pairs, the pair each game was dealt — so a
  * table's and a player's recent pairs are a query (07 §5.5, 14 §7) — and the players' ratings.
@@ -59,14 +101,23 @@ export class WordPairRepo {
   /**
    * Bring the static list into the table (at every boot, in one transaction): a pair new to it is added; one whose
    * category or difficulty changed is moved (its id, history and ratings kept); a static pair no longer on the list is
-   * retired as `removed`, and comes back if it returns. A pair retired by its ratings stays retired.
+   * retired as `removed`, and comes back if it returns. A pair retired by its ratings stays retired. A pair the LLM
+   * wrote that the list now has too (6b) is adopted — it becomes the list's, its id, history and ratings kept — so the
+   * list's edits can't collide with the pool's key.
    */
   syncStatic(pairs: readonly StaticPair[], now: number): SyncResult {
-    const result: SyncResult = {added: 0, moved: 0, removed: 0, restored: 0};
+    const result: SyncResult = {added: 0, moved: 0, removed: 0, restored: 0, adopted: 0};
     const byKey = new Map(
       (
         this.db.prepare("SELECT * FROM word_pairs WHERE source = 'static'").all() as WordPairRow[]
       ).map((r) => [r.pair_key, r]),
+    );
+    const generated = this.db.prepare(
+      "SELECT id FROM word_pairs WHERE pair_key = ? AND source = 'llm'",
+    );
+    const adopt = this.db.prepare(
+      `UPDATE word_pairs SET source = 'static', model = NULL, prompt_version = NULL, theme = NULL,
+         word_a = ?, word_b = ?, category = ?, difficulty = ? WHERE id = ?`,
     );
     const insert = this.db.prepare(
       `INSERT INTO word_pairs (word_a, word_b, pair_key, category, difficulty, source, created_at)
@@ -87,8 +138,14 @@ export class WordPairRepo {
         listed.add(p.key);
         const row = byKey.get(p.key);
         if (!row) {
-          insert.run(p.a, p.b, p.key, p.category, p.difficulty, now);
-          result.added += 1;
+          const llm = generated.get(p.key) as {id: number} | undefined;
+          if (llm) {
+            adopt.run(p.a, p.b, p.category, p.difficulty, llm.id);
+            result.adopted += 1;
+          } else {
+            insert.run(p.a, p.b, p.key, p.category, p.difficulty, now);
+            result.added += 1;
+          }
           continue;
         }
         if (
@@ -120,9 +177,9 @@ export class WordPairRepo {
       WordPairRow | undefined;
   }
 
-  /** The pairs a game may be dealt: not retired — of this category and this difficulty, when given. */
+  /** The pairs a game may be dealt: not retired, not a theme's — of this category and this difficulty, when given. */
   candidates(filter: {category?: string; difficulty?: string} = {}): PairCandidate[] {
-    const where = ['retired_at IS NULL'];
+    const where = ['retired_at IS NULL', 'theme IS NULL'];
     const args: string[] = [];
     if (filter.category !== undefined) {
       where.push('category = ?');
@@ -232,7 +289,7 @@ export class WordPairRepo {
     }
   }
 
-  /** How many pairs are dealt now and how many are retired (`/admin`). */
+  /** How many pairs are dealt now and how many are retired. */
   count(): {open: number; retired: number} {
     return this.db
       .prepare(
@@ -240,5 +297,115 @@ export class WordPairRepo {
          FROM word_pairs`,
       )
       .get() as {open: number; retired: number};
+  }
+
+  /**
+   * The pairs by source (the static list's, the LLM's for the general deck) and the custom themes' (all the LLM's):
+   * for the boot log and `/admin`.
+   */
+  summary(): {static: SourceCounts; llm: SourceCounts; themed: SourceCounts} {
+    const rows = this.db
+      .prepare(
+        `SELECT CASE WHEN theme IS NOT NULL THEN 'themed' ELSE source END AS kind,
+                COALESCE(SUM(retired_at IS NULL), 0) AS open,
+                COALESCE(SUM(retired_at IS NULL AND times_used = 0), 0) AS unused,
+                COALESCE(SUM(retired_at IS NOT NULL), 0) AS retired
+         FROM word_pairs GROUP BY kind`,
+      )
+      .all() as Array<SourceCounts & {kind: string}>;
+    const of = (kind: string): SourceCounts => {
+      const row = rows.find((r) => r.kind === kind);
+      return {open: row?.open ?? 0, unused: row?.unused ?? 0, retired: row?.retired ?? 0};
+    };
+    return {static: of('static'), llm: of('llm'), themed: of('themed')};
+  }
+
+  /**
+   * The pool's stock (07 §5.4, 6b): per category and difficulty, the open pairs of the general deck nobody has been
+   * dealt — of any source. A cell with none isn't listed.
+   */
+  unusedByCell(): Array<{category: string; difficulty: string; unused: number}> {
+    return this.db
+      .prepare(
+        `SELECT category, difficulty, COUNT(*) AS unused FROM word_pairs
+         WHERE retired_at IS NULL AND times_used = 0 AND theme IS NULL GROUP BY category, difficulty`,
+      )
+      .all() as Array<{category: string; difficulty: string; unused: number}>;
+  }
+
+  /**
+   * Every word of a category's pairs in the general deck — any difficulty, open or retired — oldest pair first (the LLM
+   * is told them).
+   */
+  categoryWords(category: string): string[] {
+    const rows = this.db
+      .prepare(
+        'SELECT word_a, word_b FROM word_pairs WHERE category = ? AND theme IS NULL ORDER BY id',
+      )
+      .all(category) as Array<{word_a: string; word_b: string}>;
+    return rows.flatMap((r) => [r.word_a, r.word_b]);
+  }
+
+  /** A few of a cell's open pairs, to show the LLM what is wanted: the static list's first, then the best rated. */
+  examples(category: string, difficulty: string, limit: number): Array<{a: string; b: string}> {
+    return this.db
+      .prepare(
+        `SELECT word_a AS a, word_b AS b FROM word_pairs
+         WHERE category = ? AND difficulty = ? AND retired_at IS NULL AND theme IS NULL
+         ORDER BY source = 'static' DESC, up_votes - down_votes DESC, id LIMIT ?`,
+      )
+      .all(category, difficulty, limit) as Array<{a: string; b: string}>;
+  }
+
+  /** A custom theme's open pairs (6b), by its key: what a table asking for it may be dealt. */
+  themeCandidates(theme: string): ThemedCandidate[] {
+    return this.db
+      .prepare(
+        `SELECT id, last_used_at AS lastUsedAt FROM word_pairs
+         WHERE theme = ? AND retired_at IS NULL ORDER BY id`,
+      )
+      .all(theme) as ThemedCandidate[];
+  }
+
+  /** Every word of a theme's pairs, open or retired, oldest first: its next batch must use none of them. */
+  themeWords(theme: string): string[] {
+    const rows = this.db
+      .prepare('SELECT word_a, word_b FROM word_pairs WHERE theme = ? ORDER BY id')
+      .all(theme) as Array<{word_a: string; word_b: string}>;
+    return rows.flatMap((r) => [r.word_a, r.word_b]);
+  }
+
+  /** Every pair's key, retired ones too: the LLM's batches are screened against them. */
+  keys(): Set<string> {
+    return new Set(this.db.prepare('SELECT pair_key FROM word_pairs').pluck().all() as string[]);
+  }
+
+  /**
+   * Store a batch of the LLM's pairs (6b), in one transaction: `source = 'llm'`, with the model and the prompt's
+   * version; a key already there (a race with another batch) is skipped. Returns how many went in.
+   */
+  addGenerated(pairs: readonly GeneratedPair[], meta: GeneratedMeta, now: number): number {
+    const insert = this.db.prepare(
+      `INSERT INTO word_pairs
+         (word_a, word_b, pair_key, category, difficulty, source, model, prompt_version, theme, created_at)
+       VALUES (?, ?, ?, ?, ?, 'llm', ?, ?, ?, ?) ON CONFLICT (pair_key) DO NOTHING`,
+    );
+    return this.db.transaction(() => {
+      let added = 0;
+      for (const p of pairs) {
+        added += insert.run(
+          p.a,
+          p.b,
+          p.key,
+          meta.category,
+          meta.difficulty,
+          meta.model,
+          meta.promptVersion,
+          meta.theme ?? null,
+          now,
+        ).changes;
+      }
+      return added;
+    })();
   }
 }

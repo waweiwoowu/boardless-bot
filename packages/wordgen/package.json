@@ -2,7 +2,7 @@
   "name": "@boardless/wordgen",
   "version": "0.1.0",
   "private": true,
-  "description": "誰是臥底's word pairs: the static zh-TW list, the rules a pair must pass, its key, and the choice of a pair against what a table and its players have seen (the LLM source and the pool in 6b).",
+  "description": "誰是臥底's word pairs: the static zh-TW list, the rules a pair must pass, its key, the choice of a pair against what a table and its players have seen, and the local LLMs' generator (the ported FailoverLlm, the request, the screening and the review, the pool's plan).",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -23,5 +23,8 @@
   "devDependencies": {
     "vite": "^8.3.2",
     "vitest": "^5.0.3"
+  },
+  "dependencies": {
+    "opencc-js": "^1.4.2"
   }
 }

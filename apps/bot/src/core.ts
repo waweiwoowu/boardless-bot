@@ -22,6 +22,7 @@ import type {SyncResult} from './store/word-pairs.js';
 import {TableService} from './tables/service.js';
 import {Outbox, type OutboxOptions} from './transport/outbox.js';
 import {WordPairs} from './word-pairs.js';
+import {WordPool, type WordLlm} from './word-pool.js';
 
 /**
  * Everything the bot runs on that is not Telegram (01 §4.1): built once from the config and shared by `index.ts`
@@ -52,6 +53,8 @@ export interface Core {
   words: WordPairs;
   /** What the boot's sync of the static list did (for the boot log). */
   wordSync: SyncResult & {pairs: number};
+  /** The word pool (P6b), when the process has the local LLMs (`wordLlm`): index.ts kicks it at boot. */
+  pool: WordPool | undefined;
   app: BoardlessApp;
 }
 
@@ -88,6 +91,14 @@ export interface CoreOptions {
   /** What /admin says it runs ("0.1.0+3f1c2ab"), and since when. */
   build?: string;
   startedAt?: number;
+  /**
+   * 誰是臥底's word generator (P6b): the local LLMs, built by index.ts from `WORDGEN_LLM_*` (word-llm.ts) — or a mock in
+   * the tests. Without it the bot deals from the static list and the pairs written before, and never calls an LLM (the
+   * console, most tests).
+   */
+  wordLlm?: WordLlm;
+  /** Where the word pool keeps its stale cells across restarts (`DATA_DIR/word-pool.json`); in memory without it. */
+  wordPoolState?: string;
 }
 
 /**
@@ -114,8 +125,23 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
   }
   const games = createRegistry(opts.games ?? gamesFor(config), {prod: config.appEnv === 'prod'});
   // 誰是臥底's word pairs (P6): the static list into word_pairs (a no-op once it is there), and the source that deals
-  // a game its pair.
-  const words = new WordPairs({store, log});
+  // a game its pair; with the local LLMs (6b), the pool that keeps every cell stocked, kicked after each deal.
+  const pool = opts.wordLlm
+    ? new WordPool({
+        store,
+        llm: opts.wordLlm,
+        log,
+        scheduler,
+        target: config.wordgenPoolTarget,
+        ...(opts.wordPoolState ? {stateFile: opts.wordPoolState} : {}),
+      })
+    : undefined;
+  const words = new WordPairs({
+    store,
+    log,
+    // With the LLMs (6b): a deal kicks the pool, and a custom theme's pairs are the pool's to write.
+    ...(pool ? {onDealt: () => pool.kick(), themes: pool} : {}),
+  });
   const wordSync = words.sync(scheduler.now());
   // Each game's pictures, read once: its placeholders (assets/manifest.json, 03 §3) and its role art under ART_DIR.
   const assets = new AssetCatalog(games.list(), log, config.artDir);
@@ -153,6 +179,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     onGameEnded: (end) => tables?.onGameEnded(end),
     onAfterDispatch: (gameId) => dev?.onAfterDispatch(gameId),
     content: {wordPair: words.source},
+    prepare: {wordPair: words.prepare},
     ...(devOwner === undefined || !devPrefs
       ? {}
       : {devOwner, devSight: () => devPrefs.sight(devOwner)}),
@@ -169,6 +196,8 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     ...(opts.shuffle ? {shuffle: opts.shuffle} : {}),
     ...(devPrefs && devOwner !== undefined ? {dev: {owner: devOwner, prefs: devPrefs}} : {}),
     words,
+    // What a setting may need of the bot (a field's `needs`): `llm`, 誰是臥底's custom theme, with the local LLMs.
+    capabilities: new Set(opts.wordLlm ? ['llm'] : []),
   });
   dev = devOn
     ? new DevTools({
@@ -203,6 +232,8 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     startedAt: opts.startedAt ?? scheduler.now(),
     tz: config.tz,
     backupKeepDays: config.backupKeepDays,
+    wordLlm: opts.wordLlm,
+    pool,
   });
   const app = new BoardlessApp({
     config,
@@ -231,6 +262,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     dev,
     words,
     wordSync,
+    pool,
     app,
   };
 }

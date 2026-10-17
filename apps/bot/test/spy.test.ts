@@ -1,7 +1,7 @@
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
-import {CATEGORIES, spyGame, type RoleId, type SpyEvent} from '@boardless/game-spy';
-import {CATEGORY_IDS, STATIC_PAIRS} from '@boardless/wordgen';
+import {CATEGORIES, normalize, spyGame, type RoleId, type SpyEvent} from '@boardless/game-spy';
+import {CATEGORY_IDS, normalizeWord, STATIC_PAIRS, VARIANTS} from '@boardless/wordgen';
 import {describe, expect, it} from 'vitest';
 import {PEOPLE, world, type Person, type World} from './helpers/world.js';
 
@@ -86,6 +86,13 @@ describe('誰是臥底 through the core (P6a)', () => {
   it('reads its categories from the word list: the two agree, and every one has pairs', () => {
     expect([...CATEGORIES]).toEqual([...CATEGORY_IDS]);
     for (const c of CATEGORIES) expect(STATIC_PAIRS.some((p) => p.category === c)).toBe(true);
+  });
+
+  it('compares words as the word list does: the same variants folded (6b), so 陽臺 says 陽台', () => {
+    for (const text of [...Object.keys(VARIANTS), '陽臺', ' 牛 奶！', 'ＡＢＣ', '「月臺」']) {
+      expect(normalize(text)).toBe(normalizeWord(text));
+    }
+    expect(normalize('陽臺')).toBe(normalize('陽台'));
   });
 
   it('deals a pair from the static list: each chat its card alike, the word in 👁 only, the game linked to its pair', async () => {

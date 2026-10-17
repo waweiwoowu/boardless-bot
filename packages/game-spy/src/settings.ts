@@ -30,6 +30,9 @@ export type CategoryId = (typeof CATEGORIES)[number];
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
+/** A custom theme is at most this many characters (P6b). */
+export const THEME_MAX = 20;
+
 /**
  * A table's 誰是臥底 settings (07 §3), edited in the host's ⚙️ menu. Every rule groups play differently is a setting
  * with a documented default (R9): the reveal, the end condition, the 白板's guess, a tied vote, the speaking order.
@@ -62,6 +65,11 @@ export interface SpySettings {
   voteSeconds: number;
   /** The 白板's guess. */
   guessSeconds: number;
+  /**
+   * A custom theme for the words (P6b, 07 §5.4: "用這次去京都的東西出題"), which the bot's local LLMs write pairs for —
+   * in place of the category; null: the list's categories. The bot offers it only with its LLMs (`needs: 'llm'`).
+   */
+  theme: string | null;
 }
 
 export const DEFAULT_SETTINGS: SpySettings = {
@@ -79,6 +87,7 @@ export const DEFAULT_SETTINGS: SpySettings = {
   describeSeconds: 60,
   voteSeconds: 45,
   guessSeconds: 60,
+  theme: null,
 };
 
 /** A stage's deadline as stored: whole seconds from 10 s to an hour, or 0 — 不限時 (Q29). */
@@ -102,6 +111,13 @@ export const settingsSchema = z.object({
   describeSeconds: seconds(DEFAULT_SETTINGS.describeSeconds),
   voteSeconds: seconds(DEFAULT_SETTINGS.voteSeconds),
   guessSeconds: seconds(DEFAULT_SETTINGS.guessSeconds),
+  theme: z
+    .string()
+    .trim()
+    .min(1)
+    .refine((s) => [...s].length <= THEME_MAX)
+    .nullable()
+    .catch(DEFAULT_SETTINGS.theme),
 });
 
 /** How many 臥底 a table deals at this count. */
@@ -149,13 +165,14 @@ const timed = (s: SpySettings): boolean => s.timers;
 
 /**
  * The host's ⚙️ menu, in order: a tap moves a setting to its next value. 題目類別 is a stepper (➖ / ➕ through the
- * categories; its middle button sets 隨機 and gives the category back); 📜 the house rules and ⏱️ each stage's time are
- * submenus. A button carries its field's index, so a new field goes at the end.
+ * categories; its middle button sets 隨機 and gives the category back) — left out while a custom theme is set, which
+ * takes its place; 📜 the house rules and ⏱️ each stage's time are submenus; 🎨 自訂主題 is typed by the host (P6b), and
+ * only offered by a bot with its local LLMs. A button carries its field's index, so a new field goes at the end.
  */
 const fields: SettingField<SpySettings>[] = [
   {key: 'spies', values: [0, 1, 2, 3]},
   {key: 'blank', values: [false, true]},
-  {key: 'category', values: ['any', ...CATEGORIES], stepper: true},
+  {key: 'category', values: ['any', ...CATEGORIES], stepper: true, shown: (s) => s.theme === null},
   {key: 'difficulty', values: ['any', ...DIFFICULTIES]},
   {key: 'reveal', values: [true, false], group: 'houserules'},
   {key: 'endAt', values: ['three', 'parity'], group: 'houserules'},
@@ -184,6 +201,7 @@ const fields: SettingField<SpySettings>[] = [
     group: 'timerset',
     stepper: true,
   },
+  {key: 'theme', values: [], text: {max: THEME_MAX}, needs: 'llm'},
 ];
 
 export const spySettings: SettingsSpec<SpySettings> = {

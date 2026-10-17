@@ -118,8 +118,42 @@ export function tableCopy(lang: Lang) {
     /** A group of settings (Avalon's 🎭 選擇角色): the button that opens it, and its menu's heading. */
     groupButton: (label: string) => `${label} ›`,
     groupMenu: (label: string) => t(`${label}：點一下切換`, `${label}: tap one to change it`),
+    /** A typed setting's question (6b: 🎨 自訂主題): the host's next message is its value. */
+    typedSettingPrompt: (label: string, max: number, current: string, hint?: string) =>
+      t(
+        `${label}：直接傳一則訊息給我（${max} 字以內）。\n現在：${current}`,
+        `${label}: just send me a message (up to ${max} characters).\nNow: ${current}`,
+      ) + (hint ? `\n${hint}` : ''),
+    typedSettingInvalid: (max: number) =>
+      t(
+        `這個不行：請傳 1–${max} 個字的一行文字。`,
+        `That won't do: send one line of 1–${max} characters.`,
+      ),
+    typedSettingSet: (label: string, value: string) =>
+      t(
+        `✅ ${label}：${value}（牌桌卡片更新了）`,
+        `✅ ${label}: ${value} (the table card is updated)`,
+      ),
+    clearSettingButton: () => t('🗑️ 不用了', '🗑️ Clear it'),
 
     // --- start, rematch, end ---------------------------------------------------------------------------------
+    /** The start waits for its content (6b: a custom theme's batch from the local LLMs). */
+    preparingLine: () =>
+      t(
+        '🎲 AI 正在照主題出題，好了就開始（最多 30 秒）…',
+        '🎲 The AI is writing words for the theme; the game starts once they are ready (30 s at most)…',
+      ),
+    preparingWait: () =>
+      t(
+        '🎲 正在出題，好了就會開始，請稍候',
+        '🎲 Writing the words: the game starts once they are ready',
+      ),
+    /** No pair of the theme to deal this time: the list's instead, said as the game starts. */
+    themeMissed: (theme: string) =>
+      t(
+        `🎨 主題「${theme}」這局沒出成題，改用一般題庫。`,
+        `🎨 No words for the theme “${theme}” this time: this game uses the word list.`,
+      ),
     gameStarted: (online = false) =>
       t(
         '🎲 遊戲開始！先看你的身分卡，看板會釘選在聊天室最上方。\n💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。',

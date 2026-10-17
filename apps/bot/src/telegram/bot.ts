@@ -111,7 +111,8 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
     if (text !== undefined) {
       // What a player types at a playing table may be a move or table talk, and at an online table it is talk
       // relayed to the others (Avalon's evil channel included): masked (S6). So is a command the bot doesn't read
-      // itself at a playing table: a game's move (Werewolf's `/boom`, `/duel 5`).
+      // itself at a playing table: a game's move (Werewolf's `/boom`, `/duel 5`) — and a host's typed setting (6b:
+      // 誰是臥底's custom theme, words a group wrote about itself).
       const command = commandName(text);
       const own = command !== undefined && isBotCommand(command);
       const tableId = own ? null : store.users.get(id)?.active_table_id;
@@ -123,7 +124,9 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
             : '(text at a playing table)'
           : command === undefined && table && table.status !== 'closed' && table.mode === 'online'
             ? '(text at an online table)'
-            : undefined;
+            : command === undefined && app.typingSetting(id)
+              ? '(a typed setting)'
+              : undefined;
       log(`[bot] ${id} -> ${masked ?? oneLine(text)}`);
     } else if (tapped !== undefined) {
       log(`[bot] ${id} tapped ${maskedTap(tapped)}`);

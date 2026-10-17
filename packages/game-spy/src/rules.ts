@@ -112,6 +112,10 @@ export interface PairTags {
   id: number;
   category: string;
   difficulty: string;
+  /** The custom theme it was written for (P6b), when the table asked for one and got it. */
+  theme?: string;
+  /** The custom theme the table asked for and got no pair of (P6b): this pair is the list's instead. */
+  missedTheme?: string;
 }
 
 export interface SpyState {
@@ -245,6 +249,11 @@ export interface SpyView {
   words: {civilian: string; spy: string} | null;
   /** The pair's tags: at the end. */
   pair: PairTags | null;
+  /**
+   * The custom theme the table asked for and got no pair of (P6b): public from the deal — the table asked for it, and
+   * the words aren't of it — said on the board and in the review.
+   */
+  missedTheme: string | null;
   me: Seat | null;
   /** My word — null for the 白板 (and for the public view). Never my side (07 §1). */
   myWord: string | null;
@@ -307,13 +316,7 @@ function initial(): SpyState {
 }
 
 /** The pair the bot drew (SetupInput.content): checked, since a bad one would deal nonsense. */
-function pairOf(content: unknown): {
-  id: number;
-  a: string;
-  b: string;
-  category: string;
-  difficulty: string;
-} {
+function pairOf(content: unknown): PairTags & {a: string; b: string} {
   const c = content as Record<string, unknown> | undefined;
   if (
     !c ||
@@ -333,6 +336,10 @@ function pairOf(content: unknown): {
     b: c.b,
     category: typeof c.category === 'string' ? c.category : '',
     difficulty: typeof c.difficulty === 'string' ? c.difficulty : '',
+    ...(typeof c.theme === 'string' && c.theme !== '' ? {theme: c.theme} : {}),
+    ...(typeof c.missedTheme === 'string' && c.missedTheme !== ''
+      ? {missedTheme: c.missedTheme}
+      : {}),
   };
 }
 
@@ -874,6 +881,7 @@ function view(state: SpyState, viewer: Viewer): SpyView {
     roles: all ? state.roles : null,
     words: all ? state.words : null,
     pair: all ? state.pair : null,
+    missedTheme: state.pair?.missedTheme ?? null,
     me,
     myWord: me === null ? null : wordOf(state, me),
     amBlank: me !== null && state.roles[me - 1] === 'blank',
@@ -1084,7 +1092,13 @@ export const spyRules: GameModule<SpyState, SpyAction, SpyEvent, SpySettings, Sp
       mode,
       roles: pinRoles(rng.shuffle(roles), dev?.pins),
       words: civilianFirst ? {civilian: pair.a, spy: pair.b} : {civilian: pair.b, spy: pair.a},
-      pair: {id: pair.id, category: pair.category, difficulty: pair.difficulty},
+      pair: {
+        id: pair.id,
+        category: pair.category,
+        difficulty: pair.difficulty,
+        ...(pair.theme ? {theme: pair.theme} : {}),
+        ...(pair.missedTheme ? {missedTheme: pair.missedTheme} : {}),
+      },
     };
     return [dealt, nextRound(evolve(initial(), dealt), now, rng)];
   },

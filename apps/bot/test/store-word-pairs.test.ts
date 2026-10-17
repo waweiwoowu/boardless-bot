@@ -67,12 +67,14 @@ describe('word pairs: the static list at boot', () => {
       moved: 0,
       removed: 0,
       restored: 0,
+      adopted: 0,
     });
     expect(s.wordPairs.syncStatic([MILK, TEA, DUMPLING], 20)).toEqual({
       added: 0,
       moved: 0,
       removed: 0,
       restored: 0,
+      adopted: 0,
     });
     expect(s.wordPairs.count()).toEqual({open: 3, retired: 0});
     expect(s.wordPairs.get(1)).toMatchObject({
@@ -96,6 +98,7 @@ describe('word pairs: the static list at boot', () => {
       moved: 1,
       removed: 1,
       restored: 0,
+      adopted: 0,
     });
     expect(s.wordPairs.get(2)).toMatchObject({difficulty: 'hard', retired_at: null});
     expect(s.wordPairs.get(1)).toMatchObject({retired_at: 20, retired_reason: 'removed'});
@@ -104,6 +107,7 @@ describe('word pairs: the static list at boot', () => {
       moved: 0,
       removed: 0,
       restored: 1,
+      adopted: 0,
     });
     expect(s.wordPairs.get(1)).toMatchObject({retired_at: null, retired_reason: null});
   });
@@ -148,6 +152,132 @@ describe('word pairs: what a game may be dealt', () => {
       {id: 1, category: 'drink', difficulty: 'easy', lastUsedAt: 2000},
       {id: 2, category: 'drink', difficulty: 'easy', lastUsedAt: 3000},
     ]);
+  });
+});
+
+describe('word pairs: the LLM’s (6b)', () => {
+  const meta = {
+    category: 'drink',
+    difficulty: 'easy',
+    model: 'local-chat',
+    promptVersion: 1,
+  };
+  const generated = (a: string, b: string) => ({a, b, key: [a, b].sort().join('|')});
+
+  it('stores a batch with its model and prompt version, skipping a key already there', () => {
+    const s = store();
+    s.wordPairs.syncStatic([MILK], 10);
+    const added = s.wordPairs.addGenerated(
+      [generated('可樂', '汽水'), generated('豆漿', '牛奶'), generated('咖啡', '可可')],
+      meta,
+      20,
+    );
+    expect(added).toBe(2); // 牛奶／豆漿 is the list's
+    expect(s.wordPairs.get(2)).toMatchObject({
+      word_a: '可樂',
+      word_b: '汽水',
+      category: 'drink',
+      difficulty: 'easy',
+      source: 'llm',
+      model: 'local-chat',
+      prompt_version: 1,
+      times_used: 0,
+      created_at: 20,
+    });
+    expect(s.wordPairs.keys()).toEqual(new Set([MILK.key, '可樂|汽水', '可可|咖啡']));
+  });
+
+  it('counts each cell’s pairs nobody has been dealt, the pool’s stock', () => {
+    const s = store();
+    s.wordPairs.syncStatic([MILK, TEA, DUMPLING], 10);
+    s.wordPairs.addGenerated([generated('可樂', '汽水')], meta, 20);
+    const t = table(s, '1111');
+    game(s, t.id, [100], 1); // 牛奶／豆漿 dealt
+    s.wordPairs.setRated(2, true, 30); // 紅茶／綠茶 retired
+    expect(s.wordPairs.unusedByCell()).toEqual(
+      expect.arrayContaining([
+        {category: 'drink', difficulty: 'easy', unused: 1}, // 可樂／汽水
+        {category: 'food', difficulty: 'medium', unused: 1},
+      ]),
+    );
+    expect(s.wordPairs.unusedByCell()).toHaveLength(2);
+    expect(s.wordPairs.summary()).toEqual({
+      static: {open: 2, unused: 1, retired: 1},
+      llm: {open: 1, unused: 1, retired: 0},
+      themed: {open: 0, unused: 0, retired: 0},
+    });
+  });
+
+  it('lists a category’s words and a cell’s examples — the list’s first, then the best rated', () => {
+    const s = store();
+    s.wordPairs.syncStatic([MILK, DUMPLING], 10);
+    s.wordPairs.addGenerated([generated('可樂', '汽水'), generated('咖啡', '可可')], meta, 20);
+    expect(s.wordPairs.categoryWords('drink')).toEqual([
+      '牛奶',
+      '豆漿',
+      '可樂',
+      '汽水',
+      '咖啡',
+      '可可',
+    ]);
+    const t = table(s, '1111');
+    const g = game(s, t.id, [100], 4);
+    s.wordPairs.rate(g.id, 100, 4, 1, 30); // 咖啡／可可 (id 4: 水餃／鍋貼 is 2) 👍
+    expect(s.wordPairs.examples('drink', 'easy', 2)).toEqual([
+      {a: '牛奶', b: '豆漿'},
+      {a: '咖啡', b: '可可'},
+    ]);
+  });
+
+  it('keeps a custom theme’s pairs apart: never in the deck, the pool’s stock or a category’s words (v6)', () => {
+    const s = store();
+    s.wordPairs.syncStatic([MILK], 10);
+    s.wordPairs.addGenerated(
+      [generated('金閣寺', '銀閣寺'), generated('和服', '浴衣')],
+      {...meta, category: 'theme', difficulty: 'medium', theme: '京都旅行'},
+      20,
+    );
+    expect(s.wordPairs.get(2)).toMatchObject({theme: '京都旅行', category: 'theme', source: 'llm'});
+    expect(s.wordPairs.candidates().map((c) => c.id)).toEqual([1]);
+    expect(s.wordPairs.unusedByCell()).toEqual([
+      {category: 'drink', difficulty: 'easy', unused: 1},
+    ]);
+    expect(s.wordPairs.categoryWords('theme')).toEqual([]);
+    expect(s.wordPairs.examples('theme', 'medium', 6)).toEqual([]);
+    expect(s.wordPairs.themeCandidates('京都旅行')).toEqual([
+      {id: 2, lastUsedAt: null},
+      {id: 3, lastUsedAt: null},
+    ]);
+    expect(s.wordPairs.themeCandidates('東京')).toEqual([]);
+    expect(s.wordPairs.themeWords('京都旅行')).toEqual(['金閣寺', '銀閣寺', '和服', '浴衣']);
+    expect(s.wordPairs.summary().themed).toEqual({open: 2, unused: 2, retired: 0});
+    // Its key is still every pair's: the deck can't take it again.
+    expect(s.wordPairs.keys().has('金閣寺|銀閣寺')).toBe(true);
+  });
+
+  it('adopts a generated pair the static list now has too, keeping its id and history', () => {
+    const s = store();
+    s.wordPairs.syncStatic([MILK], 10);
+    s.wordPairs.addGenerated([generated('紅茶', '綠茶')], meta, 20);
+    const t = table(s, '1111');
+    game(s, t.id, [100], 2, 3000);
+    expect(s.wordPairs.syncStatic([MILK, {...TEA, difficulty: 'medium'}], 40)).toEqual({
+      added: 0,
+      moved: 0,
+      removed: 0,
+      restored: 0,
+      adopted: 1,
+    });
+    expect(s.wordPairs.get(2)).toMatchObject({
+      source: 'static',
+      model: null,
+      prompt_version: null,
+      difficulty: 'medium',
+      times_used: 1,
+      last_used_at: 3000,
+    });
+    // From then on it is the list's: dropped from the list, it is retired like any static pair.
+    expect(s.wordPairs.syncStatic([MILK], 50).removed).toBe(1);
   });
 });
 

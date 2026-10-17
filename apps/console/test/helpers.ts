@@ -22,6 +22,12 @@ export const CONFIG: BotConfig = {
   outboxMaxCallsPerSec: 25,
   backupKeepDays: 14,
   artDir: '/unused-art',
+  // The console never reaches an LLM: its core gets none, whatever `.env` names (the static list only).
+  wordgenLlm: undefined,
+  wordgenLlmFallback: undefined,
+  wordgenLlmTimeoutMs: 60_000,
+  wordgenLlmFallbackCooldownMs: 60_000,
+  wordgenPoolTarget: 10,
 };
 
 /**

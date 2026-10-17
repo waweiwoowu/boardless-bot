@@ -61,6 +61,14 @@ in SQLite — never imported (games depend on the engine only).
   the vote is the table's to discuss (`table`); those out talk among themselves (`out`).
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index. **Categories are wordgen's**:
   `CATEGORIES` and the static list's category ids must agree (the bot's `spy.test.ts` checks).
+- **A custom theme (P6b, 07 §9):** `theme` (20 characters at most, null by default) is the last field — typed by the
+  host (`text`) and offered only by a bot with its local LLMs (`needs: 'llm'`). While set it takes the category's place:
+  the category's stepper is hidden (`shown`) and the lobby's 題目 line names the theme. The game itself reads nothing of
+  it: the bot's source deals one of the theme's pairs (or, with none, one of the list's) and the deal records the
+  pair's theme (`Dealt.pair.theme`, absent otherwise and in every older log), which the review names.
+- **Words are compared folded** (`words.ts`'s `normalize`): the same `VARIANTS` as wordgen's `normalizeWord` (臺 → 台, …),
+  so a description saying 陽臺 is refused for 陽台 and a guess of 陽臺 is right; the bot's tests check the two tables
+  agree. No rules-version bump: a replay doesn't compare again (the events hold what was decided).
 - **No role pictures:** a picture of 平民 or 臥底 would tell a player the side the game keeps from them — no `assets`,
   no `art`, no `roleImage`.
 

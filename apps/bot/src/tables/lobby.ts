@@ -15,7 +15,9 @@ export type LobbyView =
   /** 🏁 結束牌桌's question, asked on the card itself (the owner's check, 2026-10-11: a new message went unseen). */
   | {kind: 'close'}
   /** The owner's 🧪 dev menu (16, dev only), on their own card whether or not they host. */
-  | {kind: 'dev'};
+  | {kind: 'dev'}
+  /** A typed setting's question (6b: 🎨 自訂主題): the host's next text is its value. */
+  | {kind: 'text'; field: number};
 
 /** 🧪's 矛盾 buttons on the lobby card (16): `sh` the shield, `sp` the spear, `sn` neither. */
 const STANCE_ARG: Record<`${DevStance | null}`, string> = {shield: 'sh', spear: 'sp', null: 'sn'};
@@ -61,15 +63,26 @@ export interface LobbyCardInput {
    * and the reader's rating so far.
    */
   rating?: {gameId: number; words: string; mine: 1 | -1 | null};
+  /** What the bot offers that a setting may need (6b: `llm`): a field whose need is missing is left out. */
+  capabilities?: ReadonlySet<string>;
+  /** The start waits for its content (6b: a custom theme's batch from the LLMs). */
+  preparing?: boolean;
 }
 
-/** The menu's fields that apply to these settings, with their index in the game's list (the button's `s<i>`). */
+/**
+ * The menu's fields that apply to these settings and that this bot can offer (a field's `needs`, 6b), with their
+ * index in the game's list (the button's `s<i>`).
+ */
 export function shownFields(
   game: GameDef,
   settings: Record<string, unknown>,
+  capabilities?: ReadonlySet<string>,
 ): Array<{field: GameDef['module']['settings']['fields'][number]; index: number}> {
   return game.module.settings.fields.flatMap((field, index) =>
-    (field.shown?.(settings) ?? true) ? [{field, index}] : [],
+    (field.shown?.(settings) ?? true) &&
+    (field.needs === undefined || (capabilities?.has(field.needs) ?? false))
+      ? [{field, index}]
+      : [],
   );
 }
 
@@ -81,10 +94,11 @@ export function settingsSummary(
   game: GameDef,
   settings: Record<string, unknown>,
   lang: Lang,
+  capabilities?: ReadonlySet<string>,
 ): string {
   const copy = tableCopy(lang);
   return copy.settingsLine(
-    shownFields(game, settings)
+    shownFields(game, settings, capabilities)
       .filter(({field}) => field.group === undefined)
       .map(({field}) =>
         copy.setting(
@@ -113,7 +127,7 @@ export function settingsIssues(
  * The host's carries the host's buttons and menus; everyone else's, the invite and 🚪.
  */
 export function lobbyCard(input: LobbyCardInput): UiMessage {
-  const {ctx, game, settings, lang, me, host, view} = input;
+  const {ctx, game, settings, lang, me, host, view, capabilities} = input;
   const copy = tableCopy(lang);
   const {table, infos} = ctx;
   const {min, max} = game.module.players;
@@ -127,11 +141,12 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
         ` ${copy.seat(s.seat, s.name)}${s.host ? ' 🏠' : ''}${s.seat === me ? copy.you() : ''}` +
         (s.status === 'unreachable' ? ' 📵' : s.status === 'left' ? ' 🚪' : ''),
     ),
-    settingsSummary(game, settings, lang),
+    settingsSummary(game, settings, lang, capabilities),
     // What the settings come to at this many players (Avalon: the roles and the team sizes).
     ...(game.ui.lobby?.(settings, infos.length, lang) ?? []),
     ...settingsIssues(game, settings, infos.length, table.mode, lang).map((i) => copy.issue(i)),
   ];
+  if (input.preparing) lines.push(copy.preparingLine());
   if (table.locked) lines.push(copy.locked());
   if (table.public) lines.push(copy.publicTable());
   if (table.mode === 'online') lines.push(copy.onlineTalk());
@@ -273,7 +288,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       lines.push('', copy.settingsMenu(), copy.modeNote());
       const rows: UiButton[][] = [[btn(copy.modeSetting(table.mode), 'sm')]];
       const groups = new Set<string>();
-      for (const entry of shownFields(game, settings)) {
+      for (const entry of shownFields(game, settings, capabilities)) {
         const {group} = entry.field;
         if (group === undefined) {
           rows.push(fieldRow(entry));
@@ -288,8 +303,35 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       rows.push([btn(copy.backButton(), 'mm')]);
       return {text: lines.join('\n'), silent: true, buttons: rows};
     }
+    case 'text': {
+      // A typed setting (6b): the host's next text is its value; 🗑️ takes it back to its default.
+      const field = game.module.settings.fields[view.field];
+      if (!field?.text) break;
+      const value = settings[field.key];
+      lines.push(
+        '',
+        copy.typedSettingPrompt(
+          game.ui.settingLabel(field.key, lang),
+          field.text.max,
+          game.ui.settingValue(field.key, value, lang),
+          game.ui.settingHint?.(field.key, lang),
+        ),
+      );
+      return {
+        text: lines.join('\n'),
+        silent: true,
+        buttons: [
+          ...(value !== null && value !== undefined
+            ? [[btn(copy.clearSettingButton(), `x${view.field}`)]]
+            : []),
+          [btn(copy.backButton(), 'ms')],
+        ],
+      };
+    }
     case 'group': {
-      const fields = shownFields(game, settings).filter(({field}) => field.group === view.group);
+      const fields = shownFields(game, settings, capabilities).filter(
+        ({field}) => field.group === view.group,
+      );
       lines.push('', copy.groupMenu(game.ui.settingLabel(view.group, lang)));
       return {
         text: lines.join('\n'),

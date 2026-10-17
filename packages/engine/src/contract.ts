@@ -159,6 +159,16 @@ export interface SettingField<S = any> {
    * 2026-10-09; Q32).
    */
   stepper?: boolean;
+  /**
+   * A setting the host types (P6b: 誰是臥底's 自訂主題): its button asks for it, and the host's next text — up to `max`
+   * characters — is the value; `null` clears it (the field's default). `values` is unused.
+   */
+  text?: {max: number};
+  /**
+   * What the bot must offer for the field to apply (`llm`: a custom theme is the local LLMs' to write): without it the
+   * field is left out of the menu and the settings line, and the bot reads it as the mode's default.
+   */
+  needs?: string;
 }
 
 export interface SettingsSpec<S> {
@@ -420,6 +430,8 @@ export interface GameUi<View, Action, Settings = unknown> {
   roleName?(role: string, lang: Lang): string;
   settingLabel(key: string, lang: Lang): string;
   settingValue(key: string, value: unknown, lang: Lang): string;
+  /** What to type for a typed setting (a field's `text`, 6b): a line of examples under its question. */
+  settingHint?(key: string, lang: Lang): string | undefined;
   issue(issue: Issue, lang: Lang): string;
   /** A rejection as a popup (≤ 200 characters). */
   rejection(rejection: Rejection, lang: Lang): string;

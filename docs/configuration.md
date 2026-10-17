@@ -43,6 +43,8 @@ The bot **refuses to start** (one clear line, exit code 1) when:
   `TZ=Asia/Taipie`, `DEFAULT_LANG=ja`, `TABLE_CODE_DIGITS=3`, an id that isn't a positive whole number. It never
   guesses a default for a typo — a mistyped `WHITELIST_ENABLED` must not open an invite-only bot;
 - `DEV_FAKE_PLAYERS=true` with `APP_ENV=prod`: the dev tools never run in prod;
+- a `WORDGEN_LLM_*` base URL that isn't a local address (the word generator's LLMs are local only, Q50), a base URL
+  without its model or a model without its base URL, or a fallback without a primary;
 - `APP_ENV=dev` on Windows with a drive-less `DATA_DIR` such as `/data` (that is `C:\data`, not the repo's folder);
 - the database is at a schema **newer** than this build knows (it was written by a newer build: redeploy that one or
   restore a backup), or has tables but **no schema version** (it isn't Boardless's: check `DATA_DIR`);
@@ -51,8 +53,8 @@ The bot **refuses to start** (one clear line, exit code 1) when:
   polling the same token).
 
 It **warns** on the remaining crossovers: `APP_ENV=dev` with `DATA_DIR=/data` on a Linux host, staging/prod with a
-`DATA_DIR` other than the `/data` volume, a test bot with `WHITELIST_ENABLED=false`, and a token with no
-`OWNER_TELEGRAM_ID`.
+`DATA_DIR` other than the `/data` volume, a test bot with `WHITELIST_ENABLED=false`, a token with no
+`OWNER_TELEGRAM_ID`, a word-generator primary with no fallback, and a model a server doesn't list.
 
 `pnpm env:check` compares `.env` and `.env.production` (and `.env.staging`, from P7) with their templates **by key
 name**, never values: a key the template has but the file lacks fails the check.
@@ -100,10 +102,25 @@ answers like an unknown command.
 | `ART_DIR` | `<repo>/art` (`/art` in the container) | The role pictures: `<game>/roles/<role>/` and `<game>/extras/<name>/`, any number of PNG or JPEG pictures under any names, read once at boot; a missing folder means the placeholders only. Its folders are in git, its pictures are not, and it is never in the image — compose mounts the repo's `art/` read-only. How to add pictures: [role-art.md](role-art.md); `pnpm art:check` reports on it. A relative path resolves against the repo root; on Windows in dev, never `/art` (that is `C:\art`). |
 | `BACKUP_KEEP_DAYS` | `14` | Nightly backups of the database — one per day, from 04:00 in `TZ` — go to `DATA_DIR/backups` (`/data/backups` in the volume) and are kept this many days (1–365); the newest always stays. The owner's `/admin backup` takes one at once. |
 
-### Coming with later phases
+### 誰是臥底's word generator (P6b)
 
-Each phase adds the keys it reads ([03 §12](../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md)):
-**P6** `WORDGEN_*`.
+**Local LLMs only — a primary and a fallback** (the owner's decision, Q50): any OpenAI-compatible server on this
+network, never a hosted API. The bot **refuses to start** with a base URL that isn't a local address (loopback; a
+private, link-local or CGNAT range — Tailscale's `100.64/10`; a single-label name such as a compose service;
+`host.docker.internal`; a name under `.local`, `.lan`, `.internal` or `.home.arpa`), with a URL that has no model or a
+model with no URL, and with a fallback but no primary. Both unset ⇒ the static word list only (and the pairs written
+before), as in P6a; with the LLMs down, games still start from what is stored.
+
+| Key | Default | What it does |
+|---|---|---|
+| `WORDGEN_LLM_BASE_URL` | _(unset)_ | The primary server's OpenAI-compatible base URL. The owner's: `http://192.168.1.10:8000/v1`. |
+| `WORDGEN_LLM_MODEL` | _(unset)_ | The model it serves (`local-chat`). The boot asks each server's `/models` and warns about a name it doesn't list. |
+| `WORDGEN_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |
+| `WORDGEN_LLM_DISABLE_THINKING` | `true` | Sends Qwen3's `chat_template_kwargs: {enable_thinking: false}`, without which it answers nothing. |
+| `WORDGEN_LLM_FALLBACK_BASE_URL`, `…_MODEL`, `…_API_KEY`, `…_DISABLE_THINKING` | _(unset)_, `not-needed`, `true` | The second local server (the owner's: `http://192.168.1.11:8000/v1`, `local-chat`). A failed primary sends the request to it, and is skipped for the cooldown while it is checked in the background. |
+| `WORDGEN_LLM_TIMEOUT_MS` | `60000` | One request's timeout, for both (5000–600000). |
+| `WORDGEN_LLM_FALLBACK_COOLDOWN_MS` | `60000` | How long a failed primary is skipped (1000–3600000). |
+| `WORDGEN_POOL_TARGET` | `10` | Pairs **nobody has been dealt yet** kept ready per category and difficulty — 16 × 3 cells — refilled in the background, the smallest cells first, once a cell falls below half (0–100; `0` stops the refills, custom themes still ask). |
 
 ## `/health`
 

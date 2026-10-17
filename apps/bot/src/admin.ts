@@ -1,4 +1,5 @@
 import type {GameRegistry, Lang, UiMessage} from '@boardless/engine';
+import {categoryName, difficultyName} from '@boardless/game-spy';
 import type {Backups} from './backup.js';
 import type {Answer, Caller} from './caller.js';
 import {errorText, type Log} from './log.js';
@@ -8,6 +9,8 @@ import {displayName} from './store/users.js';
 import type {TableService} from './tables/service.js';
 import {encodeCallback, type CallbackData} from './transport/callback.js';
 import type {Outbox} from './transport/outbox.js';
+import type {EndpointHealth} from '@boardless/wordgen';
+import type {WordLlm, WordPool} from './word-pool.js';
 
 export interface AdminOptions {
   store: Store;
@@ -24,7 +27,13 @@ export interface AdminOptions {
   /** `TZ`, for the times it shows. */
   tz: string;
   backupKeepDays: number;
+  /** 誰是臥底's word generator (6b): its LLMs and pool, when the process has them. */
+  wordLlm?: WordLlm | undefined;
+  pool?: WordPool | undefined;
 }
+
+/** How long `/admin` waits for the word generator's servers to say whether they answer. */
+const PROBE_WAIT_MS = 5_000;
 
 const pick =
   (lang: Lang) =>
@@ -55,7 +64,10 @@ export class Admin {
     const [sub, arg] = args;
     switch (sub) {
       case undefined:
-        return this.o.outbox.send(caller.user.telegram_id, this.overview(caller.lang));
+        // The servers are asked first (5 s at most), so the words section says what they do now (6b).
+        return void this.probed().then(() =>
+          this.o.outbox.send(caller.user.telegram_id, this.overview(caller.lang)),
+        );
       case 'end': {
         const code = (arg ?? '').normalize('NFKC').trim();
         if (!code)
@@ -97,9 +109,22 @@ export class Admin {
         return {text: pick(caller.lang)('這個按鈕已過期', 'This button has expired.')};
     }
     if (messageId !== undefined) {
-      this.o.outbox.edit(caller.user.telegram_id, messageId, this.overview(caller.lang));
+      const id = messageId;
+      void this.probed().then(() =>
+        this.o.outbox.edit(caller.user.telegram_id, id, this.overview(caller.lang)),
+      );
     }
     return {};
+  }
+
+  /** The word generator's servers asked whether they answer (`probe`), waited for 5 s at most; at once without them. */
+  private probed(): Promise<void> {
+    const probing = this.o.wordLlm?.probe?.();
+    if (!probing) return Promise.resolve();
+    return Promise.race([
+      probing,
+      new Promise<void>((resolve) => setTimeout(resolve, PROBE_WAIT_MS).unref()),
+    ]);
   }
 
   private pause(caller: Caller, on: boolean): void {
@@ -187,6 +212,7 @@ export class Admin {
       ),
       this.pausedLine(lang),
       this.backupLine(lang),
+      ...this.wordLines(lang),
       '',
       this.usage(lang),
     );
@@ -216,13 +242,8 @@ export class Admin {
       : t('維護模式：關', 'Maintenance: off');
   }
 
-  private backupLine(lang: Lang): string {
-    const t = pick(lang);
-    const {backups} = this.o;
-    if (!backups) return t('備份：這裡不做備份', 'Backups: none in this process');
-    const list = backups.list();
-    const newest = list[0];
-    if (!newest) return t('備份：還沒有', 'Backups: none yet');
+  /** "10/17 04:00" in `TZ`. */
+  private when(at: number): string {
     const p = Object.fromEntries(
       new Intl.DateTimeFormat('en-GB', {
         timeZone: this.o.tz,
@@ -232,10 +253,90 @@ export class Admin {
         minute: '2-digit',
         hourCycle: 'h23',
       })
-        .formatToParts(newest.at)
+        .formatToParts(at)
         .map((x) => [x.type, x.value]),
     ) as Record<string, string>;
-    const when = `${p.month}/${p.day} ${p.hour}:${p.minute}`;
+    return `${p.month}/${p.day} ${p.hour}:${p.minute}`;
+  }
+
+  /**
+   * 誰是臥底's words (6b): the pairs by source — the static list's and the LLM's, how many nobody has been dealt, the
+   * custom themes', how many retired — then the LLMs (the primary answering or the fallback taking over) and what the
+   * pool is doing.
+   */
+  private wordLines(lang: Lang): string[] {
+    const t = pick(lang);
+    const {static: list, llm, themed} = this.o.store.wordPairs.summary();
+    const retired = list.retired + llm.retired + themed.retired;
+    const counts = t(
+      `🔤 詞庫：內建 ${list.open} 組（還沒出過 ${list.unused}）、AI ${llm.open} 組（還沒出過 ${llm.unused}）` +
+        (themed.open ? `、自訂主題 ${themed.open} 組` : '') +
+        (retired ? `、退役 ${retired}` : ''),
+      `🔤 Words: ${list.open} built in (${list.unused} not dealt yet), ${llm.open} by the LLM ` +
+        `(${llm.unused} not dealt yet)` +
+        (themed.open ? `, ${themed.open} for custom themes` : '') +
+        (retired ? `, ${retired} retired` : ''),
+    );
+    const {pool, wordLlm} = this.o;
+    if (!pool || !wordLlm) {
+      return [counts, t('🤖 AI 出題：關（只用內建詞庫）', '🤖 LLM: off (the static list only)')];
+    }
+    const {primary, fallback} = wordLlm.models;
+    // What each server last did — a call, the background check, the probe /admin just ran — never "answering" for a
+    // server nobody has asked (the owner's check, 2026-10-17: 正常 with both down).
+    const health = wordLlm.health?.() ?? {};
+    const state = (h: EndpointHealth | undefined) =>
+      h === undefined
+        ? t('還沒問過', 'not asked yet')
+        : h.ok
+          ? t('正常', 'answering')
+          : t('連不上', 'not answering');
+    const servers =
+      t(`主機 ${primary} ${state(health.primary)}`, `primary ${primary} ${state(health.primary)}`) +
+      (fallback
+        ? t(
+            `、備援 ${fallback} ${state(health.fallback)}`,
+            `, fallback ${fallback} ${state(health.fallback)}`,
+          )
+        : t('，沒有備援', ', no fallback')) +
+      (wordLlm.primaryDown() ? t('（改用備援中）', ' (on the fallback)') : '');
+    const s = pool.status();
+    const cell = (key: string) => {
+      const [category = '', difficulty = ''] = key.split('/');
+      return `${categoryName(category, lang)}${t('・', ' · ')}${difficultyName(difficulty, lang)}`;
+    };
+    const error = (s.lastError ?? '').slice(0, 80);
+    const doing = s.filling
+      ? t(`補充中：${cell(s.filling)}`, `filling ${cell(s.filling)}`)
+      : s.pausedUntil
+        ? t(
+            `暫停到 ${this.when(s.pausedUntil)}（${error}）`,
+            `waiting until ${this.when(s.pausedUntil)} (${error})`,
+          )
+        : s.due > s.stale
+          ? t(`${s.due - s.stale} 格等著補充`, `${s.due - s.stale} cell(s) to refill`)
+          : t(`每格至少 ${s.target} 組`, `at least ${s.target} a cell`);
+    const notes = [
+      ...(s.stale
+        ? [t(`${s.stale} 格暫時出不了新詞`, `${s.stale} cell(s) out of new pairs for now`)]
+        : []),
+      t(`這次開機補了 ${s.added} 組`, `${s.added} added since the boot`),
+    ];
+    return [
+      counts,
+      t(`🤖 AI 出題：${servers}｜${doing}`, `🤖 LLM: ${servers} | ${doing}`),
+      `   ${notes.join(t('；', '; '))}`,
+    ];
+  }
+
+  private backupLine(lang: Lang): string {
+    const t = pick(lang);
+    const {backups} = this.o;
+    if (!backups) return t('備份：這裡不做備份', 'Backups: none in this process');
+    const list = backups.list();
+    const newest = list[0];
+    if (!newest) return t('備份：還沒有', 'Backups: none yet');
+    const when = this.when(newest.at);
     return t(
       `備份：最近 ${when}，共 ${list.length} 份（保留 ${this.o.backupKeepDays} 天）`,
       `Backups: last ${when}, ${list.length} kept (${this.o.backupKeepDays} days)`,

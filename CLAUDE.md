@@ -168,7 +168,24 @@ games: restarts mid-vote and mid-round, the 白板 and its guess wrong and right
 `/lang en`) — ten of sixteen checks pass; online (S3), `/leave` (S12) and six people still to play. **Q48** (a rating
 pressed as the next game starts is lost) kept as built; **Q49** (with a category and a difficulty set, a table
 alternated that cell's two or three pairs) **built** (`161e8b5`: wordgen's `pickWidening`; 852 tests), 6b's pool to
-fill the small cells first. Ready to merge; then 6b.
+fill the small cells first. **Merged** (PR #25, `b422fe8`) and **deployed** (2026-10-15: prod on schema v5). **P6b (the
+LLM word pairs) is built on the umbrella branch `feat/p6b-llm-words`** (2026-10-17,
+[12 P6b](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p6b-outcome-2026-10-17),
+[07 §9](.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)): **Q50** decided first — **local LLMs
+only, a primary and a fallback** (`local-chat` at `192.168.1.10`, `.149` behind it; the config refuses an address off
+the LAN); the reference's `FailoverLlm` ported into wordgen; the generator — a zh-TW prompt with a JSON schema, OpenCC
+(character for character, no phrase table) with a map of mainland words and 臺 → 台 folded (誰是臥底's comparison too), 07 §5.3's rules, no word twice in a
+category, and **a review by the model** — shaped by dry runs against the servers; **the pool** (`WordPool`), keeping every
+category × difficulty cell stocked with 10 pairs nobody has been dealt, the smallest cells first, in the background
+(kicked at boot and after each deal; with the LLMs down a start draws what is stored); `WORDGEN_*`; `/admin`'s words;
+**custom themes** (🎨 自訂主題 typed in ⚙️ — the engine's `SettingField.text` and `needs` — ▶️ waiting outside the handler
+up to 30 s for one batch, **schema v6** `word_pairs.theme`); 950 tests, the golden transcripts unchanged, the image booted
+(v0 → v6). **Q51** (its choices) **kept by the owner** (2026-10-17); its live checks
+([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md), seven dev sessions on 2026-10-17)
+**pass, W1–W12** — the fallback, both servers down (a game still starts at once), custom themes (京都旅行, 量子力學, 股票,
+化學, physics, 三國演義) — with their findings fixed on the branch (OpenCC's phrase table gone, no single characters, a
+theme's own words with both of a pair in it, `/admin` asking each server, the dry cells kept); ready for the PR, then
+the deploy (v5 → v6, W13).
 **Still open:** P6 (6a's live check, 6b); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
@@ -177,10 +194,10 @@ art (白痴 not drawn yet); the friends' check of their notes; an online game wi
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 and Q36–Q49 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
+  every decision (Q1–Q33 and Q36–Q51 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
   the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
   owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`, 誰是臥底's checks and their records
-  `17_spy-verification.md`. **Role pictures** have their own folder,
+  `17_spy-verification.md`, the word generator's (P6b) `18_word-generator-verification.md`. **Role pictures** have their own folder,
   [`.tasks/analysis/20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (Q36–Q45 in its `11`,
   summarised in the main plan's). Keep that folder current while its phases are
   implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
@@ -195,7 +212,7 @@ art (白痴 not drawn yet); the friends' check of their notes; an online game wi
 | `/health` | dev `http://localhost:8090/health` (loopback only), prod `http://127.0.0.1:18090/health`, staging (P7) `127.0.0.1:18091` — **not** 8080/18080/18081, which another bot already uses on this PC |
 | Inbound ports | none (long polling) |
 | Database | `DATA_DIR/boardless.db` (SQLite, WAL): dev `.\data\`, prod the `boardless-data` volume at `/data` |
-| LLM (誰是臥底 only, P6) | local vLLM `http://192.168.1.11:8000/v1`, model `local-chat` (Qwen3); optional |
+| LLM (誰是臥底's word generator, P6b) | **local only** (Q50): primary `http://192.168.1.10:8000/v1`, fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off); `WORDGEN_LLM_*`; optional — unset = the static list only |
 | Docker | image `boardless-bot:<version>-<sha>` (`:latest` = prod, `:previous` = the image before the last deploy), each tagged build also named by its tag (`boardless-bot:0.1.0-alpha.4`) so `scripts\docker-up.bat <name>` redeploys it; compose project `boardless`; volume `boardless-data` |
 
 ## Git flow (harness rules)
@@ -352,7 +369,7 @@ prints the build tag.
   `PRAGMA user_version` (v1 P0: `users`, `audit`; v2 P1: `tables`, `seats`, `games`, `game_events`, `game_players`,
   `ui_messages`, `users.active_table_id`; v3 after P2's live checks: `tables.public`; v4 after the two-account live
   check, on `feat/live-check-2`: `tables.art`, `games.art`; v5 with P6a: `word_pairs`, `games.pair_id`,
-  `pair_ratings`) and **additive migrations**.
+  `pair_ratings`; v6 with P6b: `word_pairs.theme`) and **additive migrations**.
   Dev and prod use separate databases; nightly backups (P3) go to `DATA_DIR/backups`. v2 is in prod (since the first deploy), so a schema
   change is always a new migration; an image older than the database refuses to start, so a rollback across a
   migration needs a backup.

@@ -14,7 +14,7 @@ export interface Migration {
  * a new migration — and a database is never reset to fit the code. v1 came with P0 (users, audit), v2 with P1
  * (tables, seats, games, the event log, game players, UI messages), v3 with P2's live checks (a table can be public),
  * v4 with the two-account live check (the art styles' columns, unused since the role pictures), v5 with P6 (誰是臥底's
- * word pairs, the pair each game was dealt, the players' ratings).
+ * word pairs, the pair each game was dealt, the players' ratings), v6 with P6b (a custom theme's pairs, kept apart).
  */
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -228,6 +228,18 @@ export const MIGRATIONS: readonly Migration[] = [
           PRIMARY KEY (game_id, user_id)
         ) WITHOUT ROWID;
         CREATE INDEX pair_ratings_pair ON pair_ratings (pair_id);
+      `),
+  },
+  {
+    version: 6,
+    name: 'themed word pairs',
+    up: (db) =>
+      db.exec(`
+        -- A custom theme's pairs (P6b, 07 §5.4: "用這次去京都的東西出題"), written by the LLM for a table that asked for
+        -- it: the theme as compared (NFKC, spaces folded, lower-cased), NULL for every other pair. A themed pair is
+        -- dealt only to a table asking for that theme, never in the general deck, and the pool doesn't count it.
+        ALTER TABLE word_pairs ADD COLUMN theme TEXT;
+        CREATE INDEX word_pairs_theme ON word_pairs (theme) WHERE theme IS NOT NULL;
       `),
   },
 ];

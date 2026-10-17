@@ -16,6 +16,7 @@ import {
   type BotContext,
 } from './telegram/bot.js';
 import {TelegramTransport} from './telegram/transport.js';
+import {checkWordModels, wordLlmFrom, wordLlmLine} from './word-llm.js';
 
 /**
  * How often idle tables are closed and abandoned games ended (TABLE_IDLE_CLOSE_MINUTES, GAME_IDLE_ABORT_HOURS), and
@@ -56,6 +57,7 @@ function bootBanner(env: EnvLoadResult, config: BotConfig, build: BuildInfo): st
     `  tables   : ${config.tableCodeDigits}-digit codes, idle close ${config.tableIdleCloseMinutes} min, ` +
       `idle game end ${config.gameIdleAbortHours} h, outbox ${config.outboxMaxCallsPerSec}/s`,
     `  backups  : ${join(config.dataDir, 'backups')}, nightly from 04:00, kept ${config.backupKeepDays} days`,
+    `  words    : ${wordLlmLine(config)}`,
   ].join('\n');
 }
 
@@ -95,13 +97,22 @@ async function main(): Promise<void> {
   if (config.telegramBotToken && config.ownerTelegramId === undefined) {
     log('WARNING: OWNER_TELEGRAM_ID is unset — nobody has the owner commands (/whitelist)');
   }
+  if (config.wordgenLlm && !config.wordgenLlmFallback) {
+    log(
+      'WARNING: [words] no fallback LLM (WORDGEN_LLM_FALLBACK_BASE_URL unset): with the primary down the pool waits ' +
+        '— the setup is a primary and a fallback, both local (Q50)',
+    );
+  }
 
+  // 誰是臥底's word generator (6b): the local LLMs, built here only — the console and the tests never reach one.
+  const wordLlm = wordLlmFrom(config, log);
   const core = buildCore(config, {
     backupDir: join(config.dataDir, 'backups'),
     // The owner's dev preferences (16), kept across `tsx watch`'s restarts; only read with the dev tools on.
     devPrefsFile: join(config.dataDir, 'dev-prefs.json'),
     build: buildLabel(build),
     startedAt: Date.now(),
+    ...(wordLlm ? {wordLlm, wordPoolState: join(config.dataDir, 'word-pool.json')} : {}),
   });
   const {store, metrics, runner, outbox, tables} = core;
   log(
@@ -123,13 +134,18 @@ async function main(): Promise<void> {
       : `database ${store.path}: schema v${from} -> v${to} ` +
           `(${applied.map((a) => `v${a.version} ${a.name}`).join('; ')})`,
   );
-  // 誰是臥底's static word list, synced into the database (P6): what changed since the last boot.
+  // 誰是臥底's static word list, synced into the database (P6): what changed since the last boot; and the LLM's (6b).
   const ws = core.wordSync;
+  const llmPairs = store.wordPairs.summary().llm;
   log(
     `words: ${ws.pairs} static pairs` +
-      (ws.added + ws.moved + ws.removed + ws.restored === 0
+      (llmPairs.open + llmPairs.retired > 0
+        ? `, ${llmPairs.open} from the LLM (${llmPairs.unused} not dealt yet)`
+        : '') +
+      (ws.added + ws.moved + ws.removed + ws.restored + ws.adopted === 0
         ? ''
-        : ` (${ws.added} new, ${ws.moved} moved, ${ws.removed} removed, ${ws.restored} back)`),
+        : ` (${ws.added} new, ${ws.moved} moved, ${ws.removed} removed, ${ws.restored} back` +
+          `${ws.adopted ? `, ${ws.adopted} adopted from the pool` : ''})`),
   );
 
   const health = await startHealthServer(config.healthPort, {
@@ -165,6 +181,8 @@ async function main(): Promise<void> {
     if (bot) await bot.stop().catch(() => {});
     clearInterval(sweeps);
     runner.stop();
+    // The word pool's call in flight is cancelled, and nothing is written after the database closes.
+    core.pool?.stop();
     // What was committed is in the database; give the messages already queued a moment to go out.
     await Promise.race([
       outbox.drain(),
@@ -224,6 +242,16 @@ async function main(): Promise<void> {
   tables.sweep();
   // The nightly backup is taken at the first minute it is due (from 04:00 in TZ): at boot too, after a night off.
   core.backups?.tick(Date.now());
+  // 誰是臥底's word pool (6b): the cells below their mark are refilled in the background, the smallest first; and a
+  // configured model the servers don't serve is said once (fire and forget: a dead server holds nothing up).
+  core.pool?.kick();
+  if (wordLlm) {
+    void checkWordModels(config).then((warnings) => {
+      for (const w of warnings) log(`WARNING: [words] ${w}`);
+    });
+    // What each server does now, for /admin (it said 正常 with both down until a call failed: 18 F4).
+    void wordLlm.probe();
+  }
   sweeps = setInterval(() => {
     try {
       tables.sweep();

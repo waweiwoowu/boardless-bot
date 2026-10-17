@@ -78,8 +78,11 @@ checked on the test bot (an art style comes with the next PR). **Role pictures**
 role ([role-art.md](role-art.md)) — merged (PR #24) and tagged `v0.1.0-alpha.5`. **Then P6, 誰是臥底 (Who's the
 Spy)** ([how it plays](games/spy.md)): **6a is built** on `feat/p6a-spy` — everyone gets a word, nobody is told their
 side, descriptions round the table (out loud in person, typed and relayed online), the vote with a PK, the 白板 and its
-guess, from a word list of 234 pairs written for the bot, with 👍/👎 after each game; the owner's live check is next,
-then 6b's word pairs from the LLM.
+guess, from a word list of 234 pairs written for the bot, with 👍/👎 after each game — merged (PR #25) and on
+`@BoardlessBot` since 2026-10-15. **6b is built** on `feat/p6b-llm-words`: more pairs from the owner's two local LLM
+servers (a primary and a fallback), written in the background, checked and reviewed before any table gets them, and
+custom themes (🎨 自訂主題: 京都旅行, 哈利波特…) — [the words](games/spy.md#the-words); keys in
+[configuration](configuration.md); the owner's live check is next.
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases

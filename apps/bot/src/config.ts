@@ -13,9 +13,21 @@ export type AppEnv = 'dev' | 'staging' | 'prod';
 export type Lang = 'zh' | 'en';
 export const LANGS: readonly Lang[] = ['zh', 'en'];
 
+/** One local LLM server for 誰是臥底's word generator (6b; Q50: a primary and a fallback, both local). */
+export interface WordLlmEndpoint {
+  /** The OpenAI-compatible base URL (`http://192.168.1.10:8000/v1`): a local address only. */
+  baseUrl: string;
+  /** The served model's id (`local-chat`). */
+  model: string;
+  /** Local servers ignore it, but the client needs one ("not-needed"). Never logged. */
+  apiKey: string;
+  /** Qwen3 answers nothing unless thinking is disabled (`chat_template_kwargs`, 01 L18). */
+  disableThinking: boolean;
+}
+
 /**
  * Process configuration (keys: 03 §12). Each phase adds the keys it reads, so nothing here is a setting that
- * does nothing yet: tables, games and the outbox brought theirs in P1, backups in P3, the word generator comes in P6.
+ * does nothing yet: tables, games and the outbox brought theirs in P1, backups in P3, the word generator's in P6b.
  *
  * `loadConfig()` only reads `process.env` — it never loads a file. The entrypoints call `loadEnvFile()` (env.ts)
  * first, so importing this module has no side effects and the tests stay hermetic.
@@ -67,6 +79,17 @@ export interface BotConfig {
    * Outside git and outside the image — dev `<root>/art`, the container `/art` (a read-only mount). Missing = none.
    */
   artDir: string;
+  // --- 誰是臥底's word generator (P6b, 07 §5.3–§5.4) ---
+  /** The primary local LLM; unset ⇒ the static list only (and the pairs written before). */
+  wordgenLlm: WordLlmEndpoint | undefined;
+  /** The second local LLM, which takes over while the primary fails (Q50: both on the owner's LAN). */
+  wordgenLlmFallback: WordLlmEndpoint | undefined;
+  /** One request's timeout, for both. */
+  wordgenLlmTimeoutMs: number;
+  /** After a primary failure, how long every request goes straight to the fallback. */
+  wordgenLlmFallbackCooldownMs: number;
+  /** Pairs nobody has been dealt yet, kept ready per category and difficulty (0: no refills; themes still work). */
+  wordgenPoolTarget: number;
 }
 
 /** Read one of a fixed set of values, failing loudly on a typo rather than silently picking a default. */
@@ -158,6 +181,80 @@ function isDriveRootedPath(p: string): boolean {
   return /^[\\/](?![\\/])/.test(p);
 }
 
+/**
+ * Whether a host is on this machine or its network (Q50: the word generator's LLMs are local only): `localhost`, a
+ * loopback, private, link-local or CGNAT (Tailscale's `100.64/10`) IPv4 address, IPv6's loopback, unique-local and
+ * link-local ranges, a single-label name (`gpu-box`, a compose service), `host.docker.internal`, or a name under
+ * `.local`, `.lan`, `.internal` or `.home.arpa`. Anything else — a hosted API — is not.
+ */
+export function isLocalHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (host === 'localhost' || host.endsWith('.localhost')) return true;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return (
+      a === 127 ||
+      a === 10 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 169 && b === 254) ||
+      (a === 100 && b >= 64 && b <= 127)
+    );
+  }
+  if (host.includes(':')) return host === '::1' || /^f[cd]/.test(host) || /^fe[89ab]/.test(host);
+  if (!host.includes('.')) return host.length > 0;
+  return (
+    host === 'host.docker.internal' ||
+    ['.local', '.lan', '.internal', '.home.arpa'].some((suffix) => host.endsWith(suffix))
+  );
+}
+
+/** A local LLM server's base URL (http or https, a {@link isLocalHost} host), or undefined when unset. */
+function localUrlEnv(name: string): string | undefined {
+  const raw = process.env[name]?.trim();
+  if (!raw) return undefined;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(`Invalid ${name}: "${raw}" is not a URL (e.g. http://192.168.1.10:8000/v1)`);
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error(`Invalid ${name}: expected an http:// or https:// URL, got "${raw}"`);
+  }
+  if (!isLocalHost(url.hostname)) {
+    throw new Error(
+      `Invalid ${name}: ${url.hostname} is not a local address — the word generator uses local LLMs only ` +
+        '(a primary and a fallback on this network, Q50)',
+    );
+  }
+  return raw;
+}
+
+/** One word-generator endpoint from its keys (`WORDGEN_LLM` or `WORDGEN_LLM_FALLBACK`): a URL needs its model. */
+function wordLlmEnv(prefix: string, thinkingKey: string): WordLlmEndpoint | undefined {
+  const baseUrl = localUrlEnv(`${prefix}_BASE_URL`);
+  const model = process.env[`${prefix}_MODEL`]?.trim() || undefined;
+  if (!baseUrl) {
+    if (model) {
+      throw new Error(`Invalid ${prefix}_MODEL: set ${prefix}_BASE_URL too, or leave both empty`);
+    }
+    return undefined;
+  }
+  if (!model) {
+    throw new Error(
+      `Invalid ${prefix}_BASE_URL: set ${prefix}_MODEL too (the served model, e.g. local-chat)`,
+    );
+  }
+  return {
+    baseUrl,
+    model,
+    apiKey: process.env[`${prefix}_API_KEY`]?.trim() || 'not-needed',
+    disableThinking: boolEnv(thinkingKey, true),
+  };
+}
+
 /** Options for {@link loadConfig}. Both exist for the tests; the entrypoints pass the root `loadEnvFile` found. */
 export interface LoadConfigOptions {
   /** Where a relative `DATA_DIR` resolves and dev defaults point. Default: the workspace root. */
@@ -199,6 +296,17 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
       'Invalid DEV_FAKE_PLAYERS=true for APP_ENV=prod: the dev tools never run in prod',
     );
   }
+  // 誰是臥底's word generator (6b): local LLMs only, a primary and a fallback (Q50).
+  const wordgenLlm = wordLlmEnv('WORDGEN_LLM', 'WORDGEN_LLM_DISABLE_THINKING');
+  const wordgenLlmFallback = wordLlmEnv(
+    'WORDGEN_LLM_FALLBACK',
+    'WORDGEN_LLM_FALLBACK_DISABLE_THINKING',
+  );
+  if (wordgenLlmFallback && !wordgenLlm) {
+    throw new Error(
+      'Invalid WORDGEN_LLM_FALLBACK_BASE_URL: a fallback needs a primary (set WORDGEN_LLM_BASE_URL)',
+    );
+  }
   return {
     appEnv,
     telegramBotToken: process.env.TELEGRAM_BOT_TOKEN?.trim() || undefined,
@@ -216,5 +324,15 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
     outboxMaxCallsPerSec: intEnv('OUTBOX_MAX_CALLS_PER_SEC', 25, 1, 30),
     backupKeepDays: intEnv('BACKUP_KEEP_DAYS', 14, 1, 365),
     artDir: rawArtDir ? fromRoot(rawArtDir) : inContainer ? '/art' : resolve(root, 'art'),
+    wordgenLlm,
+    wordgenLlmFallback,
+    wordgenLlmTimeoutMs: intEnv('WORDGEN_LLM_TIMEOUT_MS', 60_000, 5_000, 600_000),
+    wordgenLlmFallbackCooldownMs: intEnv(
+      'WORDGEN_LLM_FALLBACK_COOLDOWN_MS',
+      60_000,
+      1_000,
+      3_600_000,
+    ),
+    wordgenPoolTarget: intEnv('WORDGEN_POOL_TARGET', 10, 0, 100),
   };
 }

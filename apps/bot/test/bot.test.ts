@@ -1,6 +1,7 @@
 import type {GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {avalonGame} from '@boardless/game-avalon';
+import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
 import {GrammyError, HttpError} from 'grammy';
 import type {User} from 'grammy/types';
@@ -14,7 +15,9 @@ import {messages} from '../src/telegram/i18n.js';
 import {TELEGRAM_TEXT_LIMIT} from '../src/telegram/message-limit.js';
 import {inlineKeyboard, telegramErrorKind, TelegramTransport} from '../src/telegram/transport.js';
 import {TransportError} from '../src/transport/transport.js';
+import type {WordLlm} from '../src/word-pool.js';
 import {testConfig} from './helpers/config.js';
+import {mockLlm} from './helpers/llm.js';
 import {
   AMY,
   botInfo,
@@ -49,6 +52,7 @@ function setup(
   overrides: Partial<BotConfig> = {},
   answer?: (call: ApiCall) => FakeAnswer,
   games: readonly GameDef[] = [toyGame as GameDef],
+  wordLlm?: WordLlm,
 ) {
   const config = testConfig({ownerTelegramId: OWNER.id, ...overrides});
   const logs: string[] = [];
@@ -61,6 +65,7 @@ function setup(
     code: () => '4821',
     fakeDelay: () => 0,
     games,
+    ...(wordLlm ? {wordLlm} : {}),
   });
   cores.push(core);
   const bot = offlineBot(answer);
@@ -230,6 +235,19 @@ describe('secrets stay out of the log (S6)', () => {
     expect(t.logs.some((l) => l.includes('see you all soon'))).toBe(false);
     // The host got it, relayed.
     expect(t.sent().at(-1)).toMatchObject({chat_id: AMY.id, text: '💬 2 號 Bob：see you all soon'});
+  });
+
+  it('masks a host’s typed setting — 誰是臥底’s custom theme — like table talk (6b)', async () => {
+    const t = setup({}, undefined, [spyGame as GameDef], mockLlm().llm);
+    await t.send(textUpdate('/new 誰是臥底'));
+    await t.send(callbackUpdate(button(t, AMY.id, '設定')));
+    await t.send(callbackUpdate(button(t, AMY.id, '自訂主題')));
+    await t.send(textUpdate('我們公司的尾牙'));
+    expect(t.logs).toContain(`[bot] ${AMY.id} -> (a typed setting)`);
+    expect(t.logs.some((l) => l.includes('尾牙'))).toBe(false);
+    // Set: the next text is logged as any lobby text again.
+    await t.send(textUpdate('hello'));
+    expect(t.logs).toContain(`[bot] ${AMY.id} -> hello`);
   });
 });
 

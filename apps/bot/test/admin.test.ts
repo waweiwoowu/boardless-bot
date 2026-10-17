@@ -5,6 +5,9 @@ import {afterEach, describe, expect, it} from 'vitest';
 import {BACKUP_HOUR, backupDayStart, backupName, Backups} from '../src/backup.js';
 import {openStore} from '../src/store/database.js';
 import {tableCopy} from '../src/tables/copy.js';
+import {FailoverLlm, type LlmClient} from '@boardless/wordgen';
+import {KICK_DELAY_MS, type WordLlm} from '../src/word-pool.js';
+import {flush} from './helpers/llm.js';
 import {PEOPLE, T0, world} from './helpers/world.js';
 
 /**
@@ -120,6 +123,77 @@ describe('/admin (03 §10)', () => {
       '💾 立刻備份',
       '🔄 重新整理',
     ]);
+  });
+
+  it('says how many word pairs there are, and that the LLM is off without one (6b)', async () => {
+    const w = world();
+    await w.say(owner, '/admin');
+    expect(w.last(owner)).toContain(
+      '\n🔤 詞庫：內建 234 組（還沒出過 234）、AI 0 組（還沒出過 0）\n🤖 AI 出題：關（只用內建詞庫）\n',
+    );
+  });
+
+  it('says what each local LLM does — asked when /admin opens, never 正常 for one nobody asked (6b)', async () => {
+    // The real FailoverLlm over two fake servers, both down (the owner's check of 2026-10-17: it said 正常).
+    const up = {primary: false, fallback: false};
+    const server = (label: 'primary' | 'fallback'): LlmClient => ({
+      chat: {
+        completions: {
+          create: async () => {
+            if (!up[label]) throw new Error(`connect ECONNREFUSED (${label})`);
+            return {model: 'local-chat', choices: [{message: {content: '{"pairs": []}'}}]};
+          },
+        },
+      },
+      models: {
+        list: async () => {
+          if (!up[label]) throw new Error('Connection error.');
+          return {data: [{id: 'local-chat'}]};
+        },
+      },
+    });
+    const llm = new FailoverLlm({
+      primary: {client: server('primary'), model: 'local-chat'},
+      fallback: {client: server('fallback'), model: 'local-chat'},
+      cooldownMs: 60_000,
+      now: () => T0,
+    });
+    const w = world({wordLlm: llm, config: {wordgenPoolTarget: 10}});
+    await w.say(owner, '/admin');
+    await flush();
+    expect(w.last(owner)).toContain(
+      '\n🤖 AI 出題：主機 local-chat 連不上、備援 local-chat 連不上｜30 格等著補充\n',
+    );
+    // The fallback comes back: the next /admin asks again and says so.
+    up.fallback = true;
+    await w.say(owner, '/admin');
+    await flush();
+    expect(w.last(owner)).toContain(
+      '\n🤖 AI 出題：主機 local-chat 連不上、備援 local-chat 正常｜30 格等著補充\n',
+    );
+    // A refill: the primary fails, the fallback answers (with nothing usable): the pool goes on through it.
+    w.pool!.kick();
+    w.scheduler.advance(KICK_DELAY_MS);
+    await flush();
+    await w.say(owner, '/admin');
+    await flush();
+    expect(w.last(owner)).toContain(
+      '主機 local-chat 連不上、備援 local-chat 正常（改用備援中）',
+    );
+    w.pool!.stop();
+  });
+
+  it('without the probe (a mock LLM), says what it knows: not asked yet', async () => {
+    const llm: WordLlm = {
+      models: {primary: 'local-chat'},
+      primaryDown: () => false,
+      complete: async () => ({choices: [{message: {content: ''}}]}),
+    };
+    const w = world({wordLlm: llm, config: {wordgenPoolTarget: 0}});
+    await w.say(owner, '/admin');
+    await flush();
+    expect(w.last(owner)).toContain('\n🤖 AI 出題：主機 local-chat 還沒問過，沒有備援｜');
+    w.pool!.stop();
   });
 
   it('pauses new tables and games (maintenance), while a game in progress goes on', async () => {

@@ -115,6 +115,11 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   (Avalon refuses the eyes-closed script online); a field's `shown(settings)` hides it from the menu and the settings
   line when it doesn't apply (Avalon's role toggles outside 自訂); fields with the same `group` get one button on the
   menu and a submenu of their own, labelled `settingLabel(group)`, and stay off the settings line.
+- **Typed settings and what a setting needs (P6b):** a field with `text: {max}` is typed by the host — its button asks
+  (with the UI's optional `settingHint` as examples), the host's next message is the value, `null` clears it; `values`
+  is unused, and the schema must accept a string or null (with `.catch`). A field with `needs` (`llm`) applies only where
+  the bot offers it: elsewhere it is left out of the menu and the settings line, and the bot reads it as the mode's
+  default. 誰是臥底's 🎨 自訂主題 is both.
 
 ## The UI half
 
