@@ -184,8 +184,10 @@ up to 30 s for one batch, **schema v6** `word_pairs.theme`); 950 tests, the gold
 ([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md), seven dev sessions on 2026-10-17)
 **pass, W1–W12** — the fallback, both servers down (a game still starts at once), custom themes (京都旅行, 量子力學, 股票,
 化學, physics, 三國演義) — with their findings fixed on the branch (OpenCC's phrase table gone, no single characters, a
-theme's own words with both of a pair in it, `/admin` asking each server, the dry cells kept); ready for the PR, then
-the deploy (v5 → v6, W13).
+theme's own words with both of a pair in it, `/admin` asking each server, the dry cells kept); **merged** (PR #26,
+`cf4cc84`) and **deployed** the same day (W13 ✅: prod on schema v6). **What is left of P6** — six people, online, `/leave`,
+the timers' defaults, 👍/👎's edges, a theme the friends choose — is on `fix/p6-live-checks`, to play with the friends on
+`@BoardlessBot` ([17 §9](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)); then `v0.1.0-alpha.6`.
 **Still open:** P6 (6a's live check, 6b); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
