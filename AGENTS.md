@@ -99,8 +99,9 @@ pairs, is built** on `feat/p6b-llm-words` (2026-10-17, [07 §9](.tasks/analysis/
 **local LLMs only, a primary and a fallback** (Q50), the reference's `FailoverLlm` ported, a generator that screens what
 the model writes (OpenCC, Taiwan's words, 07 §5.3's rules) and has it reviewed, a pool that keeps every category ×
 difficulty cell stocked in the background — the smallest first — `WORDGEN_*`, `/admin`'s words, and custom themes
-(🎨 in ⚙️, the start waiting up to 30 s for one batch; schema v6); 950 tests; Q51 kept by the owner and its live checks
-([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)) to come. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
+(🎨 in ⚙️, the start waiting up to 30 s for one batch; schema v6); 950 tests; Q51 kept by the owner; its live checks
+([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)) pass (W1–W12, 2026-10-17), their findings
+fixed on the branch; ready for the PR, then the deploy. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
 and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` =
 Werewolf, `-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live
 checks' fixes; all five tagged) — so P6, 誰是臥底, ends with **`-alpha.6`**. The plan and its progress:
