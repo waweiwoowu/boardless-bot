@@ -112,7 +112,7 @@ async function main(): Promise<void> {
     devPrefsFile: join(config.dataDir, 'dev-prefs.json'),
     build: buildLabel(build),
     startedAt: Date.now(),
-    ...(wordLlm ? {wordLlm} : {}),
+    ...(wordLlm ? {wordLlm, wordPoolState: join(config.dataDir, 'word-pool.json')} : {}),
   });
   const {store, metrics, runner, outbox, tables} = core;
   log(
@@ -249,6 +249,8 @@ async function main(): Promise<void> {
     void checkWordModels(config).then((warnings) => {
       for (const w of warnings) log(`WARNING: [words] ${w}`);
     });
+    // What each server does now, for /admin (it said 正常 with both down until a call failed: 18 F4).
+    void wordLlm.probe();
   }
   sweeps = setInterval(() => {
     try {

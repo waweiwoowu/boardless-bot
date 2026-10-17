@@ -97,6 +97,8 @@ export interface CoreOptions {
    * console, most tests).
    */
   wordLlm?: WordLlm;
+  /** Where the word pool keeps its stale cells across restarts (`DATA_DIR/word-pool.json`); in memory without it. */
+  wordPoolState?: string;
 }
 
 /**
@@ -131,6 +133,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
         log,
         scheduler,
         target: config.wordgenPoolTarget,
+        ...(opts.wordPoolState ? {stateFile: opts.wordPoolState} : {}),
       })
     : undefined;
   const words = new WordPairs({

@@ -1,3 +1,6 @@
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {spyGame} from '@boardless/game-spy';
 import {PROMPT_VERSION, STATIC_PAIRS} from '@boardless/wordgen';
@@ -188,6 +191,45 @@ describe('the word pool (07 §5.4)', () => {
     expect(p.store.wordPairs.summary().llm.open).toBe(0);
     p.pool.kick();
     expect(p.scheduler.pending()).toBe(0);
+  });
+
+  it('keeps the cells waiting after a dry batch across a restart (the state file, 18 O2)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'boardless-pool-'));
+    try {
+      const file = join(dir, 'word-pool.json');
+      const dry = () => JSON.stringify({pairs: [{a: '香蕉', b: '芭樂'}]}); // the list's own pair: nothing new
+      const first = mockLlm((request) => (askOf(request) === 'produce/easy' ? dry() : 'fresh'));
+      const store = openStore(':memory:');
+      stores.push(store);
+      new WordPairs({store, log: () => {}}).sync(T0);
+      const scheduler = new ManualScheduler(T0);
+      const pool = new WordPool({
+        store,
+        llm: first.llm,
+        log: () => {},
+        scheduler,
+        target: 5,
+        stateFile: file,
+      });
+      await drive({pool, scheduler});
+      expect(first.asks.filter((c) => c === 'produce/easy')).toHaveLength(1);
+      expect(JSON.parse(readFileSync(file, 'utf8')).stale).toHaveProperty('produce/easy');
+      // The bot restarts: a new pool on the same file leaves the dry cell alone until its wait is over.
+      const second = mockLlm(() => 'fresh');
+      const again = new WordPool({
+        store,
+        llm: second.llm,
+        log: () => {},
+        scheduler,
+        target: 5,
+        stateFile: file,
+      });
+      await drive({pool: again, scheduler});
+      expect(second.asks).not.toContain('produce/easy');
+      expect(again.status()).toMatchObject({stale: 1});
+    } finally {
+      rmSync(dir, {recursive: true, force: true});
+    }
   });
 
   it('refills nothing with a target of 0', async () => {

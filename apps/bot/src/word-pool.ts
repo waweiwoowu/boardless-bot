@@ -1,3 +1,4 @@
+import {readFileSync, writeFileSync} from 'node:fs';
 import {
   CATEGORY_IDS,
   cellKey,
@@ -11,6 +12,7 @@ import {
   PROMPT_VERSION,
   type CellStock,
   type Difficulty,
+  type EndpointHealth,
   type Llm,
   type RefillPlan,
 } from '@boardless/wordgen';
@@ -31,6 +33,8 @@ export const KICK_DELAY_MS = 5_000;
 export const THEME_WAIT_MS = 30_000;
 /** Pairs one theme batch asks for: a few games' worth (the screening and the review keep about half). */
 export const THEME_BATCH = 12;
+/** How many batches a theme's wait asks for at most, while none of them kept a pair. */
+export const THEME_TRIES = 2;
 
 /** A custom theme: as the host typed it (the prompt's), and as compared (`word_pairs.theme`). */
 export interface Theme {
@@ -47,6 +51,10 @@ export interface WordLlm extends Llm {
   readonly models: {primary: string; fallback?: string};
   /** Whether requests skip the primary now (it failed less than a cooldown ago). */
   primaryDown(): boolean;
+  /** What each server last did (`FailoverLlm.health`): `/admin` says it. */
+  health?(): {primary?: EndpointHealth; fallback?: EndpointHealth};
+  /** Ask each server whether it answers, and remember it (`FailoverLlm.probe`). Never throws. */
+  probe?(): Promise<void>;
 }
 
 export interface WordPoolOptions {
@@ -57,6 +65,11 @@ export interface WordPoolOptions {
   scheduler: Scheduler;
   /** `WORDGEN_POOL_TARGET`: pairs nobody has been dealt kept ready per category and difficulty. */
   target: number;
+  /**
+   * Where the cells waiting after a batch that added nothing are kept across restarts (`DATA_DIR/word-pool.json`; 18
+   * O2: each boot asked them again). In memory only without it (the tests).
+   */
+  stateFile?: string;
 }
 
 /** What the pool is doing, for `/admin`. */
@@ -99,7 +112,35 @@ export class WordPool {
   private readonly themes = new Map<string, Promise<number>>();
   private readonly themeCalls = new Set<AbortController>();
 
-  constructor(private readonly o: WordPoolOptions) {}
+  constructor(private readonly o: WordPoolOptions) {
+    if (!o.stateFile) return;
+    try {
+      const saved = JSON.parse(readFileSync(o.stateFile, 'utf8')) as {
+        stale?: Record<string, unknown>;
+      };
+      for (const [cell, until] of Object.entries(saved.stale ?? {})) {
+        if (typeof until === 'number') this.stale.set(cell, until);
+      }
+    } catch {
+      // None yet, or unreadable: every cell may be asked.
+    }
+  }
+
+  /** The stale cells into the state file (a full disk or a locked file just loses them: they are asked again). */
+  private saveState(): void {
+    if (!this.o.stateFile) return;
+    const now = this.o.scheduler.now();
+    const stale = Object.fromEntries([...this.stale].filter(([, until]) => until > now));
+    try {
+      writeFileSync(
+        this.o.stateFile,
+        `${JSON.stringify({stale}, null, 2)}
+`,
+      );
+    } catch {
+      // Not worth stopping for: the cells wait in memory until the next boot.
+    }
+  }
 
   /**
    * A batch for a custom theme (07 §5.4, the one call a start waits for): written, screened, reviewed and stored as
@@ -124,34 +165,40 @@ export class WordPool {
     const timer = scheduler.setTimeout(() => call.abort(), THEME_WAIT_MS);
     const started = scheduler.now();
     try {
-      const used = store.wordPairs.themeWords(theme.key);
-      const out = await generatePairs(
-        llm,
-        {theme: theme.name, difficulty, count: THEME_BATCH, examples: [], used},
-        {keys: store.wordPairs.keys(), words: new Set(used.map(normalizeWord))},
-        {signal: call.signal},
-      );
-      if (this.stopped) return NEVER;
-      const now = scheduler.now();
-      const added = store.wordPairs.addGenerated(
-        out.pairs,
-        {
-          category: THEME_CATEGORY,
-          difficulty,
-          model: out.model ?? llm.models.primary,
-          promptVersion: PROMPT_VERSION,
-          theme: theme.key,
-        },
-        now,
-      );
-      const dropped = Object.entries(out.rejected)
-        .map(([why, n]) => `${n} ${why}`)
-        .join(', ');
-      log(
-        `[words] theme: +${added} (asked ${THEME_BATCH}, got ${out.offered}` +
-          `${dropped ? `; dropped ${dropped}` : ''}) — ${out.model ?? llm.models.primary}, ` +
-          `${((now - started) / 1000).toFixed(1)} s`,
-      );
+      // A batch that keeps nothing (the owner's 量子力學 at 簡單, 2026-10-17: one of ten kept) is asked again once,
+      // within the same wait: a few seconds a batch, thirty for both.
+      let added = 0;
+      for (let attempt = 1; attempt <= THEME_TRIES && added === 0; attempt++) {
+        const used = store.wordPairs.themeWords(theme.key);
+        const out = await generatePairs(
+          llm,
+          {theme: theme.name, difficulty, count: THEME_BATCH, examples: [], used},
+          {keys: store.wordPairs.keys(), words: new Set(used.map(normalizeWord))},
+          {signal: call.signal},
+        );
+        if (this.stopped) return NEVER;
+        const now = scheduler.now();
+        added = store.wordPairs.addGenerated(
+          out.pairs,
+          {
+            category: THEME_CATEGORY,
+            difficulty,
+            model: out.model ?? llm.models.primary,
+            promptVersion: PROMPT_VERSION,
+            theme: theme.key,
+          },
+          now,
+        );
+        const dropped = Object.entries(out.rejected)
+          .map(([why, n]) => `${n} ${why}`)
+          .join(', ');
+        log(
+          `[words] theme: +${added} (asked ${THEME_BATCH}, got ${out.offered}` +
+            `${dropped ? `; dropped ${dropped}` : ''}${attempt > 1 ? `; try ${attempt}` : ''}) — ` +
+            `${out.model ?? llm.models.primary}, ${((now - started) / 1000).toFixed(1)} s`,
+        );
+      }
+      if (added === 0) log('[words] theme: nothing usable; the table deals from the list');
       return added;
     } catch (err) {
       if (this.stopped) return NEVER;
@@ -290,6 +337,7 @@ export class WordPool {
       );
       if (added === 0) {
         this.stale.set(key, now + STALE_MS);
+        this.saveState();
         log(`[words] pool: ${key} gave nothing new; it waits ${STALE_MS / 3_600_000} h`);
       }
     } catch (err) {

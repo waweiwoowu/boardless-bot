@@ -104,6 +104,28 @@ describe('the review (the model as a judge of 07 §5.1)', () => {
     ).toContain('主題：「京都」；難度：簡單');
   });
 
+  it('asks a theme for its own words — the writer and the judge alike — not everyday ones (量子力學, 2026-10-17)', () => {
+    const ask = {theme: '量子力學', difficulty: 'easy' as const, count: 12, examples: [], used: []};
+    const writer = pairsRequest(ask).messages[0]!.content;
+    expect(writer).toContain('兩個詞都是這個主題裡的東西');
+    expect(writer).not.toContain('日常常見');
+    const judge = reviewRequest(ask, [{a: '光子', b: '電子'}]).messages[0]!.content;
+    expect(judge).toContain('熟悉這個主題的人看得懂');
+    expect(judge).not.toContain('日常常用');
+    // A category's still ask for everyday words.
+    const category = {
+      category: 'drink',
+      difficulty: 'easy' as const,
+      count: 8,
+      examples: [],
+      used: [],
+    };
+    expect(pairsRequest(category).messages[0]!.content).toContain('日常常見');
+    expect(reviewRequest(category, [{a: '紅茶', b: '綠茶'}]).messages[0]!.content).toContain(
+      '日常常用',
+    );
+  });
+
   it('reads the good numbers, ignores what isn’t one, and is nothing without verdicts', () => {
     expect(parseReview('{"good": [1, 3]}', 3)).toEqual(new Set([1, 3]));
     expect(parseReview('結果：{"good": [2, 9, 0, "1", 2.5]}', 3)).toEqual(new Set([2]));
@@ -156,7 +178,7 @@ describe('reading the answer', () => {
   });
 });
 
-describe('Taiwan’s words (OpenCC s2twp and after it)', () => {
+describe('Taiwan’s words (OpenCC s2tw, character for character, and the map)', () => {
   it('converts Simplified characters and phrases', () => {
     expect(toTaiwan('豆浆')).toBe('豆漿');
     expect(toTaiwan('软件')).toBe('軟體');
@@ -177,7 +199,9 @@ describe('Taiwan’s words (OpenCC s2twp and after it)', () => {
   it('keeps a word already in Traditional characters as written — no phrase table (博客來 stayed 博客來)', () => {
     expect(toTaiwan('博客來')).toBe('博客來');
     expect(toTaiwan('博客')).toBe('博客');
-    expect(toTaiwan('博客来')).toBe('部落格來'); // Simplified: the phrase table applies
+    expect(toTaiwan('博客来')).toBe('博客來'); // Simplified too: characters only, no phrase table
+    expect(toTaiwan('宏观')).toBe('宏觀'); // not 巨集觀 (s2twp's IT phrases: 宏 as "macro")
+    expect(toTaiwan('概率')).toBe('機率');
     // The mainland words the phrase table would have caught, written in Traditional: the map has them.
     expect(toTaiwan('軟件')).toBe('軟體');
     expect(toTaiwan('網絡')).toBe('網路');

@@ -28,6 +28,8 @@ export interface WordPairContent {
   difficulty: string;
   /** A custom theme's pair (6b): the theme as the host typed it (the deal's) or as compared (a past game's). */
   theme?: string;
+  /** The custom theme the table asked for and got no pair of (6b): this pair is the list's instead. */
+  missedTheme?: string;
 }
 
 /** A custom theme as compared (`word_pairs.theme`): NFKC, spaces folded, lower-cased — "Kyoto  Trip" is "kyoto trip". */
@@ -176,6 +178,8 @@ export class WordPairs {
       b: row.word_b,
       category: row.category,
       difficulty: row.difficulty,
+      // A theme with none of its pairs to deal: the game says so on its board and in its review.
+      ...(theme ? {missedTheme: theme.name} : {}),
     };
     return {
       value,

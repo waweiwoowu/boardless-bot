@@ -205,10 +205,19 @@ function leftLine(view: SpyView, ctx: RenderContext): string | null {
 
 // --- the board ------------------------------------------------------------------------------------------------
 
+/** A custom theme with no pair this game (P6b): said on the board and in the review, so nobody looks for it in the words. */
+function missedThemeLine(theme: string, lang: Lang): string {
+  return pick(lang)(
+    `🎨 主題「${theme}」這局沒出成題，用的是一般題庫的詞`,
+    `🎨 No words for the theme “${theme}” this game: these are the word list's`,
+  );
+}
+
 function board(view: SpyView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const b = new TextBuilder();
   b.line(`${ICON} ${t('誰是臥底', "Who's the Spy")}｜${t('桌號', 'table')} ${ctx.code}`);
+  if (view.missedTheme) b.line(missedThemeLine(view.missedTheme, ctx.lang));
   b.line();
   const living = view.alive.filter(Boolean).length;
   const stage =
@@ -737,6 +746,7 @@ function summary(view: SpyView, ctx: RenderContext): UiMessage[] {
   const lines = [
     t(`📜 復盤｜誰是臥底 ${ctx.code}`, `📜 Review | Who's the Spy ${ctx.code}`),
     endText(view.reason, view, ctx.lang),
+    ...(view.missedTheme ? [missedThemeLine(view.missedTheme, ctx.lang)] : []),
     '',
     wordsLine(view, ctx.lang) +
       (pair?.theme

@@ -267,6 +267,47 @@ describe('FailoverLlm (the reference’s, ported)', () => {
     );
   });
 
+  it('remembers what each server last did — calls, a probe — so /admin can say it (the owner’s check, 2026-10-17)', async () => {
+    const clock = {now: 1000};
+    const primary = fakeEndpoint('local-a');
+    const fallback = fakeEndpoint('local-b');
+    const llm = new FailoverLlm({
+      primary: primary.endpoint,
+      fallback: fallback.endpoint,
+      cooldownMs: 60_000,
+      now: () => clock.now,
+    });
+    expect(llm.health()).toEqual({}); // never asked
+    primary.state.down = true;
+    fallback.state.down = true;
+    await llm.probe();
+    expect(llm.health()).toEqual({
+      primary: {ok: false, at: 1000, error: 'local-a unreachable'},
+      fallback: {ok: false, at: 1000, error: 'local-b unreachable'},
+    });
+    // A call that fails over: the primary failed, the fallback answered.
+    fallback.state.down = false;
+    clock.now = 2000;
+    await llm.complete(request);
+    expect(llm.health()).toMatchObject({
+      primary: {ok: false, at: 2000},
+      fallback: {ok: true, at: 2000},
+    });
+    expect(llm.primaryDown()).toBe(true);
+    // The primary is back: a probe sees it and uses it again at once.
+    primary.state.down = false;
+    clock.now = 3000;
+    await llm.probe();
+    expect(llm.health().primary).toEqual({ok: true, at: 3000});
+    expect(llm.primaryDown()).toBe(false);
+    // A cancelled call says nothing about the server.
+    const aborter = new AbortController();
+    aborter.abort();
+    clock.now = 4000;
+    await expect(llm.complete(request, {signal: aborter.signal})).rejects.toThrow();
+    expect(llm.health().primary).toEqual({ok: true, at: 3000});
+  });
+
   it('knows a cancelled call by its signal, or by the error’s name', () => {
     const aborter = new AbortController();
     aborter.abort();

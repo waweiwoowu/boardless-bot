@@ -226,6 +226,22 @@ describe('the end (07 §4)', () => {
     expect(spyUi.peek!(v(s, 3), ctxFor(6, 'zh', 3))).toBe('平民：牛奶｜臥底：豆漿\n你是臥底');
   });
 
+  it('says a missed theme on every board and in the review, the same for everyone (P6b)', () => {
+    const s = over();
+    const missed = {...s, pair: {...s.pair!, missedTheme: '量子力學'}};
+    const line = '🎨 主題「量子力學」這局沒出成題，用的是一般題庫的詞';
+    for (const seat of [1, 3]) {
+      expect(spyUi.board(spyRules.view(missed, {seat}), ctxFor(6, 'zh', seat)).text).toContain(
+        line,
+      );
+    }
+    expect(spyRules.view(missed, {seat: 1}).missedTheme).toBe('量子力學');
+    expect(spyRules.view(missed, 'public').missedTheme).toBe('量子力學');
+    const [review] = spyUi.summary(spyRules.view(missed, 'omniscient'), ctxFor(6, 'zh'));
+    expect(review!.text).toContain(line);
+    expect(spyUi.board(spyRules.view(s, {seat: 1}), ctxFor(6, 'zh', 1)).text).not.toContain('🎨');
+  });
+
   it('names a custom theme’s pair by its theme in the review (P6b)', () => {
     const s = over();
     const themed = {

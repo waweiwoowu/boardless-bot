@@ -117,6 +117,20 @@ describe('the deal (07 §2)', () => {
       type: 'Dealt',
       pair: {id: 9, category: 'theme', difficulty: 'medium', theme: '京都旅行'},
     });
+    const [missed] = spyRules.setup({
+      players: 6,
+      settings: {...DEFAULT_SETTINGS, theme: '量子力學'},
+      mode: 'in_person',
+      rng: createRng('s'),
+      now: T0,
+      content: {...PAIR, missedTheme: '量子力學'},
+    });
+    expect((missed as Extract<typeof missed, {type: 'Dealt'}>).pair).toEqual({
+      id: 7,
+      category: 'drink',
+      difficulty: 'easy',
+      missedTheme: '量子力學',
+    });
     const [plain] = deal(6, {theme: '京都旅行'}); // the bot found none of the theme's: a general pair
     expect((plain as Extract<typeof plain, {type: 'Dealt'}>).pair).toEqual({
       id: 7,

@@ -2,20 +2,22 @@ import {Converter} from 'opencc-js/cn2t';
 import {foldVariants} from './words.js';
 
 /**
- * A word as Taiwan writes it (07 §5.1, §5.3): the LLM's words go through OpenCC's Simplified → Traditional with
- * Taiwan's phrases (`s2twp`: 软件 → 軟體, 鼠标 → 滑鼠, 方便面 → 泡麵, 出租车 → 計程車), then two things OpenCC doesn't do
- * for a party game — the variant characters a Taiwanese keyboard types both ways, folded to the everyday one (OpenCC
- * writes 臺 for 台: 陽臺, 月臺; `VARIANTS`), and a short map of mainland words it leaves alone (地鐵, 摩托車, 菠蘿) to
- * Taiwan's (捷運, 機車, 鳳梨).
+ * A word as Taiwan writes it (07 §5.1, §5.3): the LLM's words go through OpenCC's Simplified → Traditional, **character
+ * for character** (`s2tw`), then two things OpenCC doesn't do for a party game — the variant characters a Taiwanese
+ * keyboard types both ways, folded to the everyday one (OpenCC writes 臺 for 台: 陽臺, 月臺; `VARIANTS`), and a map of
+ * mainland words to Taiwan's (地鐵 → 捷運, 摩托車 → 機車, 軟件 → 軟體).
+ *
+ * **No phrase table** (the owner's live checks, 2026-10-17): OpenCC's `s2twp` rewrites words by its phrases — the
+ * model's 博客來 (a Taiwanese bookshop) became 部落格來, and 宏观 became 巨集觀 (宏 as "macro" in its IT phrases) — so the
+ * vocabulary it would fix is in {@link TAIWAN_WORDS} instead, where a wrong entry can be seen and edited.
  */
 
 /** Built on first use: a bot without an LLM never pays for OpenCC's dictionaries. */
-let s2twp: ((text: string) => string) | undefined;
 let s2tw: ((text: string) => string) | undefined;
 
 /**
- * Mainland words OpenCC's `s2twp` leaves as they are, as Taiwan says them — whole words only (a word is one term).
- * Keys are in OpenCC's output, folded. Edit freely: it is a curator's list, like the static pairs.
+ * Mainland words as Taiwan says them — whole words only (a word is one term). Keys are in Traditional characters, as
+ * OpenCC's `s2tw` gives them, folded. Edit freely: it is a curator's list, like the static pairs.
  */
 export const TAIWAN_WORDS: Readonly<Record<string, string>> = {
   地鐵: '捷運',
@@ -49,7 +51,6 @@ export const TAIWAN_WORDS: Readonly<Record<string, string>> = {
   電飯鍋: '電鍋',
   垃圾筒: '垃圾桶',
   紙巾: '面紙',
-  // What `s2twp` converts from Simplified, written in Traditional characters (kept as written otherwise).
   軟件: '軟體',
   網絡: '網路',
   信息: '資訊',
@@ -76,23 +77,18 @@ export const TAIWAN_WORDS: Readonly<Record<string, string>> = {
   保安: '警衛',
   小區: '社區',
   寫字樓: '辦公大樓',
+  土豆片: '洋芋片',
+  概率: '機率',
 };
 
 /**
  * A word the LLM wrote, as the bot would store it: NFKC, without whitespace, punctuation or symbols, in Traditional
- * characters — with Taiwan's phrases (`s2twp`) **only when it was written in Simplified ones** — its variants folded, and
+ * characters (OpenCC `s2tw`, character for character — a Traditional word keeps its spelling), its variants folded, and
  * a mainland word replaced by Taiwan's.
- *
- * Phrases only for Simplified text (the owner's first dev boot, 2026-10-17): `s2twp`'s phrase table rewrites Traditional
- * words too — 博客來 (a Taiwanese bookshop) became 部落格來 — so a word already in Traditional characters keeps its
- * spelling, and {@link TAIWAN_WORDS} takes the Traditional forms of the mainland words OpenCC would have caught (軟件, 網絡).
  */
 export function toTaiwan(word: string): string {
-  const phrases = (s2twp ??= Converter({from: 'cn', to: 'twp'}));
   const characters = (s2tw ??= Converter({from: 'cn', to: 'tw'}));
   const cleaned = word.normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu, '');
-  // Already Traditional, character for character (variants folded): kept as written.
-  const simplified = foldVariants(characters(cleaned)) !== foldVariants(cleaned);
-  const traditional = foldVariants(simplified ? phrases(cleaned) : cleaned);
+  const traditional = foldVariants(characters(cleaned));
   return TAIWAN_WORDS[traditional] ?? traditional;
 }

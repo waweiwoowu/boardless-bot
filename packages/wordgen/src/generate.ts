@@ -12,7 +12,7 @@ import {normalizeWord, pairKey, pairProblem, type Difficulty, type PairProblem} 
  */
 
 /** Stored with each pair the LLM wrote (`word_pairs.prompt_version`): bump it when the prompt changes. */
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = 3;
 
 /** What each category asks the model for: its name, with a hint of what belongs in it. */
 export const CATEGORY_PROMPTS: Readonly<Record<string, string>> = {
@@ -40,18 +40,31 @@ const DIFFICULTY_PROMPTS: Readonly<Record<Difficulty, string>> = {
   hard: '困難——兩個詞非常相似，只差一點點，要很仔細才分得出來',
 };
 
-const SYSTEM = [
-  '你是派對遊戲《誰是臥底》的出題助手。請出「相似但不同」的詞語對：兩個詞屬於同一類、日常常見、台灣玩家都熟悉，有很多共同點，但描述得出差別。',
-  '',
-  '規則：',
-  '1. 用台灣的繁體中文和台灣的說法（例如：捷運、機車、計程車、便利商店、鳳梨、番茄、馬鈴薯；不要寫地鐵、摩托車、出租車、便利店、菠蘿、西紅柿、土豆）。',
-  '2. 每個詞 2 到 6 個中文字，不要只有一個字（寫「老虎」「小豬」，不要只寫「虎」「豬」），不要英文、數字、注音或符號。',
-  '3. 同一組的兩個詞要是同一種東西（兩種水果、兩種飲料、兩種職業），不要一種水果配一種蔬菜。',
-  '4. 同一組的兩個詞不能一樣，也不能一個包含另一個（「牛奶」和「牛奶糖」不行），也不能只是同義詞或不同寫法（「番茄」和「西紅柿」不行）。',
-  '5. 每個詞在答案裡只出現一次，也不要用「已經用過的詞」裡的任何一個詞。',
-  '6. 不要政治、宗教、色情、暴力、歧視、疾病或真實人物的詞，也不要「白板」「臥底」「平民」。',
-  '7. 只輸出 JSON：{"pairs": [{"a": "詞一", "b": "詞二"}]}',
-].join('\n');
+/**
+ * The writer's instructions. A category asks for everyday words Taiwanese players know; **a theme asks for the theme's
+ * own words** — its terms, its people and places, what fans of it know — since a theme like 量子力學 has no everyday
+ * words (the owner's live check of 2026-10-17: under the everyday rule the review dropped all twelve of its pairs).
+ */
+function systemPrompt(theme: boolean): string {
+  return [
+    theme
+      ? '你是派對遊戲《誰是臥底》的出題助手。請照使用者給的主題出「相似但不同」的詞語對：兩個詞都是這個主題裡的東西（主題的專有名詞、人物、地方、作品裡的東西都可以），屬於同一類，熟悉這個主題的人看得懂，有很多共同點，但描述得出差別。'
+      : '你是派對遊戲《誰是臥底》的出題助手。請出「相似但不同」的詞語對：兩個詞屬於同一類、日常常見、台灣玩家都熟悉，有很多共同點，但描述得出差別。',
+    '',
+    '規則：',
+    '1. 用台灣的繁體中文和台灣的說法（例如：捷運、機車、計程車、便利商店、鳳梨、番茄、馬鈴薯；不要寫地鐵、摩托車、出租車、便利店、菠蘿、西紅柿、土豆）。',
+    '2. 每個詞 2 到 6 個中文字，不要只有一個字（寫「老虎」「小豬」，不要只寫「虎」「豬」），不要英文、數字、注音或符號。',
+    theme
+      ? '3. 同一組的兩個詞要是主題裡的同一種東西（兩個人物、兩個地方、兩個名詞），不要一個人物配一個地方。'
+      : '3. 同一組的兩個詞要是同一種東西（兩種水果、兩種飲料、兩種職業），不要一種水果配一種蔬菜。',
+    '4. 同一組的兩個詞不能一樣，也不能一個包含另一個（「牛奶」和「牛奶糖」不行），也不能只是同義詞或不同寫法（「番茄」和「西紅柿」不行）。',
+    '5. 每個詞在答案裡只出現一次，也不要用「已經用過的詞」裡的任何一個詞。',
+    theme
+      ? '6. 不要政治、宗教、色情、暴力或歧視的詞，也不要「白板」「臥底」「平民」。'
+      : '6. 不要政治、宗教、色情、暴力、歧視、疾病或真實人物的詞，也不要「白板」「臥底」「平民」。',
+    '7. 只輸出 JSON：{"pairs": [{"a": "詞一", "b": "詞二"}]}',
+  ].join('\n');
+}
 
 /** The answer's shape, for the server's structured outputs. */
 export const PAIRS_FORMAT: JsonSchemaFormat = {
@@ -102,7 +115,7 @@ export const USED_MAX = 150;
 export function pairsRequest(ask: PairAsk): LlmRequest {
   const topic =
     ask.theme !== undefined
-      ? `主題：「${ask.theme}」（出和這個主題有關的詞；同一組的兩個詞要是同一種東西）`
+      ? `主題：「${ask.theme}」（每個詞都要是這個主題裡的東西；同一組的兩個詞要是同一種東西）`
       : `類別：${CATEGORY_PROMPTS[ask.category ?? ''] ?? ask.category ?? '不限'}`;
   const examples = ask.examples.slice(0, EXAMPLES_MAX).map((p) => `${p.a}／${p.b}`);
   const used = ask.used.slice(0, USED_MAX);
@@ -115,7 +128,7 @@ export function pairsRequest(ask: PairAsk): LlmRequest {
   ].join('\n');
   return {
     messages: [
-      {role: 'system', content: SYSTEM},
+      {role: 'system', content: systemPrompt(ask.theme !== undefined)},
       {role: 'user', content: user},
     ],
     temperature: 0.9,
@@ -270,14 +283,24 @@ const DIFFICULTY_NAMES: Readonly<Record<Difficulty, string>> = {
   hard: '困難',
 };
 
-const REVIEW_SYSTEM = [
-  '你是派對遊戲《誰是臥底》的審題員。請判斷每一組詞能不能當好題目。',
-  '好題目要全部做到：',
-  '1. 兩個詞是同一種東西（兩種水果、兩種飲料、兩種職業），都屬於題目的類別或主題。',
-  '2. 兩個詞都是台灣人日常常用、一看就懂的詞：不是品牌或商品名稱，不是中國大陸的說法，不是自己造的詞。',
-  '3. 兩個詞有很多共同點，但說得出差別；不是同義詞，也不是幾乎一樣的東西。',
-  '只輸出 JSON：{"good": [好題目的編號]}',
-].join('\n');
+/**
+ * The judge's instructions: for a category, everyday words Taiwan uses; **for a theme, the theme's own words** — a
+ * theme's terms are no everyday words, and the everyday rule dropped every pair of 量子力學 (2026-10-17).
+ */
+function reviewSystem(theme: boolean): string {
+  return [
+    '你是派對遊戲《誰是臥底》的審題員。請判斷每一組詞能不能當好題目。',
+    '好題目要全部做到：',
+    theme
+      ? '1. 兩個詞都是這個主題裡的東西，而且是同一種東西（兩個人物、兩個地方、兩個名詞）。'
+      : '1. 兩個詞是同一種東西（兩種水果、兩種飲料、兩種職業），都屬於題目的類別。',
+    theme
+      ? '2. 兩個詞都是真的詞，熟悉這個主題的人看得懂（主題的專有名詞可以）：不是自己造的詞，不是中國大陸的說法。'
+      : '2. 兩個詞都是台灣人日常常用、一看就懂的詞：不是品牌或商品名稱，不是中國大陸的說法，不是自己造的詞。',
+    '3. 兩個詞有很多共同點，但說得出差別；不是同義詞，也不是幾乎一樣的東西。',
+    '只輸出 JSON：{"good": [好題目的編號]}',
+  ].join('\n');
+}
 
 /** The review's answer: the numbers of the pairs it judged good. */
 export const REVIEW_FORMAT: JsonSchemaFormat = {
@@ -314,7 +337,7 @@ export function reviewRequest(
   ].join('\n');
   return {
     messages: [
-      {role: 'system', content: REVIEW_SYSTEM},
+      {role: 'system', content: reviewSystem(ask.theme !== undefined)},
       {role: 'user', content: user},
     ],
     temperature: 0.2,

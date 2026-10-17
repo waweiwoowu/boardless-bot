@@ -9,6 +9,7 @@ import {displayName} from './store/users.js';
 import type {TableService} from './tables/service.js';
 import {encodeCallback, type CallbackData} from './transport/callback.js';
 import type {Outbox} from './transport/outbox.js';
+import type {EndpointHealth} from '@boardless/wordgen';
 import type {WordLlm, WordPool} from './word-pool.js';
 
 export interface AdminOptions {
@@ -30,6 +31,9 @@ export interface AdminOptions {
   wordLlm?: WordLlm | undefined;
   pool?: WordPool | undefined;
 }
+
+/** How long `/admin` waits for the word generator's servers to say whether they answer. */
+const PROBE_WAIT_MS = 5_000;
 
 const pick =
   (lang: Lang) =>
@@ -60,7 +64,10 @@ export class Admin {
     const [sub, arg] = args;
     switch (sub) {
       case undefined:
-        return this.o.outbox.send(caller.user.telegram_id, this.overview(caller.lang));
+        // The servers are asked first (5 s at most), so the words section says what they do now (6b).
+        return void this.probed().then(() =>
+          this.o.outbox.send(caller.user.telegram_id, this.overview(caller.lang)),
+        );
       case 'end': {
         const code = (arg ?? '').normalize('NFKC').trim();
         if (!code)
@@ -102,9 +109,22 @@ export class Admin {
         return {text: pick(caller.lang)('這個按鈕已過期', 'This button has expired.')};
     }
     if (messageId !== undefined) {
-      this.o.outbox.edit(caller.user.telegram_id, messageId, this.overview(caller.lang));
+      const id = messageId;
+      void this.probed().then(() =>
+        this.o.outbox.edit(caller.user.telegram_id, id, this.overview(caller.lang)),
+      );
     }
     return {};
+  }
+
+  /** The word generator's servers asked whether they answer (`probe`), waited for 5 s at most; at once without them. */
+  private probed(): Promise<void> {
+    const probing = this.o.wordLlm?.probe?.();
+    if (!probing) return Promise.resolve();
+    return Promise.race([
+      probing,
+      new Promise<void>((resolve) => setTimeout(resolve, PROBE_WAIT_MS).unref()),
+    ]);
   }
 
   private pause(caller: Caller, on: boolean): void {
@@ -262,15 +282,24 @@ export class Admin {
       return [counts, t('🤖 AI 出題：關（只用內建詞庫）', '🤖 LLM: off (the static list only)')];
     }
     const {primary, fallback} = wordLlm.models;
-    const servers = wordLlm.primaryDown()
-      ? t(
-          `主機出錯，改用備援 ${fallback ?? '?'}`,
-          `the primary failed, on the fallback ${fallback ?? '?'}`,
-        )
-      : t(`${primary} 正常`, `${primary} answering`) +
-        (fallback
-          ? t(`，備援 ${fallback}`, `, fallback ${fallback}`)
-          : t('，沒有備援', ', no fallback'));
+    // What each server last did — a call, the background check, the probe /admin just ran — never "answering" for a
+    // server nobody has asked (the owner's check, 2026-10-17: 正常 with both down).
+    const health = wordLlm.health?.() ?? {};
+    const state = (h: EndpointHealth | undefined) =>
+      h === undefined
+        ? t('還沒問過', 'not asked yet')
+        : h.ok
+          ? t('正常', 'answering')
+          : t('連不上', 'not answering');
+    const servers =
+      t(`主機 ${primary} ${state(health.primary)}`, `primary ${primary} ${state(health.primary)}`) +
+      (fallback
+        ? t(
+            `、備援 ${fallback} ${state(health.fallback)}`,
+            `, fallback ${fallback} ${state(health.fallback)}`,
+          )
+        : t('，沒有備援', ', no fallback')) +
+      (wordLlm.primaryDown() ? t('（改用備援中）', ' (on the fallback)') : '');
     const s = pool.status();
     const cell = (key: string) => {
       const [category = '', difficulty = ''] = key.split('/');

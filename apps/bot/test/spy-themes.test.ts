@@ -145,12 +145,52 @@ describe('誰是臥底’s custom theme (6b)', () => {
     await settleStart(w);
     expect(pairOf(w).theme).toBeNull();
     expect(dealOf(w).pair).not.toHaveProperty('theme');
+    // The deal records the miss, so the game says it — on every board, the whole game, and in its review.
+    expect(dealOf(w).pair).toMatchObject({missedTheme: '京都旅行'});
+    expect(w.pinned(hua).at(-1)).toContain('🎨 主題「京都旅行」這局沒出成題，用的是一般題庫的詞');
     expect(w.texts(hua)).toContainEqual(
       expect.stringContaining('🎨 主題「京都旅行」這局沒出成題，改用一般題庫。'),
     );
     expect(w.logs).toContain(
       '[words] theme: failed (connect ECONNREFUSED 192.168.1.10:8000); the table deals from the list',
     );
+  });
+
+  it('asks again once when a batch keeps nothing — the 量子力學 case — within the same wait', async () => {
+    // The first batch is all single characters (refused); the second is fresh.
+    const {llm, asks} = mockLlm((_, i) =>
+      i === 0
+        ? JSON.stringify({
+            pairs: [
+              {a: '光', b: '電'},
+              {a: '波', b: '粒'},
+            ],
+          })
+        : 'fresh',
+    );
+    const w = await table(llm);
+    await setTheme(w, '量子力學');
+    await w.say(ming, '/go');
+    await settleStart(w);
+    expect(asks).toEqual(['theme:量子力學/medium', 'theme:量子力學/medium']);
+    expect(pairOf(w)).toMatchObject({theme: '量子力學'});
+    expect(
+      w.logs.some((l) => /^\[words\] theme: \+0 \(asked 12, got 2; dropped 2 length\)/.test(l)),
+    ).toBe(true);
+    expect(w.logs.some((l) => /^\[words\] theme: \+12 \(asked 12, got 12; try 2\)/.test(l))).toBe(
+      true,
+    );
+  });
+
+  it('two batches with nothing usable: the list, said so', async () => {
+    const {llm, asks} = mockLlm(() => JSON.stringify({pairs: [{a: '光', b: '電'}]}));
+    const w = await table(llm);
+    await setTheme(w, '量子力學');
+    await w.say(ming, '/go');
+    await settleStart(w);
+    expect(asks).toHaveLength(2);
+    expect(dealOf(w).pair).toMatchObject({missedTheme: '量子力學'});
+    expect(w.logs).toContain('[words] theme: nothing usable; the table deals from the list');
   });
 
   it('no answer within 30 s: the game starts from the list', async () => {

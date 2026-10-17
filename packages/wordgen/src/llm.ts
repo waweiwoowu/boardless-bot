@@ -70,6 +70,13 @@ export interface LlmEndpoint {
   extraBody?: Record<string, unknown>;
 }
 
+/** What an endpoint last did: answered (`ok`) or failed (with why), and when. */
+export interface EndpointHealth {
+  ok: boolean;
+  at: number;
+  error?: string;
+}
+
 export interface FailoverLlmOptions {
   primary: LlmEndpoint;
   /** The second local server, which takes over while the primary is failing. */
@@ -93,8 +100,45 @@ export class FailoverLlm implements Llm {
   /** Epoch ms until which the primary is skipped; 0 while it is healthy. */
   private primaryDownUntil = 0;
   private checking = false;
+  /** What each endpoint last did: answered or failed, and when (`health`). */
+  private readonly seen: {primary?: EndpointHealth; fallback?: EndpointHealth} = {};
 
   constructor(private readonly opts: FailoverLlmOptions) {}
+
+  /**
+   * What each endpoint last did — a real request, the background check, or {@link probe} — for `/admin` (the owner's
+   * live check, 2026-10-17: with both servers down it said 正常, since nothing had asked them yet). Undefined for one
+   * never asked.
+   */
+  health(): {primary?: EndpointHealth; fallback?: EndpointHealth} {
+    return {...this.seen};
+  }
+
+  /**
+   * Ask each endpoint whether it answers (`GET /models`; any HTTP answer below 500 counts), and remember it: at boot and
+   * when the owner opens `/admin`. A primary that answers again is used again at once. Never throws.
+   */
+  async probe(): Promise<void> {
+    const ask = async (label: 'primary' | 'fallback', endpoint: LlmEndpoint) => {
+      try {
+        await endpoint.client.models.list();
+        this.note(label, true);
+      } catch (err) {
+        this.note(label, answeredOverHttp(err), err);
+      }
+    };
+    await Promise.all([
+      ask('primary', this.opts.primary),
+      ...(this.opts.fallback ? [ask('fallback', this.opts.fallback)] : []),
+    ]);
+    if (this.seen.primary?.ok && this.primaryDownUntil !== 0) this.markPrimaryUp();
+  }
+
+  private note(label: 'primary' | 'fallback', ok: boolean, err?: unknown): void {
+    this.seen[label] = ok
+      ? {ok: true, at: this.opts.now()}
+      : {ok: false, at: this.opts.now(), error: errorMessage(err)};
+  }
 
   /** The models that answer, for `/admin` and the boot log. */
   get models(): {primary: string; fallback?: string} {
@@ -109,15 +153,17 @@ export class FailoverLlm implements Llm {
 
   async complete(request: LlmRequest, opts?: LlmCallOptions): Promise<LlmCompletion> {
     const {primary, fallback, cooldownMs} = this.opts;
-    if (!fallback) return send(primary, request, opts);
+    if (!fallback) return this.tracked('primary', send(primary, request, opts), opts);
 
     if (this.primaryDownUntil !== 0) {
       if (this.opts.now() >= this.primaryDownUntil) void this.checkPrimary();
-      return sendToFallback(fallback, request, opts);
+      return this.tracked('fallback', sendToFallback(fallback, request, opts), opts);
     }
 
     try {
-      return await send(primary, request, opts);
+      const answer = await send(primary, request, opts);
+      this.note('primary', true);
+      return answer;
     } catch (err) {
       // The call was cancelled (a theme's wait ran out, the bot is stopping): the primary is fine. Re-sending to the
       // fallback would run the very request that was cancelled, and marking the primary down would send every other
@@ -131,7 +177,24 @@ export class FailoverLlm implements Llm {
         );
       }
       this.primaryDownUntil = this.opts.now() + cooldownMs;
-      return sendToFallback(fallback, request, opts, err);
+      this.note('primary', false, err);
+      return this.tracked('fallback', sendToFallback(fallback, request, opts, err), opts);
+    }
+  }
+
+  /** A call's outcome, noted against its endpoint — a cancel says nothing about the server. */
+  private async tracked(
+    label: 'primary' | 'fallback',
+    call: Promise<LlmCompletion>,
+    opts?: LlmCallOptions,
+  ): Promise<LlmCompletion> {
+    try {
+      const answer = await call;
+      this.note(label, true);
+      return answer;
+    } catch (err) {
+      if (!isAborted(err, opts?.signal)) this.note(label, false, err);
+      throw err;
     }
   }
 
@@ -146,11 +209,14 @@ export class FailoverLlm implements Llm {
     const {primary, cooldownMs} = this.opts;
     try {
       await primary.client.models.list();
+      this.note('primary', true);
       this.markPrimaryUp();
     } catch (err) {
       if (answeredOverHttp(err)) {
+        this.note('primary', true);
         this.markPrimaryUp();
       } else {
+        this.note('primary', false, err);
         this.primaryDownUntil = this.opts.now() + cooldownMs;
         this.opts.log?.(
           `[words] primary LLM ${primary.model} still down (${errorMessage(err)}); staying on the fallback`,

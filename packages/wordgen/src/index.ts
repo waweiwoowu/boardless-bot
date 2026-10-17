@@ -30,6 +30,7 @@ export {
   isAborted,
   modelNameWarnings,
   type ChatMessage,
+  type EndpointHealth,
   type FailoverLlmOptions,
   type JsonSchemaFormat,
   type Llm,
