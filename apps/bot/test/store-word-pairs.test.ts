@@ -204,6 +204,7 @@ describe('word pairs: the LLM’s (6b)', () => {
     expect(s.wordPairs.summary()).toEqual({
       static: {open: 2, unused: 1, retired: 1},
       llm: {open: 1, unused: 1, retired: 0},
+      themed: {open: 0, unused: 0, retired: 0},
     });
   });
 
@@ -226,6 +227,32 @@ describe('word pairs: the LLM’s (6b)', () => {
       {a: '牛奶', b: '豆漿'},
       {a: '咖啡', b: '可可'},
     ]);
+  });
+
+  it('keeps a custom theme’s pairs apart: never in the deck, the pool’s stock or a category’s words (v6)', () => {
+    const s = store();
+    s.wordPairs.syncStatic([MILK], 10);
+    s.wordPairs.addGenerated(
+      [generated('金閣寺', '銀閣寺'), generated('和服', '浴衣')],
+      {...meta, category: 'theme', difficulty: 'medium', theme: '京都旅行'},
+      20,
+    );
+    expect(s.wordPairs.get(2)).toMatchObject({theme: '京都旅行', category: 'theme', source: 'llm'});
+    expect(s.wordPairs.candidates().map((c) => c.id)).toEqual([1]);
+    expect(s.wordPairs.unusedByCell()).toEqual([
+      {category: 'drink', difficulty: 'easy', unused: 1},
+    ]);
+    expect(s.wordPairs.categoryWords('theme')).toEqual([]);
+    expect(s.wordPairs.examples('theme', 'medium', 6)).toEqual([]);
+    expect(s.wordPairs.themeCandidates('京都旅行')).toEqual([
+      {id: 2, lastUsedAt: null},
+      {id: 3, lastUsedAt: null},
+    ]);
+    expect(s.wordPairs.themeCandidates('東京')).toEqual([]);
+    expect(s.wordPairs.themeWords('京都旅行')).toEqual(['金閣寺', '銀閣寺', '和服', '浴衣']);
+    expect(s.wordPairs.summary().themed).toEqual({open: 2, unused: 2, retired: 0});
+    // Its key is still every pair's: the deck can't take it again.
+    expect(s.wordPairs.keys().has('金閣寺|銀閣寺')).toBe(true);
   });
 
   it('adopts a generated pair the static list now has too, keeping its id and history', () => {

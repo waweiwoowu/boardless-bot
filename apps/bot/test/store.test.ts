@@ -113,6 +113,7 @@ describe('migrate — the user_version runner', () => {
       {version: 3, name: 'public tables'},
       {version: 4, name: 'art styles'},
       {version: 5, name: 'word pairs'},
+      {version: 6, name: 'themed word pairs'},
     ]);
     expect(db.prepare('SELECT code, public FROM tables').all()).toEqual([
       {code: '4821', public: 0},
@@ -137,6 +138,7 @@ describe('migrate — the user_version runner', () => {
     expect(migrate(db).applied).toEqual([
       {version: 4, name: 'art styles'},
       {version: 5, name: 'word pairs'},
+      {version: 6, name: 'themed word pairs'},
     ]);
     expect(db.prepare('SELECT code, art FROM tables').all()).toEqual([{code: '4821', art: null}]);
     expect(db.prepare('SELECT id, art FROM games').all()).toEqual([{id: 1, art: null}]);
@@ -157,10 +159,24 @@ describe('migrate — the user_version runner', () => {
                           status, started_at)
        VALUES (1, 'avalon', 1, 's', '{}', 'in_person', 5, 1, 'finished', 1)`,
     ).run();
-    expect(migrate(db).applied).toEqual([{version: 5, name: 'word pairs'}]);
+    expect(migrate(db).applied).toEqual([
+      {version: 5, name: 'word pairs'},
+      {version: 6, name: 'themed word pairs'},
+    ]);
     expect(db.prepare('SELECT id, pair_id FROM games').all()).toEqual([{id: 1, pair_id: null}]);
     expect(db.prepare('SELECT COUNT(*) FROM word_pairs').pluck().get()).toBe(0);
     expect(tables(db)).toEqual(expect.arrayContaining(['word_pairs', 'pair_ratings']));
+  });
+
+  it('moves a v5 database (prod since 2026-10-15) to v6: every pair stays in the general deck', () => {
+    const db = rawDb();
+    migrate(db, MIGRATIONS.slice(0, 5));
+    db.prepare(
+      `INSERT INTO word_pairs (word_a, word_b, pair_key, category, difficulty, source, created_at)
+       VALUES ('牛奶', '豆漿', '牛奶|豆漿', 'drink', 'easy', 'static', 1)`,
+    ).run();
+    expect(migrate(db).applied).toEqual([{version: 6, name: 'themed word pairs'}]);
+    expect(db.prepare('SELECT id, theme FROM word_pairs').all()).toEqual([{id: 1, theme: null}]);
   });
 
   it('moves a v1 database (P0) to the newest and keeps its users', () => {
@@ -169,7 +185,7 @@ describe('migrate — the user_version runner', () => {
     db.prepare(
       "INSERT INTO users (telegram_id, first_name, created_at, updated_at) VALUES (100, 'Amy', 1, 1)",
     ).run();
-    expect(migrate(db).applied.map((a) => a.version)).toEqual([2, 3, 4, 5]);
+    expect(migrate(db).applied.map((a) => a.version)).toEqual([2, 3, 4, 5, 6]);
     expect(db.prepare('SELECT telegram_id, first_name, active_table_id FROM users').all()).toEqual([
       {telegram_id: 100, first_name: 'Amy', active_table_id: null},
     ]);
