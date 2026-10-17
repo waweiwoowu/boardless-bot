@@ -11,6 +11,7 @@ import {foldVariants} from './words.js';
 
 /** Built on first use: a bot without an LLM never pays for OpenCC's dictionaries. */
 let s2twp: ((text: string) => string) | undefined;
+let s2tw: ((text: string) => string) | undefined;
 
 /**
  * Mainland words OpenCC's `s2twp` leaves as they are, as Taiwan says them — whole words only (a word is one term).
@@ -48,6 +49,20 @@ export const TAIWAN_WORDS: Readonly<Record<string, string>> = {
   電飯鍋: '電鍋',
   垃圾筒: '垃圾桶',
   紙巾: '面紙',
+  // What `s2twp` converts from Simplified, written in Traditional characters (kept as written otherwise).
+  軟件: '軟體',
+  網絡: '網路',
+  信息: '資訊',
+  視頻: '影片',
+  鼠標: '滑鼠',
+  打印機: '印表機',
+  內存: '記憶體',
+  硬盤: '硬碟',
+  屏幕: '螢幕',
+  方便麵: '泡麵',
+  自行車: '腳踏車',
+  短信: '簡訊',
+  激光: '雷射',
   三文魚: '鮭魚',
   金槍魚: '鮪魚',
   圓珠筆: '原子筆',
@@ -65,11 +80,19 @@ export const TAIWAN_WORDS: Readonly<Record<string, string>> = {
 
 /**
  * A word the LLM wrote, as the bot would store it: NFKC, without whitespace, punctuation or symbols, in Traditional
- * characters with Taiwan's phrases (`s2twp`), its variants folded, and a mainland word replaced by Taiwan's.
+ * characters — with Taiwan's phrases (`s2twp`) **only when it was written in Simplified ones** — its variants folded, and
+ * a mainland word replaced by Taiwan's.
+ *
+ * Phrases only for Simplified text (the owner's first dev boot, 2026-10-17): `s2twp`'s phrase table rewrites Traditional
+ * words too — 博客來 (a Taiwanese bookshop) became 部落格來 — so a word already in Traditional characters keeps its
+ * spelling, and {@link TAIWAN_WORDS} takes the Traditional forms of the mainland words OpenCC would have caught (軟件, 網絡).
  */
 export function toTaiwan(word: string): string {
-  const convert = (s2twp ??= Converter({from: 'cn', to: 'twp'}));
+  const phrases = (s2twp ??= Converter({from: 'cn', to: 'twp'}));
+  const characters = (s2tw ??= Converter({from: 'cn', to: 'tw'}));
   const cleaned = word.normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu, '');
-  const traditional = foldVariants(convert(cleaned));
+  // Already Traditional, character for character (variants folded): kept as written.
+  const simplified = foldVariants(characters(cleaned)) !== foldVariants(cleaned);
+  const traditional = foldVariants(simplified ? phrases(cleaned) : cleaned);
   return TAIWAN_WORDS[traditional] ?? traditional;
 }

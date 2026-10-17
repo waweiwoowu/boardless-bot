@@ -12,7 +12,7 @@ import {normalizeWord, pairKey, pairProblem, type Difficulty, type PairProblem} 
  */
 
 /** Stored with each pair the LLM wrote (`word_pairs.prompt_version`): bump it when the prompt changes. */
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
 
 /** What each category asks the model for: its name, with a hint of what belongs in it. */
 export const CATEGORY_PROMPTS: Readonly<Record<string, string>> = {
@@ -45,7 +45,7 @@ const SYSTEM = [
   '',
   '規則：',
   '1. 用台灣的繁體中文和台灣的說法（例如：捷運、機車、計程車、便利商店、鳳梨、番茄、馬鈴薯；不要寫地鐵、摩托車、出租車、便利店、菠蘿、西紅柿、土豆）。',
-  '2. 每個詞 2 到 6 個中文字，不要英文、數字、注音或符號。',
+  '2. 每個詞 2 到 6 個中文字，不要只有一個字（寫「老虎」「小豬」，不要只寫「虎」「豬」），不要英文、數字、注音或符號。',
   '3. 同一組的兩個詞要是同一種東西（兩種水果、兩種飲料、兩種職業），不要一種水果配一種蔬菜。',
   '4. 同一組的兩個詞不能一樣，也不能一個包含另一個（「牛奶」和「牛奶糖」不行），也不能只是同義詞或不同寫法（「番茄」和「西紅柿」不行）。',
   '5. 每個詞在答案裡只出現一次，也不要用「已經用過的詞」裡的任何一個詞。',

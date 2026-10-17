@@ -1,6 +1,6 @@
 import type {GameDef} from '@boardless/engine';
 import {spyGame} from '@boardless/game-spy';
-import {STATIC_PAIRS} from '@boardless/wordgen';
+import {PROMPT_VERSION, STATIC_PAIRS} from '@boardless/wordgen';
 import {afterEach, describe, expect, it} from 'vitest';
 import {ManualScheduler} from '../src/runtime/scheduler.js';
 import {openStore, type Store} from '../src/store/database.js';
@@ -93,7 +93,7 @@ describe('the word pool (07 §5.4)', () => {
     expect(row).toMatchObject({
       source: 'llm',
       model: 'mock-a',
-      prompt_version: 1,
+      prompt_version: PROMPT_VERSION,
       category: 'produce',
       difficulty: 'easy',
       times_used: 0,

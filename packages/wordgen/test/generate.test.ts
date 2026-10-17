@@ -36,6 +36,7 @@ describe('the request (07 §5.3)', () => {
     expect(system?.content).toContain('台灣的說法');
     expect(system?.content).toContain('同一種東西');
     expect(system?.content).toContain('2 到 6 個中文字');
+    expect(system?.content).toContain('不要只有一個字');
     expect(system?.content).toContain('「白板」「臥底」「平民」');
     expect(user?.content).toBe(
       [
@@ -171,6 +172,16 @@ describe('Taiwan’s words (OpenCC s2twp and after it)', () => {
     expect(toTaiwan('西红柿')).toBe('番茄');
     expect(toTaiwan('阳台')).toBe('陽台');
     expect(toTaiwan('臺北')).toBe('台北');
+  });
+
+  it('keeps a word already in Traditional characters as written — no phrase table (博客來 stayed 博客來)', () => {
+    expect(toTaiwan('博客來')).toBe('博客來');
+    expect(toTaiwan('博客')).toBe('博客');
+    expect(toTaiwan('博客来')).toBe('部落格來'); // Simplified: the phrase table applies
+    // The mainland words the phrase table would have caught, written in Traditional: the map has them.
+    expect(toTaiwan('軟件')).toBe('軟體');
+    expect(toTaiwan('網絡')).toBe('網路');
+    expect(toTaiwan('自行車')).toBe('腳踏車');
   });
 
   it('drops spaces, punctuation and symbols, and leaves Taiwan’s words as they are', () => {
