@@ -112,6 +112,9 @@ describe('the review (the model as a judge of 07 §5.1)', () => {
     const judge = reviewRequest(ask, [{a: '光子', b: '電子'}]).messages[0]!.content;
     expect(judge).toContain('熟悉這個主題的人看得懂');
     expect(judge).not.toContain('日常常用');
+    // Both words in the theme — never a term with an everyday analogy (the owner's check: 不確定原理／精確測量身高).
+    expect(writer).toContain('不要拿主題的詞配一個主題外的東西或日常的比喻');
+    expect(judge).toContain('只要有一個是主題外的東西或日常的比喻');
     // A category's still ask for everyday words.
     const category = {
       category: 'drink',

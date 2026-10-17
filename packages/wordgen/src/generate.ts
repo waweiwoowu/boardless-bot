@@ -12,7 +12,7 @@ import {normalizeWord, pairKey, pairProblem, type Difficulty, type PairProblem} 
  */
 
 /** Stored with each pair the LLM wrote (`word_pairs.prompt_version`): bump it when the prompt changes. */
-export const PROMPT_VERSION = 3;
+export const PROMPT_VERSION = 4;
 
 /** What each category asks the model for: its name, with a hint of what belongs in it. */
 export const CATEGORY_PROMPTS: Readonly<Record<string, string>> = {
@@ -55,7 +55,7 @@ function systemPrompt(theme: boolean): string {
     '1. 用台灣的繁體中文和台灣的說法（例如：捷運、機車、計程車、便利商店、鳳梨、番茄、馬鈴薯；不要寫地鐵、摩托車、出租車、便利店、菠蘿、西紅柿、土豆）。',
     '2. 每個詞 2 到 6 個中文字，不要只有一個字（寫「老虎」「小豬」，不要只寫「虎」「豬」），不要英文、數字、注音或符號。',
     theme
-      ? '3. 同一組的兩個詞要是主題裡的同一種東西（兩個人物、兩個地方、兩個名詞），不要一個人物配一個地方。'
+      ? '3. 同一組的兩個詞要是主題裡的同一種東西（兩個人物、兩個地方、兩個名詞），不要一個人物配一個地方；兩個詞都要是主題裡的詞，不要拿主題的詞配一個主題外的東西或日常的比喻（「量子躍遷」配「爬樓梯」不行）。難度簡單也一樣：差得多，但兩個都在主題裡。'
       : '3. 同一組的兩個詞要是同一種東西（兩種水果、兩種飲料、兩種職業），不要一種水果配一種蔬菜。',
     '4. 同一組的兩個詞不能一樣，也不能一個包含另一個（「牛奶」和「牛奶糖」不行），也不能只是同義詞或不同寫法（「番茄」和「西紅柿」不行）。',
     '5. 每個詞在答案裡只出現一次，也不要用「已經用過的詞」裡的任何一個詞。',
@@ -292,7 +292,7 @@ function reviewSystem(theme: boolean): string {
     '你是派對遊戲《誰是臥底》的審題員。請判斷每一組詞能不能當好題目。',
     '好題目要全部做到：',
     theme
-      ? '1. 兩個詞都是這個主題裡的東西，而且是同一種東西（兩個人物、兩個地方、兩個名詞）。'
+      ? '1. 兩個詞都是這個主題裡的東西，而且是同一種東西（兩個人物、兩個地方、兩個名詞）；只要有一個是主題外的東西或日常的比喻（「量子躍遷」配「爬樓梯」），就不是好題目。'
       : '1. 兩個詞是同一種東西（兩種水果、兩種飲料、兩種職業），都屬於題目的類別。',
     theme
       ? '2. 兩個詞都是真的詞，熟悉這個主題的人看得懂（主題的專有名詞可以）：不是自己造的詞，不是中國大陸的說法。'

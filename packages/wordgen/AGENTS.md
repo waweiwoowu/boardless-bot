@@ -61,7 +61,8 @@ Pure but for the LLM it is handed: no network code of its own (the bot builds th
 - **No OpenCC phrase table** (`toTaiwan`; 18 F1, F5: `s2twp` rewrote 博客來 as 部落格來 and 宏观 as 巨集觀): characters only;
   the vocabulary the phrase table fixed (软件 → 軟體, 出租车 → 計程車) is in the map.
 - **A theme has its own prompts** (18 F3): the writer and the judge ask for the theme's own words, not everyday ones —
-  under the everyday rule 量子力學 kept nothing.
+  under the everyday rule 量子力學 kept nothing — and **both words in the theme** (18 F6, prompt v4): at 簡單 the model
+  paired a term with an everyday analogy (不確定原理／精確測量身高).
 - **`TAIWAN_WORDS` and `VARIANTS` are curated lists**, like the static pairs: a mainland word the review lets through
   (W4 in 18) goes into the map, keyed by OpenCC's output, folded.
 - **Bump `PROMPT_VERSION`** when the prompt changes: it is stored with each pair (`word_pairs.prompt_version`), so the

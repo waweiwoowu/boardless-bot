@@ -27,7 +27,7 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 - **Custom themes for 誰是臥底 (P6b):** 🎨 自訂主題 in ⚙️, on a bot with its local LLMs — tap it, then send the theme
   (京都旅行, 哈利波特, up to 20 characters); it replaces the category. On ▶️ the LLMs write a dozen of the theme's pairs while
   every card says 🎲 AI 正在照主題出題 (30 s at most), and the game deals one of them — the review names the theme; the
-  next games deal the others at once. The words are the theme's own (its terms, people, places: 量子力學 → 薛丁格／海森堡); a batch with nothing usable is asked
+  next games deal the others at once. The words are the theme's own (its terms, people, places: 量子力學 → 薛丁格／海森堡) — both words of a pair, never a term beside an everyday analogy; a batch with nothing usable is asked
   again once; with no answer in time, the game starts from the list and says so on the board and in the review. A theme's
   pairs are kept apart from the deck (schema v6) and shared by every table typing the same theme; the typed theme is
   masked in the log like table talk.
