@@ -240,18 +240,21 @@ export class Admin {
   }
 
   /**
-   * 誰是臥底's words (6b): the pairs by source — the static list's and the LLM's, how many nobody has been dealt, how
-   * many retired — then the LLMs (the primary answering or the fallback taking over) and what the pool is doing.
+   * 誰是臥底's words (6b): the pairs by source — the static list's and the LLM's, how many nobody has been dealt, the
+   * custom themes', how many retired — then the LLMs (the primary answering or the fallback taking over) and what the
+   * pool is doing.
    */
   private wordLines(lang: Lang): string[] {
     const t = pick(lang);
-    const {static: list, llm} = this.o.store.wordPairs.summary();
-    const retired = list.retired + llm.retired;
+    const {static: list, llm, themed} = this.o.store.wordPairs.summary();
+    const retired = list.retired + llm.retired + themed.retired;
     const counts = t(
       `🔤 詞庫：內建 ${list.open} 組（還沒出過 ${list.unused}）、AI ${llm.open} 組（還沒出過 ${llm.unused}）` +
+        (themed.open ? `、自訂主題 ${themed.open} 組` : '') +
         (retired ? `、退役 ${retired}` : ''),
       `🔤 Words: ${list.open} built in (${list.unused} not dealt yet), ${llm.open} by the LLM ` +
         `(${llm.unused} not dealt yet)` +
+        (themed.open ? `, ${themed.open} for custom themes` : '') +
         (retired ? `, ${retired} retired` : ''),
     );
     const {pool, wordLlm} = this.o;

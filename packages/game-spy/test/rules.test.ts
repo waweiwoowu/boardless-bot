@@ -97,6 +97,34 @@ describe('the deal (07 §2)', () => {
     ).toThrow(/needs a word pair/);
   });
 
+  it('records a custom theme’s pair with its theme (P6b), and a pair without one as before', () => {
+    const [themed] = spyRules.setup({
+      players: 6,
+      settings: {...DEFAULT_SETTINGS, theme: '京都旅行'},
+      mode: 'in_person',
+      rng: createRng('s'),
+      now: T0,
+      content: {
+        id: 9,
+        a: '金閣寺',
+        b: '銀閣寺',
+        category: 'theme',
+        difficulty: 'medium',
+        theme: '京都旅行',
+      },
+    });
+    expect(themed).toMatchObject({
+      type: 'Dealt',
+      pair: {id: 9, category: 'theme', difficulty: 'medium', theme: '京都旅行'},
+    });
+    const [plain] = deal(6, {theme: '京都旅行'}); // the bot found none of the theme's: a general pair
+    expect((plain as Extract<typeof plain, {type: 'Dealt'}>).pair).toEqual({
+      id: 7,
+      category: 'drink',
+      difficulty: 'easy',
+    });
+  });
+
   it('starts round 1 with anyone but the 白板, clockwise', () => {
     for (const seed of 'abcdefghijklmnopqrstuvwxyz'.split('')) {
       const events = deal(7, {blank: true}, seed);

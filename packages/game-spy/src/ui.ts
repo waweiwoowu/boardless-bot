@@ -23,6 +23,7 @@ import {
   roleMark,
   roleName,
   rulesText,
+  settingHint,
   settingLabel,
   settingValue,
   teamName,
@@ -738,12 +739,17 @@ function summary(view: SpyView, ctx: RenderContext): UiMessage[] {
     endText(view.reason, view, ctx.lang),
     '',
     wordsLine(view, ctx.lang) +
-      (pair && pair.category
+      (pair?.theme
         ? t(
-            `（${categoryName(pair.category, 'zh')}・${difficultyName(pair.difficulty, 'zh')}）`,
-            ` (${categoryName(pair.category, 'en')} · ${difficultyName(pair.difficulty, 'en')})`,
+            `（主題「${pair.theme}」・${difficultyName(pair.difficulty, 'zh')}）`,
+            ` (the theme “${pair.theme}” · ${difficultyName(pair.difficulty, 'en')})`,
           )
-        : ''),
+        : pair && pair.category
+          ? t(
+              `（${categoryName(pair.category, 'zh')}・${difficultyName(pair.difficulty, 'zh')}）`,
+              ` (${categoryName(pair.category, 'en')} · ${difficultyName(pair.difficulty, 'en')})`,
+            )
+          : ''),
     ...roleLines(view, ctx),
     '',
   ];
@@ -967,6 +973,7 @@ export const spyUi: GameUi<SpyView, SpyAction, SpySettings> = {
     (ROLES as readonly string[]).includes(role) ? roleName(role as RoleId, lang) : role,
   settingLabel,
   settingValue,
+  settingHint,
   issue: issueText,
   rejection: rejectionText,
   skipText,

@@ -11,7 +11,7 @@ import type {
 import type {Answer, Caller} from '../caller.js';
 import type {BotConfig} from '../config.js';
 import type {DevPrefs} from '../dev/prefs.js';
-import type {Log} from '../log.js';
+import {errorText, type Log} from '../log.js';
 import {
   HOST_CLAIM_AFTER_MS,
   hostIdle,
@@ -59,6 +59,11 @@ export interface TableServiceOptions {
   dev?: {owner: number; prefs: DevPrefs};
   /** 誰是臥底's word pairs (P6): a finished game's pair, rated 👍 / 👎 on the post-game card by those who played it. */
   words?: WordPairs;
+  /**
+   * What this bot offers that a setting may need (a `SettingField`'s `needs`; 6b: `llm`, the local LLMs, for
+   * 誰是臥底's custom theme). A field whose need is missing is left out and read as its default.
+   */
+  capabilities?: ReadonlySet<string>;
 }
 
 /** A user's place: the table they sit at, and their seat. */
@@ -88,6 +93,8 @@ const NICKNAME_MAX = 16;
 const NICKNAME = /^[\p{L}\p{M}\p{N} _\-.·・']+$/u;
 /** After ✏️ 改名字, the next text is taken as the name for this long. */
 const RENAME_MS = 5 * 60_000;
+/** After a typed setting's button (6b: 🎨 自訂主題), the host's next text is taken as its value for this long. */
+const TYPED_SETTING_MS = 5 * 60_000;
 /** How many public tables `/join` lists at most: the most recently active first. */
 const PUBLIC_LIST_MAX = 8;
 /** The host's 🔔 buzzes the awaited players at most this often: a nudge, not a siren. */
@@ -176,6 +183,10 @@ export class TableService {
   private readonly talked = new Map<number, number>();
   /** Players who pressed ✏️ 改名字, and until when their next text is taken as the name (in memory). */
   private readonly renaming = new Map<number, number>();
+  /** Hosts who pressed a typed setting's button (6b: 🎨 自訂主題): which table and field, and until when (in memory). */
+  private readonly typing = new Map<number, {tableId: number; index: number; until: number}>();
+  /** Tables whose start waits for its content (6b: a custom theme's batch from the LLMs), in memory. */
+  private readonly preparing = new Set<number>();
   /** The owner's maintenance mode (/admin pause): no new tables, no new games. In memory: a restart ends it. */
   private paused = false;
   private botUsername: string | undefined;
@@ -351,9 +362,55 @@ export class TableService {
     return true;
   }
 
-  /** A command was sent instead of a name: the ✏️ press is forgotten. */
+  /** A command was sent instead of a name: the ✏️ press is forgotten — and a typed setting's button too (6b). */
   cancelRename(user: UserRow): void {
     this.renaming.delete(user.telegram_id);
+    this.typing.delete(user.telegram_id);
+  }
+
+  /** Whether this user's next text is a typed setting's value (6b): the log masks it, like table talk. */
+  typingSetting(userId: number): boolean {
+    const typing = this.typing.get(userId);
+    return typing !== undefined && this.now() <= typing.until;
+  }
+
+  /**
+   * Text after a typed setting's button (6b: 🎨 自訂主題): its value, if the press is recent and the caller still hosts
+   * that table between games. True when the text was taken (set, or refused with why — the wait stays for another try).
+   */
+  settingTyped(caller: Caller, text: string): boolean {
+    const id = caller.user.telegram_id;
+    const typing = this.typing.get(id);
+    if (!typing) return false;
+    this.typing.delete(id);
+    const seated = this.seated(caller.user);
+    const table = seated?.table;
+    if (
+      this.now() > typing.until ||
+      !table ||
+      table.id !== typing.tableId ||
+      !this.isHost(caller, table) ||
+      (table.status !== 'lobby' && table.status !== 'finished')
+    ) {
+      return false;
+    }
+    const game = this.o.games.get(table.game_type)!;
+    const field = game.module.settings.fields[typing.index];
+    if (!field?.text) return false;
+    const copy = tableCopy(caller.lang);
+    const value = text.normalize('NFKC').replace(/\s+/g, ' ').trim();
+    if (value === '' || [...value].length > field.text.max || /\p{Cc}/u.test(value)) {
+      this.typing.set(id, typing);
+      this.reply(caller, copy.typedSettingInvalid(field.text.max));
+      return true;
+    }
+    const settings = this.settingsOf(table, game);
+    const parsed = game.module.settings.schema.parse({...settings, [field.key]: value});
+    this.o.store.tables.setSettings(table.id, JSON.stringify(parsed), this.now());
+    this.menus.set(this.menuKey(table.id, id), {kind: 'settings'});
+    this.refreshLobby(table.id);
+    this.reply(caller, copy.typedSettingSet(game.ui.settingLabel(field.key, caller.lang), value));
+    return true;
   }
 
   /**
@@ -418,7 +475,7 @@ export class TableService {
       const players = this.o.store.seats.list(seated.table.id).length;
       text += copy.tableSettings(
         [
-          settingsSummary(game, settings, caller.lang),
+          settingsSummary(game, settings, caller.lang, this.o.capabilities),
           ...(game.ui.lobby?.(settings, players, caller.lang) ?? []),
         ].join('\n'),
       );
@@ -1112,7 +1169,25 @@ export class TableService {
     } catch {
       // A broken value falls back to the defaults, like any value the schema doesn't know.
     }
-    return {...game.module.settings.schema.parse(stored)} as Record<string, unknown>;
+    const settings = {...game.module.settings.schema.parse(stored)} as Record<string, unknown>;
+    // A field this bot can't offer (its `needs`: 誰是臥底's theme without the LLMs) is read as its default: set while the
+    // LLMs were configured, it does nothing now, and the card doesn't say it does.
+    const unmet = game.module.settings.fields.filter(
+      (f) => f.needs !== undefined && !this.capable(f.needs),
+    );
+    if (unmet.length > 0) {
+      const defaults = game.module.settings.defaults(
+        this.o.store.seats.list(table.id).length,
+        table.mode,
+      ) as Record<string, unknown>;
+      for (const f of unmet) settings[f.key] = defaults[f.key];
+    }
+    return settings;
+  }
+
+  /** Whether this bot offers what a setting needs (6b: `llm`). */
+  private capable(need: string): boolean {
+    return this.o.capabilities?.has(need) ?? false;
   }
 
   /**
@@ -1318,6 +1393,9 @@ export class TableService {
         // The host's menus; the owner's 🧪 menu (16) whether or not they host.
         view: a.host || (dev && menu?.kind === 'dev') ? (menu ?? {kind: 'main'}) : {kind: 'main'},
         ...(dev ? {dev} : {}),
+        ...(this.o.capabilities ? {capabilities: this.o.capabilities} : {}),
+        // The start waits for its content (6b: a custom theme's batch): every card says so.
+        ...(this.preparing.has(tableId) ? {preparing: true} : {}),
         inviteLink: this.inviteLink(table.code),
         lastGame: table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined,
         history,
@@ -1408,26 +1486,41 @@ export class TableService {
     this.o.outbox.send(host.chatId, {text: text(tableCopy(host.lang), host.lang)});
   }
 
-  /** ▶️: start the game (or a rematch). Returns why it can't, or nothing once it has started. */
-  private start(caller: Caller, seated: Seated): string | undefined {
+  /**
+   * ▶️: start the game (or a rematch). Returns why it can't, or nothing once it has started — or once it waits for its
+   * content (6b: a custom theme's batch from the local LLMs, 07 §5.4), outside this handler: every card says so, and
+   * the game starts when the batch is in or the wait is over (`prepared`: that second call).
+   */
+  private start(caller: Caller, seated: Seated, prepared = false): string | undefined {
     const copy = tableCopy(caller.lang);
     const {table} = seated;
     if (!this.isHost(caller, table)) return copy.hostOnly();
     if (table.status !== 'lobby' && table.status !== 'finished') return copy.notInLobby();
     if (this.paused) return copy.maintenance();
+    if (this.preparing.has(table.id)) return copy.preparingWait();
     const game = this.o.games.get(table.game_type)!;
     const seats = this.o.store.seats.list(table.id);
     const {min, max} = game.module.players;
     if (seats.length < min || seats.length > max)
       return copy.cantStartCount(seats.length, min, max);
-    const [issue] = settingsIssues(
-      game,
-      this.settingsOf(table, game),
-      seats.length,
-      table.mode,
-      caller.lang,
-    );
+    const settings = this.settingsOf(table, game);
+    const [issue] = settingsIssues(game, settings, seats.length, table.mode, caller.lang);
     if (issue) return copy.cantStartIssue(issue);
+    const ready = prepared ? undefined : this.o.runner.prepare(table.id, this.now());
+    if (ready) {
+      this.preparing.add(table.id);
+      const {step, settings_json: settingsJson} = table;
+      this.o.log(`[table] ${table.code} start waits for its words`);
+      this.refreshLobby(table.id);
+      void ready
+        .then(() => this.afterPrepare(caller, table.id, step, settingsJson))
+        .catch((err: unknown) => {
+          this.preparing.delete(table.id);
+          this.o.log(`[table] ${table.code} start after its words failed: ${errorText(err)}`);
+          this.refreshLobby(table.id);
+        });
+      return undefined;
+    }
     // Online, seats are random: join order is a weak but real signal (04 §5). In person the host arranged them.
     if (table.mode === 'online') {
       this.o.store.seats.arrange(table.id, this.shuffle(seats.map((s) => s.seat_no)));
@@ -1435,11 +1528,20 @@ export class TableService {
     // Anyone still on the last game's result gets its review now, before the new deal (no post-game card: it's over).
     this.o.runner.flushOutro(table.id);
     const ctx = tableContext(this.o.store, table.id, this.o.config.defaultLang);
+    // A custom theme with none of its pairs to deal (6b): the game starts from the list, and the table is told.
+    const missed = this.o.words?.missedTheme({
+      tableId: table.id,
+      users: seats.flatMap((s) => (s.user_id === null ? [] : [s.user_id])),
+      settings,
+    });
     for (const a of ctx.audience) {
+      const words = tableCopy(a.lang);
       this.o.outbox.retire(
         {chatId: a.chatId, tableId: table.id, kind: 'lobby'},
         {
-          text: tableCopy(a.lang).gameStarted(table.mode === 'online'),
+          text:
+            words.gameStarted(table.mode === 'online') +
+            (missed ? `\n${words.themeMissed(missed)}` : ''),
         },
       );
     }
@@ -1447,6 +1549,26 @@ export class TableService {
     // Outside prod, the owner's dev tools (16): a pinned role, a 矛盾 — after an online table's seats are dealt.
     this.o.runner.start(table.id, this.now(), this.devDeal(table, game));
     return undefined;
+  }
+
+  /**
+   * A start's content is ready (6b: a custom theme's batch written, or the wait over): the game starts — if the table
+   * is as the host left it (same step, same settings, still theirs, still between games); else the card is drawn
+   * again, and the next ▶️ deals at once from what was written.
+   */
+  private afterPrepare(caller: Caller, tableId: number, step: number, settingsJson: string): void {
+    this.preparing.delete(tableId);
+    const seated = this.seated(caller.user);
+    const table = seated?.table;
+    if (!seated || !table || table.id !== tableId || table.step !== step) {
+      return this.refreshLobby(tableId);
+    }
+    if (table.settings_json !== settingsJson) return this.refreshLobby(tableId);
+    const problem = this.start(caller, seated, true);
+    if (problem) {
+      this.reply(caller, problem);
+      this.refreshLobby(tableId);
+    }
   }
 
   /** The host's lobby buttons. Undefined = an argument this build doesn't know (treated as expired). */
@@ -1459,6 +1581,8 @@ export class TableService {
     const {store} = this.o;
     const show = (view: LobbyView): Answer => {
       this.menus.set(key, view);
+      // Leaving a typed setting's question (6b) forgets it: the next text is a move or table talk again.
+      if (view.kind !== 'text') this.typing.delete(chatId);
       this.refreshLobby(table.id);
       return {};
     };
@@ -1515,7 +1639,7 @@ export class TableService {
       this.forgetUntimed(table.id);
       return show({kind: 'settings'});
     }
-    const [, verb, number] = /^([sapktgdu])(\d{1,2})$/.exec(arg) ?? [];
+    const [, verb, number] = /^([sapktgdux])(\d{1,2})$/.exec(arg) ?? [];
     if (!verb || number === undefined) return undefined;
     const n = Number(number);
     switch (verb) {
@@ -1523,8 +1647,16 @@ export class TableService {
         const field = game.module.settings.fields[n];
         if (!field) return undefined;
         const settings = this.settingsOf(table, game);
-        // A menu drawn before 自訂 was switched off can still show a toggle that no longer applies.
+        // A menu drawn before 自訂 was switched off can still show a toggle that no longer applies — or one this bot
+        // can't offer any more (6b: the theme without the LLMs).
         if (field.shown && !field.shown(settings)) return show({kind: 'settings'});
+        if (field.needs !== undefined && !this.capable(field.needs))
+          return show({kind: 'settings'});
+        if (field.text) {
+          // A typed setting (6b: 🎨 自訂主題): the host's next text is its value (`settingTyped`).
+          this.typing.set(chatId, {tableId: table.id, index: n, until: now + TYPED_SETTING_MS});
+          return show({kind: 'text', field: n});
+        }
         const value = settings[field.key] as string | number | boolean;
         const at = field.values.indexOf(value);
         let next = field.values[(at + 1) % field.values.length];
@@ -1584,6 +1716,15 @@ export class TableService {
         const settings = this.settingsOf(table, game);
         if (field.shown && !field.shown(settings)) return show({kind: 'settings'});
         return show({kind: 'group', group: field.group});
+      }
+      case 'x': {
+        // 🗑️ on a typed setting's question (6b): back to its default (no theme), and to the settings.
+        const field = game.module.settings.fields[n];
+        if (!field?.text) return undefined;
+        const settings = this.settingsOf(table, game);
+        const parsed = game.module.settings.schema.parse({...settings, [field.key]: null});
+        store.tables.setSettings(table.id, JSON.stringify(parsed), now);
+        return show({kind: 'settings'});
       }
       case 'a': {
         const view = this.menus.get(key);

@@ -1,11 +1,6 @@
 import type {GameDef} from '@boardless/engine';
 import {spyGame} from '@boardless/game-spy';
-import {
-  CATEGORY_PROMPTS,
-  STATIC_PAIRS,
-  type LlmCallOptions,
-  type LlmRequest,
-} from '@boardless/wordgen';
+import {STATIC_PAIRS} from '@boardless/wordgen';
 import {afterEach, describe, expect, it} from 'vitest';
 import {ManualScheduler} from '../src/runtime/scheduler.js';
 import {openStore, type Store} from '../src/store/database.js';
@@ -18,6 +13,7 @@ import {
   WordPool,
   type WordLlm,
 } from '../src/word-pool.js';
+import {askOf, flush, hanging, mockLlm} from './helpers/llm.js';
 import {PEOPLE, T0, world} from './helpers/world.js';
 
 /**
@@ -31,65 +27,6 @@ afterEach(() => {
   for (const s of stores.splice(0)) s.close();
 });
 
-/** Fresh Han words that are in no list: 甲子一, 乙子一, … (stems × branches × numerals). */
-function wordMaker() {
-  const stems = '甲乙丙丁戊己庚辛壬癸';
-  const branches = '子寅卯辰午未申酉戌亥';
-  const numerals = '一二三四五六七八九十';
-  let n = 0;
-  return () => {
-    const i = n++;
-    return (
-      stems[i % 10]! + branches[Math.floor(i / 10) % 10]! + numerals[Math.floor(i / 100) % 10]!
-    );
-  };
-}
-
-const DIFFICULTY = {簡單: 'easy', 普通: 'medium', 困難: 'hard'} as const;
-
-/** The cell a batch request is for (`produce/easy`), read from its prompt. */
-function cellOf(request: LlmRequest): string {
-  const user = request.messages[1]!.content;
-  const name = /^類別：(.+)$/m.exec(user)?.[1];
-  const category = Object.entries(CATEGORY_PROMPTS).find(([, prompt]) => prompt === name)?.[0];
-  const difficulty = DIFFICULTY[/難度：(簡單|普通|困難)/.exec(user)![1] as keyof typeof DIFFICULTY];
-  return `${category}/${difficulty}`;
-}
-
-type Answer = string | Error | ((request: LlmRequest, opts?: LlmCallOptions) => Promise<string>);
-
-/**
- * A mock of the local LLMs: a batch is answered by `batch` (default: as many fresh pairs as asked), a review by
- * approving every pair. Records the cells asked for, in order.
- */
-function mockLlm(batch?: (request: LlmRequest, i: number) => Answer) {
-  const word = wordMaker();
-  const cells: string[] = [];
-  const llm: WordLlm = {
-    models: {primary: 'mock-a', fallback: 'mock-b'},
-    primaryDown: () => false,
-    complete: async (request, opts) => {
-      if (request.response_format?.json_schema.name === 'pair_review') {
-        const n = (request.messages[1]!.content.match(/^\d+\. /gm) ?? []).length;
-        const good = Array.from({length: n}, (_, i) => i + 1);
-        return {model: 'mock-a', choices: [{message: {content: JSON.stringify({good})}}]};
-      }
-      cells.push(cellOf(request));
-      const count = Number(/請出 (\d+) 組/.exec(request.messages[1]!.content)![1]);
-      const fresh = () =>
-        JSON.stringify({pairs: Array.from({length: count}, () => ({a: word(), b: word()}))});
-      const answer = batch ? batch(request, cells.length - 1) : fresh();
-      if (answer instanceof Error) throw answer;
-      const content = typeof answer === 'function' ? await answer(request, opts) : answer;
-      return {
-        model: 'mock-a',
-        choices: [{message: {content: content === 'fresh' ? fresh() : content}}],
-      };
-    },
-  };
-  return {llm, cells};
-}
-
 /** A store with the static list synced, and a pool on it. */
 function poolOn(llm: WordLlm, target = 5) {
   const store = openStore(':memory:');
@@ -101,11 +38,6 @@ function poolOn(llm: WordLlm, target = 5) {
   const pool = new WordPool({store, llm, log, scheduler, target});
   return {store, scheduler, logs, pool};
 }
-
-/** Let the mock's promises and what follows them run. */
-const flush = async () => {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
-};
 
 /** Kick the pool and run it — every gap between calls — until it stops or waits longer than `within`. */
 async function drive(
@@ -135,7 +67,7 @@ const TWO_PAIR_CELLS = (() => {
 
 describe('the word pool (07 §5.4)', () => {
   it('fills the smallest cells first, each past its mark, then stops', async () => {
-    const {llm, cells} = mockLlm();
+    const {llm, asks: cells} = mockLlm();
     const p = poolOn(llm, 5);
     await drive(p);
     // Target 5: below the mark (3) are the list's thirteen two-pair cells; each gets one batch of 8.
@@ -183,7 +115,7 @@ describe('the word pool (07 §5.4)', () => {
   });
 
   it('after a malformed answer it waits a minute, then five — a kick doesn’t hurry it — and goes on once it reads one', async () => {
-    const {llm, cells} = mockLlm((_, i) => (i < 2 ? '我不會出題。' : 'fresh'));
+    const {llm, asks: cells} = mockLlm((_, i) => (i < 2 ? '我不會出題。' : 'fresh'));
     const p = poolOn(llm, 5);
     await drive(p);
     expect(cells).toEqual([TWO_PAIR_CELLS[0]]);
@@ -221,8 +153,8 @@ describe('the word pool (07 §5.4)', () => {
 
   it('a cell that gives nothing new waits six hours, and the pool moves on to the next', async () => {
     // The first cell's batches only repeat the list's own pairs; the rest are fresh.
-    const {llm, cells} = mockLlm((request) =>
-      cellOf(request) === 'produce/easy'
+    const {llm, asks: cells} = mockLlm((request) =>
+      askOf(request) === 'produce/easy'
         ? JSON.stringify({
             pairs: [
               {a: '香蕉', b: '芭樂'},
@@ -243,21 +175,12 @@ describe('the word pool (07 §5.4)', () => {
   });
 
   it('stop() cancels the call in flight: nothing is written after it, and no failure is told', async () => {
-    let started = false;
-    const {llm} = mockLlm(
-      () => (_request, opts) =>
-        new Promise<string>((_resolve, reject) => {
-          started = true;
-          opts?.signal?.addEventListener('abort', () =>
-            reject(Object.assign(new Error('Request was aborted.'), {name: 'APIUserAbortError'})),
-          );
-        }),
-    );
+    const {llm, asks} = mockLlm(() => hanging());
     const p = poolOn(llm, 5);
     p.pool.kick();
     p.scheduler.advance(KICK_DELAY_MS);
     await flush();
-    expect(started).toBe(true);
+    expect(asks).toEqual(['produce/easy']);
     expect(p.pool.status().filling).toBe('produce/easy');
     p.pool.stop();
     await flush();
@@ -268,7 +191,7 @@ describe('the word pool (07 §5.4)', () => {
   });
 
   it('refills nothing with a target of 0', async () => {
-    const {llm, cells} = mockLlm();
+    const {llm, asks: cells} = mockLlm();
     const p = poolOn(llm, 0);
     p.pool.kick();
     expect(p.scheduler.pending()).toBe(0);
@@ -283,7 +206,7 @@ describe('the word pool through the core', () => {
   const {ming, hua, wang, amy} = PEOPLE;
 
   it('with the LLMs down, a game still starts from the stored pairs — and its deal kicks the pool', async () => {
-    const {llm, cells} = mockLlm(() => new Error('connect ECONNREFUSED 192.168.1.10:8000'));
+    const {llm, asks: cells} = mockLlm(() => new Error('connect ECONNREFUSED 192.168.1.10:8000'));
     const w = world({codes: ['4821'], games, wordLlm: llm});
     await w.say(ming, '/new 誰是臥底');
     for (const p of [hua, wang, amy]) await w.say(p, '/join 4821');

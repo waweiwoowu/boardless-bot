@@ -129,14 +129,18 @@ export function lobbyLines(settings: SpySettings, players: number, lang: Lang): 
       compositionLine(count, spiesOf(settings, count), settings.blank, lang) +
       (settings.spies === 0 ? t('（依人數）', ' (by the count)') : ''),
     t('題目：', 'Words: ') +
-      (settings.category === 'any'
-        ? t('隨機類別', 'any category')
-        : categoryName(settings.category, lang)) +
+      (settings.theme !== null
+        ? t(`主題「${settings.theme}」`, `the theme “${settings.theme}”`)
+        : settings.category === 'any'
+          ? t('隨機類別', 'any category')
+          : categoryName(settings.category, lang)) +
       t('・', ' · ') +
       (settings.difficulty === 'any'
         ? t('不限難度', 'any difficulty')
         : difficultyName(settings.difficulty, lang)) +
-      t('（詞語只有中文）', ' (the words are in Chinese)'),
+      (settings.theme !== null
+        ? t('（AI 出題，詞語只有中文）', ' (written by the AI, in Chinese)')
+        : t('（詞語只有中文）', ' (the words are in Chinese)')),
   ];
   const changes = houseRuleChanges(settings, lang);
   lines.push(
@@ -195,6 +199,8 @@ export function settingLabel(key: string, lang: Lang): string {
       return t('投票', 'Vote');
     case 'guessSeconds':
       return t('白板猜詞', 'The guess');
+    case 'theme':
+      return t('🎨 自訂主題', '🎨 Custom theme');
     default:
       return key;
   }
@@ -231,9 +237,21 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
     case 'voteSeconds':
     case 'guessSeconds':
       return typeof value === 'number' ? limit(value, lang) : String(value);
+    case 'theme':
+      return typeof value === 'string' && value !== '' ? value : t('無', 'none');
     default:
       return String(value);
   }
+}
+
+/** What to type for 🎨 自訂主題 (P6b): examples of a theme. */
+export function settingHint(key: string, lang: Lang): string | undefined {
+  return key === 'theme'
+    ? pick(lang)(
+        '例如：京都旅行、哈利波特、我們公司、夜市小吃——AI 會用它出題',
+        'e.g. a trip to Kyoto, Harry Potter, our office, night-market food — the AI writes words for it',
+      )
+    : undefined;
 }
 
 export function issueText(issue: Issue, lang: Lang): string {

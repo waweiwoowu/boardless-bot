@@ -35,3 +35,14 @@ export type ContentSource = (request: ContentRequest) => Content;
 
 /** The bot's content sources, by kind. */
 export type ContentSources = Readonly<Record<string, ContentSource>>;
+
+/** What a kind's preparation is asked before a start: the start's request, without the game's seed (not drawn yet). */
+export type PrepareRequest = Omit<ContentRequest, 'rng'>;
+
+/**
+ * Content that needs time before a deal (6b: a custom theme's batch from the local LLMs, 07 §5.4 — "the start becomes
+ * generate in the background, then start", 14 §7): a promise the table service waits on outside any handler, after
+ * which the source draws as usual; or undefined when the deal can draw now. Never rejects: a failure resolves, and the
+ * source deals what it has.
+ */
+export type ContentPrepare = (request: PrepareRequest) => Promise<unknown> | undefined;

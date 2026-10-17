@@ -112,6 +112,8 @@ export interface PairTags {
   id: number;
   category: string;
   difficulty: string;
+  /** The custom theme it was written for (P6b), when the table asked for one and got it. */
+  theme?: string;
 }
 
 export interface SpyState {
@@ -307,13 +309,7 @@ function initial(): SpyState {
 }
 
 /** The pair the bot drew (SetupInput.content): checked, since a bad one would deal nonsense. */
-function pairOf(content: unknown): {
-  id: number;
-  a: string;
-  b: string;
-  category: string;
-  difficulty: string;
-} {
+function pairOf(content: unknown): PairTags & {a: string; b: string} {
   const c = content as Record<string, unknown> | undefined;
   if (
     !c ||
@@ -333,6 +329,7 @@ function pairOf(content: unknown): {
     b: c.b,
     category: typeof c.category === 'string' ? c.category : '',
     difficulty: typeof c.difficulty === 'string' ? c.difficulty : '',
+    ...(typeof c.theme === 'string' && c.theme !== '' ? {theme: c.theme} : {}),
   };
 }
 
@@ -1084,7 +1081,12 @@ export const spyRules: GameModule<SpyState, SpyAction, SpyEvent, SpySettings, Sp
       mode,
       roles: pinRoles(rng.shuffle(roles), dev?.pins),
       words: civilianFirst ? {civilian: pair.a, spy: pair.b} : {civilian: pair.b, spy: pair.a},
-      pair: {id: pair.id, category: pair.category, difficulty: pair.difficulty},
+      pair: {
+        id: pair.id,
+        category: pair.category,
+        difficulty: pair.difficulty,
+        ...(pair.theme ? {theme: pair.theme} : {}),
+      },
     };
     return [dealt, nextRound(evolve(initial(), dealt), now, rng)];
   },

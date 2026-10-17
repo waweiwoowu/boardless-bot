@@ -10,12 +10,14 @@ import {
   normalizeWord,
   PROMPT_VERSION,
   type CellStock,
+  type Difficulty,
   type Llm,
   type RefillPlan,
 } from '@boardless/wordgen';
 import {errorText, type Log} from './log.js';
 import type {Scheduler} from './runtime/scheduler.js';
 import type {Store} from './store/database.js';
+import {THEME_CATEGORY} from './store/word-pairs.js';
 
 /** After a failed call (a server down, an answer the bot can't read), how long the pool waits — longer each time. */
 export const BACKOFF_MS: readonly number[] = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];
@@ -25,6 +27,19 @@ export const STALE_MS = 6 * 60 * 60_000;
 export const GAP_MS = 2_000;
 /** How long after a kick (the boot, a deal) a refill starts: kicks close together make one run. */
 export const KICK_DELAY_MS = 5_000;
+/** A custom theme's batch: the table waits this long for it at most, then deals from the list (07 §5.4). */
+export const THEME_WAIT_MS = 30_000;
+/** Pairs one theme batch asks for: a few games' worth (the screening and the review keep about half). */
+export const THEME_BATCH = 12;
+
+/** A custom theme: as the host typed it (the prompt's), and as compared (`word_pairs.theme`). */
+export interface Theme {
+  name: string;
+  key: string;
+}
+
+/** What a theme's batch gives once the pool has stopped: nothing, ever — no start follows a shutdown. */
+const NEVER = new Promise<number>(() => {});
 
 /** The word generator's LLM as the bot uses it: wordgen's `FailoverLlm` in the process, a mock in the tests. */
 export interface WordLlm extends Llm {
@@ -80,8 +95,77 @@ export class WordPool {
   private added = 0;
   /** Cells whose batch added nothing, and until when they wait. */
   private readonly stale = new Map<string, number>();
+  /** The custom themes being written now, by key: a second table asking for one waits on the same call. */
+  private readonly themes = new Map<string, Promise<number>>();
+  private readonly themeCalls = new Set<AbortController>();
 
   constructor(private readonly o: WordPoolOptions) {}
+
+  /**
+   * A batch for a custom theme (07 §5.4, the one call a start waits for): written, screened, reviewed and stored as
+   * the theme's, within {@link THEME_WAIT_MS}. Resolves with how many pairs it added — 0 when the LLMs failed or took
+   * too long, and the table deals from the list. Never rejects; outside the pool's queue, so a refill doesn't hold it.
+   * Once the pool has stopped (the process is exiting) it never settles, so no game starts during a shutdown. Logs
+   * neither the theme nor a word: the host typed one, the LLM wrote the others.
+   */
+  writeTheme(theme: Theme, difficulty: Difficulty): Promise<number> {
+    if (this.stopped) return NEVER;
+    const running = this.themes.get(theme.key);
+    if (running) return running;
+    const job = this.themeBatch(theme, difficulty).finally(() => this.themes.delete(theme.key));
+    this.themes.set(theme.key, job);
+    return job;
+  }
+
+  private async themeBatch(theme: Theme, difficulty: Difficulty): Promise<number> {
+    const {store, llm, log, scheduler} = this.o;
+    const call = new AbortController();
+    this.themeCalls.add(call);
+    const timer = scheduler.setTimeout(() => call.abort(), THEME_WAIT_MS);
+    const started = scheduler.now();
+    try {
+      const used = store.wordPairs.themeWords(theme.key);
+      const out = await generatePairs(
+        llm,
+        {theme: theme.name, difficulty, count: THEME_BATCH, examples: [], used},
+        {keys: store.wordPairs.keys(), words: new Set(used.map(normalizeWord))},
+        {signal: call.signal},
+      );
+      if (this.stopped) return NEVER;
+      const now = scheduler.now();
+      const added = store.wordPairs.addGenerated(
+        out.pairs,
+        {
+          category: THEME_CATEGORY,
+          difficulty,
+          model: out.model ?? llm.models.primary,
+          promptVersion: PROMPT_VERSION,
+          theme: theme.key,
+        },
+        now,
+      );
+      const dropped = Object.entries(out.rejected)
+        .map(([why, n]) => `${n} ${why}`)
+        .join(', ');
+      log(
+        `[words] theme: +${added} (asked ${THEME_BATCH}, got ${out.offered}` +
+          `${dropped ? `; dropped ${dropped}` : ''}) — ${out.model ?? llm.models.primary}, ` +
+          `${((now - started) / 1000).toFixed(1)} s`,
+      );
+      return added;
+    } catch (err) {
+      if (this.stopped) return NEVER;
+      log(
+        isAborted(err, call.signal)
+          ? `[words] theme: no answer within ${THEME_WAIT_MS / 1000} s; the table deals from the list`
+          : `[words] theme: failed (${errorText(err)}); the table deals from the list`,
+      );
+      return 0;
+    } finally {
+      scheduler.clearTimeout(timer);
+      this.themeCalls.delete(call);
+    }
+  }
 
   /** A refill soon (the boot, a deal): one run for kicks close together; nothing while one runs or the pool waits. */
   kick(): void {
@@ -98,6 +182,7 @@ export class WordPool {
     if (this.timer !== undefined) this.o.scheduler.clearTimeout(this.timer);
     this.timer = undefined;
     this.inFlight?.abort();
+    for (const call of this.themeCalls) call.abort();
     this.wake?.();
   }
 

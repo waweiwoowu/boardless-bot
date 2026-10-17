@@ -226,6 +226,18 @@ describe('the end (07 §4)', () => {
     expect(spyUi.peek!(v(s, 3), ctxFor(6, 'zh', 3))).toBe('平民：牛奶｜臥底：豆漿\n你是臥底');
   });
 
+  it('names a custom theme’s pair by its theme in the review (P6b)', () => {
+    const s = over();
+    const themed = {
+      ...s,
+      pair: {id: 9, category: 'theme', difficulty: 'medium', theme: '京都旅行'},
+    };
+    const [review] = spyUi.summary(spyRules.view(themed, 'omniscient'), ctxFor(6, 'zh'));
+    expect(review!.text).toContain('🔤 平民的詞：牛奶｜臥底的詞：豆漿（主題「京都旅行」・普通）');
+    const [en] = spyUi.summary(spyRules.view(themed, 'omniscient'), ctxFor(6, 'en'));
+    expect(en!.text).toContain('(the theme “京都旅行” · medium)');
+  });
+
   it('keeps the record to public facts during the game, and marks the spies’ side at the end', () => {
     let s = describeAll(dealt(SIX, {}, {mode: 'online'}), (seat) => `第${seat}句`);
     s = voteOut(s, 1, 2).state;
@@ -278,6 +290,37 @@ describe('the lobby and /stats', () => {
       '📜 本桌規則（和標準不同）：出局公布身分 不公布',
       '⏱️ 時限：描述 1 分・投票 45 秒',
     ]);
+  });
+
+  it('says a custom theme in the category’s place, and the 🎨 setting’s words (P6b)', () => {
+    const themed = {...spyRules.settings.defaults(6, 'in_person'), theme: '京都旅行'};
+    expect(spyUi.lobby!(themed, 6, 'zh')[1]).toBe(
+      '題目：主題「京都旅行」・不限難度（AI 出題，詞語只有中文）',
+    );
+    expect(spyUi.lobby!(themed, 6, 'en')[1]).toBe(
+      'Words: the theme “京都旅行” · any difficulty (written by the AI, in Chinese)',
+    );
+    expect(spyUi.settingLabel('theme', 'zh')).toBe('🎨 自訂主題');
+    expect(spyUi.settingValue('theme', '京都旅行', 'zh')).toBe('京都旅行');
+    expect(spyUi.settingValue('theme', null, 'zh')).toBe('無');
+    // The category doesn't apply while a theme is set: its stepper is left out.
+    const category = spyRules.settings.fields.find((f) => f.key === 'category')!;
+    expect(category.shown!(themed)).toBe(false);
+    const theme = spyRules.settings.fields.at(-1)!;
+    expect(theme).toMatchObject({key: 'theme', text: {max: 20}, needs: 'llm'});
+  });
+
+  it('keeps a stored theme only when it is one: trimmed, 1–20 characters', () => {
+    const parse = (theme: unknown) =>
+      spyRules.settings.schema.parse({...spyRules.settings.defaults(6, 'in_person'), theme}).theme;
+    expect(parse(' 京都旅行 ')).toBe('京都旅行');
+    expect(parse('一二三四五六七八九十一二三四五六七八九十')).toBe(
+      '一二三四五六七八九十一二三四五六七八九十',
+    );
+    expect(parse('一二三四五六七八九十一二三四五六七八九十一')).toBeNull();
+    expect(parse('   ')).toBeNull();
+    expect(parse(42)).toBeNull();
+    expect(parse(undefined)).toBeNull();
   });
 
   it('words a record: the sides, the roles, the votes, the spy’s rounds, the 白板’s guesses', () => {

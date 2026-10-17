@@ -140,8 +140,10 @@ export class BoardlessApp {
       tables.cancelRename(caller.user);
       return this.command(caller, m[1]!.toLowerCase(), (m[2] ?? m[3] ?? '').trim());
     }
-    // After ✏️ 改名字, the next text is the name — ahead of a move, table talk or anything else.
+    // After ✏️ 改名字, the next text is the name — ahead of a move, table talk or anything else; after a typed
+    // setting's button (6b: 🎨 自訂主題), it is that setting.
     if (tables.renameTyped(caller, text)) return;
+    if (tables.settingTyped(caller, text)) return;
     if (runner.typed(this.fresh(caller), text, caller.lang, this.o.now())) return;
     const user = this.fresh(caller);
     if (user.active_table_id === null) {
@@ -152,6 +154,11 @@ export class BoardlessApp {
     // At an online table, the rest is table talk (04 §8); in person, people talk out loud.
     if (tables.relay(caller, text)) return;
     this.reply(caller, messages(caller.lang).textAtTable());
+  }
+
+  /** Whether this user's next text is a typed setting's value (6b: 🎨 自訂主題), which the log masks. */
+  typingSetting(userId: number): boolean {
+    return this.o.tables.typingSetting(userId);
   }
 
   /** A sticker, a photo, a voice note…: the bot reads text and buttons only. */

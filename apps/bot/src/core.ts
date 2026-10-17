@@ -133,7 +133,12 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
         target: config.wordgenPoolTarget,
       })
     : undefined;
-  const words = new WordPairs({store, log, ...(pool ? {onDealt: () => pool.kick()} : {})});
+  const words = new WordPairs({
+    store,
+    log,
+    // With the LLMs (6b): a deal kicks the pool, and a custom theme's pairs are the pool's to write.
+    ...(pool ? {onDealt: () => pool.kick(), themes: pool} : {}),
+  });
   const wordSync = words.sync(scheduler.now());
   // Each game's pictures, read once: its placeholders (assets/manifest.json, 03 §3) and its role art under ART_DIR.
   const assets = new AssetCatalog(games.list(), log, config.artDir);
@@ -171,6 +176,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     onGameEnded: (end) => tables?.onGameEnded(end),
     onAfterDispatch: (gameId) => dev?.onAfterDispatch(gameId),
     content: {wordPair: words.source},
+    prepare: {wordPair: words.prepare},
     ...(devOwner === undefined || !devPrefs
       ? {}
       : {devOwner, devSight: () => devPrefs.sight(devOwner)}),
@@ -187,6 +193,8 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     ...(opts.shuffle ? {shuffle: opts.shuffle} : {}),
     ...(devPrefs && devOwner !== undefined ? {dev: {owner: devOwner, prefs: devPrefs}} : {}),
     words,
+    // What a setting may need of the bot (a field's `needs`): `llm`, 誰是臥底's custom theme, with the local LLMs.
+    capabilities: new Set(opts.wordLlm ? ['llm'] : []),
   });
   dev = devOn
     ? new DevTools({

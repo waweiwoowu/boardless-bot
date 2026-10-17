@@ -31,12 +31,15 @@ const settingsArb: fc.Arbitrary<SpySettings> = fc.record({
   describeSeconds: fc.constantFrom(0, 30, 60, 90),
   voteSeconds: fc.constantFrom(0, 15, 45, 90),
   guessSeconds: fc.constantFrom(0, 30, 60),
+  theme: fc.constantFrom<SpySettings['theme']>(null, '京都旅行'),
 });
 
 const PAIRS = [
   {id: 1, a: '牛奶', b: '豆漿', category: 'drink', difficulty: 'easy'},
   {id: 2, a: '水餃', b: '鍋貼', category: 'food', difficulty: 'medium'},
   {id: 3, a: '眉毛', b: '睫毛', category: 'body', difficulty: 'hard'},
+  // A custom theme's (P6b): its category is the theme's.
+  {id: 4, a: '金閣寺', b: '銀閣寺', category: 'theme', difficulty: 'medium', theme: '京都旅行'},
 ];
 
 /** A count and settings the game accepts: a deal that can't be made falls back to the count's own. */

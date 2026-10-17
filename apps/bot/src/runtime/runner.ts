@@ -43,7 +43,7 @@ import {
   type Audience,
   type TableContext,
 } from './context.js';
-import type {Content, ContentRequest, ContentSources} from './content.js';
+import type {Content, ContentPrepare, ContentRequest, ContentSources} from './content.js';
 import {pickPicture} from './pictures.js';
 import type {Scheduler} from './scheduler.js';
 
@@ -108,6 +108,8 @@ export interface RunnerOptions {
    * before the game's `setup`. A game whose kind has no source here can't start.
    */
   content?: ContentSources;
+  /** What a kind of content needs before a start (6b: a custom theme's batch), by kind: {@link prepare}. */
+  prepare?: Readonly<Record<string, ContentPrepare>>;
 }
 
 /**
@@ -244,6 +246,28 @@ export class GameRunner {
   /** How many games are being played (for `/health`). */
   count(): number {
     return this.live.size;
+  }
+
+  /**
+   * What a table's next deal needs before it can start (6b, 07 §5.4: a custom theme's pairs, written by the local
+   * LLMs): a promise for the table service to wait on outside any handler — then it starts as usual — or undefined
+   * when the start can deal now (no content, or none to prepare). Never rejects.
+   */
+  prepare(tableId: number, now: number): Promise<unknown> | undefined {
+    const {table, seats} = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const def = this.o.games.get(table.game_type);
+    const kind = def?.module.content;
+    const prepare = kind === undefined ? undefined : this.o.prepare?.[kind];
+    if (!def || !prepare) return undefined;
+    return prepare({
+      game: def.module.id,
+      tableId: table.id,
+      users: seats.flatMap((s) => (s.user_id === null ? [] : [s.user_id])),
+      settings: def.module.settings.schema.parse(JSON.parse(table.settings_json)),
+      players: seats.length,
+      mode: table.mode,
+      now,
+    });
   }
 
   /**
