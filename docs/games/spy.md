@@ -160,7 +160,10 @@ nothing on screen tells them apart. With the servers down nothing changes for a 
 我們公司, up to 20 characters. While set it replaces the category (the lobby says `題目：主題「京都旅行」…`). On ▶️ the bot
 asks the LLMs for a dozen pairs on the theme while every card says **🎲 AI 正在照主題出題，好了就開始（最多 30 秒）…**, and
 the game starts with one of them (the review names the theme); the next games deal the others without waiting. If no
-pair comes in 30 seconds, the game starts from the list and says so ("🎨 主題「…」這局沒出成題，改用一般題庫。"). Every table
+pair comes in 30 seconds (the bot asks twice if the first answer has nothing usable), the game starts from the list and
+says so — as it starts, and on the board for the whole game and in the review ("🎨 主題「…」這局沒出成題，用的是一般題庫的詞").
+The theme's words are its own: 量子力學 gets 薛丁格／海森堡 and 電子／光子, not everyday words. A very specialised theme at 簡單
+may still come back empty: try 普通. Every table
 that types the same theme shares its pairs. 🗑️ 不用了 on 🎨's question takes the theme back.
 
 ## Known issues (2026-10-17)

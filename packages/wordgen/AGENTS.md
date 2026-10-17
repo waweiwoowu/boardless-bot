@@ -10,7 +10,7 @@ src/words.ts          normalizeWord (VARIANTS folded), pairKey, pairProblem (07 
 src/pick.ts           pickPair: the pair a game is dealt, against what its table and players have seen (07 §5.5);
                       pickWidening: the same over lists that widen, narrowest first (Q49)
 src/llm.ts            6b: FailoverLlm, isAborted, modelNameWarnings — the reference's, ported (01 §4.9); the client types
-src/taiwan.ts         6b: toTaiwan — OpenCC s2twp, the variants folded, TAIWAN_WORDS (mainland → Taiwan)
+src/taiwan.ts         6b: toTaiwan — OpenCC s2tw (characters only), the variants folded, TAIWAN_WORDS (mainland → Taiwan)
 src/generate.ts       6b: the request (prompt, JSON schema), parsePairs, screenPairs, the review, generatePairs
 src/pool.ts           6b: nextRefill — which category × difficulty cell to ask for next, the smallest first
 ```
@@ -58,8 +58,10 @@ Pure but for the LLM it is handed: no network code of its own (the bot builds th
   then the model's own review, which can only drop pairs. Its raw text is never shown to a player.
 - **No word twice in a category** for the LLM's pairs (`Known.words` is the category's or the theme's) — not across the
   whole list as the static list's rule: a model can't meet that (the first dry run kept nothing).
-- **OpenCC's phrase table only for Simplified text** (`toTaiwan`; 18 F1: it rewrote 博客來 as 部落格來): a word already in
-  Traditional characters keeps its spelling; the map holds the Traditional forms of what the phrase table would fix.
+- **No OpenCC phrase table** (`toTaiwan`; 18 F1, F5: `s2twp` rewrote 博客來 as 部落格來 and 宏观 as 巨集觀): characters only;
+  the vocabulary the phrase table fixed (软件 → 軟體, 出租车 → 計程車) is in the map.
+- **A theme has its own prompts** (18 F3): the writer and the judge ask for the theme's own words, not everyday ones —
+  under the everyday rule 量子力學 kept nothing.
 - **`TAIWAN_WORDS` and `VARIANTS` are curated lists**, like the static pairs: a mainland word the review lets through
   (W4 in 18) goes into the map, keyed by OpenCC's output, folded.
 - **Bump `PROMPT_VERSION`** when the prompt changes: it is stored with each pair (`word_pairs.prompt_version`), so the

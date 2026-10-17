@@ -174,12 +174,12 @@ LLM word pairs) is built on the umbrella branch `feat/p6b-llm-words`** (2026-10-
 [07 §9](.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)): **Q50** decided first — **local LLMs
 only, a primary and a fallback** (`local-chat` at `192.168.1.10`, `.149` behind it; the config refuses an address off
 the LAN); the reference's `FailoverLlm` ported into wordgen; the generator — a zh-TW prompt with a JSON schema, OpenCC
-`s2twp` with a map of mainland words and 臺 → 台 folded (誰是臥底's comparison too), 07 §5.3's rules, no word twice in a
+(character for character, no phrase table) with a map of mainland words and 臺 → 台 folded (誰是臥底's comparison too), 07 §5.3's rules, no word twice in a
 category, and **a review by the model** — shaped by dry runs against the servers; **the pool** (`WordPool`), keeping every
 category × difficulty cell stocked with 10 pairs nobody has been dealt, the smallest cells first, in the background
 (kicked at boot and after each deal; with the LLMs down a start draws what is stored); `WORDGEN_*`; `/admin`'s words;
 **custom themes** (🎨 自訂主題 typed in ⚙️ — the engine's `SettingField.text` and `needs` — ▶️ waiting outside the handler
-up to 30 s for one batch, **schema v6** `word_pairs.theme`); 943 tests, the golden transcripts unchanged, the image booted
+up to 30 s for one batch, **schema v6** `word_pairs.theme`); 950 tests, the golden transcripts unchanged, the image booted
 (v0 → v6). **Q51** (its choices) **kept by the owner** (2026-10-17); its live checks
 ([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)) are next.
 **Still open:** P6 (6a's live check, 6b); from P4, online

@@ -19,7 +19,7 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
   nobody has been dealt, refilled once below half, **the thinnest first** (the static list's two-pair cells). The
   reference's `FailoverLlm` is ported (a failed primary hands the request to the fallback and is skipped for a minute).
   What the model writes is checked before it is kept: a zh-TW prompt with a JSON schema; converted to Taiwan's words
-  (OpenCC `s2twp`, 臺 → 台, and a map of mainland words: 地鐵 → 捷運, 菠蘿 → 鳳梨); 07 §5.3's rules with a blocklist; no pair
+  (OpenCC character for character, 臺 → 台, and a map of mainland words: 地鐵 → 捷運, 菠蘿 → 鳳梨, 軟件 → 軟體); 07 §5.3's rules with a blocklist; no pair
   already stored and no word the category already has; then **reviewed by the model** as a judge of 07 §5.1 — about half
   of a batch survives. Those pairs are dealt, rated and retired like the list's; a game never waits for them, and with
   the servers down it deals what is stored. `/admin` shows the pairs by source, which server answers and what the pool
@@ -27,7 +27,8 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 - **Custom themes for 誰是臥底 (P6b):** 🎨 自訂主題 in ⚙️, on a bot with its local LLMs — tap it, then send the theme
   (京都旅行, 哈利波特, up to 20 characters); it replaces the category. On ▶️ the LLMs write a dozen of the theme's pairs while
   every card says 🎲 AI 正在照主題出題 (30 s at most), and the game deals one of them — the review names the theme; the
-  next games deal the others at once. With no answer in time, the game starts from the list and says so. A theme's
+  next games deal the others at once. The words are the theme's own (its terms, people, places: 量子力學 → 薛丁格／海森堡); a batch with nothing usable is asked
+  again once; with no answer in time, the game starts from the list and says so on the board and in the review. A theme's
   pairs are kept apart from the deck (schema v6) and shared by every table typing the same theme; the typed theme is
   masked in the log like table talk.
 - **The engine's settings can be typed and can need the bot** (P6b): `SettingField.text` (the host's next message is
