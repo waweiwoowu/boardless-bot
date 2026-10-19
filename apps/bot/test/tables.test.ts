@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {tableCopy} from '../src/tables/copy.js';
+import {carrySettings} from '../src/tables/service.js';
 import {decodeCallback} from '../src/transport/callback.js';
 import {lobby, PEOPLE, world} from './helpers/world.js';
 
@@ -274,20 +275,43 @@ describe('host powers', () => {
     expect(w.last(hua)).toBe('只有房主可以這樣做');
   });
 
-  it('cycles a setting; switching the mode resets the settings to that mode’s defaults', async () => {
+  it('cycles a setting; switching the mode keeps what the host changed and moves the rest (Q52)', async () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua, wang]);
     await w.tap(ming, '設定');
+    expect(w.pinned(ming)[0]).toContain('（切換模式：你改過的設定會保留，其他的換成該模式的預設）');
     await w.tap(ming, '投票時限');
     expect(JSON.parse(w.tableOf(ming)!.settings_json)).toMatchObject({voteSeconds: 30});
+    // The host changed the vote's time: it stays when the table goes online.
     await w.tap(ming, '模式');
     expect(w.tableOf(ming)).toMatchObject({mode: 'online'});
     expect(JSON.parse(w.tableOf(ming)!.settings_json)).toEqual({
       rounds: 3,
       oracle: true,
-      voteSeconds: 60,
+      voteSeconds: 30,
     });
     expect(w.pinned(hua)[0]).toContain('房主：小明　模式：線上');
+    // And back: still the host's.
+    await w.tap(ming, '模式');
+    expect(JSON.parse(w.tableOf(ming)!.settings_json)).toMatchObject({voteSeconds: 30});
+  });
+
+  it('carries the host’s settings over a mode switch, the rest to the new mode’s defaults (Q52)', () => {
+    const inPerson = {reveal: true, endAt: 'three', timers: false, voteSeconds: 45, theme: null};
+    const online = {reveal: true, endAt: 'three', timers: true, voteSeconds: 45, theme: null};
+    // The friends' table (2026-10-18): 不公布 and 人數一樣多 set in person, then 線上.
+    expect(carrySettings({...inPerson, reveal: false, endAt: 'parity'}, inPerson, online)).toEqual({
+      reveal: false,
+      endAt: 'parity',
+      timers: true,
+      voteSeconds: 45,
+      theme: null,
+    });
+    // Timers the host turned on in person stay on back from 線上's default; a value equal to both defaults stays.
+    expect(carrySettings({...online, timers: false}, online, inPerson)).toMatchObject({
+      timers: false,
+    });
+    expect(carrySettings(online, online, inPerson)).toEqual(inPerson);
   });
 
   it('arranges the seats in the order the host taps them (04 §5)', async () => {

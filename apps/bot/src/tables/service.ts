@@ -1626,13 +1626,20 @@ export class TableService {
     if (arg === 'ax') return show({kind: 'seats', order: []});
     const game = this.o.games.get(table.game_type)!;
     if (arg === 'sm') {
+      // Q52 (the friends' games on prod, 2026-10-18: 不公布 and 人數一樣多 lost on the way to 線上): what the host changed
+      // stays; only a setting still at the old mode's default takes the new mode's (the timers follow the mode).
       const mode: Mode = table.mode === 'online' ? 'in_person' : 'online';
       const players = store.seats.list(table.id).length;
+      const settings = carrySettings(
+        this.settingsOf(table, game),
+        game.module.settings.defaults(players, table.mode) as Record<string, unknown>,
+        game.module.settings.defaults(players, mode) as Record<string, unknown>,
+      );
       store.transaction(() => {
         store.tables.setMode(table.id, mode, now);
         store.tables.setSettings(
           table.id,
-          JSON.stringify(game.module.settings.defaults(players, mode)),
+          JSON.stringify(game.module.settings.schema.parse(settings)),
           now,
         );
       });
@@ -1926,4 +1933,20 @@ export class TableService {
       this.o.outbox.send(a.chatId, {text: notice, silent: true});
     }
   }
+}
+
+/**
+ * The settings after a switch between 面對面 and 線上 (Q52, 2026-10-19): each setting the host changed stays as it is; one
+ * still at the old mode's default takes the new mode's — so the timers come on for 線上 and go for 面對面, while 不公布
+ * or 人數一樣多 set before the switch survive it. Until Q52 every setting went back to the new mode's defaults.
+ */
+export function carrySettings(
+  current: Record<string, unknown>,
+  oldDefaults: Record<string, unknown>,
+  newDefaults: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {...newDefaults};
+  for (const [key, value] of Object.entries(current))
+    if (JSON.stringify(value) !== JSON.stringify(oldDefaults[key])) out[key] = value;
+  return out;
 }

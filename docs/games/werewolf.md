@@ -191,7 +191,8 @@ the election, counts the votes and announces every result, so nobody sits out to
 | ⏱️ 時限 (timers) | 關 · 開 — each on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕** (one step; ➖ stops at the shortest time) and **不限時** on the middle button — pressed again, it gives back the time set before (that stage alone untimed; the host's ⏭️ still works): 夜晚 30 s–3 min, 發言 30 s–4 min, 投票 15 s–1 min 30 s, 遺言／技能 30 s–2 min. A timed prompt counts down its last 10 seconds (10, then every second from 5) | 開 online (1 min · 1 min 30 s · 45 s · 1 min), 關 in person |
 | ⭐ 警長 (the sheriff) | 選 · 不選 | 選 |
 
-Switching 模式 (面對面 / 線上) applies that mode's defaults. The **house rules** (📜 本桌規則 ›) start at the standard
+Switching 模式 (面對面 / 線上) keeps every setting the host changed and gives the others that mode's defaults (Q52: the
+timers come on for 線上, a house rule set before the switch stays). The **house rules** (📜 本桌規則 ›) start at the standard
 ones the owner accepted ([06 §3](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md)); the
 lobby card lists any the host changed:
 

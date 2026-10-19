@@ -412,6 +412,10 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 
 ### Changed
 
+- **Switching 面對面 ↔ 線上 keeps the host's settings (Q52, `fix/p6-live-checks`).** Every setting went back to the new
+  mode's defaults, so the friends' house rules (不公布, 人數一樣多) were lost on the way to 線上 (2026-10-18). Now a
+  setting the host changed stays, and one still at the old mode's default takes the new mode's — the timers come on for
+  線上 as before. The ⚙️ note says so.
 - **Schema v6** (P6b): `word_pairs.theme`, a custom theme's pairs kept apart. The deploy migrates prod's v5 volume; the
   image before can't start on it after, so a rollback means the nightly backup from before the deploy.
 - **Words are compared with the characters Taiwan writes both ways folded** (P6b: 臺/台, 裏/裡, …), in the word list's
@@ -576,6 +580,9 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 
 ### Fixed
 
+- **A custom theme typed at an online table is logged as a typed setting (`fix/p6-live-checks`).** The friends'
+  games on `@BoardlessBot` (2026-10-18) logged the host's 聖經 as `(text at an online table)`: masked all the same, but
+  named as table talk. The log now says `(a typed setting)` whatever the mode.
 - **Werewolf: 上帝視角 no longer shows every role during a dying player's own last words (`feat/live-check-2`).** At a
   table where the dead see all (the online default), a dead player's 👁 showed every role from the moment of death — so
   during their badge, their last words, a hunter's or wolf king's aim and a white wolf king's take. The sight now

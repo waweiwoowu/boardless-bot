@@ -253,8 +253,10 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 - **Lobby seats are 1…N without gaps** (`seats.remove` renumbers); during a game they are frozen; seats that left are
   removed when the game ends.
 - **The host's menus** (⚙️ settings, 🔀 clockwise seats, 👥 players → kick / host transfer) are drawn on the host's own
-  lobby card; the menu state is in memory (a restart shows the main card). Changing the mode resets the settings to
-  that mode's defaults.
+  lobby card; the menu state is in memory (a restart shows the main card). **Changing the mode keeps what the host
+  changed** (Q52, `carrySettings`): a setting still at the old mode's default takes the new mode's (the timers), any other
+  stays — until 2026-10-19 every setting went back to the defaults, and the friends lost their house rules on the way to
+  線上.
 - **🏁 asks where it was pressed** (the owner's check, 2026-10-11: a question sent as a new message under a card at the
   top of the chat went unseen, and 🏁 was pressed five times): 🏁 結束牌桌 on the lobby or post-game card turns the
   host's own card into the question (`{kind: 'close'}`, ✅ `closeyes`, 取消 back to the card), and 🏁 結束本局 on the

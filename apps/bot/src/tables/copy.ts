@@ -104,8 +104,8 @@ export function tableCopy(lang: Lang) {
       t('模式：', 'Mode: ') + (mode === 'online' ? t('線上', 'online') : t('面對面', 'in person')),
     modeNote: () =>
       t(
-        '（切換模式會套用該模式的預設設定）',
-        '(switching the mode resets the settings to its defaults)',
+        '（切換模式：你改過的設定會保留，其他的換成該模式的預設）',
+        "(switching the mode keeps what you changed; the rest takes that mode's defaults)",
       ),
     seatsMenu: () =>
       t(
