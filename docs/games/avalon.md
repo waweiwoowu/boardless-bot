@@ -204,9 +204,8 @@ fixed (`fix/p5-review`, merged as PR #19; 14 §10): **online, a typed "ok" or "�
 (in person typing still votes); the team's ✅ is never grey (plain until the team is full; a press says how many are
 missing); in person a good player's ❌ gets the popup anyone gets for a refused tap — "這一下沒有作用：按 👁 看為什麼" — and
 👁 then says why, once; **a departed Assassin's call passes** to the evil team's lowest-numbered seat still at the table
-(its 👁 says so), and a player who leaves gets no result in the statistics. What remains:
+(its 👁 says so), and a player who leaves gets no result in the statistics; Telegram Web shows every prompt. What remains:
 
-- **Telegram Web** (web.telegram.org) is yet to be checked with the plain ✅ — until then, play on the phone app.
 - **The vote prompt shows your own vote** ("你投了：✅ 贊成") until the reveal: keep your phone to yourself.
 
 ## Statistics
