@@ -412,6 +412,10 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 
 ### Changed
 
+- **Switching 面對面 ↔ 線上 keeps the host's settings (Q52, `fix/p6-live-checks`).** Every setting went back to the new
+  mode's defaults, so the friends' house rules (不公布, 人數一樣多) were lost on the way to 線上 (2026-10-18). Now a
+  setting the host changed stays, and one still at the old mode's default takes the new mode's — the timers come on for
+  線上 as before. The ⚙️ note says so.
 - **Schema v6** (P6b): `word_pairs.theme`, a custom theme's pairs kept apart. The deploy migrates prod's v5 volume; the
   image before can't start on it after, so a rollback means the nightly backup from before the deploy.
 - **Words are compared with the characters Taiwan writes both ways folded** (P6b: 臺/台, 裏/裡, …), in the word list's
