@@ -249,6 +249,21 @@ describe('secrets stay out of the log (S6)', () => {
     await t.send(textUpdate('hello'));
     expect(t.logs).toContain(`[bot] ${AMY.id} -> hello`);
   });
+
+  it('names a typed setting as one at an online table too, not as table talk (6b, the friends’ games)', async () => {
+    const t = setup({}, undefined, [spyGame as GameDef], mockLlm().llm);
+    await t.send(textUpdate('/new 誰是臥底'));
+    t.store.tables.setMode(t.store.tables.openByCode('4821')!.id, 'online', T0);
+    await t.send(callbackUpdate(button(t, AMY.id, '設定')));
+    await t.send(callbackUpdate(button(t, AMY.id, '自訂主題')));
+    await t.send(textUpdate('我們公司的尾牙'));
+    expect(t.logs).toContain(`[bot] ${AMY.id} -> (a typed setting)`);
+    expect(t.logs).not.toContain(`[bot] ${AMY.id} -> (text at an online table)`);
+    expect(t.logs.some((l) => l.includes('尾牙'))).toBe(false);
+    // Set: the next text is the online table's talk again, masked as such.
+    await t.send(textUpdate('hello'));
+    expect(t.logs).toContain(`[bot] ${AMY.id} -> (text at an online table)`);
+  });
 });
 
 describe('who reaches the bot', () => {

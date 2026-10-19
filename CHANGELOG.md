@@ -576,6 +576,9 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 
 ### Fixed
 
+- **A custom theme typed at an online table is logged as a typed setting (`fix/p6-live-checks`).** The friends'
+  games on `@BoardlessBot` (2026-10-18) logged the host's 聖經 as `(text at an online table)`: masked all the same, but
+  named as table talk. The log now says `(a typed setting)` whatever the mode.
 - **Werewolf: 上帝視角 no longer shows every role during a dying player's own last words (`feat/live-check-2`).** At a
   table where the dead see all (the online default), a dead player's 👁 showed every role from the moment of death — so
   during their badge, their last words, a hunter's or wolf king's aim and a white wolf king's take. The sight now
