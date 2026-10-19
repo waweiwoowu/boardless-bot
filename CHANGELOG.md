@@ -460,7 +460,7 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
   message is currently not supported" (P5's live check), which made Werewolf's night, the 上警 choice, every vote and
   the badge, and Avalon's team, unusable there until a pick. A ✅ that can't do anything yet is now a plain button
   (green once there is a pick) whose press says why — "先點一位玩家（或 🙅），再按 ✅ 確定", or the team's count.
-  `UiButton` has no `disabled` kind any more.
+  `UiButton` has no `disabled` kind any more. Checked live on Telegram Web (2026-10-06).
 - **The host's 🔔 and ⏭️ at night (Q21).** Whom Werewolf awaits at night is a secret, so the host's controls no longer
   follow it: 🔔 and ⏭️ stay on the host's board all night; 🔔 answers "🔔 已提醒還沒確定的玩家" (no number, in the log
   neither); ⏭️ waits for the shortest night plus 30 s — or 20 s after a 🔔 — and says when it can; a ⏭️ with nobody

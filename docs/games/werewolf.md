@@ -359,9 +359,8 @@ Anything else — a good player at night, someone out of turn, anyone during a v
 fixed (`fix/p5-review`, merged as PR #19; 14 §10): no grey ✅ (a ✅ before a pick is plain and says "先點一位玩家"); after ✅ your
 night prompt no longer says whom you picked (👁 does); in person a refused tap's popup is the same for everyone —
 "這一下沒有作用：按 👁 看為什麼" — and 👁 then says why, once; the host's 🔔/⏭️ at night as above; anyone may aim at a
-death step; a player who leaves can be taken out (🚪) and gets no result; self-votes are a house rule. What remains:
+death step; a player who leaves can be taken out (🚪) and gets no result; self-votes are a house rule; Telegram Web shows every prompt (checked 2026-10-06). What remains:
 
-- **Telegram Web** (web.telegram.org) is yet to be checked with the plain ✅ — until then, play on the phone app.
 - **In person, a refused tap at night still tells something**: a villager's pick is never refused, so a neighbour who
   sees "這一下沒有作用" on your screen knows you have a role (not which). Tap carefully — the witch waits for
   "🐺 狼人：已經決定了".
