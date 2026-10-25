@@ -101,8 +101,9 @@ the model writes (OpenCC, Taiwan's words, 07 §5.3's rules) and has it reviewed,
 difficulty cell stocked in the background — the smallest first — `WORDGEN_*`, `/admin`'s words, and custom themes
 (🎨 in ⚙️, the start waiting up to 30 s for one batch; schema v6); 950 tests; Q51 kept by the owner; its live checks
 ([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)) pass (W1–W12, 2026-10-17), their findings
-fixed on the branch; merged (PR #26) and deployed (2026-10-17, schema v6); what is left of P6 is played on prod with the
-friends ([17 §9](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md), on `fix/p6-live-checks`). No release yet: **`v0.1.0` is the whole plan** (P0–P7),
+fixed on the branch; merged (PR #26) and deployed (2026-10-17, schema v6); played on prod with the friends (2026-10-18, four;
+2026-10-25, ten online — [17 §10–§11](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)), Q52 built
+(a mode switch keeps the host's settings, PR #27); left: `/leave` mid-game and the reveal off, then `v0.1.0-alpha.6`. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
 and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` =
 Werewolf, `-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live
 checks' fixes; all five tagged) — so P6, 誰是臥底, ends with **`-alpha.6`**. The plan and its progress:
