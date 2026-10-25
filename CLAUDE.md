@@ -189,8 +189,9 @@ theme's own words with both of a pair in it, `/admin` asking each server, the dr
 ([17 §9–§11](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)): 2026-10-18 (four friends, a theme
 of theirs, a retirement; **Q52** decided and built — a mode switch keeps the host's settings — merged as PR #27, `d73d7ce`,
 prod since 2026-10-19) and 2026-10-25 (**ten friends online**: the 白板's guess, the word-leak refusal, the timers'
-defaults, the take-back). **Left of P6:** `/leave` mid-game, the reveal off and Q52 seen live — the owner alone on the test
-bot ([17 §12](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)); then `v0.1.0-alpha.6` on `d73d7ce`.
+defaults, the take-back). The owner's solo check the same night ([17 §13](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)):
+Q52 and the reveal off pass; `/leave` mid-game needs a second person (the table closes when its last person leaves), so
+it waits for the next game night. **Next: `v0.1.0-alpha.6`** on `d73d7ce`, the build prod runs, then P7.
 **Still open:** P6 (6a's live check, 6b); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
