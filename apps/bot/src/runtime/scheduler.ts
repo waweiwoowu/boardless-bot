@@ -73,13 +73,6 @@ export class ManualScheduler implements Scheduler {
     return this.advance(0);
   }
 
-  /** When the next timer falls due, or undefined with none (the load test advances straight to it). */
-  nextAt(): number | undefined {
-    let at: number | undefined;
-    for (const t of this.timers) if (at === undefined || t.at < at) at = t.at;
-    return at;
-  }
-
   /** Timers waiting. */
   pending(): number {
     return this.timers.length;
