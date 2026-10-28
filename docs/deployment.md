@@ -108,8 +108,14 @@ A bot that is down can't tell anyone — nor can a PC that slept, lost power or 
 set (P7), the bot pings that URL every minute **while it is healthy** (`/health`'s 200: long polling, a poll within
 90 s), and a monitor outside this PC alerts the owner when the pings stop. A deaf bot stops pinging too.
 
+Why it matters: Docker's restart policy and `/health` only help while the PC is up, and nobody looks at them. Without a
+heartbeat the first sign of a dead bot is a friend at a game night saying "the bot doesn't answer" — on a trip, far from
+the PC. A "dead man's switch" outside the PC turns the silence into an email or a Telegram message from someone else's bot.
+
 Once, with [healthchecks.io](https://healthchecks.io) (free for a few checks; any monitor that takes a GET works):
 
+0. **Sign up** at healthchecks.io (email, or "Sign in with Google/GitHub"); it makes a first project, and the address
+   you signed up with is already an email integration.
 1. **Add Check**: period **1 minute**, grace **5 minutes** (a deploy's restart takes well under that); name it
    `@BoardlessBot`. Under Integrations, add where the alert goes — email, or healthchecks.io's own Telegram bot.
 2. Copy the check's ping URL (`https://hc-ping.com/<uuid>`) into `.env.production` as `HEARTBEAT_URL`. It is a secret
