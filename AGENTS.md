@@ -254,7 +254,7 @@ decisions. A new initiative gets a new folder. Current:
   announcements come from the difference between a seat's view before and after a dispatch. The omniscient view
   exists only once a game has an outcome. **Avalon quest cards are never revealed** — not after the game, not in
   stats, not to the player who played one; their values are erased from the event log when the quest resolves
-  (Avalon's `scrub`), and a card is final on the tap (a second card could only come from an evil seat).
+  (Avalon's `scrub`), or when a game ends early mid-quest (`scrubEnded`, P7), and a card is final on the tap (a second card could only come from an evil seat).
 - **`dispatch()` is synchronous.** No `await` between reading state and committing its events. **Every message leaves
   through the outbox**, after the commit ("commit, then send"): never call the Bot API from a handler or a service —
   the one exception is a button's answer, which comes straight from the dispatch result. Never await network or LLM

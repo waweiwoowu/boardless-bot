@@ -762,6 +762,7 @@ export class GameRunner {
     const {store} = this.o;
     store.transaction(() => {
       store.games.abort(gameId, reason, now);
+      this.scrubEnded(live.def, gameId);
       store.tables.bumpStep(live.game.table_id, now);
       store.tables.setStatus(live.game.table_id, 'finished', now);
     });
@@ -990,6 +991,11 @@ export class GameRunner {
     const {store} = this.o;
     let resumed = 0;
     let ended = 0;
+    try {
+      this.scrubEndedBefore();
+    } catch (err) {
+      this.o.log(`[game] the ended games' scrub failed: ${errorText(err)}`);
+    }
     for (const game of store.games.playing()) {
       const def = this.o.games.get(game.game_type);
       let why: string;
@@ -1346,11 +1352,50 @@ export class GameRunner {
     return {state, seq};
   }
 
+  /**
+   * A game ended early: what its module's `scrubEnded` names is rewritten (P7, R26 — Avalon's unresolved quest
+   * cards). Inside the caller's transaction. Returns how many events it rewrote.
+   */
+  private scrubEnded(def: GameDef, gameId: number): number {
+    const {module} = def;
+    if (!module.scrubEnded) return 0;
+    const {store} = this.o;
+    const history = () =>
+      store.games
+        .events(gameId)
+        .map((row) => ({seq: row.seq, event: JSON.parse(row.payload_json) as GameEvent}));
+    const rewrites = module.scrubEnded(history);
+    for (const {seq, event} of rewrites) store.games.rewrite(gameId, seq, JSON.stringify(event));
+    return rewrites.length;
+  }
+
+  /**
+   * At boot: the games ended early **before** a build had `scrubEnded` still hold what it erases (R26), so each is
+   * scrubbed once — a clean log rewrites nothing, so this costs a read per such game and changes nothing after the
+   * first boot. Logs how many games it cleaned, never what.
+   */
+  private scrubEndedBefore(): void {
+    const {store} = this.o;
+    let cleaned = 0;
+    for (const def of this.o.games.list()) {
+      if (!def.module.scrubEnded) continue;
+      for (const game of store.games.abortedOfType(def.module.id)) {
+        store.transaction(() => {
+          if (this.scrubEnded(def, game.id) > 0) cleaned += 1;
+        });
+      }
+    }
+    if (cleaned > 0)
+      this.o.log(`[game] erased what ${cleaned} game(s) ended early still held (D10)`);
+  }
+
   /** A game recovery can't load: ended in the database, its prompts closed, its players told. */
   private endUnloaded(game: GameRow, reason: string, now: number): void {
     const {store} = this.o;
     store.transaction(() => {
       store.games.abort(game.id, reason, now);
+      const def = this.o.games.get(game.game_type);
+      if (def) this.scrubEnded(def, game.id);
       store.tables.bumpStep(game.table_id, now);
       store.tables.setStatus(game.table_id, 'finished', now);
     });

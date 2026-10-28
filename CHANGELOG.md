@@ -596,6 +596,10 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 
 ### Fixed
 
+- **A quest card left by an Avalon game ended mid-quest (P7, R26).** A 🏁, an idle game or a closing table during a
+  quest left the cards already played in the database's log (no screen showed them; the owner could read them there).
+  The engine's new `scrubEnded` erases them in the commit that ends the game, and the boot cleans the games ended before
+  (`[game] erased what N game(s) ended early still held`).
 - **A custom theme typed at an online table is logged as a typed setting (`fix/p6-live-checks`).** The friends'
   games on `@BoardlessBot` (2026-10-18) logged the host's 聖經 as `(text at an online table)`: masked all the same, but
   named as table talk. The log now says `(a typed setting)` whatever the mode.

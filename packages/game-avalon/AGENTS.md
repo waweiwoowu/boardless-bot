@@ -21,7 +21,8 @@ before the bot or the console sees it.
 
 - **Quest cards are never attributed (D10, S8).** A card's value is in the state only until its quest resolves;
   `QuestResolved` keeps the number of Fails, the state drops the cards, and `scrub` erases every value from the stored
-  log in the same commit. No view holds a card — not the member's own, not the omniscient one — and nothing the member
+  log in the same commit; a game **ended early** mid-quest has the cards already played erased in the commit that ends
+  it (`scrubEnded`, P7 — R26; and at boot for games an older build ended). No view holds a card — not the member's own, not the omniscient one — and nothing the member
   sees afterwards (the retired prompt, the toast) says which card it was. **A card is final on the tap**: only an evil
   player could ever change one, so a second card event from a seat would mark it evil.
 - **The same quest prompt for every member (S4).** Good and evil members get identical buttons and text; a good

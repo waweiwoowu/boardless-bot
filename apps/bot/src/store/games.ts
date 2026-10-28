@@ -124,6 +124,13 @@ export class GameRepo {
   }
 
   /** The table's most recent game. */
+  /** Every game ended early, of one type (P7: their logs are checked for a secret left at boot, R26). */
+  abortedOfType(gameType: string): GameRow[] {
+    return this.db
+      .prepare("SELECT * FROM games WHERE status = 'aborted' AND game_type = ? ORDER BY id")
+      .all(gameType) as GameRow[];
+  }
+
   latestOfTable(tableId: number): GameRow | undefined {
     return this.db
       .prepare('SELECT * FROM games WHERE table_id = ? ORDER BY id DESC LIMIT 1')

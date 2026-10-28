@@ -457,6 +457,52 @@ describe('/role and /history', () => {
   });
 });
 
+describe('a game ended mid-quest (P7, R26: D10 for an early end)', () => {
+  async function midQuest() {
+    const {w, gameId, roles} = await started();
+    const good = roles.findIndex((r) => !evil(r)) + 1;
+    const bad = roles.findIndex((r) => evil(r)) + 1;
+    await w.say(ming, `${good} ${bad}`);
+    await w.tap(ming, '確認隊伍');
+    await voteAll(w, [true, true, true, true, true]);
+    const g = FIVE[good - 1]!;
+    await w.tap(g, g.lang === 'en' ? 'Success' : '成功');
+    const cards = () =>
+      w.store.games
+        .events(gameId)
+        .filter((e) => e.type === 'QuestCardPlayed')
+        .map((e) => (JSON.parse(e.payload_json) as {card: unknown}).card);
+    expect(cards()).toEqual(['success']);
+    return {w, gameId, cards};
+  }
+
+  it('erases the cards already played in the commit that ends it, and its record still replays', async () => {
+    const {w, gameId, cards} = await midQuest();
+    w.runner.abort(gameId, 'host_ended', w.scheduler.now());
+    await w.settle();
+    expect(w.store.games.get(gameId)).toMatchObject({status: 'aborted'});
+    expect(cards()).toEqual([null]);
+    // The record of the ended game is rebuilt from the scrubbed log, every role out (15 §5).
+    expect(w.runner.history(w.tableOf(ming)!.id, ming.id, 'zh')).toBeTruthy();
+  });
+
+  it('erases them at boot for a game ended before this build (the log as an older build left it)', async () => {
+    const {w, gameId, cards} = await midQuest();
+    // An older build: the game ended without the scrub.
+    w.runner.stop();
+    w.store.games.abort(gameId, 'host_ended', w.scheduler.now());
+    expect(cards()).toEqual(['success']);
+    const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
+    again.runner.recover(again.scheduler.now());
+    expect(cards()).toEqual([null]);
+    expect(again.logs).toContain('[game] erased what 1 game(s) ended early still held (D10)');
+    // Once clean, a later boot rewrites nothing and says nothing.
+    const third = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
+    third.runner.recover(third.scheduler.now());
+    expect(third.logs.some((l) => l.includes('ended early still held'))).toBe(false);
+  });
+});
+
 describe('a restart mid-quest (03 §6)', () => {
   it('resumes the quest, and still erases the cards when it resolves', async () => {
     const {w, gameId, roles} = await started();
