@@ -25,6 +25,9 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
   down can't message anyone. A failing ping is logged once, and its recovery; `/health` gains `heartbeat` (`lastOk`,
   `failures`, `skipped`). The URL is kept like a token: only its host is ever printed. `docs/deployment.md` ("The
   external heartbeat").
+- **A players' guide in 繁體中文 (P7):** `docs/players.zh-TW.md` (玩家指南), one page to hand a new player — joining (a
+  code, `/join`, a link), the role card and 👁, the board and `/table`, in person and online, the end and its 👍/👎,
+  `/stats`, `/top`, `/rules`, and how not to give a role away. The 誰是臥底 guide's known issues are brought up to date.
 - **A load test (P7, 14 C11).** `apps/bot/test/load.test.ts`: ten tables at once (four 狼人殺 of twelve, three 阿瓦隆 of
   ten, three 誰是臥底 of eight — 102 people) against a transport like Telegram's, on one manual clock: every game ends, no
   flood limit is hit at the default 25 calls a second, nothing is lost; a player waits 0.7 s for their buttons at the

@@ -166,13 +166,14 @@ The theme's words are its own: 量子力學 gets 薛丁格／海森堡 and 電�
 may still come back empty: try 普通. Every table
 that types the same theme shares its pairs. 🗑️ 不用了 on 🎨's question takes the theme back.
 
-## Known issues (2026-10-17)
+## Known issues (2026-10-28)
 
-- **Checked live in part** ([17](../../.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)): four
-  friends in person and the owner with fake players (the 白板's guess included); online play and a six-person table are
-  still to come (six people in person is P6a's exit). **The LLM's pairs and custom themes** (6b) are tested against mock
-  LLMs and tried against the owner's servers while building; their live checks are
-  [18](../../.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)'s.
+- **Checked live** ([17](../../.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md), P6's checks
+  done 2026-10-27): friends in person (four, then six and more) and **ten online** on `@BoardlessBot`, the 白板's guess,
+  the word-leak refusal, the timers, the reveal off, `/leave` mid-round and mid-vote; **the LLM's pairs and custom
+  themes** ([18](../../.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md), W1–W13).
+- **Big online games are long** (17 O8): nine or ten players typing with 三人局 took 22 and 32 minutes. For shorter games:
+  📜 臥底獲勝 → 人數一樣多, fewer spies, or in person.
 - **The LLM's taste:** about one pair in ten that survives the checks is still odd (a word few Taiwanese use, two things
   not quite alike). 👎 them: three net 👎 retire a pair.
 - **A 👍/👎 pressed just as the host starts the next game is lost** (it answers "expired"): rate before the rematch
