@@ -25,6 +25,10 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
   down can't message anyone. A failing ping is logged once, and its recovery; `/health` gains `heartbeat` (`lastOk`,
   `failures`, `skipped`). The URL is kept like a token: only its host is ever printed. `docs/deployment.md` ("The
   external heartbeat").
+- **Telegram's errors by kind on `/health` (P7, 17 O9).** `metrics.telegramErrorKinds` counts each failed Bot API call
+  as `<method> <code>: <description>` (numbers folded to `#`), the most frequent first, at most 30 kinds; the log says
+  each kind once per boot (`[telegram] first … since the boot`). The friends' online evening left 114 errors and no
+  word on what they were: now a harmless `message is not modified` is told from a fault.
 - **誰是臥底's word pairs from the local LLMs (P6b, `feat/p6b-llm-words`).** With `WORDGEN_LLM_*` set, the bot asks the
   owner's two **local** servers — a primary and a fallback (Q50), never a hosted API: the boot refuses an address off
   the LAN — for more pairs, **in the background**: every category × difficulty keeps `WORDGEN_POOL_TARGET` (10) pairs

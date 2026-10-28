@@ -225,7 +225,7 @@ async function main(): Promise<void> {
 
   bot = new Bot<BotContext>(config.telegramBotToken);
   // The counter first: auto-retry, installed after it, wraps it, so every retried attempt is counted.
-  countApiCalls(bot.api, metrics);
+  countApiCalls(bot.api, metrics, Date.now, log);
   installAutoRetry(bot.api);
   const api = bot.api;
   const dev = core.dev !== undefined;

@@ -1,7 +1,7 @@
 import {Api, HttpError} from 'grammy';
 import {describe, expect, it} from 'vitest';
 import type {BotConfig} from '../src/config.js';
-import {Metrics} from '../src/metrics.js';
+import {MAX_ERROR_KINDS, Metrics} from '../src/metrics.js';
 import {
   countApiCalls,
   installAutoRetry,
@@ -233,6 +233,52 @@ describe('countApiCalls', () => {
     await expect(api.sendMessage(1, 'a')).rejects.toThrow(/Forbidden/);
     await expect(api.sendMessage(1, 'b')).rejects.toBeInstanceOf(HttpError);
     expect(metrics.snapshot()).toMatchObject({telegramCalls: 2, telegramErrors: 2, telegram429: 0});
+  });
+
+  it('counts the errors by kind, numbers folded, and logs each kind once (P7, 17 O9)', async () => {
+    const api = new Api('TEST:TOKEN');
+    const answers = [
+      {ok: false, error_code: 400, description: 'Bad Request: message to edit not found'},
+      {ok: false, error_code: 400, description: 'Bad Request: message to edit not found'},
+      {
+        ok: false,
+        error_code: 429,
+        description: 'Too Many Requests: retry after 7',
+        parameters: {retry_after: 7},
+      },
+      {
+        ok: false,
+        error_code: 429,
+        description: 'Too Many Requests: retry after 12',
+        parameters: {retry_after: 12},
+      },
+    ];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    api.config.use(() => Promise.resolve(answers.shift() as any));
+    const metrics = new Metrics();
+    const lines: string[] = [];
+    countApiCalls(api, metrics, Date.now, (line) => lines.push(line));
+    await expect(api.editMessageText(1, 2, 'a')).rejects.toThrow();
+    await expect(api.editMessageText(1, 2, 'b')).rejects.toThrow();
+    await expect(api.sendMessage(1, 'c')).rejects.toThrow();
+    await expect(api.sendMessage(1, 'd')).rejects.toThrow();
+    expect(metrics.snapshot().telegramErrorKinds).toEqual({
+      'editMessageText 400: Bad Request: message to edit not found': 2,
+      'sendMessage 429: Too Many Requests: retry after #': 2,
+    });
+    expect(lines).toEqual([
+      '[telegram] first editMessageText 400: Bad Request: message to edit not found since the boot',
+      '[telegram] first sendMessage 429: Too Many Requests: retry after # since the boot',
+    ]);
+  });
+
+  it('keeps at most MAX_ERROR_KINDS kinds; the rest are "other"', () => {
+    const metrics = new Metrics();
+    for (let i = 0; i < MAX_ERROR_KINDS + 5; i++)
+      metrics.telegramError(false, `kind ${'x'.repeat(i)}`);
+    const kinds = metrics.snapshot().telegramErrorKinds;
+    expect(Object.keys(kinds)).toHaveLength(MAX_ERROR_KINDS + 1);
+    expect(kinds.other).toBe(5);
   });
 
   it('stamps each successful poll instead of counting it as a call', async () => {
