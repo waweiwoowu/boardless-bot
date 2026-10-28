@@ -38,6 +38,38 @@ What it does:
 
 `:latest` is always the image prod runs, so a plain `docker compose up -d` never changes the version.
 
+## Rehearse on staging first
+
+**Staging** is the prod image on the **test** bot (`@BoardlessTestBot`): the build prod is about to run, against its
+own database, before anyone at a game night sees it. Rehearse every release there, and any deploy that changes a game
+or a migration.
+
+Once: `Copy-Item .env.staging.example .env.staging` and fill in the **test** bot's token (the one in `.env`) and
+`OWNER_TELEGRAM_ID`; `pnpm env:check` compares it with its template.
+
+```powershell
+scripts\staging-up.bat           # build this working tree as boardless-bot:candidate (and :<version>-<sha>), run it
+scripts\staging-up.bat <tag>     # run an image that already exists, no build
+docker compose -f docker-compose.staging.yml logs -f
+docker compose -f docker-compose.staging.yml down       # stop it; add -v to delete the staging database
+```
+
+What it does:
+
+1. Checks `.env.staging` exists, and **refuses while the dev bot runs** (something answers on `127.0.0.1:8090`): the
+   two share the test token, and a token allows one poller (the second gets HTTP 409).
+2. Without a tag: builds `boardless-bot:candidate` and names it `<version>-<sha>` too (`-dirty` is warned about).
+3. Starts it as its own compose project, `boardless-staging` — `APP_ENV=staging`, the volume `boardless-data-staging`,
+   `/health` on `127.0.0.1:18091` — and waits until it is healthy, then prints its boot log and `/health`. It never
+   touches prod's container, `:latest` or `boardless-data`, and it never restarts by itself (a restart would knock the
+   dev bot off).
+
+**The rehearsal:** on the test bot, `/new`, a short game played to the end (fake players are off in staging: a second
+phone, or a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
+`-dirty`. If it passes, **deploy that exact image** — `scripts\docker-up.bat <version>-<sha>` — not a new build. Stop
+staging before you start `scripts\dev.bat` again. Staging's database survives `down`, so the next build migrates it as
+prod's will be migrated: a migration is rehearsed too.
+
 ## Deploy a tagged build by name
 
 Images are named `boardless-bot:<version>-<sha>` when they are built (`0.1.0-c0db0cb`). A release or pre-release tag
@@ -172,5 +204,6 @@ It replays each finished game from its first event and rewrites only `game_playe
 ## Dev beside prod
 
 The dev bot (`scripts\dev.bat`, the test bot's token, `localhost:8090`) and the prod container (`@BoardlessBot`,
-`127.0.0.1:18090`) run side by side: different tokens, ports and databases. Another bot's containers keep
+`127.0.0.1:18090`) run side by side: different tokens, ports and databases. Staging (`127.0.0.1:18091`) shares the
+dev bot's token, so it runs instead of the dev bot, never beside it. Another bot's containers keep
 `18080`/`18081` and its dev bot `8080`.

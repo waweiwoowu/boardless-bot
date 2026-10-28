@@ -302,15 +302,14 @@ it authorises the **file edits only** — not the branch, commit, tag, push or G
 5. The GitHub release notes, condensed from `docs/release-notes/vX.Y.Z.md`.
 
 Then list the **post-merge commands**. Tag the release PR's **merge commit on `main`**, only after CI is green on it
-and after a **rehearsal on the test bot**: the staging profile once P7 adds it; before that, the release image run
-against `@BoardlessTestBot` (stop `scripts\dev.bat` first — same token) with a short game played end to end:
+and after a **rehearsal on staging** — the release image on `@BoardlessTestBot` (stop `scripts\dev.bat` first —
+same token) with a short game played end to end ([docs/deployment.md](docs/deployment.md#rehearse-on-staging-first)):
 
 ```powershell
 git switch main; git pull
-node scripts\image-tag.mjs     # BOT_VERSION, BOT_REVISION and BOT_BUILD_TAG for this commit (no -dirty)
-docker build -f apps\bot\Dockerfile --build-arg VERSION=X.Y.Z --build-arg REVISION=<sha> -t boardless-bot:X.Y.Z-<sha> .
-docker run --rm --env-file .env -e APP_ENV=staging -e DATA_DIR=/data -p 127.0.0.1:18091:8090 boardless-bot:X.Y.Z-<sha>
-# play a short game on @BoardlessTestBot, then Ctrl+C
+scripts\staging-up.bat         # builds boardless-bot:candidate = boardless-bot:X.Y.Z-<sha> (no -dirty), runs it
+# play a short game on @BoardlessTestBot, /stats; then:
+docker compose -f docker-compose.staging.yml down
 git tag -a vX.Y.Z -m "vX.Y.Z"
 git push origin vX.Y.Z
 ```
@@ -356,7 +355,9 @@ pnpm art:check --list             # the role pictures in art/ (or a delivery's f
 Windows scripts: `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs),
 `scripts\console.bat` (builds the packages, runs the console) and `scripts\docker-up.bat` (builds
 `boardless-bot:<version>-<sha>` and deploys it as `:latest`, keeping the outgoing image as `:previous`;
-`docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back). `node scripts\image-tag.mjs`
+`docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back) and `scripts\staging-up.bat`
+(P7: builds `boardless-bot:candidate`, also `<version>-<sha>`, and runs it on the test bot as project
+`boardless-staging`, `127.0.0.1:18091`; refuses while the dev bot runs). `node scripts\image-tag.mjs`
 prints the build tag.
 
 ## Environment notes

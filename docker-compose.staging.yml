@@ -1,0 +1,54 @@
+# STAGING: the prod image on the TEST bot (@BoardlessTestBot), a rehearsal before a release (P7).
+# Start it with scripts\staging-up.bat: it checks the files below, builds, and waits until healthy.
+#
+# Its own compose project (`name:` below), so it never touches prod's container, image tag or database:
+#   container  boardless-staging-boardless-bot-1   (prod: boardless-boardless-bot-1)
+#   image      boardless-bot:candidate             (prod: boardless-bot:latest)
+#   database   volume boardless-data-staging       (prod: boardless-data)
+# Keep it in step with docker-compose.yml: only the lines marked STAGING differ.
+#
+# It shares the TEST token with scripts\dev.bat, and a token allows one polling process: the bot that starts
+# second knocks the first off (Telegram 409), and the one knocked off exits.
+#   Logs:  docker compose -f docker-compose.staging.yml logs -f
+#   Stop:  docker compose -f docker-compose.staging.yml down    (-v also deletes the staging database)
+name: boardless-staging
+
+services:
+  boardless-bot:
+    build:
+      context: .
+      dockerfile: apps/bot/Dockerfile
+      args:
+        VERSION: ${BOT_VERSION:-}
+        REVISION: ${BOT_REVISION:-}
+    # STAGING: its own tag, so a staging build never replaces the image prod runs. staging-up.bat builds
+    # :candidate (also tagged :<version>-<sha>, the tag docker-up.bat then deploys); `staging-up.bat <tag>` runs an
+    # existing image instead.
+    image: boardless-bot:${BOT_IMAGE_TAG:-candidate}
+    # STAGING: copy .env.staging.example to .env.staging (the TEST bot's token).
+    env_file: .env.staging
+    environment:
+      # Container-critical values, pinned here so a mis-copied env file can't break them (these win).
+      # STAGING: prod's paths and defaults; APP_ENV=staging marks the bot's texts as a test bot's (🧪) and keeps
+      # the dev tools off, as in prod.
+      APP_ENV: staging
+      TZ: Asia/Taipei
+      HEALTH_PORT: '8090'
+      DATA_DIR: /data
+      ART_DIR: /art
+    volumes:
+      # STAGING: its own database. The name differs from prod's volume too, so not even a project-name mix-up can
+      # mount the prod database. It survives `down`, so the next build migrates it, as prod's will be.
+      - boardless-data-staging:/data
+      - ./art:/art:ro
+    # STAGING: /health for this PC only, at http://127.0.0.1:18091/health. Prod keeps 18090, the dev bot 8090;
+    # 18080/18081 are another bot's.
+    ports:
+      - '127.0.0.1:18091:8090'
+    # STAGING: never restart by itself. It shares the test token with the dev bot, so a restart (after a crash, a
+    # reboot or a Docker Desktop restart) would knock the dev bot off, and 409s would loop.
+    restart: 'no'
+
+volumes:
+  boardless-data-staging:
+    name: boardless-data-staging

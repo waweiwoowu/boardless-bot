@@ -23,16 +23,18 @@ the `*.example` templates. The source of truth for parsing and defaults is
 
 Same variable names, different **defaults**. The profile is `APP_ENV`: `dev`, `staging` or `prod` (a typo fails the
 boot). Unset, it is `prod` inside a Linux container (`/.dockerenv`, or `DATA_DIR=/data`) and `dev` everywhere else,
-including any Windows host. **Staging** (P7) runs the prod image on the test bot, so it takes prod's defaults.
+including any Windows host. **Staging** (P7: `docker-compose.staging.yml`, `scripts\staging-up.bat`,
+`.env.staging`) runs the prod image on the test bot, so it takes prod's defaults
+([deployment.md](deployment.md#rehearse-on-staging-first)).
 
 | | Dev | Staging / prod |
 |---|---|---|
 | `APP_ENV` | `dev` | pinned by compose |
-| `DATA_DIR` | `<repo>/data` | `/data` (the `boardless-data` volume in prod) |
+| `DATA_DIR` | `<repo>/data` | `/data` (the `boardless-data-staging` volume in staging, `boardless-data` in prod) |
 | `ART_DIR` | `<repo>/art` | `/art` (the repo's `art/` folder, mounted read-only by compose) |
-| `/health` listens on | `127.0.0.1` only | every interface; compose publishes it on `127.0.0.1:18090` (prod) |
+| `/health` listens on | `127.0.0.1` only | every interface; compose publishes it on `127.0.0.1:18091` (staging) or `127.0.0.1:18090` (prod) |
 | Bot profile texts | 🧪 test-bot name and texts | prod (`APP_ENV=prod`) or 🧪 (staging) |
-| Games offered | 阿瓦隆, 狼人殺 and the dev-only toy game (多數決) | 阿瓦隆 and 狼人殺 (staging also the toy game); never the toy game in prod |
+| Games offered | 阿瓦隆, 狼人殺, 誰是臥底 and the dev-only toy game (多數決) | 阿瓦隆, 狼人殺 and 誰是臥底 (staging also the toy game); never the toy game in prod |
 | Dev tools (fake players, `/dev`, 🎭, 矛盾 and 🔮) | on (`DEV_FAKE_PLAYERS`) | off; refused in prod |
 
 ## Boot checks
@@ -56,7 +58,7 @@ It **warns** on the remaining crossovers: `APP_ENV=dev` with `DATA_DIR=/data` on
 `DATA_DIR` other than the `/data` volume, a test bot with `WHITELIST_ENABLED=false`, a token with no
 `OWNER_TELEGRAM_ID`, a word-generator primary with no fallback, and a model a server doesn't list.
 
-`pnpm env:check` compares `.env` and `.env.production` (and `.env.staging`, from P7) with their templates **by key
+`pnpm env:check` compares `.env` and `.env.production` and `.env.staging` with their templates **by key
 name**, never values: a key the template has but the file lacks fails the check.
 
 ## Environment variables

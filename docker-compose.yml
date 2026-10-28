@@ -1,5 +1,5 @@
 # PROD: the bot on the production token (@BoardlessBot), deployed with scripts\docker-up.bat (docs/deployment.md).
-# P7 adds docker-compose.staging.yml: the same image on the test bot, as a release rehearsal.
+# docker-compose.staging.yml runs the same image on the test bot, as a rehearsal (scripts\staging-up.bat).
 # The project name is pinned, so the container keeps its name whatever this folder is called.
 name: boardless
 
