@@ -19,6 +19,12 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
   `127.0.0.1:18091`, `.env.staging` from `.env.staging.example`), waits until it is healthy and prints its boot log;
   it refuses while the dev bot runs (the same token) and never restarts by itself. A release is rehearsed there, then
   `scripts\docker-up.bat <version>-<sha>` deploys that exact image. `docs/deployment.md` ("Rehearse on staging first").
+- **An external heartbeat (P7, 10 R-O4).** With `HEARTBEAT_URL` set (a healthchecks.io check, or any monitor a GET
+  reaches), the bot pings it every `HEARTBEAT_INTERVAL_SECONDS` (60) while it is healthy — long polling, a poll within
+  90 s — so a monitor outside the PC alerts the owner when the bot is down, deaf, or on a PC that slept: a bot that is
+  down can't message anyone. A failing ping is logged once, and its recovery; `/health` gains `heartbeat` (`lastOk`,
+  `failures`, `skipped`). The URL is kept like a token: only its host is ever printed. `docs/deployment.md` ("The
+  external heartbeat").
 - **誰是臥底's word pairs from the local LLMs (P6b, `feat/p6b-llm-words`).** With `WORDGEN_LLM_*` set, the bot asks the
   owner's two **local** servers — a primary and a fallback (Q50), never a hosted API: the boot refuses an address off
   the LAN — for more pairs, **in the background**: every category × difficulty keeps `WORDGEN_POOL_TARGET` (10) pairs

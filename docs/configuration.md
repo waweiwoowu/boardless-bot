@@ -103,6 +103,8 @@ answers like an unknown command.
 |---|---|---|
 | `ART_DIR` | `<repo>/art` (`/art` in the container) | The role pictures: `<game>/roles/<role>/` and `<game>/extras/<name>/`, any number of PNG or JPEG pictures under any names, read once at boot; a missing folder means the placeholders only. Its folders are in git, its pictures are not, and it is never in the image — compose mounts the repo's `art/` read-only. How to add pictures: [role-art.md](role-art.md); `pnpm art:check` reports on it. A relative path resolves against the repo root; on Windows in dev, never `/art` (that is `C:\art`). |
 | `BACKUP_KEEP_DAYS` | `14` | Nightly backups of the database — one per day, from 04:00 in `TZ` — go to `DATA_DIR/backups` (`/data/backups` in the volume) and are kept this many days (1–365); the newest always stays. The owner's `/admin backup` takes one at once. |
+| `HEARTBEAT_URL` | unset (none) | P7: **the external heartbeat** — a monitor's ping URL (healthchecks.io's `https://hc-ping.com/<uuid>`, or any URL a GET reaches). While the bot is healthy (`/health`'s 200) it is pinged every `HEARTBEAT_INTERVAL_SECONDS`; a monitor that hears nothing alerts the owner — a bot that is down, deaf or on a PC that slept can't message anyone. An unhealthy bot doesn't ping. **Keep it like a token**: in the env file only; the log, the banner and `/health` name its host, never its path ([deployment.md](deployment.md#the-external-heartbeat)). An http(s) URL, or the boot fails. |
+| `HEARTBEAT_INTERVAL_SECONDS` | `60` | How often the heartbeat pings (30–3600). Set the monitor's period to match and its grace to a few minutes, so a deploy's restart doesn't alert. |
 
 ### 誰是臥底's word generator (P6b)
 
@@ -128,8 +130,8 @@ before), as in P6a; with the LLMs down, games still start from what is stored.
 
 `GET /health` answers JSON — `status`, `version`, `revision`, `appEnv`, `telegram`, `bot`, `lastPollSecAgo`,
 `db.schemaVersion`, `uptimeSec`, `tables` (`open`, `playing`), `games` (being played), `outbox` (`queued`,
-`inFlight`, `calls`, `failed`, `dropped`) and the in-process `metrics` (updates, handler errors, Telegram calls,
-errors, 429s).
+`inFlight`, `calls`, `failed`, `dropped`), `heartbeat` (P7: `lastOk`, `failures` in a row, `skipped` while unhealthy;
+null without `HEARTBEAT_URL`) and the in-process `metrics` (updates, handler errors, Telegram calls, errors, 429s).
 It is **200** only while the bot is long polling and a poll succeeded within 90 s, otherwise **503** with
 `status: "degraded"` — so Docker marks a deaf bot unhealthy. `telegram` is `disabled` (no token), `starting`,
 `polling` or `stopped`.

@@ -102,6 +102,25 @@ The boot banner's first line names the build (`starting boardless 0.1.0+3f1c2ab 
 says which migrations ran. `/health` is 503 while the bot can't poll Telegram (see
 [configuration.md](configuration.md#health)).
 
+## The external heartbeat
+
+A bot that is down can't tell anyone — nor can a PC that slept, lost power or lost its network. With `HEARTBEAT_URL`
+set (P7), the bot pings that URL every minute **while it is healthy** (`/health`'s 200: long polling, a poll within
+90 s), and a monitor outside this PC alerts the owner when the pings stop. A deaf bot stops pinging too.
+
+Once, with [healthchecks.io](https://healthchecks.io) (free for a few checks; any monitor that takes a GET works):
+
+1. **Add Check**: period **1 minute**, grace **5 minutes** (a deploy's restart takes well under that); name it
+   `@BoardlessBot`. Under Integrations, add where the alert goes — email, or healthchecks.io's own Telegram bot.
+2. Copy the check's ping URL (`https://hc-ping.com/<uuid>`) into `.env.production` as `HEARTBEAT_URL`. It is a secret
+   of sorts — anyone with it can ping — so it goes nowhere else: the banner, the log and `/health` name the host only.
+3. `scripts\docker-up.bat`. The banner says `heartbeat: hc-ping.com every 60 s while healthy`; within a minute the
+   check turns green, and `/health`'s `heartbeat.lastOk` has a time.
+
+To see it alert: `docker compose stop`, wait past the grace, check the alert came, `docker compose start`. A failing
+ping is logged once (`[heartbeat] ping to hc-ping.com failed: …`), and its recovery once. Staging and dev leave it
+unset.
+
 ## Stop, restart, roll back
 
 ```powershell

@@ -28,6 +28,8 @@ export function testConfig(overrides: Partial<BotConfig> = {}): BotConfig {
     wordgenLlmTimeoutMs: 60_000,
     wordgenLlmFallbackCooldownMs: 60_000,
     wordgenPoolTarget: 10,
+    heartbeatUrl: undefined,
+    heartbeatIntervalSeconds: 60,
     ...overrides,
   };
 }

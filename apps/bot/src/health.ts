@@ -1,6 +1,7 @@
 import {createServer, type Server} from 'node:http';
 import type {BuildInfo} from './build-info.js';
 import type {AppEnv} from './config.js';
+import type {HeartbeatStatus} from './heartbeat.js';
 import type {MetricsSnapshot} from './metrics.js';
 import type {OutboxStats} from './transport/outbox.js';
 
@@ -27,6 +28,8 @@ export interface HealthState {
   metrics?: () => MetricsSnapshot;
   /** Open tables, games in play and the outbox (P1): what the bot is doing right now. */
   activity?: () => Activity;
+  /** The external heartbeat (P7), when `HEARTBEAT_URL` is set. */
+  heartbeat?: () => HeartbeatStatus;
 }
 
 /** The live load, for `/health` (03 §13). */
@@ -50,6 +53,13 @@ export interface HealthReport {
  * so the container is "healthy" once Telegram can reach it, and Docker shows a deaf bot as unhealthy. The body
  * also says which build and profile is running, so "what does prod run?" is one `curl` away.
  */
+/** `/health`'s 200: long polling, and a poll succeeded within {@link POLL_STALE_MS} (the heartbeat asks it too). */
+export function isHealthy(state: HealthState, now: number): boolean {
+  const lastPollAt = state.metrics?.().lastPollAt ?? null;
+  const pollClock = Math.max(lastPollAt ?? 0, state.telegramSince);
+  return state.telegram === 'polling' && now - pollClock < POLL_STALE_MS;
+}
+
 export function healthReport(
   state: HealthState,
   build: BuildInfo | undefined,
@@ -58,8 +68,8 @@ export function healthReport(
   const metrics = state.metrics?.() ?? null;
   const activity = state.activity?.() ?? null;
   const lastPollAt = metrics?.lastPollAt ?? null;
-  const pollClock = Math.max(lastPollAt ?? 0, state.telegramSince);
-  const healthy = state.telegram === 'polling' && now - pollClock < POLL_STALE_MS;
+  const healthy = isHealthy(state, now);
+  const heartbeat = state.heartbeat?.() ?? null;
   return {
     httpStatus: healthy ? 200 : 503,
     body: {
@@ -78,6 +88,15 @@ export function healthReport(
       maintenance: activity?.maintenance ?? null,
       lastBackup:
         activity?.lastBackupAt == null ? null : new Date(activity.lastBackupAt).toISOString(),
+      heartbeat:
+        heartbeat === null
+          ? null
+          : {
+              lastOk:
+                heartbeat.lastOkAt === null ? null : new Date(heartbeat.lastOkAt).toISOString(),
+              failures: heartbeat.failures,
+              skipped: heartbeat.skipped,
+            },
       metrics,
     },
   };

@@ -77,6 +77,16 @@ describe('healthReport', () => {
     });
   });
 
+  it('says nothing of a heartbeat without one, and what it did with one (P7)', () => {
+    expect(healthReport(state(), build, T0).body.heartbeat).toBeNull();
+    const heartbeat = () => ({lastOkAt: T0, failures: 2, skipped: 1});
+    expect(healthReport(state({heartbeat}), build, T0).body.heartbeat).toEqual({
+      lastOk: new Date(T0).toISOString(),
+      failures: 2,
+      skipped: 1,
+    });
+  });
+
   it('is 503 while booting and after shutdown', () => {
     for (const telegram of ['starting', 'stopped'] as const) {
       expect(healthReport(state({telegram}), build, T0).httpStatus).toBe(503);
