@@ -493,7 +493,7 @@ export class TableService {
     }
   }
 
-  /** `/history` and 📜: the record of the game being played, or of the table's last game (04 §11). */
+  /** The post-game card's 📜: the record of the table's last game (04 §11; `/history` until P7). */
   history(caller: Caller): void {
     const copy = tableCopy(caller.lang);
     const seated = this.seated(caller.user);

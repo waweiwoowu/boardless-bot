@@ -141,8 +141,8 @@ Adding pictures: [role-art.md](../role-art.md).
 
 `/role` (the role card again) · `/table` (the board and your open prompt again) · `/rules` (the rules, with this table's settings; away from a table,
 a button per game) · `/leave`. The vote track (public facts during the game, every role after it) is a button, **📜
-本局紀錄** — on the vote section, the review and the post-game card; `/history` is retired (it still answers, unlisted,
-until P7 removes it). Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
+本局紀錄** — on the vote section, the review and the post-game card; `/history` is gone (unlisted since Q28, removed in
+P7). Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
 buttons — the host makes a table public with 📣 公開 on the lobby card (tables are private by default).
 The host's board carries 🏁 to end a game early (it asks on the board itself: 🏁 確定結束 or 取消).
 

@@ -15,7 +15,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │                 gamesFor: Avalon, Werewolf and 誰是臥底 in every profile, the toy game outside prod
   ├─ app.ts         BoardlessApp: the router — commands, typed input, buttons (the console drives it too)
   ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep,
-  │                 /role and /history (📜)
+  │                 /role and 📜 (the record)
   │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
   ├─ runtime/       GameRunner: start, dispatch, effects, deadlines, recovery, the record, the dev hooks
   │    context.ts     a table's seats, names and audience                scheduler.ts  real / manual clock
@@ -88,7 +88,7 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   `Rejection`: the player gets its words as a quiet reply (seat 12 at a ten-seat table). An accepted move's reply is
   sent **before** its effects (`dispatch`'s `beforeEffects`), so a typed last vote gets "✅ 已投票" above the prompt it
   opens, not below it (P3's live checks). Every reply to typed game
-  input, and `/history` during a game, ends with the `/table` hint: it lands between the sections and the prompt, and
+  input ends with the `/table` hint: it lands between the sections and the prompt, and
   `/table` (`resend`) lines them up again.
 - **A game's typed commands** (P5: Werewolf's `/boom`, `/duel 5`): the router tries `runner.command()` after the bot's
   own commands (never instead of one), for a user seated at a game whose `commands` name it; the game's `command` gives
@@ -132,7 +132,7 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   (fake leaders move the step meanwhile). `setup` gets `now + INTRO_MS`, so the first stage's deadline counts from
   the intro's end. An early end (`abort`) sends a held chat only the reason. The intro lives in memory: recovery
   lines every chat up, and `resync` edits the role card in place, which removes a ▶️ left by the restart.
-- **The record** (`history()`, for `/history` and 📜): the live game from the seat's view; else the table's last game
+- **The record** (`history()`, for 📜 — `/history` until P7): the live game from the seat's view; else the table's last game
   rebuilt from its snapshot and log — the omniscient view once it has an outcome (S2); one ended early (aborted) shows
   every role too, through the game's `reveal` (15 §5: nobody plays it on), else the public view — drawn with the seats
   as `game_players` recorded them (the table may have renumbered since). `role()` sends
@@ -160,7 +160,7 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   table's last game (omniscient: it is over), ⬅️ 回到復盤 (`rvback`) back (`drawReview`, `reviews` in memory). After a
   restart a press rebuilds the review from the log (`lastFinished`). `flushOutro` (a new game, closing) retires every
   review without its button (`retireReviews`); one the restart forgot keeps a button that has expired (the slot isn't
-  live). `/history` is unlisted (menu, `/help`, "did you mean") but still answers until P7.
+  live). `/history`, unlisted since (menu, `/help`, "did you mean"), is removed in P7: typed, it is any unknown command.
 - **📜 on the last section:** when the game has a `history`, the runtime adds 📜 本局紀錄 (`h:…:rec`) to the last
   section; a press (`showRecord`, answered by state) draws that slot as the record, with ⬅️ (`h:…:sec`) to go back —
   per game and chat, in memory, redrawn with every dispatch like any section; the end draws it back without 📜.

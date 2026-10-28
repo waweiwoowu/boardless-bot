@@ -2,7 +2,7 @@
 # 1 Morgana, 2 Merlin, 3 Servant, 4 Percival, 5 Assassin; 3 leads first. On the way: the lobby's roles line, the
 # role cards with what each role knows, a team picked by taps and one typed (with a typo first), votes by button and
 # by typing, a changed vote, the identical quest prompt and a good player's refused Fail, two rejections in a row,
-# /role, /history, the bot restarting mid-vote, then three successes, the Assassin changing their mind, the miss,
+# /role, the bot restarting mid-vote, then three successes, the Assassin changing their mind, the miss,
 # the review with the vote track, and 📜 on the post-game card.
 /new 阿瓦隆
 :join 1000 4
@@ -67,12 +67,10 @@ y
 :tap Reject
 :as 5
 :tap Approve
-# Rejected twice: 1 小明 leads. Mid-vote, 3 looks at the vote track and 2 at the role card again.
+# Rejected twice: 1 小明 leads. Mid-vote, 2 looks at the role card again.
 :as 1
 1 2 3
 :tap 確認
-:as 3
-/history
 :as 2
 /role
 :as 1

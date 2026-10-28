@@ -594,6 +594,11 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 - **The vote section says it is the last vote.** Titled 📊 上次投票結果, without the 🗳️ of the vote prompt it looked
   like, and once the quest is over it ends with how it went: "→ 1、2、3 號出任務：✅ 成功（0 張失敗）".
 
+### Removed
+
+- **`/history` (P7, Q28).** Unlisted since the two-account live check — 📜 本局紀錄 on the last section, the review and
+  the post-game card shows the record in place — it is removed now; typed, it gets the unknown-command answer.
+
 ### Fixed
 
 - **A quest card left by an Avalon game ended mid-quest (P7, R26).** A 🏁, an idle game or a closing table during a

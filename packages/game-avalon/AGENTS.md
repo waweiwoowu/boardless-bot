@@ -51,7 +51,7 @@ before the bot or the console sees it.
 - **Taking a team back (the friends' house rule, 2026-10-04):** during the vote the leader's prompt also offers
   ↩️ (`withdraw`, arg `w`), once per leader's turn (`withdrawn`), until the last vote is in. `TeamWithdrawn` sends the
   stage back to `team:R-A` with the team as the draft: the proposal is dropped (the next keeps its number — no
-  rejection), its votes are never revealed, and `withdrawals` keeps the public record (`/history`: "↩️ 撤回"). The
+  rejection), its votes are never revealed, and `withdrawals` keeps the public record (📜 本局紀錄: "↩️ 撤回"). The
   vote prompts are deleted like any finished prompt; the re-proposed team's vote prompt says what happened. Fake leaders never use it. A state
   from before has neither field and offers it.
 - **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same

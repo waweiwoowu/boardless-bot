@@ -44,7 +44,6 @@
 :tap 結束發言
 :tap 🤖 阿福
 :tap ✅ 確定
-/history
 :tap 看身分
 :edits on
 :tap 🤖 大雄

@@ -336,8 +336,6 @@ describe('a table of Avalon', () => {
     expect(table.status).toBe('playing');
     expect(w.runner.gameOf(table.id)).toBe(gameId + 1);
     expect(w.texts(hua).filter((t) => t.startsWith('🎭'))).toHaveLength(2);
-    await w.say(hua, '/history');
-    expect(w.last(hua)).toBe(`📜 投票紀錄｜阿瓦隆 4821\n\n（還沒有任何提案）\n\n${HINT}`);
   });
 });
 
@@ -392,8 +390,8 @@ describe('the vote section and the board’s quest log, edited in place', () => 
   });
 });
 
-describe('/role and /history', () => {
-  it('/role sends the role card again (the old one deleted); /history shows the public record', async () => {
+describe('/role, and /history gone', () => {
+  it('/role sends the role card again (the old one deleted)', async () => {
     const {w} = await started();
     const card = w.transport.messages(hua.id)[1]!;
     await w.say(hua, '/role');
@@ -404,14 +402,19 @@ describe('/role and /history', () => {
       protect: true,
       text: `${card.message.text}\n${HINT}`,
     });
+  });
+
+  it('answers /history like any unknown command (P7, Q28): 📜 shows the record instead', async () => {
+    const {w} = await started();
+    const logged = w.logs.length;
     await w.say(hua, '/history');
-    expect(w.last(hua)).toBe(`📜 投票紀錄｜阿瓦隆 4821\n\n（還沒有任何提案）\n\n${HINT}`);
-    await w.say(ming, '2 3');
-    await w.tap(ming, '確認隊伍');
-    await w.say(hua, '/history');
-    expect(w.last(hua)).toBe(
-      `📜 投票紀錄｜阿瓦隆 4821\n\n第 1 輪（2 人）\n 1-1 👑1 → 2,3　🗳️ 投票中\n\n${HINT}`,
-    );
+    expect(w.last(hua)).toBe('我不認識這個指令。輸入 /help 看看能做什麼。');
+    // At a playing table it is no longer one of the bot's own commands: masked like a game's.
+    expect(w.logs.slice(logged).some((l) => l.includes('/history'))).toBe(false);
+    const w2 = world({codes: ['4821'], games});
+    await w2.say(ming, '/new 阿瓦隆');
+    await w2.say(ming, '/history');
+    expect(w2.last(ming)).toBe('我不認識這個指令。輸入 /help 看看能做什麼。');
   });
 
   it('/rules at an Avalon table adds the table’s settings and the roles at its count', async () => {
@@ -433,8 +436,6 @@ describe('/role and /history', () => {
     await w.say(ming, '/new 阿瓦隆');
     await w.say(ming, '/role');
     expect(w.last(ming)).toBe('現在沒有進行中的遊戲（/table 看牌桌）。');
-    await w.say(ming, '/history');
-    expect(w.last(ming)).toBe('這桌還沒有玩完任何一局。');
   });
 
   it('shows a game ended early with every role, after the seats have moved up (15 §5)', async () => {
@@ -445,7 +446,7 @@ describe('/role and /history', () => {
     await w.tap(ming, '結束本局');
     await w.tap(ming, '確定結束');
     await w.say(wang, '/leave'); // the seats renumber: Amy is 3 now
-    await w.say(amy, '/history');
+    await w.tap(amy, 'Game record'); // the post-game card's 📜
     // Nobody plays it on: its record shows every role (the game's `reveal`), numbered as that game was — the
     // two-account live check's "failed" self-save nobody could check. Still no result: it has no outcome.
     expect(w.last(amy)).toMatch(

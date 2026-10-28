@@ -366,7 +366,7 @@ decisions. A new initiative gets a new folder. Current:
   post-game card follow, **each only on that chat's own press** — no timer since the owner's check of 2026-10-11 (the
   table may want to talk the game over), and the role card's 👁 keeps answering until the next game starts. The table service skips the card for a chat the runner still holds (`outroHeld`); a rematch
   or a closing table flushes the outro first. The review no longer carries the vote track: its **📜 本局紀錄** turns it
-  into the record in place (Q28; `/history` is unlisted, still answering until P7).
+  into the record in place (Q28; `/history`, unlisted since, is removed in P7).
 - **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
   **sections** (Avalon's last vote, Werewolf's latest day — dawn, shots, the vote; each game's history is on its
   board) are edited in place, so their results don't buzz: the next prompt does. The owner's live check of Werewolf
