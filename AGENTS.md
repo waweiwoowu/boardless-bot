@@ -103,7 +103,7 @@ difficulty cell stocked in the background — the smallest first — `WORDGEN_*`
 ([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)) pass (W1–W12, 2026-10-17), their findings
 fixed on the branch; merged (PR #26) and deployed (2026-10-17, schema v6); played on prod with the friends (2026-10-18, four;
 2026-10-25, ten online — [17 §10–§11](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)), Q52 built
-(a mode switch keeps the host's settings, PR #27); the reveal off and Q52 passed on the test bot; left: `/leave` mid-game with a second person; next, `v0.1.0-alpha.6`. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
+(a mode switch keeps the host's settings, PR #27); the reveal off and Q52 passed on the test bot, and `/leave` mid-game with a friend (2026-10-27, [17 §14](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)): P6's checks are done; next, `v0.1.0-alpha.6`. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
 and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` =
 Werewolf, `-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live
 checks' fixes; all five tagged) — so P6, 誰是臥底, ends with **`-alpha.6`**. The plan and its progress:
