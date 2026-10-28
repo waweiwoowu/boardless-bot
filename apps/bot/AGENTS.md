@@ -35,6 +35,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
   ├─ admin.ts       the owner's /admin: the overview (the words too), end a table, maintenance mode, a backup now
   ├─ backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
+  ├─ heartbeat.ts   the external heartbeat (P7): HEARTBEAT_URL pinged while /health would answer 200
   ├─ word-pairs.ts  誰是臥底's word pairs (P6): the static list synced at boot, the wordPair source and its preparation
   │                 (a custom theme's batch), the 👍/👎
   ├─ word-pool.ts   the word pool (P6b): every cell refilled in the background from the local LLMs, a theme's batch
@@ -394,6 +395,13 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   neither skips a night nor takes two. `store.backup()` is better-sqlite3's online backup. Rotation deletes those
   older than `BACKUP_KEEP_DAYS`, never the newest. Built only when `buildCore` gets a `backupDir` (the process,
   not the console or the tests).
+- **The external heartbeat** (P7, `heartbeat.ts`): with `HEARTBEAT_URL`, `index.ts` starts a `Heartbeat` once long
+  polling starts; every `HEARTBEAT_INTERVAL_SECONDS` it GETs the URL **only while `isHealthy`** (`/health`'s 200), so a
+  deaf bot falls silent and the outside monitor alerts. One ping at a time, 10 s each; the first failure and the
+  recovery are logged, never every minute; the URL's host only, anywhere (the path lets anyone ping). `/health`'s
+  `heartbeat`. **Telegram's errors by kind** (P7, 17 O9): `countApiCalls` names each failure `<method> <code>:
+  <description>` (numbers as `#`) into `metrics.telegramErrorKinds` (30 kinds at most, then `other`) and logs a kind the
+  first time it is seen since the boot.
 - **Maintenance mode** (`/admin pause`): the table service refuses `/new` and starting a game, in memory (a restart
   ends it); joining and games in progress go on. `/admin end <code>` closes a table as `admin_closed`, audited.
 - **The local LLMs (P6b, `word-llm.ts`):** `index.ts` builds them from `WORDGEN_LLM_*` (`wordLlmFrom`: the OpenAI SDK,
