@@ -601,6 +601,10 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 
 ### Fixed
 
+- **A failed delivery no longer names its prompt in the log (P7, the log-masking audit).** `[outbox] <chat> show
+  prompt:assassin failed` would have named the Assassin's chat (and online a night prompt the roles that act): a
+  prompt's key is left out of a failure line now. The audit read every log line against the rule that the owner reads
+  the logs and plays; nothing else needed changing (`19_p7-hardening.md` P7.6).
 - **A quest card left by an Avalon game ended mid-quest (P7, R26).** A 🏁, an idle game or a closing table during a
   quest left the cards already played in the database's log (no screen showed them; the owner could read them there).
   The engine's new `scrubEnded` erases them in the commit that ends the game, and the boot cleans the games ended before
