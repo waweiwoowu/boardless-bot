@@ -238,7 +238,8 @@ move logs whatever its role (`game-werewolf's properties`, through the test kit'
 is P7's (`load.test.ts`). **669** after the two-account live check and its follow-ups; **699** in 39 files with the owner's 🎭 and 🛡️;
 **709** with 矛盾's 🔱 and 🔮 透視; **734** with the role pictures (`v0.1.0-alpha.5`); **847** in 50 files with
 誰是臥底 and its word list (P6a, `feat/p6a-spy`); **950** in 57 with the local LLMs' word pairs and custom themes (P6b,
-`feat/p6b-llm-words`) — none of which reach a server: the LLMs are mocks (`apps/bot/test/helpers/llm.ts`).
+`feat/p6b-llm-words`) — none of which reach a server: the LLMs are mocks (`apps/bot/test/helpers/llm.ts`); **968** in 59
+with P7's hardening — the heartbeat, Telegram's errors by kind, R26 and the load test — at `v0.1.0`.
 
 **The world** (`apps/bot/test/helpers/world.ts`) is the whole core over an in-memory database, the memory transport
 and a hand-driven clock: `await w.say(ming, '/new toy')`, `await w.tap(hua, '開始')`, `w.texts(wang)`,

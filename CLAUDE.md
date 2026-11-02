@@ -193,8 +193,8 @@ defaults, the take-back). The owner's solo check the same night ([17 §13](.task
 Q52 and the reveal off pass; `/leave` mid-game needed a second person (the table closes when its last person leaves),
 and passed with a friend on 2026-10-27 ([17 §14](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md):
 five games, the speaker, the host and mid-vote leaving, no result for a leaver) — **P6's checks are done**, and
-**`v0.1.0-alpha.6` is tagged** (on `5378eb8`, `main` with the code prod runs, `d73d7ce`'s). **P7 (hardening and the first
-release) is built on the umbrella branch `feat/p7-hardening`** (2026-10-28,
+**`v0.1.0-alpha.6` is tagged** (on `5378eb8`, `main` with the code prod ran then, `d73d7ce`'s). **P7 (hardening and the first
+release) was built on the umbrella branch `feat/p7-hardening`** (2026-10-28,
 [19](.tasks/analysis/20261002_party-game-telegram-bot/19_p7-hardening.md)): **staging** — `docker-compose.staging.yml`,
 `scripts\staging-up.bat` (`boardless-bot:candidate`, project `boardless-staging`, `127.0.0.1:18091`, refusing while
 the dev bot runs), `.env.staging.example`, the release rehearsed there; **an external heartbeat** (`HEARTBEAT_URL`,
@@ -203,10 +203,14 @@ errors by kind** (`metrics.telegramErrorKinds`, each kind logged once per boot; 
 `scrubEnded`: an Avalon game ended mid-quest has its cards erased, and the older ones at boot); **`/history` removed**
 (Q28); **the log-masking audit** (one leak — a failed delivery named its prompt — fixed); **the load test** (ten tables,
 102 people, on a Telegram-like transport: no 429, nothing lost; `load.test.ts`); **a players' guide** in 繁體中文
-(`docs/players.zh-TW.md`) — 968 tests in 59 files. **Next:** the owner's checks H1–H9 (19 §2), then `release v0.1.0`.
-**Still open:** P6 (6a's live check, 6b); from P4, online
-play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
-art (白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
+(`docs/players.zh-TW.md`) — 968 tests in 59 files. The owner's checks ([19 §4](.tasks/analysis/20261002_party-game-telegram-bot/19_p7-hardening.md)):
+staging rehearsed with a friend (H1, H2), **prod on P7's build `0895b2e` since 2026-10-28** (H3: the rehearsed image),
+R26 with nothing to clean in prod (H7), `/history` gone on prod (H8); the heartbeat's H4–H5 deferred (no monitor for
+now), H6 and H9 after the release. Merged (PR #31, `4ce5c3a`). **`v0.1.0` is released** (2026-11-02): the whole plan,
+P0–P7, rolling up `-alpha.1` … `-alpha.6` ([release notes](docs/release-notes/v0.1.0.md)). **Still open:** online 阿瓦隆
+and 狼人殺 with a table of people (from P3 and P4: table talk, the timers, the channels, the witch's late prompt) and Q6's
+confirmation in a real game; real role art (白痴 not drawn yet); the friends' check of their notes; H4–H6 and H9 (19 §2);
+Q34–Q35 (the dev tools). **Next:** the `0.2.0` cycle, opened by its own PR (step C below) when the owner asks.
 
 ## Source of truth
 
@@ -258,10 +262,12 @@ SemVer with one shared version string (every `package.json` reads `0.1.0`), tags
 [`CHANGELOG.md`](CHANGELOG.md) ([Keep a Changelog](https://keepachangelog.com)) whose `[Unreleased]` every PR adds to;
 the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
 
-**Current release target: `0.1.0`** — the whole plan, P0–P7 (the owner's decision, 2026-10-03). Each phase from P2
-ends with a pre-release: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `-alpha.2` after P3 (tagged), `-alpha.3` after P4
-(tagged), `-alpha.4` after P5 (tagged), `-alpha.5` between P5 and P6 (the role pictures' merge, `8f74ea6`; tagged by
-the owner on 2026-10-13), `-alpha.6` after P6, and so on. No release yet.
+**Current release: `v0.1.0`** (2026-11-02, [release notes](docs/release-notes/v0.1.0.md)) — the whole plan, P0–P7
+(the owner's decision, 2026-10-03), after a pre-release at the end of each phase from P2: `v0.1.0-alpha.1` after P2
+(Avalon), `-alpha.2` after P3, `-alpha.3` after P4, `-alpha.4` after P5, `-alpha.5` between P5 and P6 (the role
+pictures' merge, `8f74ea6`, tagged by the owner on 2026-10-13) and `-alpha.6` after P6. **Next release target:
+`0.2.0`**, opened by step C's `chore/open-0.2.0` when the owner asks (its scope is theirs to choose: the plan's later
+backlog); until then every `package.json` reads `0.1.0`.
 
 **Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase (or a build
 between phases worth naming, like `-alpha.5`), tested by
