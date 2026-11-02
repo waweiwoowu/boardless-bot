@@ -141,6 +141,13 @@ scripts\docker-up.bat 0.1.0-alpha.3   # a named build (above)
 **`previous` is whatever ran before the last deploy** — not necessarily the last release: after a deploy from a
 branch it is that branch's build. To go back to a known release, deploy it by name.
 
+**A named build from before 2026-10-28 runs a vulnerable Node** (24.21.0 or 24.22.0: alpha.1–alpha.6 and their
+`0.1.0-<sha>` tags) — CVE-2026-111497 in the Brotli decoder, and trust in eMudhra's compromised intermediates
+([20261030_runtime-cves](../.tasks/analysis/20261030_runtime-cves/00_overview.md)). Don't deploy one by name: rebuild
+its commit first (a worktree at the tag, `docker compose build --pull` with its `BOT_VERSION` and `BOT_REVISION`). Its
+Dockerfile names the floating `node:24-trixie-slim`, so the rebuild gets the newest 24.x. Since `fix/node-runtime-pin`
+the Dockerfile names the Node to the patch, and `/health`'s `node` says which one an image runs.
+
 **Roll back only with no game in flight.** A rules-version change already ends a game in flight. But a build that
 added an event type *without* one (Avalon's ↩️ take-back, Werewolf's ⚡) is fine going forward, while an older build
 doesn't know that event: a game whose log holds one fails its recovery, and is ended ("⚙️ 系統更新，本局提前結束",

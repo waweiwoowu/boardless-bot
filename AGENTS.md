@@ -16,7 +16,8 @@ played **in person** (on a trip, without the box) or **online**. Everything happ
 `/new` returns a 4-digit table code, the others `/join` it, and the bot deals roles, keeps every secret, runs votes,
 acts as the **主持人** for Werewolf and records statistics. An optional LLM supplies 誰是臥底 word pairs.
 
-Node 24 + TypeScript (ESM), pnpm workspace, one running process with long polling, SQLite, Docker on the owner's PC.
+Node 24 (pinned to 24.22.2: `.nvmrc`, the Dockerfile) + TypeScript (ESM), pnpm workspace, one running process with
+long polling, SQLite, Docker on the owner's PC.
 
 **Status:** **P0 (foundations) and P1 (tables, the lobby and the game framework) are done** (2026-10-02): `/new`,
 `/join` (a code, a bare `4821`, a deep link), the live lobby card with the host's settings, clockwise seats, kick,
@@ -252,7 +253,10 @@ decisions. A new initiative gets a new folder. Current:
 [`20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/00_overview.md), and
 [`20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (the redesign of role pictures, built on
 `feat/role-images`), and [`20261102_ci-actions-minutes/`](.tasks/analysis/20261102_ci-actions-minutes/00_overview.md)
-(CI's Actions minutes measured, and the planned `verify` job built on `ci/fewer-actions-minutes`; Q53–Q58).
+(CI's Actions minutes measured, and the planned `verify` job built on `ci/fewer-actions-minutes`; Q53–Q58), and
+[`20261030_runtime-cves/`](.tasks/analysis/20261030_runtime-cves/00_overview.md) (the October 2026 runtime CVEs:
+Node2Shell and the eMudhra intermediates, every runtime on the owner's PC probed, the Node pin built on
+`fix/node-runtime-pin`; Q59–Q63).
 
 ## Things easy to get wrong
 
@@ -420,6 +424,12 @@ decisions. A new initiative gets a new folder. Current:
   (on screen until OK), the host's 🔔/⏭️ while the game waits on a secret, a pick kept in a prompt's text, a log line
   after a role-only event. For a new game, check each of them; 14 §3 lists what Avalon and Werewolf did wrong (all fixed
   on `fix/p5-review`, 14 §10).
+- **The Node is pinned to the patch, in three places that move together** (the runtime CVEs, 2026-10-30): `.nvmrc`
+  (CI's), both `FROM` lines of `apps/bot/Dockerfile` (`node:24.22.2-trixie-slim`), and `engines` in `package.json` when
+  the minimum moves (`>=24.22.1`; `.npmrc`'s `engine-strict` makes pnpm refuse an older Node). CI's image boot fails
+  when `/health`'s `node` differs from `.nvmrc`. A floating tag delivered the fix only by a build's timing, and a copy
+  of a tag in the local image store beats Docker Hub's: the launchers build with `--pull`. Never install "the LTS" for
+  this repo (it is 26 since 2026-10-28); bump the pin at each Node security release.
 - **The runner image holds only what the process needs**: anything new read from disk at runtime needs its own `COPY`
   in `apps/bot/Dockerfile`, or it works in dev and fails in the image — a new game package needs its `package.json`
   in the `base` stage, its `dist/` in the runner and, with pictures, its `assets/`, as `game-avalon` and

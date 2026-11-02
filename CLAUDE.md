@@ -216,14 +216,17 @@ Q34–Q35 (the dev tools). **Next:** the `0.2.0` cycle, opened by its own PR (st
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 and Q36–Q58 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
+  every decision (Q1–Q33 and Q36–Q63 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
   the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
   owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`, 誰是臥底's checks and their records
   `17_spy-verification.md`, the word generator's (P6b) `18_word-generator-verification.md`. **Role pictures** have their own folder,
   [`.tasks/analysis/20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (Q36–Q45 in its `11`,
   summarised in the main plan's). **CI's Actions minutes** too:
   [`.tasks/analysis/20261102_ci-actions-minutes/`](.tasks/analysis/20261102_ci-actions-minutes/00_overview.md) (the
-  audit, the planned `verify` job, Q53–Q58, the re-measurement due 2026-11-16). Keep those folders current while their
+  audit, the planned `verify` job, Q53–Q58, the re-measurement due 2026-11-16). **The October 2026 runtime CVEs**
+  (Node2Shell, the eMudhra intermediates; PHP2Shell not applying):
+  [`.tasks/analysis/20261030_runtime-cves/`](.tasks/analysis/20261030_runtime-cves/00_overview.md) (every runtime on
+  this PC probed, the Node pin built on `fix/node-runtime-pin`, Q59–Q63). Keep those folders current while their
   phases are implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
 
@@ -236,7 +239,8 @@ Q34–Q35 (the dev tools). **Next:** the `0.2.0` cycle, opened by its own PR (st
 | `/health` | dev `http://localhost:8090/health` (loopback only), prod `http://127.0.0.1:18090/health`, staging (P7) `127.0.0.1:18091` — **not** 8080/18080/18081, which another bot already uses on this PC |
 | Inbound ports | none (long polling) |
 | Database | `DATA_DIR/boardless.db` (SQLite, WAL): dev `.\data\`, prod the `boardless-data` volume at `/data` |
-| LLM (誰是臥底's word generator, P6b) | **local only** (Q50): primary `http://192.168.1.10:8000/v1`, fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off); `WORDGEN_LLM_*`; optional — unset = the static list only |
+| Node | **24.22.2**, to the patch: `.nvmrc` (CI), both `FROM` lines of `apps/bot/Dockerfile`, at or above `engines` (`>=24.22.1`, refused below by `.npmrc`'s `engine-strict`); the banner and `/health`'s `node` say which runs ([20261030_runtime-cves](.tasks/analysis/20261030_runtime-cves/00_overview.md)) |
+| LLM (誰是臥底's word generator, P6b) | **local only** (Q50): primary `http://192.168.1.10:8000/v1` (`.150` when Q50 was decided; every boot banner since 2026-10-17 names `.152`), fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off); `WORDGEN_LLM_*`; optional — unset = the static list only |
 | Docker | image `boardless-bot:<version>-<sha>` (`:latest` = prod, `:previous` = the image before the last deploy), each tagged build also named by its tag (`boardless-bot:0.1.0-alpha.4`) so `scripts\docker-up.bat <name>` redeploys it; compose project `boardless`; volume `boardless-data` |
 
 ## Git flow (harness rules)
@@ -401,7 +405,8 @@ prints the build tag.
   change is always a new migration; an image older than the database refuses to start, so a rollback across a
   migration needs a backup.
 - **Library versions (the Q13 trial, P0):** the newest majors, with no fallback needed — TypeScript 7.0, vitest 5
-  (+ vite 8 as its peer), better-sqlite3 13, dotenv 18, grammY 1.46 + auto-retry 2, Prettier 3.9, tsx 4.23, Node 24;
+  (+ vite 8 as its peer), better-sqlite3 13, dotenv 18, grammY 1.46 + auto-retry 2, Prettier 3.9, tsx 4.23, Node 24
+  (pinned to 24.22.2 since the runtime CVEs; see the table above);
   since P1 also zod 4.6 (game settings) and fast-check 4.10 (property tests). better-sqlite3 13 **compiles from
   source** at install: this PC has the VS 2022 Build Tools; the image installs `python3 make g++`.
 - **The workspace packages are imported built** (`packages/*/dist`): `pnpm build` before `typecheck`/tests and after

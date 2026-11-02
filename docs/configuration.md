@@ -118,7 +118,7 @@ before), as in P6a; with the LLMs down, games still start from what is stored.
 
 | Key | Default | What it does |
 |---|---|---|
-| `WORDGEN_LLM_BASE_URL` | _(unset)_ | The primary server's OpenAI-compatible base URL. The owner's: `http://192.168.1.10:8000/v1`. |
+| `WORDGEN_LLM_BASE_URL` | _(unset)_ | The primary server's OpenAI-compatible base URL. The owner's: `http://192.168.1.10:8000/v1` (`.150` until mid-October 2026). |
 | `WORDGEN_LLM_MODEL` | _(unset)_ | The model it serves (`local-chat`). The boot asks each server's `/models` and warns about a name it doesn't list. |
 | `WORDGEN_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |
 | `WORDGEN_LLM_DISABLE_THINKING` | `true` | Sends Qwen3's `chat_template_kwargs: {enable_thinking: false}`, without which it answers nothing. |
