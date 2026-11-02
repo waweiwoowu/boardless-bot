@@ -103,14 +103,15 @@ difficulty cell stocked in the background — the smallest first — `WORDGEN_*`
 ([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)) pass (W1–W12, 2026-10-17), their findings
 fixed on the branch; merged (PR #26) and deployed (2026-10-17, schema v6); played on prod with the friends (2026-10-18, four;
 2026-10-25, ten online — [17 §10–§11](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)), Q52 built
-(a mode switch keeps the host's settings, PR #27); the reveal off and Q52 passed on the test bot, and `/leave` mid-game with a friend (2026-10-27, [17 §14](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)): P6's checks are done, and `v0.1.0-alpha.6` is tagged. **P7, hardening and the first release, is built** on
-`feat/p7-hardening` (2026-10-28, [19](.tasks/analysis/20261002_party-game-telegram-bot/19_p7-hardening.md)): staging
+(a mode switch keeps the host's settings, PR #27); the reveal off and Q52 passed on the test bot, and `/leave` mid-game with a friend (2026-10-27, [17 §14](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)): P6's checks are done, and `v0.1.0-alpha.6` is tagged. **P7, hardening and the first release, is merged** (PR #31,
+`4ce5c3a`; [19](.tasks/analysis/20261002_party-game-telegram-bot/19_p7-hardening.md)): staging
 (`scripts\staging-up.bat`, the prod image on the test bot), an external heartbeat (`HEARTBEAT_URL`), Telegram's errors
 by kind on `/health`, an ended game's quest cards erased (R26), `/history` removed, the log-masking audit, a load test
-and a players' guide in 繁體中文; the owner's checks H1–H9, then `release v0.1.0`. No release yet: **`v0.1.0` is the whole plan** (P0–P7),
-and each phase from P2 ends with a pre-release (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` =
-Werewolf, `-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live
-checks' fixes; all five tagged) — so P6, 誰是臥底, ends with **`-alpha.6`**. The plan and its progress:
+and a players' guide in 繁體中文; rehearsed on staging and deployed to prod (2026-10-28). **`v0.1.0`, the first
+release, is the whole plan** (P0–P7, 2026-11-02, [release notes](docs/release-notes/v0.1.0.md)), after a pre-release
+at the end of each phase from P2 (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf,
+`-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live checks'
+fixes; `-alpha.6` = 誰是臥底). The next cycle, `0.2.0`, opens with its own PR. The plan and its progress:
 [`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
 
 ## Hard rules
@@ -191,8 +192,8 @@ pushing. Details: [docs/development.md](docs/development.md#ci).
 
 Separate databases and tokens: **dev** runs on the host on the test bot (`.env`, `./data`, `/health` on
 `localhost:8090`); **prod** runs in Docker on `@BoardlessBot` (`.env.production`, the `boardless-data` volume at
-`/data`, `/health` on `127.0.0.1:18090`). **Staging** (the prod image on the test bot, `127.0.0.1:18091`) arrives in
-P7. Not 8080/18080/18081: another bot already uses them on this PC. Long polling needs no inbound port.
+`/data`, `/health` on `127.0.0.1:18090`). **Staging** (since P7: the prod image on the test bot, `.env.staging`,
+`127.0.0.1:18091`) rehearses every release. Not 8080/18080/18081: another bot already uses them on this PC. Long polling needs no inbound port.
 [docs/configuration.md](docs/configuration.md), [docs/deployment.md](docs/deployment.md).
 
 ## Git workflow
@@ -217,7 +218,7 @@ branches cut from an up-to-date `main`.
 ## Versioning & releases
 
 SemVer with **one shared version string**: the root `package.json` and every workspace `package.json` carry the
-same `version` (`0.1.0` now: the open cycle toward the first release). Releases are tags `vX.Y.Z` on `main`;
+same `version` (`0.1.0`, the first release, until the `0.2.0` cycle is opened). Releases are tags `vX.Y.Z` on `main`;
 pre-releases are tagged on `main` and don't bump the version or close the changelog: `-alpha.N` ends a plan phase
 for the owner's and friends' tests (or names a build between phases worth going back to: `-alpha.5`, the role pictures),
 `-beta.N` shares the finished plan more widely (a trip), `-rc.N` is a release
@@ -235,10 +236,11 @@ minor of its own.
 | `v0.1.0-alpha.4` | Werewolf full: sheriff, self-destruct, advanced roles | P5 |
 | `v0.1.0-alpha.5` | Role pictures (a folder per role), with the review's and the live checks' fixes and the owner's dev tools since alpha.4 | — (between P5 and P6) |
 | `v0.1.0-alpha.6` | Who's the Spy, static words then LLM word pairs | P6 |
-| `v0.1.0` | Hardening, ops, docs: the first release | P7 |
+| `v0.1.0` | Hardening, ops, docs: the first release (2026-11-02, [release notes](docs/release-notes/v0.1.0.md)) | P7 |
 
 P5 and P6 follow the pattern the owner set for P2–P4; `-alpha.5` (tagged by the owner on `8f74ea6`, the role pictures'
-merge, 2026-10-13) moved P6's tag to `-alpha.6`. `-beta.N` and `-rc.N` tags may come between P7 and `v0.1.0`.
+merge, 2026-10-13) moved P6's tag to `-alpha.6`. No `-beta.N` or `-rc.N` came between P7 and `v0.1.0`: staging's
+rehearsal took the release candidate's place. **Next: `0.2.0`**, its scope the owner's to choose.
 
 ## Analysis folders
 

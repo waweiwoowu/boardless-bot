@@ -83,17 +83,27 @@ guess, from a word list of 234 pairs written for the bot, with 👍/👎 after e
 `@BoardlessBot` since 2026-10-15. **6b is built** on `feat/p6b-llm-words`: more pairs from the owner's two local LLM
 servers (a primary and a fallback), written in the background, checked and reviewed before any table gets them, and
 custom themes (🎨 自訂主題: 京都旅行, 哈利波特…) — [the words](games/spy.md#the-words); keys in
-[configuration](configuration.md); the owner's live check is next.
+[configuration](configuration.md). Both were checked live and played by the friends on `@BoardlessBot` — ten of them
+online — and `v0.1.0-alpha.6` is tagged.
+
+**P7 hardened it for the first release**: [staging](deployment.md#rehearse-on-staging-first) (the prod image on the
+test bot, where every release is rehearsed), [an external heartbeat](deployment.md#the-external-heartbeat), Telegram's
+errors by kind on `/health`, a game's quest cards erased when it ends mid-quest, `/history` removed, an audit of every
+log line, a load test (ten tables at once) and [a players' guide](players.zh-TW.md). **`v0.1.0`, the first release, is
+the whole plan** (P0–P7): [its release notes](release-notes/v0.1.0.md).
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases
 
-No release yet. **`v0.1.0` is the whole plan** (P0–P7); on the way, each phase from P2 is tagged as a pre-release
-for the owner's and friends' tests: `v0.1.0-alpha.1` after P2 (Avalon; tagged), `v0.1.0-alpha.2` after P3 (tagged),
-`v0.1.0-alpha.3` after P4 (tagged), `v0.1.0-alpha.4` after P5 (tagged), `v0.1.0-alpha.5` between P5 and P6 (the role
-pictures; tagged), `v0.1.0-alpha.6` after P6, and so on. Each
-tagged build can be redeployed by name ([deployment](deployment.md#deploy-a-tagged-build-by-name)). Release notes
-will be listed here, newest first. Per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
+Newest first; per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
+
+- [**v0.1.0**](release-notes/v0.1.0.md) — 2026-11-02, the first release: 阿瓦隆, 狼人殺 and 誰是臥底, in person or
+  online, with statistics, role pictures and the operations to run it. The whole plan (P0–P7); it rolls up the
+  pre-releases `v0.1.0-alpha.1` (Avalon, P2), `-alpha.2` (Avalon complete, P3), `-alpha.3` (Werewolf, P4), `-alpha.4`
+  (Werewolf complete, P5), `-alpha.5` (the role pictures, between P5 and P6) and `-alpha.6` (誰是臥底, P6).
+
+Each tagged build can be redeployed by name ([deployment](deployment.md#deploy-a-tagged-build-by-name)). The next
+cycle, `0.2.0`, opens with its own pull request.
 
 ## Design analysis (rationale)
 

@@ -6,10 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-Heading for `0.1.0`, the whole plan (phases P0–P7, the owner's decision of 2026-10-03): every `package.json` reads
-`0.1.0` from here on, through an `-alpha.N` tag at the end of each phase from P2 (`v0.1.0-alpha.1` = Avalon; `-alpha.5`,
-between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-rc` tags after P7, until
-`release v0.1.0` closes this section.
+## [0.1.0] - 2026-11-02
+
+**The first release: the whole plan, phases P0–P7.** Tables in private chats with a live lobby card, played in person
+or online; **阿瓦隆** (Avalon, 5–10 players) with the Lady of the Lake and quest cards nobody can attribute; **狼人殺**
+(Werewolf, 6–12) with the bot as 主持人, the sheriff and three advanced roles; **誰是臥底** (Who's the Spy, 4–12) from a
+word list written for the bot and pairs from the owner's local LLMs, custom themes included; `/stats` and `/top`, role
+pictures, nightly backups, the owner's `/admin`, staging and an external heartbeat. It rolls up the six pre-releases
+`v0.1.0-alpha.1` … `v0.1.0-alpha.6` and P7's hardening; prod has run P7's code since 2026-10-28. Release notes:
+[docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
 
 ### Added
 
@@ -658,3 +663,6 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
   prompt the vote opened; it now comes first.
 - **🔀's 🎲 隨機 and ↩️ 重來 work.** Both had been on the seat menu since P1 but answered "這個按鈕已過期": 🎲 now shuffles
   the seats, ↩️ starts the tapped order over (P3's live checks).
+
+[Unreleased]: https://github.com/waweiwoowu/boardless-bot/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.1.0
