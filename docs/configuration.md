@@ -128,7 +128,8 @@ before), as in P6a; with the LLMs down, games still start from what is stored.
 
 ## `/health`
 
-`GET /health` answers JSON — `status`, `version`, `revision`, `appEnv`, `telegram`, `bot`, `lastPollSecAgo`,
+`GET /health` answers JSON — `status`, `version`, `revision`, `node` (the Node it runs on, `24.22.2`; CI's image boot
+checks it against `.nvmrc`), `appEnv`, `telegram`, `bot`, `lastPollSecAgo`,
 `db.schemaVersion`, `uptimeSec`, `tables` (`open`, `playing`), `games` (being played), `outbox` (`queued`,
 `inFlight`, `calls`, `failed`, `dropped`), `heartbeat` (P7: `lastOk`, `failures` in a row, `skipped` while unhealthy;
 null without `HEARTBEAT_URL`) and the in-process `metrics` (updates, handler errors, Telegram calls, errors, 429s, and

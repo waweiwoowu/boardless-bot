@@ -46,7 +46,7 @@ Your Telegram user id: message the bot once and read the log line `[bot] <your i
 The first log lines say exactly what was loaded — check them whenever something looks off:
 
 ```
-starting boardless 0.1.0 (env=dev, TZ=Asia/Taipei, lang=zh)
+starting boardless 0.1.0+88b8d20 (env=dev, node 24.22.2, TZ=Asia/Taipei, lang=zh)
   env file : C:\…\boardless-bot\.env
   root     : C:\…\boardless-bot
   data     : C:\…\boardless-bot\data
