@@ -65,7 +65,7 @@ finish)
       process.exit(1);
     }
     if (h.node !== n) {
-      console.error(`::error::the image runs Node ${h.node}, .nvmrc says ${n}: move the Dockerfile's FROM lines too`);
+      console.error(`::error::the image runs Node ${h.node}, .nvmrc says ${n}: move both FROM lines in the Dockerfile`);
       process.exit(1);
     }
     console.log(`/health: ${v} ${r}, node ${h.node}, schema v${h.db.schemaVersion}, telegram ${h.telegram}`);'
