@@ -1359,6 +1359,21 @@ function scrub(
 }
 
 /**
+ * D10 for a game ended early (P7, R26): the quest being played will never resolve, so the cards already played are
+ * erased now, in the commit that ends the game — a 🏁, an idle game or a closing table mid-quest left them readable in
+ * the database. Every value left (only an unresolved quest's can be) goes; a clean log gives nothing.
+ */
+function scrubEnded(
+  history: () => ReadonlyArray<StoredEvent<AvalonEvent>>,
+): Array<StoredEvent<AvalonEvent>> {
+  return history().flatMap(({seq, event}) =>
+    event.type === 'QuestCardPlayed' && event.card !== null
+      ? [{seq, event: {...event, card: null}}]
+      : [],
+  );
+}
+
+/**
  * Per-seat numbers for statistics (08 §4.2), from public facts — teams, votes, Fail counts — and the roles revealed
  * at the end. Never a quest card: the bot doesn't know them any more (D10).
  */
@@ -1453,5 +1468,6 @@ export const avalonRules: GameModule<
     event.type === 'QuestCardPlayed' ||
     event.type === 'TargetChanged',
   scrub,
+  scrubEnded,
   stats,
 };

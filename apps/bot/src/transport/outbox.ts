@@ -461,6 +461,11 @@ function touches(op: Op, slot: Slot): boolean {
   return false;
 }
 
+/**
+ * What a failure line says the op was. A **prompt's** key stays out (the log-masking audit, P7.6): some prompts go to
+ * one role only — Avalon's `assassin`, a night prompt online — so "chat 123 show prompt:assassin failed" would name
+ * the Assassin's chat. A section's key is the same in every chat.
+ */
 function describe(op: Op): string {
   switch (op.type) {
     case 'send':
@@ -470,7 +475,7 @@ function describe(op: Op): string {
     case 'show':
     case 'retire':
     case 'remove':
-      return `${op.type} ${op.slot.kind}${op.slot.key ? `:${op.slot.key}` : ''}`;
+      return `${op.type} ${op.slot.kind}${op.slot.key && op.slot.kind !== 'prompt' ? `:${op.slot.key}` : ''}`;
     case 'sweep':
       return `sweep table ${op.tableId}${op.kind ? ` (${op.kind})` : ''}`;
   }

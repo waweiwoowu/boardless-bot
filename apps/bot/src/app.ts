@@ -61,9 +61,8 @@ const BOT_COMMANDS: ReadonlySet<string> = new Set<string>([
   'create',
   'open',
   'language',
-  // Hidden since the two-account live check (Q28): 📜 on the sections, the review and the post-game card does it.
-  // Still answered through P6's -alpha.6 (Q28 said -alpha.5, which went to the role pictures), then removed (P7).
-  'history',
+  // No 'history': hidden since the two-account live check (Q28) — 📜 on the sections, the review and the post-game
+  // card does it — and removed in P7, after P6's -alpha.6. Typed now, it is any unknown command.
 ]);
 
 /** The command a message is (`/Join 4821` → `join`), or undefined when it isn't one. */
@@ -241,8 +240,6 @@ export class BoardlessApp {
         return tables.leave(caller);
       case 'role':
         return tables.role(caller);
-      case 'history':
-        return tables.history(caller);
       case 'name':
         tables.name(caller, args);
         return;

@@ -4,8 +4,8 @@ import {inviteOnlyReply, isBlocked, isOwner, needsApproval} from '../access.js';
 import {commandName, isBotCommand, type BoardlessApp} from '../app.js';
 import type {Caller} from '../caller.js';
 import {LANGS, type BotConfig, type Lang} from '../config.js';
-import {log as processLog, type Log} from '../log.js';
-import type {Metrics} from '../metrics.js';
+import {errorText, log as processLog, type Log} from '../log.js';
+import {errorKind, type Metrics} from '../metrics.js';
 import type {Store} from '../store/database.js';
 import {decodeCallback, RESERVED_NS} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
@@ -291,7 +291,16 @@ export async function registerBotProfile(
  * a deaf bot shows up. Install it **before** {@link installAutoRetry}: a transformer installed later wraps the
  * earlier ones, so this one sits under auto-retry and sees each retried attempt, 429s included.
  */
-export function countApiCalls(api: Api, metrics: Metrics, now: () => number = Date.now): void {
+export function countApiCalls(
+  api: Api,
+  metrics: Metrics,
+  now: () => number = Date.now,
+  log?: Log,
+): void {
+  // Each kind once per boot (P7, 17 O9): enough to tell a quirk from a fault, without a line per edit.
+  const failed = (floodLimited: boolean, kind: string): void => {
+    if (metrics.telegramError(floodLimited, kind)) log?.(`[telegram] first ${kind} since the boot`);
+  };
   api.config.use(async (prev, method, payload, signal) => {
     if (method === 'getUpdates') {
       const res = await prev(method, payload, signal);
@@ -301,10 +310,15 @@ export function countApiCalls(api: Api, metrics: Metrics, now: () => number = Da
     metrics.telegramCall();
     try {
       const res = await prev(method, payload, signal);
-      if (!res.ok) metrics.telegramError(res.error_code === 429);
+      if (!res.ok) {
+        failed(
+          res.error_code === 429,
+          `${method} ${res.error_code}: ${errorKind(res.description)}`,
+        );
+      }
       return res;
     } catch (err) {
-      metrics.telegramError(false);
+      failed(false, `${method} network: ${errorKind(errorText(err))}`);
       throw err;
     }
   });

@@ -45,6 +45,8 @@ const KEYS = [
   'WORDGEN_LLM_TIMEOUT_MS',
   'WORDGEN_LLM_FALLBACK_COOLDOWN_MS',
   'WORDGEN_POOL_TARGET',
+  'HEARTBEAT_URL',
+  'HEARTBEAT_INTERVAL_SECONDS',
 ];
 
 let saved: Record<string, string | undefined>;
@@ -409,6 +411,31 @@ describe('loadConfig — the word generator (P6b): local LLMs only (Q50)', () =>
       process.env[key] = value;
       expect(() => loadConfig(), `${key}=${value}`).toThrow(new RegExp(`Invalid ${key}`));
       delete process.env[key];
+    }
+  });
+
+  it('has no heartbeat by default; reads its URL and interval, and refuses a bad one without repeating it', () => {
+    expect(loadConfig()).toMatchObject({heartbeatUrl: undefined, heartbeatIntervalSeconds: 60});
+    process.env.HEARTBEAT_URL = ' https://hc-ping.com/0f3c-secret ';
+    process.env.HEARTBEAT_INTERVAL_SECONDS = '120';
+    expect(loadConfig()).toMatchObject({
+      heartbeatUrl: 'https://hc-ping.com/0f3c-secret',
+      heartbeatIntervalSeconds: 120,
+    });
+    for (const [key, value] of [
+      ['HEARTBEAT_URL', 'hc-ping.com/0f3c-secret'],
+      ['HEARTBEAT_URL', 'ftp://hc-ping.com/0f3c-secret'],
+      ['HEARTBEAT_INTERVAL_SECONDS', '10'],
+    ] as const) {
+      process.env[key] = value;
+      expect(() => loadConfig(), `${key}=${value}`).toThrow(new RegExp(`Invalid ${key}`));
+      try {
+        loadConfig();
+      } catch (err) {
+        expect(String(err)).not.toContain('0f3c-secret');
+      }
+      process.env.HEARTBEAT_URL = 'https://hc-ping.com/0f3c-secret';
+      process.env.HEARTBEAT_INTERVAL_SECONDS = '120';
     }
   });
 

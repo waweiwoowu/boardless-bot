@@ -1246,6 +1246,18 @@ describe('the log', () => {
     ]);
   });
 
+  it('erases what an unresolved quest left when the game ends early, and nothing from a clean log (R26)', () => {
+    const scrubEnded = avalonRules.scrubEnded!;
+    const log = [
+      {seq: 1, event: {type: 'QuestCardPlayed', seat: 1, card: null} as const},
+      {seq: 2, event: {type: 'QuestCardPlayed', seat: 4, card: 'fail'} as const},
+    ];
+    expect(scrubEnded(() => log)).toEqual([
+      {seq: 2, event: {type: 'QuestCardPlayed', seat: 4, card: null}},
+    ]);
+    expect(scrubEnded(() => [log[0]!])).toEqual([]);
+  });
+
   it('replays an erased log to the same state', () => {
     const start = dealt(FIVE, {leader: 1});
     let s = start;

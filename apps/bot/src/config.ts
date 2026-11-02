@@ -90,6 +90,13 @@ export interface BotConfig {
   wordgenLlmFallbackCooldownMs: number;
   /** Pairs nobody has been dealt yet, kept ready per category and difficulty (0: no refills; themes still work). */
   wordgenPoolTarget: number;
+  // --- operations (P7) ---
+  /**
+   * The external heartbeat's ping URL (10 R-O4: healthchecks.io and the like); unset ⇒ none. Pinged every
+   * {@link heartbeatIntervalSeconds} while the bot is healthy. Never logged but for its host: the URL lets anyone ping.
+   */
+  heartbeatUrl: string | undefined;
+  heartbeatIntervalSeconds: number;
 }
 
 /** Read one of a fixed set of values, failing loudly on a typo rather than silently picking a default. */
@@ -255,6 +262,22 @@ function wordLlmEnv(prefix: string, thinkingKey: string): WordLlmEndpoint | unde
   };
 }
 
+/** An http:// or https:// URL, or undefined when unset. The error never repeats the URL (it may hold a key). */
+function urlEnv(name: string): string | undefined {
+  const raw = process.env[name]?.trim();
+  if (!raw) return undefined;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(`Invalid ${name}: not a URL (e.g. https://hc-ping.com/<your check's id>)`);
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error(`Invalid ${name}: expected an http:// or https:// URL, got ${url.protocol}//…`);
+  }
+  return raw;
+}
+
 /** Options for {@link loadConfig}. Both exist for the tests; the entrypoints pass the root `loadEnvFile` found. */
 export interface LoadConfigOptions {
   /** Where a relative `DATA_DIR` resolves and dev defaults point. Default: the workspace root. */
@@ -334,5 +357,7 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
       3_600_000,
     ),
     wordgenPoolTarget: intEnv('WORDGEN_POOL_TARGET', 10, 0, 100),
+    heartbeatUrl: urlEnv('HEARTBEAT_URL'),
+    heartbeatIntervalSeconds: intEnv('HEARTBEAT_INTERVAL_SECONDS', 60, 30, 3600),
   };
 }

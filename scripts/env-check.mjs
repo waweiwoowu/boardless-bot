@@ -13,7 +13,7 @@ const root =
     ? resolve(args[at + 1])
     : resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// The staging pair arrives with the staging profile (P7); a file without its template is reported, not failed.
+// A file without its template is reported, not failed.
 const PAIRS = [
   ['.env', '.env.example'],
   ['.env.staging', '.env.staging.example'],

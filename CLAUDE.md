@@ -192,8 +192,18 @@ prod since 2026-10-19) and 2026-10-25 (**ten friends online**: the 白板's gues
 defaults, the take-back). The owner's solo check the same night ([17 §13](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)):
 Q52 and the reveal off pass; `/leave` mid-game needed a second person (the table closes when its last person leaves),
 and passed with a friend on 2026-10-27 ([17 §14](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md):
-five games, the speaker, the host and mid-vote leaving, no result for a leaver) — **P6's checks are done**.
-**Next: `v0.1.0-alpha.6`** on `d73d7ce`, the build prod runs, then P7.
+five games, the speaker, the host and mid-vote leaving, no result for a leaver) — **P6's checks are done**, and
+**`v0.1.0-alpha.6` is tagged** (on `5378eb8`, `main` with the code prod runs, `d73d7ce`'s). **P7 (hardening and the first
+release) is built on the umbrella branch `feat/p7-hardening`** (2026-10-28,
+[19](.tasks/analysis/20261002_party-game-telegram-bot/19_p7-hardening.md)): **staging** — `docker-compose.staging.yml`,
+`scripts\staging-up.bat` (`boardless-bot:candidate`, project `boardless-staging`, `127.0.0.1:18091`, refusing while
+the dev bot runs), `.env.staging.example`, the release rehearsed there; **an external heartbeat** (`HEARTBEAT_URL`,
+`HEARTBEAT_INTERVAL_SECONDS`: pinged while healthy, its host only ever printed; `/health`'s `heartbeat`); **Telegram's
+errors by kind** (`metrics.telegramErrorKinds`, each kind logged once per boot; 17 O9); **R26 fixed** (the engine's
+`scrubEnded`: an Avalon game ended mid-quest has its cards erased, and the older ones at boot); **`/history` removed**
+(Q28); **the log-masking audit** (one leak — a failed delivery named its prompt — fixed); **the load test** (ten tables,
+102 people, on a Telegram-like transport: no 429, nothing lost; `load.test.ts`); **a players' guide** in 繁體中文
+(`docs/players.zh-TW.md`) — 968 tests in 59 files. **Next:** the owner's checks H1–H9 (19 §2), then `release v0.1.0`.
 **Still open:** P6 (6a's live check, 6b); from P4, online
 play (timers, channels, the witch's late prompt) and one real game with the house rules' confirmation (Q6); real role
 art (白痴 not drawn yet); the friends' check of their notes; an online game with real players. No release exists yet: **`v0.1.0` is the whole plan** (P0–P7), with an alpha tag at the end of each phase.
@@ -302,15 +312,14 @@ it authorises the **file edits only** — not the branch, commit, tag, push or G
 5. The GitHub release notes, condensed from `docs/release-notes/vX.Y.Z.md`.
 
 Then list the **post-merge commands**. Tag the release PR's **merge commit on `main`**, only after CI is green on it
-and after a **rehearsal on the test bot**: the staging profile once P7 adds it; before that, the release image run
-against `@BoardlessTestBot` (stop `scripts\dev.bat` first — same token) with a short game played end to end:
+and after a **rehearsal on staging** — the release image on `@BoardlessTestBot` (stop `scripts\dev.bat` first —
+same token) with a short game played end to end ([docs/deployment.md](docs/deployment.md#rehearse-on-staging-first)):
 
 ```powershell
 git switch main; git pull
-node scripts\image-tag.mjs     # BOT_VERSION, BOT_REVISION and BOT_BUILD_TAG for this commit (no -dirty)
-docker build -f apps\bot\Dockerfile --build-arg VERSION=X.Y.Z --build-arg REVISION=<sha> -t boardless-bot:X.Y.Z-<sha> .
-docker run --rm --env-file .env -e APP_ENV=staging -e DATA_DIR=/data -p 127.0.0.1:18091:8090 boardless-bot:X.Y.Z-<sha>
-# play a short game on @BoardlessTestBot, then Ctrl+C
+scripts\staging-up.bat         # builds boardless-bot:candidate = boardless-bot:X.Y.Z-<sha> (no -dirty), runs it
+# play a short game on @BoardlessTestBot, /stats; then:
+docker compose -f docker-compose.staging.yml down
 git tag -a vX.Y.Z -m "vX.Y.Z"
 git push origin vX.Y.Z
 ```
@@ -356,7 +365,9 @@ pnpm art:check --list             # the role pictures in art/ (or a delivery's f
 Windows scripts: `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs),
 `scripts\console.bat` (builds the packages, runs the console) and `scripts\docker-up.bat` (builds
 `boardless-bot:<version>-<sha>` and deploys it as `:latest`, keeping the outgoing image as `:previous`;
-`docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back). `node scripts\image-tag.mjs`
+`docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back) and `scripts\staging-up.bat`
+(P7: builds `boardless-bot:candidate`, also `<version>-<sha>`, and runs it on the test bot as project
+`boardless-staging`, `127.0.0.1:18091`; refuses while the dev bot runs). `node scripts\image-tag.mjs`
 prints the build tag.
 
 ## Environment notes

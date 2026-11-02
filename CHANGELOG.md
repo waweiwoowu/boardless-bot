@@ -13,6 +13,30 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 
 ### Added
 
+- **Staging: the prod image on the test bot (P7, `feat/p7-hardening`).** `scripts\staging-up.bat` builds
+  `boardless-bot:candidate` (also named `<version>-<sha>`) and runs it on `@BoardlessTestBot` as its own compose project
+  (`docker-compose.staging.yml`: `boardless-staging`, the volume `boardless-data-staging`, `/health` on
+  `127.0.0.1:18091`, `.env.staging` from `.env.staging.example`), waits until it is healthy and prints its boot log;
+  it refuses while the dev bot runs (the same token) and never restarts by itself. A release is rehearsed there, then
+  `scripts\docker-up.bat <version>-<sha>` deploys that exact image. `docs/deployment.md` ("Rehearse on staging first").
+- **An external heartbeat (P7, 10 R-O4).** With `HEARTBEAT_URL` set (a healthchecks.io check, or any monitor a GET
+  reaches), the bot pings it every `HEARTBEAT_INTERVAL_SECONDS` (60) while it is healthy — long polling, a poll within
+  90 s — so a monitor outside the PC alerts the owner when the bot is down, deaf, or on a PC that slept: a bot that is
+  down can't message anyone. A failing ping is logged once, and its recovery; `/health` gains `heartbeat` (`lastOk`,
+  `failures`, `skipped`). The URL is kept like a token: only its host is ever printed. `docs/deployment.md` ("The
+  external heartbeat").
+- **A players' guide in 繁體中文 (P7):** `docs/players.zh-TW.md` (玩家指南), one page to hand a new player — joining (a
+  code, `/join`, a link), the role card and 👁, the board and `/table`, in person and online, the end and its 👍/👎,
+  `/stats`, `/top`, `/rules`, and how not to give a role away. The 誰是臥底 guide's known issues are brought up to date.
+- **A load test (P7, 14 C11).** `apps/bot/test/load.test.ts`: ten tables at once (four 狼人殺 of twelve, three 阿瓦隆 of
+  ten, three 誰是臥底 of eight — 102 people) against a transport like Telegram's, on one manual clock: every game ends, no
+  flood limit is hit at the default 25 calls a second, nothing is lost; a player waits 0.7 s for their buttons at the
+  median, 6 s at p95, 26 s at worst (ten tables starting in the same second). A friends' table gets them within 3 s.
+  The numbers are in `19_p7-hardening.md`.
+- **Telegram's errors by kind on `/health` (P7, 17 O9).** `metrics.telegramErrorKinds` counts each failed Bot API call
+  as `<method> <code>: <description>` (numbers folded to `#`), the most frequent first, at most 30 kinds; the log says
+  each kind once per boot (`[telegram] first … since the boot`). The friends' online evening left 114 errors and no
+  word on what they were: now a harmless `message is not modified` is told from a fault.
 - **誰是臥底's word pairs from the local LLMs (P6b, `feat/p6b-llm-words`).** With `WORDGEN_LLM_*` set, the bot asks the
   owner's two **local** servers — a primary and a fallback (Q50), never a hosted API: the boot refuses an address off
   the LAN — for more pairs, **in the background**: every category × difficulty keeps `WORDGEN_POOL_TARGET` (10) pairs
@@ -578,8 +602,21 @@ between P5 and P6, = the role pictures, so P6 is `-alpha.6`) and any `-beta`/`-r
 - **The vote section says it is the last vote.** Titled 📊 上次投票結果, without the 🗳️ of the vote prompt it looked
   like, and once the quest is over it ends with how it went: "→ 1、2、3 號出任務：✅ 成功（0 張失敗）".
 
+### Removed
+
+- **`/history` (P7, Q28).** Unlisted since the two-account live check — 📜 本局紀錄 on the last section, the review and
+  the post-game card shows the record in place — it is removed now; typed, it gets the unknown-command answer.
+
 ### Fixed
 
+- **A failed delivery no longer names its prompt in the log (P7, the log-masking audit).** `[outbox] <chat> show
+  prompt:assassin failed` would have named the Assassin's chat (and online a night prompt the roles that act): a
+  prompt's key is left out of a failure line now. The audit read every log line against the rule that the owner reads
+  the logs and plays; nothing else needed changing (`19_p7-hardening.md` P7.6).
+- **A quest card left by an Avalon game ended mid-quest (P7, R26).** A 🏁, an idle game or a closing table during a
+  quest left the cards already played in the database's log (no screen showed them; the owner could read them there).
+  The engine's new `scrubEnded` erases them in the commit that ends the game, and the boot cleans the games ended before
+  (`[game] erased what N game(s) ended early still held`).
 - **A custom theme typed at an online table is logged as a typed setting (`fix/p6-live-checks`).** The friends'
   games on `@BoardlessBot` (2026-10-18) logged the host's 聖經 as `(text at an online table)`: masked all the same, but
   named as table talk. The log now says `(a typed setting)` whatever the mode.

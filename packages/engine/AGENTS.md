@@ -94,7 +94,9 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 - Optional: `parseText` (typed input: an action,
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
-  `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `stats`.
+  `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `scrubEnded` (P7, R26: the same for a game
+  ended early, whose resolution never comes — run in the commit that ends it and, once, at boot for games ended
+  before; it must return nothing for a clean log), `stats`.
 - **The owner's dev tools (16, 2026-10-12; dev only — never set or dispatched in prod):** `SetupInput.dev` (`DevDeal`)
   carries `pins` — seats and the role each must be dealt, which `setup` applies **after its shuffle** with `pinRoles`
   (two seats swap; nothing more is drawn, so the rest of the setup is what the seed always gave; a role the deal doesn't

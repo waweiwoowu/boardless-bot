@@ -4,7 +4,8 @@ import {buildInfo, buildLabel, gitRevision, type BuildInfo} from './build-info.j
 import {loadConfig, type BotConfig} from './config.js';
 import {buildCore} from './core.js';
 import {loadEnvFile, type EnvLoadResult} from './env.js';
-import {startHealthServer} from './health.js';
+import {isHealthy, startHealthServer} from './health.js';
+import {Heartbeat, heartbeatHost} from './heartbeat.js';
 import {errorText, log, logToFile} from './log.js';
 import {
   countApiCalls,
@@ -34,6 +35,12 @@ function envFileLine(env: EnvLoadResult, config: BotConfig): string {
     : 'none (the container env comes from compose)';
 }
 
+/** The banner's heartbeat line: the monitor's host only — the URL's path is what lets anyone ping it. */
+function heartbeatLine(config: BotConfig): string {
+  if (!config.heartbeatUrl) return 'off (HEARTBEAT_URL unset)';
+  return `${heartbeatHost(config.heartbeatUrl)} every ${config.heartbeatIntervalSeconds} s while healthy`;
+}
+
 /** On a dev host /health listens on loopback only; in the container on every interface, for compose to publish. */
 function healthHost(config: BotConfig): string | undefined {
   return config.appEnv === 'dev' ? '127.0.0.1' : undefined;
@@ -58,6 +65,7 @@ function bootBanner(env: EnvLoadResult, config: BotConfig, build: BuildInfo): st
       `idle game end ${config.gameIdleAbortHours} h, outbox ${config.outboxMaxCallsPerSec}/s`,
     `  backups  : ${join(config.dataDir, 'backups')}, nightly from 04:00, kept ${config.backupKeepDays} days`,
     `  words    : ${wordLlmLine(config)}`,
+    `  heartbeat: ${heartbeatLine(config)}`,
   ].join('\n');
 }
 
@@ -172,12 +180,23 @@ async function main(): Promise<void> {
 
   let bot: Bot<BotContext> | undefined;
   let sweeps: NodeJS.Timeout | undefined;
+  // The external heartbeat (P7, 10 R-O4): pinged only while /health would answer 200, so silence covers a deaf bot.
+  const heartbeat = config.heartbeatUrl
+    ? new Heartbeat({
+        url: config.heartbeatUrl,
+        intervalMs: config.heartbeatIntervalSeconds * 1000,
+        healthy: () => isHealthy(health.state, Date.now()),
+        log,
+      })
+    : undefined;
+  if (heartbeat) health.state.heartbeat = () => heartbeat.snapshot();
   let shuttingDown = false;
   const shutdown = async (why: string, code: number): Promise<void> => {
     if (shuttingDown) return;
     shuttingDown = true;
     log(`${why}; shutting down...`);
     health.setTelegram('stopped');
+    heartbeat?.stop();
     if (bot) await bot.stop().catch(() => {});
     clearInterval(sweeps);
     runner.stop();
@@ -206,7 +225,7 @@ async function main(): Promise<void> {
 
   bot = new Bot<BotContext>(config.telegramBotToken);
   // The counter first: auto-retry, installed after it, wraps it, so every retried attempt is counted.
-  countApiCalls(bot.api, metrics);
+  countApiCalls(bot.api, metrics, Date.now, log);
   installAutoRetry(bot.api);
   const api = bot.api;
   const dev = core.dev !== undefined;
@@ -272,6 +291,7 @@ async function main(): Promise<void> {
       onStart: () => {
         health.setTelegram('polling');
         log('telegram long polling started');
+        heartbeat?.start();
       },
     })
     .catch((err: unknown) => {

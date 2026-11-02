@@ -362,6 +362,13 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
     appended: readonly Event[],
     history: () => ReadonlyArray<StoredEvent<Event>>,
   ): Array<StoredEvent<Event>>;
+  /**
+   * {@link scrub}'s counterpart for a game **ended early** (P7, 11 R26): the earlier events whose payloads must be
+   * rewritten because the resolution that would have erased them will never come (Avalon: the cards of a quest still
+   * being played). Called inside the commit that ends the game, and at boot for games ended before a build had it —
+   * so it must return nothing for a log that is already clean.
+   */
+  scrubEnded?(history: () => ReadonlyArray<StoredEvent<Event>>): Array<StoredEvent<Event>>;
   /** Per-seat numbers for statistics, from the final state (08 §4). */
   stats?(state: State): Array<{seat: Seat; stats: Record<string, number>}>;
 }

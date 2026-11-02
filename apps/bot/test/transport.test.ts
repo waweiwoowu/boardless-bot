@@ -346,4 +346,23 @@ describe('Outbox', () => {
     expect(t.logs).toEqual(['[outbox] 100 send failed (failed): Bad Request: chat not found']);
     expect(t.blocked).toEqual([]);
   });
+
+  it("never names a prompt's key in a failure line: some prompts go to one role only (P7.6)", async () => {
+    const t = setup();
+    const broken: Transport = {
+      send: () => Promise.reject(new TransportError('failed', 'Bad Request: chat not found')),
+      edit: (...a) => t.transport.edit(...a),
+      delete: (...a) => t.transport.delete(...a),
+      pin: (...a) => t.transport.pin(...a),
+      unpin: (...a) => t.transport.unpin(...a),
+    };
+    t.outbox.attach(broken);
+    t.outbox.show(t.slot(100, 'prompt', 'assassin'), {text: 'x'}, {track: t.track});
+    t.outbox.show(t.slot(100, 'section', 'vote'), {text: 'y'}, {track: t.track});
+    await t.outbox.drain();
+    expect(t.logs).toEqual([
+      '[outbox] 100 show prompt failed (failed): Bad Request: chat not found',
+      '[outbox] 100 show section:vote failed (failed): Bad Request: chat not found',
+    ]);
+  });
 });

@@ -38,6 +38,38 @@ What it does:
 
 `:latest` is always the image prod runs, so a plain `docker compose up -d` never changes the version.
 
+## Rehearse on staging first
+
+**Staging** is the prod image on the **test** bot (`@BoardlessTestBot`): the build prod is about to run, against its
+own database, before anyone at a game night sees it. Rehearse every release there, and any deploy that changes a game
+or a migration.
+
+Once: `Copy-Item .env.staging.example .env.staging` and fill in the **test** bot's token (the one in `.env`) and
+`OWNER_TELEGRAM_ID`; `pnpm env:check` compares it with its template.
+
+```powershell
+scripts\staging-up.bat           # build this working tree as boardless-bot:candidate (and :<version>-<sha>), run it
+scripts\staging-up.bat <tag>     # run an image that already exists, no build
+docker compose -f docker-compose.staging.yml logs -f
+docker compose -f docker-compose.staging.yml down       # stop it; add -v to delete the staging database
+```
+
+What it does:
+
+1. Checks `.env.staging` exists, and **refuses while the dev bot runs** (something answers on `127.0.0.1:8090`): the
+   two share the test token, and a token allows one poller (the second gets HTTP 409).
+2. Without a tag: builds `boardless-bot:candidate` and names it `<version>-<sha>` too (`-dirty` is warned about).
+3. Starts it as its own compose project, `boardless-staging` — `APP_ENV=staging`, the volume `boardless-data-staging`,
+   `/health` on `127.0.0.1:18091` — and waits until it is healthy, then prints its boot log and `/health`. It never
+   touches prod's container, `:latest` or `boardless-data`, and it never restarts by itself (a restart would knock the
+   dev bot off).
+
+**The rehearsal:** on the test bot, `/new`, a short game played to the end (fake players are off in staging: a second
+phone, or a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
+`-dirty`. If it passes, **deploy that exact image** — `scripts\docker-up.bat <version>-<sha>` — not a new build. Stop
+staging before you start `scripts\dev.bat` again. Staging's database survives `down`, so the next build migrates it as
+prod's will be migrated: a migration is rehearsed too.
+
 ## Deploy a tagged build by name
 
 Images are named `boardless-bot:<version>-<sha>` when they are built (`0.1.0-c0db0cb`). A release or pre-release tag
@@ -69,6 +101,31 @@ docker compose ps                              # "healthy" once long polling run
 The boot banner's first line names the build (`starting boardless 0.1.0+3f1c2ab (env=prod, …)`); the database line
 says which migrations ran. `/health` is 503 while the bot can't poll Telegram (see
 [configuration.md](configuration.md#health)).
+
+## The external heartbeat
+
+A bot that is down can't tell anyone — nor can a PC that slept, lost power or lost its network. With `HEARTBEAT_URL`
+set (P7), the bot pings that URL every minute **while it is healthy** (`/health`'s 200: long polling, a poll within
+90 s), and a monitor outside this PC alerts the owner when the pings stop. A deaf bot stops pinging too.
+
+Why it matters: Docker's restart policy and `/health` only help while the PC is up, and nobody looks at them. Without a
+heartbeat the first sign of a dead bot is a friend at a game night saying "the bot doesn't answer" — on a trip, far from
+the PC. A "dead man's switch" outside the PC turns the silence into an email or a Telegram message from someone else's bot.
+
+Once, with [healthchecks.io](https://healthchecks.io) (free for a few checks; any monitor that takes a GET works):
+
+0. **Sign up** at healthchecks.io (email, or "Sign in with Google/GitHub"); it makes a first project, and the address
+   you signed up with is already an email integration.
+1. **Add Check**: period **1 minute**, grace **5 minutes** (a deploy's restart takes well under that); name it
+   `@BoardlessBot`. Under Integrations, add where the alert goes — email, or healthchecks.io's own Telegram bot.
+2. Copy the check's ping URL (`https://hc-ping.com/<uuid>`) into `.env.production` as `HEARTBEAT_URL`. It is a secret
+   of sorts — anyone with it can ping — so it goes nowhere else: the banner, the log and `/health` name the host only.
+3. `scripts\docker-up.bat`. The banner says `heartbeat: hc-ping.com every 60 s while healthy`; within a minute the
+   check turns green, and `/health`'s `heartbeat.lastOk` has a time.
+
+To see it alert: `docker compose stop`, wait past the grace, check the alert came, `docker compose start`. A failing
+ping is logged once (`[heartbeat] ping to hc-ping.com failed: …`), and its recovery once. Staging and dev leave it
+unset.
 
 ## Stop, restart, roll back
 
@@ -172,5 +229,6 @@ It replays each finished game from its first event and rewrites only `game_playe
 ## Dev beside prod
 
 The dev bot (`scripts\dev.bat`, the test bot's token, `localhost:8090`) and the prod container (`@BoardlessBot`,
-`127.0.0.1:18090`) run side by side: different tokens, ports and databases. Another bot's containers keep
+`127.0.0.1:18090`) run side by side: different tokens, ports and databases. Staging (`127.0.0.1:18091`) shares the
+dev bot's token, so it runs instead of the dev bot, never beside it. Another bot's containers keep
 `18080`/`18081` and its dev bot `8080`.

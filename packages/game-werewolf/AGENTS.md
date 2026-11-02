@@ -176,7 +176,7 @@ before the bot or the console sees it.
   The duel only during the day's speeches (and a PK's), never in the election: a wolf duelled dies with no step (no
   ability), night falls; else the knight dies and the speeches go on (`SpeechesResumed` after a sheriff knight's badge).
 - **The day is told in order (P5):** `log` is the public moments (the election, a dawn, a shot, the badge, a
-  self-destruct, a duel, an exile vote), and the board, the day section, `/history` and the review walk it. A sheriff
+  self-destruct, a duel, an exile vote), and the board, the day section, the record (📜) and the review walk it. A sheriff
   vote is told with its election.
 - **The campaign's prompts:** the speaker's speech prompt has 🏳️ too; every other candidate gets a `campaign` prompt
   (🏳️ 退水 then ✅), **silent** — each speaker is a phase, so it comes again with every one, and only the speaker's turn

@@ -623,8 +623,6 @@ describe('nine seats with fake players (dev)', () => {
     const table = w.tableOf(owner)!;
     const gameId = w.runner.gameOf(table.id)!;
     const mine = () => w.store.seats.ofUser(table.id, owner.id)!.seat_no;
-    await w.say(owner, '/history');
-    expect(w.last(owner)).toMatch(/^📜 本局紀錄｜狼人殺 4821/);
     await playThrough(w, gameId, mine);
     const game = w.store.games.get(gameId)!;
     expect(game.status).toBe('finished');

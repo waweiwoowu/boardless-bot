@@ -23,16 +23,18 @@ the `*.example` templates. The source of truth for parsing and defaults is
 
 Same variable names, different **defaults**. The profile is `APP_ENV`: `dev`, `staging` or `prod` (a typo fails the
 boot). Unset, it is `prod` inside a Linux container (`/.dockerenv`, or `DATA_DIR=/data`) and `dev` everywhere else,
-including any Windows host. **Staging** (P7) runs the prod image on the test bot, so it takes prod's defaults.
+including any Windows host. **Staging** (P7: `docker-compose.staging.yml`, `scripts\staging-up.bat`,
+`.env.staging`) runs the prod image on the test bot, so it takes prod's defaults
+([deployment.md](deployment.md#rehearse-on-staging-first)).
 
 | | Dev | Staging / prod |
 |---|---|---|
 | `APP_ENV` | `dev` | pinned by compose |
-| `DATA_DIR` | `<repo>/data` | `/data` (the `boardless-data` volume in prod) |
+| `DATA_DIR` | `<repo>/data` | `/data` (the `boardless-data-staging` volume in staging, `boardless-data` in prod) |
 | `ART_DIR` | `<repo>/art` | `/art` (the repo's `art/` folder, mounted read-only by compose) |
-| `/health` listens on | `127.0.0.1` only | every interface; compose publishes it on `127.0.0.1:18090` (prod) |
+| `/health` listens on | `127.0.0.1` only | every interface; compose publishes it on `127.0.0.1:18091` (staging) or `127.0.0.1:18090` (prod) |
 | Bot profile texts | 🧪 test-bot name and texts | prod (`APP_ENV=prod`) or 🧪 (staging) |
-| Games offered | 阿瓦隆, 狼人殺 and the dev-only toy game (多數決) | 阿瓦隆 and 狼人殺 (staging also the toy game); never the toy game in prod |
+| Games offered | 阿瓦隆, 狼人殺, 誰是臥底 and the dev-only toy game (多數決) | 阿瓦隆, 狼人殺 and 誰是臥底 (staging also the toy game); never the toy game in prod |
 | Dev tools (fake players, `/dev`, 🎭, 矛盾 and 🔮) | on (`DEV_FAKE_PLAYERS`) | off; refused in prod |
 
 ## Boot checks
@@ -56,7 +58,7 @@ It **warns** on the remaining crossovers: `APP_ENV=dev` with `DATA_DIR=/data` on
 `DATA_DIR` other than the `/data` volume, a test bot with `WHITELIST_ENABLED=false`, a token with no
 `OWNER_TELEGRAM_ID`, a word-generator primary with no fallback, and a model a server doesn't list.
 
-`pnpm env:check` compares `.env` and `.env.production` (and `.env.staging`, from P7) with their templates **by key
+`pnpm env:check` compares `.env` and `.env.production` and `.env.staging` with their templates **by key
 name**, never values: a key the template has but the file lacks fails the check.
 
 ## Environment variables
@@ -101,6 +103,8 @@ answers like an unknown command.
 |---|---|---|
 | `ART_DIR` | `<repo>/art` (`/art` in the container) | The role pictures: `<game>/roles/<role>/` and `<game>/extras/<name>/`, any number of PNG or JPEG pictures under any names, read once at boot; a missing folder means the placeholders only. Its folders are in git, its pictures are not, and it is never in the image — compose mounts the repo's `art/` read-only. How to add pictures: [role-art.md](role-art.md); `pnpm art:check` reports on it. A relative path resolves against the repo root; on Windows in dev, never `/art` (that is `C:\art`). |
 | `BACKUP_KEEP_DAYS` | `14` | Nightly backups of the database — one per day, from 04:00 in `TZ` — go to `DATA_DIR/backups` (`/data/backups` in the volume) and are kept this many days (1–365); the newest always stays. The owner's `/admin backup` takes one at once. |
+| `HEARTBEAT_URL` | unset (none) | P7: **the external heartbeat** — a monitor's ping URL (healthchecks.io's `https://hc-ping.com/<uuid>`, or any URL a GET reaches). While the bot is healthy (`/health`'s 200) it is pinged every `HEARTBEAT_INTERVAL_SECONDS`; a monitor that hears nothing alerts the owner — a bot that is down, deaf or on a PC that slept can't message anyone. An unhealthy bot doesn't ping. **Keep it like a token**: in the env file only; the log, the banner and `/health` name its host, never its path ([deployment.md](deployment.md#the-external-heartbeat)). An http(s) URL, or the boot fails. |
+| `HEARTBEAT_INTERVAL_SECONDS` | `60` | How often the heartbeat pings (30–3600). Set the monitor's period to match and its grace to a few minutes, so a deploy's restart doesn't alert. |
 
 ### 誰是臥底's word generator (P6b)
 
@@ -126,8 +130,12 @@ before), as in P6a; with the LLMs down, games still start from what is stored.
 
 `GET /health` answers JSON — `status`, `version`, `revision`, `appEnv`, `telegram`, `bot`, `lastPollSecAgo`,
 `db.schemaVersion`, `uptimeSec`, `tables` (`open`, `playing`), `games` (being played), `outbox` (`queued`,
-`inFlight`, `calls`, `failed`, `dropped`) and the in-process `metrics` (updates, handler errors, Telegram calls,
-errors, 429s).
+`inFlight`, `calls`, `failed`, `dropped`), `heartbeat` (P7: `lastOk`, `failures` in a row, `skipped` while unhealthy;
+null without `HEARTBEAT_URL`) and the in-process `metrics` (updates, handler errors, Telegram calls, errors, 429s, and
+— P7 — `telegramErrorKinds`: the errors by kind, `<method> <code>: <description>` with its numbers as `#`, the most
+frequent first, at most 30 kinds and the rest as `other`; the log says each kind once per boot, `[telegram] first …`).
+Most are harmless and handled — `message is not modified`, `message to edit not found` (the outbox sends a fresh
+message) — and the kinds tell such a quirk from a fault (`403: Forbidden: bot was blocked by the user`, a network error).
 It is **200** only while the bot is long polling and a poll succeeded within 90 s, otherwise **503** with
 `status: "degraded"` — so Docker marks a deaf bot unhealthy. `telegram` is `disabled` (no token), `starting`,
 `polling` or `stopped`.
