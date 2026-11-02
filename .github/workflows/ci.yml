@@ -1,19 +1,25 @@
 # CI: the local gate on every pull request and every push to main, plus a build of the prod image. Nothing here needs
 # a secret: no bot token, no LLM, no push to any registry.
-#   changes  is anything here more than docs? (every file Markdown or under .tasks/ means no)
+#   changes  is anything here more than docs? (every file Markdown or under .tasks/ means no, but the two below)
 #   check    install and build, then typecheck, tests and Prettier (all three report, even after one fails)
 #   image    docker build of apps/bot/Dockerfile, then a token-less prod boot that must answer /health
-# The repo is private, so every Actions minute counts against the plan's quota. A docs-only change skips check and
-# image: none of them reads Markdown (Prettier ignores *.md and .tasks/, .dockerignore keeps both out of the image).
-# A job skipped by its `if:` reports success, so a required check never leaves a docs-only PR waiting; a
-# workflow-level paths filter would. When in doubt, `changes` says "code" and everything runs.
-# Branch protection on main requires check and image by these names: rename a job only together with that rule.
+# The repo is private, so every Actions minute counts against the account's monthly allowance. Pure docs start no run
+# at all (the `paths` filters), and `changes` skips check and image for docs that start one anyway (a manual run).
+# Two Markdown paths are code: role-art.test.ts reads docs/role-art.md and art/ (its README, CREDITS and folders).
+# When in doubt, `changes` says "code" and everything runs.
+# No check can be required: GitHub Free can't protect a private repository's branch (the API answers 403), so a
+# workflow that doesn't start leaves nothing waiting. If checks ever become required, remove both `paths` filters: a
+# required check whose workflow never starts stays "Expected" forever. The analysis:
+# .tasks/analysis/20261102_ci-actions-minutes/.
 name: CI
 
+# Later patterns win: docs are left out, then the two docs a test reads are let back in. Keep these lists the same.
 on:
   pull_request:
+    paths: ['**', '!**/*.md', '!.tasks/**', 'docs/role-art.md', 'art/**']
   push:
     branches: [main]
+    paths: ['**', '!**/*.md', '!.tasks/**', 'docs/role-art.md', 'art/**']
   workflow_dispatch:
 
 permissions:
@@ -37,7 +43,8 @@ jobs:
         with:
           fetch-depth: 0 # the base commit has to be here to diff against
       # A PR is diffed against its base (HEAD is the test merge), a push against the commit main was at before. A
-      # manual run, a new branch (before = 000…), an unknown commit or an empty diff all count as code.
+      # manual run, a new branch (before = 000…), an unknown commit or an empty diff all count as code, and so do the
+      # docs a test reads (docs/role-art.md, art/).
       - id: diff
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -45,7 +52,8 @@ jobs:
           code=true
           if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] &&
             files=$(git diff --name-only "$BASE...HEAD") && [ -n "$files" ] &&
-            ! grep -qvE '\.md$|^\.tasks/' <<< "$files"; then
+            ! grep -qvE '\.md$|^\.tasks/' <<< "$files" &&
+            ! grep -qE '^(docs/role-art\.md|art/)' <<< "$files"; then
             code=false
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
