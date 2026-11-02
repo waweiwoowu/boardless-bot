@@ -118,6 +118,8 @@ export function readRepo(rev) {
   for (const glob of globs) {
     const parent = glob.match(/^([\w.-]+)\/\*$/)?.[1];
     if (!parent) throw new Error(`pnpm-workspace.yaml: '${glob}' is not <directory>/*`);
+    // A workspace directory may not exist yet (P0 listed packages/* before the first package): it holds none.
+    if (!gitOk('cat-file', '-e', `${rev}:${parent}`)) continue;
     for (const child of git('ls-tree', '--name-only', '-d', `${rev}:${parent}`)
       .split('\n')
       .filter(Boolean)) {
