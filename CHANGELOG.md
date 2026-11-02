@@ -31,6 +31,28 @@ All notable changes to this project are documented here. The format is based on
   minutes a month projected, against 180 billed and ~229 at today's test times) are in
   `.tasks/analysis/20261102_ci-actions-minutes/`.
 
+### Security
+
+- **The image and CI pin Node 24.22.2 (`fix/node-runtime-pin`).** Node 24.22.1 (2026-10-21) fixed CVE-2026-111497,
+  "Node2Shell": an out-of-bounds write in the Brotli decoder, in CISA's KEV since 2026-10-27. Here, both the
+  Telegram client (node-fetch) and the word generator's LLM client (Node's `fetch`, over plain HTTP on the LAN) decode
+  a `br` response whatever they asked for. The same release fixed nine more CVEs and stopped trusting eMudhra's
+  intermediates, whose keys could be recovered (an older Node accepts a forged certificate for `api.telegram.org`).
+  Prod was already on a fixed Node (24.22.1 since 2026-10-28, 24.22.2 with `v0.1.0`), but only by the floating
+  `node:24-trixie-slim`'s timing. Now:
+  - both `FROM` lines name `node:24.22.2-trixie-slim`, and both stages run `apt-get upgrade`;
+  - `scripts\docker-up.bat` and `staging-up.bat` build with `--pull`. A copy of a tag in the local image store wins
+    over Docker Hub's, which is how another image on the same PC was rebuilt on a vulnerable Node on 2026-10-29;
+  - `.nvmrc` (24.22.2) is CI's Node;
+  - `engines` is `>=24.22.1`, with `engine-strict` in `.npmrc`, so pnpm refuses to install or run on an older Node.
+
+  The boot banner and `/health` name the Node (`node 24.22.2`), and CI's image boot checks it against `.nvmrc`.
+  **`HEARTBEAT_URL` must be https://:** a monitor on the internet over plain http would be a response anyone on the
+  path could write, and Node's `fetch` decodes whatever it is sent. No deploy had set one, so nothing breaks.
+
+  PHP2Shell (CVE-2026-109618, -109619) doesn't apply: nothing here runs PHP. The analysis, with every runtime on the
+  owner's PC probed, is in `.tasks/analysis/20261030_runtime-cves/`.
+
 ## [0.1.0] - 2026-11-02
 
 **The first release: the whole plan, phases P0–P7.** Tables in private chats with a live lobby card, played in person

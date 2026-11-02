@@ -76,6 +76,8 @@ export function healthReport(
       status: healthy ? 'ok' : 'degraded',
       version: build?.version ?? null,
       revision: build?.revision ?? null,
+      // The runtime: CI's boot check compares it with .nvmrc, and an old Node shows here before anywhere else.
+      node: process.versions.node,
       appEnv: state.appEnv,
       telegram: state.telegram,
       bot: state.botUsername ? `@${state.botUsername}` : null,

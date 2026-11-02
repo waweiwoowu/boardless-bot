@@ -425,6 +425,8 @@ describe('loadConfig — the word generator (P6b): local LLMs only (Q50)', () =>
     for (const [key, value] of [
       ['HEARTBEAT_URL', 'hc-ping.com/0f3c-secret'],
       ['HEARTBEAT_URL', 'ftp://hc-ping.com/0f3c-secret'],
+      // Plain http: a response anyone on the path could write, decoded by Node's fetch (the runtime CVEs).
+      ['HEARTBEAT_URL', 'http://hc-ping.com/0f3c-secret'],
       ['HEARTBEAT_INTERVAL_SECONDS', '10'],
     ] as const) {
       process.env[key] = value;

@@ -436,7 +436,8 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
 ## /health
 
 200 only while long polling is alive (`telegram: polling` and a successful `getUpdates` within 90 s), else 503 with
-`status: degraded`. The body names the build (`version`, `revision`), `appEnv`, the bot, `db.schemaVersion`, the open
+`status: degraded`. The body names the build (`version`, `revision`) and its runtime (`node`, which CI's boot check
+compares with `.nvmrc`; the boot banner says it too), `appEnv`, the bot, `db.schemaVersion`, the open
 tables and games, the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`
 (P3), and the metrics. Without a token it
 is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a dev host it listens on

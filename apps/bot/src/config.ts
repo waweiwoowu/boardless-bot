@@ -262,8 +262,12 @@ function wordLlmEnv(prefix: string, thinkingKey: string): WordLlmEndpoint | unde
   };
 }
 
-/** An http:// or https:// URL, or undefined when unset. The error never repeats the URL (it may hold a key). */
-function urlEnv(name: string): string | undefined {
+/**
+ * An https:// URL, or undefined when unset: a monitor on the internet over plain http would be a response anyone on
+ * the path could write, and Node's fetch decodes whatever it is sent (the runtime CVEs, 2026-10-30). The error never
+ * repeats the URL (it may hold a key).
+ */
+function httpsUrlEnv(name: string): string | undefined {
   const raw = process.env[name]?.trim();
   if (!raw) return undefined;
   let url: URL;
@@ -272,8 +276,8 @@ function urlEnv(name: string): string | undefined {
   } catch {
     throw new Error(`Invalid ${name}: not a URL (e.g. https://hc-ping.com/<your check's id>)`);
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error(`Invalid ${name}: expected an http:// or https:// URL, got ${url.protocol}//…`);
+  if (url.protocol !== 'https:') {
+    throw new Error(`Invalid ${name}: expected an https:// URL, got ${url.protocol}//…`);
   }
   return raw;
 }
@@ -357,7 +361,7 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
       3_600_000,
     ),
     wordgenPoolTarget: intEnv('WORDGEN_POOL_TARGET', 10, 0, 100),
-    heartbeatUrl: urlEnv('HEARTBEAT_URL'),
+    heartbeatUrl: httpsUrlEnv('HEARTBEAT_URL'),
     heartbeatIntervalSeconds: intEnv('HEARTBEAT_INTERVAL_SECONDS', 60, 30, 3600),
   };
 }

@@ -5,7 +5,12 @@ reference environment; the code is cross-platform and ships in a Linux Docker im
 
 ## Prerequisites
 
-- **Node 24** and **pnpm** (`corepack enable`; the repo pins pnpm through `packageManager`).
+- **Node 24.22.1 or later on the 24 line** (`.nvmrc` names the one the image and CI run, 24.22.2) and **pnpm**
+  (`corepack enable`; the repo pins pnpm through `packageManager`). Older Nodes have CVE-2026-111497, the Brotli
+  decoder's remote code execution, and trust eMudhra's compromised intermediates: pnpm refuses them (`engines` with
+  `engine-strict` in `.npmrc`, `ERR_PNPM_UNSUPPORTED_ENGINE`). Install a 24.x from `https://nodejs.org/dist/`, not
+  "the LTS", which is 26 since 2026-10-28. Moving the pin means `.nvmrc`, both `FROM` lines in `apps/bot/Dockerfile`,
+  and `engines` if the minimum moves.
 - **A C++ toolchain for better-sqlite3**, which compiles its native addon during `pnpm install`: on Windows the
   Visual Studio Build Tools with "Desktop development with C++", and Python 3. The owner's PC has both (VS 2022
   Build Tools).
@@ -41,7 +46,7 @@ Your Telegram user id: message the bot once and read the log line `[bot] <your i
 The first log lines say exactly what was loaded — check them whenever something looks off:
 
 ```
-starting boardless 0.1.0 (env=dev, TZ=Asia/Taipei, lang=zh)
+starting boardless 0.1.0+88b8d20 (env=dev, node 24.22.2, TZ=Asia/Taipei, lang=zh)
   env file : C:\…\boardless-bot\.env
   root     : C:\…\boardless-bot
   data     : C:\…\boardless-bot\data

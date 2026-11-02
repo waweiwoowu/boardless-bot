@@ -53,16 +53,22 @@ finish)
   done
   docker logs "$container"
   echo "$health"
-  HEALTH=$health node -e '
+  # The image's Node must be .nvmrc's (CI's): the Dockerfile's FROM lines and .nvmrc move together.
+  HEALTH=$health NVMRC=$(cat .nvmrc) node -e '
     const h = JSON.parse(process.env.HEALTH || "{}");
     const {BOT_VERSION: v, BOT_REVISION: r} = process.env;
+    const n = process.env.NVMRC.trim().replace(/^v/, "");
     const ok = h.version === v && h.revision === r && h.appEnv === "prod" && h.telegram === "disabled" &&
       h.db?.schemaVersion >= 1;
     if (!ok) {
       console.error(`::error::/health does not describe this build (version ${v}, revision ${r}, prod, no token)`);
       process.exit(1);
     }
-    console.log(`/health: ${v} ${r}, schema v${h.db.schemaVersion}, telegram ${h.telegram}`);'
+    if (h.node !== n) {
+      console.error(`::error::the image runs Node ${h.node}, .nvmrc says ${n}: move both FROM lines in the Dockerfile`);
+      process.exit(1);
+    }
+    console.log(`/health: ${v} ${r}, node ${h.node}, schema v${h.db.schemaVersion}, telegram ${h.telegram}`);'
   ;;
 *)
   echo "usage: bash .github/scripts/image.sh start|finish" >&2

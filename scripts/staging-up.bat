@@ -60,7 +60,8 @@ set TAG=%BOT_BUILD_TAG%
 REM Always build :candidate from this tree. BOT_IMAGE_TAG picks an existing image only for a manual run.
 set BOT_IMAGE_TAG=candidate
 echo [staging] Building %IMAGE%:candidate, also tagged %TAG% ...
-%COMPOSE% build
+REM --pull: a copy of the base tag in the local image store would otherwise win over Docker Hub's, however old.
+%COMPOSE% build --pull
 if errorlevel 1 (
   echo [staging] The build failed.
   exit /b 1

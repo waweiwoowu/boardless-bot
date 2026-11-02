@@ -55,7 +55,8 @@ function bootBanner(env: EnvLoadResult, config: BotConfig, build: BuildInfo): st
     `owner ${config.ownerTelegramId ?? 'unset'}, ${config.blockedTelegramIds.length} blocked, ` +
     `whitelist ${config.whitelistEnabled ? 'on' : 'off'}`;
   return [
-    `starting boardless ${buildLabel(build)} (env=${config.appEnv}, TZ=${config.tz}, lang=${config.defaultLang})`,
+    `starting boardless ${buildLabel(build)} (env=${config.appEnv}, node ${process.versions.node}, ` +
+      `TZ=${config.tz}, lang=${config.defaultLang})`,
     `  env file : ${envFileLine(env, config)}`,
     `  root     : ${env.root}`,
     `  data     : ${config.dataDir}`,

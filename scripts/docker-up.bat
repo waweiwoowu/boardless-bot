@@ -45,7 +45,8 @@ if not errorlevel 1 (
 set TAG=%BOT_BUILD_TAG%
 set BOT_IMAGE_TAG=%TAG%
 echo [docker] Building %IMAGE%:%TAG% ...
-docker compose build
+REM --pull: a copy of the base tag in the local image store would otherwise win over Docker Hub's, however old.
+docker compose build --pull
 if errorlevel 1 (
   echo [docker] The build failed.
   exit /b 1

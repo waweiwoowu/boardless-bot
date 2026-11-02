@@ -77,6 +77,11 @@ describe('healthReport', () => {
     });
   });
 
+  it('names the Node it runs on, as CI compares it with .nvmrc (the runtime CVEs, 2026-10-30)', () => {
+    expect(healthReport(state(), build, T0).body.node).toBe(process.versions.node);
+    expect(healthReport(state(), undefined, T0).body.node).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
   it('says nothing of a heartbeat without one, and what it did with one (P7)', () => {
     expect(healthReport(state(), build, T0).body.heartbeat).toBeNull();
     const heartbeat = () => ({lastOkAt: T0, failures: 2, skipped: 1});

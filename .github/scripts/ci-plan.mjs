@@ -35,11 +35,14 @@ export const TEST_INPUTS = [
 export const OUTPUTS = ['full', 'node', 'tests', 'filters', 'format', 'image', 'reason'];
 
 // What a changed file costs (05 §3.2). The first rule that matches wins; a file no rule knows means everything.
+// .nvmrc is CI's Node (and the image's, by the boot check); .npmrc tells pnpm to refuse an older one.
 const TOOLCHAIN = new Set([
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   'tsconfig.base.json',
+  '.nvmrc',
+  '.npmrc',
 ]);
 // Prettier 3 reads .gitignore as well as .prettierignore; .gitattributes decides the line endings it checks.
 const FORMATTER = new Set([

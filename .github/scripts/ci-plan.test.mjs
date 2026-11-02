@@ -108,6 +108,8 @@ describe('what a changed file costs (05 §3.2)', () => {
       'pnpm-lock.yaml',
       'pnpm-workspace.yaml',
       'tsconfig.base.json',
+      '.nvmrc',
+      '.npmrc',
     ])
       assert.equal(plan(f).full, true, f);
   });
