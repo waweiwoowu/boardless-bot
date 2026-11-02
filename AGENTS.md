@@ -251,7 +251,8 @@ first). **Keep the active one current while its phases are implemented:** mark p
 decisions. A new initiative gets a new folder. Current:
 [`20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/00_overview.md), and
 [`20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (the redesign of role pictures, built on
-`feat/role-images`).
+`feat/role-images`), and [`20261102_ci-actions-minutes/`](.tasks/analysis/20261102_ci-actions-minutes/00_overview.md)
+(CI's Actions minutes measured, and the planned `verify` job built on `ci/fewer-actions-minutes`; Q53–Q58).
 
 ## Things easy to get wrong
 

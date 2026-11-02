@@ -216,13 +216,15 @@ Q34–Q35 (the dev tools). **Next:** the `0.2.0` cycle, opened by its own PR (st
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 and Q36–Q52 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
+  every decision (Q1–Q33 and Q36–Q58 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
   the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
   owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`, 誰是臥底's checks and their records
   `17_spy-verification.md`, the word generator's (P6b) `18_word-generator-verification.md`. **Role pictures** have their own folder,
   [`.tasks/analysis/20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (Q36–Q45 in its `11`,
-  summarised in the main plan's). Keep that folder current while its phases are
-  implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
+  summarised in the main plan's). **CI's Actions minutes** too:
+  [`.tasks/analysis/20261102_ci-actions-minutes/`](.tasks/analysis/20261102_ci-actions-minutes/00_overview.md) (the
+  audit, the planned `verify` job, Q53–Q58, the re-measurement due 2026-11-16). Keep those folders current while their
+  phases are implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
 
 ## Ports, bots and endpoints
