@@ -406,5 +406,6 @@ prints the build tag.
   changing the engine or a game; `dev.bat` and `console.bat` build them first, but `pnpm console` alone runs the
   last build (a UI change shows only after `pnpm build`).
 - **Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown and `.tasks/`
-  are ignored on purpose (Prettier would pad every table), which is also what lets CI skip docs-only changes. If
+  are ignored on purpose (Prettier would pad every table), and CI starts no run for docs-only changes (but
+  `docs/role-art.md` and `art/`, which `role-art.test.ts` reads; see `ci-plan.mjs`'s `TEST_INPUTS`). If
   `format:check` names a file you didn't touch, its copy has CRLF endings: `pnpm format` fixes it.
