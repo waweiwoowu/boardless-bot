@@ -16,6 +16,7 @@ import {
   outputs,
   readRepo,
   verifiedByPr,
+  withDependents,
 } from './ci-plan.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -219,6 +220,53 @@ describe('failing open', () => {
       image: 'true',
       reason: 'everything: x',
     });
+  });
+});
+
+describe('the affected packages (05 §3.3)', () => {
+  const tests = (...files) => [plan(...files).tests, plan(...files).filters];
+  it('a package: its own tests and every dependent’s', () => {
+    assert.deepEqual(tests('apps/console/src/index.ts'), ['console', '--filter console']);
+    assert.deepEqual(tests('apps/bot/src/app.ts'), [
+      'bot console',
+      '--filter bot --filter console',
+    ]);
+    assert.deepEqual(tests('packages/wordgen/src/pick.ts'), [
+      '@boardless/wordgen bot console',
+      '--filter @boardless/wordgen --filter bot --filter console',
+    ]);
+    assert.deepEqual(
+      tests('packages/game-spy/test/rules.test.ts')[0],
+      '@boardless/game-spy bot console',
+    );
+  });
+  it('the engine: every package but wordgen, which doesn’t use it; with wordgen, all, without filters', () => {
+    assert.equal(
+      tests('packages/engine/src/contract.ts')[0],
+      '@boardless/engine @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf bot console',
+    );
+    assert.deepEqual(tests('packages/engine/src/contract.ts', 'packages/wordgen/src/pick.ts'), [
+      'all',
+      '',
+    ]);
+    assert.equal(
+      tests('packages/game-avalon/src/rules.ts', 'packages/wordgen/src/x.ts')[0],
+      '@boardless/game-avalon @boardless/wordgen bot console',
+    );
+  });
+  it('a registered test input: its readers and their dependents', () => {
+    assert.deepEqual(tests('docs/role-art.md'), ['bot console', '--filter bot --filter console']);
+    assert.deepEqual(tests('art/avalon/roles/merlin/.gitkeep')[0], 'bot console');
+  });
+  it('the dependents come from the manifests, through any depth', () => {
+    const packages = [
+      {name: 'a', deps: []},
+      {name: 'b', deps: ['a']},
+      {name: 'c', deps: ['b']},
+      {name: 'd', deps: []},
+    ];
+    assert.deepEqual([...withDependents(['a'], packages)].sort(), ['a', 'b', 'c']);
+    assert.deepEqual([...withDependents([], packages)], []);
   });
 });
 

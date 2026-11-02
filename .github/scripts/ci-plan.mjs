@@ -133,6 +133,20 @@ export function readRepo(rev) {
   return {packages, excluded: dockerignore(show(rev, '.dockerignore'))};
 }
 
+/** `names` with every package that depends on one of them, directly or through another (the manifests' graph). */
+export function withDependents(names, packages) {
+  const out = new Set(names);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const p of packages)
+      if (!out.has(p.name) && p.deps.some((d) => out.has(d))) {
+        out.add(p.name);
+        grew = true;
+      }
+  }
+  return out;
+}
+
 /** A plan that checks everything, for `why`. */
 export function everything(why) {
   return {
@@ -192,11 +206,15 @@ export function classify(files, repo, deleted = new Set()) {
     }
     return everything(`${f} is not a file the planner knows`);
   }
-  // Every package's tests whenever one is affected.
+  // The tests of the packages changed, of the readers of a changed test input, and of every package that depends on
+  // them: dependents see a package through its built src/, assets/ and package.json, so a change can break them. Build
+  // and typecheck still cover every package (the workflow), for ~11 s.
+  const affected = [...withDependents(tests, repo.packages)].sort();
+  const all = repo.packages.every((p) => affected.includes(p.name));
   const plan = {
     full: false,
-    tests: tests.size ? 'all' : '',
-    filters: '',
+    tests: !affected.length ? '' : all ? 'all' : affected.join(' '),
+    filters: !affected.length || all ? '' : affected.map((name) => `--filter ${name}`).join(' '),
     format: formatAll ? 'all' : format.size ? 'files' : '',
     formatFiles: formatAll ? [] : [...format],
     image,
