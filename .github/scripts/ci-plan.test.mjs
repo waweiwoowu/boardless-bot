@@ -15,6 +15,7 @@ import {
   everything,
   outputs,
   readRepo,
+  verifiedByPr,
 } from './ci-plan.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -218,6 +219,67 @@ describe('failing open', () => {
       image: 'true',
       reason: 'everything: x',
     });
+  });
+});
+
+describe('the verified-tree skip (05 §4)', () => {
+  const env = {GITHUB_REPOSITORY: 'o/r', GH_TOKEN: 't', GITHUB_EVENT_NAME: 'push'};
+  const answer =
+    (artifacts, status = 200) =>
+    async () => ({
+      ok: status === 200,
+      status,
+      json: async () => ({total_count: artifacts.length, artifacts}),
+    });
+  const marker = (head, repoId = 1, expired = false) => ({
+    expired,
+    workflow_run: {id: 42, repository_id: repoId, head_repository_id: head},
+  });
+  it('skips a merge whose tree a PR run of this repository recorded', async () => {
+    assert.deepEqual(await verifiedByPr('abc', env, answer([marker(1)])), {
+      verified: true,
+      run: 42,
+    });
+    const plan = await decide({}, env, answer([marker(1)]));
+    assert.match(plan.reason, /already passed verify on its PR \(run 42\): skipping$/);
+    assert.equal(outputs(plan).node, 'false');
+    assert.equal(plan.image, false);
+  });
+  it('checks when the marker came from a fork, has expired, or there is none', async () => {
+    for (const artifacts of [[marker(2)], [marker(null)], [marker(1, 1, true)], []])
+      assert.equal((await verifiedByPr('abc', env, answer(artifacts))).verified, false);
+  });
+  it('checks when the API answers an error, throws, or isn’t reachable', async () => {
+    assert.equal((await verifiedByPr('abc', env, answer([marker(1)], 403))).verified, false);
+    const thrown = async () => {
+      throw new Error('network down');
+    };
+    assert.match((await verifiedByPr('abc', env, thrown)).why, /network down/);
+    assert.equal(
+      (await verifiedByPr('abc', {GITHUB_REPOSITORY: 'o/r'}, answer([marker(1)]))).verified,
+      false,
+    );
+  });
+  it('asks for the tree’s artifact by name, with the token', async () => {
+    let asked;
+    await verifiedByPr('f00', env, async (url, init) => {
+      asked = {url, auth: init.headers.authorization};
+      return {ok: true, status: 200, json: async () => ({artifacts: []})};
+    });
+    assert.deepEqual(asked, {
+      url: 'https://api.github.com/repos/o/r/actions/artifacts?name=verified-tree-f00&per_page=20',
+      auth: 'Bearer t',
+    });
+  });
+  it('is asked only on a push: a PR run always checks', async () => {
+    let calls = 0;
+    const count = async () => {
+      calls++;
+      return {ok: true, status: 200, json: async () => ({artifacts: [marker(1)]})};
+    };
+    await decide({}, {...env, GITHUB_EVENT_NAME: 'workflow_dispatch'}, count);
+    await decide({base: 'HEAD~1', head: 'HEAD'}, env, count);
+    assert.equal(calls, 0);
   });
 });
 

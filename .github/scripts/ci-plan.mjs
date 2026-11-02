@@ -229,8 +229,45 @@ export function planBetween(base, head) {
   return {...classify(files, readRepo(head), deleted), files};
 }
 
+/**
+ * Whether a PR run of this repository verified `tree` (05 §4): the last steps of a PR run that passed upload an
+ * artifact named verified-tree-<tree of its test merge>. A merge whose tree is the same repeats a result, so it
+ * checks nothing more. Only a marker that hasn't expired and came from this repository, not a fork, counts; any error
+ * means no, and the run checks as usual.
+ */
+export async function verifiedByPr(tree, env, fetchImpl = globalThis.fetch) {
+  const {
+    GITHUB_API_URL: api = 'https://api.github.com',
+    GITHUB_REPOSITORY: repo,
+    GH_TOKEN: token,
+  } = env;
+  if (!repo || !token || typeof fetchImpl !== 'function')
+    return {verified: false, why: 'no API access'};
+  try {
+    const res = await fetchImpl(
+      `${api}/repos/${repo}/actions/artifacts?name=verified-tree-${tree}&per_page=20`,
+      {
+        headers: {authorization: `Bearer ${token}`, accept: 'application/vnd.github+json'},
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    if (!res.ok) return {verified: false, why: `the artifacts API answered ${res.status}`};
+    const {artifacts = []} = await res.json();
+    const ours = artifacts.filter(
+      (a) =>
+        !a.expired &&
+        a.workflow_run?.head_repository_id != null &&
+        a.workflow_run.head_repository_id === a.workflow_run.repository_id,
+    );
+    if (!ours.length) return {verified: false, why: 'no PR run of this repository recorded it'};
+    return {verified: true, run: ours[0].workflow_run.id};
+  } catch (err) {
+    return {verified: false, why: `the lookup failed (${String(err?.message ?? err)})`};
+  }
+}
+
 /** The plan for this run: from the arguments (a dry run), else from GitHub's event. */
-export async function decide(args, env) {
+export async function decide(args, env, fetchImpl = globalThis.fetch) {
   if (args.base) return planBetween(args.base, args.head ?? 'HEAD');
   const event = env.GITHUB_EVENT_NAME;
   const payload = env.GITHUB_EVENT_PATH
@@ -243,6 +280,16 @@ export async function decide(args, env) {
     return planBetween('HEAD^1', 'HEAD');
   }
   if (event === 'push') {
+    const tree = git('rev-parse', 'HEAD^{tree}');
+    const pr = await verifiedByPr(tree, env, fetchImpl);
+    if (pr.verified) {
+      const plan = {full: false, tests: '', filters: '', format: '', formatFiles: [], image: false};
+      return {
+        ...plan,
+        reason: `tree ${tree} already passed verify on its PR (run ${pr.run}): skipping`,
+      };
+    }
+    console.log(`Tree ${tree}: ${pr.why}; planning from the diff.`);
     const before = payload.before;
     if (!before || /^0+$/.test(before)) return everything('a push with no commit before it');
     if (!gitOk('cat-file', '-e', `${before}^{commit}`))

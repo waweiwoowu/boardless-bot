@@ -36,13 +36,19 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10 # a full run takes ~2.5 minutes: a hung step bills no more than this
+    permissions:
+      contents: read
+      actions: read # the planner looks up whether a merge's tree was verified on its PR
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2 # a PR's test merge with its base, a merge with its first parent (the planner fetches `before`)
 
+      # On a merge it first asks whether the PR's run verified this very tree (the last two steps): then it skips.
       - id: plan
         name: Plan the run
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/ci-plan.mjs
 
       # Started before the install so that its ~50 s overlap the Node checks; "Finish the image" waits for it.
@@ -85,3 +91,23 @@ jobs:
       - name: Finish the image, boot it and read /health
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}
         run: bash .github/scripts/image.sh finish
+
+      # Last, and only when everything before passed: this PR run verified its tree, GitHub's test merge of the PR into
+      # its base. If the base doesn't move before the merge, the merge commit has the same tree, and the merge's run
+      # finds this artifact and checks nothing more. Not actions/cache: a PR's cache is scoped to its merge ref, which
+      # main can't read. overwrite: a re-run attempt of this run uploads it again.
+      - id: tree
+        name: Name the verified tree
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "hash=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/verified-tree.txt"
+      - name: Record the verified tree
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-tree-${{ steps.tree.outputs.hash }}
+          path: ${{ runner.temp }}/verified-tree.txt
+          retention-days: 14
+          compression-level: 0
+          overwrite: true
