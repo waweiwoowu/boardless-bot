@@ -5,13 +5,20 @@
 # docs, scripts or dev tooling. Anything the process reads from disk at runtime needs its own COPY below, or it
 # works in dev and fails in the image (CI boots the image to catch that, 01 L12).
 
+# The Node both stages run, pinned to the patch: the same commit builds the same runtime, and a bump is a reviewed
+# change. Keep it equal to .nvmrc (CI's Node; CI's boot check compares /health's `node` with it) and at or above
+# package.json's engines (.tasks/analysis/20261030_runtime-cves: 24.22.1 fixed CVE-2026-111497 and trusts no
+# eMudhra intermediate). A floating tag gave prod the fix only by a build's timing, and a copy of a tag in the local
+# image store wins over Docker Hub's: the launchers build with --pull.
 # ---- base: pnpm, the native toolchain and the workspace manifests ------------
-FROM node:24-trixie-slim AS base
+FROM node:24.22.2-trixie-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
-# better-sqlite3 compiles its native addon at install time (node-gyp): python3, make and g++.
-RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
+# Debian's own fixes first: Docker Hub stops rebuilding a patch tag once the next one is out. Then better-sqlite3's
+# native toolchain (node-gyp at install time): python3, make and g++.
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade \
+  && apt-get install -y --no-install-recommends python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
@@ -40,10 +47,14 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install --frozen-lockfile --prod --store-dir /pnpm/store
 
 # ---- runner: minimal runtime image ------------------------------------------
-FROM node:24-trixie-slim AS runner
+FROM node:24.22.2-trixie-slim AS runner
 ENV NODE_ENV=production
 ENV TZ=Asia/Taipei
 ENV HEALTH_PORT=8090
+# Debian's fixes since the base image was built (see base); Node's own Brotli, zlib and OpenSSL are compiled into
+# `node`, so only the FROM line moves those.
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade \
+  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 COPY --from=prod-deps --chown=node:node /app /app

@@ -62,7 +62,7 @@ jobs:
       - if: steps.plan.outputs.node == 'true'
         uses: actions/setup-node@v7
         with:
-          node-version: 24 # the image's Node (apps/bot/Dockerfile)
+          node-version-file: .nvmrc # the image's Node, to the patch (apps/bot/Dockerfile's FROM)
           cache: pnpm
       - id: install
         if: steps.plan.outputs.node == 'true'
