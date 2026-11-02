@@ -19,10 +19,12 @@ on:
 permissions:
   contents: read
 
-# A new push to a PR cancels its older run; every push to main runs to the end.
+# A new push to a PR cancels its older run. Push runs are grouped by commit, so none waits behind or cancels another:
+# in one shared group GitHub keeps a single pending run and cancels the one before it, whose files `changes` would
+# then never see (each push run diffs only against its own `before`).
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   changes:
