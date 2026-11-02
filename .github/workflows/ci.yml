@@ -1,104 +1,113 @@
-# CI: the local gate on every pull request and every push to main, plus a build of the prod image. Nothing here needs
-# a secret: no bot token, no LLM, no push to any registry.
-#   changes  is anything here more than docs? (every file Markdown or under .tasks/ means no)
-#   check    install and build, then typecheck, tests and Prettier (all three report, even after one fails)
-#   image    docker build of apps/bot/Dockerfile, then a token-less prod boot that must answer /health
-# The repo is private, so every Actions minute counts against the plan's quota. A docs-only change skips check and
-# image: none of them reads Markdown (Prettier ignores *.md and .tasks/, .dockerignore keeps both out of the image).
-# A job skipped by its `if:` reports success, so a required check never leaves a docs-only PR waiting; a
-# workflow-level paths filter would. When in doubt, `changes` says "code" and everything runs.
-# Branch protection on main requires check and image by these names: rename a job only together with that rule.
+# CI: one job, `verify`, whose first step plans the run from the files it changes (.github/scripts/ci-plan.mjs) and
+# whose other steps run only what the plan asks for: the prod image's build (in the background) and boot, the install,
+# build, typecheck, tests and Prettier. Nothing here needs a secret: no bot token, no LLM, no push to any registry.
+# The repo is private, so every Actions minute counts against the account's monthly allowance, and GitHub bills each
+# job rounded up to a whole minute: one job instead of three saves a minute or two on every run. The planner fails
+# open: a manual run, no diff, an unknown file, a git error or a crash all mean "check everything". What each changed
+# file costs, and why: .tasks/analysis/20261102_ci-actions-minutes/05_target-design.md.
+# Pure docs start no run at all (the `paths` filters). Two Markdown paths are code: role-art.test.ts reads
+# docs/role-art.md and art/ (its README, CREDITS and folders).
+# No check can be required: GitHub Free can't protect a private repository's branch (the API answers 403), so a
+# workflow that doesn't start leaves nothing waiting. If checks ever become required, remove both `paths` filters: a
+# required check whose workflow never starts stays "Expected" forever.
 name: CI
 
+# Later patterns win: docs are left out, then the two docs a test reads are let back in. Both lists must equal
+# WORKFLOW_PATHS in ci-plan.mjs (its test checks).
 on:
   pull_request:
+    paths: ['**', '!**/*.md', '!.tasks/**', 'docs/role-art.md', 'art/**']
   push:
     branches: [main]
+    paths: ['**', '!**/*.md', '!.tasks/**', 'docs/role-art.md', 'art/**']
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A new push to a PR cancels its older run; every push to main runs to the end.
+# A new push to a PR cancels its older run. Push runs are grouped by commit, so none waits behind or cancels another:
+# in one shared group GitHub keeps a single pending run and cancels the one before it, and each push run checks only
+# what its own push changed.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
 
 jobs:
-  changes:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      code: ${{ steps.diff.outputs.code }}
+    timeout-minutes: 10 # a full run takes ~2.5 minutes: a hung step bills no more than this
+    permissions:
+      contents: read
+      actions: read # the planner looks up whether a merge's tree was verified on its PR
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the base commit has to be here to diff against
-      # A PR is diffed against its base (HEAD is the test merge), a push against the commit main was at before. A
-      # manual run, a new branch (before = 000…), an unknown commit or an empty diff all count as code.
-      - id: diff
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          code=true
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] &&
-            files=$(git diff --name-only "$BASE...HEAD") && [ -n "$files" ] &&
-            ! grep -qvE '\.md$|^\.tasks/' <<< "$files"; then
-            code=false
-          fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "code=$code; changed files:"
-          echo "${files:-(unknown)}"
+          fetch-depth: 2 # a PR's test merge with its base, a merge with its first parent (the planner fetches `before`)
 
-  check:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6 # the pnpm version comes from package.json's packageManager
-      - uses: actions/setup-node@v7
+      # On a merge it first asks whether the PR's run verified this very tree (the last two steps): then it skips.
+      - id: plan
+        name: Plan the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/ci-plan.mjs
+
+      # Started before the install so that its ~50 s overlap the Node checks; "Finish the image" waits for it.
+      - id: image
+        name: Start the image build (in the background)
+        if: steps.plan.outputs.image == 'true'
+        run: bash .github/scripts/image.sh start
+
+      - if: steps.plan.outputs.node == 'true'
+        uses: pnpm/action-setup@v6 # the pnpm version comes from package.json's packageManager
+      - if: steps.plan.outputs.node == 'true'
+        uses: actions/setup-node@v7
         with:
           node-version: 24 # the image's Node (apps/bot/Dockerfile)
           cache: pnpm
       - id: install
+        if: steps.plan.outputs.node == 'true'
         run: pnpm install --frozen-lockfile
       - id: build
-        run: pnpm build # packages -> apps; from P1 the apps import the built packages
-      # The three checks run even when one before them failed, so a single run lists every problem.
-      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: pnpm typecheck
-      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: pnpm -r test
-      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm format:check
+        if: steps.plan.outputs.tests != ''
+        run: pnpm build # packages -> apps; the apps import the built packages
 
-  image:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      # BOT_VERSION, BOT_REVISION and BOT_BUILD_TAG, computed as docker-up.bat does.
-      - run: node scripts/image-tag.mjs >> "$GITHUB_ENV"
-      - name: docker build (no push)
+      # The checks run even when one before them failed, so a single run lists every problem.
+      - name: pnpm typecheck
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm typecheck
+      - name: pnpm test (${{ steps.plan.outputs.tests }})
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm -r ${{ steps.plan.outputs.filters }} test
+      - name: Prettier (every file)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.plan.outputs.format == 'all' }}
+        run: pnpm format:check
+      - name: Prettier (the changed files)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.plan.outputs.format == 'files' }}
+        run: xargs -d '\n' -a "$RUNNER_TEMP/format-files.txt" pnpm exec prettier --check --ignore-unknown --
+      - name: The planner's own tests
+        if: ${{ !cancelled() && steps.plan.outputs.full == 'true' }}
+        run: node --test .github/scripts/ci-plan.test.mjs
+
+      - name: Finish the image, boot it and read /health
+        if: ${{ !cancelled() && steps.image.outcome == 'success' }}
+        run: bash .github/scripts/image.sh finish
+
+      # Last, and only when everything before passed: this PR run verified its tree, GitHub's test merge of the PR into
+      # its base. If the base doesn't move before the merge, the merge commit has the same tree, and the merge's run
+      # finds this artifact and checks nothing more. Not actions/cache: a PR's cache is scoped to its merge ref, which
+      # main can't read. overwrite: a re-run attempt of this run uploads it again.
+      - id: tree
+        name: Name the verified tree
+        if: github.event_name == 'pull_request'
         run: |
-          docker build --progress=plain -f apps/bot/Dockerfile \
-            --build-arg VERSION="$BOT_VERSION" --build-arg REVISION="$BOT_REVISION" \
-            -t "boardless-bot:$BOT_BUILD_TAG" .
-      # The prod profile with no token: the native better-sqlite3 must load, the migrations must run in /data, and
-      # /health must answer for this build. It reports "degraded" (503), as there is no Telegram here.
-      - name: Boot the image and read /health
-        run: |
-          docker run -d --name bot -p 127.0.0.1:18090:8090 -e APP_ENV=prod "boardless-bot:$BOT_BUILD_TAG"
-          for _ in $(seq 30); do
-            health=$(curl -s http://127.0.0.1:18090/health) && break
-            sleep 1
-          done
-          docker logs bot
-          echo "$health"
-          jq -e --arg v "$BOT_VERSION" --arg r "$BOT_REVISION" \
-            '.version == $v and .revision == $r and .appEnv == "prod" and .telegram == "disabled"
-              and .db.schemaVersion >= 1' <<< "$health"
+          echo "hash=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/verified-tree.txt"
+      - name: Record the verified tree
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-tree-${{ steps.tree.outputs.hash }}
+          path: ${{ runner.temp }}/verified-tree.txt
+          retention-days: 14
+          compression-level: 0
+          overwrite: true

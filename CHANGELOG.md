@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- **CI spends about half the Actions minutes (`ci/fewer-actions-minutes`).** The repository is private, and the
+  account's $12 monthly allowance (2,000 Linux minutes, shared by every private repository) ran out on 2026-09-29 and
+  2026-10-28. Half of this repository's bill was GitHub rounding each short job up to a minute, and the post-merge runs
+  repeated what the PR had just checked.
+  - **One job, `verify`,** replaces `changes`, `check` and `image`. Its first step, `.github/scripts/ci-plan.mjs` (no
+    dependencies; a dry run with `--base`/`--head`; its own tests), plans the run from the changed files and fails open
+    (a manual run, no diff, an unknown file or an error means everything).
+  - **What runs:** the tests of the packages a change can affect (its packages and their dependents, from the
+    manifests); Prettier on the changed files; and the image only when a file it is built from changes. The image is
+    built from the committed tree in the background beside the tests, then booted and checked on `/health` as before.
+  - **Docs-only changes start no run.** `docs/role-art.md` and `art/`, which `role-art.test.ts` reads, now run that
+    test: until now a PR touching only them skipped it.
+  - **A merge whose tree its PR run verified checks nothing more:** the PR run records the tree as an artifact,
+    `verified-tree-<hash>`, and the merge's run finds it.
+  - **Push runs to `main` no longer share a concurrency group.** In one shared group, a newer push could cancel a
+    pending one before its files were checked.
+  - **One 10-minute timeout.** The workflow no longer claims a branch protection that GitHub Free can't give a private
+    repository.
+
+  `docs/development.md` (CI) says what runs when. The measurements and the replay of the first 32 merges (~90 billed
+  minutes a month projected, against 180 billed and ~229 at today's test times) are in
+  `.tasks/analysis/20261102_ci-actions-minutes/`.
+
 ## [0.1.0] - 2026-11-02
 
 **The first release: the whole plan, phases P0–P7.** Tables in private chats with a live lobby card, played in person

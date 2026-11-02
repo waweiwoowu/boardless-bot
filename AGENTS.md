@@ -185,8 +185,10 @@ pnpm art:check        # the role pictures in art/ as the bot reads them (--list:
 
 There is no ESLint: the gate is **typecheck + test + Prettier**, and **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml))
 runs it on every pull request and every push to `main`, plus a Docker build of the image that it boots once without a
-token to check `/health`. A docs-only change (only `*.md` and `.tasks/`) skips both. Run the gate locally before
-pushing. Details: [docs/development.md](docs/development.md#ci).
+token to check `/health`. One job, `verify`, whose first step (`.github/scripts/ci-plan.mjs`) plans the run from the
+changed files: docs start no run (but `docs/role-art.md` and `art/`, which a test reads), a change checks the packages
+it can affect, and a merge whose tree its pull request's run verified isn't checked again, so wait for that run before
+merging. Run the gate locally before pushing. Details: [docs/development.md](docs/development.md#ci).
 
 ## Environments
 
@@ -249,7 +251,8 @@ first). **Keep the active one current while its phases are implemented:** mark p
 decisions. A new initiative gets a new folder. Current:
 [`20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/00_overview.md), and
 [`20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (the redesign of role pictures, built on
-`feat/role-images`).
+`feat/role-images`), and [`20261102_ci-actions-minutes/`](.tasks/analysis/20261102_ci-actions-minutes/00_overview.md)
+(CI's Actions minutes measured, and the planned `verify` job built on `ci/fewer-actions-minutes`; Q53–Q58).
 
 ## Things easy to get wrong
 
@@ -358,6 +361,10 @@ decisions. A new initiative gets a new folder. Current:
   person's role is never on another chat's screen, dev or not.
 - **Golden transcripts change only on purpose:** after an intended change, `UPDATE_GOLDEN=1 pnpm --filter console
   test`, then review the diff like code — it is every message every player got.
+- **A test that reads a file outside its own package is registered in CI's planner** (`TEST_INPUTS` in
+  `.github/scripts/ci-plan.mjs`): CI tests a change's packages and their dependents, from the manifests, and nothing
+  else tells it that `role-art.test.ts` reads `art/` and `docs/role-art.md`. Unregistered, the test doesn't run when
+  only that file changes. Likewise, Markdown a test reads must be let back into `ci.yml`'s `paths` filters.
 - **Owner commands answer exactly like an unknown command** for everyone else, so they can't be discovered — and
   "did you mean /stats?" (a mistyped command) only ever suggests a listed command the caller may use.
 - **Telegram limits:** callback data ≤ 64 bytes, text ≤ 4096 characters (split longer output), popups ≤ 200

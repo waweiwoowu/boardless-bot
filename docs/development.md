@@ -252,17 +252,46 @@ to `bot.handleUpdate()`, and assert on `bot.calls`. A command update needs its `
 
 ## CI
 
-GitHub Actions runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) on every pull request and every push to
-`main`, or by hand (Actions → CI → Run workflow) — once the repo has a GitHub remote. It runs the same gate as above,
-so **run it locally before pushing**: `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`.
+GitHub Actions runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), one job, `verify`, on every pull request
+and every push to `main`, or by hand (Actions → CI → Run workflow). It runs the same gate as above, so **run it locally
+before pushing**: `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`.
 
-| Job | What it does |
+The repository is private, so every minute counts against the account's monthly allowance, and GitHub bills each job
+rounded up to a whole minute. So the job's first step, [`.github/scripts/ci-plan.mjs`](../.github/scripts/ci-plan.mjs),
+plans the run from the changed files, and the other steps run only what it asks for:
+
+| Change | What runs |
 |---|---|
-| `changes` | Lists the changed files. If every one is Markdown or under `.tasks/`, the other two jobs are skipped (a skipped job still counts as passed, so a docs-only PR can merge). When it can't tell, everything runs |
-| `check` | `pnpm install --frozen-lockfile`, `pnpm build`, then `pnpm typecheck`, `pnpm -r test` and `pnpm format:check` on Node 24 — the last three all run even when one fails, so one run lists every problem |
-| `image` | Builds `apps/bot/Dockerfile` with the version and revision `docker-up.bat` would pass, boots it once with no token in the prod profile, and checks that `/health` answers for that build with the schema migrated. That catches what only the slim image can get wrong: a runtime import of a devDependency, a file the Dockerfile doesn't copy, the native addon |
+| Only Markdown or `.tasks/` (but `docs/role-art.md` and `art/`) | nothing: no run starts |
+| A package (`packages/*`, `apps/*`) | `pnpm build` and `pnpm typecheck` (every package), the tests of that package and of every package that depends on it, Prettier on the changed files, and the image when the file goes into it |
+| `docs/role-art.md`, `art/` | the bot's tests (`role-art.test.ts` reads them) and the console's |
+| `apps/bot/Dockerfile`, `.dockerignore`, `scripts/image-tag.mjs` | the image |
+| The formatter's config (`.prettierrc.json`, `.prettierignore`, `.gitignore`, `.gitattributes`) | Prettier on every file |
+| `scripts/*.bat`, `.env*.example` | nothing (no check reads them); a run still starts, for a minute |
+| The toolchain (`package.json`, the lockfile, `tsconfig.base.json`, `.github/`) or a file the planner doesn't know | everything, and the planner's own tests |
+| A merge whose tree its pull request's run already verified | nothing more: the log says *"already passed verify on its PR"* |
 
-CI needs no secrets: no bot token, no LLM, no registry.
+**The image:** the job builds `apps/bot/Dockerfile` from the committed tree in the background while the Node checks run,
+with the version and revision `docker-up.bat` would pass. Then it boots the image once with no token in the prod
+profile and checks that `/health` answers for that build with the schema migrated. That catches what only the slim
+image can get wrong: a runtime import of a devDependency, a file the Dockerfile doesn't copy, the native addon. The
+typecheck, the tests, Prettier and the image all report even when one of them fails, so one run lists every problem.
+
+- **A full run:** Actions → CI → Run workflow, on any branch. A manual run always runs everything.
+- **What a change would run:** `node .github/scripts/ci-plan.mjs --base origin/main --head HEAD`. The planner's tests
+  are `node --test .github/scripts/ci-plan.test.mjs`.
+- **Wait for the pull request's run before merging.** Its last step records the tree it verified (an artifact,
+  `verified-tree-<hash>`, kept 14 days), and the merge is then checked in a minute. A merge made earlier, or onto a
+  `main` that moved since the run, runs everything again.
+- **A test that reads a file outside its own package** (as `role-art.test.ts` reads `art/` and `docs/role-art.md`)
+  must be registered in the planner's `TEST_INPUTS`. Otherwise CI won't run it when only that file changes.
+- **A pull request of more than 300 files**, the first 300 of them docs, may start no run: GitHub's path filters read
+  300 files at most. Run the workflow by hand on its branch.
+- **Nothing can be a required check** (GitHub Free can't protect a private repository's branch), which is what lets
+  docs-only changes start no run. If checks ever become required, remove the workflow's two `paths` filters.
+
+CI needs no secrets: no bot token, no LLM, no registry. The design and its measurements:
+[`.tasks/analysis/20261102_ci-actions-minutes/`](../.tasks/analysis/20261102_ci-actions-minutes/00_overview.md).
 
 ## The database (dev)
 
