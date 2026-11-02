@@ -46,6 +46,10 @@ All notable changes to this project are documented here. The format is based on
   - `.nvmrc` (24.22.2) is CI's Node;
   - `engines` is `>=24.22.1`, with `engine-strict` in `.npmrc`, so pnpm refuses to install or run on an older Node.
 
+  The boot banner and `/health` name the Node (`node 24.22.2`), and CI's image boot checks it against `.nvmrc`.
+  **`HEARTBEAT_URL` must be https://:** a monitor on the internet over plain http would be a response anyone on the
+  path could write, and Node's `fetch` decodes whatever it is sent. No deploy had set one, so nothing breaks.
+
   PHP2Shell (CVE-2026-109618, -109619) doesn't apply: nothing here runs PHP. The analysis, with every runtime on the
   owner's PC probed, is in `.tasks/analysis/20261030_runtime-cves/`.
 
