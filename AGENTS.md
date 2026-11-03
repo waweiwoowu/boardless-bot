@@ -25,9 +25,10 @@ long polling, SQLite, Docker on the owner's PC.
 
 **`v0.1.0` is the current release** (2026-11-02, [release notes](docs/release-notes/v0.1.0.md)): 阿瓦隆, 狼人殺 and
 誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it. **The `0.2.0` cycle
-is open** (every `package.json` reads `0.2.0`): the console retired (N1, PR #37), the repository restructured for two
-contributors — the owner and a friend who builds AI players — and then **AI players** in their own service, `apps/ai`
-([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N2–N8). **Still open
+is open** (every `package.json` reads `0.2.0`): the console retired (N1) and the guides set for two contributors —
+the owner and a friend who builds AI players (N2, [CONTRIBUTING.md](CONTRIBUTING.md)) — then the layout and the
+split, and **AI players** in their own service, `apps/ai`
+([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N3–N8). **Still open
 from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people and Q6's confirmation in a real game; real role art (白痴 not
 drawn yet); the friends' check of their notes; H4–H6 and H9 (P7's checks); Q34–Q35 (the dev tools). How it got here:
 [docs/history.md](docs/history.md). A phase's PR updates this paragraph and adds its own to the history.
