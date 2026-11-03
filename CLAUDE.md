@@ -209,11 +209,11 @@ now), H6 and H9 after the release. Merged (PR #31, `4ce5c3a`). **`v0.1.0` is rel
 P0–P7, rolling up `-alpha.1` … `-alpha.6` ([release notes](docs/release-notes/v0.1.0.md)). **Still open:** online 阿瓦隆
 and 狼人殺 with a table of people (from P3 and P4: table talk, the timers, the channels, the witch's late prompt) and Q6's
 confirmation in a real game; real role art (白痴 not drawn yet); the friends' check of their notes; H4–H6 and H9 (19 §2);
-Q34–Q35 (the dev tools). **The `0.2.0` cycle is open** (2026-11-03, `chore/open-0.2.0`; every `package.json` reads
-`0.2.0`): its analysis ([20261103_restructure-and-ai-players](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md),
+Q34–Q35 (the dev tools). **The `0.2.0` cycle is open** (2026-11-03, PR #36; every `package.json` reads `0.2.0`): its analysis ([20261103_restructure-and-ai-players](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md),
 Q64–Q82 all decided, PR #35) retires the console, restructures the repository for two contributors (the owner and a
-friend who builds AI players) and adds **AI players**, their own service `apps/ai`, in phases N1–N8. **Next:** N1,
-`chore/retire-console`.
+friend who builds AI players) and adds **AI players**, their own service `apps/ai`, in phases N1–N8. **N1 is built** on
+`chore/retire-console`: the console is gone, its twelve golden transcripts are the bot's tests (`apps/bot/test/transcripts/`,
+byte for byte), 961 tests. **Next:** N2, `docs/collaboration`.
 
 ## Source of truth
 
