@@ -22,8 +22,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
-# Manifests first, for layer caching on dependency-only changes. Each workspace package adds its package.json here
-# (the dev-only apps/console is not part of the image).
+# Manifests first, for layer caching on dependency-only changes. Each workspace package adds its package.json here.
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
 COPY apps/bot/package.json apps/bot/
 COPY packages/engine/package.json packages/engine/
