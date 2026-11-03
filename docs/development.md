@@ -247,7 +247,7 @@ plans the run from the changed files, and the other steps run only what it asks 
 | The formatter's config (`.prettierrc.json`, `.prettierignore`, `.gitignore`, `.gitattributes`) | Prettier on every file |
 | `scripts/**/*.ts`, `scripts/tsconfig.json` | the build, the typecheck (which covers `scripts/`) and the bot's tests (`db-reset.ts` imports the bot) |
 | `scripts/**/*.bat`, `.env*.example` | nothing (no check reads them); a run still starts, for a minute |
-| Another file under `scripts/` (`.mjs`), `docker-compose*.yml` | Prettier on the changed files |
+| Another file under `scripts/` (`.mjs`), `docker-compose*.yml`, `.claude/settings.json` | Prettier on the changed files |
 | The toolchain (`package.json`, the lockfile, `tsconfig.base.json`, `.github/`) or a file the planner doesn't know | everything, and the planner's own tests |
 | A merge whose tree its pull request's run already verified | nothing more: the log says *"already passed verify on its PR"* |
 

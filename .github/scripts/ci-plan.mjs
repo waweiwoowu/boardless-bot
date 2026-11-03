@@ -70,8 +70,9 @@ const SCRIPTS_READER = 'bot';
 /** No check reads them: the launchers (scripts/<purpose>/*.bat) and the env templates. */
 const readByNothing = (f) =>
   /^scripts\/(?:[\w-]+\/)*[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)?\.example$/.test(f);
-/** Only Prettier reads them. */
-const formattedOnly = (f) => f.startsWith('scripts/') || /^docker-compose[^/]*\.ya?ml$/.test(f);
+/** Only Prettier reads them: the other scripts, the compose files, Claude Code's shared settings and skills. */
+const formattedOnly = (f) =>
+  f.startsWith('scripts/') || f.startsWith('.claude/') || /^docker-compose[^/]*\.ya?ml$/.test(f);
 
 /**
  * A matcher for a .dockerignore: true when the build context leaves the path out. Docker's rules for the patterns

@@ -188,9 +188,14 @@ describe('what a changed file costs (05 §3.2)', () => {
       ).reason,
       'nothing to check',
     );
-    const p = plan('docker-compose.yml', 'scripts/check/env-check.mjs');
-    assert.deepEqual([p.tests, p.format, p.image], ['', 'files', false]);
-    assert.deepEqual(p.formatFiles, ['docker-compose.yml', 'scripts/check/env-check.mjs']);
+    const p = plan('docker-compose.yml', 'scripts/check/env-check.mjs', '.claude/settings.json');
+    assert.deepEqual([p.full, p.tests, p.format, p.image], [false, '', 'files', false]);
+    assert.deepEqual(p.formatFiles, [
+      'docker-compose.yml',
+      'scripts/check/env-check.mjs',
+      '.claude/settings.json',
+    ]);
+    assert.equal(plan('.claude/skills/analysis/SKILL.md').reason, 'nothing to check');
   });
   it('a typechecked script: the bot’s tests, so the build and the typecheck run; no image', () => {
     for (const f of ['scripts/dev/db-reset.ts', 'scripts/tsconfig.json']) {
