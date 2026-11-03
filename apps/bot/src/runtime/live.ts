@@ -18,6 +18,7 @@ import {renderContext, type Audience, type TableContext} from './context.js';
 import type {ContentPrepare, ContentSources} from './content.js';
 import type {Deadlines} from './deadlines.js';
 import type {DevView} from './dev.js';
+import type {IntroOutro} from './intro-outro.js';
 import type {Recovery} from './recovery.js';
 import type {RoleImages} from './role-image.js';
 import type {GameRunner} from './runner.js';
@@ -91,7 +92,7 @@ export interface RunnerOptions {
 /** What the parts call back on the facade ({@link GameRunner}). */
 export type Facade = Pick<
   GameRunner,
-  'awaited' | 'dispatch' | 'drop' | 'held' | 'prompt' | 'resync' | 'sendAgain'
+  'awaited' | 'dispatch' | 'drop' | 'lineUp' | 'prompt' | 'resync' | 'roleCard' | 'sendAgain'
 >;
 
 /**
@@ -107,6 +108,7 @@ export class Runtime {
   recovery!: Recovery;
   images!: RoleImages;
   deadlines!: Deadlines;
+  intro!: IntroOutro;
 
   constructor(
     readonly o: RunnerOptions,

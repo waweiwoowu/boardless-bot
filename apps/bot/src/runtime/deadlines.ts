@@ -151,7 +151,7 @@ export class Deadlines {
     this.countdowns.set(gameId, {step, key, at, left});
     const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
     for (const a of ctx.audience) {
-      if (this.rt.runner.held(live, a)) continue;
+      if (this.rt.intro.held(live, a)) continue;
       const view = live.def.module.view(live.state, {seat: a.seat});
       for (const p of live.def.module.prompts(live.state, a.seat)) {
         if (p.key !== key || !isOpen(p)) continue;
