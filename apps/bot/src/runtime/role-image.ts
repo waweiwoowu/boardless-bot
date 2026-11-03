@@ -77,8 +77,8 @@ export class RoleImages {
    * 🖼 after the end (the owner's live check of role pictures, 2026-10-13: it said "已過期" the moment the game ended,
    * while 👁 kept answering): the finished game's picture of the seat's role — the same draw as during the game — still
    * blurred and protected, but **kept**: the roles are out once the game is over, so it isn't deleted after
-   * {@link ROLE_IMAGE_MS}, only when the table's next game starts or the table closes ({@link flushOutro}). Until then,
-   * like 👁 ({@link peekFinished}); a game ended early has an expired 🖼, as its 👁.
+   * {@link ROLE_IMAGE_MS}, only when the table's next game starts or the table closes (`flushOutro`). Until then,
+   * like 👁 (the runner's `peekFinished`); a game ended early has an expired 🖼, as its 👁.
    */
   private roleImageFinished(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     if (user.active_table_id === null) return undefined;

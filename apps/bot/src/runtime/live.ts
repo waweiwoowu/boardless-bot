@@ -20,6 +20,7 @@ import type {Deadlines} from './deadlines.js';
 import type {DevView} from './dev.js';
 import type {IntroOutro} from './intro-outro.js';
 import type {Recovery} from './recovery.js';
+import type {Render} from './render.js';
 import type {RoleImages} from './role-image.js';
 import type {GameRunner} from './runner.js';
 import type {Scheduler} from './scheduler.js';
@@ -67,7 +68,7 @@ export interface RunnerOptions {
   onGameEnded?: (end: GameEnd) => void;
   /** After every accepted dispatch, a start and a recovery: the dev tools' fake players take their turn. */
   onAfterDispatch?: (gameId: number) => void;
-  /** How long a new game shows each chat its role card alone ({@link INTRO_MS}); 0 = no intro (most tests). */
+  /** How long a new game shows each chat its role card alone (`INTRO_MS`, intro-outro.ts); 0 = no intro (most tests). */
   introMs?: number;
   /** Whether a finished game shows each chat its result alone first (the outro); off in most tests. Default: on. */
   outro?: boolean;
@@ -90,10 +91,7 @@ export interface RunnerOptions {
 }
 
 /** What the parts call back on the facade ({@link GameRunner}). */
-export type Facade = Pick<
-  GameRunner,
-  'awaited' | 'dispatch' | 'drop' | 'lineUp' | 'prompt' | 'resync' | 'roleCard' | 'sendAgain'
->;
+export type Facade = Pick<GameRunner, 'awaited' | 'dispatch' | 'drop' | 'removable'>;
 
 /**
  * The runner's shared context (05 §3, N4): the options, the live games, and the helpers every part draws with. The
@@ -109,6 +107,7 @@ export class Runtime {
   images!: RoleImages;
   deadlines!: Deadlines;
   intro!: IntroOutro;
+  render!: Render;
 
   constructor(
     readonly o: RunnerOptions,

@@ -131,7 +131,7 @@ export class Deadlines {
       .filter((seat) =>
         live.def.module.prompts(live.state, seat).some((p) => p.key === key && isOpen(p)),
       );
-    const reminded = this.rt.runner.sendAgain(live, seats);
+    const reminded = this.rt.render.sendAgain(live, seats);
     // How many, at night, would count the role-holders still to act (R20): not logged then.
     if (reminded > 0) {
       const count = live.def.module.waitSecret?.(live.state) ? '' : ` ${reminded}`;
@@ -157,7 +157,7 @@ export class Deadlines {
         if (p.key !== key || !isOpen(p)) continue;
         this.o.outbox.show(
           this.rt.slot(ctx, a, 'prompt', p.key),
-          this.rt.runner.prompt(live, ctx, a, p, view),
+          this.rt.render.prompt(live, ctx, a, p, view),
           {
             track: this.rt.track(live, a, step),
           },

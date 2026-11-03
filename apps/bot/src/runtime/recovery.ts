@@ -79,7 +79,7 @@ export class Recovery {
     };
     this.rt.live.set(game.id, live);
     this.rt.byTable.set(game.table_id, game.id);
-    this.rt.runner.resync(game.table_id, {recovered: true});
+    this.rt.render.resync(game.table_id, {recovered: true});
     this.rt.deadlines.arm(live);
     this.o.onAfterDispatch?.(game.id);
   }

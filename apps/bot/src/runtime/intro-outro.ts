@@ -88,12 +88,12 @@ export class IntroOutro {
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return;
     if (live.def.ui.roleCard) {
-      this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.rt.runner.roleCard(live, ctx, a), {
+      this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.rt.render.roleCard(live, ctx, a), {
         track: this.rt.track(live, a, ctx.table.step),
       });
     }
     // The last game's final board stays in the chat, unpinned, as at any start.
-    this.rt.runner.lineUp(live, ctx, a, {previous: 'keep', notes});
+    this.rt.render.lineUp(live, ctx, a, {previous: 'keep', notes});
   }
 
   /** The intro's time is up: every chat still on its role card gets the rest. */
@@ -113,7 +113,7 @@ export class IntroOutro {
     const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
     for (const a of ctx.audience) {
       if (!intro.chats.has(a.chatId) || !live.def.ui.roleCard) continue;
-      this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.rt.runner.roleCard(live, ctx, a), {
+      this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.rt.render.roleCard(live, ctx, a), {
         track: this.rt.track(live, a, ctx.table.step),
       });
     }

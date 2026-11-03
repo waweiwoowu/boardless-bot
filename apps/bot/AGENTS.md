@@ -22,7 +22,12 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep,
   │                 /role and 📜 (the record)
   │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
-  ├─ runtime/       GameRunner: start, dispatch, effects, deadlines, recovery, the record, the dev hooks
+  ├─ runtime/       GameRunner (runner.ts): the facade — start, dispatch, presses, typed moves, the host's controls
+  │    live.ts        the shared context the parts get (Runtime): the options, the live games, slot/track/rc
+  │    render.ts      the board, the role card, the prompts, the sections, a dispatch's effects, resync
+  │    intro-outro.ts the intro (role card first) and the outro (result, review, 📜)
+  │    deadlines.ts   timers, the halfway reminder, the countdown       recovery.ts   boot recovery, replay, scrubEnded
+  │    role-image.ts  🖼: the dealt picture, its slot and timer          dev.ts        矛盾's row, 🔮's lines
   │    context.ts     a table's seats, names and audience                scheduler.ts  real / manual clock
   │    content.ts     the content sources a deal may need (P6: wordPair)
   ├─ transport/     Outbox (the only way out), callback.ts (codec), transport.ts (interface), memory.ts
@@ -77,7 +82,11 @@ of the bot outside it; `copy/` free of services, the store and the runtime. A fa
   Add a key with its parsing, a test, `docs/configuration.md`, and both `*.example` files (`pnpm env:check`
   compares them by name).
 
-## The runtime (`runtime/runner.ts`)
+## The runtime (`runtime/`)
+
+`GameRunner` is a facade over six parts (N4): each gets the shared context (`live.ts`'s `Runtime`) instead of `this`,
+and reaches the others through it. The bot and the tests see only the facade; a new concern is a new part, not a new
+branch in `runner.ts`.
 
 - **`dispatch()` is synchronous from the step check to the commit** (03 §4, §9): the game's `decide`, the events
   appended and — at a phase change — the step bumped and a snapshot written, all in one transaction; then `evolve`,
