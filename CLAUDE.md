@@ -1,63 +1,29 @@
 # CLAUDE.md
 
-Claude-Code-specific guidance. **The canonical, tool-neutral contributor guide is [`AGENTS.md`](AGENTS.md)**, with
-a scoped `AGENTS.md` per package; they are imported below so they load with this file. Operator docs live in
-[`docs/`](docs/README.md). This file keeps the quick reference, the Windows/harness notes, the end-of-turn rule and
-the release procedure — the same split as `references/another-bot`.
+Claude Code's notes for **Boardless**. **The canonical, tool-neutral guide is [`AGENTS.md`](AGENTS.md)**, imported
+below: what the project is, where it is, the hard rules, the commands, the environments, the git workflow and the rules
+that cross packages. Each app and package has a `CLAUDE.md` that imports its own `AGENTS.md`, so a package's rules load
+when a session reads or edits a file there, not before. This file keeps only what is Claude Code's: the shell, the
+end-of-turn rule and the release trigger. Operator docs are in [`docs/`](docs/README.md), the project's history in
+[`docs/history.md`](docs/history.md).
 
 @AGENTS.md
-@apps/bot/AGENTS.md
-@packages/engine/AGENTS.md
-@packages/game-avalon/AGENTS.md
-@packages/game-werewolf/AGENTS.md
-@packages/game-spy/AGENTS.md
-@packages/wordgen/AGENTS.md
 
-## Where we are
+## The shell (Windows)
 
-In [`AGENTS.md`](AGENTS.md#where-we-are) (imported above); how the project got there, phase by phase, in
-[`docs/history.md`](docs/history.md), which nothing imports. A phase's PR updates the first and adds its paragraph to
-the second.
-
-## Source of truth
-
-- **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
-  — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 and Q36–Q82 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
-  the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
-  owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`, 誰是臥底's checks and their records
-  `17_spy-verification.md`, the word generator's (P6b) `18_word-generator-verification.md`. **Role pictures** have their own folder,
-  [`.tasks/analysis/20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) (Q36–Q45 in its `11`,
-  summarised in the main plan's). **CI's Actions minutes** too:
-  [`.tasks/analysis/20261102_ci-actions-minutes/`](.tasks/analysis/20261102_ci-actions-minutes/00_overview.md) (the
-  audit, the planned `verify` job, Q53–Q58, the re-measurement due 2026-11-16). **The October 2026 runtime CVEs**
-  (Node2Shell, the eMudhra intermediates; PHP2Shell not applying):
-  [`.tasks/analysis/20261030_runtime-cves/`](.tasks/analysis/20261030_runtime-cves/00_overview.md) (every runtime on
-  this PC probed, the Node pin built on `fix/node-runtime-pin`, Q59–Q63). **The `0.2.0` cycle:**
-  [`.tasks/analysis/20261103_restructure-and-ai-players/`](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md)
-  (the console retired, the names and the layout, AI players, the refactor findings, working as two, planning with a
-  page per folder in `artifacts/`; its plan is `09`, phases N0–N9, Q64–Q82). Keep those folders current while their
-  phases are implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
-- **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
-
-## Ports, bots and endpoints
-
-| Thing | Value |
-|---|---|
-| Production bot | `@BoardlessBot` (token in `.env.production` only) |
-| Test bot | `@BoardlessTestBot` (dev, and staging from P7; token in `.env`) |
-| `/health` | dev `http://localhost:8090/health` (loopback only), prod `http://127.0.0.1:18090/health`, staging (P7) `127.0.0.1:18091` — **not** 8080/18080/18081, which another bot already uses on this PC |
-| Inbound ports | none (long polling) |
-| Database | `DATA_DIR/boardless.db` (SQLite, WAL): dev `.\data\`, prod the `boardless-data` volume at `/data` |
-| Node | **24.22.2**, to the patch: `.nvmrc` (CI), both `FROM` lines of `apps/bot/Dockerfile`, at or above `engines` (`>=24.22.1`, refused below by `.npmrc`'s `engine-strict`); the banner and `/health`'s `node` say which runs ([20261030_runtime-cves](.tasks/analysis/20261030_runtime-cves/00_overview.md)) |
-| LLM (誰是臥底's word generator, P6b) | **local only** (Q50): primary `http://192.168.1.10:8000/v1` (`.150` when Q50 was decided; every boot banner since 2026-10-17 names `.152`), fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off); `WORDGEN_LLM_*`; optional — unset = the static list only |
-| Docker | image `boardless-bot:<version>-<sha>` (`:latest` = prod, `:previous` = the image before the last deploy), each tagged build also named by its tag (`boardless-bot:0.1.0-alpha.4`) so `scripts\docker-up.bat <name>` redeploys it; compose project `boardless`; volume `boardless-data` |
+- **Windows + PowerShell 5.1** is the primary shell: `$env:VAR`, `$null`, `;` / `if ($?)` (no `&&`). Bash scripts are
+  for Git Bash and CI only.
+- **Git Bash's `sed -i` rewrites a file with LF line endings** — never use it on a `.bat` (CRLF): write the file whole
+  (`printf '%s\r\n' …`) or edit it in an editor.
+- **Prefer the Edit tool over shell substitutions** for Markdown and code: backslashes and escapes get eaten on the way
+  (a `\b` once landed in a doc as a control character, and again in a Python replacement string in N1's record). A
+  long inline script with many quotes is safer written to the scratchpad and run from there.
 
 ## Git flow (harness rules)
 
-The full conventions (branch names, phase branches, Conventional Commits types and scopes, PRs) are in
-[`AGENTS.md`](AGENTS.md#git-workflow). The bootstrap commit (`d73d22c`: `CLAUDE.md`, `.gitignore`, the analysis
-folder) was the one commit made directly on `main`; everything since lands through a branch.
+The conventions (branch names, Conventional Commits types and scopes, PRs) are in
+[`AGENTS.md`](AGENTS.md#git-workflow). The bootstrap commit (`d73d22c`: `CLAUDE.md`, `.gitignore`, the analysis folder)
+was the one commit made directly on `main`; everything since lands through a branch.
 
 **When a turn modifies files, end the response with both:**
 
@@ -69,8 +35,8 @@ folder) was the one commit made directly on `main`; everything since lands throu
    single-purpose.
 2. **A commit message** in a fenced code block, Conventional Commits, no emojis.
 
-Only create branches, commit, tag or push **when explicitly asked** — otherwise state the recommendation. Never
-force-push, never skip hooks, never rewrite history that has been pushed.
+When to branch, commit, tag or push is `AGENTS.md`'s rule (only when asked; never force-push, skip hooks or rewrite
+pushed history): otherwise state the recommendation.
 
 ## Releases
 
@@ -78,66 +44,3 @@ When the user types **`release vX.Y.Z`** (or `release vX.Y.Z-alpha.N`), follow
 [`docs/releasing.md`](docs/releasing.md#the-procedure-release-vxyz). Typing it authorises the **file edits only** — not
 the branch, commit, tag, push or GitHub release, unless the user asks — and the turn still ends with the branch
 assessment and the commit message above.
-
-## Common commands
-
-Run from the repo root. `pnpm --filter` matches the **package name**, not the directory. Full workflow:
-[`docs/development.md`](docs/development.md).
-
-```bash
-pnpm install                      # install all workspaces (compiles better-sqlite3)
-pnpm build                        # build packages → apps
-pnpm typecheck                    # tsc across workspaces, tests included
-pnpm -r test                      # every package's vitest suite
-pnpm --filter bot exec vitest run test/<file>.test.ts   # one test file
-pnpm --filter bot exec vitest run -t "<test name>"      # tests matching a name
-pnpm format                       # prettier --write .   (format:check = --check .)
-pnpm dev                          # the bot in watch mode on the test bot
-UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts   # rewrite the golden transcripts after an intended change
-pnpm env:check                    # env files vs their *.example templates, by key name only
-pnpm db:reset                     # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
-pnpm stats:rebuild                # recompute every finished game's statistics from its event log
-pnpm art:check --list             # the role pictures in art/ (or a delivery's folder): the report, every folder's files
-```
-
-Windows scripts: `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs),
-`scripts\docker-up.bat` (builds `boardless-bot:<version>-<sha>` and deploys it as `:latest`, keeping the outgoing image as `:previous`;
-`docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back) and `scripts\staging-up.bat`
-(P7: builds `boardless-bot:candidate`, also `<version>-<sha>`, and runs it on the test bot as project
-`boardless-staging`, `127.0.0.1:18091`; refuses while the dev bot runs). `node scripts\image-tag.mjs`
-prints the build tag.
-
-## Environment notes
-
-- **Windows + PowerShell 5.1** is the primary shell: `$env:VAR`, `$null`, `;` / `if ($?)` (no `&&`). Bash scripts are
-  for Git Bash and CI only. `.bat` files must be **CRLF** (`.gitattributes` enforces it); everything else is LF.
-  **Git Bash's `sed -i` rewrites a file with LF line endings** — never use it on a `.bat`: write the file whole
-  (`printf '%s\r\n' …`) or edit it in an editor. For Markdown and code, prefer the Edit tool over shell substitutions:
-  backslashes and escapes get eaten on the way (a `\b` once landed in a doc as a control character).
-- **Config via `.env` at the repo root**, loaded by `loadEnvFile()` whatever the cwd; a variable that is already set
-  wins. `config.ts` loads no file. `APP_ENV` is `dev | staging | prod`. Every key: [`docs/configuration.md`](docs/configuration.md).
-- **Tokens:** never in docs, commits, logs or chats. The first `@BoardlessBot` token was pasted into a chat on
-  2026-10-02; the owner **revoked** it the same day, and only the new one goes into `.env.production`.
-- **One bot token = one polling process** (a second one gets HTTP 409): dev and staging share the test bot and take
-  turns; prod has its own token.
-- **Datastore: SQLite** (better-sqlite3, WAL), one file in `DATA_DIR`, chosen over Postgres on purpose
-  ([08 §1a](.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)). Schema versioned with
-  `PRAGMA user_version` (v1 P0: `users`, `audit`; v2 P1: `tables`, `seats`, `games`, `game_events`, `game_players`,
-  `ui_messages`, `users.active_table_id`; v3 after P2's live checks: `tables.public`; v4 after the two-account live
-  check, on `feat/live-check-2`: `tables.art`, `games.art`; v5 with P6a: `word_pairs`, `games.pair_id`,
-  `pair_ratings`; v6 with P6b: `word_pairs.theme`) and **additive migrations**.
-  Dev and prod use separate databases; nightly backups (P3) go to `DATA_DIR/backups`. v2 is in prod (since the first deploy), so a schema
-  change is always a new migration; an image older than the database refuses to start, so a rollback across a
-  migration needs a backup.
-- **Library versions (the Q13 trial, P0):** the newest majors, with no fallback needed — TypeScript 7.0, vitest 5
-  (+ vite 8 as its peer), better-sqlite3 13, dotenv 18, grammY 1.46 + auto-retry 2, Prettier 3.9, tsx 4.23, Node 24
-  (pinned to 24.22.2 since the runtime CVEs; see the table above);
-  since P1 also zod 4.6 (game settings) and fast-check 4.10 (property tests). better-sqlite3 13 **compiles from
-  source** at install: this PC has the VS 2022 Build Tools; the image installs `python3 make g++`.
-- **The workspace packages are imported built** (`packages/*/dist`): `pnpm build` before `typecheck`/tests and after
-  changing the engine or a game; `dev.bat` builds them first, but `pnpm dev` alone runs the last build (a UI change
-  shows only after `pnpm build`).
-- **Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown and `.tasks/`
-  are ignored on purpose (Prettier would pad every table), and CI starts no run for docs-only changes (but
-  `docs/role-art.md` and `art/`, which `role-art.test.ts` reads; see `ci-plan.mjs`'s `TEST_INPUTS`). If
-  `format:check` names a file you didn't touch, its copy has CRLF endings: `pnpm format` fixes it.

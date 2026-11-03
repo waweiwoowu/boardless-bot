@@ -14,6 +14,9 @@ reference environment; the code is cross-platform and ships in a Linux Docker im
 - **A C++ toolchain for better-sqlite3**, which compiles its native addon during `pnpm install`: on Windows the
   Visual Studio Build Tools with "Desktop development with C++", and Python 3. The owner's PC has both (VS 2022
   Build Tools).
+- **The libraries** are the newest majors, with no fallback needed (the Q13 trial, P0): TypeScript 7.0, vitest 5 (+ vite 8
+  as its peer), better-sqlite3 13, dotenv 18, grammY 1.46 + auto-retry 2, Prettier 3.9, tsx 4.23; since P1 also zod 4.6
+  (game settings) and fast-check 4.10 (property tests). The image installs `python3 make g++` for better-sqlite3.
 - **Docker Desktop**, only to build and run the production image.
 - **The test bot's token** (below). Never the production one: a token allows one polling process, and a second
   process on the same token gets HTTP 409.
@@ -212,20 +215,9 @@ packages built).
 | bot · `load` | P7's load test (14 C11): ten tables at once — four 狼人殺 of twelve, three 阿瓦隆 of ten, three 誰是臥底 of eight, every seat a person played by the runner's `autoplay` after a think time — against a transport like Telegram's (an 80 ms round trip, a 429 costing a second above 30 calls in a second), on one manual clock the driver moves to the next thing due: every game ends, no 429, nothing failed or dropped, at most 25 calls in a second, and how long a player waits for their buttons (`test/helpers/load.ts`; `LOAD_REPORT=1` prints the numbers) |
 | bot · `transcripts` | the golden transcripts ([above](#golden-transcripts)): twelve scripts played through the core, every player's chat compared byte for byte with its `.out` file |
 
-616 tests in 36 files at `v0.1.0-alpha.4`; **644** after the review's fixes (`fix/p5-review`), whose missing checks are
-tests now ([the review before P6](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md) §4,
-C1–C10): recovery that meets an unfoldable and an undrawable game (`runtime`), every game's `evolve` refusing an unknown
-event (`assertStrictEvolve`, in `playRandom`), the host's board at night and ⏭️'s grace, the refusal alerts in person
-and online, a seat that leaves and the host's 🚪, Werewolf online and through two restarts (`werewolf`), the Telegram
-keyboard without grey buttons (`bot`), online Avalon's typed "ok" relayed (`avalon`), and a property over what a seat's
-move logs whatever its role (`game-werewolf's properties`, through the test kit's `onCommand`). C11, the load test,
-is P7's (`load.test.ts`). **669** after the two-account live check and its follow-ups; **699** in 39 files with the owner's 🎭 and 🛡️;
-**709** with 矛盾's 🔱 and 🔮 透視; **734** with the role pictures (`v0.1.0-alpha.5`); **847** in 50 files with
-誰是臥底 and its word list (P6a, `feat/p6a-spy`); **950** in 57 with the local LLMs' word pairs and custom themes (P6b,
-`feat/p6b-llm-words`) — none of which reach a server: the LLMs are mocks (`apps/bot/test/helpers/llm.ts`); **968** in 59
-with P7's hardening — the heartbeat, Telegram's errors by kind, R26 and the load test — at `v0.1.0`; **969** with the
-Node pin; **961** in 58 once the console was retired (0.2.0's N1: its eight tests of the simulator itself gone, the
-twelve golden transcripts moved into the bot's).
+The table is a map, not a count: how many tests there are is what `pnpm -r test` prints (961 in 58 files after
+0.2.0's N1); how the number grew is in [history.md](history.md#the-test-count). Each package's `AGENTS.md` keeps its
+suites' rules and helpers.
 
 **The world** (`apps/bot/test/helpers/world.ts`) is the whole core over an in-memory database, the memory transport
 and a hand-driven clock: `await w.say(ming, '/new toy')`, `await w.tap(hua, '開始')`, `w.texts(wang)`,

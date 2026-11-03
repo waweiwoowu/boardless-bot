@@ -32,7 +32,7 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 - **`phase(state)`:** when it changes, the table's step advances (every older button is stale) and a snapshot is
   written. Pick a key that changes exactly when every open prompt should be renewed (`round:2`, `vote:3-1`).
 - **`prompts(state, seat)`:** what the seat may do now. `key` = the kind (one live prompt per key per seat); `ns` = the
-  callback namespace (short, lower-case; `h`, `pk`, `n`, `l`, `j`, `r`, `ad` and `nm` are the bot's own); each option's `arg` is what the button
+  callback namespace (short, lower-case; never one of the bot's own, listed in the root `AGENTS.md`); each option's `arg` is what the button
   carries. A press is looked up in the seat's **current** options, so options are also the allow-list of what a
   button can do; `decide` still checks it. `context` carries what the UI needs to draw the prompt's retirement.
   A prompt **without options** is the seat's part, done (Avalon's "你已出牌"): shown without buttons until the phase
@@ -76,7 +76,10 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   sent, never edited. **Role art** (20261012_role-images): `GameDef.art` (`GameArt`) names the folders the bot reads
   under `ART_DIR/<game>/` — `roles` (every role the game deals: `roles/<id>`, the ids `roleImage` names), `reserved`
   (roles not built yet whose ids are fixed, `ArtName`: id, 中文, English) and `extras` (pictures that aren't roles) —
-  so the bot tells a role it deals from one kept for later, and either from a misspelt folder.
+  so the bot tells a role it deals from one kept for later, and either from a misspelt folder. **A new role takes its
+  reserved id**; a role never reserved gets its id first — in `RESERVED_ROLES` (or straight in `ROLES`), a folder with a
+  `.gitkeep` under `art/<game>/roles/`, a row in `docs/role-art.md` — and the bot's `role-art.test.ts` checks the three
+  agree. An id is lowerCamelCase, unique without regard to case, and never renamed once pictures exist.
 - **Typed commands (P5):** `commands` lists the commands a game reads (lower-case, no slash: Werewolf's `boom`,
   `duel`) and `command(state, seat, name, args)` turns one into an action or a `Rejection` — for a move that must not
   be a button anyone could see on a phone (06 §9). The bot tries them after its own commands, for a seat at that game,
@@ -91,6 +94,9 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   Werewolf's ⚡ 發動技能 on every living player's latest prompt by day. Fake players and the test kit never pick one,
   and a prompt whose options are all aside counts as done (`isOpen(prompt)` is false): no deadline note, no reminder,
   not in the runner's `waiting()`. Use `isOpen`, never `options.length`, to ask whether a prompt waits on its seat.
+- **Mark every refusal that would tell a role `secret`.** In person the runner answers any secret rejection with the
+  same words for everyone ("這一下沒有作用：按 👁 看為什麼") and keeps the reason for that seat's next 👁, once; online it
+  shows the game's words. A secret refusal is never logged.
 - Optional: `parseText` (typed input: an action,
   a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
   player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
@@ -151,6 +157,12 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   yet stays a plain option whose press `decide` refuses with words that say why — the same for every role, so put
   such an option (Werewolf's ✅) on every open prompt and order its refusals so none names a role.
 - Copy: zh-TW and en through `pick(lang)`, plain text, seat first then the name (`seatLabel`).
+- **Only three things buzz a phone:** your-turn prompts, results, game over. Everything else is silent. A game's
+  sections are edited in place, so their results don't buzz: the next prompt does (the owner's live check of Werewolf,
+  2026-10-05, found a message per dawn and per shot "spamming"); news that must be seen is a section's `bump`.
+- **A chat shouldn't grow by a message per result.** Status that changes goes in a slot edited in place (the board, a
+  game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens
+  once. Blank lines separate a message's blocks.
 
 ## The test kit (`@boardless/engine/testkit`)
 
@@ -177,9 +189,16 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
   doesn't depend on it (events carry the draws), but bug reports replayed from a seed do.
 - zod schemas parse **stored** settings: give every field a `.catch(default)` so a value from another build falls back
   instead of breaking a table.
+- **A new event type replays forward, not back.** Adding one without a rules-version bump (Avalon's `TeamWithdrawn`,
+  Werewolf's `AbilityOpened`) is fine for the next deploy, but an older build doesn't know it: roll back only with no
+  game in flight.
 - **An unknown event type:** give `evolve` a default branch that throws, so an older build replaying a newer log fails
   inside recovery's `try` (ended `replay_failed`) instead of folding to `undefined` — every game's does since the
   review's fixes, and `playRandom` checks it ([14 F3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)).
+- **Look past the views** (a new game): the secrecy model covers what a view holds; a phone shows more — a refused
+  tap's alert (on screen until OK), the host's 🔔/⏭️ while the game waits on a secret, a pick kept in a prompt's text, a
+  log line after a role-only event. Check each of them; [14 §3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md) lists what
+  Avalon and Werewolf did wrong (all fixed on `fix/p5-review`, 14 §10).
 - **`setup` takes no outside content but its `content`** (players, settings, mode, an RNG, the time, the dev deal):
   誰是臥底's word pair, drawn from SQLite by the bot, comes in through `GameModule.content` / `SetupInput.content` and is
   recorded in the deal (14 §7, built in P6) — never read anything else from outside.

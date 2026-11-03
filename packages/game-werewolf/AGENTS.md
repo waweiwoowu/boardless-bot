@@ -76,7 +76,8 @@ before the bot sees it.
   an unconfirmed pick counts and a missing one abstains; `Reveal.late` names the voters overtaken, so the day section
   says which.
 - **No typed moves:** Werewolf has no `parseText` (the second live check) — every move is a button; online, text is
-  table talk.
+  table talk: `talk` gives the pack its channel at night, the speaker and the dying by day, the dead among themselves —
+  and nobody ("💬 現在不能聊天") the rest of the time.
 - **The pack decides once every living wolf has confirmed**, from the confirmed picks, and **the last wolf to confirm
   can't leave the pack split** — under 'plurality' not a tie (`wolf_tie`, naming the tied picks; joining one of them
   always resolves it), under 'agree' not a pick that differs from one confirmed (`wolf_agree`). Both refusals are
@@ -105,7 +106,9 @@ before the bot sees it.
   never names anyone at night. **`waitSecret` is the whole night** (Q21): the host's 🔔/⏭️ stay all night and 🔔 says no
   count. **`skipAfter`**: ⏭️ waits for the shortest night plus `NIGHT_SKIP_GRACE_MS` (30 s). A host's night skip is
   public at dawn without its seats (the view's `hostSkips`: "⏭️ 房主略過了夜晚"), and its question says what it does
-  (a pick made stands; the witch still gets her turn).
+  (a pick made stands; the witch still gets her turn). **With decoys off** (online) the log's tap lines still show who
+  acts at night: the owner turns 🌙 夜晚大家都點 on at an online table they play at (Q19, decided 2026-10-06; off stays the
+  online default).
 - **Causes of night deaths are hidden until the end** (06 §4): views carry the seats, `cause: null`. The poisoned
   hunter learns he can't shoot in his own popup only.
 - **The board is public:** 💀, ⭐ the sheriff, who shot and as what, a revealed idiot, the knight who duelled, a

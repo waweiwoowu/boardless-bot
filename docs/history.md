@@ -16,6 +16,9 @@ decisions and its live checks are in the analysis folders it links to; per-chang
 schema v2, the dev-only toy game, fake players and the multi-seat console. P1 is merged into `main` (PR #3) and passed
 the owner's live run on `@BoardlessTestBot` (a table from `/new` to close, with fake players and a restart mid-game).
 
+The first `@BoardlessBot` token was pasted into a chat on 2026-10-02; the owner **revoked** it the same day, and only
+the new one went into `.env.production` (moved here from `CLAUDE.md`'s environment notes in N2).
+
 ## P2: 阿瓦隆, the Avalon MVP (2026-10-03)
 
 **P2 (阿瓦隆, the Avalon MVP) is merged** (PR #5, 2026-10-03): `packages/game-avalon` (rules, views, screens; quest cards
@@ -118,7 +121,7 @@ recovery not isolated per game, seats that leave, online typed votes, Telegram W
 missing checks, the owner's questions **Q20–Q26** and what P6 must settle first (a pure engine can't read a word pair:
 a content hook). **Q20–Q26 are decided** (the owner, 2026-10-06: the recommendations) and **the fixes are built on
 `fix/p5-review`** ([14
-§10](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md#10-fixed-on-fix-p5-review-2026-10-06)):
+§10](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md#10-fixed-on-fixp5-review-2026-10-06)):
 each game recovered on its own at boot; no grey buttons (a plain ✅ that says why); a confirmed night pick off the
 screen; in person a secret refusal worded alike, its reason in 👁; the host's 🔔/⏭️ at night all night, without a count,
 ⏭️ after a grace, a skip told at dawn; no typed votes online; a departed seat recorded — Werewolf's host takes it out
@@ -276,3 +279,22 @@ all decided, PR #35) retires the console, restructures the repository for two co
 builds AI players) and adds **AI players**, their own service `apps/ai`, in phases N1–N8. **N1 is built** on
 `chore/retire-console`: the console is gone, its twelve golden transcripts are the bot's tests
 (`apps/bot/test/transcripts/`, byte for byte), 961 tests. **Next:** N2, `docs/collaboration`.
+
+## The test count
+
+Moved here from `docs/development.md` in N2: the number of tests at each step.
+
+616 tests in 36 files at `v0.1.0-alpha.4`; **644** after the review's fixes (`fix/p5-review`), whose missing checks are
+tests now ([the review before P6](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md) §4,
+C1–C10): recovery that meets an unfoldable and an undrawable game (`runtime`), every game's `evolve` refusing an unknown
+event (`assertStrictEvolve`, in `playRandom`), the host's board at night and ⏭️'s grace, the refusal alerts in person
+and online, a seat that leaves and the host's 🚪, Werewolf online and through two restarts (`werewolf`), the Telegram
+keyboard without grey buttons (`bot`), online Avalon's typed "ok" relayed (`avalon`), and a property over what a seat's
+move logs whatever its role (`game-werewolf's properties`, through the test kit's `onCommand`). C11, the load test,
+is P7's (`load.test.ts`). **669** after the two-account live check and its follow-ups; **699** in 39 files with the owner's 🎭 and 🛡️;
+**709** with 矛盾's 🔱 and 🔮 透視; **734** with the role pictures (`v0.1.0-alpha.5`); **847** in 50 files with
+誰是臥底 and its word list (P6a, `feat/p6a-spy`); **950** in 57 with the local LLMs' word pairs and custom themes (P6b,
+`feat/p6b-llm-words`) — none of which reach a server: the LLMs are mocks (`apps/bot/test/helpers/llm.ts`); **968** in 59
+with P7's hardening — the heartbeat, Telegram's errors by kind, R26 and the load test — at `v0.1.0`; **969** with the
+Node pin; **961** in 58 once the console was retired (0.2.0's N1: its eight tests of the simulator itself gone, the
+twelve golden transcripts moved into the bot's).
