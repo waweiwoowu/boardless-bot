@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm build)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm test)",
+      "Bash(pnpm -r test)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm env:check)",
+      "Bash(pnpm art:check *)",
+      "Bash(pnpm --filter * exec vitest run *)",
+      "Bash(node --test .github/scripts/ci-plan.test.mjs)",
+      "Bash(node .github/scripts/ci-plan.mjs *)",
+      "Bash(node scripts/image-tag.mjs)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git branch --show-current)",
+      "Bash(git grep *)",
+      "Bash(git ls-files *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.production)",
+      "Read(./.env.staging)",
+      "Edit(./.env)",
+      "Edit(./.env.production)",
+      "Edit(./.env.staging)"
+    ]
+  }
+}

@@ -11,6 +11,10 @@ contributors, then AI players a host can seat at an online table, then the first
 after each, until `release v0.2.0` closes this section. Every `package.json` reads `0.2.0` from here on
 ([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
 
+### Added
+
+- **`CONTRIBUTING.md`, a PR template, `CODEOWNERS` and issue templates** (bug, idea, art delivery) (`docs/collaboration`).
+
 ### Changed
 
 - **CI spends about half the Actions minutes (`ci/fewer-actions-minutes`).** The repository is private, and the
@@ -39,6 +43,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   moved unchanged to `apps/bot/test/transcripts/`, played by `test/helpers/transcript.ts`; after an intended change to
   what players see, `UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts` rewrites them. Their
   scripts and how to write one: `apps/bot/test/transcripts/README.md`.
+
+- **The guides, for two contributors (`docs/collaboration`, N2).** `CLAUDE.md` imports the root `AGENTS.md` alone and
+  each package's guide loads when a session works there (a session starts on ~23 KB of guides, not ~204); every rule
+  has one home; the history moved to `docs/history.md`, the release procedure to `docs/releasing.md`.
 
 ### Removed
 

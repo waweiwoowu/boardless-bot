@@ -32,6 +32,10 @@ data/
 !.env.production.example
 config/
 
+# Claude Code: personal notes and settings stay on each PC (the shared ones are CLAUDE.md and .claude/settings.json)
+CLAUDE.local.md
+.claude/settings.local.json
+
 # Logs / OS cruft
 *.log
 .DS_Store

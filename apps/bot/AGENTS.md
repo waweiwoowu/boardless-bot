@@ -58,6 +58,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   `WHITELIST_ENABLED=ture`, `HEALTH_PORT=80x`, an unknown `TZ`, a non-numeric id, `TABLE_CODE_DIGITS=3`). Unlike the
   reference's, `boolEnv` refuses a typo: a mistyped `WHITELIST_ENABLED` must not open an invite-only bot.
   `DEV_FAKE_PLAYERS=true` with `APP_ENV=prod` is refused too.
+- **`APP_ENV` is `dev | staging | prod`**; every key, its default and its phase: [`docs/configuration.md`](../../docs/configuration.md).
 - `loadConfig({root, platform})` resolves a relative `DATA_DIR` against the root, never the cwd; both options exist
   for tests. A dev `DATA_DIR=/data` on Windows is refused (it means `C:\data`).
 - **Keys land with the phase that reads them** (03 §12): nothing in `BotConfig` is a setting that does nothing yet.
@@ -351,6 +352,8 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
 
 ## Telegram (`telegram/`)
 
+- **Telegram's limits:** callback data ≤ 64 bytes, text ≤ 4096 characters (`message-limit.ts` splits longer output),
+  popups ≤ 200 characters, ~30 messages a second overall (the outbox paces itself: `OUTBOX_MAX_CALLS_PER_SEC`).
 - **Middleware order:** (1) reach — a sender who isn't on the deny-list and isn't a bot, in a **private** chat;
   everything else is dropped without a reply (another bot can't play, and a reply to it only gets a 403: P1's live
   run). An update from **the bot itself** is Telegram's "pinned a message" notice after a pin: deleted through the
@@ -410,11 +413,12 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
 
 ## Store (SQLite)
 
-- **All SQL lives in `store/`** (08 §1a), so a later database change stays in one folder. The rest of the bot calls
+- **SQLite** (better-sqlite3, WAL), one file in `DATA_DIR`, chosen over Postgres on purpose (08 §1a); dev, staging and
+  prod have their own. **All SQL lives in `store/`**, so a later database change stays in one folder. The rest of the bot calls
   repositories; `store.transaction(fn)` groups writes.
 - **Migrations are additive and append-only** (`store/migrations.ts`): one per `user_version`, 1, 2, 3… with no gaps,
   each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
-  v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`;
+  v1 (P0) is `users` and `audit`; v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`;
   v3 (after P2's live checks) `tables.public`; v4 (the two-account live check's Q31) `tables.art` and `games.art` —
   unused since the role-images redesign removed the art styles: nothing writes or reads them, they stay (additive);
   v5 (P6a) `word_pairs`, `games.pair_id` (the pair a 誰是臥底 game was dealt) and `pair_ratings` (👍/👎 per player and
@@ -422,7 +426,8 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
 - **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
   (D10), inside the commit that resolves the secret.
 - `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a
-  database with tables but no version (a wrong `DATA_DIR`). `openStore()` closes the file when it refuses, so the
+  database with tables but no version (a wrong `DATA_DIR`): an image older than the database refuses to start, so a
+  rollback across a migration needs the last nightly backup from before it. `openStore()` closes the file when it refuses, so the
   operator can move it at once. Never "fix" a prod database by resetting it.
 - better-sqlite3 is **synchronous**, which is what makes dispatch lock-free (03 §9). Don't wrap repositories in
   promises.

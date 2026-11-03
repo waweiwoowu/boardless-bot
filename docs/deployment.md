@@ -83,7 +83,7 @@ docker tag boardless-bot:0.1.0-c0db0cb boardless-bot:0.1.0-alpha.4       # name 
 scripts\docker-up.bat 0.1.0-alpha.4                                      # deploy it by name (no build)
 ```
 
-The release procedure does this after the rehearsal on the test bot (CLAUDE.md, "Release procedure"). The builds
+The release procedure does this after the rehearsal on the test bot ([releasing.md](releasing.md#the-procedure-release-vxyz)). The builds
 of the alphas so far — **named on this PC since 2026-10-06** (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`): alpha.1
 `0.1.0-d08020e`, alpha.2 `0.1.0-9d7c717`, alpha.3 `0.1.0-2f78849`, alpha.4 `0.1.0-c0db0cb`. **alpha.5** (the role
 pictures) is `0.1.0-8f74ea6` and **alpha.6** (誰是臥底; the tag is on `5378eb8`, docs only after the build) is
