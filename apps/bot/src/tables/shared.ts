@@ -8,6 +8,7 @@ import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
 import type {Names} from './names.js';
 import type {TableService, TableServiceOptions} from './service.js';
+import type {Talk} from './talk.js';
 
 /** A user's place: the table they sit at, and their seat. */
 export interface Seated {
@@ -25,6 +26,7 @@ export type Facade = Pick<TableService, 'redraw'>;
 export class TableParts {
   /** The parts, set once by the facade's constructor. */
   names!: Names;
+  talk!: Talk;
 
   constructor(
     readonly o: TableServiceOptions,

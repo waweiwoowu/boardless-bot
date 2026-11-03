@@ -29,6 +29,7 @@ import type {Outbox} from '../transport/outbox.js';
 import type {WordPairs} from '../words/pairs.js';
 import {tableCopy} from './copy.js';
 import {Names} from './names.js';
+import {Talk} from './talk.js';
 import {TableParts, type Seated} from './shared.js';
 import {
   lobbyCard,
@@ -94,11 +95,6 @@ const REMIND_COOLDOWN_MS = 30_000;
  * had a buzz and a moment to answer it.
  */
 const REMIND_GRACE_MS = 20_000;
-/** Table talk: one relayed message per player per this long (04 §8's volume guard: each costs a send per seat). */
-const TALK_INTERVAL_MS = 1_000;
-/** A relayed message is cut at this many characters. */
-const TALK_MAX = 500;
-
 /**
  * The role `/dev role` names (dev, 16), among those a deal can hand out: its id or its name in either language
  * (`女巫`, `witch`, `Wolf King`), else the one role whose name contains the words (`爪牙`).
@@ -169,8 +165,6 @@ export class TableService {
   private readonly untimed = new Map<string, string | number | boolean>();
   /** When each table's host last used 🔔, and at which step (⏭️'s grace counts a 🔔 of the same phase only). */
   private readonly reminded = new Map<number, {at: number; step: number}>();
-  /** When each player's last message was relayed. */
-  private readonly talked = new Map<number, number>();
   /** Hosts who pressed a typed setting's button (6b: 🎨 自訂主題): which table and field, and until when (in memory). */
   private readonly typing = new Map<number, {tableId: number; index: number; until: number}>();
   /** Tables whose start waits for its content (6b: a custom theme's batch from the LLMs), in memory. */
@@ -186,6 +180,7 @@ export class TableService {
   constructor(private readonly o: TableServiceOptions) {
     this.rt = new TableParts(o, this);
     this.rt.names = new Names(this.rt);
+    this.rt.talk = new Talk(this.rt);
     this.code = o.code ?? ((digits) => String(randomInt(10 ** (digits - 1), 10 ** digits)));
     this.shuffle = o.shuffle ?? cryptoShuffle;
   }
@@ -277,41 +272,9 @@ export class TableService {
     this.tellHost(table.id, id, (c) => c.joinedNotice(displayName(caller.user), count + 1));
   }
 
-  /**
-   * Table talk at an online table (04 §8): plain text a seated player sends — that the game didn't read — goes to the
-   * others as "💬 3 號 小王：……", silently; during a game the game says who hears it (Avalon's evil channel during the
-   * assassination). Never stored, never logged. False when the caller isn't at an online table: the router answers.
-   */
+  /** Table talk at an online table (04 §8): relayed, never stored or logged. False when not at an online table. */
   relay(caller: Caller, text: string): boolean {
-    const seated = this.rt.seated(caller.user);
-    if (!seated || seated.table.mode !== 'online' || seated.seat.status !== 'active') return false;
-    const copy = tableCopy(caller.lang);
-    const {table, seat} = seated;
-    const id = caller.user.telegram_id;
-    const now = this.rt.now();
-    if (now - (this.talked.get(id) ?? -Infinity) < TALK_INTERVAL_MS) {
-      this.rt.reply(caller, copy.talkTooFast());
-      return true;
-    }
-    const route = this.o.runner.talk(table.id, seat.seat_no);
-    if (route === null) {
-      this.rt.reply(caller, copy.cantTalkNow());
-      return true;
-    }
-    this.talked.set(id, now);
-    const body = [...text.trim()].slice(0, TALK_MAX).join('');
-    const ctx = tableContext(this.o.store, table.id, this.o.config.defaultLang);
-    for (const a of ctx.audience) {
-      if (a.chatId === id) continue;
-      if (route && !route.to.includes(a.seat)) continue;
-      const c = tableCopy(a.lang);
-      const label = route ? route.label(a.lang) : c.channelTable();
-      this.o.outbox.send(a.chatId, {
-        text: c.talkLine(label, c.seat(seat.seat_no, displayName(caller.user)), body),
-        silent: true,
-      });
-    }
-    return true;
+    return this.rt.talk.relay(caller, text);
   }
 
   /** `/table`: the lobby card again, or during a game the board and the open prompts, at the bottom. */
