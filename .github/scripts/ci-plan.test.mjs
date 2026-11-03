@@ -192,6 +192,13 @@ describe('what a changed file costs (05 §3.2)', () => {
     assert.deepEqual([p.tests, p.format, p.image], ['', 'files', false]);
     assert.deepEqual(p.formatFiles, ['docker-compose.yml', 'scripts/check/env-check.mjs']);
   });
+  it('a typechecked script: the bot’s tests, so the build and the typecheck run; no image', () => {
+    for (const f of ['scripts/dev/db-reset.ts', 'scripts/tsconfig.json']) {
+      const p = plan(f);
+      assert.deepEqual([p.full, p.tests, p.image], [false, 'bot', false], f);
+      assert.deepEqual(p.formatFiles, [f], f);
+    }
+  });
   it('a file the planner doesn’t know: everything (it fails open)', () => {
     const p = plan('apps/bot/src/app/app.ts', 'somewhere/new.txt');
     assert.equal(p.full, true);

@@ -80,7 +80,7 @@ Run from the repo root. `pnpm --filter` matches the **package name** (`bot`), no
 ```bash
 pnpm install          # install all workspaces (compiles better-sqlite3's native addon)
 pnpm build            # build packages → apps (the apps import the packages built: build before typecheck/test)
-pnpm typecheck        # tsc across workspaces, tests included
+pnpm typecheck        # tsc across workspaces, tests and scripts/ included
 pnpm -r test          # every package's vitest suite (pnpm test is the same)
 pnpm --filter bot exec vitest run test/<file>.test.ts   # one test file
 pnpm --filter bot exec vitest run -t "<test name>"      # tests matching a name

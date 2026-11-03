@@ -51,6 +51,7 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   five files stay at the top. In the container the CLIs are `node apps/bot/dist/cli/<name>.js`.
 - **`scripts/` by purpose (N3):** `scripts\dev\dev.bat`, `scripts\deploy\docker-up.bat` and `staging-up.bat`,
   `scripts\deploy\image-tag.mjs`, `scripts\check\env-check.mjs`, `scripts\dev\db-reset.ts`; `scripts/README.md` lists them.
+  `pnpm typecheck` now covers `scripts/` too (`db-reset.ts` never was).
 
 ### Removed
 

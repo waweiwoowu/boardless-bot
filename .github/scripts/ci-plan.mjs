@@ -61,6 +61,12 @@ const IMAGE_BUILD = new Set([
 /** The files Prettier formats here. On a partial run it checks only these, among the changed files. */
 const PRETTIER = /\.(?:[cm]?[jt]s|json5?|ya?ml)$/;
 const isDoc = (f) => f.endsWith('.md') || f.startsWith('.tasks/');
+/**
+ * The typechecked scripts (scripts/tsconfig.json, which the root `typecheck` runs). The typecheck runs only beside a
+ * build, which runs only with tests: they import the bot's source (db-reset.ts), so the bot's tests are theirs.
+ */
+const TYPECHECKED_SCRIPTS = /^scripts\/(?:.+\.ts|tsconfig\.json)$/;
+const SCRIPTS_READER = 'bot';
 /** No check reads them: the launchers (scripts/<purpose>/*.bat) and the env templates. */
 const readByNothing = (f) =>
   /^scripts\/(?:[\w-]+\/)*[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)?\.example$/.test(f);
@@ -209,6 +215,11 @@ export function classify(files, repo, deleted = new Set()) {
       continue;
     }
     if (readByNothing(f)) continue;
+    if (TYPECHECKED_SCRIPTS.test(f)) {
+      tests.add(SCRIPTS_READER);
+      formatted(f);
+      continue;
+    }
     if (formattedOnly(f)) {
       formatted(f);
       continue;

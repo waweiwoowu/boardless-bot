@@ -170,7 +170,7 @@ Run from the repo root. `pnpm --filter` matches the **package name** (`bot`), no
 ```powershell
 pnpm dev                     # the bot in watch mode (what dev.bat runs)
 pnpm build                   # tsc build, packages → apps (the apps import the packages built: build first)
-pnpm typecheck               # tsc across the workspace, tests included
+pnpm typecheck               # tsc across the workspace, tests and scripts/ included
 pnpm -r test                 # every package's vitest suite
 pnpm --filter bot exec vitest run test/bot.test.ts   # one test file
 pnpm format                  # prettier --write .
@@ -245,7 +245,9 @@ plans the run from the changed files, and the other steps run only what it asks 
 | `docs/role-art.md`, `art/` | the bot's tests (`role-art.test.ts` reads them) |
 | `apps/bot/Dockerfile`, `.dockerignore`, `scripts/deploy/image-tag.mjs` | the image |
 | The formatter's config (`.prettierrc.json`, `.prettierignore`, `.gitignore`, `.gitattributes`) | Prettier on every file |
-| `scripts/*.bat`, `.env*.example` | nothing (no check reads them); a run still starts, for a minute |
+| `scripts/**/*.ts`, `scripts/tsconfig.json` | the build, the typecheck (which covers `scripts/`) and the bot's tests (`db-reset.ts` imports the bot) |
+| `scripts/**/*.bat`, `.env*.example` | nothing (no check reads them); a run still starts, for a minute |
+| Another file under `scripts/` (`.mjs`), `docker-compose*.yml` | Prettier on the changed files |
 | The toolchain (`package.json`, the lockfile, `tsconfig.base.json`, `.github/`) or a file the planner doesn't know | everything, and the planner's own tests |
 | A merge whose tree its pull request's run already verified | nothing more: the log says *"already passed verify on its PR"* |
 
