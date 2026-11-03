@@ -18,6 +18,7 @@ import {renderContext, type Audience, type TableContext} from './context.js';
 import type {ContentPrepare, ContentSources} from './content.js';
 import type {DevView} from './dev.js';
 import type {Recovery} from './recovery.js';
+import type {RoleImages} from './role-image.js';
 import type {GameRunner} from './runner.js';
 import type {Scheduler} from './scheduler.js';
 
@@ -100,6 +101,7 @@ export class Runtime {
   /** The parts, set once by the facade's constructor. */
   dev!: DevView;
   recovery!: Recovery;
+  images!: RoleImages;
 
   constructor(
     readonly o: RunnerOptions,
