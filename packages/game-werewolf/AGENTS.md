@@ -23,7 +23,7 @@ src/ui.ts         the screens: the public board (with the game's log, in order),
 ```
 
 It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
-before the bot or the console sees it.
+before the bot sees it.
 
 ## Invariants
 

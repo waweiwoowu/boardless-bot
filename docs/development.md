@@ -135,50 +135,30 @@ the re-deals and the waiting:
 They are kept in `data/dev-prefs.json` (not the database: `pnpm db:reset` leaves it; delete it to start clean). They
 are rigged games — keep them off when a friend's account plays a check with you.
 
-## The console
+## Golden transcripts
 
-A dev-only simulator of the bot in your terminal: **ten simulated players** (小明, 阿華, 小王, Amy, Ken, …; player 1 is
-the owner) over the bot's own core, with an in-memory database and no Telegram at all — so it runs beside the dev bot.
+The bot's tests include **twelve golden transcripts** (`apps/bot/test/transcripts/`): each script plays a table through
+the bot's own core — ten simulated players (小明, 阿華, 小王, Amy, Ken, …; player 1 is the owner), an in-memory database,
+the memory transport and a clock that only moves when told — and everything it prints is compared byte for byte with
+its `.out` file: every message, edit and pin each player got (spoilers marked `‖like this‖`, 🔕 silent, 🔒 protected)
+and every log line. They play a whole five-player Avalon game, ten seats with fake players, seven online with the Lady
+and the timers, Werewolf at nine seats in person, at twelve online and at twelve in person with the sheriff and the
+advanced roles, at six in person with the two-part night (🌙 夜晚兩段: the other in-person scripts turn it off in ⚙️), at
+six with the owner's dev tools (the witch pinned, 🔮 on, 🛡️ 盾 toggled, then 🔱 矛 and the owner voted out), 誰是臥底 at
+six seats in person (a PK tied twice, the spy caught in a PK, the post-game 👍) and online (descriptions typed and
+relayed, one with the word refused), and the toy game's two.
 
-```powershell
-pnpm console                     # or scripts\console.bat (builds the packages first)
-```
-
-Typed lines are what the current player sends (`/new 阿瓦隆`, `1000`, `1 3 4`, `/dev fake 4`); `:` lines are
-meta-commands:
-
-| Command | Does |
-|---|---|
-| `:as <n\|name>` | act as another player |
-| `:new <game> [n]` | the current player opens a table, players 2…n join it |
-| `:join <code> [n]` | the next n players who aren't seated join |
-| `:tap <label\|n\|msg.n>` | press a button: by its label (`:tap 開始`, `:tap 2 阿華` — spaces allowed), its number on your newest message, or on message #msg |
-| `:auto [on\|off]` | everyone but you plays their turns |
-| `:views` | every seat's board at your table, fake players' too |
-| `:chat [n\|name]` | the last messages of a chat |
-| `:wait <seconds>` | let time pass (deadlines fire) |
-| `:sweep` | run the idle sweep |
-| `:restart` | the bot restarts: open games are recovered from the database |
-| `:edits [on\|off]` · `:help` · `:quit` | |
-
-Every message, edit and pin each player gets is printed as it arrives, spoilers marked `‖like this‖`, 🔕 silent, 🔒
-protected. **A piped script runs unattended** with fixed seeds, table codes and clock, so the same script always
-prints the same transcript: `pnpm console < apps\console\test\scripts\avalon-5p.txt`. That is how the **golden
-transcripts** work (`apps/console/test/golden/`): the console's tests replay every script — a whole five-player
-Avalon game, ten seats with fake players, seven online with the Lady and the timers, Werewolf at nine seats in person,
-at twelve online and at twelve in person with the sheriff and the advanced roles, at six in person with the two-part
-night (🌙 夜晚兩段: the other in-person scripts turn it off in ⚙️), at six with the owner's dev tools (the witch pinned,
-🔮 on, 🛡️ 盾 toggled, then 🔱 矛 and the owner voted out), 誰是臥底 at six seats in person (a PK tied twice, the spy
-caught in a PK, the post-game 👍) and online (descriptions typed and relayed, one with the word refused), and the toy
-game's two — and compare
-the output byte for byte. After an
-intended change to what players see, rewrite them and review the diff like code (`pnpm build` first: the console runs
-the games built):
+A script is what each player types (`/new 阿瓦隆`, `1000`, `1 3 4`, `/dev fake 4`) and meta-commands (`:as`, `:tap`,
+`:wait`, `:restart`, …): [`apps/bot/test/transcripts/README.md`](../apps/bot/test/transcripts/README.md) lists them,
+and what to know when writing one. After an intended change to what players see, rewrite them and review the diff like
+code (`pnpm build` first: the tests play the games built):
 
 ```powershell
-$env:UPDATE_GOLDEN = '1'; pnpm --filter console test; Remove-Item Env:UPDATE_GOLDEN
-git diff apps/console/test/golden
+$env:UPDATE_GOLDEN = '1'; pnpm --filter bot exec vitest run test/transcripts.test.ts; Remove-Item Env:UPDATE_GOLDEN
+git diff apps/bot/test/transcripts/golden
 ```
+
+To try a table by hand, use the test bot with fake players ([above](#playing-a-test-table)).
 
 ## Everyday commands
 
@@ -186,7 +166,6 @@ Run from the repo root. `pnpm --filter` matches the **package name** (`bot`), no
 
 ```powershell
 pnpm dev                     # the bot in watch mode (what dev.bat runs)
-pnpm console                 # the multi-seat simulator
 pnpm build                   # tsc build, packages → apps (the apps import the packages built: build first)
 pnpm typecheck               # tsc across the workspace, tests included
 pnpm -r test                 # every package's vitest suite
@@ -231,7 +210,7 @@ packages built).
 | bot · `word-pool`, `word-llm`, `spy-themes` | P6b: the pool against a mock LLM — the static list's thirteen two-pair cells first, what is stored (`source`, `model`, `prompt_version`), no word in the log, the waits after a malformed answer and a server down, a stale cell, a cancel at shutdown, a target of 0, a game starting with the LLMs down; the clients from the config and the banner line; custom themes through the core — typed in ⚙️ (refused when too long, forgotten on a command, cleared with 🗑️), ▶️ waiting for a batch and dealing from it, a rematch without waiting, the LLMs down, the 30 s deadline, a table changed meanwhile, a second ▶️, a shutdown, no theme without the LLMs; the typed theme masked in the log (`bot`) |
 | bot · `spy`, `word-pairs`, `store-word-pairs` | 誰是臥底 through the core: the categories agree, a deal from SQLite linked to its game, the card and 👁 (no word in any message or log line), a six-player game in person to the end with `/stats`, online descriptions relayed and refused, leaving, 👍/👎 on the post-game card (✓, taken back, retired after three 👎, expired after a rematch or for someone who didn't play); the content source (category and difficulty, falling back, the table's and the players' recent pairs, the same pair for the same seed, a kind without a source refused); schema v5's repository (the boot's sync, candidates, recent pairs, ratings) |
 | bot · `load` | P7's load test (14 C11): ten tables at once — four 狼人殺 of twelve, three 阿瓦隆 of ten, three 誰是臥底 of eight, every seat a person played by the runner's `autoplay` after a think time — against a transport like Telegram's (an 80 ms round trip, a 429 costing a second above 30 calls in a second), on one manual clock the driver moves to the next thing due: every game ends, no 429, nothing failed or dropped, at most 25 calls in a second, and how long a player waits for their buttons (`test/helpers/load.ts`; `LOAD_REPORT=1` prints the numbers) |
-| console · `golden`, `session` | the golden transcripts, the meta-commands, the dev guard |
+| bot · `transcripts` | the golden transcripts ([above](#golden-transcripts)): twelve scripts played through the core, every player's chat compared byte for byte with its `.out` file |
 
 616 tests in 36 files at `v0.1.0-alpha.4`; **644** after the review's fixes (`fix/p5-review`), whose missing checks are
 tests now ([the review before P6](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md) §4,
@@ -244,7 +223,9 @@ is P7's (`load.test.ts`). **669** after the two-account live check and its follo
 **709** with 矛盾's 🔱 and 🔮 透視; **734** with the role pictures (`v0.1.0-alpha.5`); **847** in 50 files with
 誰是臥底 and its word list (P6a, `feat/p6a-spy`); **950** in 57 with the local LLMs' word pairs and custom themes (P6b,
 `feat/p6b-llm-words`) — none of which reach a server: the LLMs are mocks (`apps/bot/test/helpers/llm.ts`); **968** in 59
-with P7's hardening — the heartbeat, Telegram's errors by kind, R26 and the load test — at `v0.1.0`.
+with P7's hardening — the heartbeat, Telegram's errors by kind, R26 and the load test — at `v0.1.0`; **969** with the
+Node pin; **961** in 58 once the console was retired (0.2.0's N1: its eight tests of the simulator itself gone, the
+twelve golden transcripts moved into the bot's).
 
 **The world** (`apps/bot/test/helpers/world.ts`) is the whole core over an in-memory database, the memory transport
 and a hand-driven clock: `await w.say(ming, '/new toy')`, `await w.tap(hua, '開始')`, `w.texts(wang)`,
@@ -269,7 +250,7 @@ plans the run from the changed files, and the other steps run only what it asks 
 |---|---|
 | Only Markdown or `.tasks/` (but `docs/role-art.md` and `art/`) | nothing: no run starts |
 | A package (`packages/*`, `apps/*`) | `pnpm build` and `pnpm typecheck` (every package), the tests of that package and of every package that depends on it, Prettier on the changed files, and the image when the file goes into it |
-| `docs/role-art.md`, `art/` | the bot's tests (`role-art.test.ts` reads them) and the console's |
+| `docs/role-art.md`, `art/` | the bot's tests (`role-art.test.ts` reads them) |
 | `apps/bot/Dockerfile`, `.dockerignore`, `scripts/image-tag.mjs` | the image |
 | The formatter's config (`.prettierrc.json`, `.prettierignore`, `.gitignore`, `.gitattributes`) | Prettier on every file |
 | `scripts/*.bat`, `.env*.example` | nothing (no check reads them); a run still starts, for a minute |
@@ -319,7 +300,6 @@ pnpm db:reset                # delete them (stop the bot first); refuses unless 
 - `apps/bot` — the one running process: boot, the app router, tables, the game runtime, the outbox, the grammY adapter
   (`telegram/`), the store (`store/`), the dev tools, `/health`. Its invariants:
   [`apps/bot/AGENTS.md`](../apps/bot/AGENTS.md).
-- `apps/console` — the dev-only simulator ([`apps/console/AGENTS.md`](../apps/console/AGENTS.md)).
 - `packages/engine` — the game contract, the RNG, the speech turns, the test kit and the toy game
   ([`packages/engine/AGENTS.md`](../packages/engine/AGENTS.md)).
 - `packages/game-avalon` — 阿瓦隆: rules, views and screens
@@ -327,4 +307,4 @@ pnpm db:reset                # delete them (stop the bot first); refuses unless 
 - `packages/game-werewolf` — 狼人殺: rules, views and screens
   ([`packages/game-werewolf/AGENTS.md`](../packages/game-werewolf/AGENTS.md)); 誰是臥底 joins as `packages/game-spy`
   (P6).
-- `scripts/` — `dev.bat`, `console.bat`, `docker-up.bat`, `image-tag.mjs`, `env-check.mjs`, `db-reset.ts`.
+- `scripts/` — `dev.bat`, `docker-up.bat`, `image-tag.mjs`, `env-check.mjs`, `db-reset.ts`.

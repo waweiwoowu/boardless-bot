@@ -26,8 +26,7 @@ import {WordPool, type WordLlm} from './word-pool.js';
 
 /**
  * Everything the bot runs on that is not Telegram (01 §4.1): built once from the config and shared by `index.ts`
- * (which attaches the Telegram transport and starts polling) and the console simulator (through `bot/lib`, with its
- * own transport). The outbox starts detached: nothing is sent until a transport is attached.
+ * (which attaches the Telegram transport and starts polling) and the tests (with the memory transport). The outbox starts detached: nothing is sent until a transport is attached.
  *
  * `buildCore` itself prints nothing: whatever is worth logging at boot comes back as data (`store.schema`,
  * `devTools`), and the runtime's own lines go to `log`.
@@ -59,9 +58,9 @@ export interface Core {
 }
 
 export interface CoreOptions {
-  /** The database file; `:memory:` for the console and tests. Default: `DATA_DIR/boardless.db`. */
+  /** The database file; `:memory:` for the tests. Default: `DATA_DIR/boardless.db`. */
   dbPath?: string;
-  /** An already-open store instead (a simulated restart on the same database: the console, the tests). */
+  /** An already-open store instead (a simulated restart on the same database: the tests). */
   store?: Store;
   log?: Log;
   scheduler?: Scheduler;
@@ -77,15 +76,15 @@ export interface CoreOptions {
   /** Replace the registered games (tests). Default: the games this profile offers. */
   games?: readonly GameDef[];
   /**
-   * The outbox's pacing clock. The console and the tests pass a sleep that doesn't wait: calls then go out in a
+   * The outbox's pacing clock. The tests pass a sleep that doesn't wait: calls then go out in a
    * fixed order, at once (the pacing itself is tested on its own).
    */
   outbox?: Pick<OutboxOptions, 'now' | 'sleep'>;
-  /** Where nightly backups go (`DATA_DIR/backups`); none without it (the console, the tests). */
+  /** Where nightly backups go (`DATA_DIR/backups`); none without it (the tests). */
   backupDir?: string;
   /**
    * Where the owner's dev preferences are kept across restarts (16: `DATA_DIR/dev-prefs.json`), when the dev tools are
-   * on; in memory only without it (the console, the tests).
+   * on; in memory only without it (the tests).
    */
   devPrefsFile?: string;
   /** What /admin says it runs ("0.1.0+3f1c2ab"), and since when. */
@@ -93,8 +92,8 @@ export interface CoreOptions {
   startedAt?: number;
   /**
    * 誰是臥底's word generator (P6b): the local LLMs, built by index.ts from `WORDGEN_LLM_*` (word-llm.ts) — or a mock in
-   * the tests. Without it the bot deals from the static list and the pairs written before, and never calls an LLM (the
-   * console, most tests).
+   * the tests. Without it the bot deals from the static list and the pairs written before, and never calls an LLM (most
+   * tests).
    */
   wordLlm?: WordLlm;
   /** Where the word pool keeps its stale cells across restarts (`DATA_DIR/word-pool.json`); in memory without it. */

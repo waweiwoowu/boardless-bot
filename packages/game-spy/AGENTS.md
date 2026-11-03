@@ -15,7 +15,7 @@ src/rules.ts      the decider: the deal from the content hook's pair, descriptio
 ```
 
 It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
-before the bot or the console sees it. **The word pair comes from the bot** — the engine's content hook
+before the bot sees it. **The word pair comes from the bot** — the engine's content hook
 (`content: 'wordPair'`, `SetupInput.content`: `{id, a, b, category, difficulty}`), drawn from `@boardless/wordgen`'s list
 in SQLite — never imported (games depend on the engine only).
 

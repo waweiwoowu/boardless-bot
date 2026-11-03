@@ -48,7 +48,7 @@ export interface TableServiceOptions {
   runner: GameRunner;
   scheduler: Scheduler;
   log: Log;
-  /** A random table code of `digits` digits; crypto-random by default (the console's scripted mode passes its own). */
+  /** A random table code of `digits` digits; crypto-random by default (the tests pass their own). */
   code?: (digits: number) => string;
   /** The order an online table's seats are shuffled into; crypto-random by default. */
   shuffle?: <T>(items: readonly T[]) => T[];

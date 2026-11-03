@@ -27,7 +27,7 @@ const visible = (m: UiMessage): string =>
   JSON.stringify({text: m.text, spoilers: m.spoilers ?? [], buttons: m.buttons ?? []});
 
 /**
- * A transport that keeps every chat in memory, for the tests and the console (03 §8). It behaves like Telegram where
+ * A transport that keeps every chat in memory, for the tests (03 §8). It behaves like Telegram where
  * the outbox cares: an edit that changes nothing is `not_modified`, a message that was deleted or never existed is
  * `not_found`, and `fail` can make any call fail the way Telegram would (a 403 from a user who blocked the bot…).
  */
@@ -38,7 +38,7 @@ export class MemoryTransport implements Transport {
   /** Return an error kind to make a call fail; undefined lets it through. */
   fail:
     ((call: {method: MemoryMethod; chatId: number}) => TransportErrorKind | undefined) | undefined;
-  /** Called after every successful call: the console prints the chats from it. */
+  /** Called after every successful call: the golden transcripts print the chats from it. */
   onCall: ((call: MemoryCall, message: MemoryMessage) => void) | undefined;
 
   send(chatId: number, message: UiMessage): Promise<number> {

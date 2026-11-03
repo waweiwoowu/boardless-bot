@@ -121,8 +121,8 @@ const LANG_WORDS: Readonly<Record<string, 'zh' | 'en' | 'auto'>> = {
 };
 
 /**
- * Everything a player can send, routed — grammY-free (01 §4.6), so the Telegram adapter and the console drive the
- * very same paths. Text: a command, typed input the player's game reads (`1`, `1 3 4`), a bare table code, `開桌`;
+ * Everything a player can send, routed — grammY-free (01 §4.6), so the Telegram adapter and the tests drive the very
+ * same paths. Text: a command, typed input the player's game reads (`1`, `1 3 4`), a bare table code, `開桌`;
  * buttons: the bot's own (`h:`, `n:`, `pk:`) or a game prompt's. Every answer goes out through the outbox; a button
  * press also returns its popup. Owner-only commands answer exactly like an unknown command for anyone else.
  */

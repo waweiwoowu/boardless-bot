@@ -144,7 +144,7 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   the runtime adds the 👁 row (the role card has it anyway) — **a prompt too** (P4: Werewolf's night prompt and death
   step, the same buttons for every role, whose meaning is in the popup). A spoiler, once tapped, stays open on a phone (the friends'
   game, 2026-10-04), so a UI keeps them for what may be read, not for what must stay hidden. The toy game's first version showed the oracle the lucky number
-  on its board; the console's golden transcript caught it.
+  on its board; a golden transcript caught it.
 - Buttons: `{option: arg}` for a prompt's options (the runtime binds them to step-checked callback data); the
   `copyText` and `url` buttons pass through. Every coloured button also says what it does in words. **There is no
   grey (`disabled`) button** (Q20): Telegram Web shows a message with one as "not supported". A button that can't act

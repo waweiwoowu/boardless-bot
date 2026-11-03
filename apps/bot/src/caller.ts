@@ -2,7 +2,7 @@ import type {Lang} from '@boardless/engine';
 import type {UserRow} from './store/users.js';
 
 /**
- * Who sent an update, worked out once per update (by the Telegram middleware, or the console) for everything after
+ * Who sent an update, worked out once per update (by the Telegram middleware, or a test) for everything after
  * it. Identity is always the Telegram id (`user.telegram_id`), never a typed name (03 §10).
  */
 export interface Caller {

@@ -15,7 +15,7 @@ export interface DevToolsOptions {
   outbox: Outbox;
   scheduler: Scheduler;
   log: Log;
-  /** How long a fake player "thinks" before moving (ms). Default 0.6–1.8 s; 0 in the tests and the console. */
+  /** How long a fake player "thinks" before moving (ms). Default 0.6–1.8 s; 0 in the tests. */
   delay?: () => number;
 }
 

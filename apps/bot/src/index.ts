@@ -113,7 +113,7 @@ async function main(): Promise<void> {
     );
   }
 
-  // 誰是臥底's word generator (6b): the local LLMs, built here only — the console and the tests never reach one.
+  // 誰是臥底's word generator (6b): the local LLMs, built here only — the tests never reach one.
   const wordLlm = wordLlmFrom(config, log);
   const core = buildCore(config, {
     backupDir: join(config.dataDir, 'backups'),

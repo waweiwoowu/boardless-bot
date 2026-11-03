@@ -17,7 +17,7 @@ export interface AdminOptions {
   games: GameRegistry;
   tables: TableService;
   outbox: Outbox;
-  /** Absent where the process takes no backups (the console, most tests). */
+  /** Absent where the process takes no backups (most tests). */
   backups?: Backups | undefined;
   log: Log;
   now: () => number;
