@@ -12,12 +12,7 @@ import type {Answer, Caller} from '../app/caller.js';
 import type {BotConfig} from '../config.js';
 import type {DevPrefs} from '../dev/prefs.js';
 import {errorText, type Log} from '../log.js';
-import {
-  HOST_CLAIM_AFTER_MS,
-  hostIdle,
-  tableContext,
-  type TableContext,
-} from '../runtime/context.js';
+import {hostIdle, tableContext, type TableContext} from '../runtime/context.js';
 import type {GameEnd, GameRunner} from '../runtime/runner.js';
 import type {Scheduler} from '../runtime/scheduler.js';
 import type {Store} from '../store/database.js';
@@ -29,6 +24,7 @@ import type {Outbox} from '../transport/outbox.js';
 import type {WordPairs} from '../words/pairs.js';
 import {tableCopy} from './copy.js';
 import {Ratings} from '../words/ratings.js';
+import {HostPowers} from './host.js';
 import {Names} from './names.js';
 import {Talk} from './talk.js';
 import {TableParts, type Seated} from './shared.js';
@@ -89,13 +85,6 @@ const FAKE_NAMES = [
 const TYPED_SETTING_MS = 5 * 60_000;
 /** How many public tables `/join` lists at most: the most recently active first. */
 const PUBLIC_LIST_MAX = 8;
-/** The host's 🔔 buzzes the awaited players at most this often: a nudge, not a siren. */
-const REMIND_COOLDOWN_MS = 30_000;
-/**
- * During a game's ⏭️ grace (Werewolf's night, Q21), a 🔔 this long before lets ⏭️ through: whoever was still to act
- * had a buzz and a moment to answer it.
- */
-const REMIND_GRACE_MS = 20_000;
 /**
  * The role `/dev role` names (dev, 16), among those a deal can hand out: its id or its name in either language
  * (`女巫`, `witch`, `Wolf King`), else the one role whose name contains the words (`爪牙`).
@@ -164,8 +153,6 @@ export class TableService {
    * (in memory, kept across games: after a restart it gives the mode's default; forgotten with the mode or the table).
    */
   private readonly untimed = new Map<string, string | number | boolean>();
-  /** When each table's host last used 🔔, and at which step (⏭️'s grace counts a 🔔 of the same phase only). */
-  private readonly reminded = new Map<number, {at: number; step: number}>();
   /** Hosts who pressed a typed setting's button (6b: 🎨 自訂主題): which table and field, and until when (in memory). */
   private readonly typing = new Map<number, {tableId: number; index: number; until: number}>();
   /** Tables whose start waits for its content (6b: a custom theme's batch from the LLMs), in memory. */
@@ -183,6 +170,7 @@ export class TableService {
     this.rt.names = new Names(this.rt);
     this.rt.talk = new Talk(this.rt);
     this.rt.ratings = new Ratings(this.rt);
+    this.rt.host = new HostPowers(this.rt);
     this.code = o.code ?? ((digits) => String(randomInt(10 ** (digits - 1), 10 ** digits)));
     this.shuffle = o.shuffle ?? cryptoShuffle;
   }
@@ -463,7 +451,7 @@ export class TableService {
     const copy = tableCopy(caller.lang);
     const seated = this.rt.seated(caller.user);
     if (!seated) return this.rt.reply(caller, copy.notSeated());
-    const problem = this.kickSeat(caller, seated, Number(arg.normalize('NFKC').trim()));
+    const problem = this.rt.host.kickSeat(caller, seated, Number(arg.normalize('NFKC').trim()));
     if (problem) this.rt.reply(caller, problem);
   }
 
@@ -564,7 +552,7 @@ export class TableService {
         return {};
       case 'claim':
         // Answered by state too: whether the host is still quiet now, whatever the card showed.
-        return this.claimHost(caller, seated);
+        return this.rt.host.claimHost(caller, seated);
       case 'ready':
         // ▶️ on a new game's role card: a fast leader may already have moved the phase on.
         this.o.runner.ready(table.id, chatId);
@@ -609,7 +597,7 @@ export class TableService {
       if (!this.o.runner.askEnd(table.id, chatId, true)) this.end(caller);
       return {};
     }
-    if (cb.arg === 'remind') return this.remind(table, caller.lang);
+    if (cb.arg === 'remind') return this.rt.host.remind(table, caller.lang);
     if (out) {
       const seatNo = Number(out[2]);
       if (!this.o.runner.removable(table.id).includes(seatNo)) return expired;
@@ -628,7 +616,7 @@ export class TableService {
     }
     if (cb.arg === 'skip' || cb.arg === 'skipok') {
       // A phase with a grace (Werewolf's night) can't be cut short at once (Q21): the popup says when.
-      const early = this.skipTooSoon(table, caller.lang);
+      const early = this.rt.host.skipTooSoon(table, caller.lang);
       if (early) return {text: early, alert: true};
     }
     if (cb.arg === 'skip') {
@@ -657,64 +645,6 @@ export class TableService {
     }
     if (table.status === 'playing') return {text: copy.notInLobby(), alert: true};
     return this.lobbyAction(caller, seated, cb.arg) ?? expired;
-  }
-
-  /**
-   * 👑 接手房主 (04 §9 "host goes missing"): when the host has sent the bot nothing for HOST_CLAIM_AFTER_MS, anyone
-   * seated may take over — to start, move on or end a game nobody else could. Audited; everyone is told.
-   */
-  private claimHost(caller: Caller, seated: Seated): Answer {
-    const copy = tableCopy(caller.lang);
-    const {table, seat} = seated;
-    if (this.rt.isHost(caller, table)) return {};
-    const host = this.o.store.users.get(table.host_user_id);
-    if (!hostIdle(host?.last_seen_at ?? null, this.rt.now())) {
-      return {text: copy.hostStillHere(HOST_CLAIM_AFTER_MS / 60_000), alert: true};
-    }
-    const id = caller.user.telegram_id;
-    this.transferHost(table, id, id, 'host_claim');
-    const name = displayName(caller.user);
-    const ctx = tableContext(this.o.store, table.id, this.o.config.defaultLang);
-    for (const a of ctx.audience) {
-      if (a.chatId === id) continue;
-      const c = tableCopy(a.lang);
-      this.o.outbox.send(a.chatId, {
-        text: c.hostClaimed(c.seat(seat.seat_no, name), HOST_CLAIM_AFTER_MS / 60_000),
-      });
-    }
-    return {};
-  }
-
-  /**
-   * The host's 🔔: the players the game waits for get their prompt again (it buzzes); the host learns how many —
-   * except while whom it awaits is a secret (Werewolf's night), when the answer and the log say no number, and the
-   * press counts the same whether anyone was left to remind (F2).
-   */
-  private remind(table: TableRow, lang: Lang): Answer {
-    const copy = tableCopy(lang);
-    if (table.status !== 'playing') return {text: copy.reminded(0)};
-    const now = this.rt.now();
-    if (now - (this.reminded.get(table.id)?.at ?? -Infinity) < REMIND_COOLDOWN_MS) {
-      return {text: copy.remindCooldown()};
-    }
-    const secret = this.o.runner.waitSecret(table.id);
-    const n = this.o.runner.remind(table.id);
-    if (n > 0 || secret) this.reminded.set(table.id, {at: now, step: table.step});
-    this.o.log(`[table] ${table.code} host reminded${secret ? '' : ` ${n}`}`);
-    return {text: secret ? copy.remindedSecret() : copy.reminded(n)};
-  }
-
-  /**
-   * Why ⏭️ can't apply yet, while the game's grace runs (Werewolf's night: the shortest night plus 30 s, Q21) — unless
-   * a 🔔 of this phase was at least {@link REMIND_GRACE_MS} ago. Undefined: it may.
-   */
-  private skipTooSoon(table: TableRow, lang: Lang): string | undefined {
-    const after = this.o.runner.skipAfter(table.id);
-    const now = this.rt.now();
-    if (after === undefined || now >= after) return undefined;
-    const bell = this.reminded.get(table.id);
-    if (bell && bell.step === table.step && now - bell.at >= REMIND_GRACE_MS) return undefined;
-    return tableCopy(lang).skipTooSoon(Math.ceil((after - now) / 1000), REMIND_GRACE_MS / 1000);
   }
 
   // --- the system ------------------------------------------------------------------------------------------------
@@ -1568,14 +1498,14 @@ export class TableService {
       case 'p':
         return show({kind: 'player', seat: n});
       case 'k': {
-        const problem = this.kickSeat(caller, seated, n);
+        const problem = this.rt.host.kickSeat(caller, seated, n);
         return problem ? {text: problem, alert: true} : show({kind: 'players'});
       }
       case 't': {
         const target = store.seats.get(table.id, n);
         if (!target || target.kind !== 'human' || target.user_id === null) return undefined;
         if (target.user_id === chatId) return show({kind: 'main'});
-        this.transferHost(table, target.user_id, chatId);
+        this.rt.host.transferHost(table, target.user_id, chatId);
         this.menus.delete(key);
         return {};
       }
@@ -1593,55 +1523,12 @@ export class TableService {
     this.o.log(`[table] ${table.code} seats arranged`);
   }
 
-  /** 👢 / `/kick`: the host removes someone from a lobby. Returns why not, or nothing once done. */
-  private kickSeat(caller: Caller, seated: Seated, seatNo: number): string | undefined {
-    const copy = tableCopy(caller.lang);
-    const {table} = seated;
-    if (!this.rt.isHost(caller, table)) return copy.hostOnly();
-    if (table.status === 'playing') return copy.notInLobby();
-    if (!Number.isInteger(seatNo)) return copy.kickUsage();
-    const target = this.o.store.seats.get(table.id, seatNo);
-    if (!target) return copy.noSuchSeat(seatNo);
-    if (target.user_id === caller.user.telegram_id) return copy.kickSelf();
-    this.o.store.audit.record(
-      {
-        action: 'kick',
-        telegramId: caller.user.telegram_id,
-        detail: `${table.code} seat ${seatNo} ${target.user_id ?? 'fake'}`,
-      },
-      this.rt.now(),
-    );
-    this.remove({table, seat: target}, 'kicked');
-    return undefined;
-  }
-
-  private transferHost(
-    table: TableRow,
-    to: number,
-    from: number | null,
-    action: 'host_transfer' | 'host_claim' = 'host_transfer',
-  ): void {
-    const now = this.rt.now();
-    this.o.store.transaction(() => {
-      this.o.store.tables.setHost(table.id, to, now);
-      this.o.store.audit.record(
-        {action, telegramId: from ?? undefined, detail: `${table.code} ${to}`},
-        now,
-      );
-    });
-    this.o.log(`[table] ${table.code} host -> ${to}`);
-    const user = this.o.store.users.get(to);
-    const lang = this.rt.langOf(user);
-    this.o.outbox.send(to, {text: tableCopy(lang).youAreHost(table.code)});
-    this.redraw(table.id);
-  }
-
   /**
    * Someone leaves a table, or is removed. In a lobby (or between games) the seat goes and the others move up; during
    * a game it is marked 🚪 and the game waits — the host can end it (04 §9). The host's role passes to the lowest
    * human seat; a table with no humans left closes.
    */
-  private remove(seated: Seated, how: 'left' | 'kicked'): void {
+  remove(seated: Seated, how: 'left' | 'kicked'): void {
     const {store} = this.o;
     const {table, seat} = seated;
     const now = this.rt.now();
@@ -1682,7 +1569,7 @@ export class TableService {
       return;
     }
     if (userId !== null && table.host_user_id === userId) {
-      this.transferHost(table, humans[0]!.user_id!, null);
+      this.rt.host.transferHost(table, humans[0]!.user_id!, null);
     }
     this.seatsChanged(table.id);
     if (playing) {
