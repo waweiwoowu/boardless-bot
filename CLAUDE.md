@@ -14,7 +14,8 @@ end-of-turn rule and the release trigger. Operator docs are in [`docs/`](docs/RE
 `.claude/settings.json` is shared: it allows the gate's commands and read-only git, and keeps `.env`,
 `.env.production` and `.env.staging` unreadable. Personal notes go in `CLAUDE.local.md` and personal settings in
 `.claude/settings.local.json`, both git-ignored. **`/analysis`** (`.claude/skills/analysis/`) starts or updates an
-analysis folder and publishes its page.
+analysis folder and publishes its page. A package's guide shows up as `Loaded packages\…\AGENTS.md` in a terminal
+session's transcript when it loads; `/memory` lists only the root's and the user's files.
 
 ## The shell (Windows)
 
