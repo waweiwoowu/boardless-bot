@@ -210,13 +210,17 @@ now), H6 and H9 after the release. Merged (PR #31, `4ce5c3a`). **`v0.1.0` is rel
 P0–P7, rolling up `-alpha.1` … `-alpha.6` ([release notes](docs/release-notes/v0.1.0.md)). **Still open:** online 阿瓦隆
 and 狼人殺 with a table of people (from P3 and P4: table talk, the timers, the channels, the witch's late prompt) and Q6's
 confirmation in a real game; real role art (白痴 not drawn yet); the friends' check of their notes; H4–H6 and H9 (19 §2);
-Q34–Q35 (the dev tools). **Next:** the `0.2.0` cycle, opened by its own PR (step C below) when the owner asks.
+Q34–Q35 (the dev tools). **The `0.2.0` cycle is open** (2026-11-03, `chore/open-0.2.0`; every `package.json` reads
+`0.2.0`): its analysis ([20261103_restructure-and-ai-players](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md),
+Q64–Q82 all decided, PR #35) retires the console, restructures the repository for two contributors (the owner and a
+friend who builds AI players) and adds **AI players**, their own service `apps/ai`, in phases N1–N8. **Next:** N1,
+`chore/retire-console`.
 
 ## Source of truth
 
 - **Design / decisions:** [`.tasks/analysis/20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/)
   — read `00_overview.md` first; the plan is `12_implementation-plan.md` (with each phase's progress and deviations);
-  every decision (Q1–Q33 and Q36–Q63 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
+  every decision (Q1–Q33 and Q36–Q82 decided, Q34–Q35 open) is in `11_risks-and-open-questions.md` §2;
   the review before P6 is `14_review-before-p6.md`, the two-account live check `15_two-account-live-check.md`, the
   owner's dev tools (🎭, 矛盾, 🔮) `16_dev-role-pick-and-shield.md`, 誰是臥底's checks and their records
   `17_spy-verification.md`, the word generator's (P6b) `18_word-generator-verification.md`. **Role pictures** have their own folder,
@@ -226,7 +230,10 @@ Q34–Q35 (the dev tools). **Next:** the `0.2.0` cycle, opened by its own PR (st
   audit, the planned `verify` job, Q53–Q58, the re-measurement due 2026-11-16). **The October 2026 runtime CVEs**
   (Node2Shell, the eMudhra intermediates; PHP2Shell not applying):
   [`.tasks/analysis/20261030_runtime-cves/`](.tasks/analysis/20261030_runtime-cves/00_overview.md) (every runtime on
-  this PC probed, the Node pin built on `fix/node-runtime-pin`, Q59–Q63). Keep those folders current while their
+  this PC probed, the Node pin built on `fix/node-runtime-pin`, Q59–Q63). **The `0.2.0` cycle:**
+  [`.tasks/analysis/20261103_restructure-and-ai-players/`](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md)
+  (the console retired, the names and the layout, AI players, the refactor findings, working as two, planning with a
+  page per folder in `artifacts/`; its plan is `09`, phases N0–N9, Q64–Q82). Keep those folders current while their
   phases are implemented; a new initiative gets a new dated folder (`.tasks/analysis/YYYYMMDD_<slug>/`).
 - **`references/` is READ-ONLY and git-ignored** — see the hard rules in `AGENTS.md`.
 
@@ -264,7 +271,7 @@ force-push, never skip hooks, never rewrite history that has been pushed.
 
 ## Versioning & releases
 
-SemVer with one shared version string (every `package.json` reads `0.1.0`), tags `vX.Y.Z` on `main`, one root
+SemVer with one shared version string (every `package.json` reads `0.2.0`), tags `vX.Y.Z` on `main`, one root
 [`CHANGELOG.md`](CHANGELOG.md) ([Keep a Changelog](https://keepachangelog.com)) whose `[Unreleased]` every PR adds to;
 the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
 
@@ -272,8 +279,9 @@ the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
 (the owner's decision, 2026-10-03), after a pre-release at the end of each phase from P2: `v0.1.0-alpha.1` after P2
 (Avalon), `-alpha.2` after P3, `-alpha.3` after P4, `-alpha.4` after P5, `-alpha.5` between P5 and P6 (the role
 pictures' merge, `8f74ea6`, tagged by the owner on 2026-10-13) and `-alpha.6` after P6. **Next release target:
-`0.2.0`**, opened by step C's `chore/open-0.2.0` when the owner asks (its scope is theirs to choose: the plan's later
-backlog); until then every `package.json` reads `0.1.0`.
+`0.2.0`**, opened by step C's `chore/open-0.2.0` (2026-11-03): every `package.json` reads `0.2.0` through its
+pre-releases — `v0.2.0-alpha.1` after the restructure (N1–N5), `-alpha.2` after AI seats (N6–N7), `-alpha.3`… with the
+LLM players (N8), then `v0.2.0` (Q80; [09](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
 
 **Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase (or a build
 between phases worth naming, like `-alpha.5`), tested by

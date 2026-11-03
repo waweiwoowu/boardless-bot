@@ -112,8 +112,11 @@ and a players' guide in 繁體中文; rehearsed on staging and deployed to prod 
 release, is the whole plan** (P0–P7, 2026-11-02, [release notes](docs/release-notes/v0.1.0.md)), after a pre-release
 at the end of each phase from P2 (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf,
 `-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live checks'
-fixes; `-alpha.6` = 誰是臥底). The next cycle, `0.2.0`, opens with its own PR. The plan and its progress:
-[`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md).
+fixes; `-alpha.6` = 誰是臥底). The plan and its progress:
+[`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md). **The `0.2.0` cycle is
+open** (2026-11-03): the console retired, the repository restructured for two contributors, then **AI players** a host
+can seat at an online table, played by their own service (`apps/ai`) —
+[20261103_restructure-and-ai-players](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md), phases N1–N8.
 
 ## Hard rules
 
@@ -221,7 +224,7 @@ branches cut from an up-to-date `main`.
 ## Versioning & releases
 
 SemVer with **one shared version string**: the root `package.json` and every workspace `package.json` carry the
-same `version` (`0.1.0`, the first release, until the `0.2.0` cycle is opened). Releases are tags `vX.Y.Z` on `main`;
+same `version` (`0.2.0` since the cycle opened on 2026-11-03; `0.1.0` was the first release). Releases are tags `vX.Y.Z` on `main`;
 pre-releases are tagged on `main` and don't bump the version or close the changelog: `-alpha.N` ends a plan phase
 for the owner's and friends' tests (or names a build between phases worth going back to: `-alpha.5`, the role pictures),
 `-beta.N` shares the finished plan more widely (a trip), `-rc.N` is a release
@@ -243,7 +246,17 @@ minor of its own.
 
 P5 and P6 follow the pattern the owner set for P2–P4; `-alpha.5` (tagged by the owner on `8f74ea6`, the role pictures'
 merge, 2026-10-13) moved P6's tag to `-alpha.6`. No `-beta.N` or `-rc.N` came between P7 and `v0.1.0`: staging's
-rehearsal took the release candidate's place. **Next: `0.2.0`**, its scope the owner's to choose.
+rehearsal took the release candidate's place.
+
+**`0.2.0`** (Q80, the owner's decision of 2026-11-03), from the plan in
+[20261103 09](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md):
+
+| Tag | Milestone | Plan phase |
+|---|---|---|
+| `v0.2.0-alpha.1` | The restructure: the console retired, the guides, the layout, the split, the views and the LLM package — nothing a player sees | N1–N5 |
+| `v0.2.0-alpha.2` | AI seats end to end: the contract, the bot's AI side, the AI service with its baseline players (dev and staging only) | N6–N7 |
+| `v0.2.0-alpha.3`… | The first LLM player in prod (誰是臥底), then one alpha per game | N8 |
+| `v0.2.0` | Once N8's first game is in prod, after a staging rehearsal of both images and an online game with friends and AI players | — |
 
 ## Analysis folders
 
@@ -256,7 +269,10 @@ decisions. A new initiative gets a new folder. Current:
 (CI's Actions minutes measured, and the planned `verify` job built on `ci/fewer-actions-minutes`; Q53–Q58), and
 [`20261030_runtime-cves/`](.tasks/analysis/20261030_runtime-cves/00_overview.md) (the October 2026 runtime CVEs:
 Node2Shell and the eMudhra intermediates, every runtime on the owner's PC probed, the Node pin built on
-`fix/node-runtime-pin`; Q59–Q63).
+`fix/node-runtime-pin`; Q59–Q63), and
+[`20261103_restructure-and-ai-players/`](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md) (the
+`0.2.0` cycle: the console retired, the layout for two contributors, AI players; phases N0–N9, Q64–Q82). From it on, a
+folder's page for people is its `artifacts/index.html`, generated from the markdown (Q75).
 
 ## Things easy to get wrong
 
