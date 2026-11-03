@@ -18,104 +18,16 @@ acts as the **主持人** for Werewolf and records statistics. An optional LLM s
 Node 24 (pinned to 24.22.2: `.nvmrc`, the Dockerfile) + TypeScript (ESM), pnpm workspace, one running process with
 long polling, SQLite, Docker on the owner's PC.
 
-**Status:** **P0 (foundations) and P1 (tables, the lobby and the game framework) are done** (2026-10-02): `/new`,
-`/join` (a code, a bare `4821`, a deep link), the live lobby card with the host's settings, clockwise seats, kick,
-lock and host transfer, the synchronous dispatch pipeline with the outbox, deadlines, restart recovery, the dev-only
-toy game, fake players and the multi-seat console; P1 passed its live run on the test bot. **P2, 阿瓦隆 (Avalon), is
-built** (2026-10-03, on `feat/p2-avalon`): the first real game, offered in every profile, with role knowledge, team
-picks by tap or typed seat numbers, votes, quests whose cards are never attributed, the assassination, `/role`,
-`/history` and the review; merged (PR #5) and played live on the test bot (5 to 10 players, a restart mid-game).
-`/lang` switches a player's language; results show in sections edited in place; `v0.1.0-alpha.1` is tagged for the
-friends' in-person test. **P3, Avalon complete, is merged** (PR #10, 2026-10-03): the Lady of
-the Lake, deadlines with a reminder and announced defaults, the host's 🔔 and ⏭️, leaving and a quiet host, table talk
-at online tables (Avalon's evil channel), `/stats` and `/top`, nightly backups and the owner's `/admin`; played live
-on the test bot and, on 2026-10-04, by six friends in person on `@BoardlessBot`; `v0.1.0-alpha.2` is tagged. The
-friends' notes are built (secrets in 👁 popups only, the end one message at a time, `/name`'s ✏️, "did you mean", the
-leader's one take-back). Online table talk with real players is still to play. **P4, 狼人殺 (Werewolf) with the bot as
-主持人, is merged** (PR #15, 2026-10-05): presets for 6–12, the house rules as settings, a night played all at once
-(in person the same night prompt for every living player), dawn, each death's step with the hunter's shot, speeches
-round the table (the engine's speech turns), the exile vote with a PK and the idiot, the win checks, the review and
-stats — and golden transcripts at nine and twelve seats. The owner's first live check (six and nine seats in person,
-twelve with fake players) brought two changes, on `fix/p4-live-checks`: every night pick is confirmed (✅), the pack
-deciding on the last confirmation without a tie; and dawn, shots and the idiot's card go into one day section edited
-in place. Their second check (the owner as wolf, hunter and witch; 🔔, ⏭️, typed moves, `/stats`, `/lang en`) brought
-more there: the exile vote is confirmed too, the witch is asked about the antidote and then the poison, Werewolf reads
-no typed moves, an answered question (⏭️'s) is deleted instead of left as "好的。", and a settings submenu with long
-labels gives each its own row. A third check played the guard, the idiot voted out and 自訂 roles; since then the
-in-person night prompt says every ✅ is awaited (villagers' too) and 👁 keeps up to date, and the dev log is saved to
-`data/logs`. The live checks' branch is merged (PR #16) and **`v0.1.0-alpha.3` is tagged** on it (`2f78849`); online
-play and one real game (Q6) remain from P4's exit. **P5, Werewolf complete, is merged** (PR #17, `c0db0cb`,
-2026-10-06): the sheriff election before the first night's deaths are told (上警, the campaign with 退水,
-the vote and its PK), the sheriff's 1.5 votes, their choice of where each day's speeches start and their badge passed
-or torn at death; a werewolf's self-destruct and the knight's duel as typed commands (`/boom`, `/duel 5`, the engine's
-new `commands`); a role registry and three roles under 自訂 — 狼王, 白狼王, 騎士; the day told in order; and a golden
-transcript at twelve seats with the sheriff. The owner's live check of it (2026-10-06) played the election (退水, a
-lone candidate, nobody but one running), the white wolf king, the wolf king and the knight, and brought **⚡ 發動技能**:
-by day every living player's latest message carries it, the same for every role, and the screen it opens holds the
-opener's own abilities — a werewolf's self-destruct, the knight's duel, or none (the engine's options can be `aside`
-now: nobody waits for them). Q19 is decided: the online default stays (no decoys), and the owner turns
-🌙 夜晚大家都點 on at tables they play at. **`v0.1.0-alpha.4` is tagged** on P5's merge commit and runs on
-`@BoardlessBot`. **The review before P6**
-([14](.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)) found no rule wrong; it lists what
-the property tests don't reach — the host's 🔔/⏭️ at night, the night pick and refusal alerts on screen, recovery not
-isolated per game, seats that leave, online typed votes, Telegram Web's grey buttons — with the missing checks and the
-owner's questions Q20–Q26 — all decided the same day (the recommendations), and **the fixes are built on
-`fix/p5-review`** ([14 §10](.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md#10-fixed-on-fix-p5-review-2026-10-06)):
-recovery per game, no grey buttons, the confirmed night pick off the screen, secret refusals worded alike in person,
-the host's night controls with a grace, no typed votes online, a departed seat recorded (Werewolf's host takes it out
-with 🚪; Avalon's evil team names Merlin for a departed Assassin) and left out of the statistics, self-votes a house
-rule — 644 tests; merged (PR #19). **The first live check with two real accounts** (the evening of 2026-10-06,
-[15](.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) found three bugs for
-`feat/live-check-2` — at a 上帝視角 table a dying player's 👁 shows every role during their own last words, shot or badge
-(High: on by default online); "今晚救了 null 號" in the witch's 👁; Avalon's ↩️ out of order in the record — and Q27–Q31,
-decided by the owner (the recommendations). **All of it is built on `feat/live-check-2`** (2026-10-09): the fixes, the
-two-part night (🌙 夜晚兩段), 📜 on the review with `/history` unlisted, timer steppers with 不限時, a last-10-seconds
-countdown, art styles in a mounted `art/` (schema v4), an ended game's record with every role (`reveal`) — 668 tests.
-Merged (PR #21) and checked live (2026-10-09): three small changes asked (the stepper's middle button = 不限時, a
-countdown tick at 4 s, the two-part night's steps said plainly) — built on `fix/live-check-2-followups` (669 tests); played in person with real people (2026-10-11): T2 and T4
-pass; then a timed check on Telegram Web (C1, C2, Q20 pass), Q33 decided (the witch's unusable steps are guesses), 🏁
-asking on the message it was pressed on, and the end waiting for each player's ▶️ — all built there and checked
-(an art style deferred to the next PR); merged (PR #22). Next: the deploy, then P6 (誰是臥底); the owner's Telegram
-Web check is still to come. **The owner's dev tools** (2026-10-12,
-[16](.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)): after re-dealing a six-seat
-狼人殺 some twenty times to test the witch, **🎭** pins the role a deal gives the owner's seat (both games) and **🛡️**
-keeps the owner in a 狼人殺 game — nobody else's kill, poison, exile ballot, shot or duel can take them out — from
-**🧪 開發工具** on the owner's lobby card, `/dev role`, `/dev shield` and a toggle on their board; built and checked live
-the next morning (D1–D5, D7, D8 pass). The same day the shield became **矛盾** — 🛡️ 盾, **🔱 矛** (every fake player's
-kill, ballot, shot and duel aimed at the owner, to test 獵人 and 狼王) or off — and **🔮 透視** lists the fake players'
-roles on the owner's board (both games); 709 tests, checked live (D10–D14, D16 pass), the buttons then ordered 矛 before
-盾; a friend's-account check, Q34 and Q35 to come. **Role pictures** (2026-10-13,
-[20261012_role-images](.tasks/analysis/20261012_role-images/00_overview.md), built on `feat/role-images`): a folder
-per role in `art/` (in git; its pictures not), any number of pictures under any name, one per player drawn from the
-game's seed — the art styles' 🎨 gone, 28 role ids reserved for later, `pnpm art:check`; merged (PR #24, `8f74ea6`) and
-**tagged `v0.1.0-alpha.5`** by the owner — prod runs that build. **P6a, 誰是臥底 with the static word list, is built**
-on the umbrella branch `feat/p6a-spy` (2026-10-14, [07 §8](.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)):
-the engine's content hook, `packages/wordgen` (234 pairs written for the bot), schema v5, `packages/game-spy` (the word
-in 👁 only, nobody told their side, descriptions spoken in person and typed online, the vote and its PK, the 白板 and
-its guess), 👍/👎 on the post-game card; 847 tests; Q46/Q47 kept by the owner; played in person with four friends and checked with
-fake players ([17](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)) — a narrow setting's
-pairs no longer repeat (Q49); merged (PR #25) and deployed; online and six people still to play. **P6b, the LLM word
-pairs, is built** on `feat/p6b-llm-words` (2026-10-17, [07 §9](.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)):
-**local LLMs only, a primary and a fallback** (Q50), the reference's `FailoverLlm` ported, a generator that screens what
-the model writes (OpenCC, Taiwan's words, 07 §5.3's rules) and has it reviewed, a pool that keeps every category ×
-difficulty cell stocked in the background — the smallest first — `WORDGEN_*`, `/admin`'s words, and custom themes
-(🎨 in ⚙️, the start waiting up to 30 s for one batch; schema v6); 950 tests; Q51 kept by the owner; its live checks
-([18](.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md)) pass (W1–W12, 2026-10-17), their findings
-fixed on the branch; merged (PR #26) and deployed (2026-10-17, schema v6); played on prod with the friends (2026-10-18, four;
-2026-10-25, ten online — [17 §10–§11](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)), Q52 built
-(a mode switch keeps the host's settings, PR #27); the reveal off and Q52 passed on the test bot, and `/leave` mid-game with a friend (2026-10-27, [17 §14](.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md)): P6's checks are done, and `v0.1.0-alpha.6` is tagged. **P7, hardening and the first release, is merged** (PR #31,
-`4ce5c3a`; [19](.tasks/analysis/20261002_party-game-telegram-bot/19_p7-hardening.md)): staging
-(`scripts\staging-up.bat`, the prod image on the test bot), an external heartbeat (`HEARTBEAT_URL`), Telegram's errors
-by kind on `/health`, an ended game's quest cards erased (R26), `/history` removed, the log-masking audit, a load test
-and a players' guide in 繁體中文; rehearsed on staging and deployed to prod (2026-10-28). **`v0.1.0`, the first
-release, is the whole plan** (P0–P7, 2026-11-02, [release notes](docs/release-notes/v0.1.0.md)), after a pre-release
-at the end of each phase from P2 (`v0.1.0-alpha.1` = Avalon, `-alpha.2` = Avalon complete, `-alpha.3` = Werewolf,
-`-alpha.4` = Werewolf complete; `-alpha.5`, between phases, = the role pictures with the review's and live checks'
-fixes; `-alpha.6` = 誰是臥底). The plan and its progress:
-[`12_implementation-plan.md`](.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md). **The `0.2.0` cycle is
-open** (2026-11-03): the console retired, the repository restructured for two contributors, then **AI players** a host
-can seat at an online table, played by their own service (`apps/ai`) —
-[20261103_restructure-and-ai-players](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md), phases N1–N8.
+## Where we are
+
+**`v0.1.0` is the current release** (2026-11-02, [release notes](docs/release-notes/v0.1.0.md)): 阿瓦隆, 狼人殺 and
+誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it. **The `0.2.0` cycle
+is open** (every `package.json` reads `0.2.0`): the console retired (N1, PR #37), the repository restructured for two
+contributors — the owner and a friend who builds AI players — and then **AI players** in their own service, `apps/ai`
+([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N2–N8). **Still open
+from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people and Q6's confirmation in a real game; real role art (白痴 not
+drawn yet); the friends' check of their notes; H4–H6 and H9 (P7's checks); Q34–Q35 (the dev tools). How it got here:
+[docs/history.md](docs/history.md). A phase's PR updates this paragraph and adds its own to the history.
 
 ## Hard rules
 
