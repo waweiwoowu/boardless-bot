@@ -6,9 +6,9 @@ import {
   needsApproval,
   userLabel,
   whitelistCommand,
-} from '../src/access.js';
+} from '../src/app/access.js';
 import {openStore, type Store} from '../src/store/database.js';
-import {messages} from '../src/telegram/i18n.js';
+import {messages} from '../src/copy/i18n.js';
 
 const zh = messages('zh');
 const stores: Store[] = [];

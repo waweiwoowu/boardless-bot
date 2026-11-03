@@ -1,17 +1,17 @@
 import {autoRetry} from '@grammyjs/auto-retry';
 import {GrammyError, type Api, type Bot, type Context} from 'grammy';
-import {inviteOnlyReply, isBlocked, isOwner, needsApproval} from '../access.js';
-import {commandName, isBotCommand, type BoardlessApp} from '../app.js';
-import type {Caller} from '../caller.js';
+import {inviteOnlyReply, isBlocked, isOwner, needsApproval} from '../app/access.js';
+import {commandName, isBotCommand, type BoardlessApp} from '../app/app.js';
+import type {Caller} from '../app/caller.js';
 import {LANGS, type BotConfig, type Lang} from '../config.js';
 import {errorText, log as processLog, type Log} from '../log.js';
-import {errorKind, type Metrics} from '../metrics.js';
+import {errorKind, type Metrics} from '../ops/metrics.js';
 import type {Store} from '../store/database.js';
 import {decodeCallback, RESERVED_NS} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
-import {langFor, messages} from './i18n.js';
+import {langFor, messages} from '../copy/i18n.js';
 
-export type {Caller} from '../caller.js';
+export type {Caller} from '../app/caller.js';
 
 /** grammY's context plus the caller, which is set for every message and button press that gets past the gates. */
 export type BotContext = Context & {caller?: Caller};

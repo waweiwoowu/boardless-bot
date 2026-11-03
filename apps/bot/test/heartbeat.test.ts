@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {Heartbeat, heartbeatHost} from '../src/heartbeat.js';
+import {Heartbeat, heartbeatHost} from '../src/ops/heartbeat.js';
 
 const URL_ = 'https://hc-ping.com/0f3c-secret';
 

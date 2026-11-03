@@ -5,24 +5,24 @@ import {toyGame} from '@boardless/engine/toy';
 import {avalonGame} from '@boardless/game-avalon';
 import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
-import {Admin} from './admin.js';
+import {Admin} from '../ops/admin.js';
 import {BoardlessApp} from './app.js';
-import {AssetCatalog} from './assets.js';
-import {Backups} from './backup.js';
-import type {BotConfig} from './config.js';
-import {DevPrefs} from './dev/prefs.js';
-import {DevTools} from './dev/tools.js';
-import {log as processLog, type Log} from './log.js';
-import {Metrics} from './metrics.js';
-import {GameRunner} from './runtime/runner.js';
-import {realScheduler, type Scheduler} from './runtime/scheduler.js';
-import {StatsService} from './stats/stats.js';
-import {DB_FILE, openStore, type Store} from './store/database.js';
-import type {SyncResult} from './store/word-pairs.js';
-import {TableService} from './tables/service.js';
-import {Outbox, type OutboxOptions} from './transport/outbox.js';
-import {WordPairs} from './word-pairs.js';
-import {WordPool, type WordLlm} from './word-pool.js';
+import {AssetCatalog} from '../art/catalog.js';
+import {Backups} from '../ops/backup.js';
+import type {BotConfig} from '../config.js';
+import {DevPrefs} from '../dev/prefs.js';
+import {DevTools} from '../dev/tools.js';
+import {log as processLog, type Log} from '../log.js';
+import {Metrics} from '../ops/metrics.js';
+import {GameRunner} from '../runtime/runner.js';
+import {realScheduler, type Scheduler} from '../runtime/scheduler.js';
+import {StatsService} from '../stats/stats.js';
+import {DB_FILE, openStore, type Store} from '../store/database.js';
+import type {SyncResult} from '../store/word-pairs.js';
+import {TableService} from '../tables/service.js';
+import {Outbox, type OutboxOptions} from '../transport/outbox.js';
+import {WordPairs} from '../words/pairs.js';
+import {WordPool, type WordLlm} from '../words/pool.js';
 
 /**
  * Everything the bot runs on that is not Telegram (01 §4.1): built once from the config and shared by `index.ts`
@@ -91,7 +91,7 @@ export interface CoreOptions {
   build?: string;
   startedAt?: number;
   /**
-   * 誰是臥底's word generator (P6b): the local LLMs, built by index.ts from `WORDGEN_LLM_*` (word-llm.ts) — or a mock in
+   * 誰是臥底's word generator (P6b): the local LLMs, built by index.ts from `WORDGEN_LLM_*` (words/llm.ts) — or a mock in
    * the tests. Without it the bot deals from the static list and the pairs written before, and never calls an LLM (most
    * tests).
    */

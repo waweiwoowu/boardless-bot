@@ -5,9 +5,9 @@
 // Usage: `pnpm db:reset` (add `--dry-run` to only list what it would delete). Runs through tsx.
 import {existsSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
-import {loadConfig} from '../apps/bot/src/config.js';
-import {loadEnvFile} from '../apps/bot/src/env.js';
-import {DB_FILE} from '../apps/bot/src/store/database.js';
+import {loadConfig} from '../../apps/bot/src/config.js';
+import {loadEnvFile} from '../../apps/bot/src/env.js';
+import {DB_FILE} from '../../apps/bot/src/store/database.js';
 
 const dryRun = process.argv.includes('--dry-run');
 const env = loadEnvFile();

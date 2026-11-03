@@ -6,8 +6,8 @@ import {
   type ModelCheckTarget,
 } from '@boardless/wordgen';
 import OpenAI from 'openai';
-import type {BotConfig, WordLlmEndpoint} from './config.js';
-import type {Log} from './log.js';
+import type {BotConfig, WordLlmEndpoint} from '../config.js';
+import type {Log} from '../log.js';
 
 type CompletionParams = OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming;
 

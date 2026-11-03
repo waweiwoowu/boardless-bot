@@ -18,7 +18,7 @@ export function duration(seconds: number, lang: Lang): string {
 /**
  * The tables' and the game framework's own copy (04): the lobby card and its menus, joining and leaving, host
  * actions, and what the runtime says around a game. Plain text, seat first then the name (04 §13). The bot-level
- * strings (/start, /help, menus, the invite gate) stay in `telegram/i18n.ts`; each game's copy is in its package.
+ * strings (/start, /help, menus, the invite gate) stay in `copy/i18n.ts`; each game's copy is in its package.
  */
 export function tableCopy(lang: Lang) {
   const t = pick(lang);

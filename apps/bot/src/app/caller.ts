@@ -1,5 +1,5 @@
 import type {Lang} from '@boardless/engine';
-import type {UserRow} from './store/users.js';
+import type {UserRow} from '../store/users.js';
 
 /**
  * Who sent an update, worked out once per update (by the Telegram middleware, or a test) for everything after

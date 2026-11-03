@@ -1,8 +1,8 @@
-import type {BotConfig, Lang} from './config.js';
+import type {BotConfig, Lang} from '../config.js';
 import type {Reply} from './reply.js';
-import type {Store} from './store/database.js';
-import type {UserRow} from './store/users.js';
-import {langFor, messages} from './telegram/i18n.js';
+import type {Store} from '../store/database.js';
+import type {UserRow} from '../store/users.js';
+import {langFor, messages} from '../copy/i18n.js';
 
 /**
  * Who may do what (03 §10). Identity is always the Telegram `from.id`; a name is only ever shown. There are two

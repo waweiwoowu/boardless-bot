@@ -1,5 +1,5 @@
 import {CATEGORY_PROMPTS, type LlmCallOptions, type LlmRequest} from '@boardless/wordgen';
-import type {WordLlm} from '../../src/word-pool.js';
+import type {WordLlm} from '../../src/words/pool.js';
 
 /**
  * A mock of the word generator's local LLMs (6b) for the tests: batches answered with fresh pairs (or what a test

@@ -6,11 +6,11 @@ import {
   type Difficulty,
   type WordPair,
 } from '@boardless/wordgen';
-import type {Log} from './log.js';
-import type {ContentPrepare, ContentRequest, ContentSource} from './runtime/content.js';
-import type {Store} from './store/database.js';
-import type {PairCandidate, Rating, SyncResult} from './store/word-pairs.js';
-import type {Theme} from './word-pool.js';
+import type {Log} from '../log.js';
+import type {ContentPrepare, ContentRequest, ContentSource} from '../runtime/content.js';
+import type {Store} from '../store/database.js';
+import type {PairCandidate, Rating, SyncResult} from '../store/word-pairs.js';
+import type {Theme} from './pool.js';
 
 /** A table doesn't play a pair again within its latest games (07 §5.5). */
 export const TABLE_WINDOW = 30;

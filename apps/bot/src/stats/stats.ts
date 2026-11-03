@@ -1,5 +1,5 @@
 import type {GameDef, GameRegistry, Lang, PlayerRecord} from '@boardless/engine';
-import type {Caller} from '../caller.js';
+import type {Caller} from '../app/caller.js';
 import type {Store} from '../store/database.js';
 import type {PlayedRow} from '../store/stats.js';
 import {displayName} from '../store/users.js';

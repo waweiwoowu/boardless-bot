@@ -629,7 +629,7 @@ describe('the erasure hook (D10, S8)', () => {
 
 describe('the toy game is dev-only', () => {
   it('is not offered in prod, where Avalon, Werewolf and 誰是臥底 are the games', async () => {
-    const {gamesFor} = await import('../src/core.js');
+    const {gamesFor} = await import('../src/app/core.js');
     expect(gamesFor({appEnv: 'prod'}).map((g) => g.module.id)).toEqual([
       'avalon',
       'werewolf',

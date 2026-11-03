@@ -7,15 +7,15 @@ import {GrammyError, HttpError} from 'grammy';
 import type {User} from 'grammy/types';
 import {afterEach, describe, expect, it} from 'vitest';
 import type {BotConfig} from '../src/config.js';
-import {buildCore, type Core} from '../src/core.js';
+import {buildCore, type Core} from '../src/app/core.js';
 import {ManualScheduler} from '../src/runtime/scheduler.js';
 import {tableCopy} from '../src/tables/copy.js';
 import {maskedTap, wireBot} from '../src/telegram/bot.js';
-import {messages} from '../src/telegram/i18n.js';
+import {messages} from '../src/copy/i18n.js';
 import {TELEGRAM_TEXT_LIMIT} from '../src/telegram/message-limit.js';
 import {inlineKeyboard, telegramErrorKind, TelegramTransport} from '../src/telegram/transport.js';
 import {TransportError} from '../src/transport/transport.js';
-import type {WordLlm} from '../src/word-pool.js';
+import type {WordLlm} from '../src/words/pool.js';
 import {testConfig} from './helpers/config.js';
 import {mockLlm} from './helpers/llm.js';
 import {

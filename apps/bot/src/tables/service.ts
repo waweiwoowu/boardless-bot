@@ -8,7 +8,7 @@ import type {
   Mode,
   UiButton,
 } from '@boardless/engine';
-import type {Answer, Caller} from '../caller.js';
+import type {Answer, Caller} from '../app/caller.js';
 import type {BotConfig} from '../config.js';
 import type {DevPrefs} from '../dev/prefs.js';
 import {errorText, type Log} from '../log.js';
@@ -24,10 +24,10 @@ import type {Store} from '../store/database.js';
 import type {SeatRow} from '../store/seats.js';
 import type {TableRow} from '../store/tables.js';
 import {displayName, type UserRow} from '../store/users.js';
-import {langFor, messages} from '../telegram/i18n.js';
+import {langFor, messages} from '../copy/i18n.js';
 import {encodeCallback, type CallbackData} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
-import type {WordPairs} from '../word-pairs.js';
+import type {WordPairs} from '../words/pairs.js';
 import {tableCopy} from './copy.js';
 import {
   lobbyCard,

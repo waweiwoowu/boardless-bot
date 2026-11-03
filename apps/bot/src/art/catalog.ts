@@ -9,8 +9,8 @@ import {
 } from 'node:fs';
 import {extname, join, resolve, sep} from 'node:path';
 import type {ArtName, GameDef} from '@boardless/engine';
-import type {Log} from './log.js';
-import {typoDistance} from './typo.js';
+import type {Log} from '../log.js';
+import {typoDistance} from '../copy/typo.js';
 
 /** The formats a game's placeholder may be in (its manifest): what Telegram takes as a photo. */
 export const IMAGE_EXTENSIONS: readonly string[] = ['.png', '.jpg', '.jpeg'];

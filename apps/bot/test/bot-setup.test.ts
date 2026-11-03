@@ -1,7 +1,7 @@
 import {Api, HttpError} from 'grammy';
 import {describe, expect, it} from 'vitest';
 import type {BotConfig} from '../src/config.js';
-import {MAX_ERROR_KINDS, Metrics} from '../src/metrics.js';
+import {MAX_ERROR_KINDS, Metrics} from '../src/ops/metrics.js';
 import {
   countApiCalls,
   installAutoRetry,
@@ -9,7 +9,7 @@ import {
   registerCommandMenu,
   registerOwnerMenu,
 } from '../src/telegram/bot.js';
-import {messages} from '../src/telegram/i18n.js';
+import {messages} from '../src/copy/i18n.js';
 import {offlineBot, ok, type ApiCall, type FakeAnswer} from './helpers/offline-bot.js';
 
 type Menu = {

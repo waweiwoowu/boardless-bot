@@ -1,16 +1,16 @@
 import type {GameRegistry, Lang, UiMessage} from '@boardless/engine';
 import {categoryName, difficultyName} from '@boardless/game-spy';
 import type {Backups} from './backup.js';
-import type {Answer, Caller} from './caller.js';
-import {errorText, type Log} from './log.js';
-import type {Store} from './store/database.js';
-import type {TableRow} from './store/tables.js';
-import {displayName} from './store/users.js';
-import type {TableService} from './tables/service.js';
-import {encodeCallback, type CallbackData} from './transport/callback.js';
-import type {Outbox} from './transport/outbox.js';
+import type {Answer, Caller} from '../app/caller.js';
+import {errorText, type Log} from '../log.js';
+import type {Store} from '../store/database.js';
+import type {TableRow} from '../store/tables.js';
+import {displayName} from '../store/users.js';
+import type {TableService} from '../tables/service.js';
+import {encodeCallback, type CallbackData} from '../transport/callback.js';
+import type {Outbox} from '../transport/outbox.js';
 import type {EndpointHealth} from '@boardless/wordgen';
-import type {WordLlm, WordPool} from './word-pool.js';
+import type {WordLlm, WordPool} from '../words/pool.js';
 
 export interface AdminOptions {
   store: Store;

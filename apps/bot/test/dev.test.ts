@@ -7,7 +7,7 @@ import {avalonGame} from '@boardless/game-avalon';
 import {werewolfGame} from '@boardless/game-werewolf';
 import {afterEach, describe, expect, it} from 'vitest';
 import {DevPrefs} from '../src/dev/prefs.js';
-import {messages} from '../src/telegram/i18n.js';
+import {messages} from '../src/copy/i18n.js';
 import {PEOPLE, world, type Person, type World} from './helpers/world.js';
 
 /**

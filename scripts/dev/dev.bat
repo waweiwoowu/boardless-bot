@@ -11,7 +11,7 @@ REM side on their own tokens. Staging (P7) shares the TEST token: run one of the
 REM two at a time.
 REM ---------------------------------------------------------------------------
 setlocal
-cd /d "%~dp0.."
+cd /d "%~dp0..\.."
 set APP_ENV=dev
 
 if not exist ".env" (

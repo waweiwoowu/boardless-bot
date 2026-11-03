@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {langFor, messages} from '../src/telegram/i18n.js';
+import {langFor, messages} from '../src/copy/i18n.js';
 
 describe('langFor', () => {
   it("takes the user's own choice first", () => {

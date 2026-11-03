@@ -13,7 +13,7 @@ container=${IMAGE_CONTAINER:-bot}
 
 case ${1:-} in
 start)
-  node scripts/image-tag.mjs > "$tmp/image.env" # BOT_VERSION, BOT_REVISION, BOT_BUILD_TAG
+  node scripts/deploy/image-tag.mjs > "$tmp/image.env" # BOT_VERSION, BOT_REVISION, BOT_BUILD_TAG
   set -a
   . "$tmp/image.env"
   set +a

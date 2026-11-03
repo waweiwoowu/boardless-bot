@@ -1,13 +1,13 @@
 import type {GameDef, UiButton} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
-import type {Caller} from '../../src/caller.js';
+import type {Caller} from '../../src/app/caller.js';
 import type {BotConfig} from '../../src/config.js';
-import {buildCore} from '../../src/core.js';
+import {buildCore} from '../../src/app/core.js';
 import {ManualScheduler} from '../../src/runtime/scheduler.js';
 import {openStore, type Store} from '../../src/store/database.js';
-import {langFor} from '../../src/telegram/i18n.js';
+import {langFor} from '../../src/copy/i18n.js';
 import {MemoryTransport, type MemoryMessage} from '../../src/transport/memory.js';
-import type {WordLlm} from '../../src/word-pool.js';
+import type {WordLlm} from '../../src/words/pool.js';
 import {OWNER_ID, testConfig} from './config.js';
 
 /** 2026-10-02 12:00 in Taipei. */

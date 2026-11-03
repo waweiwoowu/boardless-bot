@@ -1,8 +1,8 @@
 import type {GameDef} from '@boardless/engine';
 import {spyGame, type SpyEvent} from '@boardless/game-spy';
 import {describe, expect, it} from 'vitest';
-import type {WordLlm} from '../src/word-pool.js';
-import {THEME_WAIT_MS} from '../src/word-pool.js';
+import type {WordLlm} from '../src/words/pool.js';
+import {THEME_WAIT_MS} from '../src/words/pool.js';
 import {flush, hanging, mockLlm, type Answer} from './helpers/llm.js';
 import {PEOPLE, world, type World} from './helpers/world.js';
 

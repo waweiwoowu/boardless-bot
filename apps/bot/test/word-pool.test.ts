@@ -7,7 +7,7 @@ import {PROMPT_VERSION, STATIC_PAIRS} from '@boardless/wordgen';
 import {afterEach, describe, expect, it} from 'vitest';
 import {ManualScheduler} from '../src/runtime/scheduler.js';
 import {openStore, type Store} from '../src/store/database.js';
-import {WordPairs} from '../src/word-pairs.js';
+import {WordPairs} from '../src/words/pairs.js';
 import {
   BACKOFF_MS,
   GAP_MS,
@@ -15,7 +15,7 @@ import {
   STALE_MS,
   WordPool,
   type WordLlm,
-} from '../src/word-pool.js';
+} from '../src/words/pool.js';
 import {askOf, flush, hanging, mockLlm} from './helpers/llm.js';
 import {PEOPLE, T0, world} from './helpers/world.js';
 

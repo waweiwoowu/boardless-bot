@@ -5,49 +5,61 @@ The one running process. Read the root [`AGENTS.md`](../../AGENTS.md) first; the
 [`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/)
 (03 is the architecture, 04 the tables and chat UX).
 
-## Layer map (after P5)
+## Layer map (after N3)
 
 ```
 index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile)
            → the outbox's transport → recovery of open games → the idle sweep → long polling
+  │        (the top keeps the entrypoints and what everything imports: index.ts, health-check.ts — the Docker
+  │         probe — config.ts, env.ts, log.ts: stdout, in dev also DATA_DIR/logs/dev-<date>.log)
   │
-  ├─ core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, app, metrics}: no grammY;
-  │                 gamesFor: Avalon, Werewolf and 誰是臥底 in every profile, the toy game outside prod
-  ├─ app.ts         BoardlessApp: the router — commands, typed input, buttons (the tests drive it too)
+  ├─ app/           composition, the router and the gate
+  │    core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, app, metrics}: no grammY;
+  │                   gamesFor: Avalon, Werewolf and 誰是臥底 in every profile, the toy game outside prod
+  │    app.ts         BoardlessApp: the router — commands, typed input, buttons (the tests drive it too)
+  │    access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
+  │    caller.ts      Caller (who sent an update) and Answer (a button's popup)    reply.ts  types only
   ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep,
   │                 /role and 📜 (the record)
   │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
   ├─ runtime/       GameRunner: start, dispatch, effects, deadlines, recovery, the record, the dev hooks
   │    context.ts     a table's seats, names and audience                scheduler.ts  real / manual clock
-  │    content.ts     the content sources a deal may need (P6: wordPair)  pictures.ts   who gets which role picture
+  │    content.ts     the content sources a deal may need (P6: wordPair)
   ├─ transport/     Outbox (the only way out), callback.ts (codec), transport.ts (interface), memory.ts
-  ├─ telegram/      the ONLY folder that imports grammY
+  ├─ telegram/      the ONLY folder that imports grammY (and index.ts)
   │    bot.ts         middleware (reach, log, caller + gate) → app; menus, profile, countApiCalls, installAutoRetry
   │    transport.ts   TelegramTransport: UiMessage → sendMessage / editMessageText, errors → outbox kinds
-  │    i18n.ts        the bot-level copy, langFor(), menus — grammY-free     message-limit.ts
+  │    message-limit.ts
+  ├─ copy/          grammY-free copy, imported across the bot; it imports no service, store or runtime
+  │    i18n.ts        the bot-level copy, langFor(), menus                typo.ts   the edit distance ("did you mean")
+  ├─ words/         誰是臥底's words
+  │    pairs.ts       the word pairs (P6): the static list synced at boot, the wordPair source and its preparation
+  │                   (a custom theme's batch), the 👍/👎
+  │    pool.ts        the word pool (P6b): every cell refilled in the background from the local LLMs, a theme's batch
+  │    llm.ts         the local LLMs' clients (the OpenAI SDK → wordgen's FailoverLlm), the banner line, the model check
+  ├─ art/           role art: catalog.ts (ART_DIR read at boot, the report), pictures.ts (who gets which picture)
   ├─ stats/         StatsService: /stats, /top (08 §4–§5); rebuild.ts recomputes game_players from the logs
-  │                 (stats-rebuild.ts is its entry: pnpm stats:rebuild, or node apps/bot/dist/stats-rebuild.js)
+  ├─ ops/           the operator's side
+  │    admin.ts       the owner's /admin: the overview (the words too), end a table, maintenance mode, a backup now
+  │    backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
+  │    heartbeat.ts   the external heartbeat (P7): HEARTBEAT_URL pinged while /health would answer 200
+  │    health.ts      /health                                            metrics.ts, build-info.ts
+  ├─ cli/           command-line entries: stats-rebuild.ts (pnpm stats:rebuild), art-check.ts (pnpm art:check);
+  │                 in the container node apps/bot/dist/cli/<name>.js
   ├─ dev/           DevTools: fake players, /dev as, /dev role, /dev shield|spear, /dev god, the dv buttons (16) — built only
   │                 outside prod; prefs.ts: the owner's dev preferences (DATA_DIR/dev-prefs.json)
-  ├─ store/         SQLite: migrations (v6), users, audit, tables, seats, games (+ events, players), ui-messages,
-  │                 stats (the read-only statistics queries), word-pairs (誰是臥底's pairs — the list's, the LLM's, the
-  │                 custom themes' — games' pairs, ratings)
-  ├─ access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
-  ├─ admin.ts       the owner's /admin: the overview (the words too), end a table, maintenance mode, a backup now
-  ├─ backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
-  ├─ heartbeat.ts   the external heartbeat (P7): HEARTBEAT_URL pinged while /health would answer 200
-  ├─ word-pairs.ts  誰是臥底's word pairs (P6): the static list synced at boot, the wordPair source and its preparation
-  │                 (a custom theme's batch), the 👍/👎
-  ├─ word-pool.ts   the word pool (P6b): every cell refilled in the background from the local LLMs, a theme's batch
-  ├─ word-llm.ts    the local LLMs' clients (the OpenAI SDK → wordgen's FailoverLlm), the banner line, the model check
-  ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
-  ├─ health.ts      /health (health-check.ts is the Docker probe)
-  └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts (stdout; in dev also DATA_DIR/logs/dev-<date>.log), reply.ts
+  └─ store/         SQLite, the ONLY folder with SQL, importing nothing of the bot outside it: migrations (v6), users,
+                    audit, tables, seats, games (+ events, players), ui-messages, stats (the read-only statistics
+                    queries), word-pairs (誰是臥底's pairs — the list's, the LLM's, the custom themes' — games' pairs, ratings)
 ```
+
+A new file goes where the map says; a new kind of file is a new folder, not the top level. **The layering is a test**
+(`test/architecture.test.ts`): grammY only in `telegram/` and `index.ts`; SQL only in `store/`, which imports nothing
+of the bot outside it; `copy/` free of services, the store and the runtime. A failure names the file and the import.
 
 ## Config and env loading
 
-- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/db-reset.ts`), before
+- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/dev/db-reset.ts`), before
   `loadConfig()`. It finds the workspace root from its own location and loads `<root>/.env` (or `ENV_FILE`),
   never overriding a variable that is already set (`override: false` is explicit: dotenv ≥ 18 would otherwise take
   its default from a `DOTENV_OVERRIDE` in the shell).
@@ -104,7 +116,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   users, the parsed settings, the mode and an RNG derived from the game's seed (`content`, so the golden transcripts'
   runs deal the same pair) — and passed on as `SetupInput.content`; the source's `record(gameId)` runs inside the
   start's transaction. A kind without a source throws before anything is written (`buildCore` wires every kind).
-  **The word-pair source** (`word-pairs.ts`, `WordPairs`): wordgen's static list synced into `word_pairs` by
+  **The word-pair source** (`words/pairs.ts`, `WordPairs`): wordgen's static list synced into `word_pairs` by
   `buildCore` (`wordSync`, logged at boot as `words: 234 static pairs`); the candidates of the table's category and
   difficulty, of its category, of its difficulty and of any, handed to wordgen's `pickWidening` — the first list with
   a pair neither the table's last `TABLE_WINDOW` (30) games nor a seated player's last `PLAYER_WINDOW` (50) had, then
@@ -116,7 +128,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   pairs left that the table hasn't played lately, the pool writes one batch (`WordPool.writeTheme`, 30 s at most);
   never rejects. The source then deals one of the theme's pairs (`theme` in the content), or the list's when none is
   left (`missedTheme`, which the start says).
-- **The word pool (P6b, `word-pool.ts`):** with the local LLMs (`CoreOptions.wordLlm`, built by `index.ts` only), every
+- **The word pool (P6b, `words/pool.ts`):** with the local LLMs (`CoreOptions.wordLlm`, built by `index.ts` only), every
   category × difficulty cell keeps `WORDGEN_POOL_TARGET` pairs nobody has been dealt; below half, a cell is refilled —
   the smallest first (wordgen's `nextRefill`) — one call at a time, a 2 s gap, 1/5/15/60 min of waiting after a failure,
   6 h for a cell whose batch added nothing; kicked at boot and after each deal (`onDealt`). `stop()` (the shutdown)
@@ -166,14 +178,14 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   section; a press (`showRecord`, answered by state) draws that slot as the record, with ⬅️ (`h:…:sec`) to go back —
   per game and chat, in memory, redrawn with every dispatch like any section; the end draws it back without 📜.
 - **Role art** ([20261012_role-images](../../.tasks/analysis/20261012_role-images/00_overview.md)): `AssetCatalog`
-  (`assets.ts`) reads `config.artDir` (`ART_DIR`) at boot — `<game>/roles/<id>/` and `<game>/extras/<id>/` for every
+  (`art/catalog.ts`) reads `config.artDir` (`ART_DIR`) at boot — `<game>/roles/<id>/` and `<game>/extras/<id>/` for every
   id a game's `GameDef.art` names (its roles, reserved roles and extras), a folder id compared without regard to case,
   files under any name and one level of batch subfolders, what a file is from its bytes (`sniffImage`: PNG or JPEG,
   `.jfif` taken). `pool(game, asset)` is a role's pictures in code-point order of their paths (`byCodePoint`: the same
   on Windows and in the container); `file(game, asset)` its placeholder; `has()` either. Nothing is fatal: what can't
-  be used is collected, and `report()` — logged at boot by `index.ts`, printed by `pnpm art:check` (`art-check.ts`,
+  be used is collected, and `report()` — logged at boot by `index.ts`, printed by `pnpm art:check` (`cli/art-check.ts`,
   with `listing()` for `--list`) — says the roles with pictures, those on their placeholder, what is kept for later
-  and what was left out ("did you mean wolfKing?", from the id or a Chinese/English name: `typo.ts`), files and
+  and what was left out ("did you mean wolfKing?", from the id or a Chinese/English name: `copy/typo.ts`), files and
   folders, never seats. No `ART_DIR` on disk: placeholders only, nothing reported. Never baked into the image
   (`.dockerignore`); compose mounts `./art`.
 - **The 🖼 role picture**: the role card gets 🖼 beside 👁 when the seat's role has a picture (`hasRoleImage`: every
@@ -183,7 +195,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   like 👁's `peekFinished` — `roleImageFinished`: the game rebuilt from its log (`lastFinished`), the same draw, the
   picture sent into the same slot but **kept** (no timer, "🖼 你的角色（點一下顯示）"), and removed by `flushOutro` when
   the table's next game starts or the table closes; a game ended early has an expired 🖼, like its 👁.
-  **Which picture** (`roleImageFile`, `runtime/pictures.ts`'s `pickPicture`): its role's pool shuffled from the game's
+  **Which picture** (`roleImageFile`, `art/pictures.ts`'s `pickPicture`): its role's pool shuffled from the game's
   seed (`art:<game>/<asset>`), the seats dealt that role taking the pictures in turn in seat order — different ones
   while the pool lasts (Q43), the same at every press and after a restart, nothing stored. The deal is `dealtOf`: the
   first role each seat's view named, folded from the start of the log once per game (`dealtArt`, dropped with the
@@ -372,7 +384,7 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   command) is the name — ahead of a move or table talk; a refused name keeps the wait.
 - **Owner commands answer like an unknown command** for anyone else (`/whitelist`, `/dev`, `/admin`), and the
   owner's `/admin` buttons (`ad:0:0:<verb>`) and dev buttons (`dv:…`, 16) have expired for anyone else.
-- **`/lang`** (in `app.ts`, buttons in the `l` namespace) stores `users.lang`; `langFor` reads it before the client's
+- **`/lang`** (in `app/app.ts`, buttons in the `l` namespace) stores `users.lang`; `langFor` reads it before the client's
   `language_code` for every message, fan-out included. The table service redraws only that user's view. The command
   menu can't follow it: menus are per Telegram language (a per-chat menu would be a Bot API call from a handler).
 - **`TelegramTransport`:** plain text (no parse mode), spoilers as entities, `protect_content`, silent sends, link
@@ -391,12 +403,12 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
 
 ## Operations (P3)
 
-- **Backups** (`backup.ts`): the minute timer in `index.ts` (and the boot) calls `tick()`; a backup is due when none
+- **Backups** (`ops/backup.ts`): the minute timer in `index.ts` (and the boot) calls `tick()`; a backup is due when none
   was taken since the current backup day began (04:00 in `TZ`), read from the file names (UTC times), so a restart
   neither skips a night nor takes two. `store.backup()` is better-sqlite3's online backup. Rotation deletes those
   older than `BACKUP_KEEP_DAYS`, never the newest. Built only when `buildCore` gets a `backupDir` (the process,
   not the tests).
-- **The external heartbeat** (P7, `heartbeat.ts`): with `HEARTBEAT_URL`, `index.ts` starts a `Heartbeat` once long
+- **The external heartbeat** (P7, `ops/heartbeat.ts`): with `HEARTBEAT_URL`, `index.ts` starts a `Heartbeat` once long
   polling starts; every `HEARTBEAT_INTERVAL_SECONDS` it GETs the URL **only while `isHealthy`** (`/health`'s 200), so a
   deaf bot falls silent and the outside monitor alerts. One ping at a time, 10 s each; the first failure and the
   recovery are logged, never every minute; the URL's host only, anywhere (the path lets anyone ping). `/health`'s
@@ -405,7 +417,7 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   first time it is seen since the boot.
 - **Maintenance mode** (`/admin pause`): the table service refuses `/new` and starting a game, in memory (a restart
   ends it); joining and games in progress go on. `/admin end <code>` closes a table as `admin_closed`, audited.
-- **The local LLMs (P6b, `word-llm.ts`):** `index.ts` builds them from `WORDGEN_LLM_*` (`wordLlmFrom`: the OpenAI SDK,
+- **The local LLMs (P6b, `words/llm.ts`):** `index.ts` builds them from `WORDGEN_LLM_*` (`wordLlmFrom`: the OpenAI SDK,
   no retries of its own, thinking off) and hands them to `buildCore` — nothing else does, so the tests never reach
   one. The banner's `words` line names both servers and the pool; a primary without a fallback is a
   warning; each server's `/models` is asked in the background (`checkWordModels`, 5 s probes) and a model it doesn't
@@ -473,5 +485,5 @@ is 503 with `telegram: disabled` — exactly what CI's token-less image boot ass
 - **The runner image holds only `node_modules` (prod) and the `dist/` folders** (the bot's and each package's).
   Anything new the process reads from disk at runtime needs its own `COPY` in the [`Dockerfile`](Dockerfile), and a
   new workspace package its `package.json` in the `base` stage; CI boots the image to catch a miss.
-- `reply.ts` is types only.
+- `app/reply.ts` is types only.
 - The bot imports `@boardless/engine` **built**: after changing the engine, `pnpm build` before the bot's tests.

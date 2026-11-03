@@ -1,17 +1,17 @@
 import {whitelistCommand} from './access.js';
-import type {Admin} from './admin.js';
+import type {Admin} from '../ops/admin.js';
 import type {Answer, Caller} from './caller.js';
-import type {BotConfig} from './config.js';
-import type {DevTools} from './dev/tools.js';
-import type {Log} from './log.js';
-import type {GameRunner} from './runtime/runner.js';
-import type {StatsService} from './stats/stats.js';
-import type {Store} from './store/database.js';
-import type {TableService} from './tables/service.js';
-import {langFor, messages} from './telegram/i18n.js';
-import {decodeCallback, encodeCallback} from './transport/callback.js';
-import type {Outbox} from './transport/outbox.js';
-import {typoDistance} from './typo.js';
+import type {BotConfig} from '../config.js';
+import type {DevTools} from '../dev/tools.js';
+import type {Log} from '../log.js';
+import type {GameRunner} from '../runtime/runner.js';
+import type {StatsService} from '../stats/stats.js';
+import type {Store} from '../store/database.js';
+import type {TableService} from '../tables/service.js';
+import {langFor, messages} from '../copy/i18n.js';
+import {decodeCallback, encodeCallback} from '../transport/callback.js';
+import type {Outbox} from '../transport/outbox.js';
+import {typoDistance} from '../copy/typo.js';
 
 export interface AppOptions {
   config: BotConfig;

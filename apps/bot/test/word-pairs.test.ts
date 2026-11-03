@@ -2,7 +2,7 @@ import {createRng, type GameDef} from '@boardless/engine';
 import {toyGame, toyRules} from '@boardless/engine/toy';
 import {afterEach, describe, expect, it} from 'vitest';
 import {openStore, type Store} from '../src/store/database.js';
-import {PLAYER_WINDOW, RETIRE_MARGIN, TABLE_WINDOW, WordPairs} from '../src/word-pairs.js';
+import {PLAYER_WINDOW, RETIRE_MARGIN, TABLE_WINDOW, WordPairs} from '../src/words/pairs.js';
 import {PEOPLE, T0, world} from './helpers/world.js';
 
 const {ming, hua, wang} = PEOPLE;

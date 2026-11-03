@@ -1,7 +1,7 @@
 import type {GameDef} from '@boardless/engine';
 import {avalonGame} from '@boardless/game-avalon';
 import {describe, expect, it} from 'vitest';
-import {messages} from '../src/telegram/i18n.js';
+import {messages} from '../src/copy/i18n.js';
 import {PEOPLE, world} from './helpers/world.js';
 
 /**

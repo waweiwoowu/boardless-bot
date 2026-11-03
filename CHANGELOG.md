@@ -14,6 +14,8 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 ### Added
 
 - **`CONTRIBUTING.md`, a PR template, `CODEOWNERS` and issue templates** (bug, idea, art delivery) (`docs/collaboration`).
+- **The dependency rules as a test** (`apps/bot/test/architecture.test.ts`, `refactor/layout`): the bot's layering, the
+  game packages' imports, no app depending on another.
 
 ### Changed
 
@@ -47,6 +49,11 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **The guides, for two contributors (`docs/collaboration`, N2).** `CLAUDE.md` imports the root `AGENTS.md` alone and
   each package's guide loads when a session works there (a session starts on ~23 KB of guides, not ~204); every rule
   has one home; the history moved to `docs/history.md`, the release procedure to `docs/releasing.md`.
+- **The bot's `src/` grouped by kind (`refactor/layout`, N3):** `app/`, `ops/`, `words/`, `art/`, `cli/`, `copy/`;
+  five files stay at the top. In the container the CLIs are `node apps/bot/dist/cli/<name>.js`.
+- **`scripts/` by purpose (N3):** `scripts\dev\dev.bat`, `scripts\deploy\docker-up.bat` and `staging-up.bat`,
+  `scripts\deploy\image-tag.mjs`, `scripts\check\env-check.mjs`, `scripts\dev\db-reset.ts`; `scripts/README.md` lists them.
+  `pnpm typecheck` now covers `scripts/` too (`db-reset.ts` never was).
 
 ### Removed
 
