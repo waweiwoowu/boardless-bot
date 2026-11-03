@@ -192,6 +192,11 @@ game in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md); each game's se
 - **Every button carries a step token**, and a press only picks an option the seat is offered now: the action never
   comes from the button. A game's step moves **only at a phase change**; a stale press gets a popup, never an action.
 - **Rules live only in each game's `decide()`.** The UI may hide an illegal button but never decides legality.
+- **The dependency rules are a test** (`apps/bot/test/architecture.test.ts`, 0.2.0's 03 §10): a game package imports
+  `@boardless/engine` and `zod` only (and `node:url` to name its `assets/`); `packages/ai-protocol` zod and the
+  engine's types; no app depends on another (`apps/ai` and `apps/bot` share packages only); inside the bot, grammY,
+  SQL and `copy/` keep to their folders ([`apps/bot/AGENTS.md`](apps/bot/AGENTS.md)). They are what let two people's
+  pull requests pass each other: change the rule in the test, with a reason, never the code around it.
 - **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `ad`, `nm`, `dv` and `wp` are the bot's own** (table actions,
   the 👁 peek, the game picker, `/lang`, a public table from `/join`, `/rules`, the owner's `/admin`, `/name`'s ✏️, the
   owner's dev buttons, 👍/👎 for a word pair); a game prompt's `ns` must be another one (the runtime refuses) — Avalon's

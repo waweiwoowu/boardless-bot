@@ -14,6 +14,8 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 ### Added
 
 - **`CONTRIBUTING.md`, a PR template, `CODEOWNERS` and issue templates** (bug, idea, art delivery) (`docs/collaboration`).
+- **The dependency rules as a test** (`apps/bot/test/architecture.test.ts`, `refactor/layout`): the bot's layering, the
+  game packages' imports, no app depending on another.
 
 ### Changed
 

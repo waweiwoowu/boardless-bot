@@ -53,7 +53,9 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
                     queries), word-pairs (誰是臥底's pairs — the list's, the LLM's, the custom themes' — games' pairs, ratings)
 ```
 
-A new file goes where the map says; a new kind of file is a new folder, not the top level.
+A new file goes where the map says; a new kind of file is a new folder, not the top level. **The layering is a test**
+(`test/architecture.test.ts`): grammY only in `telegram/` and `index.ts`; SQL only in `store/`, which imports nothing
+of the bot outside it; `copy/` free of services, the store and the runtime. A failure names the file and the import.
 
 ## Config and env loading
 
