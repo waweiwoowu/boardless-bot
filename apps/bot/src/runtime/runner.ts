@@ -4,7 +4,6 @@ import {
   isOpen,
   isRejection,
   type Actor,
-  type Deadline,
   type DevDeal,
   type DevStance,
   type GameDef,
@@ -35,6 +34,7 @@ import {
   type TableContext,
 } from './context.js';
 import type {Content, ContentRequest} from './content.js';
+import {Deadlines} from './deadlines.js';
 import {DevView} from './dev.js';
 import {Recovery} from './recovery.js';
 import {RoleImages} from './role-image.js';
@@ -62,13 +62,6 @@ interface Intro {
   notes: Map<number, UiMessage[]>;
   timer: unknown;
 }
-
-/**
- * The countdown in a timed prompt's last seconds (Q30, the two-account live check: five deadlines passed unnoticed in
- * one game): the deadline line is edited at each of these, silently — six edits, one a second from 5 (the owner's check,
- * 2026-10-09, added 4), within Telegram's one message a second per chat.
- */
-export const COUNTDOWN_TICKS: readonly number[] = [10, 5, 4, 3, 2, 1];
 
 /** A finished game's outro, by table: the chats still on the result, and what each gets next. */
 /**
@@ -124,21 +117,12 @@ function assertNamespace(prompt: Prompt<unknown>): void {
  * player's chat back in line, marking the boards "🔄".
  */
 export class GameRunner {
-  private readonly timers = new Map<number, unknown[]>();
   /** Games whose intro is still running (in memory: a restart lines every chat up anyway). */
   private readonly intros = new Map<number, Intro>();
   /** Chats showing the game's record in place of its last section (📜), by game and chat (in memory). */
   private readonly records = new Set<string>();
   /** Tables whose last game's outro is still running (in memory). */
   private readonly outros = new Map<number, Map<number, OutroChat>>();
-  /**
-   * A game's countdown, while a deadline is in its last seconds: which deadline (its key and time, at this step) and
-   * how many seconds its prompts say are left. In memory; a restart picks up at the next tick.
-   */
-  private readonly countdowns = new Map<
-    number,
-    {step: number; key: string; at: number; left: number}
-  >();
   /** Each chat's review with 📜, by `tableId:chatId`, until the table moves on (in memory). */
   private readonly reviews = new Map<string, ReviewShown>();
   /** The host's boards asking whether to end the game (🏁, by `gameId:chatId`), until answered or the game ends. */
@@ -157,6 +141,7 @@ export class GameRunner {
     this.rt.dev = new DevView(this.rt);
     this.rt.recovery = new Recovery(this.rt);
     this.rt.images = new RoleImages(this.rt);
+    this.rt.deadlines = new Deadlines(this.rt);
     this.clock = new Intl.DateTimeFormat('en-GB', {
       timeZone: o.tz ?? 'Asia/Taipei',
       hour: '2-digit',
@@ -307,7 +292,7 @@ export class GameRunner {
       tableContext(store, tableId, this.o.defaultLang),
       {start: true},
     );
-    this.arm(live);
+    this.rt.deadlines.arm(live);
     this.o.onAfterDispatch?.(game.id);
     return game.id;
   }
@@ -397,7 +382,7 @@ export class GameRunner {
       this.o.log(`[game] ${table.code} g${gameId} over: ${outcome.reason}`);
       this.o.onGameEnded?.({tableId: table.id, gameId, aborted: null});
     } else {
-      this.arm(live);
+      this.rt.deadlines.arm(live);
       this.o.onAfterDispatch?.(gameId);
     }
     return {ok: true, events: decided, ended: Boolean(outcome)};
@@ -859,7 +844,7 @@ export class GameRunner {
       if (!this.rt.live.has(live.game.id)) return; // it ended the game
     }
     this.refresh(tableId);
-    this.arm(live);
+    this.rt.deadlines.arm(live);
   }
 
   /** The seats that left which the host may take out of the game now (Q22: 🚪 on the host's board). */
@@ -1063,7 +1048,7 @@ export class GameRunner {
 
   /** Stop every timer (shutdown, or a test's simulated restart). The games stay in the database. */
   stop(): void {
-    for (const id of [...this.rt.live.keys()]) this.disarm(id);
+    this.rt.deadlines.stop();
     for (const intro of this.intros.values()) this.o.scheduler.clearTimeout(intro.timer);
     this.intros.clear();
     this.rt.images.stop();
@@ -1122,8 +1107,7 @@ export class GameRunner {
   }
 
   drop(gameId: number): void {
-    this.disarm(gameId);
-    this.countdowns.delete(gameId);
+    this.rt.deadlines.forget(gameId);
     for (const key of [...this.ending]) if (key.startsWith(`${gameId}:`)) this.ending.delete(key);
     this.forgetRefusals(gameId);
     for (const key of [...this.records]) if (key.startsWith(`${gameId}:`)) this.records.delete(key);
@@ -1132,140 +1116,6 @@ export class GameRunner {
     this.rt.live.delete(gameId);
     if (live && this.rt.byTable.get(live.game.table_id) === gameId)
       this.rt.byTable.delete(live.game.table_id);
-  }
-
-  /**
-   * One timer per open deadline (03 §7), each carrying the step it was set at: a late one is harmlessly stale. A
-   * deadline that says when it started counting also gets a reminder halfway (04 §9) — only while halfway is still
-   * ahead, so re-arming after every dispatch (or at boot) never reminds twice. And when every seat the game waits for
-   * has left the table, their defaults are due at once.
-   */
-  arm(live: LiveGame): void {
-    this.disarm(live.game.id);
-    const deadlines = live.def.module.deadlines?.(live.state) ?? [];
-    const step = this.o.store.tables.get(live.game.table_id)!.step;
-    const now = this.o.scheduler.now();
-    const gameId = live.game.id;
-    const handles: unknown[] = [];
-    // Seats that left the table can't act (04 §9): when they are all the game waits for, their defaults are due now.
-    if (this.onlyAbsent(live)) {
-      handles.push(this.o.scheduler.setTimeout(() => this.absentees(gameId, step), 0));
-    }
-    for (const d of deadlines) {
-      handles.push(
-        this.o.scheduler.setTimeout(() => {
-          try {
-            const result = this.dispatch(gameId, 'system', d.action, {
-              now: this.o.scheduler.now(),
-              step,
-            });
-            if (!result.ok) this.o.log(`[game] g${gameId} deadline ${d.key}: ${result.reason}`);
-          } catch (err) {
-            this.o.log(`[game] g${gameId} deadline ${d.key} failed: ${errorText(err)}`);
-          }
-        }, d.at - now),
-      );
-      // The countdown's ticks still ahead (Q30): a re-arm after any move keeps them, a restart inside the last ten
-      // seconds picks up at the next one.
-      for (const left of COUNTDOWN_TICKS) {
-        const tick = d.at - left * 1000;
-        if (tick <= now) continue;
-        handles.push(
-          this.o.scheduler.setTimeout(() => {
-            try {
-              this.countdown(gameId, d.key, step, d.at, left);
-            } catch (err) {
-              this.o.log(`[game] g${gameId} countdown ${d.key} failed: ${errorText(err)}`);
-            }
-          }, tick - now),
-        );
-      }
-      const halfway = d.from === undefined ? undefined : d.from + (d.at - d.from) / 2;
-      if (halfway !== undefined && halfway > now) {
-        handles.push(
-          this.o.scheduler.setTimeout(() => {
-            try {
-              this.halfway(gameId, d.key, step);
-            } catch (err) {
-              this.o.log(`[game] g${gameId} reminder ${d.key} failed: ${errorText(err)}`);
-            }
-          }, halfway - now),
-        );
-      }
-    }
-    this.timers.set(gameId, handles);
-  }
-
-  /** Whether everyone the game waits for has left the table (and the game has defaults to give them). */
-  private onlyAbsent(live: LiveGame): boolean {
-    if (!live.def.module.skip) return false;
-    const awaited = this.awaited(live.game.id);
-    if (awaited.length === 0) return false;
-    const seats = this.o.store.seats.list(live.game.table_id);
-    return awaited.every((n) => seats.find((s) => s.seat_no === n)?.status === 'left');
-  }
-
-  /** The defaults for seats that left, dispatched as the system at the step they were due in. */
-  private absentees(gameId: number, step: number): void {
-    const live = this.rt.live.get(gameId);
-    if (!live || !this.onlyAbsent(live)) return;
-    const action = live.def.module.skip?.(live.state);
-    if (action === undefined) return;
-    try {
-      const result = this.dispatch(gameId, 'system', action, {now: this.o.scheduler.now(), step});
-      if (!result.ok)
-        this.o.log(`[game] g${gameId} defaults for seats that left: ${result.reason}`);
-    } catch (err) {
-      this.o.log(`[game] g${gameId} defaults for seats that left failed: ${errorText(err)}`);
-    }
-  }
-
-  /** Halfway to a deadline: the awaited seats' prompts of that kind again, so their phones buzz (04 §9). */
-  private halfway(gameId: number, key: string, step: number): void {
-    const live = this.rt.live.get(gameId);
-    const table = live && this.o.store.tables.get(live.game.table_id);
-    if (!live || table?.step !== step) return;
-    const seats = this.awaited(gameId).filter((seat) =>
-      live.def.module.prompts(live.state, seat).some((p) => p.key === key && isOpen(p)),
-    );
-    const reminded = this.sendAgain(live, seats);
-    // How many, at night, would count the role-holders still to act (R20): not logged then.
-    if (reminded > 0) {
-      const count = live.def.module.waitSecret?.(live.state) ? '' : ` ${reminded}`;
-      this.o.log(`[game] ${table.code} g${gameId} reminded${count} (${key})`);
-    }
-  }
-
-  /**
-   * A countdown tick (Q30): every prompt that shows this deadline's line gets it edited to the seconds left — every
-   * one, awaited or not, so a phone never says more than the line does (whom a Werewolf night awaits is a secret).
-   * Silent edits; nothing if the phase moved on or the deadline did (the witch's window).
-   */
-  private countdown(gameId: number, key: string, step: number, at: number, left: number): void {
-    const live = this.rt.live.get(gameId);
-    const table = live && this.o.store.tables.get(live.game.table_id);
-    if (!live || table?.step !== step || this.deadlineOf(live, key)?.at !== at) return;
-    this.countdowns.set(gameId, {step, key, at, left});
-    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
-    for (const a of ctx.audience) {
-      if (this.held(live, a)) continue;
-      const view = live.def.module.view(live.state, {seat: a.seat});
-      for (const p of live.def.module.prompts(live.state, a.seat)) {
-        if (p.key !== key || !isOpen(p)) continue;
-        this.o.outbox.show(
-          this.rt.slot(ctx, a, 'prompt', p.key),
-          this.prompt(live, ctx, a, p, view),
-          {
-            track: this.rt.track(live, a, step),
-          },
-        );
-      }
-    }
-  }
-
-  private disarm(gameId: number): void {
-    for (const handle of this.timers.get(gameId) ?? []) this.o.scheduler.clearTimeout(handle);
-    this.timers.delete(gameId);
   }
 
   /** The pinned board: the game's, silent; the host's also carries 🏁 while the game runs. */
@@ -1411,7 +1261,7 @@ export class GameRunner {
     };
   }
 
-  private prompt(
+  prompt(
     live: LiveGame,
     ctx: TableContext,
     a: Audience,
@@ -1426,11 +1276,11 @@ export class GameRunner {
     });
     // A timed prompt says when it closes (03 §7): a clock time and the time allowed, both fixed for the phase, so
     // a later edit of the prompt doesn't change them.
-    const deadline = isOpen(p) ? this.deadlineOf(live, p.key) : undefined;
+    const deadline = isOpen(p) ? this.rt.deadlines.deadlineOf(live, p.key) : undefined;
     const seconds =
       deadline?.from === undefined ? undefined : Math.round((deadline.at - deadline.from) / 1000);
     // In its last seconds the line counts down (Q30), as long as the tick was for this very deadline.
-    const c = this.countdowns.get(live.game.id);
+    const c = this.rt.deadlines.countdownOf(live.game.id);
     const left =
       deadline && c && c.key === p.key && c.at === deadline.at && c.step === ctx.table.step
         ? c.left
@@ -1447,15 +1297,11 @@ export class GameRunner {
     return this.withPeek(live, ctx, a, timed);
   }
 
-  private deadlineOf(live: LiveGame, key: string): Deadline<unknown> | undefined {
-    return live.def.module.deadlines?.(live.state).find((d) => d.key === key);
-  }
-
   /**
    * The open prompts of these seats again, at the bottom of their chats (the old ones deleted): new messages, so
    * they buzz — the host's 🔔 and a deadline's halfway reminder. Returns how many chats got one.
    */
-  private sendAgain(live: LiveGame, seats: readonly number[]): number {
+  sendAgain(live: LiveGame, seats: readonly number[]): number {
     const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
     let reminded = 0;
     for (const a of ctx.audience) {
@@ -1485,7 +1331,7 @@ export class GameRunner {
   }
 
   /** Whether this chat is still on its role card, in the game's intro. */
-  private held(live: LiveGame, a: Audience): boolean {
+  held(live: LiveGame, a: Audience): boolean {
     return this.intros.get(live.game.id)?.chats.has(a.chatId) ?? false;
   }
 
