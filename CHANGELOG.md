@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+Heading for `0.2.0` (the owner's decision Q80, 2026-11-03): the console retired and the repository restructured for two
+contributors, then AI players a host can seat at an online table, then the first LLM-driven ones — an `-alpha.N` tag
+after each, until `release v0.2.0` closes this section. Every `package.json` reads `0.2.0` from here on
+([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
+
 ### Changed
 
 - **CI spends about half the Actions minutes (`ci/fewer-actions-minutes`).** The repository is private, and the

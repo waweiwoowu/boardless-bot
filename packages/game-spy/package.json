@@ -1,6 +1,6 @@
 {
   "name": "@boardless/game-spy",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "誰是臥底 (Who's the Spy): words dealt, descriptions in turn, the vote and its PK, the 白板 and its guess — the rules as a pure decider, the views and prompts, and the 繁體中文/English screens.",
   "type": "module",

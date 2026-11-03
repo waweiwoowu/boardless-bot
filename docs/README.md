@@ -90,7 +90,9 @@ online — and `v0.1.0-alpha.6` is tagged.
 test bot, where every release is rehearsed), [an external heartbeat](deployment.md#the-external-heartbeat), Telegram's
 errors by kind on `/health`, a game's quest cards erased when it ends mid-quest, `/history` removed, an audit of every
 log line, a load test (ten tables at once) and [a players' guide](players.zh-TW.md). **`v0.1.0`, the first release, is
-the whole plan** (P0–P7): [its release notes](release-notes/v0.1.0.md).
+the whole plan** (P0–P7): [its release notes](release-notes/v0.1.0.md). **The `0.2.0` cycle is open** (2026-11-03):
+the console retired, the repository restructured for two contributors, then AI players a host can seat at an online
+table ([its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
 [The plan](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md) tracks every phase.
 
 ## Releases
