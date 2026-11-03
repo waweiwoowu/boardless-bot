@@ -72,6 +72,25 @@ Key ideas: **pure game engines**; renderers only ever see `view(state, seat)`; e
 **synchronous** `dispatch()` (validate → append events → commit), and messages go out **afterwards** through an
 outbox; open games are rebuilt from the **event log** at boot.
 
+**Where new code goes** (0.2.0's [03 §9](.tasks/analysis/20261103_restructure-and-ai-players/03_names-and-layout.md)):
+
+| It is… | It goes in |
+|---|---|
+| a process with its own image or launcher | `apps/<name>` |
+| used by two processes, or by a process and a game | `packages/<name>`, named `@boardless/<name>` |
+| a game | `packages/game-<id>` (rules, views, screens; its placeholders in `assets/`) |
+| an AI player for a game (N6) | `apps/ai/src/games/<game>/`, its prompt in `apps/ai/prompts/<game>/` |
+| the bot's side of AI seats (N6) | `apps/bot/src/ai/` |
+| anything else in the bot | the folder of its kind ([the layer map](apps/bot/AGENTS.md#layer-map-after-n3)) |
+| a role picture | `art/<game>/roles/<role>/` |
+| repo tooling | `scripts/<purpose>/` (`.ts` typechecked; `.mjs` for what runs before `pnpm install`) |
+| CI | `.github/` |
+| a design or a plan | `.tasks/analysis/<date>_<slug>/` |
+
+**Words** (03 §3): **the bot** is the Telegram process, never a player. A **player** fills a seat; a **person** is a
+player with a Telegram account; a **fake player** is the dev tools' random one (🎲 from N6); an **AI player** is a seat
+the AI service plays under an **AI profile** (🤖). In code, commits and the UI, "bot" never means a player.
+
 ## Build / test / format
 
 Run from the repo root. `pnpm --filter` matches the **package name** (`bot`), not the directory. The full workflow:
