@@ -2,11 +2,11 @@ import {existsSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, describe, expect, it} from 'vitest';
-import {BACKUP_HOUR, backupDayStart, backupName, Backups} from '../src/backup.js';
+import {BACKUP_HOUR, backupDayStart, backupName, Backups} from '../src/ops/backup.js';
 import {openStore} from '../src/store/database.js';
 import {tableCopy} from '../src/tables/copy.js';
 import {FailoverLlm, type LlmClient} from '@boardless/wordgen';
-import {KICK_DELAY_MS, type WordLlm} from '../src/word-pool.js';
+import {KICK_DELAY_MS, type WordLlm} from '../src/words/pool.js';
 import {flush} from './helpers/llm.js';
 import {PEOPLE, T0, world} from './helpers/world.js';
 

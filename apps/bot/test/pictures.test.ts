@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {pickPicture, type PictureDraw} from '../src/runtime/pictures.js';
+import {pickPicture, type PictureDraw} from '../src/art/pictures.js';
 
 /** Seats 1–5 dealt like a five-seat Avalon 基本版: Merlin, three servants (2, 3, 5), the Assassin. */
 const DEALT: ReadonlyMap<number, string> = new Map([

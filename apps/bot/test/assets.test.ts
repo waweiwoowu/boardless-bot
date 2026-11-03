@@ -7,8 +7,8 @@ import {avalonGame, ROLES} from '@boardless/game-avalon';
 import {ROLES as WEREWOLF_ROLES, werewolfGame} from '@boardless/game-werewolf';
 import type {Api} from 'grammy';
 import {afterEach, describe, expect, it} from 'vitest';
-import {AssetCatalog, byCodePoint, sniffImage} from '../src/assets.js';
-import {gamesFor} from '../src/core.js';
+import {AssetCatalog, byCodePoint, sniffImage} from '../src/art/catalog.js';
+import {gamesFor} from '../src/app/core.js';
 import {TelegramTransport, uploadName} from '../src/telegram/transport.js';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

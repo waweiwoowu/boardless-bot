@@ -190,7 +190,7 @@ word the LLM wrote, nor a table's custom theme.
 The placeholder role pictures are in the image; **the role pictures are not**: compose mounts the repo's `art/` folder
 (its folders in git, its pictures not) read-only at `/art`. Add or change pictures there and restart the container (no
 rebuild) — the boot logs what it found (`role art: avalon 8/8 roles (8 pictures), …`, then what is kept for later and
-anything left out). `docker compose exec boardless-bot node apps/bot/dist/art-check.js --list` prints the same report
+anything left out). `docker compose exec boardless-bot node apps/bot/dist/cli/art-check.js --list` prints the same report
 and every folder's pictures. The pictures aren't backed up (Q44: the artist keeps the originals): [role-art.md](role-art.md).
 
 ## Backups
@@ -229,7 +229,7 @@ a statistic's definition changes in a new build, recompute them all from the eve
 SQLite's locking keeps it safe beside the running bot:
 
 ```powershell
-docker compose exec boardless-bot node apps/bot/dist/stats-rebuild.js   # prod; dev: pnpm stats:rebuild
+docker compose exec boardless-bot node apps/bot/dist/cli/stats-rebuild.js   # prod; dev: pnpm stats:rebuild
 ```
 
 It replays each finished game from its first event and rewrites only `game_players`; a game this build can't replay

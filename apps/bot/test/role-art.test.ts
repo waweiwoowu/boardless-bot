@@ -2,7 +2,7 @@ import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import type {GameDef} from '@boardless/engine';
 import {describe, expect, it} from 'vitest';
-import {gamesFor} from '../src/core.js';
+import {gamesFor} from '../src/app/core.js';
 import {findWorkspaceRoot} from '../src/env.js';
 
 const ROOT = findWorkspaceRoot()!;

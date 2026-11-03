@@ -1,7 +1,7 @@
 import {mkdirSync, readdirSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
-import {errorText, type Log} from './log.js';
-import type {Store} from './store/database.js';
+import {errorText, type Log} from '../log.js';
+import type {Store} from '../store/database.js';
 
 /** A backup day starts at this hour in `TZ`: the nightly backup is taken at the first chance after it. */
 export const BACKUP_HOUR = 4;

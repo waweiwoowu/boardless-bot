@@ -1,4 +1,4 @@
-import {errorText, type Log} from './log.js';
+import {errorText, type Log} from '../log.js';
 
 /** One ping's timeout: a monitor that doesn't answer in this long counts as a failed ping, not a stuck timer. */
 export const HEARTBEAT_TIMEOUT_MS = 10_000;

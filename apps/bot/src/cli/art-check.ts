@@ -2,12 +2,12 @@
 // the repo's art/ (ART_DIR); `pnpm art:check C:\Downloads\tcg` a delivery before copying it in (its avalon/ and
 // werewolf/ folders); `--list` also prints each folder the code knows and the pictures in it — with pictures under any
 // name, a card in the wrong folder is caught by looking (R30). In the container:
-// `docker compose exec boardless-bot node apps/bot/dist/art-check.js --list`. It reads the folder only.
+// `docker compose exec boardless-bot node apps/bot/dist/cli/art-check.js --list`. It reads the folder only.
 import {resolve} from 'node:path';
-import {AssetCatalog} from './assets.js';
-import {loadConfig} from './config.js';
-import {gamesFor} from './core.js';
-import {loadEnvFile} from './env.js';
+import {AssetCatalog} from '../art/catalog.js';
+import {loadConfig} from '../config.js';
+import {gamesFor} from '../app/core.js';
+import {loadEnvFile} from '../env.js';
 
 const args = process.argv.slice(2);
 const list = args.includes('--list');

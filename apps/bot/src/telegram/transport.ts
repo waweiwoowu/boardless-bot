@@ -3,7 +3,7 @@ import {extname} from 'node:path';
 import type {UiButton, UiMessage} from '@boardless/engine';
 import {GrammyError, HttpError, InputFile, type Api} from 'grammy';
 import type {InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity} from 'grammy/types';
-import {imageFormat} from '../assets.js';
+import {imageFormat} from '../art/catalog.js';
 import {TransportError, type Transport, type TransportErrorKind} from '../transport/transport.js';
 import {splitMessageText, TELEGRAM_TEXT_LIMIT} from './message-limit.js';
 

@@ -1,9 +1,9 @@
 import type {UiButton, UiMessage} from '@boardless/engine';
-import type {Caller} from '../../src/caller.js';
-import {buildCore, type Core} from '../../src/core.js';
+import type {Caller} from '../../src/app/caller.js';
+import {buildCore, type Core} from '../../src/app/core.js';
 import {ManualScheduler} from '../../src/runtime/scheduler.js';
 import {openStore, type Store} from '../../src/store/database.js';
-import {langFor} from '../../src/telegram/i18n.js';
+import {langFor} from '../../src/copy/i18n.js';
 import {MemoryTransport, type MemoryCall, type MemoryMessage} from '../../src/transport/memory.js';
 import {testConfig} from './config.js';
 

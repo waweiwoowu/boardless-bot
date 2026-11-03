@@ -1,11 +1,11 @@
 import {Bot} from 'grammy';
 import {join} from 'node:path';
-import {buildInfo, buildLabel, gitRevision, type BuildInfo} from './build-info.js';
+import {buildInfo, buildLabel, gitRevision, type BuildInfo} from './ops/build-info.js';
 import {loadConfig, type BotConfig} from './config.js';
-import {buildCore} from './core.js';
+import {buildCore} from './app/core.js';
 import {loadEnvFile, type EnvLoadResult} from './env.js';
-import {isHealthy, startHealthServer} from './health.js';
-import {Heartbeat, heartbeatHost} from './heartbeat.js';
+import {isHealthy, startHealthServer} from './ops/health.js';
+import {Heartbeat, heartbeatHost} from './ops/heartbeat.js';
 import {errorText, log, logToFile} from './log.js';
 import {
   countApiCalls,
@@ -17,7 +17,7 @@ import {
   type BotContext,
 } from './telegram/bot.js';
 import {TelegramTransport} from './telegram/transport.js';
-import {checkWordModels, wordLlmFrom, wordLlmLine} from './word-llm.js';
+import {checkWordModels, wordLlmFrom, wordLlmLine} from './words/llm.js';
 
 /**
  * How often idle tables are closed and abandoned games ended (TABLE_IDLE_CLOSE_MINUTES, GAME_IDLE_ABORT_HOURS), and

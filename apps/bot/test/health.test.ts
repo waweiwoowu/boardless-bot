@@ -3,15 +3,15 @@ import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
 import type {AddressInfo} from 'node:net';
 import {afterEach, describe, expect, it} from 'vitest';
-import {buildInfo, buildLabel, gitRevision} from '../src/build-info.js';
+import {buildInfo, buildLabel, gitRevision} from '../src/ops/build-info.js';
 import {
   POLL_STALE_MS,
   healthReport,
   startHealthServer,
   type HealthServer,
   type HealthState,
-} from '../src/health.js';
-import {Metrics} from '../src/metrics.js';
+} from '../src/ops/health.js';
+import {Metrics} from '../src/ops/metrics.js';
 
 const {version: packageVersion} = createRequire(import.meta.url)('../package.json') as {
   version: string;

@@ -47,6 +47,8 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **The guides, for two contributors (`docs/collaboration`, N2).** `CLAUDE.md` imports the root `AGENTS.md` alone and
   each package's guide loads when a session works there (a session starts on ~23 KB of guides, not ~204); every rule
   has one home; the history moved to `docs/history.md`, the release procedure to `docs/releasing.md`.
+- **The bot's `src/` grouped by kind (`refactor/layout`, N3):** `app/`, `ops/`, `words/`, `art/`, `cli/`, `copy/`;
+  five files stay at the top. In the container the CLIs are `node apps/bot/dist/cli/<name>.js`.
 
 ### Removed
 

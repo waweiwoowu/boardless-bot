@@ -16,10 +16,10 @@ import {
   type Llm,
   type RefillPlan,
 } from '@boardless/wordgen';
-import {errorText, type Log} from './log.js';
-import type {Scheduler} from './runtime/scheduler.js';
-import type {Store} from './store/database.js';
-import {THEME_CATEGORY} from './store/word-pairs.js';
+import {errorText, type Log} from '../log.js';
+import type {Scheduler} from '../runtime/scheduler.js';
+import type {Store} from '../store/database.js';
+import {THEME_CATEGORY} from '../store/word-pairs.js';
 
 /** After a failed call (a server down, an answer the bot can't read), how long the pool waits — longer each time. */
 export const BACKOFF_MS: readonly number[] = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];

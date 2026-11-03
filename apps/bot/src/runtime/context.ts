@@ -3,7 +3,7 @@ import type {Store} from '../store/database.js';
 import type {SeatRow} from '../store/seats.js';
 import type {TableRow} from '../store/tables.js';
 import {displayName, type UserRow} from '../store/users.js';
-import {langFor} from '../telegram/i18n.js';
+import {langFor} from '../copy/i18n.js';
 
 /** A seat that can be sent messages: a human, seated and reachable. Its chat is the user's private chat. */
 export interface Audience {

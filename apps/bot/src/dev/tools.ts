@@ -1,10 +1,10 @@
-import type {Answer, Caller} from '../caller.js';
+import type {Answer, Caller} from '../app/caller.js';
 import type {Log} from '../log.js';
 import type {GameRunner} from '../runtime/runner.js';
 import type {Scheduler} from '../runtime/scheduler.js';
 import type {Store} from '../store/database.js';
 import type {TableService} from '../tables/service.js';
-import {messages} from '../telegram/i18n.js';
+import {messages} from '../copy/i18n.js';
 import type {CallbackData} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
 

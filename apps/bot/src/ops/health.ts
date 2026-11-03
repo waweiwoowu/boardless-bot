@@ -1,9 +1,9 @@
 import {createServer, type Server} from 'node:http';
 import type {BuildInfo} from './build-info.js';
-import type {AppEnv} from './config.js';
+import type {AppEnv} from '../config.js';
 import type {HeartbeatStatus} from './heartbeat.js';
 import type {MetricsSnapshot} from './metrics.js';
-import type {OutboxStats} from './transport/outbox.js';
+import type {OutboxStats} from '../transport/outbox.js';
 
 /** Where the Telegram side is: no token, booting (getMe, menus), long polling, or shut down. */
 export type TelegramState = 'disabled' | 'starting' | 'polling' | 'stopped';

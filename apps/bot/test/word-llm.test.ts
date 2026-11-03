@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {wordLlmFrom, wordLlmLine} from '../src/word-llm.js';
+import {wordLlmFrom, wordLlmLine} from '../src/words/llm.js';
 import {testConfig} from './helpers/config.js';
 
 const primary = {

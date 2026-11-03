@@ -14,8 +14,8 @@ export interface BuildInfo {
 }
 
 export function buildInfo(env: NodeJS.ProcessEnv = process.env): BuildInfo {
-  // `../package.json` is apps/bot/package.json from both src/ (tsx) and dist/ (the image).
-  const {version} = createRequire(import.meta.url)('../package.json') as {version: string};
+  // `../../package.json` is apps/bot/package.json from both src/ops/ (tsx) and dist/ops/ (the image).
+  const {version} = createRequire(import.meta.url)('../../package.json') as {version: string};
   return {version, revision: env.BOT_REVISION?.trim() || undefined};
 }
 

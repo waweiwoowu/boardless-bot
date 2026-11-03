@@ -20,14 +20,14 @@ import {
   type UiButton,
   type UiMessage,
 } from '@boardless/engine';
-import type {AssetCatalog} from '../assets.js';
+import type {AssetCatalog} from '../art/catalog.js';
 import {errorText, type Log} from '../log.js';
 import type {Store} from '../store/database.js';
 import type {GameRow} from '../store/games.js';
 import type {UiKind} from '../store/ui-messages.js';
 import {displayName, type UserRow} from '../store/users.js';
 import {tableCopy, type TableCopy} from '../tables/copy.js';
-import {langFor} from '../telegram/i18n.js';
+import {langFor} from '../copy/i18n.js';
 import {
   bindOptions,
   encodeCallback,
@@ -44,7 +44,7 @@ import {
   type TableContext,
 } from './context.js';
 import type {Content, ContentPrepare, ContentRequest, ContentSources} from './content.js';
-import {pickPicture} from './pictures.js';
+import {pickPicture} from '../art/pictures.js';
 import type {Scheduler} from './scheduler.js';
 
 /** A game being played: its row, its rules and UI, and its state rebuilt from the log (03 §9: cached in memory). */

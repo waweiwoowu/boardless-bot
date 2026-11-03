@@ -19,7 +19,7 @@ Pure but for the LLM it is handed: no network code of its own (the bot builds th
 (`FailoverLlm` takes `now`), no `Math.random()` — the picker takes a `Draw` (the engine's `Rng` fits). One dependency,
 `opencc-js` (its Simplified → Traditional dictionaries, built on first use). The bot keeps the pairs in SQLite
 (`word_pairs`, schema v6: `apps/bot/src/store/word-pairs.ts`), syncs the static list into it at boot, runs the pool
-(`apps/bot/src/word-pool.ts`) and hands `pickPair` its candidates; 誰是臥底 gets the pair through the engine's content hook
+(`apps/bot/src/words/pool.ts`) and hands `pickPair` its candidates; 誰是臥底 gets the pair through the engine's content hook
 (`SetupInput.content`), never by importing this package (games depend on the engine only). It is imported **built**
 (`dist/`, the JSON copied there by `tsc`): `pnpm build` after a change.
 
