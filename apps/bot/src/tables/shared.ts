@@ -1,0 +1,109 @@
+import type {GameDef, Lang} from '@boardless/engine';
+import type {Caller} from '../app/caller.js';
+import {langFor} from '../copy/i18n.js';
+import type {TableRow} from '../store/tables.js';
+import type {SeatRow} from '../store/seats.js';
+import type {UserRow} from '../store/users.js';
+import {encodeCallback} from '../transport/callback.js';
+import {tableCopy} from './copy.js';
+import type {Names} from './names.js';
+import type {TableService, TableServiceOptions} from './service.js';
+
+/** A user's place: the table they sit at, and their seat. */
+export interface Seated {
+  table: TableRow;
+  seat: SeatRow;
+}
+
+/** What the parts call back on the facade ({@link TableService}). */
+export type Facade = Pick<TableService, 'redraw'>;
+
+/**
+ * The table service's shared context (05 §4, N4): the options and the helpers every part uses. The facade
+ * ({@link TableService}) builds it and its parts, and each part reaches the others through it at call time.
+ */
+export class TableParts {
+  /** The parts, set once by the facade's constructor. */
+  names!: Names;
+
+  constructor(
+    readonly o: TableServiceOptions,
+    readonly service: Facade,
+  ) {}
+
+  now(): number {
+    return this.o.scheduler.now();
+  }
+
+  reply(caller: Caller, text: string): void {
+    this.o.outbox.send(caller.user.telegram_id, {text});
+  }
+
+  isHost(caller: Caller, table: TableRow): boolean {
+    return table.host_user_id === caller.user.telegram_id;
+  }
+
+  /** Where a user sits, if anywhere. A pointer to a closed table (an interrupted close) is cleared on sight. */
+  seated(user: UserRow): Seated | undefined {
+    const {store} = this.o;
+    const tableId = store.users.get(user.telegram_id)?.active_table_id ?? null;
+    if (tableId === null) return undefined;
+    const table = store.tables.get(tableId);
+    const seat = table && store.seats.ofUser(table.id, user.telegram_id);
+    if (!table || table.status === 'closed' || !seat || seat.status === 'left') {
+      store.users.setActiveTable(user.telegram_id, null);
+      return undefined;
+    }
+    return {table, seat};
+  }
+
+  settingsOf(table: TableRow, game: GameDef): Record<string, unknown> {
+    let stored: unknown = {};
+    try {
+      stored = JSON.parse(table.settings_json);
+    } catch {
+      // A broken value falls back to the defaults, like any value the schema doesn't know.
+    }
+    const settings = {...game.module.settings.schema.parse(stored)} as Record<string, unknown>;
+    // A field this bot can't offer (its `needs`: 誰是臥底's theme without the LLMs) is read as its default: set while the
+    // LLMs were configured, it does nothing now, and the card doesn't say it does.
+    const unmet = game.module.settings.fields.filter(
+      (f) => f.needs !== undefined && !this.capable(f.needs),
+    );
+    if (unmet.length > 0) {
+      const defaults = game.module.settings.defaults(
+        this.o.store.seats.list(table.id).length,
+        table.mode,
+      ) as Record<string, unknown>;
+      for (const f of unmet) settings[f.key] = defaults[f.key];
+    }
+    return settings;
+  }
+
+  /** Whether this bot offers what a setting needs (6b: `llm`). */
+  capable(need: string): boolean {
+    return this.o.capabilities?.has(need) ?? false;
+  }
+
+  /** Ask a yes/no question with buttons that answer it (leave mid-game, end the game, close the table). */
+  confirm(caller: Caller, table: TableRow, question: string, yes: string, arg: string): void {
+    const copy = tableCopy(caller.lang);
+    const data = (a: string) =>
+      encodeCallback({ns: 'h', code: table.code, step: table.step, arg: a});
+    this.o.outbox.send(caller.user.telegram_id, {
+      text: question,
+      buttons: [
+        [
+          {label: yes, data: data(arg), style: 'danger'},
+          {label: copy.cancelButton(), data: data('no')},
+        ],
+      ],
+    });
+  }
+
+  langOf(user: UserRow | undefined): Lang {
+    return user
+      ? langFor(user.lang, user.language_code, this.o.config.defaultLang)
+      : this.o.config.defaultLang;
+  }
+}
