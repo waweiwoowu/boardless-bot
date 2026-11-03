@@ -19,8 +19,11 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    app.ts         BoardlessApp: the router — commands, typed input, buttons (the tests drive it too)
   │    access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
   │    caller.ts      Caller (who sent an update) and Answer (a button's popup)    reply.ts  types only
-  ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep,
-  │                 /role and 📜 (the record)
+  ├─ tables/        TableService (service.ts): the facade — codes, joins, leaving, the lobby card, start/end/rematch/
+  │                 close, the idle sweep, the presses, /role and 📜 (the record)
+  │    shared.ts      the shared context the parts get (TableParts): seated, settingsOf, confirm, the shuffle
+  │    menus.ts       the host's menus (settings, steppers, typed settings, seats) and the pickers (games, rules, public)
+  │    host.ts        👢 kick, 👑 transfer and claim, 🔔, ⏭️'s grace     talk.ts   table talk     names.ts  /name, ✏️
   │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
   ├─ runtime/       GameRunner (runner.ts): the facade — start, dispatch, presses, typed moves, the host's controls
   │    live.ts        the shared context the parts get (Runtime): the options, the live games, slot/track/rc
@@ -39,7 +42,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    i18n.ts        the bot-level copy, langFor(), menus                typo.ts   the edit distance ("did you mean")
   ├─ words/         誰是臥底's words
   │    pairs.ts       the word pairs (P6): the static list synced at boot, the wordPair source and its preparation
-  │                   (a custom theme's batch), the 👍/👎
+  │                   (a custom theme's batch), the 👍/👎's store side   ratings.ts  👍/👎 on the post-game card
   │    pool.ts        the word pool (P6b): every cell refilled in the background from the local LLMs, a theme's batch
   │    llm.ts         the local LLMs' clients (the OpenAI SDK → wordgen's FailoverLlm), the banner line, the model check
   ├─ art/           role art: catalog.ts (ART_DIR read at boot, the report), pictures.ts (who gets which picture)
@@ -52,7 +55,8 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ cli/           command-line entries: stats-rebuild.ts (pnpm stats:rebuild), art-check.ts (pnpm art:check);
   │                 in the container node apps/bot/dist/cli/<name>.js
   ├─ dev/           DevTools: fake players, /dev as, /dev role, /dev shield|spear, /dev god, the dv buttons (16) — built only
-  │                 outside prod; prefs.ts: the owner's dev preferences (DATA_DIR/dev-prefs.json)
+  │                 outside prod; prefs.ts: the owner's dev preferences (DATA_DIR/dev-prefs.json); lobby.ts: their
+  │                 lobby half — fake players, /dev as, /dev role|shield|spear|god, 🧪's menu, what a deal gets
   └─ store/         SQLite, the ONLY folder with SQL, importing nothing of the bot outside it: migrations (v6), users,
                     audit, tables, seats, games (+ events, players), ui-messages, stats (the read-only statistics
                     queries), word-pairs (誰是臥底's pairs — the list's, the LLM's, the custom themes' — games' pairs, ratings)
@@ -261,7 +265,10 @@ branch in `runner.ts`.
   to edit not found" → a fresh message; "not modified" → fine; a network error → retried 4 times with backoff; anything
   else → one log line, dropped.
 
-## Tables (`tables/service.ts`)
+## Tables (`tables/`)
+
+`TableService` is a facade over its parts (N4), as `GameRunner` is: each gets the shared context
+(`shared.ts`'s `TableParts`). N6's 🤖 menu is a part of its own (`ai/lobby.ts`), not a branch in `lobbyAction`.
 
 - **One active table per user:** `users.active_table_id` is set and cleared in the same transaction as the seat.
 - **Table talk** (`relay`, 04 §8): at an **online** table, plain text the game didn't read (the router asks
@@ -350,7 +357,7 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
 - **The owner's preferences** (`dev/prefs.ts`): a role pinned per game, the 矛盾 狼人殺 games start with (`stance`:
   `shield`, `spear` or null) and 🔮 (`sight`), kept until changed — in `DATA_DIR/dev-prefs.json` when `index.ts` gives
   the file (`CoreOptions.devPrefsFile`; the first build's `shield: true` reads as the shield), in memory in the tests.
-- **The lobby card** (`tables/service.ts`, `lobby.ts`): the owner's own card — host or not — at a game with a pin
+- **The lobby card** (`dev/lobby.ts`, `tables/lobby.ts`): the owner's own card — host or not — at a game with a pin
   (`composition` + `roleName`), a 矛盾 (`stance`) or roles to see (`seatRoles`) ends with **🧪 開發工具** and, when
   something is set, a line ("🧪 開發：你會拿到 女巫｜🛡️ 開局：盾｜🔮 透視"); 🧪 opens a menu on that card (`LobbyView`
   `dev`, `LobbyDev`): the roles at the table's count — the game's limits while it has fewer or more — ✓ on the pinned

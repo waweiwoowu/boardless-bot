@@ -9,6 +9,7 @@ import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
 import type {Ratings} from '../words/ratings.js';
 import type {HostPowers} from './host.js';
+import type {DevLobby} from '../dev/lobby.js';
 import type {Menus} from './menus.js';
 import type {Names} from './names.js';
 import type {TableService, TableServiceOptions} from './service.js';
@@ -43,6 +44,7 @@ export class TableParts {
   ratings!: Ratings;
   host!: HostPowers;
   menus!: Menus;
+  devLobby!: DevLobby;
 
   /** The order an online table's seats are shuffled into (the start, 🔀's 🎲): crypto-random by default. */
   readonly shuffle: <T>(items: readonly T[]) => T[];
