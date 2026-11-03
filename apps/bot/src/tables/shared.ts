@@ -6,6 +6,7 @@ import type {SeatRow} from '../store/seats.js';
 import type {UserRow} from '../store/users.js';
 import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
+import type {Ratings} from '../words/ratings.js';
 import type {Names} from './names.js';
 import type {TableService, TableServiceOptions} from './service.js';
 import type {Talk} from './talk.js';
@@ -17,7 +18,7 @@ export interface Seated {
 }
 
 /** What the parts call back on the facade ({@link TableService}). */
-export type Facade = Pick<TableService, 'redraw'>;
+export type Facade = Pick<TableService, 'redraw' | 'refreshLobby'>;
 
 /**
  * The table service's shared context (05 §4, N4): the options and the helpers every part uses. The facade
@@ -27,6 +28,7 @@ export class TableParts {
   /** The parts, set once by the facade's constructor. */
   names!: Names;
   talk!: Talk;
+  ratings!: Ratings;
 
   constructor(
     readonly o: TableServiceOptions,

@@ -28,6 +28,7 @@ import {encodeCallback, type CallbackData} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
 import type {WordPairs} from '../words/pairs.js';
 import {tableCopy} from './copy.js';
+import {Ratings} from '../words/ratings.js';
 import {Names} from './names.js';
 import {Talk} from './talk.js';
 import {TableParts, type Seated} from './shared.js';
@@ -181,6 +182,7 @@ export class TableService {
     this.rt = new TableParts(o, this);
     this.rt.names = new Names(this.rt);
     this.rt.talk = new Talk(this.rt);
+    this.rt.ratings = new Ratings(this.rt);
     this.code = o.code ?? ((digits) => String(randomInt(10 ** (digits - 1), 10 ** digits)));
     this.shuffle = o.shuffle ?? cryptoShuffle;
   }
@@ -480,7 +482,7 @@ export class TableService {
       this.rt.names.ask(caller);
       return {};
     }
-    if (cb.ns === 'wp') return this.ratePair(caller, cb);
+    if (cb.ns === 'wp') return this.rt.ratings.ratePair(caller, cb);
     if (cb.ns === 'r') {
       // The picker stays: another game's rules are one tap away.
       const game = this.o.games.get(cb.arg);
@@ -1211,7 +1213,7 @@ export class TableService {
    * `fresh` sends one chat's card (or everyone's: the post-game card) as a new message at the bottom instead;
    * a new lobby card is pinned, a post-game one isn't (the final board stays pinned).
    */
-  private refreshLobby(tableId: number, opts: {fresh?: number | 'all'; only?: number} = {}): void {
+  refreshLobby(tableId: number, opts: {fresh?: number | 'all'; only?: number} = {}): void {
     const ctx = tableContext(this.o.store, tableId, this.o.config.defaultLang);
     const {table} = ctx;
     if (table.status !== 'lobby' && table.status !== 'finished') return;
@@ -1274,38 +1276,6 @@ export class TableService {
           : {}),
       });
     }
-  }
-
-  /**
-   * 👍 / 👎 on the post-game card (07 §5.5): the pair of the table's last game, rated by someone who played it —
-   * answered by state (the game's id rides in the step); the same button again takes the rating back. Their card shows
-   * ✓ on it; the pair is retired once the table's 👎 outweigh its 👍 (`WordPairs.rate`).
-   */
-  private ratePair(caller: Caller, cb: CallbackData): Answer {
-    const copy = tableCopy(caller.lang);
-    const expired: Answer = {text: messages(caller.lang).buttonExpired()};
-    const words = this.o.words;
-    const seated = this.rt.seated(caller.user);
-    if (!words || !seated || seated.table.code !== cb.code || seated.table.status !== 'finished') {
-      return expired;
-    }
-    const game = this.o.store.games.latestOfTable(seated.table.id);
-    const id = caller.user.telegram_id;
-    if (
-      !game ||
-      game.id !== cb.step ||
-      game.status !== 'finished' ||
-      game.pair_id === null ||
-      !this.o.store.games.players(game.id).some((p) => p.user_id === id)
-    ) {
-      return expired;
-    }
-    const wanted = cb.arg === 'u' ? 1 : cb.arg === 'd' ? -1 : undefined;
-    if (wanted === undefined) return expired;
-    const next = words.ratingOf(game.id, id) === wanted ? null : wanted;
-    words.rate(game.id, id, next, this.rt.now());
-    this.refreshLobby(seated.table.id, {only: id});
-    return {text: next === null ? copy.unrated() : copy.rated(next === 1)};
   }
 
   /** How the table's last game ended, for the post-game card. */
