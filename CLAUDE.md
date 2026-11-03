@@ -9,6 +9,13 @@ end-of-turn rule and the release trigger. Operator docs are in [`docs/`](docs/RE
 
 @AGENTS.md
 
+## Shared and personal
+
+`.claude/settings.json` is shared: it allows the gate's commands and read-only git, and keeps `.env`,
+`.env.production` and `.env.staging` unreadable. Personal notes go in `CLAUDE.local.md` and personal settings in
+`.claude/settings.local.json`, both git-ignored. **`/analysis`** (`.claude/skills/analysis/`) starts or updates an
+analysis folder and publishes its page.
+
 ## The shell (Windows)
 
 - **Windows + PowerShell 5.1** is the primary shell: `$env:VAR`, `$null`, `;` / `if ($?)` (no `&&`). Bash scripts are

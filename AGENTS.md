@@ -157,23 +157,10 @@ the **`release vX.Y.Z`** procedure: [docs/releasing.md](docs/releasing.md).
 
 Design lives in dated folders under `.tasks/analysis/` (`YYYYMMDD_<slug>/`, numbered files, `00_overview.md` first).
 **Keep the active one current while its phases are implemented:** mark phases done, record deviations and decisions; a
-new initiative gets a new folder. Decisions are numbered across every folder (Q1–Q82, Q34–Q35 open; risks R1–R53), each
-with a summary line in the main plan's `11 §2`. Since 0.2.0, a folder's page for people is its
-`artifacts/index.html`, generated from the markdown (Q75). The folders:
-
-- [`20261002_party-game-telegram-bot/`](.tasks/analysis/20261002_party-game-telegram-bot/00_overview.md) — the first
-  plan, P0–P7: the plan is `12` (each phase's progress and deviations), every decision `11 §2`; the review before P6
-  `14`, the two-account live check `15`, the owner's dev tools (🎭, 矛盾, 🔮) `16`, 誰是臥底's checks `17`, the word
-  generator's `18`, P7 `19`.
-- [`20261012_role-images/`](.tasks/analysis/20261012_role-images/00_overview.md) — role pictures, a folder per role
-  (Q36–Q45).
-- [`20261030_runtime-cves/`](.tasks/analysis/20261030_runtime-cves/00_overview.md) — the October 2026 runtime CVEs
-  (Node2Shell, the eMudhra intermediates): every runtime on the owner's PC probed, the Node pin (Q59–Q63).
-- [`20261102_ci-actions-minutes/`](.tasks/analysis/20261102_ci-actions-minutes/00_overview.md) — CI's Actions minutes
-  and the `verify` job (Q53–Q58); the re-measurement is due 2026-11-16.
-- [`20261103_restructure-and-ai-players/`](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md) — the
-  `0.2.0` cycle: the console retired, the layout for two contributors, AI players; its plan is `09`, phases N0–N9
-  (Q64–Q82).
+new initiative gets a new folder, from [the template](.tasks/analysis/_template/README.md). Decisions (Q) and risks (R)
+are numbered across every folder, each decision with a summary line in the main plan's `11 §2`. Since 0.2.0, a folder's
+page for people is its `artifacts/index.html`, generated from the markdown and published as a Claude artifact (Q75).
+**The folders, their status and their pages:** [`.tasks/analysis/README.md`](.tasks/analysis/README.md).
 
 ## Things easy to get wrong
 
