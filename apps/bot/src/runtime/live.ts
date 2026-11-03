@@ -17,6 +17,7 @@ import type {Outbox, Slot, Track} from '../transport/outbox.js';
 import {renderContext, type Audience, type TableContext} from './context.js';
 import type {ContentPrepare, ContentSources} from './content.js';
 import type {DevView} from './dev.js';
+import type {Recovery} from './recovery.js';
 import type {GameRunner} from './runner.js';
 import type {Scheduler} from './scheduler.js';
 
@@ -86,7 +87,7 @@ export interface RunnerOptions {
 }
 
 /** What the parts call back on the facade ({@link GameRunner}). */
-export type Facade = Pick<GameRunner, 'dispatch'>;
+export type Facade = Pick<GameRunner, 'arm' | 'dispatch' | 'drop' | 'resync'>;
 
 /**
  * The runner's shared context (05 §3, N4): the options, the live games, and the helpers every part draws with. The
@@ -98,6 +99,7 @@ export class Runtime {
   readonly byTable = new Map<number, number>();
   /** The parts, set once by the facade's constructor. */
   dev!: DevView;
+  recovery!: Recovery;
 
   constructor(
     readonly o: RunnerOptions,
