@@ -12,7 +12,6 @@ the release procedure — the same split as `references/another-bot`.
 @packages/game-werewolf/AGENTS.md
 @packages/game-spy/AGENTS.md
 @packages/wordgen/AGENTS.md
-@apps/console/AGENTS.md
 
 ## What this project is
 
@@ -210,11 +209,11 @@ now), H6 and H9 after the release. Merged (PR #31, `4ce5c3a`). **`v0.1.0` is rel
 P0–P7, rolling up `-alpha.1` … `-alpha.6` ([release notes](docs/release-notes/v0.1.0.md)). **Still open:** online 阿瓦隆
 and 狼人殺 with a table of people (from P3 and P4: table talk, the timers, the channels, the witch's late prompt) and Q6's
 confirmation in a real game; real role art (白痴 not drawn yet); the friends' check of their notes; H4–H6 and H9 (19 §2);
-Q34–Q35 (the dev tools). **The `0.2.0` cycle is open** (2026-11-03, `chore/open-0.2.0`; every `package.json` reads
-`0.2.0`): its analysis ([20261103_restructure-and-ai-players](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md),
+Q34–Q35 (the dev tools). **The `0.2.0` cycle is open** (2026-11-03, PR #36; every `package.json` reads `0.2.0`): its analysis ([20261103_restructure-and-ai-players](.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md),
 Q64–Q82 all decided, PR #35) retires the console, restructures the repository for two contributors (the owner and a
-friend who builds AI players) and adds **AI players**, their own service `apps/ai`, in phases N1–N8. **Next:** N1,
-`chore/retire-console`.
+friend who builds AI players) and adds **AI players**, their own service `apps/ai`, in phases N1–N8. **N1 is built** on
+`chore/retire-console`: the console is gone, its twelve golden transcripts are the bot's tests (`apps/bot/test/transcripts/`,
+byte for byte), 961 tests. **Next:** N2, `docs/collaboration`.
 
 ## Source of truth
 
@@ -374,8 +373,7 @@ pnpm --filter bot exec vitest run test/<file>.test.ts   # one test file
 pnpm --filter bot exec vitest run -t "<test name>"      # tests matching a name
 pnpm format                       # prettier --write .   (format:check = --check .)
 pnpm dev                          # the bot in watch mode on the test bot
-pnpm console                      # the multi-seat simulator (dev only; `pnpm console < script.txt` runs unattended)
-UPDATE_GOLDEN=1 pnpm --filter console test   # rewrite the golden transcripts after an intended change
+UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts   # rewrite the golden transcripts after an intended change
 pnpm env:check                    # env files vs their *.example templates, by key name only
 pnpm db:reset                     # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
 pnpm stats:rebuild                # recompute every finished game's statistics from its event log
@@ -383,8 +381,7 @@ pnpm art:check --list             # the role pictures in art/ (or a delivery's f
 ```
 
 Windows scripts: `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs),
-`scripts\console.bat` (builds the packages, runs the console) and `scripts\docker-up.bat` (builds
-`boardless-bot:<version>-<sha>` and deploys it as `:latest`, keeping the outgoing image as `:previous`;
+`scripts\docker-up.bat` (builds `boardless-bot:<version>-<sha>` and deploys it as `:latest`, keeping the outgoing image as `:previous`;
 `docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back) and `scripts\staging-up.bat`
 (P7: builds `boardless-bot:candidate`, also `<version>-<sha>`, and runs it on the test bot as project
 `boardless-staging`, `127.0.0.1:18091`; refuses while the dev bot runs). `node scripts\image-tag.mjs`
@@ -418,8 +415,8 @@ prints the build tag.
   since P1 also zod 4.6 (game settings) and fast-check 4.10 (property tests). better-sqlite3 13 **compiles from
   source** at install: this PC has the VS 2022 Build Tools; the image installs `python3 make g++`.
 - **The workspace packages are imported built** (`packages/*/dist`): `pnpm build` before `typecheck`/tests and after
-  changing the engine or a game; `dev.bat` and `console.bat` build them first, but `pnpm console` alone runs the
-  last build (a UI change shows only after `pnpm build`).
+  changing the engine or a game; `dev.bat` builds them first, but `pnpm dev` alone runs the last build (a UI change
+  shows only after `pnpm build`).
 - **Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown and `.tasks/`
   are ignored on purpose (Prettier would pad every table), and CI starts no run for docs-only changes (but
   `docs/role-art.md` and `art/`, which `role-art.test.ts` reads; see `ci-plan.mjs`'s `TEST_INPUTS`). If

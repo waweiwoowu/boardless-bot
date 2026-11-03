@@ -22,7 +22,7 @@ export type UiButton = {label: string; style?: ButtonStyle} & (
 );
 
 /**
- * A message as the bot means it, before any transport touches it (03 §3): Telegram renders it, the console prints it,
+ * A message as the bot means it, before any transport touches it (03 §3): Telegram renders it, the transcripts print it,
  * the tests compare it. Plain text — no Markdown, no parse mode, so a nickname never needs escaping.
  */
 /**

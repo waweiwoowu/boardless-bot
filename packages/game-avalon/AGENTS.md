@@ -15,7 +15,7 @@ src/ui.ts         the screens: board (with the quest log), the vote section, pro
 ```
 
 It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
-before the bot or the console sees it.
+before the bot sees it.
 
 ## Invariants
 

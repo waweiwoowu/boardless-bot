@@ -16,7 +16,7 @@ interface Prefs {
 }
 
 export interface DevPrefsOptions {
-  /** Where they are kept across restarts (`DATA_DIR/dev-prefs.json`); memory only without one (the console, tests). */
+  /** Where they are kept across restarts (`DATA_DIR/dev-prefs.json`); memory only without one (the tests). */
   file?: string;
   log: Log;
 }

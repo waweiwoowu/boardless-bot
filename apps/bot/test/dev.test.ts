@@ -388,7 +388,7 @@ describe('the owner’s dev preferences', () => {
     const broken = new DevPrefs({file, log: (l) => logs.push(l)});
     expect(broken.pin(1, 'avalon')).toBeUndefined();
     expect(logs.some((l) => l.startsWith(`[dev] ${file} ignored`))).toBe(true);
-    // No file (the console, the tests): memory only.
+    // No file (the tests): memory only.
     const memory = new DevPrefs({log: () => {}});
     memory.setStance(2, 'shield');
     expect(memory.stance(2)).toBe('shield');

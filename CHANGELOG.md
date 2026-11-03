@@ -35,6 +35,18 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   `docs/development.md` (CI) says what runs when. The measurements and the replay of the first 32 merges (~90 billed
   minutes a month projected, against 180 billed and ~229 at today's test times) are in
   `.tasks/analysis/20261102_ci-actions-minutes/`.
+- **The golden transcripts are the bot's tests (`chore/retire-console`).** The twelve scripts and their `.out` files
+  moved unchanged to `apps/bot/test/transcripts/`, played by `test/helpers/transcript.ts`; after an intended change to
+  what players see, `UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts` rewrites them. Their
+  scripts and how to write one: `apps/bot/test/transcripts/README.md`.
+
+### Removed
+
+- **The console simulator (`chore/retire-console`, 0.2.0's N1).** `apps/console`, `pnpm console`,
+  `scripts\console.bat` and the bot's `bot/lib` export are gone: nobody ran the simulator by hand any more. To play a
+  table alone, use the test bot with fake players and `/dev` ([docs/development.md](docs/development.md#playing-a-test-table));
+  its golden transcripts live on in the bot's tests (above). 969 → 961 tests: the eight that tested the simulator
+  itself went with it. The analysis is in `.tasks/analysis/20261103_restructure-and-ai-players/02_console-retirement.md`.
 
 ### Security
 

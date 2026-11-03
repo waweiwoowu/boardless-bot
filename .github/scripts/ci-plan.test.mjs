@@ -33,7 +33,7 @@ describe('.dockerignore', () => {
       '.github/workflows/ci.yml',
       'apps/bot/test/app.test.ts',
       'packages/game-avalon/test/rules.test.ts',
-      'apps/console/src/index.ts',
+      'apps/bot/test/transcripts/golden/avalon-5p.out',
       'art/avalon/roles/merlin/.gitkeep',
       'docs/role-art.md',
       'packages/engine/AGENTS.md',
@@ -148,18 +148,17 @@ describe('what a changed file costs (05 §3.2)', () => {
     assert.notEqual(p.tests, '');
     assert.deepEqual([p.format, p.formatFiles, p.image], ['files', ['apps/bot/src/app.ts'], true]);
   });
-  it('a package’s tests or the console: tests, but not the image', () => {
+  it('a package’s tests or its golden transcripts: tests, but not the image', () => {
     for (const f of [
       'apps/bot/test/app.test.ts',
-      'apps/console/src/index.ts',
-      'apps/console/test/golden/avalon-5p.out',
+      'apps/bot/test/transcripts/golden/avalon-5p.out',
     ]) {
       const p = plan(f);
       assert.notEqual(p.tests, '', f);
       assert.equal(p.image, false, f);
     }
     assert.equal(
-      plan('apps/console/test/golden/avalon-5p.out').format,
+      plan('apps/bot/test/transcripts/golden/avalon-5p.out').format,
       '',
       'Prettier has no parser for .out',
     );
@@ -228,24 +227,17 @@ describe('failing open', () => {
 describe('the affected packages (05 §3.3)', () => {
   const tests = (...files) => [plan(...files).tests, plan(...files).filters];
   it('a package: its own tests and every dependent’s', () => {
-    assert.deepEqual(tests('apps/console/src/index.ts'), ['console', '--filter console']);
-    assert.deepEqual(tests('apps/bot/src/app.ts'), [
-      'bot console',
-      '--filter bot --filter console',
-    ]);
+    assert.deepEqual(tests('apps/bot/src/app.ts'), ['bot', '--filter bot']);
     assert.deepEqual(tests('packages/wordgen/src/pick.ts'), [
-      '@boardless/wordgen bot console',
-      '--filter @boardless/wordgen --filter bot --filter console',
+      '@boardless/wordgen bot',
+      '--filter @boardless/wordgen --filter bot',
     ]);
-    assert.deepEqual(
-      tests('packages/game-spy/test/rules.test.ts')[0],
-      '@boardless/game-spy bot console',
-    );
+    assert.deepEqual(tests('packages/game-spy/test/rules.test.ts')[0], '@boardless/game-spy bot');
   });
   it('the engine: every package but wordgen, which doesn’t use it; with wordgen, all, without filters', () => {
     assert.equal(
       tests('packages/engine/src/contract.ts')[0],
-      '@boardless/engine @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf bot console',
+      '@boardless/engine @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf bot',
     );
     assert.deepEqual(tests('packages/engine/src/contract.ts', 'packages/wordgen/src/pick.ts'), [
       'all',
@@ -253,12 +245,12 @@ describe('the affected packages (05 §3.3)', () => {
     ]);
     assert.equal(
       tests('packages/game-avalon/src/rules.ts', 'packages/wordgen/src/x.ts')[0],
-      '@boardless/game-avalon @boardless/wordgen bot console',
+      '@boardless/game-avalon @boardless/wordgen bot',
     );
   });
   it('a registered test input: its readers and their dependents', () => {
-    assert.deepEqual(tests('docs/role-art.md'), ['bot console', '--filter bot --filter console']);
-    assert.deepEqual(tests('art/avalon/roles/merlin/.gitkeep')[0], 'bot console');
+    assert.deepEqual(tests('docs/role-art.md'), ['bot', '--filter bot']);
+    assert.deepEqual(tests('art/avalon/roles/merlin/.gitkeep')[0], 'bot');
   });
   it('the dependents come from the manifests, through any depth', () => {
     const packages = [
@@ -339,7 +331,7 @@ describe('the workspace and ci.yml', () => {
     assert.equal(byName.bot.dir, 'apps/bot');
     assert.ok(byName.bot.deps.includes('@boardless/engine'));
     assert.deepEqual(byName['@boardless/engine'].deps, []);
-    assert.ok(byName.console.deps.includes('bot'));
+    assert.ok(byName['@boardless/game-avalon'].deps.includes('@boardless/engine'));
   });
   it('registers test inputs read by packages that exist', () => {
     const names = new Set(repo.packages.map((p) => p.name));

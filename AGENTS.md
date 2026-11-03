@@ -3,8 +3,7 @@
 Contributor and agent guide for **Boardless**. This is the **canonical, tool-neutral** guide; each package has its
 own `AGENTS.md` with scoped invariants ([`apps/bot`](apps/bot/AGENTS.md), [`packages/engine`](packages/engine/AGENTS.md),
 [`packages/game-avalon`](packages/game-avalon/AGENTS.md), [`packages/game-werewolf`](packages/game-werewolf/AGENTS.md),
-[`packages/game-spy`](packages/game-spy/AGENTS.md), [`packages/wordgen`](packages/wordgen/AGENTS.md),
-[`apps/console`](apps/console/AGENTS.md)).
+[`packages/game-spy`](packages/game-spy/AGENTS.md), [`packages/wordgen`](packages/wordgen/AGENTS.md)).
 [`CLAUDE.md`](CLAUDE.md) keeps the Claude-Code harness notes, the quick reference and the release procedure. Operator docs live in
 [`docs/`](docs/README.md); design rationale in [`.tasks/analysis/`](.tasks/analysis/).
 
@@ -138,7 +137,6 @@ can seat at an online table, played by their own service (`apps/ai`) —
 ```
 apps/bot           the process: grammY adapter (private chats only) → app router → TableService (lobby, seats, host
                    powers) → GameRunner.dispatch() (synchronous) → SQLite (event log, snapshots) → Outbox → Bot API
-apps/console       dev-only multi-seat simulator over the same core (never shipped)                ✅ P1
 packages/engine    game contract (decide / evolve / view / prompts / deadlines), seeded RNG, test kit,
                    speech turns (P4), typed game commands (P5), the content hook (P6), the toy game ✅ P1
 packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens, 05's whole MVP                  ✅ P2
@@ -157,7 +155,7 @@ custom theme, the ratings), `word-pool.ts` and `word-llm.ts` (P6b: the pool refi
 the local LLMs' clients), `dev/` (fake players, `/dev as`) and `store/` (schema v6). `packages/engine` holds the
 contracts every game implements; `packages/game-avalon`, `packages/game-werewolf` and `packages/game-spy` are the games
 on it; `packages/wordgen` holds the word list and its rules, and the LLM side — the ported `FailoverLlm`, the request,
-the screening and the review, the pool's plan; `apps/console` drives the same core from a terminal. The layer map is in
+the screening and the review, the pool's plan. The layer map is in
 [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md),
 each game's invariants in [`packages/game-avalon/AGENTS.md`](packages/game-avalon/AGENTS.md),
 [`packages/game-werewolf/AGENTS.md`](packages/game-werewolf/AGENTS.md) and
@@ -180,7 +178,6 @@ pnpm typecheck        # tsc across workspaces, tests included
 pnpm -r test          # every package's vitest suite (pnpm test is the same)
 pnpm format           # prettier --write .   (pnpm format:check = --check ., what CI runs)
 pnpm dev              # the bot in watch mode (scripts\dev.bat checks .env first)
-pnpm console          # the multi-seat simulator (dev only; a piped script runs unattended)
 pnpm env:check        # env files vs their *.example templates, by key name only
 pnpm db:reset         # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
 pnpm stats:rebuild    # recompute every finished game's statistics from its event log
@@ -214,7 +211,7 @@ branches cut from an up-to-date `main`.
   `CHANGELOG.md` updated, playtest notes recorded). An unrelated fix found mid-phase gets its own branch off `main`.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org), **no emojis**, imperative subject ≤ 72
   characters, a body that says why. Types: `feat fix docs chore refactor test ci build perf`. Scopes: `engine`,
-  `avalon`, `werewolf`, `spy`, `wordgen`, `tables`, `runtime`, `store`, `telegram`, `console`, `bot`, `analysis`,
+  `avalon`, `werewolf`, `spy`, `wordgen`, `tables`, `runtime`, `store`, `telegram`, `bot`, `analysis`,
   `release`, `deps`.
 - **Pull requests** (once a GitHub remote exists): to `main`, gated by CI, merged with a merge commit so each phase's
   commits stay readable.
@@ -317,7 +314,7 @@ folder's page for people is its `artifacts/index.html`, generated from the markd
   ever in a message's text** — a role, what it knows, a Lady result, the evil team: they are in the 👁 popup, which
   closes on OK (a message marked `peek` gets the button). A spoiler once tapped stays open on a phone, and a borrowed
   phone showed a role that way (the friends' game, 2026-10-04). **The board is public:** a seat's own secret never
-  goes on its pinned board (P1's toy game leaked its oracle that way until the console's transcript showed it).
+  goes on its pinned board (P1's toy game leaked its oracle that way until a golden transcript showed it).
 - **No grey buttons** (Q20, 2026-10-06): Telegram Web shows a message with a `disabled` button as "not supported", so
   `UiButton` has none. A button that can't act yet (✅ before a pick) is a plain one whose press the game refuses with
   words that say why — the same words for every role.
@@ -334,7 +331,7 @@ folder's page for people is its `artifacts/index.html`, generated from the markd
 - **The apps import the workspace packages built** (`@boardless/engine`, `@boardless/game-avalon`,
   `@boardless/game-werewolf`: `dist/`, like
   the reference's packages): run `pnpm build` before `typecheck` or the tests, and again after changing a package —
-  the console runs the last build too.
+  the golden transcripts play the last build too.
 - **Typed input goes through the game's `parseText`**: an action, a `Rejection` that explains why the text can't be
   used (seat 12 at a ten-seat table), or undefined when the text isn't for the game. Never a quest card: typed text
   stays readable in the chat. A game may read none — Werewolf doesn't (the owner's second live check: the buttons do
@@ -347,7 +344,7 @@ folder's page for people is its `artifacts/index.html`, generated from the markd
 - **The word generator's LLMs are local only** (P6b, Q50: a primary and a fallback on the owner's LAN): `loadConfig`
   refuses a `WORDGEN_LLM_*` base URL that isn't a local address, so no prompt — a table's custom theme included — leaves
   the network. **Only `index.ts` builds their clients** (`word-llm.ts`): `buildCore` takes them as `wordLlm`, so the
-  console and the tests never reach an LLM (a test hands in a mock). **A start never waits on an LLM** — the deal draws
+  tests never reach an LLM (a test hands in a mock). **A start never waits on an LLM** — the deal draws
   from SQLite, the pool refills in the background — except a custom theme's one batch (`runner.prepare`, outside any
   handler, 30 s at most, then the list). **Never log a word the LLM wrote, nor a theme** (the typed theme is masked like
   table talk): the owner reads the logs and plays.
@@ -369,7 +366,7 @@ folder's page for people is its `artifacts/index.html`, generated from the markd
   wrote that the list now names). Its category ids are 誰是臥底's `CATEGORIES` (a test checks). **The LLM's pairs** (6b)
   pass the same rules after OpenCC and Taiwan's words, with a word unique per category rather than across the list, and
   a review by the model; words are compared with 臺/台 and the other `VARIANTS` folded — in wordgen and in 誰是臥底 alike.
-- **Dev-only features** (fake players, `/dev`, the toy game, the console; the owner's 🎭 pinned role, 矛盾 and 🔮)
+- **Dev-only features** (fake players, `/dev`, the toy game; the owner's 🎭 pinned role, 矛盾 and 🔮)
   are structurally absent in prod, behind two independent guards: `buildCore` doesn't build them there, and
   `loadConfig` refuses `DEV_FAKE_PLAYERS=true` (the game registry refuses a dev-only game in prod too). Without the dev
   tools `/dev` answers like an unknown command and a `dv` button has expired. A game honours the dev tools only through
@@ -379,8 +376,9 @@ folder's page for people is its `artifacts/index.html`, generated from the markd
   included ([16](.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)). The owner's
   preferences are kept in `DATA_DIR/dev-prefs.json` (dev only, not the database). 🔮 lists fake players only — a
   person's role is never on another chat's screen, dev or not.
-- **Golden transcripts change only on purpose:** after an intended change, `UPDATE_GOLDEN=1 pnpm --filter console
-  test`, then review the diff like code — it is every message every player got.
+- **Golden transcripts change only on purpose** (`apps/bot/test/transcripts/`): after an intended change,
+  `UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts`, then review the diff like code — it is
+  every message every player got.
 - **A test that reads a file outside its own package is registered in CI's planner** (`TEST_INPUTS` in
   `.github/scripts/ci-plan.mjs`): CI tests a change's packages and their dependents, from the manifests, and nothing
   else tells it that `role-art.test.ts` reads `art/` and `docs/role-art.md`. Unregistered, the test doesn't run when

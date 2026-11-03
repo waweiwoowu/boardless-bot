@@ -13,7 +13,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │
   ├─ core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, app, metrics}: no grammY;
   │                 gamesFor: Avalon, Werewolf and 誰是臥底 in every profile, the toy game outside prod
-  ├─ app.ts         BoardlessApp: the router — commands, typed input, buttons (the console drives it too)
+  ├─ app.ts         BoardlessApp: the router — commands, typed input, buttons (the tests drive it too)
   ├─ tables/        TableService: codes, joins, the lobby card, host powers, start/end/rematch/close, idle sweep,
   │                 /role and 📜 (the record)
   │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
@@ -43,13 +43,12 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ caller.ts      Caller (who sent an update) and Answer (a button's popup)
   ├─ health.ts      /health (health-check.ts is the Docker probe)
   └─ env.ts, config.ts, build-info.ts, metrics.ts, log.ts (stdout; in dev also DATA_DIR/logs/dev-<date>.log), reply.ts
-lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
 ```
 
 ## Config and env loading
 
-- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/db-reset.ts`, the console),
-  before `loadConfig()`. It finds the workspace root from its own location and loads `<root>/.env` (or `ENV_FILE`),
+- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/db-reset.ts`), before
+  `loadConfig()`. It finds the workspace root from its own location and loads `<root>/.env` (or `ENV_FILE`),
   never overriding a variable that is already set (`override: false` is explicit: dotenv ≥ 18 would otherwise take
   its default from a `DOTENV_OVERRIDE` in the shell).
 - **`config.ts` stays side-effect free** — it reads `process.env` and nothing else. Never add `import 'dotenv/config'`
@@ -101,7 +100,7 @@ lib.ts = the grammY-free barrel, the `bot/lib` subpath the console imports.
   🔔 don't send it again. Its buttons work like any other's.
 - **Content (P6, `runtime/content.ts`):** a game whose module names a `content` kind (誰是臥底's `wordPair`) gets it from
   the runner's source of that kind, asked in `start()` **before `setup`** and synchronously — the table, its seated
-  users, the parsed settings, the mode and an RNG derived from the game's seed (`content`, so the console's scripted
+  users, the parsed settings, the mode and an RNG derived from the game's seed (`content`, so the golden transcripts'
   runs deal the same pair) — and passed on as `SetupInput.content`; the source's `record(gameId)` runs inside the
   start's transaction. A kind without a source throws before anything is written (`buildCore` wires every kind).
   **The word-pair source** (`word-pairs.ts`, `WordPairs`): wordgen's static list synced into `word_pairs` by
@@ -328,8 +327,7 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
 `devOwner` and `devSight` only alongside `DevTools`:
 - **The owner's preferences** (`dev/prefs.ts`): a role pinned per game, the 矛盾 狼人殺 games start with (`stance`:
   `shield`, `spear` or null) and 🔮 (`sight`), kept until changed — in `DATA_DIR/dev-prefs.json` when `index.ts` gives
-  the file (`CoreOptions.devPrefsFile`; the first build's `shield: true` reads as the shield), in memory in the console
-  and the tests.
+  the file (`CoreOptions.devPrefsFile`; the first build's `shield: true` reads as the shield), in memory in the tests.
 - **The lobby card** (`tables/service.ts`, `lobby.ts`): the owner's own card — host or not — at a game with a pin
   (`composition` + `roleName`), a 矛盾 (`stance`) or roles to see (`seatRoles`) ends with **🧪 開發工具** and, when
   something is set, a line ("🧪 開發：你會拿到 女巫｜🛡️ 開局：盾｜🔮 透視"); 🧪 opens a menu on that card (`LobbyView`
@@ -394,7 +392,7 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   was taken since the current backup day began (04:00 in `TZ`), read from the file names (UTC times), so a restart
   neither skips a night nor takes two. `store.backup()` is better-sqlite3's online backup. Rotation deletes those
   older than `BACKUP_KEEP_DAYS`, never the newest. Built only when `buildCore` gets a `backupDir` (the process,
-  not the console or the tests).
+  not the tests).
 - **The external heartbeat** (P7, `heartbeat.ts`): with `HEARTBEAT_URL`, `index.ts` starts a `Heartbeat` once long
   polling starts; every `HEARTBEAT_INTERVAL_SECONDS` it GETs the URL **only while `isHealthy`** (`/health`'s 200), so a
   deaf bot falls silent and the outside monitor alerts. One ping at a time, 10 s each; the first failure and the
@@ -405,8 +403,8 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
 - **Maintenance mode** (`/admin pause`): the table service refuses `/new` and starting a game, in memory (a restart
   ends it); joining and games in progress go on. `/admin end <code>` closes a table as `admin_closed`, audited.
 - **The local LLMs (P6b, `word-llm.ts`):** `index.ts` builds them from `WORDGEN_LLM_*` (`wordLlmFrom`: the OpenAI SDK,
-  no retries of its own, thinking off) and hands them to `buildCore` — nothing else does, so the console and the tests
-  never reach one. The banner's `words` line names both servers and the pool; a primary without a fallback is a
+  no retries of its own, thinking off) and hands them to `buildCore` — nothing else does, so the tests never reach
+  one. The banner's `words` line names both servers and the pool; a primary without a fallback is a
   warning; each server's `/models` is asked in the background (`checkWordModels`, 5 s probes) and a model it doesn't
   serve is a `WARNING: [words]` line. `/admin` shows the pairs by source, which server answers, and what the pool does.
 
@@ -449,6 +447,12 @@ is 503 with `telegram: disabled` — exactly what CI's token-less image boot ass
   memory transport and a `ManualScheduler`, with fixed seeds and codes and an outbox that delivers at once. `say`,
   `tap` (by button label), `pressData`, `settle`, `texts`, `pinned`: a test reads like a player's chat. A second world
   on the same store and transport is the bot after a restart.
+- **The golden transcripts** ([`test/transcripts/`](test/transcripts/README.md), `transcripts.test.ts`): twelve scripts
+  played through the whole core by [`test/helpers/transcript.ts`](test/helpers/transcript.ts) — ten players, `:tap`,
+  `:as`, `:wait`, `:restart` — each printing every message, edit, pin and log line every player got, compared byte for
+  byte with its `.out` file. A change to what any player sees changes one: rewrite them only on purpose
+  (`UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts`) and review the diff like code. They
+  ran in `apps/console` until 0.2.0 retired it; the runner keeps its seeds (`console-1`, …), so the deals stay.
 - **The offline bot** ([`test/helpers/offline-bot.ts`](test/helpers/offline-bot.ts), ported from the reference):
   `new Bot('TEST:TOKEN', {botInfo})` skips getMe, a transformer answers and records every API call, and
   `bot.handleUpdate()` drives the handlers. `bot.test.ts` wires it to the full core and the Telegram transport.
@@ -464,5 +468,5 @@ is 503 with `telegram: disabled` — exactly what CI's token-less image boot ass
 - **The runner image holds only `node_modules` (prod) and the `dist/` folders** (the bot's and each package's).
   Anything new the process reads from disk at runtime needs its own `COPY` in the [`Dockerfile`](Dockerfile), and a
   new workspace package its `package.json` in the `base` stage; CI boots the image to catch a miss.
-- `reply.ts` is types only; `lib.ts` must stay grammY-free (the console imports it).
+- `reply.ts` is types only.
 - The bot imports `@boardless/engine` **built**: after changing the engine, `pnpm build` before the bot's tests.

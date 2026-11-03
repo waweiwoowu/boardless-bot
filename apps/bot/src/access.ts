@@ -7,7 +7,7 @@ import {langFor, messages} from './telegram/i18n.js';
 /**
  * Who may do what (03 §10). Identity is always the Telegram `from.id`; a name is only ever shown. There are two
  * global roles: the **owner** (`OWNER_TELEGRAM_ID`: ops commands, never gated) and everyone else. The host is a
- * per-table role (P1). This module is grammY-free, so the console (P1) gates exactly like the bot.
+ * per-table role (P1). This module is grammY-free, so the tests gate exactly like the bot.
  */
 export function isOwner(config: Pick<BotConfig, 'ownerTelegramId'>, telegramId: number): boolean {
   return config.ownerTelegramId !== undefined && telegramId === config.ownerTelegramId;

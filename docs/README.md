@@ -20,7 +20,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Host an Avalon table: the flow, the settings, who knows what | [games/avalon.md](games/avalon.md) |
 | Host a Werewolf table: the night, the day, the house rules | [games/werewolf.md](games/werewolf.md) |
 | Host a 誰是臥底 table: the words, the rounds, the vote, the 白板 | [games/spy.md](games/spy.md) |
-| Play a test table alone (fake players), or simulate ten players in the console | [development.md](development.md#playing-a-test-table) |
+| Play a test table alone (fake players) | [development.md](development.md#playing-a-test-table) |
 | Run the tests, or understand CI | [development.md](development.md#tests) |
 
 ## Where the project is
@@ -28,7 +28,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 **P0 (foundations) and P1 (tables and the game framework) are done**, P1 checked live on the test bot: players open a
 table with `/new`, friends join with the code or an invite link, the host arranges seats and settings on the live
 lobby card and starts; every seat gets its role card, a pinned board and its prompts, a restart resumes games in
-flight, and the owner can fill seats with fake players or simulate ten players at once in the console.
+flight, and the owner can fill seats with fake players.
 
 **P2 brings 阿瓦隆 (Avalon), the first real game**, in every profile ([how it plays](games/avalon.md)): role cards that
 tell each role what it knows, team picks by tap or typed seat numbers, votes revealed seat by seat, identical quest

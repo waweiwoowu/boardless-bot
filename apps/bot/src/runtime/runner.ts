@@ -84,7 +84,7 @@ export interface RunnerOptions {
   defaultLang: Lang;
   /** The time zone a deadline's clock time is shown in (`TZ`). Default Asia/Taipei. */
   tz?: string;
-  /** 128 crypto-random bits per game by default (03 §6); the console's scripted mode passes a fixed source. */
+  /** 128 crypto-random bits per game by default (03 §6); the tests pass a fixed source. */
   seed?: () => string;
   /** After a game's end has been committed: the table service shows the post-game card. */
   onGameEnded?: (end: GameEnd) => void;
@@ -1246,7 +1246,7 @@ export class GameRunner {
     return result.reason === 'rejected' ? 'rejected' : 'stale';
   }
 
-  /** Every seat's board as text, fake players' included: the console's `:views`. */
+  /** Every seat's board as text, fake players' included: the golden transcripts' `:views`. */
   boards(tableId: number, lang: Lang): Array<{seat: number; text: string}> {
     const live = this.liveAt(tableId);
     if (!live) return [];
@@ -1260,7 +1260,7 @@ export class GameRunner {
     }));
   }
 
-  /** Stop every timer (shutdown, or the console's simulated restart). The games stay in the database. */
+  /** Stop every timer (shutdown, or a test's simulated restart). The games stay in the database. */
   stop(): void {
     for (const id of [...this.live.keys()]) this.disarm(id);
     for (const intro of this.intros.values()) this.o.scheduler.clearTimeout(intro.timer);

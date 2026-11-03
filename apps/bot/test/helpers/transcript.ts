@@ -1,20 +1,17 @@
 import type {UiButton, UiMessage} from '@boardless/engine';
-import {
-  buildCore,
-  langFor,
-  ManualScheduler,
-  MemoryTransport,
-  openStore,
-  type BotConfig,
-  type Caller,
-  type Core,
-  type MemoryCall,
-  type MemoryMessage,
-  type Store,
-} from 'bot/lib';
+import type {Caller} from '../../src/caller.js';
+import {buildCore, type Core} from '../../src/core.js';
+import {ManualScheduler} from '../../src/runtime/scheduler.js';
+import {openStore, type Store} from '../../src/store/database.js';
+import {langFor} from '../../src/telegram/i18n.js';
+import {MemoryTransport, type MemoryCall, type MemoryMessage} from '../../src/transport/memory.js';
+import {testConfig} from './config.js';
+
+/** 2026-10-02 12:00 in Taipei: a script's clock. */
+export const T0 = Date.UTC(2026, 9, 2, 4, 0);
 
 /** A simulated player: one private chat with the bot. */
-export interface Player {
+interface Player {
   /** 1…10: what `:as` takes. */
   n: number;
   id: number;
@@ -23,8 +20,8 @@ export interface Player {
   lang: string;
 }
 
-/** The players of the console, with the names of the 04 mock-ups; Amy, Ken and Lulu use English clients. */
-export const PLAYERS: readonly Player[] = [
+/** The scripts' players, with the names of the 04 mock-ups; Amy, Ken and Lulu use English clients. */
+const PLAYERS: readonly Player[] = [
   {n: 1, id: 1001, name: '小明', lang: 'zh-hant'},
   {n: 2, id: 1002, name: '阿華', lang: 'zh-hant'},
   {n: 3, id: 1003, name: '小王', lang: 'zh-hant'},
@@ -37,48 +34,43 @@ export const PLAYERS: readonly Player[] = [
   {n: 10, id: 1010, name: 'Momo', lang: 'zh-hant'},
 ];
 
-export interface SessionOptions {
-  /** The bot's config (dev). The console makes player 1 the owner and keeps the dev tools on. */
-  config: BotConfig;
-  /** Where every line of output goes. */
-  print: (line: string) => void;
-  /** The clock's start (epoch ms). It only moves with `:wait`. */
-  start: number;
-  /** Fixed seeds and table codes (1000, 1001, …): a scripted run is the same every time. */
-  seeded: boolean;
-}
-
-export const HELP = [
-  'meta-commands:',
-  '  :as <n|name>          act as another player (1–10)',
-  '  :new <game> [n]       the current player opens a table, players 2…n join it',
-  '  :join <code> [n]      the next n players who are not seated join the table (default 1)',
-  '  :tap <n> | <msg>.<n>  tap button n of your newest message with buttons (or of message #msg)',
-  '  :tap <label>          tap the newest button whose label contains the text (spaces allowed)',
-  '  :auto [on|off]        everyone but you plays their turns automatically',
-  '  :views                every seat’s board at your table, fake players’ too',
-  '  :chat [n|name]        the last messages of a chat (yours by default)',
-  '  :wait <seconds>       let time pass (deadlines fire)',
-  '  :sweep                run the idle sweep now',
-  '  :restart              the bot restarts: open games are recovered from the database',
-  '  :edits [on|off]       print edited messages in full (default on)',
-  '  :help                 this help',
-  '  :quit                 exit',
-  'anything else is what the current player types: /new, /join 1000, 1, 開桌, /dev fake 4, …',
-].join('\n');
+/**
+ * The scripts' config: a dev bot without a token, player 1 its owner, the dev tools on, no LLM (the static word list
+ * only), the outbox paced at 25 calls a second — the values the transcripts were recorded with.
+ */
+const CONFIG = testConfig({
+  telegramBotToken: undefined,
+  ownerTelegramId: PLAYERS[0]!.id,
+  whitelistEnabled: true,
+  outboxMaxCallsPerSec: 25,
+});
 
 /**
- * The multi-seat simulator (01 §4.14, 12 P1): ten simulated players over the bot's own core — the same app router,
- * tables, runtime and outbox, with the memory transport for chats and a clock that only moves when told. Every
- * message a player receives is printed as it arrives. A piped script runs unattended, which is how the golden
- * transcripts are made.
+ * Play a golden transcript's script and return what it prints: each non-empty line echoed after a prompt naming the
+ * current player, then every message, edit, pin and log line it set off. Fixed seeds, table codes and clock, so a
+ * script prints the same every time. The meta-commands are in `test/transcripts/README.md`.
  */
-export class ConsoleSession {
+export async function runScript(script: string): Promise<string> {
+  const out: string[] = [];
+  const session = new TranscriptSession((line) => out.push(line));
+  for (const line of script.split(/\r?\n/)) {
+    if (line.trim()) out.push(`${session.prompt()}${line}`);
+    await session.line(line);
+  }
+  session.close();
+  return `${out.join('\n')}\n`;
+}
+
+/**
+ * Ten simulated players over the bot's own core (P1's multi-seat simulator, kept for the golden transcripts when the
+ * console was retired in 0.2.0's N1): the same app router, tables, runtime and outbox, with the memory transport for
+ * chats and a clock that only moves with `:wait`. Every message a player receives is printed as it arrives.
+ */
+class TranscriptSession {
   private core: Core;
   private readonly store: Store;
   private readonly transport = new MemoryTransport();
-  private readonly scheduler: ManualScheduler;
-  private readonly config: BotConfig;
+  private readonly scheduler = new ManualScheduler(T0);
   private current: Player = PLAYERS[0]!;
   private auto = false;
   /** Auto moves made, per game, seat and step (for games without their own autoplay: one per phase). */
@@ -87,12 +79,10 @@ export class ConsoleSession {
   private seeds = 0;
   private nextCode = 1000;
 
-  constructor(private readonly o: SessionOptions) {
-    this.config = {...o.config, ownerTelegramId: PLAYERS[0]!.id, devFakePlayers: true};
-    this.scheduler = new ManualScheduler(o.start);
+  constructor(private readonly print: (line: string) => void) {
     this.store = openStore(':memory:');
     for (const p of PLAYERS) {
-      this.store.users.seen({telegramId: p.id, firstName: p.name, languageCode: p.lang}, o.start);
+      this.store.users.seen({telegramId: p.id, firstName: p.name, languageCode: p.lang}, T0);
     }
     this.transport.onCall = (call, message) => this.show(call, message);
     this.core = this.build();
@@ -103,11 +93,10 @@ export class ConsoleSession {
     return `boardless[${this.current.n} ${this.current.name}]> `;
   }
 
-  /** One line of input. Resolves once everything it set off has happened; 'quit' ends the session. */
-  async line(input: string): Promise<'quit' | void> {
+  /** One line of the script. Resolves once everything it set off has happened. */
+  async line(input: string): Promise<void> {
     const text = input.trim();
     if (!text || text.startsWith('#')) return;
-    if (text === ':quit' || text === ':exit') return 'quit';
     try {
       if (text.startsWith(':')) await this.meta(text);
       else {
@@ -115,31 +104,27 @@ export class ConsoleSession {
         await this.settle();
       }
     } catch (err) {
-      this.o.print(`error: ${err instanceof Error ? err.message : String(err)}`);
+      this.print(`error: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
-  /** Stop the clock's timers (end of a scripted run). */
+  /** Stop the clock's timers (the end of a script). */
   close(): void {
     this.core.runner.stop();
     this.store.close();
   }
 
   private build(): Core {
-    const seeded = this.o.seeded;
-    const core = buildCore(this.config, {
+    const core = buildCore(CONFIG, {
       store: this.store,
       scheduler: this.scheduler,
-      log: (line) => this.o.print(`  · ${line}`),
+      log: (line) => this.print(`  · ${line}`),
       fakeDelay: () => 0,
       outbox: {now: () => this.scheduler.now(), sleep: () => Promise.resolve()},
-      ...(seeded
-        ? {
-            seed: () => `console-${++this.seeds}`,
-            code: () => String(this.nextCode++),
-            shuffle: <T>(items: readonly T[]) => [...items].reverse(),
-          }
-        : {}),
+      // The seeds the transcripts were recorded with, when they ran in the console: another name deals other roles.
+      seed: () => `console-${++this.seeds}`,
+      code: () => String(this.nextCode++),
+      shuffle: <T>(items: readonly T[]) => [...items].reverse(),
     });
     core.tables.setBotUsername('BoardlessTestBot');
     core.outbox.attach(this.transport);
@@ -153,8 +138,8 @@ export class ConsoleSession {
     );
     return {
       user,
-      lang: langFor(user.lang, user.language_code, this.config.defaultLang),
-      owner: user.telegram_id === this.config.ownerTelegramId,
+      lang: langFor(user.lang, user.language_code, CONFIG.defaultLang),
+      owner: user.telegram_id === CONFIG.ownerTelegramId,
     };
   }
 
@@ -175,7 +160,7 @@ export class ConsoleSession {
         return;
       }
     }
-    this.o.print('(stopped after 500 rounds: something keeps moving)');
+    this.print('(stopped after 500 rounds: something keeps moving)');
   }
 
   /**
@@ -203,17 +188,15 @@ export class ConsoleSession {
   private async meta(text: string): Promise<void> {
     const [cmd, ...args] = text.split(/\s+/);
     switch (cmd) {
-      case ':help':
-        return this.o.print(HELP);
       case ':as': {
         const p = this.player(args[0]);
-        if (!p) return this.o.print('usage: :as <1-10|name>');
+        if (!p) return this.print('usage: :as <1-10|name>');
         this.current = p;
-        return this.o.print(`now ${p.n} ${p.name}`);
+        return this.print(`now ${p.n} ${p.name}`);
       }
       case ':new': {
         const [game, count] = args;
-        if (!game) return this.o.print('usage: :new <game> [players]');
+        if (!game) return this.print('usage: :new <game> [players]');
         await this.line(`/new ${game}`);
         const code = this.tableOf(this.current)?.code;
         if (!code) return;
@@ -221,7 +204,7 @@ export class ConsoleSession {
       }
       case ':join': {
         const [code, count] = args;
-        if (!code) return this.o.print('usage: :join <code> [players]');
+        if (!code) return this.print('usage: :join <code> [players]');
         return this.join(code, Number(count ?? 1));
       }
       case ':tap':
@@ -229,39 +212,32 @@ export class ConsoleSession {
         return this.tap(text.slice(cmd.length).trim() || undefined);
       case ':auto':
         this.auto = args[0] === undefined ? !this.auto : args[0] === 'on';
-        this.o.print(`auto ${this.auto ? 'on: everyone but you plays their turns' : 'off'}`);
+        this.print(`auto ${this.auto ? 'on: everyone but you plays their turns' : 'off'}`);
         return this.settle();
       case ':edits':
         this.edits = args[0] === undefined ? !this.edits : args[0] === 'on';
-        return this.o.print(`edits ${this.edits ? 'printed in full' : 'one line each'}`);
+        return this.print(`edits ${this.edits ? 'printed in full' : 'one line each'}`);
       case ':views':
         return this.views();
-      case ':chat':
-        return this.chat(this.player(args[0]));
       case ':wait': {
         const seconds = Number(args[0]);
-        if (!Number.isFinite(seconds) || seconds < 0) return this.o.print('usage: :wait <seconds>');
+        if (!Number.isFinite(seconds) || seconds < 0) return this.print('usage: :wait <seconds>');
         this.scheduler.advance(seconds * 1000);
-        this.o.print(`(${seconds} s later)`);
-        return this.settle();
-      }
-      case ':sweep': {
-        const {closed} = this.core.tables.sweep();
-        this.o.print(`(idle sweep: ${closed} table(s) closed)`);
+        this.print(`(${seconds} s later)`);
         return this.settle();
       }
       case ':restart': {
         // The process dies: its timers, its game cache and anything still queued are gone. A new one starts on
         // the same database, and Telegram (the memory transport) still has every chat.
-        this.o.print('(the bot restarts)');
+        this.print('(the bot restarts)');
         this.core.runner.stop();
         this.core = this.build();
         const {resumed, ended} = this.core.runner.recover(this.scheduler.now());
         await this.settle();
-        return this.o.print(`(recovered: ${resumed} game(s) resumed, ${ended} ended)`);
+        return this.print(`(recovered: ${resumed} game(s) resumed, ${ended} ended)`);
       }
       default:
-        this.o.print(`unknown meta-command ${cmd ?? ''}: try :help`);
+        this.print(`unknown meta-command ${cmd ?? ''}: see test/transcripts/README.md`);
     }
   }
 
@@ -287,7 +263,7 @@ export class ConsoleSession {
    * (the newest button whose label contains the text).
    */
   private async tap(ref: string | undefined): Promise<void> {
-    if (!ref) return this.o.print('usage: :tap <n> | <message>.<n> | <label>');
+    if (!ref) return this.print('usage: :tap <n> | <message>.<n> | <label>');
     const newestFirst = [...this.transport.messages(this.current.id)].reverse();
     const buttons = (x: MemoryMessage) => (x.message.buttons ?? []).flat();
     let target: MemoryMessage | undefined;
@@ -302,7 +278,7 @@ export class ConsoleSession {
       target = newestFirst.find((x) => buttons(x).some((b) => b.label.includes(ref)));
       button = target ? buttons(target).find((b) => b.label.includes(ref)) : undefined;
     }
-    if (!target || !button) return this.o.print('no such button');
+    if (!target || !button) return this.print('no such button');
     if (!('data' in button)) {
       const what =
         'copyText' in button
@@ -310,29 +286,22 @@ export class ConsoleSession {
           : 'url' in button
             ? `opens ${button.url}`
             : 'does nothing';
-      return this.o.print(`  (${button.label} ${what})`);
+      return this.print(`  (${button.label} ${what})`);
     }
     const answer = this.core.app.press(this.caller(this.current), button.data, target.id);
-    if (answer.text) this.o.print(`  💬 ${answer.alert ? 'popup' : 'toast'}: ${answer.text}`);
+    if (answer.text) this.print(`  💬 ${answer.alert ? 'popup' : 'toast'}: ${answer.text}`);
     await this.settle();
   }
 
   private views(): void {
     const table = this.tableOf(this.current);
-    if (!table) return this.o.print('(not at a table)');
+    if (!table) return this.print('(not at a table)');
     const boards = this.core.runner.boards(table.id, 'zh');
-    if (boards.length === 0) return this.o.print('(no game is being played at this table)');
+    if (boards.length === 0) return this.print('(no game is being played at this table)');
     for (const {seat, text} of boards) {
-      this.o.print(`── seat ${seat}`);
-      for (const line of text.split('\n')) this.o.print(`  │ ${line}`);
+      this.print(`── seat ${seat}`);
+      for (const line of text.split('\n')) this.print(`  │ ${line}`);
     }
-  }
-
-  private chat(p: Player | undefined): void {
-    if (!p) return this.o.print('usage: :chat [1-10|name]');
-    const messages = this.transport.messages(p.id).slice(-8);
-    this.o.print(`── the last ${messages.length} message(s) of ${p.n} ${p.name}`);
-    for (const m of messages) this.printMessage(`#${m.id}${m.pinned ? ' 📌' : ''}`, m.message);
   }
 
   /** Every call the transport made, as the chat's owner would see it. */
@@ -347,26 +316,26 @@ export class ConsoleSession {
         );
       case 'edit':
         if (this.edits) return this.printMessage(`${who} ✏️ #${message.id}`, message.message);
-        return this.o.print(`${who} ✏️ #${message.id}: ${message.message.text.split('\n')[0]}`);
+        return this.print(`${who} ✏️ #${message.id}: ${message.message.text.split('\n')[0]}`);
       case 'pin':
-        return this.o.print(`${who} 📌 #${message.id}`);
+        return this.print(`${who} 📌 #${message.id}`);
       case 'unpin':
-        return this.o.print(`${who} unpinned #${message.id}`);
+        return this.print(`${who} unpinned #${message.id}`);
       case 'delete':
-        return this.o.print(`${who} 🗑 #${message.id}`);
+        return this.print(`${who} 🗑 #${message.id}`);
     }
   }
 
   private printMessage(head: string, message: UiMessage): void {
-    this.o.print(head);
+    this.print(head);
     // A picture by its asset id (the file path differs per machine: the transcripts must not).
     if (message.photo) {
-      this.o.print(`  │ 🖼 ${message.photo.asset}${message.photo.spoiler ? ' (blurred)' : ''}`);
+      this.print(`  │ 🖼 ${message.photo.asset}${message.photo.spoiler ? ' (blurred)' : ''}`);
     }
-    for (const line of withSpoilers(message).split('\n')) this.o.print(`  │ ${line}`);
+    for (const line of withSpoilers(message).split('\n')) this.print(`  │ ${line}`);
     let n = 0;
     for (const row of message.buttons ?? []) {
-      this.o.print(`  │ ${row.map((b) => `[${++n} ${label(b)}]`).join(' ')}`);
+      this.print(`  │ ${row.map((b) => `[${++n} ${label(b)}]`).join(' ')}`);
     }
   }
 }

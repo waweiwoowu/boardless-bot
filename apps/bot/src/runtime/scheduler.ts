@@ -1,6 +1,6 @@
 /**
- * Time for the runtime: deadlines, fake players' moves and the idle sweeps all go through this, so the tests and the
- * console can drive time by hand ({@link ManualScheduler}) while the bot uses the real clock.
+ * Time for the runtime: deadlines, fake players' moves and the idle sweeps all go through this, so the tests can drive
+ * time by hand ({@link ManualScheduler}) while the bot uses the real clock.
  */
 export interface Scheduler {
   now(): number;
@@ -27,7 +27,7 @@ interface ManualTimer {
 
 /**
  * A clock that only moves when told: `advance(ms)` runs every timer that falls due on the way, in time order (a
- * timer a timer sets runs too, if it falls due in the window). Used by the tests and the console's scripted mode.
+ * timer a timer sets runs too, if it falls due in the window). Used by the tests.
  */
 export class ManualScheduler implements Scheduler {
   private clock: number;

@@ -19,11 +19,10 @@ art/
 .env
 .env.*
 config/
-# Docs, scripts, compose files and the dev-only console (P1): the build doesn't need them.
+# Docs, scripts and compose files: the build doesn't need them.
 **/*.md
 docs/
 scripts/
-apps/console/
 docker-compose*.yml
 *.log
 .DS_Store

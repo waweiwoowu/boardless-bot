@@ -22,7 +22,7 @@ export function testConfig(overrides: Partial<BotConfig> = {}): BotConfig {
     outboxMaxCallsPerSec: 1000,
     backupKeepDays: 14,
     artDir: '/unused-art',
-    // No LLM: the static list only, as in the console (a test that wants one hands buildCore a mock).
+    // No LLM: the static list only (a test that wants one hands buildCore a mock).
     wordgenLlm: undefined,
     wordgenLlmFallback: undefined,
     wordgenLlmTimeoutMs: 60_000,

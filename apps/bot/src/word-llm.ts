@@ -13,8 +13,8 @@ type CompletionParams = OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStr
 
 /**
  * 誰是臥底's word generator's LLMs (6b, Q50: local only, a primary and a fallback): the OpenAI SDK pointed at each
- * server, as wordgen's minimal client, behind the reference's `FailoverLlm`. Built by `index.ts` only — the console and
- * the tests never reach an LLM: `buildCore` gets this, or nothing.
+ * server, as wordgen's minimal client, behind the reference's `FailoverLlm`. Built by `index.ts` only — the tests never
+ * reach an LLM: `buildCore` gets this, or nothing.
  */
 
 /** The SDK as wordgen's client: the request is wordgen's subset of the SDK's, plus the server's extra body fields. */
