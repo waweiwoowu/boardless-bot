@@ -10,24 +10,18 @@ import {
   type DevStance,
   type GameDef,
   type GameEvent,
-  type GameRegistry,
   type Lang,
   type Outcome,
   type Prompt,
   type Rejection,
-  type RenderContext,
   type SeatInfo,
   type UiButton,
   type UiMessage,
 } from '@boardless/engine';
-import type {AssetCatalog} from '../art/catalog.js';
-import {errorText, type Log} from '../log.js';
-import type {Store} from '../store/database.js';
+import {errorText} from '../log.js';
 import type {GameRow} from '../store/games.js';
-import type {UiKind} from '../store/ui-messages.js';
 import {displayName, type UserRow} from '../store/users.js';
 import {tableCopy, type TableCopy} from '../tables/copy.js';
-import {langFor} from '../copy/i18n.js';
 import {
   bindOptions,
   encodeCallback,
@@ -35,7 +29,7 @@ import {
   withoutButtons,
   type CallbackData,
 } from '../transport/callback.js';
-import type {Outbox, Slot, Track} from '../transport/outbox.js';
+import type {Slot} from '../transport/outbox.js';
 import {
   hostIdle,
   renderContext,
@@ -43,74 +37,19 @@ import {
   type Audience,
   type TableContext,
 } from './context.js';
-import type {Content, ContentPrepare, ContentRequest, ContentSources} from './content.js';
+import type {Content, ContentRequest} from './content.js';
 import {pickPicture} from '../art/pictures.js';
-import type {Scheduler} from './scheduler.js';
+import {DevView} from './dev.js';
+import {
+  Runtime,
+  type DispatchResult,
+  type GameEnd,
+  type LiveGame,
+  type PressResult,
+  type RunnerOptions,
+} from './live.js';
 
-/** A game being played: its row, its rules and UI, and its state rebuilt from the log (03 §9: cached in memory). */
-interface LiveGame {
-  game: GameRow;
-  def: GameDef;
-  state: unknown;
-  /** The last event's seq. */
-  seq: number;
-  phase: string;
-}
-
-export type DispatchResult =
-  | {ok: true; events: readonly GameEvent[]; ended: boolean}
-  | {ok: false; reason: 'stale' | 'no_game'}
-  | {ok: false; reason: 'rejected'; rejection: Rejection};
-
-/** What a button press on a game prompt came to, for the callback's answer. */
-export type PressResult =
-  {kind: 'ok'; toast: string} | {kind: 'rejected'; text: string} | {kind: 'stale'};
-
-/** A game ended: finished (`aborted` null), or ended early for a reason (host_ended, idle, rules_changed…). */
-export interface GameEnd {
-  tableId: number;
-  gameId: number;
-  aborted: string | null;
-}
-
-export interface RunnerOptions {
-  store: Store;
-  /** Every game's images (the 🖼 role picture). Absent: no pictures (some tests). */
-  assets?: AssetCatalog;
-  games: GameRegistry;
-  outbox: Outbox;
-  scheduler: Scheduler;
-  log: Log;
-  defaultLang: Lang;
-  /** The time zone a deadline's clock time is shown in (`TZ`). Default Asia/Taipei. */
-  tz?: string;
-  /** 128 crypto-random bits per game by default (03 §6); the tests pass a fixed source. */
-  seed?: () => string;
-  /** After a game's end has been committed: the table service shows the post-game card. */
-  onGameEnded?: (end: GameEnd) => void;
-  /** After every accepted dispatch, a start and a recovery: the dev tools' fake players take their turn. */
-  onAfterDispatch?: (gameId: number) => void;
-  /** How long a new game shows each chat its role card alone ({@link INTRO_MS}); 0 = no intro (most tests). */
-  introMs?: number;
-  /** Whether a finished game shows each chat its result alone first (the outro); off in most tests. Default: on. */
-  outro?: boolean;
-  /** A chat's outro is over: the table service shows it the post-game card. */
-  onOutroDone?: (tableId: number, chatId: number) => void;
-  /**
-   * The owner's chat when the dev tools are on (never in prod): their board carries the 矛盾 buttons while their seat
-   * has one set (16), and — with {@link devSight} — the fake players' roles.
-   */
-  devOwner?: number;
-  /** Whether the owner's 🔮 透視 is on (16, dev only): their board lists the fake players' roles. */
-  devSight?: () => boolean;
-  /**
-   * The content a game's deal may need, by kind (P6: `wordPair`, 誰是臥底's word pair): asked in {@link start}
-   * before the game's `setup`. A game whose kind has no source here can't start.
-   */
-  content?: ContentSources;
-  /** What a kind of content needs before a start (6b: a custom theme's batch), by kind: {@link prepare}. */
-  prepare?: Readonly<Record<string, ContentPrepare>>;
-}
+export type {DispatchResult, GameEnd, PressResult, RunnerOptions} from './live.js';
 
 /**
  * A new game opens with each chat's role card alone, with ▶️ 看好了，繼續: the board, the sections and the prompts
@@ -193,8 +132,6 @@ function assertNamespace(prompt: Prompt<unknown>): void {
  * player's chat back in line, marking the boards "🔄".
  */
 export class GameRunner {
-  private readonly live = new Map<number, LiveGame>();
-  private readonly byTable = new Map<number, number>();
   private readonly timers = new Map<number, unknown[]>();
   /** Games whose intro is still running (in memory: a restart lines every chat up anyway). */
   private readonly intros = new Map<number, Intro>();
@@ -227,8 +164,12 @@ export class GameRunner {
    */
   private readonly refusals = new Map<string, Rejection>();
   private readonly clock: Intl.DateTimeFormat;
+  /** The shared context and the parts (05 §3): each part reaches the others through it. */
+  private readonly rt: Runtime;
 
   constructor(private readonly o: RunnerOptions) {
+    this.rt = new Runtime(o, this);
+    this.rt.dev = new DevView(this.rt);
     this.clock = new Intl.DateTimeFormat('en-GB', {
       timeZone: o.tz ?? 'Asia/Taipei',
       hour: '2-digit',
@@ -240,12 +181,12 @@ export class GameRunner {
 
   /** The game being played at a table, if any. */
   gameOf(tableId: number): number | undefined {
-    return this.byTable.get(tableId);
+    return this.rt.byTable.get(tableId);
   }
 
   /** How many games are being played (for `/health`). */
   count(): number {
-    return this.live.size;
+    return this.rt.live.size;
   }
 
   /**
@@ -282,7 +223,7 @@ export class GameRunner {
     if (table.status !== 'lobby' && table.status !== 'finished') {
       throw new Error(`table ${table.code} is ${table.status}: a game can't start`);
     }
-    if (this.byTable.has(tableId)) throw new Error(`table ${table.code} already has a game`);
+    if (this.rt.byTable.has(tableId)) throw new Error(`table ${table.code} already has a game`);
     const def = this.o.games.get(table.game_type);
     if (!def) throw new Error(`table ${table.code} plays an unknown game: ${table.game_type}`);
     const {module} = def;
@@ -344,8 +285,8 @@ export class GameRunner {
       return created;
     });
     const live: LiveGame = {game, def, state, seq: events.length, phase: module.phase(state)};
-    this.live.set(game.id, live);
-    this.byTable.set(tableId, game.id);
+    this.rt.live.set(game.id, live);
+    this.rt.byTable.set(tableId, game.id);
     this.o.log(`[game] ${table.code} g${game.id} started: ${module.id}, ${seats.length} players`);
     if (dev) {
       // Which seats the dev tools touched, never the role: the log stays as masked as a game's (S6).
@@ -399,7 +340,7 @@ export class GameRunner {
       beforeEffects?: (ended: boolean) => void;
     },
   ): DispatchResult {
-    const live = this.live.get(gameId);
+    const live = this.rt.live.get(gameId);
     if (!live) return {ok: false, reason: 'no_game'};
     const {store} = this.o;
     const {module} = live.def;
@@ -480,7 +421,7 @@ export class GameRunner {
    * only an option the presser's seat is offered right now — the action comes from the prompt, never the button.
    */
   press(user: UserRow, cb: CallbackData, lang: Lang, now: number): PressResult {
-    const seated = this.seatOf(user, cb.code);
+    const seated = this.rt.seatOf(user, cb.code);
     if (!seated) return {kind: 'stale'};
     const {live, seat, step} = seated;
     if (cb.step !== step) return {kind: 'stale'};
@@ -524,7 +465,7 @@ export class GameRunner {
    * reply. False when the text isn't for the game (or the user isn't playing), so the router can try other things.
    */
   typed(user: UserRow, text: string, lang: Lang, now: number): boolean {
-    const seated = this.seatOf(user);
+    const seated = this.rt.seatOf(user);
     if (!seated) return false;
     const {live, seat} = seated;
     const action = live.def.module.parseText?.(live.state, seat, text);
@@ -539,7 +480,7 @@ export class GameRunner {
    * unknown command.
    */
   command(user: UserRow, name: string, args: string, lang: Lang, now: number): boolean {
-    const seated = this.seatOf(user);
+    const seated = this.rt.seatOf(user);
     if (!seated) return false;
     const {live, seat} = seated;
     const {module} = live.def;
@@ -552,7 +493,7 @@ export class GameRunner {
 
   /** The game commands a user may type now: their game's, while they are seated at it ("did you mean /boom?"). */
   commandsOf(user: UserRow): readonly string[] {
-    return this.seatOf(user)?.live.def.module.commands ?? [];
+    return this.rt.seatOf(user)?.live.def.module.commands ?? [];
   }
 
   /** A typed move (or the game's refusal of the text), dispatched with a short silent reply. */
@@ -597,7 +538,7 @@ export class GameRunner {
       : result.reason === 'rejected'
         ? this.refusalText(live, seat, result.rejection, lang)
         : tableCopy(lang).gameMissing();
-    say(reply, !this.live.has(live.game.id));
+    say(reply, !this.rt.live.has(live.game.id));
   }
 
   /**
@@ -606,7 +547,7 @@ export class GameRunner {
    * second press replaces it. Returns the toast, or undefined for a stale press.
    */
   roleImage(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
-    const seated = this.seatOf(user, cb.code);
+    const seated = this.rt.seatOf(user, cb.code);
     if (!seated) return this.roleImageFinished(user, cb, lang);
     if (cb.step < seated.live.game.start_step) return undefined;
     const {live, seat} = seated;
@@ -626,7 +567,7 @@ export class GameRunner {
         protect: true,
         silent: true,
       },
-      {track: this.track(live, a, ctx.table.step), fresh: true, previous: 'delete'},
+      {track: this.rt.track(live, a, ctx.table.step), fresh: true, previous: 'delete'},
     );
     this.o.scheduler.clearTimeout(this.imageTimers.get(a.chatId));
     this.imageTimers.set(
@@ -649,7 +590,7 @@ export class GameRunner {
   private roleImageFinished(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     if (user.active_table_id === null) return undefined;
     const table = this.o.store.tables.get(user.active_table_id);
-    if (!table || table.code !== cb.code || this.byTable.has(table.id)) return undefined;
+    if (!table || table.code !== cb.code || this.rt.byTable.has(table.id)) return undefined;
     const last = this.lastFinished(table.id);
     if (!last || cb.step < last.game.start_step) return undefined;
     const played = this.o.store.games
@@ -692,7 +633,7 @@ export class GameRunner {
    * refusal in person, it says that refusal's reason once instead ({@link refusalText}).
    */
   peek(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
-    const seated = this.seatOf(user, cb.code);
+    const seated = this.rt.seatOf(user, cb.code);
     if (!seated) return this.peekFinished(user, cb, lang);
     if (cb.step < seated.live.game.start_step) return undefined;
     const {live, seat} = seated;
@@ -715,8 +656,8 @@ export class GameRunner {
    * message instead.
    */
   askEnd(tableId: number, chatId: number, ask: boolean): boolean {
-    const gameId = this.byTable.get(tableId);
-    const live = gameId === undefined ? undefined : this.live.get(gameId);
+    const gameId = this.rt.byTable.get(tableId);
+    const live = gameId === undefined ? undefined : this.rt.live.get(gameId);
     if (!live) return false;
     const key = `${live.game.id}:${chatId}`;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
@@ -724,8 +665,8 @@ export class GameRunner {
     if (!a || this.held(live, a)) return false;
     if (ask) this.ending.add(key);
     else this.ending.delete(key);
-    this.o.outbox.show(this.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
-      track: this.track(live, a, ctx.table.step),
+    this.o.outbox.show(this.rt.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
+      track: this.rt.track(live, a, ctx.table.step),
     });
     return true;
   }
@@ -738,7 +679,7 @@ export class GameRunner {
   private peekFinished(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     if (user.active_table_id === null) return undefined;
     const table = this.o.store.tables.get(user.active_table_id);
-    if (!table || table.code !== cb.code || this.byTable.has(table.id)) return undefined;
+    if (!table || table.code !== cb.code || this.rt.byTable.has(table.id)) return undefined;
     const last = this.lastFinished(table.id);
     if (!last || cb.step < last.game.start_step || !last.def.ui.peek) return undefined;
     const played = this.o.store.games
@@ -757,7 +698,7 @@ export class GameRunner {
    * then every board and prompt is closed and every seat told why (unless the table itself is closing).
    */
   abort(gameId: number, reason: string, now: number): void {
-    const live = this.live.get(gameId);
+    const live = this.rt.live.get(gameId);
     if (!live) return;
     const {store} = this.o;
     store.transaction(() => {
@@ -781,13 +722,13 @@ export class GameRunner {
       const view = module.view(live.state, {seat: a.seat});
       const board = withoutButtons(ui.board(view, rc));
       this.o.outbox.show(
-        this.slot(ctx, a, 'board'),
+        this.rt.slot(ctx, a, 'board'),
         {...board, text: `${board.text}\n${copy.gameEndedBoard()}`, silent: true},
-        {track: this.track(live, a, ctx.table.step)},
+        {track: this.rt.track(live, a, ctx.table.step)},
       );
       for (const p of module.prompts(live.state, a.seat)) {
         this.o.outbox.retire(
-          this.slot(ctx, a, 'prompt', p.key),
+          this.rt.slot(ctx, a, 'prompt', p.key),
           closedPrompt(ui.prompt(p, view, rc), copy),
         );
       }
@@ -803,14 +744,14 @@ export class GameRunner {
 
   /** Redraw every board and section of a table (a name, the host or a seat's state changed). */
   refresh(tableId: number): void {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live) return;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     for (const a of ctx.audience) {
       // A chat still on its role card gets its board when the intro ends.
       if (this.held(live, a)) continue;
-      this.o.outbox.show(this.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
-        track: this.track(live, a, ctx.table.step),
+      this.o.outbox.show(this.rt.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
+        track: this.rt.track(live, a, ctx.table.step),
       });
       this.sections(live, ctx, a);
     }
@@ -818,7 +759,7 @@ export class GameRunner {
 
   /** `/table` during a game: the board (pinned), the sections and the open prompts again, at the bottom of the chat. */
   resend(tableId: number, chatId: number): void {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live) return;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
@@ -833,22 +774,22 @@ export class GameRunner {
    * the intro only tidies the card (a restart leaves its button behind).
    */
   ready(tableId: number, chatId: number): void {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live) return;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return;
     if (this.held(live, a)) return this.release(live, a.chatId);
     if (live.def.ui.roleCard) {
-      this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
-        track: this.track(live, a, ctx.table.step),
+      this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+        track: this.rt.track(live, a, ctx.table.step),
       });
     }
   }
 
   /** `/role`: the role card again, at the bottom of the chat (the old one deleted). False when there is none. */
   role(tableId: number, chatId: number): boolean {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live?.def.ui.roleCard) return false;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
@@ -856,9 +797,9 @@ export class GameRunner {
     // At the bottom of the chat, below the sections: the card says how to line them up again.
     const card = this.roleCard(live, ctx, a);
     this.o.outbox.show(
-      this.slot(ctx, a, 'role'),
+      this.rt.slot(ctx, a, 'role'),
       {...card, text: `${card.text}\n${tableCopy(a.lang).tableHint()}`},
-      {track: this.track(live, a, ctx.table.step), fresh: true, previous: 'delete'},
+      {track: this.rt.track(live, a, ctx.table.step), fresh: true, previous: 'delete'},
     );
     return true;
   }
@@ -873,7 +814,7 @@ export class GameRunner {
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return false;
     let messages: UiMessage[] = [];
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (live) {
       if (!live.def.ui.history) return false;
       const view = live.def.module.view(live.state, {seat: a.seat});
@@ -920,7 +861,7 @@ export class GameRunner {
    * is back after being unreachable, when the owner takes another seat (`/dev as`), and after `/lang`.
    */
   resync(tableId: number, opts: {chatId?: number; recovered?: boolean} = {}): void {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live) return;
     const {store} = this.o;
     const {module, ui} = live.def;
@@ -933,7 +874,7 @@ export class GameRunner {
         this.release(live, a.chatId);
         continue;
       }
-      const track = this.track(live, a, step);
+      const track = this.rt.track(live, a, step);
       const copy = tableCopy(a.lang);
       // A role picture a restart left behind (its timer is gone): deleted now.
       this.dropImage(tableId, a.chatId);
@@ -941,7 +882,7 @@ export class GameRunner {
       if (ui.roleCard) {
         // Another game's or seat's card is replaced; this one is edited (a language, or ▶️ left by a restart).
         const same = role && role.game_id === live.game.id && role.seat_no === a.seat;
-        this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+        this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
           track,
           fresh: !same,
         });
@@ -949,7 +890,7 @@ export class GameRunner {
       const board = store.ui.live(a.chatId, tableId, 'board');
       const freshBoard = !board || board.game_id !== live.game.id;
       this.o.outbox.show(
-        this.slot(ctx, a, 'board'),
+        this.rt.slot(ctx, a, 'board'),
         this.board(live, ctx, a, {recovered: opts.recovered ?? false}),
         {track, fresh: freshBoard, pin: freshBoard},
       );
@@ -968,13 +909,17 @@ export class GameRunner {
       for (const row of rows) {
         const key = row.prompt_key ?? '';
         if (want.some((p) => p.key === key) && current(key) === row) continue;
-        this.o.outbox.retire(this.slot(ctx, a, 'prompt', key), {text: copy.promptClosed()});
+        this.o.outbox.retire(this.rt.slot(ctx, a, 'prompt', key), {text: copy.promptClosed()});
       }
       for (const p of want) {
-        this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
-          track,
-          fresh: current(p.key) === undefined,
-        });
+        this.o.outbox.show(
+          this.rt.slot(ctx, a, 'prompt', p.key),
+          this.prompt(live, ctx, a, p, view),
+          {
+            track,
+            fresh: current(p.key) === undefined,
+          },
+        );
       }
     }
   }
@@ -1022,7 +967,7 @@ export class GameRunner {
     }
     // A table left marked playing without a game (a crash between two commits) is finished.
     for (const table of store.tables.open()) {
-      if (table.status === 'playing' && !this.byTable.has(table.id)) {
+      if (table.status === 'playing' && !this.rt.byTable.has(table.id)) {
         store.tables.setStatus(table.id, 'finished', now);
       }
     }
@@ -1035,7 +980,7 @@ export class GameRunner {
    * waits only for seats that left, their defaults apply at once — nobody is coming back to act for them.
    */
   seatLeft(tableId: number, seat: number, now: number): void {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live) return;
     const action = live.def.module.leave?.(live.state, seat);
     if (action !== undefined) {
@@ -1045,7 +990,7 @@ export class GameRunner {
       } catch (err) {
         this.o.log(`[game] g${live.game.id} seat ${seat} left: ${errorText(err)}`);
       }
-      if (!this.live.has(live.game.id)) return; // it ended the game
+      if (!this.rt.live.has(live.game.id)) return; // it ended the game
     }
     this.refresh(tableId);
     this.arm(live);
@@ -1053,7 +998,7 @@ export class GameRunner {
 
   /** The seats that left which the host may take out of the game now (Q22: 🚪 on the host's board). */
   removable(tableId: number): number[] {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     const remove = live?.def.module.remove;
     if (!live || !remove) return [];
     return this.o.store.seats
@@ -1067,35 +1012,25 @@ export class GameRunner {
    * the host (Werewolf: out, as a death). Answered by state: stale when the seat can't be taken out now.
    */
   removeSeat(tableId: number, seat: number, now: number): DispatchResult {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live || !this.removable(tableId).includes(seat)) return {ok: false, reason: 'stale'};
     const action = live.def.module.remove!(live.state, seat)!;
     return this.dispatch(live.game.id, 'host', action, {now});
   }
 
-  /**
-   * The 矛盾 on a seat (16): its stance, null when it is off — or undefined when it was never set there (or the table
-   * has no game with one now).
-   */
+  /** The 矛盾 on a seat (16): its stance, null when off, undefined when never set (or no game). */
   stanceOf(tableId: number, seat: number): DevStance | null | undefined {
-    const live = this.liveAt(tableId);
-    return live?.def.module.stances?.(live.state).find((s) => s.seat === seat)?.stance;
+    return this.rt.dev.stanceOf(tableId, seat);
   }
 
-  /**
-   * Set the 矛盾 on a seat (16): the game's `stance`, dispatched as the system — the dev tools' own move (no prompt
-   * offers it). `no_game` when the table has no game with one now.
-   */
+  /** Set the 矛盾 on a seat (16), dispatched as the system. `no_game` when the table has no game with one. */
   setStance(tableId: number, seat: number, stance: DevStance | null, now: number): DispatchResult {
-    const live = this.liveAt(tableId);
-    const action = live?.def.module.stance?.(live.state, seat, stance);
-    if (!live || action === undefined) return {ok: false, reason: 'no_game'};
-    return this.dispatch(live.game.id, 'system', action, {now});
+    return this.rt.dev.setStance(tableId, seat, stance, now);
   }
 
   /** Give the fake players their cue without a dispatch (a seat changed hands: `/dev as`). */
   nudge(tableId: number): void {
-    const gameId = this.byTable.get(tableId);
+    const gameId = this.rt.byTable.get(tableId);
     if (gameId !== undefined) this.o.onAfterDispatch?.(gameId);
   }
 
@@ -1104,7 +1039,7 @@ export class GameRunner {
    * prompt that offers something. The host's 🔔 and a deadline's reminder go to them; ⏭️ applies their defaults.
    */
   awaited(gameId: number): number[] {
-    const live = this.live.get(gameId);
+    const live = this.rt.live.get(gameId);
     if (!live) return [];
     return live.def.module.awaited?.(live.state) ?? this.waiting(gameId);
   }
@@ -1114,7 +1049,7 @@ export class GameRunner {
    * buzzes. Returns how many chats were reminded (fake players have none).
    */
   remind(tableId: number): number {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live) return 0;
     return this.sendAgain(live, this.awaited(live.game.id));
   }
@@ -1128,7 +1063,7 @@ export class GameRunner {
     tableId: number,
     seat: number,
   ): {to: number[]; label: (lang: Lang) => string} | null | undefined {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live) return undefined;
     const {module, ui} = live.def;
     const route = module.talk
@@ -1148,13 +1083,13 @@ export class GameRunner {
 
   /** Whether whom the game awaits is a secret now (Werewolf's night): the host's controls mustn't follow it (F2). */
   waitSecret(tableId: number): boolean {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     return Boolean(live && live.def.module.waitSecret?.(live.state));
   }
 
   /** When the host's ⏭️ may apply the defaults now (the game's grace: Werewolf's night), if the phase has one. */
   skipAfter(tableId: number): number | undefined {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     return live?.def.module.skipAfter?.(live.state);
   }
 
@@ -1163,7 +1098,7 @@ export class GameRunner {
    * whom the game awaits is a secret, the question is asked even with nobody left to skip — its absence would say so.
    */
   skipText(tableId: number, chatId: number, lang: Lang): string | undefined {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live?.def.module.skip) return undefined;
     if (!live.def.module.skip(live.state) && !live.def.module.waitSecret?.(live.state)) {
       return undefined;
@@ -1184,7 +1119,7 @@ export class GameRunner {
    * secret, a skip with nobody left to skip does nothing and answers like one that did (F2).
    */
   skip(tableId: number, step: number, now: number): DispatchResult {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live) return {ok: false, reason: 'stale'};
     const action = live.def.module.skip?.(live.state);
     if (action !== undefined) return this.dispatch(live.game.id, 'host', action, {now, step});
@@ -1196,7 +1131,7 @@ export class GameRunner {
 
   /** Seats with something to do now (the fake players' cue): a prompt without options is a part already done. */
   waiting(gameId: number): number[] {
-    const live = this.live.get(gameId);
+    const live = this.rt.live.get(gameId);
     if (!live) return [];
     const seats: number[] = [];
     for (let seat = 1; seat <= live.game.player_count; seat++) {
@@ -1208,12 +1143,12 @@ export class GameRunner {
 
   /** Whether the game has its own fake-player policy (`autoplay`). */
   hasAutoplay(gameId: number): boolean {
-    return Boolean(this.live.get(gameId)?.def.module.autoplay);
+    return Boolean(this.rt.live.get(gameId)?.def.module.autoplay);
   }
 
   /** The table a game is played at, and the step it is at now. */
   where(gameId: number): {tableId: number; step: number} | undefined {
-    const live = this.live.get(gameId);
+    const live = this.rt.live.get(gameId);
     if (!live) return undefined;
     return {tableId: live.game.table_id, step: this.o.store.tables.get(live.game.table_id)!.step};
   }
@@ -1228,7 +1163,7 @@ export class GameRunner {
     attempt: number,
     now: number,
   ): 'acted' | 'idle' | 'rejected' | 'stale' {
-    const live = this.live.get(gameId);
+    const live = this.rt.live.get(gameId);
     if (!live) return 'stale';
     const {module} = live.def;
     const rng = deriveRng(live.game.seed, `fake:${seat}:${live.seq}:${attempt}`);
@@ -1248,7 +1183,7 @@ export class GameRunner {
 
   /** Every seat's board as text, fake players' included: the golden transcripts' `:views`. */
   boards(tableId: number, lang: Lang): Array<{seat: number; text: string}> {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live) return [];
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     return ctx.seats.map((s) => ({
@@ -1262,22 +1197,17 @@ export class GameRunner {
 
   /** Stop every timer (shutdown, or a test's simulated restart). The games stay in the database. */
   stop(): void {
-    for (const id of [...this.live.keys()]) this.disarm(id);
+    for (const id of [...this.rt.live.keys()]) this.disarm(id);
     for (const intro of this.intros.values()) this.o.scheduler.clearTimeout(intro.timer);
     this.intros.clear();
     for (const timer of this.imageTimers.values()) this.o.scheduler.clearTimeout(timer);
     this.imageTimers.clear();
     this.outros.clear();
-    this.live.clear();
-    this.byTable.clear();
+    this.rt.live.clear();
+    this.rt.byTable.clear();
   }
 
   // --- internals -------------------------------------------------------------------------------------------------
-
-  private liveAt(tableId: number): LiveGame | undefined {
-    const gameId = this.byTable.get(tableId);
-    return gameId === undefined ? undefined : this.live.get(gameId);
-  }
 
   /**
    * The content a game's deal needs (P6), from the bot's source of its kind; undefined for a game that needs none.
@@ -1291,21 +1221,6 @@ export class GameRunner {
     if (!source)
       throw new Error(`${def.module.id} needs ${kind} content, and this bot has no source`);
     return source(request);
-  }
-
-  /** The user's game and seat, if they are playing one — at the table `code` names, when given. */
-  private seatOf(
-    user: UserRow,
-    code?: string,
-  ): {live: LiveGame; seat: number; step: number} | undefined {
-    if (user.active_table_id === null) return undefined;
-    const live = this.liveAt(user.active_table_id);
-    if (!live) return undefined;
-    const table = this.o.store.tables.get(user.active_table_id);
-    if (!table || (code !== undefined && table.code !== code)) return undefined;
-    const seat = this.o.store.seats.ofUser(table.id, user.telegram_id);
-    if (!seat || seat.status === 'left') return undefined;
-    return {live, seat: seat.seat_no, step: table.step};
   }
 
   /** A past game's seats as they were played: the names from `game_players` (a fake player keeps its own). */
@@ -1333,8 +1248,8 @@ export class GameRunner {
       seq: rebuilt.seq,
       phase: def.module.phase(rebuilt.state),
     };
-    this.live.set(game.id, live);
-    this.byTable.set(game.table_id, game.id);
+    this.rt.live.set(game.id, live);
+    this.rt.byTable.set(game.table_id, game.id);
     this.resync(game.table_id, {recovered: true});
     this.arm(live);
     this.o.onAfterDispatch?.(game.id);
@@ -1404,7 +1319,7 @@ export class GameRunner {
       const copy = tableCopy(a.lang);
       for (const row of store.ui.liveOfTable(game.table_id, a.chatId)) {
         if (row.kind === 'prompt') {
-          this.o.outbox.retire(this.slot(ctx, a, 'prompt', row.prompt_key ?? ''), {
+          this.o.outbox.retire(this.rt.slot(ctx, a, 'prompt', row.prompt_key ?? ''), {
             text: copy.promptClosed(),
           });
         }
@@ -1456,10 +1371,10 @@ export class GameRunner {
     this.forgetRefusals(gameId);
     for (const key of [...this.records]) if (key.startsWith(`${gameId}:`)) this.records.delete(key);
     this.dealtArt.delete(gameId);
-    const live = this.live.get(gameId);
-    this.live.delete(gameId);
-    if (live && this.byTable.get(live.game.table_id) === gameId)
-      this.byTable.delete(live.game.table_id);
+    const live = this.rt.live.get(gameId);
+    this.rt.live.delete(gameId);
+    if (live && this.rt.byTable.get(live.game.table_id) === gameId)
+      this.rt.byTable.delete(live.game.table_id);
   }
 
   /**
@@ -1535,7 +1450,7 @@ export class GameRunner {
 
   /** The defaults for seats that left, dispatched as the system at the step they were due in. */
   private absentees(gameId: number, step: number): void {
-    const live = this.live.get(gameId);
+    const live = this.rt.live.get(gameId);
     if (!live || !this.onlyAbsent(live)) return;
     const action = live.def.module.skip?.(live.state);
     if (action === undefined) return;
@@ -1550,7 +1465,7 @@ export class GameRunner {
 
   /** Halfway to a deadline: the awaited seats' prompts of that kind again, so their phones buzz (04 §9). */
   private halfway(gameId: number, key: string, step: number): void {
-    const live = this.live.get(gameId);
+    const live = this.rt.live.get(gameId);
     const table = live && this.o.store.tables.get(live.game.table_id);
     if (!live || table?.step !== step) return;
     const seats = this.awaited(gameId).filter((seat) =>
@@ -1570,7 +1485,7 @@ export class GameRunner {
    * Silent edits; nothing if the phase moved on or the deadline did (the witch's window).
    */
   private countdown(gameId: number, key: string, step: number, at: number, left: number): void {
-    const live = this.live.get(gameId);
+    const live = this.rt.live.get(gameId);
     const table = live && this.o.store.tables.get(live.game.table_id);
     if (!live || table?.step !== step || this.deadlineOf(live, key)?.at !== at) return;
     this.countdowns.set(gameId, {step, key, at, left});
@@ -1580,9 +1495,13 @@ export class GameRunner {
       const view = live.def.module.view(live.state, {seat: a.seat});
       for (const p of live.def.module.prompts(live.state, a.seat)) {
         if (p.key !== key || !isOpen(p)) continue;
-        this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
-          track: this.track(live, a, step),
-        });
+        this.o.outbox.show(
+          this.rt.slot(ctx, a, 'prompt', p.key),
+          this.prompt(live, ctx, a, p, view),
+          {
+            track: this.rt.track(live, a, step),
+          },
+        );
       }
     }
   }
@@ -1590,18 +1509,6 @@ export class GameRunner {
   private disarm(gameId: number): void {
     for (const handle of this.timers.get(gameId) ?? []) this.o.scheduler.clearTimeout(handle);
     this.timers.delete(gameId);
-  }
-
-  private slot(ctx: TableContext, a: Audience, kind: UiKind, key?: string): Slot {
-    return {chatId: a.chatId, tableId: ctx.table.id, kind, ...(key === undefined ? {} : {key})};
-  }
-
-  private track(live: LiveGame, a: Audience, step: number): Track {
-    return {gameId: live.game.id, seat: a.seat, step};
-  }
-
-  private rc(ctx: TableContext, a: Audience): RenderContext {
-    return renderContext(ctx, a.lang, a.seat);
   }
 
   /** The pinned board: the game's, silent; the host's also carries 🏁 while the game runs. */
@@ -1613,10 +1520,10 @@ export class GameRunner {
   ): UiMessage {
     const copy = tableCopy(a.lang);
     const view = live.def.module.view(live.state, {seat: a.seat});
-    const board = withoutButtons(live.def.ui.board(view, this.rc(ctx, a)));
-    const playing = !opts.ended && this.live.has(live.game.id);
+    const board = withoutButtons(live.def.ui.board(view, this.rt.rc(ctx, a)));
+    const playing = !opts.ended && this.rt.live.has(live.game.id);
     // The owner's 🔮 (16, dev only) while the game runs: the fake players' roles under the board.
-    const sight = playing ? this.sightLines(live, ctx, a) : '';
+    const sight = playing ? this.rt.dev.sightLines(live, ctx, a) : '';
     const text = opts.recovered
       ? `${board.text}${sight}\n${copy.recovered()}`
       : `${board.text}${sight}`;
@@ -1630,7 +1537,7 @@ export class GameRunner {
       const claim = hostIdle(ctx.hostSeenAt, this.o.scheduler.now())
         ? [[button(copy.claimButton(), 'claim')]]
         : [];
-      const rows = [...claim, ...this.stanceRow(live, ctx, a)];
+      const rows = [...claim, ...this.rt.dev.stanceRow(live, ctx, a)];
       return rows.length > 0
         ? {...board, text, silent: true, buttons: rows}
         : {...board, text, silent: true};
@@ -1675,50 +1582,9 @@ export class GameRunner {
         ...nudge,
         ...out,
         [button(copy.endGameButton(), 'end')],
-        ...this.stanceRow(live, ctx, a),
+        ...this.rt.dev.stanceRow(live, ctx, a),
       ],
     };
-  }
-
-  /**
-   * The owner's 矛盾 (16), on their own board once their seat has one set (from the deal, `/dev shield` or
-   * `/dev spear`): 🔱 矛, 🛡️ 盾 and 關, ✓ on the one on now; a tap sets it. Answered by state (the step is the game's
-   * first), like 👁.
-   */
-  private stanceRow(live: LiveGame, ctx: TableContext, a: Audience): UiButton[][] {
-    if (this.o.devOwner === undefined || a.chatId !== this.o.devOwner) return [];
-    const entry = live.def.module.stances?.(live.state).find((s) => s.seat === a.seat);
-    if (!entry) return [];
-    const copy = tableCopy(a.lang);
-    const button = (stance: DevStance | null, arg: string): UiButton => ({
-      label: `${copy.devStanceButton(stance)}${entry.stance === stance ? ' ✓' : ''}`,
-      data: encodeCallback({ns: 'dv', code: ctx.table.code, step: live.game.start_step, arg}),
-    });
-    // 矛 before 盾, as the word reads (the owner's check, 2026-10-12).
-    return [[button('spear', 'gp'), button('shield', 'gs'), button(null, 'gn')]];
-  }
-
-  /**
-   * 🔮 透視 (16, dev only): with the owner's on, their board ends with the fake players' roles — a line per role, in the
-   * order the seats hold them, 💀 on a seat out of the game. Never a person's seat (a friend in a two-account check),
-   * never the owner's own; nothing once the game is over (the board shows every role then).
-   */
-  private sightLines(live: LiveGame, ctx: TableContext, a: Audience): string {
-    if (this.o.devOwner === undefined || a.chatId !== this.o.devOwner) return '';
-    if (!this.o.devSight?.()) return '';
-    const name = live.def.ui.roleName;
-    const held = live.def.module.seatRoles?.(live.state);
-    if (!name || !held) return '';
-    const fakes = new Set(ctx.infos.filter((i) => i.fake && i.seat !== a.seat).map((i) => i.seat));
-    const byRole = new Map<string, string[]>();
-    for (const {seat, role, out} of held) {
-      if (!fakes.has(seat)) continue;
-      byRole.set(role, [...(byRole.get(role) ?? []), `${seat}${out ? '💀' : ''}`]);
-    }
-    if (byRole.size === 0) return '';
-    const copy = tableCopy(a.lang);
-    const lines = [...byRole].map(([role, seats]) => copy.devSightLine(name(role, a.lang), seats));
-    return `\n\n${copy.devSightTitle()}\n${lines.join('\n')}`;
   }
 
   /** The role card: spoilered and protected by the game's UI, plus the 👁 button when it can show a popup (S5). */
@@ -1744,7 +1610,7 @@ export class GameRunner {
 
   private roleCard(live: LiveGame, ctx: TableContext, a: Audience): UiMessage {
     const {ui, module} = live.def;
-    const card = ui.roleCard!(module.view(live.state, {seat: a.seat}), this.rc(ctx, a));
+    const card = ui.roleCard!(module.view(live.state, {seat: a.seat}), this.rt.rc(ctx, a));
     // 👁, and 🖼 beside it when the game has a picture for this seat's role — every role has one, its placeholder at
     // least, so 🖼 is on every role card alike.
     const peek = this.peekRow(live, ctx, a);
@@ -1796,7 +1662,7 @@ export class GameRunner {
     view: unknown,
   ): UiMessage {
     assertNamespace(p);
-    const message = bindOptions(live.def.ui.prompt(p, view, this.rc(ctx, a)), {
+    const message = bindOptions(live.def.ui.prompt(p, view, this.rt.rc(ctx, a)), {
       ns: p.ns,
       code: ctx.table.code,
       step: ctx.table.step,
@@ -1846,11 +1712,15 @@ export class GameRunner {
       }
       const view = live.def.module.view(live.state, {seat: a.seat});
       for (const p of open) {
-        this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
-          track: this.track(live, a, ctx.table.step),
-          fresh: true,
-          previous: 'delete',
-        });
+        this.o.outbox.show(
+          this.rt.slot(ctx, a, 'prompt', p.key),
+          this.prompt(live, ctx, a, p, view),
+          {
+            track: this.rt.track(live, a, ctx.table.step),
+            fresh: true,
+            previous: 'delete',
+          },
+        );
       }
       if (open.length > 0) reminded += 1;
     }
@@ -1879,8 +1749,8 @@ export class GameRunner {
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return;
     if (live.def.ui.roleCard) {
-      this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
-        track: this.track(live, a, ctx.table.step),
+      this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+        track: this.rt.track(live, a, ctx.table.step),
       });
     }
     // The last game's final board stays in the chat, unpinned, as at any start.
@@ -1889,7 +1759,7 @@ export class GameRunner {
 
   /** The intro's time is up: every chat still on its role card gets the rest. */
   private endIntro(gameId: number): void {
-    const live = this.live.get(gameId);
+    const live = this.rt.live.get(gameId);
     const intro = this.intros.get(gameId);
     if (!live || !intro) return;
     for (const chatId of [...intro.chats]) this.release(live, chatId);
@@ -1904,8 +1774,8 @@ export class GameRunner {
     const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
     for (const a of ctx.audience) {
       if (!intro.chats.has(a.chatId) || !live.def.ui.roleCard) continue;
-      this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
-        track: this.track(live, a, ctx.table.step),
+      this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+        track: this.rt.track(live, a, ctx.table.step),
       });
     }
     return intro.chats;
@@ -1921,8 +1791,8 @@ export class GameRunner {
     a: Audience,
     opts: {previous: 'delete' | 'keep'; notes?: readonly UiMessage[]},
   ): void {
-    const track = this.track(live, a, ctx.table.step);
-    this.o.outbox.show(this.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
+    const track = this.rt.track(live, a, ctx.table.step);
+    this.o.outbox.show(this.rt.slot(ctx, a, 'board'), this.board(live, ctx, a, {}), {
       track,
       fresh: true,
       pin: true,
@@ -1932,11 +1802,15 @@ export class GameRunner {
     for (const message of opts.notes ?? []) this.o.outbox.send(a.chatId, message);
     const view = live.def.module.view(live.state, {seat: a.seat});
     for (const p of live.def.module.prompts(live.state, a.seat)) {
-      this.o.outbox.show(this.slot(ctx, a, 'prompt', p.key), this.prompt(live, ctx, a, p, view), {
-        track,
-        fresh: true,
-        previous: opts.previous,
-      });
+      this.o.outbox.show(
+        this.rt.slot(ctx, a, 'prompt', p.key),
+        this.prompt(live, ctx, a, p, view),
+        {
+          track,
+          fresh: true,
+          previous: opts.previous,
+        },
+      );
     }
   }
 
@@ -1956,12 +1830,12 @@ export class GameRunner {
   ): void {
     const {module, ui} = live.def;
     if (!ui.sections) return;
-    const rc = this.rc(ctx, a);
+    const rc = this.rt.rc(ctx, a);
     const view = opts.view ?? module.view(live.state, {seat: a.seat});
     const before = opts.prior === undefined ? [] : ui.sections(opts.prior, rc);
     const shown = new Set(before.flatMap((s) => (s.message ? [s.key] : [])));
     const bumped = new Map(before.map((s) => [s.key, s.bump]));
-    const track = this.track(live, a, ctx.table.step);
+    const track = this.rt.track(live, a, ctx.table.step);
     const list = ui.sections(view, rc);
     // The last section carries 📜: it turns into the game's record and back, in place (the owner's ask after the
     // friends' game: /history sent a new message every time). Not once the game is over.
@@ -1974,7 +1848,7 @@ export class GameRunner {
       const shownAs =
         key === toggle ? this.recordToggle(live, ctx, a, view, message) : withoutButtons(message);
       this.o.outbox.show(
-        this.slot(ctx, a, 'section', key),
+        this.rt.slot(ctx, a, 'section', key),
         {...shownAs, silent: true},
         below ? {track, fresh: true, previous: 'delete'} : {track},
       );
@@ -1998,7 +1872,7 @@ export class GameRunner {
     if (!this.records.has(this.recordKey(live.game.id, a.chatId))) {
       return {...withoutButtons(message), buttons: [[button(copy.recordButton(), 'rec')]]};
     }
-    const record = live.def.ui.history!(view, this.rc(ctx, a))
+    const record = live.def.ui.history!(view, this.rt.rc(ctx, a))
       .map((m) => m.text)
       .join('\n\n');
     // One message can't grow past Telegram's 4096 characters: a very long record keeps its latest part.
@@ -2030,12 +1904,12 @@ export class GameRunner {
     const held = new Map<number, {end: UiMessage; review: UiMessage[]; record: boolean}>();
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);
-      const rc = this.rc(ctx, a);
-      const track = this.track(live, a, ctx.table.step);
+      const rc = this.rt.rc(ctx, a);
+      const track = this.rt.track(live, a, ctx.table.step);
       const after = module.view(live.state, {seat: a.seat});
       const prior = before ? module.view(before.state, {seat: a.seat}) : undefined;
       if (opts.start && ui.roleCard) {
-        this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
+        this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
           track,
           fresh: true,
         });
@@ -2044,7 +1918,7 @@ export class GameRunner {
         // Not at the end, where every secret comes out anyway.
         const card = (view: unknown) => JSON.stringify(ui.roleCard!(view, rc));
         if (card(prior) !== card(after)) {
-          this.o.outbox.show(this.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {track});
+          this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {track});
         }
       }
       if (this.held(live, a)) {
@@ -2060,7 +1934,7 @@ export class GameRunner {
         continue;
       }
       this.o.outbox.show(
-        this.slot(ctx, a, 'board'),
+        this.rt.slot(ctx, a, 'board'),
         this.board(live, ctx, a, {ended: opts.ended}),
         {
           track,
@@ -2072,7 +1946,7 @@ export class GameRunner {
       const closed = before && prior !== undefined ? module.prompts(before.state, a.seat) : [];
       for (const p of closed) {
         if (!phaseChanged && open.some((q) => q.key === p.key)) continue;
-        const slot = this.slot(ctx, a, 'prompt', p.key);
+        const slot = this.rt.slot(ctx, a, 'prompt', p.key);
         const outcome = ui.retired
           ? ui.retired(p, after, rc)
           : closedPrompt(ui.prompt(p, prior, rc), copy);
@@ -2116,7 +1990,7 @@ export class GameRunner {
       for (const p of open) {
         const isNew = phaseChanged || !closed.some((q) => q.key === p.key);
         this.o.outbox.show(
-          this.slot(ctx, a, 'prompt', p.key),
+          this.rt.slot(ctx, a, 'prompt', p.key),
           this.prompt(live, ctx, a, p, after),
           {
             track,
@@ -2198,12 +2072,6 @@ export class GameRunner {
     }
   }
 
-  /** A chat's language outside an update: the user's own choice, else their client's (the fan-out's rule). */
-  private langOf(chatId: number): Lang {
-    const user = this.o.store.users.get(chatId);
-    return user ? langFor(user.lang, user.language_code, this.o.defaultLang) : this.o.defaultLang;
-  }
-
   private reviewKey(tableId: number, chatId: number): string {
     return `${tableId}:${chatId}`;
   }
@@ -2221,7 +2089,7 @@ export class GameRunner {
    */
   private drawReview(tableId: number, chatId: number, last: UiMessage, fresh: boolean): void {
     const table = this.o.store.tables.get(tableId)!;
-    const copy = tableCopy(this.langOf(chatId));
+    const copy = tableCopy(this.rt.langOf(chatId));
     const button = (label: string, arg: string) => ({
       label,
       data: encodeCallback({ns: 'h', code: table.code, step: table.step, arg}),
@@ -2278,7 +2146,7 @@ export class GameRunner {
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const record = last.def.ui
       .history(last.def.module.view(last.state, 'omniscient'), {
-        ...renderContext(ctx, this.langOf(chatId)),
+        ...renderContext(ctx, this.rt.langOf(chatId)),
         seats: last.seats,
       })
       .map((m) => m.text)
@@ -2293,7 +2161,7 @@ export class GameRunner {
    * last game's — so the press gets the expired popup. After a restart the review is rebuilt from the log.
    */
   showReviewRecord(tableId: number, chatId: number, on: boolean): boolean {
-    if (this.liveAt(tableId)) return false;
+    if (this.rt.liveAt(tableId)) return false;
     if (!this.o.store.ui.live(chatId, tableId, 'section', 'review')) return false;
     const key = this.reviewKey(tableId, chatId);
     let shown = this.reviews.get(key);
@@ -2302,7 +2170,7 @@ export class GameRunner {
       if (!last?.def.ui.history) return false;
       const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
       const review = last.def.ui.summary(last.def.module.view(last.state, 'omniscient'), {
-        ...renderContext(ctx, this.langOf(chatId)),
+        ...renderContext(ctx, this.rt.langOf(chatId)),
         seats: last.seats,
       });
       const message = review.at(-1);
@@ -2337,7 +2205,7 @@ export class GameRunner {
    * or goes back to the section, edited in place. Answered by state; nothing happens without a live game.
    */
   showRecord(tableId: number, chatId: number, on: boolean): void {
-    const live = this.liveAt(tableId);
+    const live = this.rt.liveAt(tableId);
     if (!live?.def.ui.history) return;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
