@@ -1,13 +1,5 @@
 import {randomInt} from 'node:crypto';
-import type {
-  DevDeal,
-  DevStance,
-  GameDef,
-  GameRegistry,
-  Lang,
-  Mode,
-  UiButton,
-} from '@boardless/engine';
+import type {DevDeal, DevStance, GameDef, GameRegistry, Lang, Mode} from '@boardless/engine';
 import type {Answer, Caller} from '../app/caller.js';
 import type {BotConfig} from '../config.js';
 import type {DevPrefs} from '../dev/prefs.js';
@@ -19,12 +11,13 @@ import type {Store} from '../store/database.js';
 import type {TableRow} from '../store/tables.js';
 import {displayName, type UserRow} from '../store/users.js';
 import {messages} from '../copy/i18n.js';
-import {encodeCallback, type CallbackData} from '../transport/callback.js';
+import {type CallbackData} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
 import type {WordPairs} from '../words/pairs.js';
 import {tableCopy} from './copy.js';
 import {Ratings} from '../words/ratings.js';
 import {HostPowers} from './host.js';
+import {Menus} from './menus.js';
 import {Names} from './names.js';
 import {Talk} from './talk.js';
 import {TableParts, type Seated} from './shared.js';
@@ -35,6 +28,8 @@ import {
   type LobbyDev,
   type LobbyView,
 } from './lobby.js';
+
+export {carrySettings} from './menus.js';
 
 export interface TableServiceOptions {
   config: Pick<
@@ -81,10 +76,6 @@ const FAKE_NAMES = [
   '🤖 Fifi',
 ];
 
-/** After a typed setting's button (6b: 🎨 自訂主題), the host's next text is taken as its value for this long. */
-const TYPED_SETTING_MS = 5 * 60_000;
-/** How many public tables `/join` lists at most: the most recently active first. */
-const PUBLIC_LIST_MAX = 8;
 /**
  * The role `/dev role` names (dev, 16), among those a deal can hand out: its id or its name in either language
  * (`女巫`, `witch`, `Wolf King`), else the one role whose name contains the words (`爪牙`).
@@ -129,15 +120,6 @@ const MENU_STANCE = new Map<string, DevStance | 'off'>([
   ['sn', 'off'],
 ]);
 
-function cryptoShuffle<T>(items: readonly T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
-}
-
 /**
  * Tables and the lobby (04): codes, joining (by `/join`, a bare code or a deep link), leaving, the host's powers
  * (settings, clockwise seats, lock, kick, host transfer, start, end, rematch, close), the live lobby card, idle
@@ -146,22 +128,12 @@ function cryptoShuffle<T>(items: readonly T[]): T[] {
  * through the outbox afterwards.
  */
 export class TableService {
-  /** The host's lobby-card menu, per table and chat (in memory: a restart shows the main card again). */
-  private readonly menus = new Map<string, LobbyView>();
-  /**
-   * A stepper's value from before its middle button set 不限時 (Q32), per table and field, which the button gives back
-   * (in memory, kept across games: after a restart it gives the mode's default; forgotten with the mode or the table).
-   */
-  private readonly untimed = new Map<string, string | number | boolean>();
-  /** Hosts who pressed a typed setting's button (6b: 🎨 自訂主題): which table and field, and until when (in memory). */
-  private readonly typing = new Map<number, {tableId: number; index: number; until: number}>();
   /** Tables whose start waits for its content (6b: a custom theme's batch from the LLMs), in memory. */
   private readonly preparing = new Set<number>();
   /** The owner's maintenance mode (/admin pause): no new tables, no new games. In memory: a restart ends it. */
   private paused = false;
   private botUsername: string | undefined;
   private readonly code: (digits: number) => string;
-  private readonly shuffle: <T>(items: readonly T[]) => T[];
   /** The shared context and the parts (05 §4): each part reaches the others through it. */
   private readonly rt: TableParts;
 
@@ -171,8 +143,8 @@ export class TableService {
     this.rt.talk = new Talk(this.rt);
     this.rt.ratings = new Ratings(this.rt);
     this.rt.host = new HostPowers(this.rt);
+    this.rt.menus = new Menus(this.rt);
     this.code = o.code ?? ((digits) => String(randomInt(10 ** (digits - 1), 10 ** digits)));
-    this.shuffle = o.shuffle ?? cryptoShuffle;
   }
 
   /** The bot's username (from getMe), for invite links. */
@@ -219,11 +191,11 @@ export class TableService {
     if (seated) return this.rt.reply(caller, copy.alreadySeated(seated.table.code));
     if (this.paused) return this.rt.reply(caller, copy.maintenance());
     if (this.o.games.list().length === 0) return this.rt.reply(caller, copy.noGames());
-    if (!name) return this.picker(caller);
+    if (!name) return this.rt.menus.picker(caller);
     const game = this.o.games.resolve(name);
     if (!game) {
       this.rt.reply(caller, copy.unknownGame(name));
-      return this.picker(caller);
+      return this.rt.menus.picker(caller);
     }
     this.create(caller, game);
   }
@@ -232,7 +204,7 @@ export class TableService {
   join(caller: Caller, raw: string): void {
     const copy = tableCopy(caller.lang);
     const code = raw.normalize('NFKC').trim();
-    if (code === '') return this.publicTables(caller);
+    if (code === '') return this.rt.menus.publicTables(caller);
     if (!/^\d{1,8}$/.test(code)) return this.rt.reply(caller, copy.joinUsage());
     const id = caller.user.telegram_id;
     const seated = this.rt.seated(caller.user);
@@ -257,7 +229,7 @@ export class TableService {
       store.tables.bumpStep(table.id, now);
     });
     this.o.log(`[table] ${code} ${id} joined (${count + 1})`);
-    this.seatsChanged(table.id);
+    this.rt.menus.seatsChanged(table.id);
     this.refreshLobby(table.id, {fresh: id});
     this.tellHost(table.id, id, (c) => c.joinedNotice(displayName(caller.user), count + 1));
   }
@@ -303,60 +275,22 @@ export class TableService {
   /** A command was sent instead of a name: the ✏️ press is forgotten — and a typed setting's button too (6b). */
   cancelRename(user: UserRow): void {
     this.rt.names.forget(user.telegram_id);
-    this.typing.delete(user.telegram_id);
-  }
-
-  /** Whether this user's next text is a typed setting's value (6b): the log masks it, like table talk. */
-  typingSetting(userId: number): boolean {
-    const typing = this.typing.get(userId);
-    return typing !== undefined && this.rt.now() <= typing.until;
-  }
-
-  /**
-   * Text after a typed setting's button (6b: 🎨 自訂主題): its value, if the press is recent and the caller still hosts
-   * that table between games. True when the text was taken (set, or refused with why — the wait stays for another try).
-   */
-  settingTyped(caller: Caller, text: string): boolean {
-    const id = caller.user.telegram_id;
-    const typing = this.typing.get(id);
-    if (!typing) return false;
-    this.typing.delete(id);
-    const seated = this.rt.seated(caller.user);
-    const table = seated?.table;
-    if (
-      this.rt.now() > typing.until ||
-      !table ||
-      table.id !== typing.tableId ||
-      !this.rt.isHost(caller, table) ||
-      (table.status !== 'lobby' && table.status !== 'finished')
-    ) {
-      return false;
-    }
-    const game = this.o.games.get(table.game_type)!;
-    const field = game.module.settings.fields[typing.index];
-    if (!field?.text) return false;
-    const copy = tableCopy(caller.lang);
-    const value = text.normalize('NFKC').replace(/\s+/g, ' ').trim();
-    if (value === '' || [...value].length > field.text.max || /\p{Cc}/u.test(value)) {
-      this.typing.set(id, typing);
-      this.rt.reply(caller, copy.typedSettingInvalid(field.text.max));
-      return true;
-    }
-    const settings = this.rt.settingsOf(table, game);
-    const parsed = game.module.settings.schema.parse({...settings, [field.key]: value});
-    this.o.store.tables.setSettings(table.id, JSON.stringify(parsed), this.rt.now());
-    this.menus.set(this.menuKey(table.id, id), {kind: 'settings'});
-    this.refreshLobby(table.id);
-    this.rt.reply(
-      caller,
-      copy.typedSettingSet(game.ui.settingLabel(field.key, caller.lang), value),
-    );
-    return true;
+    this.rt.menus.forgetTyping(user.telegram_id);
   }
 
   /** `/name <nickname>`: the name shown at tables; `/name` alone shows the current one with ✏️ 改名字. */
   name(caller: Caller, text: string): 'set' | 'invalid' | 'usage' {
     return this.rt.names.name(caller, text);
+  }
+
+  /** Whether this user's next text is a typed setting's value (6b): the log masks it, like table talk. */
+  typingSetting(userId: number): boolean {
+    return this.rt.menus.typingSetting(userId);
+  }
+
+  /** Text after a typed setting's button (6b: 🎨 自訂主題): its value, if recent. True when the text was taken. */
+  settingTyped(caller: Caller, text: string): boolean {
+    return this.rt.menus.settingTyped(caller, text);
   }
 
   /**
@@ -371,7 +305,7 @@ export class TableService {
     if (name && !game) {
       this.rt.reply(caller, copy.unknownGame(name));
     }
-    if (!game) return this.rulesPicker(caller);
+    if (!game) return this.rt.menus.rulesPicker(caller);
     this.showRules(caller, game);
   }
 
@@ -644,7 +578,7 @@ export class TableService {
       return {};
     }
     if (table.status === 'playing') return {text: copy.notInLobby(), alert: true};
-    return this.lobbyAction(caller, seated, cb.arg) ?? expired;
+    return this.rt.menus.lobbyAction(caller, seated, cb.arg) ?? expired;
   }
 
   // --- the system ------------------------------------------------------------------------------------------------
@@ -678,7 +612,7 @@ export class TableService {
         store.tables.bumpStep(table.id, this.rt.now());
       });
     }
-    this.seatsChanged(table.id);
+    this.rt.menus.seatsChanged(table.id);
     // A chat still on the result (the runner's outro) gets its card when that ends: `outroDone`.
     this.refreshLobby(table.id, {fresh: 'all'});
   }
@@ -755,7 +689,7 @@ export class TableService {
       this.o.store.tables.bumpStep(table.id, now);
     });
     this.o.log(`[dev] ${table.code} +${n} fake players`);
-    this.seatsChanged(table.id);
+    this.rt.menus.seatsChanged(table.id);
     this.refreshLobby(table.id);
     return `🤖 +${n} (${seats.length + n}/${game.module.players.max})`;
   }
@@ -902,9 +836,8 @@ export class TableService {
     }
     // The lobby card's menu: a card left from before the game has expired.
     if (table.status === 'playing') return expired;
-    const key = this.menuKey(table.id, caller.user.telegram_id);
     const show = (view: LobbyView): Answer => {
-      this.menus.set(key, view);
+      this.rt.menus.setView(table.id, caller.user.telegram_id, view);
       this.refreshLobby(table.id, {only: caller.user.telegram_id});
       return {};
     };
@@ -996,67 +929,6 @@ export class TableService {
     if (this.o.dev) this.refreshLobby(table.id, {only: this.o.dev.owner});
   }
 
-  /**
-   * `/join` without a code: the public tables the caller could join now, a button each (at most
-   * {@link PUBLIC_LIST_MAX}); a private table still needs its code, and the message says so.
-   */
-  private publicTables(caller: Caller): void {
-    const copy = tableCopy(caller.lang);
-    const seated = this.rt.seated(caller.user);
-    if (seated) return this.rt.reply(caller, copy.alreadySeated(seated.table.code));
-    const {store} = this.o;
-    const rows: UiButton[][] = [];
-    for (const table of store.tables.listed()) {
-      const game = this.o.games.get(table.game_type);
-      if (!game) continue;
-      const count = store.seats.list(table.id).length;
-      if (count >= game.module.players.max) continue;
-      const host = store.users.get(table.host_user_id);
-      rows.push([
-        {
-          label: copy.publicTableButton(
-            game.ui.icon,
-            game.ui.name(caller.lang),
-            table.code,
-            host ? displayName(host) : '?',
-            count,
-            game.module.players.max,
-          ),
-          data: encodeCallback({ns: 'j', code: table.code, step: table.id, arg: ''}),
-        },
-      ]);
-      if (rows.length >= PUBLIC_LIST_MAX) break;
-    }
-    if (rows.length === 0) return this.rt.reply(caller, copy.noPublicTables());
-    this.o.outbox.send(caller.user.telegram_id, {text: copy.publicTables(), buttons: rows});
-  }
-
-  /** `/rules` without a game, away from a table: a button per game. */
-  private rulesPicker(caller: Caller): void {
-    const games = this.o.games.list();
-    if (games.length === 0) return this.rt.reply(caller, tableCopy(caller.lang).noGames());
-    const buttons: UiButton[][] = games.map((g) => [
-      {
-        label: `${g.ui.icon} ${g.ui.name(caller.lang)}`,
-        data: encodeCallback({ns: 'r', code: '0', step: 0, arg: g.module.id}),
-      },
-    ]);
-    this.o.outbox.send(caller.user.telegram_id, {
-      text: tableCopy(caller.lang).rulesPick(),
-      buttons,
-    });
-  }
-
-  private picker(caller: Caller): void {
-    const buttons: UiButton[][] = this.o.games.list().map((g) => [
-      {
-        label: `${g.ui.icon} ${g.ui.name(caller.lang)}`,
-        data: encodeCallback({ns: 'n', code: '0', step: 0, arg: g.module.id}),
-      },
-    ]);
-    this.o.outbox.send(caller.user.telegram_id, {text: tableCopy(caller.lang).pickGame(), buttons});
-  }
-
   private create(caller: Caller, game: GameDef): void {
     // A picker answered after the owner paused new tables.
     if (this.paused) return this.rt.reply(caller, tableCopy(caller.lang).maintenance());
@@ -1107,30 +979,6 @@ export class TableService {
     throw new Error(`no free ${digits}-digit table code`);
   }
 
-  private menuKey(tableId: number, chatId: number): string {
-    return `${tableId}:${chatId}`;
-  }
-
-  /** The seats changed: an arrangement in progress starts over, and a chosen player may be someone else now. */
-  private seatsChanged(tableId: number): void {
-    for (const key of [...this.menus.keys()]) {
-      if (!key.startsWith(`${tableId}:`)) continue;
-      const view = this.menus.get(key)!;
-      if (view.kind === 'seats') this.menus.set(key, {kind: 'seats', order: []});
-      if (view.kind === 'player') this.menus.set(key, {kind: 'players'});
-    }
-  }
-
-  private dropMenus(tableId: number): void {
-    for (const key of [...this.menus.keys()])
-      if (key.startsWith(`${tableId}:`)) this.menus.delete(key);
-  }
-
-  private forgetUntimed(tableId: number): void {
-    for (const key of [...this.untimed.keys()])
-      if (key.startsWith(`${tableId}:`)) this.untimed.delete(key);
-  }
-
   /** Redraw what a table shows: the lobby cards, or the boards during a game. */
   redraw(tableId: number): void {
     const table = this.o.store.tables.get(tableId);
@@ -1165,7 +1013,7 @@ export class TableService {
       if (opts.only !== undefined && a.chatId !== opts.only) continue;
       // Still on the last game's result: the card comes when the outro ends (`outroDone`).
       if (this.o.runner.outroHeld(tableId, a.chatId)) continue;
-      const menu = this.menus.get(this.menuKey(tableId, a.chatId));
+      const menu = this.rt.menus.viewOf(tableId, a.chatId);
       const dev = this.devCard(table, game, a.chatId, a.lang);
       const card = lobbyCard({
         ctx,
@@ -1243,7 +1091,7 @@ export class TableService {
    * content (6b: a custom theme's batch from the local LLMs, 07 §5.4), outside this handler: every card says so, and
    * the game starts when the batch is in or the wait is over (`prepared`: that second call).
    */
-  private start(caller: Caller, seated: Seated, prepared = false): string | undefined {
+  start(caller: Caller, seated: Seated, prepared = false): string | undefined {
     const copy = tableCopy(caller.lang);
     const {table} = seated;
     if (!this.rt.isHost(caller, table)) return copy.hostOnly();
@@ -1275,7 +1123,7 @@ export class TableService {
     }
     // Online, seats are random: join order is a weak but real signal (04 §5). In person the host arranged them.
     if (table.mode === 'online') {
-      this.o.store.seats.arrange(table.id, this.shuffle(seats.map((s) => s.seat_no)));
+      this.o.store.seats.arrange(table.id, this.rt.shuffle(seats.map((s) => s.seat_no)));
     }
     // Anyone still on the last game's result gets its review now, before the new deal (no post-game card: it's over).
     this.o.runner.flushOutro(table.id);
@@ -1297,7 +1145,7 @@ export class TableService {
         },
       );
     }
-    this.dropMenus(table.id);
+    this.rt.menus.dropMenus(table.id);
     // Outside prod, the owner's dev tools (16): a pinned role, a 矛盾 — after an online table's seats are dealt.
     this.o.runner.start(table.id, this.rt.now(), this.devDeal(table, game));
     return undefined;
@@ -1321,206 +1169,6 @@ export class TableService {
       this.rt.reply(caller, problem);
       this.refreshLobby(tableId);
     }
-  }
-
-  /** The host's lobby buttons. Undefined = an argument this build doesn't know (treated as expired). */
-  private lobbyAction(caller: Caller, seated: Seated, arg: string): Answer | undefined {
-    const copy = tableCopy(caller.lang);
-    const {table} = seated;
-    const chatId = caller.user.telegram_id;
-    const key = this.menuKey(table.id, chatId);
-    const now = this.rt.now();
-    const {store} = this.o;
-    const show = (view: LobbyView): Answer => {
-      this.menus.set(key, view);
-      // Leaving a typed setting's question (6b) forgets it: the next text is a move or table talk again.
-      if (view.kind !== 'text') this.typing.delete(chatId);
-      this.refreshLobby(table.id);
-      return {};
-    };
-    // 🏁 結束牌桌: the question on the host's own card (the owner's check, 2026-10-11: sent as a new message under a card
-    // at the top of the chat, it went unseen and the button seemed dead); ✅ is `closeyes`, 取消 the main card.
-    if (arg === 'close') return show({kind: 'close'});
-    if (arg === 'go') {
-      const problem = this.start(caller, seated);
-      return problem ? {text: problem, alert: true} : {};
-    }
-    if (arg === 'lock' || arg === 'unlock') {
-      store.tables.setLocked(table.id, arg === 'lock', now);
-      return show(this.menus.get(key) ?? {kind: 'main'});
-    }
-    if (arg === 'pub' || arg === 'priv') {
-      // Listed by `/join` without a code, or not (the default). No seat changes, so the step stays.
-      const listed = arg === 'pub';
-      store.transaction(() => {
-        store.tables.setPublic(table.id, listed, now);
-        store.audit.record(
-          {
-            action: listed ? 'table_public' : 'table_private',
-            telegramId: chatId,
-            detail: table.code,
-          },
-          now,
-        );
-      });
-      this.o.log(`[table] ${table.code} ${listed ? 'public' : 'private'}`);
-      return show(this.menus.get(key) ?? {kind: 'main'});
-    }
-    if (arg === 'mm') return show({kind: 'main'});
-    if (arg === 'ms') return show({kind: 'settings'});
-    if (arg === 'ma') return show({kind: 'seats', order: []});
-    if (arg === 'mp') return show({kind: 'players'});
-    // 🔀's 🎲 隨機 and 重來: drawn since P1, answered as expired until the owner's live run (2026-10-03).
-    if (arg === 'ar') {
-      this.arrange(table, this.shuffle(store.seats.list(table.id).map((s) => s.seat_no)));
-      return show({kind: 'main'});
-    }
-    if (arg === 'ax') return show({kind: 'seats', order: []});
-    const game = this.o.games.get(table.game_type)!;
-    if (arg === 'sm') {
-      // Q52 (the friends' games on prod, 2026-10-18: 不公布 and 人數一樣多 lost on the way to 線上): what the host changed
-      // stays; only a setting still at the old mode's default takes the new mode's (the timers follow the mode).
-      const mode: Mode = table.mode === 'online' ? 'in_person' : 'online';
-      const players = store.seats.list(table.id).length;
-      const settings = carrySettings(
-        this.rt.settingsOf(table, game),
-        game.module.settings.defaults(players, table.mode) as Record<string, unknown>,
-        game.module.settings.defaults(players, mode) as Record<string, unknown>,
-      );
-      store.transaction(() => {
-        store.tables.setMode(table.id, mode, now);
-        store.tables.setSettings(
-          table.id,
-          JSON.stringify(game.module.settings.schema.parse(settings)),
-          now,
-        );
-      });
-      this.forgetUntimed(table.id);
-      return show({kind: 'settings'});
-    }
-    const [, verb, number] = /^([sapktgdux])(\d{1,2})$/.exec(arg) ?? [];
-    if (!verb || number === undefined) return undefined;
-    const n = Number(number);
-    switch (verb) {
-      case 's': {
-        const field = game.module.settings.fields[n];
-        if (!field) return undefined;
-        const settings = this.rt.settingsOf(table, game);
-        // A menu drawn before 自訂 was switched off can still show a toggle that no longer applies — or one this bot
-        // can't offer any more (6b: the theme without the LLMs).
-        if (field.shown && !field.shown(settings)) return show({kind: 'settings'});
-        if (field.needs !== undefined && !this.rt.capable(field.needs))
-          return show({kind: 'settings'});
-        if (field.text) {
-          // A typed setting (6b: 🎨 自訂主題): the host's next text is its value (`settingTyped`).
-          this.typing.set(chatId, {tableId: table.id, index: n, until: now + TYPED_SETTING_MS});
-          return show({kind: 'text', field: n});
-        }
-        const value = settings[field.key] as string | number | boolean;
-        const at = field.values.indexOf(value);
-        let next = field.values[(at + 1) % field.values.length];
-        if (field.stepper) {
-          // A stepper's middle button (the owner's check of Q29, 2026-10-09) is 不限時, its list's first value — and,
-          // pressed again, the value set before it (Q32), else the mode's default, else the lowest timed one.
-          const off = field.values[0];
-          const memo = `${table.id}:${field.key}`;
-          if (value !== off) {
-            this.untimed.set(memo, value);
-            next = off;
-          } else {
-            const fallback = game.module.settings.defaults(
-              store.seats.list(table.id).length,
-              table.mode,
-            ) as Record<string, unknown>;
-            next =
-              [this.untimed.get(memo), fallback[field.key], field.values[1]].find(
-                (v): v is string | number | boolean =>
-                  v !== off && field.values.includes(v as string | number | boolean),
-              ) ?? off;
-            this.untimed.delete(memo);
-          }
-        }
-        const parsed = game.module.settings.schema.parse({...settings, [field.key]: next});
-        store.tables.setSettings(table.id, JSON.stringify(parsed), now);
-        return show(field.group ? {kind: 'group', group: field.group} : {kind: 'settings'});
-      }
-      case 'd':
-      case 'u': {
-        // A stepper's ➖ / ➕ (Q29): one value down or up the list, stopping at its top and — ➖ — above 不限時, the
-        // list's first value, which only the middle button sets (the owner's check, 2026-10-09); ➕ leaves it.
-        const field = game.module.settings.fields[n];
-        if (!field?.stepper) return undefined;
-        const settings = this.rt.settingsOf(table, game);
-        if (field.shown && !field.shown(settings)) return show({kind: 'settings'});
-        const menu: LobbyView = field.group
-          ? {kind: 'group', group: field.group}
-          : {kind: 'settings'};
-        const at = field.values.indexOf(settings[field.key] as string | number | boolean);
-        const lowest = Math.min(1, field.values.length - 1);
-        const to =
-          verb === 'u' ? Math.min(field.values.length - 1, at + 1) : at > lowest ? at - 1 : at;
-        if (at !== -1 && to !== at) {
-          const parsed = game.module.settings.schema.parse({
-            ...settings,
-            [field.key]: field.values[to],
-          });
-          store.tables.setSettings(table.id, JSON.stringify(parsed), now);
-        }
-        return show(menu);
-      }
-      case 'g': {
-        // A group's own menu, opened by the field it starts with (if it still applies).
-        const field = game.module.settings.fields[n];
-        if (!field?.group) return undefined;
-        const settings = this.rt.settingsOf(table, game);
-        if (field.shown && !field.shown(settings)) return show({kind: 'settings'});
-        return show({kind: 'group', group: field.group});
-      }
-      case 'x': {
-        // 🗑️ on a typed setting's question (6b): back to its default (no theme), and to the settings.
-        const field = game.module.settings.fields[n];
-        if (!field?.text) return undefined;
-        const settings = this.rt.settingsOf(table, game);
-        const parsed = game.module.settings.schema.parse({...settings, [field.key]: null});
-        store.tables.setSettings(table.id, JSON.stringify(parsed), now);
-        return show({kind: 'settings'});
-      }
-      case 'a': {
-        const view = this.menus.get(key);
-        const order = view?.kind === 'seats' ? view.order : [];
-        const seats = store.seats.list(table.id).map((s) => s.seat_no);
-        if (!seats.includes(n) || order.includes(n)) return show({kind: 'seats', order});
-        const next = [...order, n];
-        if (next.length < seats.length) return show({kind: 'seats', order: next});
-        this.arrange(table, next);
-        return show({kind: 'main'});
-      }
-      case 'p':
-        return show({kind: 'player', seat: n});
-      case 'k': {
-        const problem = this.rt.host.kickSeat(caller, seated, n);
-        return problem ? {text: problem, alert: true} : show({kind: 'players'});
-      }
-      case 't': {
-        const target = store.seats.get(table.id, n);
-        if (!target || target.kind !== 'human' || target.user_id === null) return undefined;
-        if (target.user_id === chatId) return show({kind: 'main'});
-        this.rt.host.transferHost(table, target.user_id, chatId);
-        this.menus.delete(key);
-        return {};
-      }
-    }
-    return undefined;
-  }
-
-  /** Renumber the seats in the host's clockwise order (or a random one). */
-  private arrange(table: TableRow, order: number[]): void {
-    const now = this.rt.now();
-    this.o.store.transaction(() => {
-      this.o.store.seats.arrange(table.id, order);
-      this.o.store.tables.bumpStep(table.id, now);
-    });
-    this.o.log(`[table] ${table.code} seats arranged`);
   }
 
   /**
@@ -1571,7 +1219,7 @@ export class TableService {
     if (userId !== null && table.host_user_id === userId) {
       this.rt.host.transferHost(table, humans[0]!.user_id!, null);
     }
-    this.seatsChanged(table.id);
+    this.rt.menus.seatsChanged(table.id);
     if (playing) {
       // The game records it first (Q22): whether the host may now take the seat out depends on it.
       this.o.runner.seatLeft(table.id, seat.seat_no, now);
@@ -1618,8 +1266,8 @@ export class TableService {
       }
       store.audit.record({action: 'table_closed', detail: `${table.code} ${reason}`}, now);
     });
-    this.dropMenus(table.id);
-    this.forgetUntimed(table.id);
+    this.rt.menus.dropMenus(table.id);
+    this.rt.menus.forgetUntimed(table.id);
     this.o.log(`[table] ${table.code} closed: ${reason}`);
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);
@@ -1636,20 +1284,4 @@ export class TableService {
       this.o.outbox.send(a.chatId, {text: notice, silent: true});
     }
   }
-}
-
-/**
- * The settings after a switch between 面對面 and 線上 (Q52, 2026-10-19): each setting the host changed stays as it is; one
- * still at the old mode's default takes the new mode's — so the timers come on for 線上 and go for 面對面, while 不公布
- * or 人數一樣多 set before the switch survive it. Until Q52 every setting went back to the new mode's defaults.
- */
-export function carrySettings(
-  current: Record<string, unknown>,
-  oldDefaults: Record<string, unknown>,
-  newDefaults: Record<string, unknown>,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = {...newDefaults};
-  for (const [key, value] of Object.entries(current))
-    if (JSON.stringify(value) !== JSON.stringify(oldDefaults[key])) out[key] = value;
-  return out;
 }
