@@ -54,6 +54,9 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **`scripts/` by purpose (N3):** `scripts\dev\dev.bat`, `scripts\deploy\docker-up.bat` and `staging-up.bat`,
   `scripts\deploy\image-tag.mjs`, `scripts\check\env-check.mjs`, `scripts\dev\db-reset.ts`; `scripts/README.md` lists them.
   `pnpm typecheck` now covers `scripts/` too (`db-reset.ts` never was).
+- **`GameRunner` and `TableService` split into parts (`refactor/runner-and-tables`, N4)** behind the same facades:
+  `runtime/render.ts`, `intro-outro.ts`, `deadlines.ts`, `recovery.ts`, `role-image.ts`, `dev.ts`; `tables/menus.ts`,
+  `host.ts`, `talk.ts`, `names.ts`, `dev/lobby.ts`, `words/ratings.ts`. Nothing a player sees changed.
 
 ### Removed
 

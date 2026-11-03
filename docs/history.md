@@ -276,9 +276,18 @@ drawn yet); the friends' check of their notes; H4–H6 and H9 (19 §2); Q34–Q3
 **The `0.2.0` cycle is open** (2026-11-03, PR #36; every `package.json` reads `0.2.0`): its analysis
 ([20261103_restructure-and-ai-players](../.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md), Q64–Q82
 all decided, PR #35) retires the console, restructures the repository for two contributors (the owner and a friend who
-builds AI players) and adds **AI players**, their own service `apps/ai`, in phases N1–N8. **N1 is built** on
-`chore/retire-console`: the console is gone, its twelve golden transcripts are the bot's tests
-(`apps/bot/test/transcripts/`, byte for byte), 961 tests. **Next:** N2, `docs/collaboration`.
+builds AI players) and adds **AI players**, their own service `apps/ai`, in phases N1–N8.
+
+- **N1** (PR #37): the console is gone, its twelve golden transcripts are the bot's tests
+  (`apps/bot/test/transcripts/`, byte for byte), 961 tests.
+- **N2** (PR #38): the guides for two contributors — `CLAUDE.md` imports the root `AGENTS.md` alone and each
+  package's guide loads on demand (a session starts on ~23 KB, not ~204); `CONTRIBUTING.md`, the PR and issue
+  templates, `CODEOWNERS`; the issue labels; this history and `docs/releasing.md` out of `CLAUDE.md`.
+- **N3** (PR #40): the layout — the bot's `src/` in folders by kind, `scripts/` by purpose and typechecked, the
+  dependency rules a test (`architecture.test.ts`), CI's planner taught the new folders and `.claude/`; 972 tests.
+- **N4** (`refactor/runner-and-tables`): `GameRunner` and `TableService` split into parts behind the same facades
+  (2,469 → 991 and 1,952 → 998 lines), one commit per part, no test changed. **Next:** N5,
+  `refactor/views-and-llm`, then `v0.2.0-alpha.1`.
 
 ## The test count
 
@@ -297,4 +306,5 @@ is P7's (`load.test.ts`). **669** after the two-account live check and its follo
 `feat/p6b-llm-words`) — none of which reach a server: the LLMs are mocks (`apps/bot/test/helpers/llm.ts`); **968** in 59
 with P7's hardening — the heartbeat, Telegram's errors by kind, R26 and the load test — at `v0.1.0`; **969** with the
 Node pin; **961** in 58 once the console was retired (0.2.0's N1: its eight tests of the simulator itself gone, the
-twelve golden transcripts moved into the bot's).
+twelve golden transcripts moved into the bot's); **972** with the dependency rules (N3), the same after N4's split,
+which changed no test.
