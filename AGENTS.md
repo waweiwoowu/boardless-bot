@@ -5,8 +5,9 @@ packages. Each app and package has its own `AGENTS.md` with the rules of that pa
 ([`apps/bot`](apps/bot/AGENTS.md), [`packages/engine`](packages/engine/AGENTS.md),
 [`packages/game-avalon`](packages/game-avalon/AGENTS.md), [`packages/game-werewolf`](packages/game-werewolf/AGENTS.md),
 [`packages/game-spy`](packages/game-spy/AGENTS.md), [`packages/wordgen`](packages/wordgen/AGENTS.md)): read it before
-changing a file there (Claude Code loads it by itself: each folder's `CLAUDE.md` imports it). [`CLAUDE.md`](CLAUDE.md)
-adds Claude Code's harness notes. Operator docs live in [`docs/`](docs/README.md); design rationale in
+changing a file there (Claude Code loads it by itself: each folder's `CLAUDE.md` imports it). Who owns what, how a
+change gets in and how to set up: [`CONTRIBUTING.md`](CONTRIBUTING.md). [`CLAUDE.md`](CLAUDE.md) adds Claude Code's
+harness notes. Operator docs live in [`docs/`](docs/README.md); design rationale in
 [`.tasks/analysis/`](.tasks/analysis/).
 
 ## What this is
@@ -139,9 +140,9 @@ branches cut from an up-to-date `main`.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org), **no emojis**, imperative subject ≤ 72
   characters, a body that says why. Types: `feat fix docs chore refactor test ci build perf`. Scopes: `engine`,
   `avalon`, `werewolf`, `spy`, `wordgen`, `tables`, `runtime`, `store`, `telegram`, `bot`, `analysis`,
-  `release`, `deps`.
-- **Pull requests** (once a GitHub remote exists): to `main`, gated by CI, merged with a merge commit so each phase's
-  commits stay readable.
+  `release`, `deps`, and for 0.2.0's AI players `ai`, `ai-protocol`, `llm`, `art`.
+- **Pull requests:** to `main`, with the template, reviewed by the other contributor and merged by the author after a
+  green `verify`, with a merge commit so each phase's commits stay readable ([CONTRIBUTING.md](CONTRIBUTING.md)).
 - Branch, commit, tag or push **only when explicitly asked**. Never force-push, never skip hooks, never rewrite
   pushed history. Check the live state (`git status`, `git log --oneline`) before asserting what is committed.
 
