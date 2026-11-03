@@ -15,8 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "dev": "tsx watch --clear-screen=false apps/bot/src/index.ts",
-    "env:check": "node scripts/env-check.mjs",
-    "db:reset": "tsx scripts/db-reset.ts",
+    "env:check": "node scripts/check/env-check.mjs",
+    "db:reset": "tsx scripts/dev/db-reset.ts",
     "stats:rebuild": "tsx apps/bot/src/cli/stats-rebuild.ts",
     "art:check": "tsx apps/bot/src/cli/art-check.ts",
     "clean": "pnpm -r exec rimraf dist"

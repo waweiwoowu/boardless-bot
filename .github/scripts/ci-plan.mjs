@@ -53,13 +53,17 @@ const FORMATTER = new Set([
   '.editorconfig',
 ]);
 // How the image is built: the build arguments come from image-tag.mjs, outside the image's context.
-const IMAGE_BUILD = new Set(['apps/bot/Dockerfile', '.dockerignore', 'scripts/image-tag.mjs']);
+const IMAGE_BUILD = new Set([
+  'apps/bot/Dockerfile',
+  '.dockerignore',
+  'scripts/deploy/image-tag.mjs',
+]);
 /** The files Prettier formats here. On a partial run it checks only these, among the changed files. */
 const PRETTIER = /\.(?:[cm]?[jt]s|json5?|ya?ml)$/;
 const isDoc = (f) => f.endsWith('.md') || f.startsWith('.tasks/');
-/** No check reads them. */
+/** No check reads them: the launchers (scripts/<purpose>/*.bat) and the env templates. */
 const readByNothing = (f) =>
-  /^scripts\/[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)?\.example$/.test(f);
+  /^scripts\/(?:[\w-]+\/)*[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)?\.example$/.test(f);
 /** Only Prettier reads them. */
 const formattedOnly = (f) => f.startsWith('scripts/') || /^docker-compose[^/]*\.ya?ml$/.test(f);
 

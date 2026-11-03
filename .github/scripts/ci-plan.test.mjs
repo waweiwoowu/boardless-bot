@@ -38,7 +38,7 @@ describe('.dockerignore', () => {
       'docs/role-art.md',
       'packages/engine/AGENTS.md',
       'README.md',
-      'scripts/image-tag.mjs',
+      'scripts/deploy/image-tag.mjs',
       'docker-compose.yml',
       '.env.production',
       'data/boardless.db',
@@ -47,7 +47,7 @@ describe('.dockerignore', () => {
   });
   it('keeps what the image is built from', () => {
     for (const f of [
-      'apps/bot/src/app.ts',
+      'apps/bot/src/app/app.ts',
       'apps/bot/Dockerfile',
       'apps/bot/package.json',
       'packages/engine/src/contract.ts',
@@ -129,7 +129,7 @@ describe('what a changed file costs (05 §3.2)', () => {
   });
   it('how the image is built: the image', () => {
     assert.deepEqual(
-      ['apps/bot/Dockerfile', '.dockerignore', 'scripts/image-tag.mjs'].map((f) => [
+      ['apps/bot/Dockerfile', '.dockerignore', 'scripts/deploy/image-tag.mjs'].map((f) => [
         f,
         plan(f).image,
         plan(f).tests,
@@ -137,16 +137,21 @@ describe('what a changed file costs (05 §3.2)', () => {
       [
         ['apps/bot/Dockerfile', true, ''],
         ['.dockerignore', true, ''],
-        ['scripts/image-tag.mjs', true, ''],
+        ['scripts/deploy/image-tag.mjs', true, ''],
       ],
     );
-    assert.deepEqual(plan('scripts/image-tag.mjs').formatFiles, ['scripts/image-tag.mjs']);
+    assert.deepEqual(plan('scripts/deploy/image-tag.mjs').formatFiles, [
+      'scripts/deploy/image-tag.mjs',
+    ]);
   });
   it('a package’s source: tests, Prettier on the file, the image', () => {
-    const p = plan('apps/bot/src/app.ts');
+    const p = plan('apps/bot/src/app/app.ts');
     assert.equal(p.full, false);
     assert.notEqual(p.tests, '');
-    assert.deepEqual([p.format, p.formatFiles, p.image], ['files', ['apps/bot/src/app.ts'], true]);
+    assert.deepEqual(
+      [p.format, p.formatFiles, p.image],
+      ['files', ['apps/bot/src/app/app.ts'], true],
+    );
   });
   it('a package’s tests or its golden transcripts: tests, but not the image', () => {
     for (const f of [
@@ -174,15 +179,21 @@ describe('what a changed file costs (05 §3.2)', () => {
   });
   it('files no check reads: nothing; files only Prettier reads: Prettier on them', () => {
     assert.equal(
-      plan('scripts/dev.bat', '.env.example', '.env.staging.example').reason,
+      plan(
+        'scripts/dev/dev.bat',
+        'scripts/deploy/docker-up.bat',
+        'scripts/deploy/staging-up.bat',
+        '.env.example',
+        '.env.staging.example',
+      ).reason,
       'nothing to check',
     );
-    const p = plan('docker-compose.yml', 'scripts/env-check.mjs');
+    const p = plan('docker-compose.yml', 'scripts/check/env-check.mjs');
     assert.deepEqual([p.tests, p.format, p.image], ['', 'files', false]);
-    assert.deepEqual(p.formatFiles, ['docker-compose.yml', 'scripts/env-check.mjs']);
+    assert.deepEqual(p.formatFiles, ['docker-compose.yml', 'scripts/check/env-check.mjs']);
   });
   it('a file the planner doesn’t know: everything (it fails open)', () => {
-    const p = plan('apps/bot/src/app.ts', 'somewhere/new.txt');
+    const p = plan('apps/bot/src/app/app.ts', 'somewhere/new.txt');
     assert.equal(p.full, true);
     assert.match(p.reason, /somewhere\/new\.txt is not a file the planner knows/);
   });
@@ -227,7 +238,7 @@ describe('failing open', () => {
 describe('the affected packages (05 §3.3)', () => {
   const tests = (...files) => [plan(...files).tests, plan(...files).filters];
   it('a package: its own tests and every dependent’s', () => {
-    assert.deepEqual(tests('apps/bot/src/app.ts'), ['bot', '--filter bot']);
+    assert.deepEqual(tests('apps/bot/src/app/app.ts'), ['bot', '--filter bot']);
     assert.deepEqual(tests('packages/wordgen/src/pick.ts'), [
       '@boardless/wordgen bot',
       '--filter @boardless/wordgen --filter bot',

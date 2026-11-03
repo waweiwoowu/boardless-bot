@@ -91,12 +91,12 @@ Do the file updates in **A**, then write the deliverables in **B**.
 5. The GitHub release notes, condensed from `docs/release-notes/vX.Y.Z.md`.
 
 Then list the **post-merge commands**. Tag the release PR's **merge commit on `main`**, only after CI is green on it
-and after a **rehearsal on staging** — the release image on `@BoardlessTestBot` (stop `scripts\dev.bat` first — same
+and after a **rehearsal on staging** — the release image on `@BoardlessTestBot` (stop `scripts\dev\dev.bat` first — same
 token) with a short game played end to end ([deployment](deployment.md#rehearse-on-staging-first)):
 
 ```powershell
 git switch main; git pull
-scripts\staging-up.bat         # builds boardless-bot:candidate = boardless-bot:X.Y.Z-<sha> (no -dirty), runs it
+scripts\deploy\staging-up.bat         # builds boardless-bot:candidate = boardless-bot:X.Y.Z-<sha> (no -dirty), runs it
 # play a short game on @BoardlessTestBot, /stats; then:
 docker compose -f docker-compose.staging.yml down
 git tag -a vX.Y.Z -m "vX.Y.Z"
@@ -108,8 +108,8 @@ rehearsed**, not a new build; its boot line must read `starting boardless X.Y.Z+
 
 ```powershell
 docker tag boardless-bot:X.Y.Z-<sha> boardless-bot:X.Y.Z
-scripts\docker-up.bat X.Y.Z    # waits until healthy; /health must show version X.Y.Z
-# rollback, if needed:  scripts\docker-up.bat previous
+scripts\deploy\docker-up.bat X.Y.Z    # waits until healthy; /health must show version X.Y.Z
+# rollback, if needed:  scripts\deploy\docker-up.bat previous
 ```
 
 Deploy **between game sessions**: a rules change can end games in flight

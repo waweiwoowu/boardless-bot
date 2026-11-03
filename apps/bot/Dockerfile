@@ -82,7 +82,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "apps/bot/dist/health-check.js"]
 
 # Build metadata last, so a new commit changes only these small layers. docker-up.bat and CI pass both
-# (scripts/image-tag.mjs); /health and the boot banner report the revision.
+# (scripts/deploy/image-tag.mjs); /health and the boot banner report the revision.
 ARG VERSION=""
 ARG REVISION=""
 LABEL org.opencontainers.image.title="boardless-bot" \

@@ -173,7 +173,7 @@ isn't backed up anywhere, so if it is ever lost, the owner will ask you to send 
 3. **Credit it:** add the delivery's row to `art/CREDITS.md` (which files, who, how, when, the permission in their
    words) and commit that file. There is no backup of the pictures (Q44): the artist keeps the originals, and if `art/`
    is lost the bot shows the placeholders until they send them again.
-4. **Dev:** restart `scripts\dev.bat`. **Prod:** compose mounts `art/` read-only at `/art` — `docker compose restart`,
+4. **Dev:** restart `scripts\dev\dev.bat`. **Prod:** compose mounts `art/` read-only at `/art` — `docker compose restart`,
    **no rebuild**. The pictures are read once at boot.
 5. **Read the boot report** (the same as `pnpm art:check`):
 

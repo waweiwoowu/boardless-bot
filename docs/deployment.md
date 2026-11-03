@@ -21,15 +21,15 @@ deploy that changes a game's rules (its `rules_version`) ends that game in fligh
 notice, rather than guess.
 
 ```powershell
-scripts\docker-up.bat            # build this working tree as boardless-bot:<version>-<sha>, then deploy it
-scripts\docker-up.bat <tag>      # deploy an image that already exists (a rehearsed build, a release tag), no build
-scripts\docker-up.bat previous   # roll back to the image prod ran before
+scripts\deploy\docker-up.bat            # build this working tree as boardless-bot:<version>-<sha>, then deploy it
+scripts\deploy\docker-up.bat <tag>      # deploy an image that already exists (a rehearsed build, a release tag), no build
+scripts\deploy\docker-up.bat previous   # roll back to the image prod ran before
 ```
 
 What it does:
 
 1. Checks `.env.production` exists.
-2. Without a tag: works out `<version>-<sha>` (`node scripts\image-tag.mjs`; `-dirty` when the working tree has
+2. Without a tag: works out `<version>-<sha>` (`node scripts\deploy\image-tag.mjs`; `-dirty` when the working tree has
    uncommitted changes — deploy a committed build when you can) and builds `boardless-bot:<version>-<sha>`.
 3. Keeps the image prod ran until now as `boardless-bot:previous`, points `:latest` at the new one, and starts it
    with `docker compose up` (project `boardless`).
@@ -48,8 +48,8 @@ Once: `Copy-Item .env.staging.example .env.staging` and fill in the **test** bot
 `OWNER_TELEGRAM_ID`; `pnpm env:check` compares it with its template.
 
 ```powershell
-scripts\staging-up.bat           # build this working tree as boardless-bot:candidate (and :<version>-<sha>), run it
-scripts\staging-up.bat <tag>     # run an image that already exists, no build
+scripts\deploy\staging-up.bat           # build this working tree as boardless-bot:candidate (and :<version>-<sha>), run it
+scripts\deploy\staging-up.bat <tag>     # run an image that already exists, no build
 docker compose -f docker-compose.staging.yml logs -f
 docker compose -f docker-compose.staging.yml down       # stop it; add -v to delete the staging database
 ```
@@ -66,8 +66,8 @@ What it does:
 
 **The rehearsal:** on the test bot, `/new`, a short game played to the end (fake players are off in staging: a second
 phone, or a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
-`-dirty`. If it passes, **deploy that exact image** — `scripts\docker-up.bat <version>-<sha>` — not a new build. Stop
-staging before you start `scripts\dev.bat` again. Staging's database survives `down`, so the next build migrates it as
+`-dirty`. If it passes, **deploy that exact image** — `scripts\deploy\docker-up.bat <version>-<sha>` — not a new build. Stop
+staging before you start `scripts\dev\dev.bat` again. Staging's database survives `down`, so the next build migrates it as
 prod's will be migrated: a migration is rehearsed too.
 
 ## Deploy a tagged build by name
@@ -80,7 +80,7 @@ runs changes.
 ```powershell
 docker images boardless-bot --format "{{.Tag}}  {{.CreatedSince}}"      # what is on this PC
 docker tag boardless-bot:0.1.0-c0db0cb boardless-bot:0.1.0-alpha.4       # name the build of the tagged commit
-scripts\docker-up.bat 0.1.0-alpha.4                                      # deploy it by name (no build)
+scripts\deploy\docker-up.bat 0.1.0-alpha.4                                      # deploy it by name (no build)
 ```
 
 The release procedure does this after the rehearsal on the test bot ([releasing.md](releasing.md#the-procedure-release-vxyz)). The builds
@@ -122,7 +122,7 @@ Once, with [healthchecks.io](https://healthchecks.io) (free for a few checks; an
    `@BoardlessBot`. Under Integrations, add where the alert goes — email, or healthchecks.io's own Telegram bot.
 2. Copy the check's ping URL (`https://hc-ping.com/<uuid>`) into `.env.production` as `HEARTBEAT_URL`. It is a secret
    of sorts — anyone with it can ping — so it goes nowhere else: the banner, the log and `/health` name the host only.
-3. `scripts\docker-up.bat`. The banner says `heartbeat: hc-ping.com every 60 s while healthy`; within a minute the
+3. `scripts\deploy\docker-up.bat`. The banner says `heartbeat: hc-ping.com every 60 s while healthy`; within a minute the
    check turns green, and `/health`'s `heartbeat.lastOk` has a time.
 
 To see it alert: `docker compose stop`, wait past the grace, check the alert came, `docker compose start`. A failing
@@ -134,8 +134,8 @@ unset.
 ```powershell
 docker compose down              # stop and remove the container; the boardless-data volume (the database) stays
 docker compose up -d             # start :latest again
-scripts\docker-up.bat previous   # the image before the last deploy
-scripts\docker-up.bat 0.1.0-alpha.3   # a named build (above)
+scripts\deploy\docker-up.bat previous   # the image before the last deploy
+scripts\deploy\docker-up.bat 0.1.0-alpha.3   # a named build (above)
 ```
 
 **`previous` is whatever ran before the last deploy** — not necessarily the last release: after a deploy from a
@@ -237,7 +237,7 @@ It replays each finished game from its first event and rewrites only `game_playe
 
 ## Dev beside prod
 
-The dev bot (`scripts\dev.bat`, the test bot's token, `localhost:8090`) and the prod container (`@BoardlessBot`,
+The dev bot (`scripts\dev\dev.bat`, the test bot's token, `localhost:8090`) and the prod container (`@BoardlessBot`,
 `127.0.0.1:18090`) run side by side: different tokens, ports and databases. Staging (`127.0.0.1:18091`) shares the
 dev bot's token, so it runs instead of the dev bot, never beside it. Another bot's containers keep
 `18080`/`18081` and its dev bot `8080`.

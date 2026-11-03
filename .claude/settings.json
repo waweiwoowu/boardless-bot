@@ -12,7 +12,7 @@
       "Bash(pnpm --filter * exec vitest run *)",
       "Bash(node --test .github/scripts/ci-plan.test.mjs)",
       "Bash(node .github/scripts/ci-plan.mjs *)",
-      "Bash(node scripts/image-tag.mjs)",
+      "Bash(node scripts/deploy/image-tag.mjs)",
       "Bash(git status)",
       "Bash(git status *)",
       "Bash(git diff *)",

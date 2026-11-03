@@ -85,19 +85,20 @@ pnpm -r test          # every package's vitest suite (pnpm test is the same)
 pnpm --filter bot exec vitest run test/<file>.test.ts   # one test file
 pnpm --filter bot exec vitest run -t "<test name>"      # tests matching a name
 pnpm format           # prettier --write .   (pnpm format:check = --check ., what CI runs)
-pnpm dev              # the bot in watch mode on the test bot (scripts\dev.bat checks .env and builds first)
+pnpm dev              # the bot in watch mode on the test bot (scripts\dev\dev.bat checks .env and builds first)
 pnpm env:check        # env files vs their *.example templates, by key name only
 pnpm db:reset         # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
 pnpm stats:rebuild    # recompute every finished game's statistics from its event log
 pnpm art:check        # the role pictures in art/ (or a delivery's folder) as the bot reads them; --list: every file
 ```
 
-**Windows scripts:** `scripts\dev.bat` (checks `.env`, builds the workspace packages, runs `pnpm dev` with live logs),
-`scripts\docker-up.bat` (builds `boardless-bot:<version>-<sha>` and deploys it as `:latest`, keeping the outgoing image
-as `:previous`; `docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back) and
-`scripts\staging-up.bat` (builds `boardless-bot:candidate`, also `<version>-<sha>`, and runs it on the test bot as
-project `boardless-staging`; refuses while the dev bot runs). `node scripts\image-tag.mjs` prints the build tag.
-`.bat` files are **CRLF** (`.gitattributes` enforces it); everything else is LF.
+**Windows scripts** ([`scripts/`](scripts/README.md), by purpose): `scripts\dev\dev.bat` (checks `.env`, builds the
+workspace packages, runs `pnpm dev` with live logs), `scripts\deploy\docker-up.bat` (builds
+`boardless-bot:<version>-<sha>` and deploys it as `:latest`, keeping the outgoing image as `:previous`;
+`docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back) and
+`scripts\deploy\staging-up.bat` (builds `boardless-bot:candidate`, also `<version>-<sha>`, and runs it on the test bot
+as project `boardless-staging`; refuses while the dev bot runs). `node scripts\deploy\image-tag.mjs` prints the build
+tag. `.bat` files are **CRLF** (`.gitattributes` enforces it); everything else is LF.
 
 **Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown and `.tasks/` are
 ignored on purpose (Prettier would pad every table). If `format:check` names a file you didn't touch, its copy has CRLF
@@ -126,7 +127,7 @@ bot (`.env.staging`), where every release is rehearsed. [docs/configuration.md](
 | Database | `DATA_DIR/boardless.db` (SQLite, WAL): dev `.\data\`, prod the `boardless-data` volume at `/data`; nightly backups in `DATA_DIR/backups` |
 | Node | **24.22.2**, to the patch: `.nvmrc` (CI), both `FROM` lines of `apps/bot/Dockerfile`, at or above `engines` (`>=24.22.1`, refused below by `.npmrc`'s `engine-strict`); the banner and `/health`'s `node` say which runs ([20261030_runtime-cves](.tasks/analysis/20261030_runtime-cves/00_overview.md)) |
 | LLM (誰是臥底's word generator, P6b) | **local only** (Q50): primary `http://192.168.1.10:8000/v1` (`.150` when Q50 was decided; every boot banner since 2026-10-17 names `.152`), fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off); `WORDGEN_LLM_*`; optional — unset = the static list only |
-| Docker | image `boardless-bot:<version>-<sha>` (`:latest` = prod, `:previous` = the image before the last deploy), each tagged build also named by its tag (`boardless-bot:0.1.0-alpha.4`) so `scripts\docker-up.bat <name>` redeploys it; compose project `boardless`; volume `boardless-data` |
+| Docker | image `boardless-bot:<version>-<sha>` (`:latest` = prod, `:previous` = the image before the last deploy), each tagged build also named by its tag (`boardless-bot:0.1.0-alpha.4`) so `scripts\deploy\docker-up.bat <name>` redeploys it; compose project `boardless`; volume `boardless-data` |
 
 ## Git workflow
 
@@ -196,7 +197,7 @@ game in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md); each game's se
   owner's dev buttons, 👍/👎 for a word pair); a game prompt's `ns` must be another one (the runtime refuses) — Avalon's
   Lady of the Lake is `ld`, not `l`. Each game's guide lists its own.
 - **The apps import the workspace packages built** (`dist/`): run `pnpm build` before `typecheck` or the tests, and
-  again after changing a package; `scripts\dev.bat` builds them first, `pnpm dev` alone runs the last build, and so do
+  again after changing a package; `scripts\dev\dev.bat` builds them first, `pnpm dev` alone runs the last build, and so do
   the golden transcripts.
 - **Golden transcripts change only on purpose** (`apps/bot/test/transcripts/`): after an intended change,
   `UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts`, then review the diff like code — it is

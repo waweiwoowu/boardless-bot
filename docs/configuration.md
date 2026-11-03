@@ -8,7 +8,7 @@ the `*.example` templates. The source of truth for parsing and defaults is
 ## Where the env comes from
 
 - **On this machine** the bot loads **`.env` from the repo root**, whatever folder it is started from:
-  `scripts\dev.bat`, `pnpm dev`, `pnpm --filter bot dev` and an IDE all get the same file. `ENV_FILE` names a
+  `scripts\dev\dev.bat`, `pnpm dev`, `pnpm --filter bot dev` and an IDE all get the same file. `ENV_FILE` names a
   different file (absolute, or relative to the repo root); a missing `ENV_FILE` is an error, a missing `.env` is not.
 - **In Docker** there is no `.env` in the image: compose injects `.env.production` (`env_file`) and pins the
   container-critical values (`environment:` in [`docker-compose.yml`](../docker-compose.yml)).
@@ -23,7 +23,7 @@ the `*.example` templates. The source of truth for parsing and defaults is
 
 Same variable names, different **defaults**. The profile is `APP_ENV`: `dev`, `staging` or `prod` (a typo fails the
 boot). Unset, it is `prod` inside a Linux container (`/.dockerenv`, or `DATA_DIR=/data`) and `dev` everywhere else,
-including any Windows host. **Staging** (P7: `docker-compose.staging.yml`, `scripts\staging-up.bat`,
+including any Windows host. **Staging** (P7: `docker-compose.staging.yml`, `scripts\deploy\staging-up.bat`,
 `.env.staging`) runs the prod image on the test bot, so it takes prod's defaults
 ([deployment.md](deployment.md#rehearse-on-staging-first)).
 

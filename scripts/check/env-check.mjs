@@ -11,7 +11,7 @@ const at = args.indexOf('--root');
 const root =
   at >= 0 && args[at + 1]
     ? resolve(args[at + 1])
-    : resolve(dirname(fileURLToPath(import.meta.url)), '..');
+    : resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 // A file without its template is reported, not failed.
 const PAIRS = [

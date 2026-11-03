@@ -1,5 +1,6 @@
-# PROD: the bot on the production token (@BoardlessBot), deployed with scripts\docker-up.bat (docs/deployment.md).
-# docker-compose.staging.yml runs the same image on the test bot, as a rehearsal (scripts\staging-up.bat).
+# PROD: the bot on the production token (@BoardlessBot), deployed with scripts\deploy\docker-up.bat
+# (docs/deployment.md). docker-compose.staging.yml runs the same image on the test bot, as a rehearsal
+# (scripts\deploy\staging-up.bat).
 # The project name is pinned, so the container keeps its name whatever this folder is called.
 name: boardless
 
@@ -10,7 +11,7 @@ services:
       dockerfile: apps/bot/Dockerfile
       args:
         # Build metadata for /health, the boot banner and the image labels; docker-up.bat sets these from
-        # scripts/image-tag.mjs. A plain `docker compose build` leaves them empty.
+        # scripts/deploy/image-tag.mjs. A plain `docker compose build` leaves them empty.
         VERSION: ${BOT_VERSION:-}
         REVISION: ${BOT_REVISION:-}
     # :latest is always the image prod runs: docker-up.bat builds boardless-bot:<version>-<sha> (or takes an

@@ -57,7 +57,7 @@ A new file goes where the map says; a new kind of file is a new folder, not the 
 
 ## Config and env loading
 
-- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/db-reset.ts`), before
+- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/dev/db-reset.ts`), before
   `loadConfig()`. It finds the workspace root from its own location and loads `<root>/.env` (or `ENV_FILE`),
   never overriding a variable that is already set (`override: false` is explicit: dotenv ≥ 18 would otherwise take
   its default from a `DOTENV_OVERRIDE` in the shell).

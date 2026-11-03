@@ -2,11 +2,13 @@
 REM ---------------------------------------------------------------------------
 REM Deploy Boardless to the PROD container on THIS machine (no registry;
 REM docs\deployment.md).
-REM   scripts\docker-up.bat         build this working tree as the image
-REM                                 boardless-bot:<version>-<sha>, then deploy it
-REM   scripts\docker-up.bat <tag>   deploy an image that already exists, with no
-REM                                 build: the <version>-<sha> that was rehearsed
-REM                                 on the test bot, or previous to roll back
+REM   scripts\deploy\docker-up.bat         build this working tree as the
+REM                                        image boardless-bot:<version>-<sha>,
+REM                                        then deploy it
+REM   scripts\deploy\docker-up.bat <tag>   deploy an image that already exists,
+REM                                        with no build: the <version>-<sha>
+REM                                        that was rehearsed on the test bot, or
+REM                                        previous to roll back
 REM :latest is always the image prod runs. Before moving it, this keeps the
 REM outgoing image as :previous. Then it waits until the container is healthy
 REM (long polling has started) and prints http://127.0.0.1:18090/health.
@@ -18,7 +20,7 @@ REM Deploy between game sessions: a rules change can end games in flight.
 REM Logs:  docker compose logs -f     Stop:  docker compose down
 REM ---------------------------------------------------------------------------
 setlocal
-cd /d "%~dp0.."
+cd /d "%~dp0..\.."
 set IMAGE=boardless-bot
 
 if not exist ".env.production" (
@@ -32,7 +34,7 @@ REM ---- Build this working tree as <version>-<sha> ----
 set BOT_VERSION=
 set BOT_REVISION=
 set BOT_BUILD_TAG=
-for /f "usebackq tokens=1,* delims==" %%a in (`node scripts\image-tag.mjs`) do set "%%a=%%b"
+for /f "usebackq tokens=1,* delims==" %%a in (`node scripts\deploy\image-tag.mjs`) do set "%%a=%%b"
 if not defined BOT_BUILD_TAG (
   echo [docker] Could not work out the image tag - see the message above.
   exit /b 1
@@ -81,7 +83,7 @@ docker compose up -d --no-build --wait --wait-timeout 180
 if errorlevel 1 (
   echo [docker] The container never became healthy. Its log:
   docker compose logs --no-log-prefix --tail 40
-  if defined HAS_PREVIOUS echo [docker] Roll back with:  scripts\docker-up.bat previous
+  if defined HAS_PREVIOUS echo [docker] Roll back with:  scripts\deploy\docker-up.bat previous
   exit /b 1
 )
 
@@ -91,5 +93,5 @@ curl -s http://127.0.0.1:18090/health
 echo.
 echo.
 echo [docker] Deployed %IMAGE%:%TAG%.
-if defined HAS_PREVIOUS echo [docker] Roll back with:  scripts\docker-up.bat previous
+if defined HAS_PREVIOUS echo [docker] Roll back with:  scripts\deploy\docker-up.bat previous
 echo [docker] Logs: docker compose logs -f

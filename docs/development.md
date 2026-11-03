@@ -39,7 +39,7 @@ menus, so there is nothing else to configure in @BotFather.
 pnpm install                     # all workspaces; compiles better-sqlite3
 Copy-Item .env.example .env      # then fill in TELEGRAM_BOT_TOKEN and OWNER_TELEGRAM_ID
 pnpm env:check                   # .env has every key .env.example has (names only, never values)
-scripts\dev.bat                  # checks .env, builds the workspace packages, runs the bot in watch mode
+scripts\dev\dev.bat                  # checks .env, builds the workspace packages, runs the bot in watch mode
 ```
 
 Your Telegram user id: message the bot once and read the log line `[bot] <your id> -> /start`, then put it in
@@ -72,7 +72,7 @@ pasting the console — a long log gets cut off in a chat. The lines are masked 
 git-ignored, and staging and prod don't write it (Docker keeps their output).
 
 **Any launcher works:** the bot loads `.env` from the repo root and resolves `./data` against it, whatever folder it
-starts in, so `scripts\dev.bat`, `pnpm dev` and `pnpm --filter bot dev` all boot the same dev stack. Saving a source
+starts in, so `scripts\dev\dev.bat`, `pnpm dev` and `pnpm --filter bot dev` all boot the same dev stack. Saving a source
 file restarts the bot (`tsx watch`); **after editing `.env`, restart it yourself** — the watcher ignores dotfiles.
 
 Without a token the bot still boots and serves `/health` (503, `telegram: "disabled"`): handy to check a build.
@@ -243,7 +243,7 @@ plans the run from the changed files, and the other steps run only what it asks 
 | Only Markdown or `.tasks/` (but `docs/role-art.md` and `art/`) | nothing: no run starts |
 | A package (`packages/*`, `apps/*`) | `pnpm build` and `pnpm typecheck` (every package), the tests of that package and of every package that depends on it, Prettier on the changed files, and the image when the file goes into it |
 | `docs/role-art.md`, `art/` | the bot's tests (`role-art.test.ts` reads them) |
-| `apps/bot/Dockerfile`, `.dockerignore`, `scripts/image-tag.mjs` | the image |
+| `apps/bot/Dockerfile`, `.dockerignore`, `scripts/deploy/image-tag.mjs` | the image |
 | The formatter's config (`.prettierrc.json`, `.prettierignore`, `.gitignore`, `.gitattributes`) | Prettier on every file |
 | `scripts/*.bat`, `.env*.example` | nothing (no check reads them); a run still starts, for a minute |
 | The toolchain (`package.json`, the lockfile, `tsconfig.base.json`, `.github/`) or a file the planner doesn't know | everything, and the planner's own tests |
@@ -299,4 +299,5 @@ pnpm db:reset                # delete them (stop the bot first); refuses unless 
 - `packages/game-werewolf` — 狼人殺: rules, views and screens
   ([`packages/game-werewolf/AGENTS.md`](../packages/game-werewolf/AGENTS.md)); 誰是臥底 joins as `packages/game-spy`
   (P6).
-- `scripts/` — `dev.bat`, `docker-up.bat`, `image-tag.mjs`, `env-check.mjs`, `db-reset.ts`.
+- `scripts/` — by purpose: `dev/` (`dev.bat`, `db-reset.ts`), `deploy/` (`docker-up.bat`, `staging-up.bat`,
+  `image-tag.mjs`), `check/` (`env-check.mjs`); one line each in [`scripts/README.md`](../scripts/README.md).

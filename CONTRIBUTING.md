@@ -62,7 +62,7 @@ for the right reviewer; it can't require one.
    polls `@BoardlessTestBot`. Register your own with @BotFather (Allow Groups off), copy `.env.example` to `.env`, put
    its token there and your own Telegram id as `OWNER_TELEGRAM_ID`, so the dev tools (fake players, `/dev`) are yours.
    `pnpm env:check` compares your `.env` with the template.
-4. **Run it:** `scripts\dev.bat` (or `pnpm dev`), then `/new` in your bot's chat and `/dev fake 5` for fake players
+4. **Run it:** `scripts\dev\dev.bat` (or `pnpm dev`), then `/new` in your bot's chat and `/dev fake 5` for fake players
    ([docs/development.md](docs/development.md)). Without `WORDGEN_LLM_*` your bot deals 誰是臥底 from the static word list
    and hides 🎨 自訂主題, as the bot does whenever the LLMs are unset.
 5. **An LLM to develop AI players against** (Q79, Q81; from N7): your own provider in the AI service's env — a script
