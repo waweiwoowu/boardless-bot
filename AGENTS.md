@@ -132,40 +132,10 @@ branches cut from an up-to-date `main`.
 
 ## Versioning & releases
 
-SemVer with **one shared version string**: the root `package.json` and every workspace `package.json` carry the
-same `version` (`0.2.0` since the cycle opened on 2026-11-03; `0.1.0` was the first release). Releases are tags `vX.Y.Z` on `main`;
-pre-releases are tagged on `main` and don't bump the version or close the changelog: `-alpha.N` ends a plan phase
-for the owner's and friends' tests (or names a build between phases worth going back to: `-alpha.5`, the role pictures),
-`-beta.N` shares the finished plan more widely (a trip), `-rc.N` is a release
-candidate. Every PR adds to the root [`CHANGELOG.md`](CHANGELOG.md) `[Unreleased]`. Cutting a release follows the
-**`release vX.Y.Z`** procedure in [CLAUDE.md](CLAUDE.md#release-procedure-release-vxyz).
-
-**The whole plan is `v0.1.0`** (the owner's decision, 2026-10-03): each phase from P2 ends with an alpha instead of a
-minor of its own.
-
-| Tag | Milestone | Plan phase |
-|---|---|---|
-| `v0.1.0-alpha.1` | Avalon in person: the friends' test | P2 |
-| `v0.1.0-alpha.2` | Avalon complete: Lady of the Lake, online mode, history and stats | P3 |
-| `v0.1.0-alpha.3` | Werewolf core, the bot as 主持人 | P4 |
-| `v0.1.0-alpha.4` | Werewolf full: sheriff, self-destruct, advanced roles | P5 |
-| `v0.1.0-alpha.5` | Role pictures (a folder per role), with the review's and the live checks' fixes and the owner's dev tools since alpha.4 | — (between P5 and P6) |
-| `v0.1.0-alpha.6` | Who's the Spy, static words then LLM word pairs | P6 |
-| `v0.1.0` | Hardening, ops, docs: the first release (2026-11-02, [release notes](docs/release-notes/v0.1.0.md)) | P7 |
-
-P5 and P6 follow the pattern the owner set for P2–P4; `-alpha.5` (tagged by the owner on `8f74ea6`, the role pictures'
-merge, 2026-10-13) moved P6's tag to `-alpha.6`. No `-beta.N` or `-rc.N` came between P7 and `v0.1.0`: staging's
-rehearsal took the release candidate's place.
-
-**`0.2.0`** (Q80, the owner's decision of 2026-11-03), from the plan in
-[20261103 09](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md):
-
-| Tag | Milestone | Plan phase |
-|---|---|---|
-| `v0.2.0-alpha.1` | The restructure: the console retired, the guides, the layout, the split, the views and the LLM package — nothing a player sees | N1–N5 |
-| `v0.2.0-alpha.2` | AI seats end to end: the contract, the bot's AI side, the AI service with its baseline players (dev and staging only) | N6–N7 |
-| `v0.2.0-alpha.3`… | The first LLM player in prod (誰是臥底), then one alpha per game | N8 |
-| `v0.2.0` | Once N8's first game is in prod, after a staging rehearsal of both images and an online game with friends and AI players | — |
+SemVer with **one shared version string** in every `package.json` (`0.2.0` through this cycle; `v0.1.0` is the current
+release), tags `vX.Y.Z` on `main`, an `-alpha.N` pre-release at the end of each plan phase, and one root
+[`CHANGELOG.md`](CHANGELOG.md) whose `[Unreleased]` **every PR adds to**. The tags' meanings, the cycle's milestones and
+the **`release vX.Y.Z`** procedure: [docs/releasing.md](docs/releasing.md).
 
 ## Analysis folders
 

@@ -22,6 +22,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Host a 誰是臥底 table: the words, the rounds, the vote, the 白板 | [games/spy.md](games/spy.md) |
 | Play a test table alone (fake players) | [development.md](development.md#playing-a-test-table) |
 | Run the tests, or understand CI | [development.md](development.md#tests) |
+| Cut a release, or know what a tag means | [releasing.md](releasing.md) |
 | Know how the project got here, phase by phase | [history.md](history.md) |
 
 ## Where the project is
@@ -41,8 +42,8 @@ Newest first; per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
   pre-releases `v0.1.0-alpha.1` (Avalon, P2), `-alpha.2` (Avalon complete, P3), `-alpha.3` (Werewolf, P4), `-alpha.4`
   (Werewolf complete, P5), `-alpha.5` (the role pictures, between P5 and P6) and `-alpha.6` (誰是臥底, P6).
 
-Each tagged build can be redeployed by name ([deployment](deployment.md#deploy-a-tagged-build-by-name)). The next
-cycle, `0.2.0`, opens with its own pull request.
+Each tagged build can be redeployed by name ([deployment](deployment.md#deploy-a-tagged-build-by-name)). How versions,
+tags and releases work, and how one is cut: [releasing.md](releasing.md).
 
 ## Design analysis (rationale)
 

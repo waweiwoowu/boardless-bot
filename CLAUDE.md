@@ -72,96 +72,12 @@ folder) was the one commit made directly on `main`; everything since lands throu
 Only create branches, commit, tag or push **when explicitly asked** — otherwise state the recommendation. Never
 force-push, never skip hooks, never rewrite history that has been pushed.
 
-## Versioning & releases
+## Releases
 
-SemVer with one shared version string (every `package.json` reads `0.2.0`), tags `vX.Y.Z` on `main`, one root
-[`CHANGELOG.md`](CHANGELOG.md) ([Keep a Changelog](https://keepachangelog.com)) whose `[Unreleased]` every PR adds to;
-the milestone table is in [`AGENTS.md`](AGENTS.md#versioning--releases).
-
-**Current release: `v0.1.0`** (2026-11-02, [release notes](docs/release-notes/v0.1.0.md)) — the whole plan, P0–P7
-(the owner's decision, 2026-10-03), after a pre-release at the end of each phase from P2: `v0.1.0-alpha.1` after P2
-(Avalon), `-alpha.2` after P3, `-alpha.3` after P4, `-alpha.4` after P5, `-alpha.5` between P5 and P6 (the role
-pictures' merge, `8f74ea6`, tagged by the owner on 2026-10-13) and `-alpha.6` after P6. **Next release target:
-`0.2.0`**, opened by step C's `chore/open-0.2.0` (2026-11-03): every `package.json` reads `0.2.0` through its
-pre-releases — `v0.2.0-alpha.1` after the restructure (N1–N5), `-alpha.2` after AI seats (N6–N7), `-alpha.3`… with the
-LLM players (N8), then `v0.2.0` (Q80; [09](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
-
-**Pre-release tags** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` = the end of a plan phase (or a build
-between phases worth naming, like `-alpha.5`), tested by
-the owner and invited friends, `-beta.N` = the finished plan shared more widely (a trip, a bigger game night),
-`-rc.N` = a release candidate.
-They sort **below** the final (`0.1.0-alpha.1 < 0.1.0-beta.1 < 0.1.0-rc.1 < 0.1.0`), are tagged directly on a `main`
-merge commit, and **do not** bump `version` or close `[Unreleased]`.
-
-### Release procedure (`release vX.Y.Z`)
-
-When the user types **`release vX.Y.Z`**, do the file updates in **A**, then print the deliverables in **B**. Typing
-it authorises the **file edits only** — not the branch, commit, tag, push or GitHub release, unless the user asks.
-
-**Pre-release variant** (`release v0.1.0-alpha.1`): a snapshot, not a release. Make **no file changes**. Check that
-`main` is clean and green (A.1–A.2), then emit only deliverables 4–5 and the post-merge commands, marked as a GitHub
-*pre-release*, and tag the image with the pre-release name so it can be redeployed by name
-(`docker tag boardless-bot:<version>-<sha> boardless-bot:0.1.0-alpha.1`).
-
-**A. Update the files.**
-1. **Check live git state and scope:** `git branch --show-current`, `git status`, `git log --oneline -n 20`,
-   `git tag --sort=-creatordate`. Find the previous stable tag (for `v0.1.0` there is none: the scope is the whole
-   history). The release commit belongs on a short-lived `chore/release-vX.Y.Z` branch off an up-to-date `main`. Flag
-   unrelated uncommitted work instead of folding it in. Use today's date (`YYYY-MM-DD`, Taipei).
-2. **Verify it's green:** `pnpm typecheck`, `pnpm -r test`, `pnpm build`, `pnpm format:check`. A red run **blocks** the
-   release — report the failure and stop.
-3. **Close `CHANGELOG.md`:** a new empty `## [Unreleased]` above a new `## [X.Y.Z] - YYYY-MM-DD`, with everything that
-   was under `[Unreleased]` moved beneath it (keep the `### Added/Changed/Fixed/Removed/…` subsections; don't rewrite
-   history). Replace the `[Unreleased]` lead note with a headline paragraph: what the cycle delivered, the pre-release
-   tags it rolls up, and a link to the release notes.
-4. **Versions:** every `package.json` must read `X.Y.Z` (normally already true since step C opened the cycle). Bump
-   only a file that lags; **never** bump to the next minor in the release commit.
-5. **Release notes:** `docs/release-notes/vX.Y.Z.md` with operator-facing highlights — what's new by area (tables and
-   lobby, each game, statistics, Telegram UX, ops); **upgrade/deploy notes** (SQLite `PRAGMA user_version` and the
-   migrations it runs, new or renamed env vars against the `*.example` files, the Docker rebuild); known limitations;
-   the pre-release tags rolled up. Link it from the "Releases" list in `docs/README.md` (newest first) and from the
-   CHANGELOG headline.
-6. **Rewrite every "current release" mention:** the status paragraph and **Current release target** above (the new
-   release becomes current; the next minor opens), and the same in `AGENTS.md` and `docs/README.md`. Sweep for
-   leftovers with
-   `git grep -nE "v?[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?" -- "*.md" ":!references" ":!.tasks" ":!CHANGELOG.md"`.
-7. **Format:** `pnpm format:check` again.
-
-**B. Emit the deliverables** — five blocks, each in its own fenced code block, in this order:
-1. The release commit message (`chore(release): vX.Y.Z`, with a summary body).
-2. The pull-request title for `chore/release-vX.Y.Z` → `main`.
-3. The pull-request description: summary, what the release commit touched, the verification run in A.2.
-4. The GitHub release title for `vX.Y.Z` (e.g. `v0.1.0 — Avalon on Telegram`).
-5. The GitHub release notes, condensed from `docs/release-notes/vX.Y.Z.md`.
-
-Then list the **post-merge commands**. Tag the release PR's **merge commit on `main`**, only after CI is green on it
-and after a **rehearsal on staging** — the release image on `@BoardlessTestBot` (stop `scripts\dev.bat` first —
-same token) with a short game played end to end ([docs/deployment.md](docs/deployment.md#rehearse-on-staging-first)):
-
-```powershell
-git switch main; git pull
-scripts\staging-up.bat         # builds boardless-bot:candidate = boardless-bot:X.Y.Z-<sha> (no -dirty), runs it
-# play a short game on @BoardlessTestBot, /stats; then:
-docker compose -f docker-compose.staging.yml down
-git tag -a vX.Y.Z -m "vX.Y.Z"
-git push origin vX.Y.Z
-```
-
-Publish the GitHub release (Draft a new release → the tag → paste 4 and 5), then deploy **the image that was
-rehearsed**, not a new build; its boot line must read `starting boardless X.Y.Z+<sha>` with no `-dirty`:
-
-```powershell
-docker tag boardless-bot:X.Y.Z-<sha> boardless-bot:X.Y.Z
-scripts\docker-up.bat X.Y.Z    # waits until healthy; /health must show version X.Y.Z
-# rollback, if needed:  scripts\docker-up.bat previous
-```
-
-Deploy **between game sessions**: a rules change can end games in flight ([03 §6](.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md)).
-End with the branch assessment from **Git flow**.
-
-**C. Post-tag step (open the next cycle)** — a separate, later PR (`chore/open-X.Y+1.0`), **only when asked**: bump
-every `package.json` to the next minor, give `[Unreleased]` a one-line "heading for `X.Y+1.0`" note, and update
-**Current release target**. The version then stays put through that cycle's pre-releases.
+When the user types **`release vX.Y.Z`** (or `release vX.Y.Z-alpha.N`), follow
+[`docs/releasing.md`](docs/releasing.md#the-procedure-release-vxyz). Typing it authorises the **file edits only** — not
+the branch, commit, tag, push or GitHub release, unless the user asks — and the turn still ends with the branch
+assessment and the commit message above.
 
 ## Common commands
 
