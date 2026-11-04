@@ -44,7 +44,8 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    pairs.ts       the word pairs (P6): the static list synced at boot, the wordPair source and its preparation
   │                   (a custom theme's batch), the 👍/👎's store side   ratings.ts  👍/👎 on the post-game card
   │    pool.ts        the word pool (P6b): every cell refilled in the background from the local LLMs, a theme's batch
-  │    llm.ts         the local LLMs' clients (the OpenAI SDK → wordgen's FailoverLlm), the banner line, the model check
+  │    llm.ts         the local LLMs from WORDGEN_LLM_* (@boardless/llm's clients and FailoverLlm), the banner line,
+  │                   the model check
   ├─ art/           role art: catalog.ts (ART_DIR read at boot, the report), pictures.ts (who gets which picture)
   ├─ stats/         StatsService: /stats, /top (08 §4–§5); rebuild.ts recomputes game_players from the logs
   ├─ ops/           the operator's side

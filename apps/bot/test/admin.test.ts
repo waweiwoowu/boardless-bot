@@ -5,7 +5,7 @@ import {afterEach, describe, expect, it} from 'vitest';
 import {BACKUP_HOUR, backupDayStart, backupName, Backups} from '../src/ops/backup.js';
 import {openStore} from '../src/store/database.js';
 import {tableCopy} from '../src/tables/copy.js';
-import {FailoverLlm, type LlmClient} from '@boardless/wordgen';
+import {FailoverLlm, type LlmClient} from '@boardless/llm';
 import {KICK_DELAY_MS, type WordLlm} from '../src/words/pool.js';
 import {flush} from './helpers/llm.js';
 import {PEOPLE, T0, world} from './helpers/world.js';
@@ -153,6 +153,7 @@ describe('/admin (03 §10)', () => {
       },
     });
     const llm = new FailoverLlm({
+      label: 'words',
       primary: {client: server('primary'), model: 'local-chat'},
       fallback: {client: server('fallback'), model: 'local-chat'},
       cooldownMs: 60_000,

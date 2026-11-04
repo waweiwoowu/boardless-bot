@@ -9,15 +9,15 @@ src/pairs.ts          STATIC_PAIRS (flattened, the file's order) and CATEGORY_ID
 src/words.ts          normalizeWord (VARIANTS folded), pairKey, pairProblem (07 §5.3's rules, the blocklist), Difficulty
 src/pick.ts           pickPair: the pair a game is dealt, against what its table and players have seen (07 §5.5);
                       pickWidening: the same over lists that widen, narrowest first (Q49)
-src/llm.ts            6b: FailoverLlm, isAborted, modelNameWarnings — the reference's, ported (01 §4.9); the client types
 src/taiwan.ts         6b: toTaiwan — OpenCC s2tw (characters only), the variants folded, TAIWAN_WORDS (mainland → Taiwan)
 src/generate.ts       6b: the request (prompt, JSON schema), parsePairs, screenPairs, the review, generatePairs
 src/pool.ts           6b: nextRefill — which category × difficulty cell to ask for next, the smallest first
 ```
 
-Pure but for the LLM it is handed: no network code of its own (the bot builds the clients: the OpenAI SDK), no clock
-(`FailoverLlm` takes `now`), no `Math.random()` — the picker takes a `Draw` (the engine's `Rng` fits). One dependency,
-`opencc-js` (its Simplified → Traditional dictionaries, built on first use). The bot keeps the pairs in SQLite
+Pure but for the LLM it is handed: no network code of its own (an `Llm` from [`@boardless/llm`](../llm/AGENTS.md),
+whose `FailoverLlm` and OpenAI SDK clients the bot builds), no clock, no `Math.random()` — the picker takes a `Draw`
+(the engine's `Rng` fits). Two dependencies: `@boardless/llm` (the `Llm` types) and `opencc-js` (its Simplified →
+Traditional dictionaries, built on first use). The bot keeps the pairs in SQLite
 (`word_pairs`, schema v6: `apps/bot/src/store/word-pairs.ts`), syncs the static list into it at boot, runs the pool
 (`apps/bot/src/words/pool.ts`) and hands `pickPair` its candidates; 誰是臥底 gets the pair through the engine's content hook
 (`SetupInput.content`), never by importing this package (games depend on the engine only). It is imported **built**
@@ -49,7 +49,8 @@ Pure but for the LLM it is handed: no network code of its own (the bot builds th
 
 ### The LLM's pairs (6b)
 
-- **Local LLMs only** (Q50: a primary and a fallback on the owner's LAN). `FailoverLlm` keeps the reference's behaviour:
+- **Local LLMs only** (Q50: a primary and a fallback on the owner's LAN). `FailoverLlm` (`@boardless/llm` since 0.2.0's
+  N5) keeps the reference's behaviour:
   a failed primary sends the request to the fallback and is skipped for the cooldown while it is checked in the
   background; **a cancelled call is not a failure** (01 L17: a theme's wait running out, the bot stopping). Its log
   lines say models and errors, never a prompt.

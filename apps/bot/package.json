@@ -20,12 +20,12 @@
     "@boardless/game-avalon": "workspace:*",
     "@boardless/game-spy": "workspace:*",
     "@boardless/game-werewolf": "workspace:*",
+    "@boardless/llm": "workspace:*",
     "@boardless/wordgen": "workspace:*",
     "@grammyjs/auto-retry": "^2.0.2",
     "better-sqlite3": "^13.0.3",
     "dotenv": "^18.0.5",
-    "grammy": "^1.46.0",
-    "openai": "^7.28.0"
+    "grammy": "^1.46.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",

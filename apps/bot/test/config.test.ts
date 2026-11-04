@@ -1,7 +1,7 @@
 import type {PathLike} from 'node:fs';
 import {resolve} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {isLocalHost, loadConfig} from '../src/config.js';
+import {loadConfig} from '../src/config.js';
 import {findWorkspaceRoot} from '../src/env.js';
 
 // The container heuristic also looks for /.dockerenv, which exists whenever the suite itself runs in a container
@@ -438,38 +438,6 @@ describe('loadConfig — the word generator (P6b): local LLMs only (Q50)', () =>
       }
       process.env.HEARTBEAT_URL = 'https://hc-ping.com/0f3c-secret';
       process.env.HEARTBEAT_INTERVAL_SECONDS = '120';
-    }
-  });
-
-  it('knows a local address from a hosted one', () => {
-    for (const host of [
-      'localhost',
-      '127.0.0.1',
-      '10.0.0.5',
-      '172.16.0.1',
-      '172.31.255.1',
-      '192.168.1.10',
-      '169.254.1.1',
-      '100.101.102.103',
-      '[::1]',
-      '[fd12:3456::1]',
-      'gpu-box',
-      'host.docker.internal',
-      'llm.lan',
-      'nas.local',
-      'box.home.arpa',
-    ]) {
-      expect(isLocalHost(host), host).toBe(true);
-    }
-    for (const host of [
-      '8.8.8.8',
-      '172.32.0.1',
-      '100.128.0.1',
-      'api.openai.com',
-      '[2001:db8::1]',
-      '',
-    ]) {
-      expect(isLocalHost(host), host).toBe(false);
     }
   });
 });

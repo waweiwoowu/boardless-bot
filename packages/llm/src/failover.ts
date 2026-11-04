@@ -1,9 +1,9 @@
 /**
- * The word generator's LLM (07 §5.3, 6b): `FailoverLlm`, `isAborted` and `modelNameWarnings`, ported from the
- * reference's `agent/llm.ts` (01 §4.9) with its behaviour kept — and the log and the clock handed in, so this package
- * still reads no clock of its own. Both endpoints are the owner's local servers (Q50: "always using local llm with a
- * primary llm and a fallback llm"); the bot builds their clients (the OpenAI SDK) and checks the addresses. Only the
- * shapes this package reads are typed here: the bot adapts the SDK to them.
+ * A primary LLM with a fallback (07 §5.3, 6b): `FailoverLlm`, `isAborted` and `modelNameWarnings`, ported from the
+ * reference's `agent/llm.ts` (01 §4.9) with its behaviour kept — and the log and the clock handed in, so it reads no
+ * clock of its own. Written for 誰是臥底's word generator, whose two endpoints are the owner's local servers (Q50:
+ * "always using local llm with a primary llm and a fallback llm"); the AI service's providers (0.2.0's N7) sit behind
+ * it too. Only the shapes it reads are typed here: `openai.ts` adapts the OpenAI SDK to them, and a test hands in a mock.
  */
 
 /** A chat message as an OpenAI-compatible server takes it. */
@@ -18,7 +18,7 @@ export interface JsonSchemaFormat {
   json_schema: {name: string; strict?: boolean; schema: Record<string, unknown>};
 }
 
-/** One chat-completion request, as the word generator builds it — the model is chosen per endpoint. */
+/** One chat-completion request, as a caller builds it (the word generator) — the model is chosen per endpoint. */
 export interface LlmRequest {
   messages: ChatMessage[];
   temperature?: number;
@@ -26,7 +26,7 @@ export interface LlmRequest {
   response_format?: JsonSchemaFormat;
 }
 
-/** The part of a completion the word generator reads. */
+/** The part of a completion a caller reads. */
 export interface LlmCompletion {
   /** The model the server says answered. */
   model?: string;
@@ -41,7 +41,7 @@ export interface LlmCallOptions {
   signal?: AbortSignal;
 }
 
-/** What the word generator needs from a model: one non-streaming chat completion. */
+/** What a caller needs from a model: one non-streaming chat completion. */
 export interface Llm {
   complete(request: LlmRequest, opts?: LlmCallOptions): Promise<LlmCompletion>;
 }
@@ -78,6 +78,8 @@ export interface EndpointHealth {
 }
 
 export interface FailoverLlmOptions {
+  /** Who uses it, as its log lines say: `words` (the word generator's) → `[words] primary LLM … failed`. */
+  label: string;
   primary: LlmEndpoint;
   /** The second local server, which takes over while the primary is failing. */
   fallback?: LlmEndpoint;
@@ -90,7 +92,7 @@ export interface FailoverLlmOptions {
 }
 
 /**
- * The word generator's LLM with a fallback. Requests go to the primary; when it fails — a connection error, a
+ * An LLM with a fallback. Requests go to the primary; when it fails — a connection error, a
  * timeout, a 5xx, anything — the same request is sent to the fallback, and for the next `cooldownMs` every request
  * skips the primary, so a dead server doesn't stall each call. Once the cooldown is over, requests keep using the
  * fallback while the primary is checked in the background; traffic switches back as soon as it answers. Without a
@@ -172,7 +174,7 @@ export class FailoverLlm implements Llm {
       // Several requests can fail at once; say the switch only once.
       if (this.primaryDownUntil === 0) {
         this.opts.log?.(
-          `[words] primary LLM ${primary.model} failed (${errorMessage(err)}); using the fallback ` +
+          `[${this.opts.label}] primary LLM ${primary.model} failed (${errorMessage(err)}); using the fallback ` +
             `${fallback.model} for ${Math.round(cooldownMs / 1000)} s`,
         );
       }
@@ -219,7 +221,7 @@ export class FailoverLlm implements Llm {
         this.note('primary', false, err);
         this.primaryDownUntil = this.opts.now() + cooldownMs;
         this.opts.log?.(
-          `[words] primary LLM ${primary.model} still down (${errorMessage(err)}); staying on the fallback`,
+          `[${this.opts.label}] primary LLM ${primary.model} still down (${errorMessage(err)}); staying on the fallback`,
         );
       }
     } finally {
@@ -229,7 +231,9 @@ export class FailoverLlm implements Llm {
 
   private markPrimaryUp(): void {
     this.primaryDownUntil = 0;
-    this.opts.log?.(`[words] primary LLM ${this.opts.primary.model} answers again; switching back`);
+    this.opts.log?.(
+      `[${this.opts.label}] primary LLM ${this.opts.primary.model} answers again; switching back`,
+    );
   }
 }
 
