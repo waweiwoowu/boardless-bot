@@ -29,7 +29,7 @@ long polling, SQLite, Docker on the owner's PC.
 is open** (every `package.json` reads `0.2.0`): the console retired (N1) and the guides set for two contributors —
 the owner and a friend who builds AI players (N2, [CONTRIBUTING.md](CONTRIBUTING.md)) — the layout grouped (N3),
 the two big classes split into parts (N4), the views checked and in their own modules and `@boardless/llm` (N5);
-then **AI players** in their own service, `apps/ai`
+**`v0.2.0-alpha.1`**, in prod since 2026-11-04, is that restructure; then **AI players** in their own service, `apps/ai`
 ([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8). **Still open
 from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people and Q6's confirmation in a real game; real role art (白痴 not
 drawn yet); the friends' check of their notes; H4–H6 and H9 (P7's checks); Q34–Q35 (the dev tools). How it got here:

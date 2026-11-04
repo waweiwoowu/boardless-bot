@@ -287,9 +287,12 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   dependency rules a test (`architecture.test.ts`), CI's planner taught the new folders and `.claude/`; 972 tests.
 - **N4** (PR #42): `GameRunner` and `TableService` split into parts behind the same facades (2,469 → 991 and
   1,952 → 998 lines), one commit per part, no test changed.
-- **N5** (`refactor/views-and-llm`): every view checked as plain JSON by the test kit, each game's view in its own
-  `view.ts`, and `@boardless/llm` — `FailoverLlm`, the OpenAI SDK's clients and `isLocalHost`, out of wordgen and the
-  bot; 973 tests. **Next:** `v0.2.0-alpha.1`, then N6a, `feat/ai-protocol`.
+- **N5** (PR #43): every view checked as plain JSON by the test kit, each game's view in its own `view.ts`, and
+  `@boardless/llm` — `FailoverLlm`, the OpenAI SDK's clients and `isLocalHost`, out of wordgen and the bot; 973 tests.
+
+**`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
+staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next:** N6a, `feat/ai-protocol`,
+the contract between the bot and the AI service, with the friend.
 
 ## The test count
 
