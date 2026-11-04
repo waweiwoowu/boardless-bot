@@ -49,6 +49,21 @@ describe('playRandom', () => {
     );
   });
 
+  it('refuses a view that is not plain JSON, naming its viewer (it crosses the wire to the AI service)', () => {
+    const setView = {...idle, view: (s: Counter) => ({n: s.n, seen: new Set([1])}) as never};
+    expect(() => playRandom(setView, {players: 2, seed: 'x'})).toThrow(
+      /the public view after event 1: \$\.seen is a Set, not a plain object/,
+    );
+    const mine = {
+      ...idle,
+      view: (s: Counter, viewer: unknown) =>
+        ({n: s.n, ...(typeof viewer === 'object' ? {mine: undefined} : {})}) as never,
+    };
+    expect(() => playRandom(mine, {players: 2, seed: 'x'})).toThrow(
+      /the seat 1 view after event 1: \$\.mine is undefined, which JSON can't hold/,
+    );
+  });
+
   it('hands a game’s content to its setup, as the bot does from its content source (P6)', () => {
     let seen: unknown = 'none';
     const wordy = {

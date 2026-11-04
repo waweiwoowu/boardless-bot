@@ -79,7 +79,8 @@ export interface PlayResult<State = unknown, Event extends GameEvent = GameEvent
 /**
  * Play one game to the end with random legal moves: each step, a random seat with an open prompt plays the game's
  * `autoplay` move or a random option, or the earliest deadline passes. Every event is checked to be plain JSON, and
- * so is the state after every command (they are stored and snapshotted as JSON); a game's `scrub` rewrites the log
+ * so are the state after every command (they are stored and snapshotted as JSON) and every viewer's view of it (they
+ * cross the wire to the AI service); a game's `scrub` rewrites the log
  * after every command, as the store does in the commit; `evolve` must refuse an unknown event type
  * ({@link assertStrictEvolve}). Throws when the game gets stuck (nothing to do and no
  * deadline, or only refusals) or doesn't end within `maxCommands`.
@@ -107,6 +108,13 @@ export function playRandom(game: AnyModule | GameDef, opts: PlayOptions): PlayRe
       opts.onEvent?.(state, event, events.length - 1);
     }
     assertPlainJson(state, `the state after event ${events.length}`);
+    // Views cross the wire to the AI service (0.2.0's 04 §6): a Set or an undefined fails here, not there.
+    for (const viewer of viewersOf(module, state, opts.players)) {
+      assertPlainJson(
+        module.view(state, viewer),
+        `the ${viewerName(viewer)} view after event ${events.length}`,
+      );
+    }
     const history = () => events.map((event, i) => ({seq: i + 1, event}));
     for (const {seq, event} of module.scrub?.(list, history) ?? []) {
       assertPlainJson(event, `rewritten event ${seq} (${event.type})`);
@@ -246,6 +254,7 @@ export function assertHidden(
  * numbers, booleans and null — no `undefined`, `Map`, `Set`, `Date`, class instance or NaN.
  */
 export function assertPlainJson(value: unknown, where = 'value', path = '$'): void {
+  if (path === '$' && isPlainJson(value)) return;
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
   if (typeof value === 'number') {
     if (!Number.isFinite(value))
@@ -267,6 +276,23 @@ export function assertPlainJson(value: unknown, where = 'value', path = '$'): vo
     return;
   }
   throw new Error(`${where}: ${path} is ${typeof value}, which JSON can't hold`);
+}
+
+/** {@link assertPlainJson}'s question without the path it names: the kit asks it of every view after every command. */
+function isPlainJson(value: unknown): boolean {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return true;
+  if (typeof value === 'number') return Number.isFinite(value);
+  // `every` skips an array's holes, as assertPlainJson's `forEach` does.
+  if (Array.isArray(value)) return value.every((item) => isPlainJson(item));
+  if (typeof value !== 'object') return false;
+  const proto = Object.getPrototypeOf(value) as unknown;
+  if (proto !== Object.prototype && proto !== null) return false;
+  for (const key in value) {
+    if (Object.hasOwn(value, key) && !isPlainJson((value as Record<string, unknown>)[key])) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** Structural equality of plain data (key order doesn't matter). */
