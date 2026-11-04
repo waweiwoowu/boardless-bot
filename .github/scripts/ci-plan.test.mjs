@@ -257,12 +257,14 @@ describe('the affected packages (05 §3.3)', () => {
     ]);
     assert.deepEqual(tests('packages/game-spy/test/rules.test.ts')[0], '@boardless/game-spy bot');
   });
-  it('the engine: every package but wordgen, which doesn’t use it; with wordgen, all, without filters', () => {
+  it('the engine: every package but wordgen and llm, which don’t use it; with llm, all, without filters', () => {
     assert.equal(
       tests('packages/engine/src/contract.ts')[0],
       '@boardless/engine @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf bot',
     );
-    assert.deepEqual(tests('packages/engine/src/contract.ts', 'packages/wordgen/src/pick.ts'), [
+    // llm's dependents are wordgen and the bot (0.2.0's N5): with the engine's, every package.
+    assert.equal(tests('packages/llm/src/failover.ts')[0], '@boardless/llm @boardless/wordgen bot');
+    assert.deepEqual(tests('packages/engine/src/contract.ts', 'packages/llm/src/failover.ts'), [
       'all',
       '',
     ]);
