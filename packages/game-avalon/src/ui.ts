@@ -28,8 +28,9 @@ import {
   teamName,
 } from './copy.js';
 import {ROLES, TEAM_OF, type RoleId, type Team} from './roles.js';
-import type {AvalonAction, AvalonView, EndReason, Lapse, Proposal, QuestResult} from './rules.js';
+import type {AvalonAction, EndReason, Lapse, Proposal, QuestResult} from './rules.js';
 import type {AvalonSettings} from './settings.js';
+import type {AvalonView} from './view.js';
 
 /**
  * Avalon's screens, 繁體中文 and English, drawn from views only (S1, S3). Two rules shape them (S4): **the board is

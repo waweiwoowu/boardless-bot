@@ -35,17 +35,9 @@ import {
   type RoleId,
   type Team,
 } from './roles.js';
-import type {
-  Choice,
-  ElectionRecord,
-  Kind,
-  Moment,
-  Reveal,
-  Shot,
-  WerewolfAction,
-  WerewolfView,
-} from './rules.js';
+import type {Choice, ElectionRecord, Kind, Moment, Reveal, Shot, WerewolfAction} from './rules.js';
 import type {WerewolfSettings} from './settings.js';
+import type {WerewolfView} from './view.js';
 
 /**
  * 狼人殺's screens, 繁體中文 and English, drawn from views only (S1, S3). Three rules shape them (S4, the friends'

@@ -14,8 +14,9 @@ src/settings.ts   the table's settings (zod): the roles (標準 / 自訂, the kn
 src/rules.ts      the decider: the night in parallel, dawn, the sheriff election (held before the first dawn is told),
                   the dead players' steps (the badge, last words, a shot or a take), speeches (the engine's speech
                   turns, the sheriff's order), the exile vote (1.5 for the sheriff) and its PK, the idiot, /boom and
-                  /duel (typed commands), the win checks; views, prompts, deadlines and defaults, table talk, autoplay,
+                  /duel (typed commands), the win checks; prompts, deadlines and defaults, table talk, autoplay,
                   stats (no typed input)
+src/view.ts       what a viewer may know: WerewolfView and DeathView, and view() (an AI seat's input too)
 src/copy.ts       role and team names, the settings' words, refusals, /rules, the lobby lines
 src/ui.ts         the screens: the public board (with the game's log, in order), the uniform night prompt with ✅,
                   the 上警 prompt, the campaign's 退水, the badge, the sheriff's order, the death step, speeches, votes,

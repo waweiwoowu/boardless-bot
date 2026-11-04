@@ -12,6 +12,7 @@ src/words.ts      normalize, mentions, sameWord: a description's word-leak check
 src/rules.ts      the decider: the deal from the content hook's pair, descriptions in turn (speech turns), the vote
                   and its PK, the reveal, the 白板's guess, a seat that leaves, deadlines and defaults, table talk,
                   typed input, autoplay, stats
+src/view.ts       what a viewer may know: SpyView (never a seat's side), OutView, and view() (an AI seat's input too)
 ```
 
 It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,

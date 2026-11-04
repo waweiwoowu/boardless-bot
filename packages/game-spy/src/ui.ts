@@ -29,15 +29,9 @@ import {
   teamName,
 } from './copy.js';
 import {ROLES, TEAM_OF, type EndReason, type RoleId} from './roles.js';
-import {
-  DESCRIBE_MAX,
-  type Choice,
-  type Kind,
-  type Reveal,
-  type SpyAction,
-  type SpyView,
-} from './rules.js';
+import {DESCRIBE_MAX, type Choice, type Kind, type Reveal, type SpyAction} from './rules.js';
 import type {SpySettings} from './settings.js';
+import type {SpyView} from './view.js';
 
 /**
  * 誰是臥底's screens, 繁體中文 and English, drawn from views only (S1, S3). **No secret in a message's text** (the

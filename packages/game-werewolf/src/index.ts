@@ -5,11 +5,11 @@ import {
   type WerewolfAction,
   type WerewolfEvent,
   type WerewolfState,
-  type WerewolfView,
 } from './rules.js';
 import {EXTRAS, RESERVED_ROLES, ROLES} from './roles.js';
 import type {WerewolfSettings} from './settings.js';
 import {werewolfUi} from './ui.js';
+import type {WerewolfView} from './view.js';
 
 /**
  * `@boardless/game-werewolf` — 狼人殺 (06): the bot as 主持人, the night in parallel, dawn, last words and the
@@ -60,7 +60,6 @@ export type {
   Choice,
   Death,
   DeathStep,
-  DeathView,
   Direction,
   Duel,
   Election,
@@ -77,13 +76,12 @@ export type {
   Speeches,
   Stage,
   Stance,
-  TableRules,
   Vote,
   WerewolfAction,
   WerewolfEvent,
   WerewolfState,
-  WerewolfView,
 } from './rules.js';
+export type {DeathView, TableRules, WerewolfView} from './view.js';
 
 export const werewolfGame: GameDef<
   WerewolfState,
