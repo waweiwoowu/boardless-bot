@@ -89,7 +89,8 @@ of the alphas so far — **named on this PC since 2026-10-06** (`boardless-bot:0
 pictures) is `0.1.0-8f74ea6` and **alpha.6** (誰是臥底; the tag is on `5378eb8`, docs only after the build) is
 `0.1.0-d73d7ce` — if `docker images` doesn't list them by name yet: `docker tag boardless-bot:0.1.0-8f74ea6
 boardless-bot:0.1.0-alpha.5`, the same for alpha.6. **`v0.1.0`**, the first release, is the image built from its release
-PR's merge commit and rehearsed on staging, named `boardless-bot:0.1.0` before its deploy. Releases are tagged with
+PR's merge commit and rehearsed on staging, named `boardless-bot:0.1.0` before its deploy. **`v0.2.0-alpha.1`** (the
+0.2.0 restructure, 2026-11-04) is `0.2.0-150b22f`, named `boardless-bot:0.2.0-alpha.1` before its deploy. Releases are tagged with
 `git tag -a` (alpha.1–6 are lightweight tags; re-creating them would rewrite pushed tags).
 
 ## Check it

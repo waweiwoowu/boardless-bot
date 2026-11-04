@@ -29,7 +29,7 @@ owner's decision, 2026-10-03), after a pre-release at the end of each phase from
 
 | Tag | Milestone | Plan phase |
 |---|---|---|
-| `v0.2.0-alpha.1` | The restructure: the console retired, the guides, the layout, the split, the views and the LLM package — nothing a player sees | N1–N5 |
+| `v0.2.0-alpha.1` | The restructure: the console retired, the guides, the layout, the split, the views and the LLM package — nothing a player sees | N1–N5 (tagged 2026-11-04 on `150b22f`; in prod) |
 | `v0.2.0-alpha.2` | AI seats end to end: the contract, the bot's AI side, the AI service with its baseline players (dev and staging only) | N6–N7 |
 | `v0.2.0-alpha.3`… | The first LLM player in prod (誰是臥底), then one alpha per game | N8 |
 | `v0.2.0` | Once N8's first game is in prod, after a staging rehearsal of both images and an online game with friends and AI players | — |
