@@ -1,4 +1,4 @@
-import type {JsonSchemaFormat, Llm, LlmCallOptions, LlmRequest} from './llm.js';
+import type {JsonSchemaFormat, Llm, LlmCallOptions, LlmRequest} from '@boardless/llm';
 import {toTaiwan} from './taiwan.js';
 import {normalizeWord, pairKey, pairProblem, type Difficulty, type PairProblem} from './words.js';
 

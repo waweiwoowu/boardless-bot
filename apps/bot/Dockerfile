@@ -30,6 +30,7 @@ COPY packages/game-avalon/package.json packages/game-avalon/
 COPY packages/game-werewolf/package.json packages/game-werewolf/
 COPY packages/game-spy/package.json packages/game-spy/
 COPY packages/wordgen/package.json packages/wordgen/
+COPY packages/llm/package.json packages/llm/
 
 # ---- builder: every dependency + the tsc build (packages -> apps) -----------
 FROM base AS builder
@@ -65,6 +66,8 @@ COPY --from=builder --chown=node:node /app/packages/game-werewolf/dist packages/
 COPY --from=builder --chown=node:node /app/packages/game-spy/dist packages/game-spy/dist
 # 誰是臥底's word pairs (P6): the static list is in its dist/ (tsc copies the JSON there).
 COPY --from=builder --chown=node:node /app/packages/wordgen/dist packages/wordgen/dist
+# The LLM plumbing (0.2.0's N5): FailoverLlm and the OpenAI SDK's clients, which wordgen and the bot import.
+COPY --from=builder --chown=node:node /app/packages/llm/dist packages/llm/dist
 # A game's pictures and their manifest, read at runtime (the 🖼 role picture): beside its dist/, where the game says.
 COPY --from=builder --chown=node:node /app/packages/game-avalon/assets packages/game-avalon/assets
 COPY --from=builder --chown=node:node /app/packages/game-werewolf/assets packages/game-werewolf/assets

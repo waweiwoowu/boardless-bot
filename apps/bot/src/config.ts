@@ -1,5 +1,6 @@
 import {existsSync} from 'node:fs';
 import {isAbsolute, resolve} from 'node:path';
+import {isLocalHost, type OpenAiServer} from '@boardless/llm';
 import {findWorkspaceRoot} from './env.js';
 
 /**
@@ -13,17 +14,11 @@ export type AppEnv = 'dev' | 'staging' | 'prod';
 export type Lang = 'zh' | 'en';
 export const LANGS: readonly Lang[] = ['zh', 'en'];
 
-/** One local LLM server for 誰是臥底's word generator (6b; Q50: a primary and a fallback, both local). */
-export interface WordLlmEndpoint {
-  /** The OpenAI-compatible base URL (`http://192.168.1.10:8000/v1`): a local address only. */
-  baseUrl: string;
-  /** The served model's id (`local-chat`). */
-  model: string;
-  /** Local servers ignore it, but the client needs one ("not-needed"). Never logged. */
-  apiKey: string;
-  /** Qwen3 answers nothing unless thinking is disabled (`chat_template_kwargs`, 01 L18). */
-  disableThinking: boolean;
-}
+/**
+ * One local LLM server for 誰是臥底's word generator (6b; Q50: a primary and a fallback, both local): its base URL a
+ * local address only.
+ */
+export type WordLlmEndpoint = OpenAiServer;
 
 /**
  * Process configuration (keys: 03 §12). Each phase adds the keys it reads, so nothing here is a setting that
@@ -188,36 +183,7 @@ function isDriveRootedPath(p: string): boolean {
   return /^[\\/](?![\\/])/.test(p);
 }
 
-/**
- * Whether a host is on this machine or its network (Q50: the word generator's LLMs are local only): `localhost`, a
- * loopback, private, link-local or CGNAT (Tailscale's `100.64/10`) IPv4 address, IPv6's loopback, unique-local and
- * link-local ranges, a single-label name (`gpu-box`, a compose service), `host.docker.internal`, or a name under
- * `.local`, `.lan`, `.internal` or `.home.arpa`. Anything else — a hosted API — is not.
- */
-export function isLocalHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (host === 'localhost' || host.endsWith('.localhost')) return true;
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-  if (v4) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])];
-    return (
-      a === 127 ||
-      a === 10 ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 169 && b === 254) ||
-      (a === 100 && b >= 64 && b <= 127)
-    );
-  }
-  if (host.includes(':')) return host === '::1' || /^f[cd]/.test(host) || /^fe[89ab]/.test(host);
-  if (!host.includes('.')) return host.length > 0;
-  return (
-    host === 'host.docker.internal' ||
-    ['.local', '.lan', '.internal', '.home.arpa'].some((suffix) => host.endsWith(suffix))
-  );
-}
-
-/** A local LLM server's base URL (http or https, a {@link isLocalHost} host), or undefined when unset. */
+/** A local LLM server's base URL (http or https, an `isLocalHost` host: `@boardless/llm`), or undefined when unset. */
 function localUrlEnv(name: string): string | undefined {
   const raw = process.env[name]?.trim();
   if (!raw) return undefined;

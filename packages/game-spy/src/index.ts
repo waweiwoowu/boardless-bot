@@ -1,7 +1,8 @@
 import type {GameDef} from '@boardless/engine';
-import {spyRules, type SpyAction, type SpyEvent, type SpyState, type SpyView} from './rules.js';
+import {spyRules, type SpyAction, type SpyEvent, type SpyState} from './rules.js';
 import type {SpySettings} from './settings.js';
 import {spyUi} from './ui.js';
+import type {SpyView} from './view.js';
 
 /**
  * `@boardless/game-spy` — 誰是臥底 (07): words dealt — the civilians', the spies', none for the 白板 — nobody told their
@@ -44,18 +45,16 @@ export type {
   Kind,
   Lapse,
   Out,
-  OutView,
   PairTags,
   Reveal,
   Speeches,
   SpyAction,
   SpyEvent,
   SpyState,
-  SpyView,
   Stage,
-  TableRules,
   Vote,
 } from './rules.js';
+export type {OutView, SpyView, TableRules} from './view.js';
 
 /**
  * The game as the bot registers it. No `assets` and no `art`: 誰是臥底 has no role pictures — a picture of 平民 or 臥底

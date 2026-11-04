@@ -4,7 +4,8 @@ Contributor and agent guide for **Boardless**: the **canonical, tool-neutral** g
 packages. Each app and package has its own `AGENTS.md` with the rules of that package only
 ([`apps/bot`](apps/bot/AGENTS.md), [`packages/engine`](packages/engine/AGENTS.md),
 [`packages/game-avalon`](packages/game-avalon/AGENTS.md), [`packages/game-werewolf`](packages/game-werewolf/AGENTS.md),
-[`packages/game-spy`](packages/game-spy/AGENTS.md), [`packages/wordgen`](packages/wordgen/AGENTS.md)): read it before
+[`packages/game-spy`](packages/game-spy/AGENTS.md), [`packages/wordgen`](packages/wordgen/AGENTS.md),
+[`packages/llm`](packages/llm/AGENTS.md)): read it before
 changing a file there (Claude Code loads it by itself: each folder's `CLAUDE.md` imports it). Who owns what, how a
 change gets in and how to set up: [`CONTRIBUTING.md`](CONTRIBUTING.md). [`CLAUDE.md`](CLAUDE.md) adds Claude Code's
 harness notes. Operator docs live in [`docs/`](docs/README.md); design rationale in
@@ -26,10 +27,10 @@ long polling, SQLite, Docker on the owner's PC.
 **`v0.1.0` is the current release** (2026-11-02, [release notes](docs/release-notes/v0.1.0.md)): 阿瓦隆, 狼人殺 and
 誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it. **The `0.2.0` cycle
 is open** (every `package.json` reads `0.2.0`): the console retired (N1) and the guides set for two contributors —
-the owner and a friend who builds AI players (N2, [CONTRIBUTING.md](CONTRIBUTING.md)) — the layout grouped (N3)
-and the two big classes split into parts (N4); then the views and the LLM package (N5) and **AI players** in their own
-service, `apps/ai` ([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md),
-phases N5–N8). **Still open
+the owner and a friend who builds AI players (N2, [CONTRIBUTING.md](CONTRIBUTING.md)) — the layout grouped (N3),
+the two big classes split into parts (N4), the views checked and in their own modules and `@boardless/llm` (N5);
+then **AI players** in their own service, `apps/ai`
+([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8). **Still open
 from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people and Q6's confirmation in a real game; real role art (白痴 not
 drawn yet); the friends' check of their notes; H4–H6 and H9 (P7's checks); Q34–Q35 (the dev tools). How it got here:
 [docs/history.md](docs/history.md). A phase's PR updates this paragraph and adds its own to the history.
@@ -60,6 +61,7 @@ packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens, 05's who
 packages/game-werewolf 狼人殺: the bot as 主持人, the sheriff, the advanced roles, the same shape    ✅ P4–P5
 packages/game-spy  誰是臥底: words dealt through the content hook, nobody told their side, the vote   ✅ P6a
 packages/wordgen   誰是臥底 word pairs: the static list (6a) + the local LLMs' generator and pool (6b)  ✅ P6a–P6b
+packages/llm       the LLM plumbing: FailoverLlm, the OpenAI SDK's clients, isLocalHost (local only)   ✅ N5
 ```
 
 The layer map — what each folder of `apps/bot` holds — is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md); the contract

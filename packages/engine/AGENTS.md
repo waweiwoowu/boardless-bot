@@ -28,7 +28,7 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   game's secret seed and the event count, so a replay draws the same numbers).
 - **State and events are plain JSON**: objects, arrays, strings, finite numbers, booleans, `null` — never
   `undefined`, a `Map`, a `Set` or a `Date`. Events are stored as JSON and the state snapshotted as JSON;
-  `assertPlainJson` (the test kit runs it on every event and state) catches the rest.
+  `assertPlainJson` (the test kit runs it on every event, state and view) catches the rest.
 - **`phase(state)`:** when it changes, the table's step advances (every older button is stale) and a snapshot is
   written. Pick a key that changes exactly when every open prompt should be renewed (`round:2`, `vote:3-1`).
 - **`prompts(state, seat)`:** what the seat may do now. `key` = the kind (one live prompt per key per seat); `ns` = the
@@ -38,7 +38,9 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   A prompt **without options** is the seat's part, done (Avalon's "你已出牌"): shown without buttons until the phase
   ends; fake players and the test kit don't wait on it.
 - **`view(state, viewer)`:** what a seat, the public or (only once the game has an outcome, S2) the omniscient viewer
-  may know. Throw on an early omniscient request.
+  may know. Throw on an early omniscient request. **Plain JSON too**, like the state: an AI seat gets its view over
+  the wire (0.2.0), and the test kit checks every viewer's after every command. Each game keeps it in `src/view.ts`,
+  its type beside it: the one file to read for what a seat sees.
 - **Deadlines (P3):** `deadlines` lists `{key, at, action, from?}`, each dispatched as the system at `at`; its `key`
   is the prompt kind it times (that prompt says when it closes), and with `from` the prompt also says how long it
   allows and the runtime sends it again halfway to every awaited seat (it buzzes). `skip` is the host's ⏭️ — the
@@ -169,7 +171,8 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
 `playRandom(game, {players, seed, settings?, timeouts?, dev?, onEvent?, onCommand?})` plays a whole game with random legal
 moves (the game's `autoplay`, else random options; deadlines pass now and then) and throws when it gets stuck or
 doesn't end. It applies the game's `scrub` after every command, as the store does, so `events` is the log as stored and
-a replay of it must rebuild the same state; it checks once that `evolve` throws on an unknown event type
+a replay of it must rebuild the same state; every event, the state and every viewer's view are checked as plain JSON
+after every command (`assertPlainJson`); it checks once that `evolve` throws on an unknown event type
 (`assertStrictEvolve`); and `onCommand(state, command, result)` sees every decided command — what the runner would log
 (Werewolf's log property re-decides each seat's command under every other role: one `NightMove` at night, the same
 first event type by day unless the card is shown).

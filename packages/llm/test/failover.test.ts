@@ -75,6 +75,7 @@ async function failedOver() {
   const primary = fakeEndpoint('local-a');
   const fallback = fakeEndpoint('local-b');
   const llm = new FailoverLlm({
+    label: 'words',
     primary: primary.endpoint,
     fallback: fallback.endpoint,
     cooldownMs: 60_000,
@@ -89,7 +90,12 @@ async function failedOver() {
 describe('FailoverLlm (the reference’s, ported)', () => {
   it('without a fallback, passes the model + extra body through and surfaces the error', async () => {
     const primary = fakeEndpoint('local-a', {chat_template_kwargs: {enable_thinking: false}});
-    const llm = new FailoverLlm({primary: primary.endpoint, cooldownMs: 60_000, now: () => 0});
+    const llm = new FailoverLlm({
+      label: 'words',
+      primary: primary.endpoint,
+      cooldownMs: 60_000,
+      now: () => 0,
+    });
 
     expect(textOf(await llm.complete(request))).toBe('from local-a');
     expect(primary.state.calls[0]).toMatchObject({
@@ -109,6 +115,7 @@ describe('FailoverLlm (the reference’s, ported)', () => {
     const primary = fakeEndpoint('local-a');
     const fallback = fakeEndpoint('local-b');
     const llm = new FailoverLlm({
+      label: 'words',
       primary: primary.endpoint,
       fallback: fallback.endpoint,
       cooldownMs: 60_000,
@@ -127,6 +134,7 @@ describe('FailoverLlm (the reference’s, ported)', () => {
     primary.state.down = true;
     const lines: string[] = [];
     const llm = new FailoverLlm({
+      label: 'words',
       primary: primary.endpoint,
       fallback: fallback.endpoint,
       cooldownMs: 60_000,
@@ -209,7 +217,12 @@ describe('FailoverLlm (the reference’s, ported)', () => {
 
   it('passes the call’s abort signal down to the request', async () => {
     const primary = fakeEndpoint('local-a');
-    const llm = new FailoverLlm({primary: primary.endpoint, cooldownMs: 60_000, now: () => 0});
+    const llm = new FailoverLlm({
+      label: 'words',
+      primary: primary.endpoint,
+      cooldownMs: 60_000,
+      now: () => 0,
+    });
     const aborter = new AbortController();
     await llm.complete(request, {signal: aborter.signal});
     expect(primary.state.signals[0]).toBe(aborter.signal);
@@ -219,6 +232,7 @@ describe('FailoverLlm (the reference’s, ported)', () => {
     const primary = fakeEndpoint('local-a');
     const fallback = fakeEndpoint('local-b');
     const llm = new FailoverLlm({
+      label: 'words',
       primary: primary.endpoint,
       fallback: fallback.endpoint,
       cooldownMs: 60_000,
@@ -252,6 +266,7 @@ describe('FailoverLlm (the reference’s, ported)', () => {
     primary.state.down = true;
     fallback.state.down = true;
     const llm = new FailoverLlm({
+      label: 'words',
       primary: primary.endpoint,
       fallback: fallback.endpoint,
       cooldownMs: 60_000,
@@ -272,6 +287,7 @@ describe('FailoverLlm (the reference’s, ported)', () => {
     const primary = fakeEndpoint('local-a');
     const fallback = fakeEndpoint('local-b');
     const llm = new FailoverLlm({
+      label: 'words',
       primary: primary.endpoint,
       fallback: fallback.endpoint,
       cooldownMs: 60_000,

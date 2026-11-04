@@ -16,6 +16,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **`CONTRIBUTING.md`, a PR template, `CODEOWNERS` and issue templates** (bug, idea, art delivery) (`docs/collaboration`).
 - **The dependency rules as a test** (`apps/bot/test/architecture.test.ts`, `refactor/layout`): the bot's layering, the
   game packages' imports, no app depending on another.
+- **`@boardless/llm` (`refactor/views-and-llm`, N5):** `FailoverLlm`, the OpenAI SDK's clients and `isLocalHost`, out
+  of wordgen and the bot, for the bot and the AI service to share. The bot no longer depends on `openai` itself.
+- **Every view checked as plain JSON (N5):** the test kit's `playRandom` checks every viewer's view after every
+  command, as it did the state and the events.
 
 ### Changed
 
@@ -57,6 +61,8 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **`GameRunner` and `TableService` split into parts (`refactor/runner-and-tables`, N4)** behind the same facades:
   `runtime/render.ts`, `intro-outro.ts`, `deadlines.ts`, `recovery.ts`, `role-image.ts`, `dev.ts`; `tables/menus.ts`,
   `host.ts`, `talk.ts`, `names.ts`, `dev/lobby.ts`, `words/ratings.ts`. Nothing a player sees changed.
+- **Each game's view in its own module (N5):** `src/view.ts` in 阿瓦隆, 狼人殺 and 誰是臥底, the view's type beside
+  it: what a seat sees, and what an AI seat will be sent.
 
 ### Removed
 

@@ -1,15 +1,10 @@
 import {fileURLToPath} from 'node:url';
 import type {GameDef} from '@boardless/engine';
-import {
-  avalonRules,
-  type AvalonAction,
-  type AvalonEvent,
-  type AvalonState,
-  type AvalonView,
-} from './rules.js';
+import {avalonRules, type AvalonAction, type AvalonEvent, type AvalonState} from './rules.js';
 import {EXTRAS, RESERVED_ROLES, ROLES} from './roles.js';
 import type {AvalonSettings} from './settings.js';
 import {avalonUi} from './ui.js';
+import type {AvalonView} from './view.js';
 
 /**
  * `@boardless/game-avalon` — 阿瓦隆 (05): the rules (a pure decider over the engine's contract), the settings, and
@@ -45,18 +40,17 @@ export type {
   AvalonAction,
   AvalonEvent,
   AvalonState,
-  AvalonView,
   Card,
   EndReason,
   Lady,
   LadyFinding,
   LadyUse,
-  LadyView,
   Proposal,
   QuestResult,
   Stage,
   Withdrawal,
 } from './rules.js';
+export type {AvalonView, LadyView} from './view.js';
 
 export const avalonGame: GameDef<
   AvalonState,

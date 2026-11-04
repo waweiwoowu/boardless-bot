@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import type {Llm, LlmCompletion, LlmRequest} from '@boardless/llm';
 import {
   AnswerError,
   CATEGORY_IDS,
@@ -14,9 +15,6 @@ import {
   toTaiwan,
   USED_MAX,
   type Known,
-  type Llm,
-  type LlmCompletion,
-  type LlmRequest,
 } from '../src/index.js';
 
 const none: Known = {keys: new Set(), words: new Set()};

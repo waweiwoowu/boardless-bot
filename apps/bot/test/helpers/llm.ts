@@ -1,4 +1,5 @@
-import {CATEGORY_PROMPTS, type LlmCallOptions, type LlmRequest} from '@boardless/wordgen';
+import type {LlmCallOptions, LlmRequest} from '@boardless/llm';
+import {CATEGORY_PROMPTS} from '@boardless/wordgen';
 import type {WordLlm} from '../../src/words/pool.js';
 
 /**

@@ -38,6 +38,9 @@ importers:
       '@boardless/game-werewolf':
         specifier: workspace:*
         version: link:../../packages/game-werewolf
+      '@boardless/llm':
+        specifier: workspace:*
+        version: link:../../packages/llm
       '@boardless/wordgen':
         specifier: workspace:*
         version: link:../../packages/wordgen
@@ -53,9 +56,6 @@ importers:
       grammy:
         specifier: ^1.46.0
         version: 1.46.0
-      openai:
-        specifier: ^7.28.0
-        version: 7.28.0(zod@4.6.5)
     devDependencies:
       '@types/better-sqlite3':
         specifier: ^9.6.0
@@ -143,8 +143,24 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.1)(vite@8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15))
 
+  packages/llm:
+    dependencies:
+      openai:
+        specifier: ^7.28.0
+        version: 7.28.0(zod@4.6.5)
+    devDependencies:
+      vite:
+        specifier: ^8.3.2
+        version: 8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15)
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@24.19.1)(vite@8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15))
+
   packages/wordgen:
     dependencies:
+      '@boardless/llm':
+        specifier: workspace:*
+        version: link:../llm
       opencc-js:
         specifier: ^1.4.2
         version: 1.4.2

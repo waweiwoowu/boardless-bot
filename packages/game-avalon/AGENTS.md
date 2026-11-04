@@ -7,8 +7,9 @@
 ```
 src/roles.ts      the roles, good/evil per count, team sizes, the two-Fail quest, who knows what (05 §2–§3)
 src/settings.ts   the table's settings (zod), the presets, 基本版 and 自訂 compositions, validation, the ⚙️ menu
-src/rules.ts      the decider: state, events, decide/evolve, phase, views, prompts, outcome, typed input,
+src/rules.ts      the decider: state, events, decide/evolve, phase, prompts, outcome, typed input,
                   autoplay (fake players), secret, scrub (D10), stats
+src/view.ts       what a viewer may know: AvalonView and LadyView, and view() (an AI seat's input too)
 src/copy.ts       role and team names, settings words, refusals, /rules, the eyes-closed script
 src/ui.ts         the screens: board (with the quest log), the vote section, prompts, announcements, role card,
                   👁, review, record

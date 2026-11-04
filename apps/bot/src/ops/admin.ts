@@ -9,7 +9,7 @@ import {displayName} from '../store/users.js';
 import type {TableService} from '../tables/service.js';
 import {encodeCallback, type CallbackData} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
-import type {EndpointHealth} from '@boardless/wordgen';
+import type {EndpointHealth} from '@boardless/llm';
 import type {WordLlm, WordPool} from '../words/pool.js';
 
 export interface AdminOptions {

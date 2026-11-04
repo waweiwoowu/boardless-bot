@@ -285,9 +285,11 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   templates, `CODEOWNERS`; the issue labels; this history and `docs/releasing.md` out of `CLAUDE.md`.
 - **N3** (PR #40): the layout — the bot's `src/` in folders by kind, `scripts/` by purpose and typechecked, the
   dependency rules a test (`architecture.test.ts`), CI's planner taught the new folders and `.claude/`; 972 tests.
-- **N4** (`refactor/runner-and-tables`): `GameRunner` and `TableService` split into parts behind the same facades
-  (2,469 → 991 and 1,952 → 998 lines), one commit per part, no test changed. **Next:** N5,
-  `refactor/views-and-llm`, then `v0.2.0-alpha.1`.
+- **N4** (PR #42): `GameRunner` and `TableService` split into parts behind the same facades (2,469 → 991 and
+  1,952 → 998 lines), one commit per part, no test changed.
+- **N5** (`refactor/views-and-llm`): every view checked as plain JSON by the test kit, each game's view in its own
+  `view.ts`, and `@boardless/llm` — `FailoverLlm`, the OpenAI SDK's clients and `isLocalHost`, out of wordgen and the
+  bot; 973 tests. **Next:** `v0.2.0-alpha.1`, then N6a, `feat/ai-protocol`.
 
 ## The test count
 
@@ -307,4 +309,5 @@ is P7's (`load.test.ts`). **669** after the two-account live check and its follo
 with P7's hardening — the heartbeat, Telegram's errors by kind, R26 and the load test — at `v0.1.0`; **969** with the
 Node pin; **961** in 58 once the console was retired (0.2.0's N1: its eight tests of the simulator itself gone, the
 twelve golden transcripts moved into the bot's); **972** with the dependency rules (N3), the same after N4's split,
-which changed no test.
+which changed no test; **973** in 60 files with N5 (the view check's own test; `@boardless/llm` took 22 from
+wordgen and the bot).
