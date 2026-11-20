@@ -1,8 +1,9 @@
 # Releasing
 
 How versions, tags and releases work, and the procedure for cutting one. **The owner cuts releases and deploys**
-(Q77); anyone may prepare one. An agent asked for **`release vX.Y.Z`** follows the procedure below; the request
-authorises the **file edits only**, not the branch, commit, tag, push or GitHub release unless the owner asks for them.
+(Q77); anyone may prepare one. An agent asked for **`release vX.Y.Z`** follows the procedure below under the standing
+grant ([`AGENTS.md`, "Git workflow"](../AGENTS.md#git-workflow)): it makes the file edits on `chore/release-vX.Y.Z`,
+commits them and pushes that branch. The merge, the tag, the GitHub release and the deploy stay the owner's.
 
 ## Versions and tags
 
@@ -84,9 +85,10 @@ Do the file updates in **A**, then write the deliverables in **B**.
 
 **B. The deliverables** — five blocks, each in its own fenced code block, in this order:
 
-1. The release commit message (`chore(release): vX.Y.Z`, with a summary body).
+1. The release commit message (`chore(release): vX.Y.Z`, with a summary body): the session commits with it.
 2. The pull-request title for `chore/release-vX.Y.Z` → `main`.
-3. The pull-request description: summary, what the release commit touched, the verification run in A.2.
+3. The pull-request description, in the template's five parts: the summary, the release commit, the verification run
+   in A.2, what the deploy needs (step 5's upgrade notes), what is left (the post-merge steps below).
 4. The GitHub release title for `vX.Y.Z` (e.g. `v0.1.0 — Avalon on Telegram`).
 5. The GitHub release notes, condensed from `docs/release-notes/vX.Y.Z.md`.
 
@@ -95,7 +97,7 @@ and after a **rehearsal on staging** — the release image on `@BoardlessTestBot
 token) with a short game played end to end ([deployment](deployment.md#rehearse-on-staging-first)):
 
 ```powershell
-git switch main; git pull
+git switch main; git pull --ff-only origin main
 scripts\deploy\staging-up.bat         # builds boardless-bot:candidate = boardless-bot:X.Y.Z-<sha> (no -dirty), runs it
 # play a short game on @BoardlessTestBot, /stats; then:
 docker compose -f docker-compose.staging.yml down

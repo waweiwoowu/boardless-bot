@@ -45,6 +45,6 @@ everything since lands through a branch.
 ## Releases
 
 When the user types **`release vX.Y.Z`** (or `release vX.Y.Z-alpha.N`), follow
-[`docs/releasing.md`](docs/releasing.md#the-procedure-release-vxyz). Typing it authorises the **file edits only** — not
-the branch, commit, tag, push or GitHub release, unless the user asks — and the turn still ends with the live state and
-the next steps, as above.
+[`docs/releasing.md`](docs/releasing.md#the-procedure-release-vxyz): the session makes the file edits on
+`chore/release-vX.Y.Z`, commits them and pushes that branch, under the standing grant. The merge, the tag, the GitHub
+release and the deploy stay the owner's.

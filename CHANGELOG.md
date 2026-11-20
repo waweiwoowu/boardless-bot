@@ -68,7 +68,8 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   hand-over — and what stays with people: `main`, tags, releases, merges, deploys. It replaces "only when explicitly
   asked" and the grant pasted under every phase's prompt; `CLAUDE.md` ends each turn with the live state and the next
   steps; the scopes list gains the five in use and `guides` and `agent`. The PR template asks for the hand-over's five
-  parts: summary, commits, verification, what the deploy needs, what is left.
+  parts: summary, commits, verification, what the deploy needs, what is left. `release vX.Y.Z` lets a session commit
+  and push `chore/release-vX.Y.Z`, and the post-merge `git pull` is `--ff-only`.
 
 ### Removed
 
