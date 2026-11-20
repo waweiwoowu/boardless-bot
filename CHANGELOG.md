@@ -67,7 +67,8 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   says once what a session may do with git without asking — branch from `main`, commit, push its own branch at the
   hand-over — and what stays with people: `main`, tags, releases, merges, deploys. It replaces "only when explicitly
   asked" and the grant pasted under every phase's prompt; `CLAUDE.md` ends each turn with the live state and the next
-  steps; the scopes list gains the five in use and `guides` and `agent`.
+  steps; the scopes list gains the five in use and `guides` and `agent`. The PR template asks for the hand-over's five
+  parts: summary, commits, verification, what the deploy needs, what is left.
 
 ### Removed
 
