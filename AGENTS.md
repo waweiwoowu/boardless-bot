@@ -181,8 +181,10 @@ the **`release vX.Y.Z`** procedure: [docs/releasing.md](docs/releasing.md).
 
 Design lives in dated folders under `.tasks/analysis/` (`YYYYMMDD_<slug>/`, numbered files, `00_overview.md` first).
 **Keep the active one current while its phases are implemented:** mark phases done, record deviations and decisions; a
-new initiative gets a new folder, from [the template](.tasks/analysis/_template/README.md). Decisions (Q) and risks (R)
-are numbered across every folder, each decision with a summary line in the main plan's `11 §2`. Since 0.2.0, a folder's
+new initiative gets a new folder, from [the template](.tasks/analysis/_template/README.md). **Each folder numbers its
+own decisions (Q1, Q2…) and risks (R1, R2…)** in its decisions file; from outside it, cite one with the folder's date
+(`20261120 Q3`). The folders before 2026-11-20 keep the global numbers they were given (Q1–Q85, R1–R54), and `11 §2` is
+the first plan's own register. Since 0.2.0, a folder's
 page for people is its `artifacts/index.html`, generated from the markdown and published as a Claude artifact (Q75).
 **The folders, their status and their pages:** [`.tasks/analysis/README.md`](.tasks/analysis/README.md).
 
