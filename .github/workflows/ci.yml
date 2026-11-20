@@ -87,6 +87,10 @@ jobs:
       - name: The planner's own tests
         if: ${{ !cancelled() && steps.plan.outputs.full == 'true' }}
         run: node --test .github/scripts/ci-plan.test.mjs
+      # Claude Code's PreToolUse hook (.claude/hooks/): on a change to it, and on every full run.
+      - name: The git guard's tests
+        if: ${{ !cancelled() && steps.plan.outputs.guard == 'true' }}
+        run: node --test .claude/hooks/git-guard.test.mjs
 
       - name: Finish the image, boot it and read /health
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}

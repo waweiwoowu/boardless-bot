@@ -196,6 +196,29 @@ describe('what a changed file costs (05 §3.2)', () => {
       '.claude/settings.json',
     ]);
     assert.equal(plan('.claude/skills/analysis/SKILL.md').reason, 'nothing to check');
+    assert.equal(plan('.claude/settings.json').guard, false);
+  });
+  it('the git guard (.claude/hooks/): its tests and Prettier on the files; nothing else', () => {
+    const p = plan('.claude/hooks/git-guard.mjs', '.claude/hooks/git-guard.test.mjs');
+    assert.deepEqual(
+      [p.full, p.tests, p.format, p.image, p.guard],
+      [false, '', 'files', false, true],
+    );
+    assert.deepEqual(p.formatFiles, [
+      '.claude/hooks/git-guard.mjs',
+      '.claude/hooks/git-guard.test.mjs',
+    ]);
+    assert.equal(outputs(p).node, 'true');
+    assert.equal(p.reason, "Prettier on 2 file(s) · the git guard's tests");
+    const gone = classify(
+      ['.claude/hooks/git-guard.mjs'],
+      repo,
+      new Set(['.claude/hooks/git-guard.mjs']),
+    );
+    assert.deepEqual([gone.guard, gone.format, outputs(gone).node], [true, '', 'true']);
+  });
+  it('a package’s change doesn’t run the guard’s tests', () => {
+    assert.equal(plan('apps/bot/src/app/app.ts').guard, false);
   });
   it('a typechecked script: the bot’s tests, so the build and the typecheck run; no image', () => {
     for (const f of ['scripts/dev/db-reset.ts', 'scripts/tsconfig.json']) {
@@ -242,6 +265,7 @@ describe('failing open', () => {
       filters: '',
       format: 'all',
       image: 'true',
+      guard: 'true',
       reason: 'everything: x',
     });
   });
@@ -311,6 +335,7 @@ describe('the verified-tree skip (05 §4)', () => {
     assert.match(plan.reason, /already passed verify on its PR \(run 42\): skipping$/);
     assert.equal(outputs(plan).node, 'false');
     assert.equal(plan.image, false);
+    assert.equal(outputs(plan).guard, 'false');
   });
   it('checks when the marker came from a fork, has expired, or there is none', async () => {
     for (const artifacts of [[marker(2)], [marker(null)], [marker(1, 1, true)], []])
@@ -374,6 +399,12 @@ describe('the workspace and ci.yml', () => {
     const used = new Set([...workflow.matchAll(/steps\.plan\.outputs\.(\w+)/g)].map((m) => m[1]));
     for (const name of used) assert.ok(OUTPUTS.includes(name), name);
     assert.deepEqual(Object.keys(outputs(everything('x'))), OUTPUTS);
+  });
+  it('runs the git guard’s tests when the plan says so', () => {
+    assert.match(
+      workflow,
+      /if: \$\{\{ !cancelled\(\) && steps\.plan\.outputs\.guard == 'true' \}\}\n\s+run: node --test \.claude\/hooks\/git-guard\.test\.mjs\n/,
+    );
   });
   it('reads only steps it declares, each declared before it is read', () => {
     const lines = workflow.split('\n');
