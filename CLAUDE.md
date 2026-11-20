@@ -39,7 +39,7 @@ everything since lands through a branch.
 - **A phase's prompt is one line:** `proceed with <phase> in <plan file>`. That is the whole instruction: branching,
   committing and pushing the session's own branch need no more permission.
 - **Start from the remote** (the grant's step 2). The session-start git snapshot is stale: live output wins.
-- **End every turn with the live state and the next steps:** the branch, its commits ahead of `main` and anything
+- **End every turn with the live state and the next steps:** the branch, its commits ahead of `origin/main` and anything
   uncommitted, then what the person does next, as numbered steps, the last one the next prompt (the grant's step 6).
 
 ## Releases

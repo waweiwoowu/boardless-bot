@@ -173,32 +173,35 @@ branches cut from an up-to-date `main`.
 ### What a session may do with git: the standing grant
 
 A session **may always** work on a branch of its own: create it from an up-to-date `main`, commit on it, merge its own
-sub-branches into it, and push it when it hands over. It needs no permission in the prompt. It may **never**: commit to,
-merge into or push `main`; create or push a tag; publish a GitHub release; merge a pull request; force-push; skip a
-hook; amend a pushed commit; rewrite history; delete a remote branch; change a setting on GitHub; deploy
-(`scripts\deploy\`, `docker compose`); or commit a secret (`.env*`, a token, `data/`). Those stay with people, even when
-a prompt asks for one: a pull request is merged by its author, the rest is the owner's
-([CONTRIBUTING.md](CONTRIBUTING.md)); the session prints the command for them to run.
+sub-branches into it, and push it when it hands over and after the changes a review asks for. It needs no permission in
+the prompt. It may **never**: commit to, merge into or push `main` (its one move there is `git pull --ff-only`); create
+or push a tag; publish a GitHub release; merge a pull request; force-push; skip a hook; amend a pushed commit; rewrite
+history; delete a remote branch; change a setting on GitHub; deploy (`scripts\deploy\`, `docker compose`); or commit a
+secret (`.env*`, a token, `data/`). Those stay with people, even when a prompt asks for one: a pull request is merged by
+its author, the rest is the owner's ([CONTRIBUTING.md](CONTRIBUTING.md)); the session prints the command for them to
+run.
 
-**The trigger:** `proceed with <phase> in <plan file>`, or a described fix. The session then:
+**The trigger:** `proceed with <phase> in <plan file>`, a described fix, or `release vX.Y.Z` (its branch and steps:
+[docs/releasing.md](docs/releasing.md)). The session then:
 
 1. **Reads** the phase, the plan's overview, and the guide of every package it will touch.
 2. **Checks the live git state** (`git status`, `git log --oneline`) at every turn, before each commit and before
-   saying what is committed, and **starts from the remote**: `git fetch --prune origin`; on `main`, or on its own
-   earlier branch once `git branch --merged origin/main` lists it: `git switch main`, `git pull --ff-only origin main`,
-   `git branch -d <that branch>`; on the phase's branch with work left: it stays, and merges `main` in if `main` moved;
-   anything else (work it didn't make, someone else's branch): it reports and stops.
+   saying what is committed, and **starts from the remote**: `git fetch --prune origin`; on `main`, or on an earlier
+   phase's or fix's branch once `git branch --merged origin/main` lists it: `git switch main`, `git pull --ff-only
+   origin main`, `git branch -d <that branch>`; on this phase's branch with work left: it stays, and merges
+   `origin/main` in if it moved; anything else (an earlier branch not merged yet, work it didn't make, someone else's
+   branch): it reports and stops.
 3. **Takes the branch** the plan names for the phase (`type/slug`, from `main`); a described fix gets its own. An
    umbrella with sub-branches only when the plan names one, each sub-branch merged into it with `git merge --no-ff`.
 4. **Commits as it goes:** one concern a commit (a move never shares a commit with a rewording), files staged by path,
    the gate green first (`pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, each exit code read).
 5. **Updates the records** on the same branch: the plan's phase, `CHANGELOG.md`'s `[Unreleased]`, "Where we are" if
    something it says changed, and every doc or guide the change made wrong.
-6. **Ends every turn** with the live state (the branch, its commits ahead of `main`, anything uncommitted) and what the
-   person it works for does next, as numbered steps, the last one the next prompt.
-7. **Hands over** a finished branch: `git fetch origin`, and if `main` moved, merges it in and runs the gate again;
-   pushes the branch (`git push -u origin <branch>`); prints the pull request's title and description in two fenced
-   blocks, the description with plain paths, not relative links (a pull request doesn't resolve them); saves the
+6. **Ends every turn** with the live state (the branch, its commits ahead of `origin/main`, anything uncommitted) and
+   what the person it works for does next, as numbered steps, the last one the next prompt.
+7. **Hands over** a finished branch: `git fetch origin`, and if `origin/main` moved, merges it in and runs the gate
+   again; pushes the branch (`git push -u origin <branch>`); prints the pull request's title and description in two
+   fenced blocks, the description with plain paths, not relative links (a pull request doesn't resolve them); saves the
    description to a file; and gives the one command that opens the pull request, `gh pr create --base main --head
    <branch> --title "…" --body-file <the file's full path>`. People then review, merge and deploy.
 
