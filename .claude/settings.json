@@ -11,6 +11,7 @@
       "Bash(pnpm art:check *)",
       "Bash(pnpm --filter * exec vitest run *)",
       "Bash(node --test .github/scripts/ci-plan.test.mjs)",
+      "Bash(node --test .claude/hooks/git-guard.test.mjs)",
       "Bash(node .github/scripts/ci-plan.mjs *)",
       "Bash(node scripts/deploy/image-tag.mjs)",
       "Bash(git status)",
@@ -28,7 +29,59 @@
       "Read(./.env.staging)",
       "Edit(./.env)",
       "Edit(./.env.production)",
-      "Edit(./.env.staging)"
+      "Edit(./.env.staging)",
+      "Bash(git push * main)",
+      "Bash(git push * *:main)",
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --tags*)",
+      "Bash(git push --tags*)",
+      "Bash(git push * --delete *)",
+      "Bash(git push * --mirror*)",
+      "Bash(git commit --no-verify*)",
+      "Bash(git commit * --no-verify*)",
+      "Bash(git tag -a *)",
+      "Bash(git tag -s *)",
+      "Bash(git tag v*)",
+      "Bash(gh pr merge *)",
+      "Bash(gh release create *)",
+      "Bash(gh release edit *)",
+      "Bash(gh release delete *)",
+      "PowerShell(git push * main)",
+      "PowerShell(git push * *:main)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git push * --tags*)",
+      "PowerShell(git push --tags*)",
+      "PowerShell(git push * --delete *)",
+      "PowerShell(git push * --mirror*)",
+      "PowerShell(git commit --no-verify*)",
+      "PowerShell(git commit * --no-verify*)",
+      "PowerShell(git tag -a *)",
+      "PowerShell(git tag -s *)",
+      "PowerShell(git tag v*)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh release create *)",
+      "PowerShell(gh release edit *)",
+      "PowerShell(gh release delete *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/git-guard.mjs"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
     ]
   }
 }

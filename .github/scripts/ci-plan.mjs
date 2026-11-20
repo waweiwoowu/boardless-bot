@@ -32,7 +32,7 @@ export const TEST_INPUTS = [
 ];
 
 /** The step outputs ci.yml reads (`steps.plan.outputs.<name>`): its test checks the workflow uses no other. */
-export const OUTPUTS = ['full', 'node', 'tests', 'filters', 'format', 'image', 'reason'];
+export const OUTPUTS = ['full', 'node', 'tests', 'filters', 'format', 'image', 'guard', 'reason'];
 
 // What a changed file costs (05 §3.2). The first rule that matches wins; a file no rule knows means everything.
 // .nvmrc is CI's Node (and the image's, by the boot check); .npmrc tells pnpm to refuse an older one.
@@ -70,6 +70,8 @@ const SCRIPTS_READER = 'bot';
 /** No check reads them: the launchers (scripts/<purpose>/*.bat) and the env templates. */
 const readByNothing = (f) =>
   /^scripts\/(?:[\w-]+\/)*[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)?\.example$/.test(f);
+/** The git guard and its tests (node --test, no install): a change runs them, and Prettier on the files. */
+const isGuard = (f) => f.startsWith('.claude/hooks/');
 /** Only Prettier reads them: the other scripts, the compose files, Claude Code's shared settings and skills. */
 const formattedOnly = (f) =>
   f.startsWith('scripts/') || f.startsWith('.claude/') || /^docker-compose[^/]*\.ya?ml$/.test(f);
@@ -173,6 +175,7 @@ export function everything(why) {
     format: 'all',
     formatFiles: [],
     image: true,
+    guard: true,
   };
 }
 
@@ -185,6 +188,7 @@ export function classify(files, repo, deleted = new Set()) {
   const format = new Set();
   let formatAll = false;
   let image = false;
+  let guard = false;
   const inImage = (f) => !repo.excluded(f);
   const formatted = (f) => {
     if (PRETTIER.test(f) && !deleted.has(f)) format.add(f);
@@ -221,6 +225,11 @@ export function classify(files, repo, deleted = new Set()) {
       formatted(f);
       continue;
     }
+    if (isGuard(f)) {
+      guard = true;
+      formatted(f);
+      continue;
+    }
     if (formattedOnly(f)) {
       formatted(f);
       continue;
@@ -239,6 +248,7 @@ export function classify(files, repo, deleted = new Set()) {
     format: formatAll ? 'all' : format.size ? 'files' : '',
     formatFiles: formatAll ? [] : [...format],
     image,
+    guard,
   };
   return {...plan, reason: describe(plan)};
 }
@@ -249,6 +259,7 @@ function describe(plan) {
   if (plan.format === 'all') parts.push('Prettier on every file');
   if (plan.format === 'files') parts.push(`Prettier on ${plan.formatFiles.length} file(s)`);
   if (plan.image) parts.push('the image');
+  if (plan.guard) parts.push("the git guard's tests");
   return parts.length ? parts.join(' · ') : 'nothing to check';
 }
 
@@ -322,7 +333,15 @@ export async function decide(args, env, fetchImpl = globalThis.fetch) {
     const tree = git('rev-parse', 'HEAD^{tree}');
     const pr = await verifiedByPr(tree, env, fetchImpl);
     if (pr.verified) {
-      const plan = {full: false, tests: '', filters: '', format: '', formatFiles: [], image: false};
+      const plan = {
+        full: false,
+        tests: '',
+        filters: '',
+        format: '',
+        formatFiles: [],
+        image: false,
+        guard: false,
+      };
       return {
         ...plan,
         reason: `tree ${tree} already passed verify on its PR (run ${pr.run}): skipping`,
@@ -351,11 +370,12 @@ function parseArgs(argv) {
 export function outputs(plan) {
   return {
     full: String(plan.full),
-    node: String(plan.tests !== '' || plan.format !== ''),
+    node: String(plan.tests !== '' || plan.format !== '' || plan.guard),
     tests: plan.tests,
     filters: plan.filters,
     format: plan.format,
     image: String(plan.image),
+    guard: String(plan.guard),
     reason: plan.reason,
   };
 }
