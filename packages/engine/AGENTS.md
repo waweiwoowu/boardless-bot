@@ -9,7 +9,7 @@ src/rng.ts        createRng / deriveRng: xoshiro128** seeded by cyrb128 — pinn
 src/ui.ts         UiMessage, UiButton, TextBuilder (spoiler spans), pick(), seatLabel(), SeatInfo, RenderContext
 src/seats.ts      parseSeatList: typed seat numbers (`1 3 4`, `1、3、4`, `１３４`, `134`)
 src/speech.ts     speech turns (P4): aroundTable, nextAround, startTurns, speakerOf, passTurn, turnsDone, upcoming,
-                  speechTalk, turnDeadline — Werewolf's day and PK now, 誰是臥底's descriptions in P6
+                  speechTalk, turnDeadline — Werewolf's day and PK, 誰是臥底's descriptions
 src/registry.ts   GameRegistry: games by id and alias; refuses a dev-only game in prod
 src/dev.ts        pinRoles: the owner's pinned roles (🎭, dev only — 16), swapped into a shuffled deal
 src/testkit/      @boardless/engine/testkit: playRandom, replay, assertHidden, assertPlainJson, deepEqual
@@ -71,7 +71,7 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   refuses — the dead), `startTurns` / `passTurn` / `speakerOf` / `turnsDone` / `upcoming` walk it, `speechTalk` relays
   the speaker to the table on a channel of the game's naming, and `turnDeadline` times the current speech from when it
   began (`since`) — **without `from` unless asked**, so a speech isn't buzzed halfway. The game still decides who
-  speaks and when a round begins; Werewolf's day and PK use it, and 誰是臥底's descriptions will (P6).
+  speaks and when a round begins; Werewolf's day and PK and 誰是臥底's descriptions use it.
 - **Images (2026-10-05):** `GameDef.assets` is the game's folder (`manifest.json`: asset id → `{file, alt}`, PNG or
   JPEG) — the placeholders; `GameUi.roleImage(view)` names the seat's role picture by id; `UiMessage.photo: {asset,
   file?, spoiler?}` sends one (the text is its caption, ≤ 1024 characters; the runtime fills in `file`). A picture is

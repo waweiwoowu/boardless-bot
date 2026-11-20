@@ -187,7 +187,7 @@ branch in `runner.ts`.
   table's last game (omniscient: it is over), ⬅️ 回到復盤 (`rvback`) back (`drawReview`, `reviews` in memory). After a
   restart a press rebuilds the review from the log (`lastFinished`). `flushOutro` (a new game, closing) retires every
   review without its button (`retireReviews`); one the restart forgot keeps a button that has expired (the slot isn't
-  live). `/history`, unlisted since (menu, `/help`, "did you mean"), is removed in P7: typed, it is any unknown command.
+  live). `/history` is gone since P7: typed, it is any unknown command.
 - **📜 on the last section:** when the game has a `history`, the runtime adds 📜 本局紀錄 (`h:…:rec`) to the last
   section; a press (`showRecord`, answered by state) draws that slot as the record, with ⬅️ (`h:…:sec`) to go back —
   per game and chat, in memory, redrawn with every dispatch like any section; the end draws it back without 📜.

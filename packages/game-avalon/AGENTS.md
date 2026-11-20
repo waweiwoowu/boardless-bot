@@ -27,7 +27,8 @@ before the bot sees it.
   sees afterwards (the retired prompt, the toast) says which card it was. **A card is final on the tap**: only an evil
   player could ever change one, so a second card event from a seat would mark it evil.
 - **The same quest prompt for every member (S4).** Good and evil members get identical buttons and text; a good
-  player's Fail is refused by `decide` with a `secret` rejection (a popup; the runner logs it without the seat).
+  player's Fail is refused by `decide` with a `secret` rejection: never logged, and in person worded like any secret
+  refusal, the reason in the seat's 👁.
 - **The board is public (S4).** It shows the quests, the sizes, the leader, the team and who has voted or played —
   never how, and never anything a role knows. What a role knows (Merlin's evil players, Percival's candidates, an evil
   role's partners, and what to keep in mind: "莫德雷德不在名單上"…) is in the 👁 popup only (`peek`, seat numbers, ≤ 200
@@ -104,8 +105,7 @@ seat's own vote before the reveal (F17).
 
 **From the two-account live check** ([15 L3](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md),
 2026-10-06), **fixed on `feat/live-check-2`**: `history()` printed a round's withdrawals before all its proposals; it
-now sorts them together by attempt, a ↩️ before the proposal that took its number. Proposed, for the owner (Q28–Q30): 📜 on the review instead of `/history`, timer steppers with 不限時 (the
-Lady's row always shown), a last-10-seconds countdown.
+now sorts them together by attempt, a ↩️ before the proposal that took its number.
 
 ## Tests
 

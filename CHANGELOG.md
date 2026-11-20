@@ -72,6 +72,13 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   its golden transcripts live on in the bot's tests (above). 969 → 961 tests: the eight that tested the simulator
   itself went with it. The analysis is in `.tasks/analysis/20261103_restructure-and-ai-players/02_console-retirement.md`.
 
+### Fixed
+
+- **Five wrong lines in the agent guides** (`docs/guides-stale-lines`, G0 of the guides audit): Avalon's guide said a
+  secret refusal is logged without its seat — the runner never logs one; three built features were still described as
+  plans (誰是臥底's speech turns, `/history`'s removal, 20261002's Q28–Q30); the `/analysis` skill called an older page
+  the latest.
+
 ### Security
 
 - **The image and CI pin Node 24.22.2 (`fix/node-runtime-pin`).** Node 24.22.1 (2026-10-21) fixed CVE-2026-111497,
