@@ -403,6 +403,10 @@ describe('the hook', () => {
     assert.equal(code, 2);
     assert.match(said, /the git guard failed/);
   });
+  it('reads a call piped by Windows PowerShell 5.1, byte-order mark and all', () => {
+    assert.equal(quiet(() => main(`﻿${call('gh pr merge 12')}`))[0], 2);
+    assert.equal(main(`﻿${call('gh pr view 12')}`), 0);
+  });
   it('runs as Claude Code runs it: a process reading stdin', () => {
     const blocked = spawnSync(process.execPath, [guard], {
       input: call('gh pr merge 12'),

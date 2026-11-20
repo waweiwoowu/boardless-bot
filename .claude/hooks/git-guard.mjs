@@ -890,7 +890,8 @@ export function gitAsker() {
 export function main(stdin = readFileSync(0, 'utf8')) {
   let verdict;
   try {
-    const call = JSON.parse(stdin);
+    // Windows PowerShell 5.1 pipes text to a program with a byte-order mark: a hand-run check has one.
+    const call = JSON.parse(stdin.replace(/^﻿/, ''));
     const command = call?.tool_input?.command;
     if (typeof command !== 'string') return 0;
     verdict = judge(command, {
