@@ -29,8 +29,10 @@ and `apps/bot` share packages only, never each other's files. [`.github/CODEOWNE
 3. **The local gate before pushing:** `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`.
 4. **A pull request** with the template, small enough to review in one sitting.
 5. **The other person reviews.** A change to `packages/ai-protocol` needs both.
-6. **The author merges** after the approval and a green `verify`, with a merge commit, and deletes the branch. Wait
-   for the pull request's own run before merging: a merge whose tree it verified isn't checked again.
+6. **The author merges** after the approval and a green `verify`, with a merge commit (GitHub deletes the branch). A
+   Claude Code session never merges: it pushes its branch and prints the command that opens the pull request, and the
+   person it works for opens and merges it ([`AGENTS.md`, the standing grant](AGENTS.md#git-workflow)). Wait for the
+   pull request's own run before merging: a merge whose tree it verified isn't checked again.
 7. **Only the owner deploys** prod and staging, between game sessions, and cuts releases
    ([docs/releasing.md](docs/releasing.md)).
 

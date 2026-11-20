@@ -163,12 +163,49 @@ branches cut from an up-to-date `main`.
   `CHANGELOG.md` updated, playtest notes recorded). An unrelated fix found mid-phase gets its own branch off `main`.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org), **no emojis**, imperative subject ≤ 72
   characters, a body that says why. Types: `feat fix docs chore refactor test ci build perf`. Scopes: `engine`,
-  `avalon`, `werewolf`, `spy`, `wordgen`, `tables`, `runtime`, `store`, `telegram`, `bot`, `analysis`,
-  `release`, `deps`, and for 0.2.0's AI players `ai`, `ai-protocol`, `llm`, `art`.
-- **Pull requests:** to `main`, with the template, reviewed by the other contributor and merged by the author after a
-  green `verify`, with a merge commit so each phase's commits stay readable ([CONTRIBUTING.md](CONTRIBUTING.md)).
-- Branch, commit, tag or push **only when explicitly asked**. Never force-push, never skip hooks, never rewrite
-  pushed history. Check the live state (`git status`, `git log --oneline`) before asserting what is committed.
+  `avalon`, `werewolf`, `spy`, `games` (more than one), `wordgen`, `words`, `tables`, `runtime`, `transport`, `store`,
+  `telegram`, `bot`, `dev`, `scripts`, `analysis`, `release`, `deps`, `guides` (the `AGENTS.md` and `CLAUDE.md` files),
+  `agent` (`.claude/`), and for 0.2.0's AI players `ai`, `ai-protocol`, `llm`, `art`.
+- **Pull requests:** to `main`, with the template, reviewed by the other contributor and merged by its author, a
+  person, after a green `verify`: a merge commit, never a squash or a rebase (GitHub has both switched off here), so
+  each phase's commits stay readable ([CONTRIBUTING.md](CONTRIBUTING.md)).
+
+### What a session may do with git: the standing grant
+
+A session **may always** work on a branch of its own: create it from an up-to-date `main`, commit on it, merge its own
+sub-branches into it, and push it when it hands over. It needs no permission in the prompt. It may **never**: commit to,
+merge into or push `main`; create or push a tag; publish a GitHub release; merge a pull request; force-push; skip a
+hook; amend a pushed commit; rewrite history; delete a remote branch; change a setting on GitHub; deploy
+(`scripts\deploy\`, `docker compose`); or commit a secret (`.env*`, a token, `data/`). Those stay with people, even when
+a prompt asks for one: a pull request is merged by its author, the rest is the owner's
+([CONTRIBUTING.md](CONTRIBUTING.md)); the session prints the command for them to run.
+
+**The trigger:** `proceed with <phase> in <plan file>`, or a described fix. The session then:
+
+1. **Reads** the phase, the plan's overview, and the guide of every package it will touch.
+2. **Checks the live git state** (`git status`, `git log --oneline`) at every turn, before each commit and before
+   saying what is committed, and **starts from the remote**: `git fetch --prune origin`; on `main`, or on its own
+   earlier branch once `git branch --merged origin/main` lists it: `git switch main`, `git pull --ff-only origin main`,
+   `git branch -d <that branch>`; on the phase's branch with work left: it stays, and merges `main` in if `main` moved;
+   anything else (work it didn't make, someone else's branch): it reports and stops.
+3. **Takes the branch** the plan names for the phase (`type/slug`, from `main`); a described fix gets its own. An
+   umbrella with sub-branches only when the plan names one, each sub-branch merged into it with `git merge --no-ff`.
+4. **Commits as it goes:** one concern a commit (a move never shares a commit with a rewording), files staged by path,
+   the gate green first (`pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, each exit code read).
+5. **Updates the records** on the same branch: the plan's phase, `CHANGELOG.md`'s `[Unreleased]`, "Where we are" if
+   something it says changed, and every doc or guide the change made wrong.
+6. **Ends every turn** with the live state (the branch, its commits ahead of `main`, anything uncommitted) and what the
+   person it works for does next, as numbered steps, the last one the next prompt.
+7. **Hands over** a finished branch: `git fetch origin`, and if `main` moved, merges it in and runs the gate again;
+   pushes the branch (`git push -u origin <branch>`); prints the pull request's title and description in two fenced
+   blocks, the description with plain paths, not relative links (a pull request doesn't resolve them); saves the
+   description to a file; and gives the one command that opens the pull request, `gh pr create --base main --head
+   <branch> --title "…" --body-file <the file's full path>`. People then review, merge and deploy.
+
+A pull request's description has five parts, the template's headings: **summary; commits; verification** (what ran,
+what did not and why); **what the deploy needs** (a migration, an env key, an image, or nothing); **what is left**. An
+umbrella keeps one `--no-ff` merge per sub-branch, as `main` keeps one merge commit per pull request, so each step's
+commits stay readable. A session's commits keep their `Co-Authored-By` trailer.
 
 ## Versioning & releases
 
