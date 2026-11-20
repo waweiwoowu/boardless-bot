@@ -3,8 +3,8 @@
 Claude Code's notes for **Boardless**. **The canonical, tool-neutral guide is [`AGENTS.md`](AGENTS.md)**, imported
 below: what the project is, where it is, the hard rules, the commands, the environments, the git workflow and the rules
 that cross packages. Each app and package has a `CLAUDE.md` that imports its own `AGENTS.md`, so a package's rules load
-when a session reads or edits a file there, not before. This file keeps only what is Claude Code's: the shell, the
-end-of-turn rule and the release trigger. Operator docs are in [`docs/`](docs/README.md), the project's history in
+when a session reads or edits a file there, not before. This file keeps only what is Claude Code's: the shell, how a
+session works and the release trigger. Operator docs are in [`docs/`](docs/README.md), the project's history in
 [`docs/history.md`](docs/history.md).
 
 @AGENTS.md
@@ -26,29 +26,25 @@ session's transcript when it loads; `/memory` lists only the root's and the user
 - **Prefer the Edit tool over shell substitutions** for Markdown and code: backslashes and escapes get eaten on the way
   (a `\b` once landed in a doc as a control character, and again in a Python replacement string in N1's record). A
   long inline script with many quotes is safer written to the scratchpad and run from there.
+- **`gh`** may not be on `PATH`: on the owner's PC it is `C:\Program Files\GitHub CLI\gh.exe`, so the hand-over's
+  command is `& "C:\Program Files\GitHub CLI\gh.exe" pr create …` in PowerShell.
 
-## Git flow (harness rules)
+## Working in a session
 
-The conventions (branch names, Conventional Commits types and scopes, PRs) are in
-[`AGENTS.md`](AGENTS.md#git-workflow). The bootstrap commit (`d73d22c`: `CLAUDE.md`, `.gitignore`, the analysis folder)
-was the one commit made directly on `main`; everything since lands through a branch.
+The conventions (branch names, Conventional Commits types and scopes, PRs) and **the standing grant** — what a session
+does with git without asking, and what it never does — are in [`AGENTS.md`](AGENTS.md#git-workflow). The bootstrap
+commit (`d73d22c`: `CLAUDE.md`, `.gitignore`, the analysis folder) was the one commit made directly on `main`;
+everything since lands through a branch.
 
-**When a turn modifies files, end the response with both:**
-
-> **Check live git state first.** Run `git branch --show-current`, `git status` and `git log --oneline -n <enough>`
-> before asserting what is or isn't committed. Don't trust the session-start snapshot; live output wins.
-
-1. **A branch assessment.** On `main`, propose a branch instead of committing to `main`. On a feature branch, keep
-   same-concern changes there; recommend a new branch off `main` for an unrelated concern so each PR stays
-   single-purpose.
-2. **A commit message** in a fenced code block, Conventional Commits, no emojis.
-
-When to branch, commit, tag or push is `AGENTS.md`'s rule (only when asked; never force-push, skip hooks or rewrite
-pushed history): otherwise state the recommendation.
+- **A phase's prompt is one line:** `proceed with <phase> in <plan file>`. That is the whole instruction: branching,
+  committing and pushing the session's own branch need no more permission.
+- **Start from the remote** (the grant's step 2). The session-start git snapshot is stale: live output wins.
+- **End every turn with the live state and the next steps:** the branch, its commits ahead of `origin/main` and anything
+  uncommitted, then what the person does next, as numbered steps, the last one the next prompt (the grant's step 6).
 
 ## Releases
 
 When the user types **`release vX.Y.Z`** (or `release vX.Y.Z-alpha.N`), follow
-[`docs/releasing.md`](docs/releasing.md#the-procedure-release-vxyz). Typing it authorises the **file edits only** — not
-the branch, commit, tag, push or GitHub release, unless the user asks — and the turn still ends with the branch
-assessment and the commit message above.
+[`docs/releasing.md`](docs/releasing.md#the-procedure-release-vxyz): the session makes the file edits on
+`chore/release-vX.Y.Z`, commits them and pushes that branch, under the standing grant. The merge, the tag, the GitHub
+release and the deploy stay the owner's.
