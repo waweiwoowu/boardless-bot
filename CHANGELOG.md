@@ -20,6 +20,11 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   of wordgen and the bot, for the bot and the AI service to share. The bot no longer depends on `openai` itself.
 - **Every view checked as plain JSON (N5):** the test kit's `playRandom` checks every viewer's view after every
   command, as it did the state and the events.
+- **The git guard** (`chore/git-guard`, G2 of the guides audit): a Claude Code hook, `.claude/hooks/git-guard.mjs`, that
+  blocks what the standing grant leaves to people — a commit, merge or push on `main`, tags, force-pushes, merging a
+  pull request, releases, deploys — in Bash and PowerShell, with deny rules for the usual spellings in
+  `.claude/settings.json`. It errs toward blocking and is not a security boundary
+  ([docs/development.md](docs/development.md#the-git-guard)). CI runs its tests when `.claude/hooks/` changes.
 
 ### Changed
 

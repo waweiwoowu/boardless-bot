@@ -179,7 +179,8 @@ or push a tag; publish a GitHub release; merge a pull request; force-push; skip 
 history; delete a remote branch; change a setting on GitHub; deploy (`scripts\deploy\`, `docker compose`); or commit a
 secret (`.env*`, a token, `data/`). Those stay with people, even when a prompt asks for one: a pull request is merged by
 its author, the rest is the owner's ([CONTRIBUTING.md](CONTRIBUTING.md)); the session prints the command for them to
-run.
+run. In Claude Code, the git guard and the deny rules in `.claude/settings.json` block them
+([docs/development.md](docs/development.md#the-git-guard)); neither is a lock, and the reviewer is the last word.
 
 **The trigger:** `proceed with <phase> in <plan file>`, a described fix, or `release vX.Y.Z` (its branch and steps:
 [docs/releasing.md](docs/releasing.md)). The session then:

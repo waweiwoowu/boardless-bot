@@ -249,7 +249,8 @@ plans the run from the changed files, and the other steps run only what it asks 
 | `scripts/**/*.ts`, `scripts/tsconfig.json` | the build, the typecheck (which covers `scripts/`) and the bot's tests (`db-reset.ts` imports the bot) |
 | `scripts/**/*.bat`, `.env*.example` | nothing (no check reads them); a run still starts, for a minute |
 | Another file under `scripts/` (`.mjs`), `docker-compose*.yml`, `.claude/settings.json` | Prettier on the changed files |
-| The toolchain (`package.json`, the lockfile, `tsconfig.base.json`, `.github/`) or a file the planner doesn't know | everything, and the planner's own tests |
+| `.claude/hooks/` ([the git guard](#the-git-guard)) | its tests and Prettier on the changed files |
+| The toolchain (`package.json`, the lockfile, `tsconfig.base.json`, `.github/`) or a file the planner doesn't know | everything, with the planner's own tests and the git guard's |
 | A merge whose tree its pull request's run already verified | nothing more: the log says *"already passed verify on its PR"* |
 
 **The image:** the job builds `apps/bot/Dockerfile` from the committed tree in the background while the Node checks run,
@@ -273,6 +274,46 @@ typecheck, the tests, Prettier and the image all report even when one of them fa
 
 CI needs no secrets: no bot token, no LLM, no registry. The design and its measurements:
 [`.tasks/analysis/20261102_ci-actions-minutes/`](../.tasks/analysis/20261102_ci-actions-minutes/00_overview.md).
+
+## The git guard
+
+Claude Code runs [`.claude/hooks/git-guard.mjs`](../.claude/hooks/git-guard.mjs) before every command a session gives
+its Bash or PowerShell tool: a PreToolUse hook, registered in [`.claude/settings.json`](../.claude/settings.json) beside
+deny rules for the usual spellings. It blocks what the standing grant
+([AGENTS.md](../AGENTS.md#what-a-session-may-do-with-git-the-standing-grant)) leaves to people:
+
+- **On `main`:** a commit, merge, rebase, cherry-pick, revert or `am`; a push; `git pull` without `--ff-only`, with
+  `--rebase`, or of another branch.
+- **Anywhere:** a push of `main` or of a tag, by force, deleting, `--all` or `--mirror`; a fetch that moves `main`;
+  creating or deleting a tag; deleting, moving or forcing `main`; skipping hooks (`--no-verify`, `commit -n`,
+  `core.hooksPath`); amending a commit already on the remote; `gh pr merge`, a release created, edited, deleted or
+  uploaded to, `gh repo edit` and writes through `gh api`; the deploy launchers (`scripts\deploy\docker-up.bat`,
+  `staging-up.bat`) and `docker compose` `up`, `down`, `stop`, `restart` and the like.
+
+It splits a command into its parts in either shell's quoting, follows `cd`, `Set-Location`, `pushd` and `git -C`,
+reads inside `bash -c`, `powershell -Command` (and `-EncodedCommand`), `cmd /c`, `iex`, `$(…)` and each line of a
+heredoc or a here-string, and asks git which branch is checked out. **It errs toward blocking:** a branch it can't tell
+counts as `main` (a `git switch` earlier in the same command, a folder it can't resolve), and a guard that fails or
+takes over 10 seconds blocks the call (`onFailure: "block"`). So a session switches in one command and commits in the
+next, and writes a commit message to a file (`git commit -F <file>`).
+
+**A block is a reason to stop and ask, never to spell the command another way:** the person the session works for runs
+it. **It is not a security boundary.** It reads text, not a shell: a script that runs git, a git alias or Node's
+`child_process` passes it, and the deny rules too, and GitHub Free can't protect `main`. The reviewer who merges is the
+last word.
+
+- **Its tests:** `node --test .claude/hooks/git-guard.test.mjs` (git stubbed, every case in both shells). CI runs them
+  when `.claude/hooks/` changes, and on every full run.
+- **What it says about a command,** without running it: pipe the tool call to it as Claude Code does. Exit 2, with the
+  reason, is a block; 0 lets the command run.
+
+  ```powershell
+  '{"tool_name":"Bash","tool_input":{"command":"git push origin main"},"cwd":"."}' | node .claude/hooks/git-guard.mjs; $LASTEXITCODE
+  ```
+
+- **If it blocks what it shouldn't:** the person runs the command; the fix is a case in its tests, then the guard, on
+  a branch. To switch it off in a session of your own, `"disableAllHooks": true` in `.claude/settings.local.json`.
+- **The design:** [20261120's 05 §8](../.tasks/analysis/20261120_agent-guides-and-git-grant/05_target.md#8-enforcement).
 
 ## The database (dev)
 

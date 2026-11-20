@@ -74,7 +74,8 @@ for the right reviewer; it can't require one.
    folders — which is also how you see your art in a game before delivering it ([docs/role-art.md](docs/role-art.md)).
 7. **Claude Code**, if you use it: the guides load by themselves (`CLAUDE.md`, and each package's when you work there);
    personal notes go in `CLAUDE.local.md`, which git ignores. The shared settings in `.claude/settings.json` allow the
-   gate's commands and keep `.env*` unreadable; `/analysis` starts or updates an analysis folder.
+   gate's commands, keep `.env*` unreadable and register the git guard, which blocks what the standing grant leaves to
+   people ([docs/development.md](docs/development.md#the-git-guard)); `/analysis` starts or updates an analysis folder.
 
 ## Where to read next
 
