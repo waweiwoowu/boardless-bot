@@ -19,7 +19,7 @@ played **in person** (on a trip, without the box) or **online**. Everything happ
 `/new` returns a 4-digit table code, the others `/join` it, and the bot deals roles, keeps every secret, runs votes,
 acts as the **主持人** for Werewolf and records statistics. An optional LLM supplies 誰是臥底 word pairs.
 
-Node 24 (pinned to 24.22.2: `.nvmrc`, the Dockerfile) + TypeScript (ESM), pnpm workspace, one running process with
+Node 24 (pinned to the patch: "Things easy to get wrong") + TypeScript (ESM), pnpm workspace, one running process with
 long polling, SQLite, Docker on the owner's PC.
 
 ## Where we are
@@ -53,7 +53,7 @@ packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens, 05's who
 packages/game-werewolf 狼人殺: the bot as 主持人, the sheriff, the advanced roles, the same shape
 packages/game-spy  誰是臥底: words dealt through the content hook, nobody told their side, the vote
 packages/wordgen   誰是臥底 word pairs: the static list (6a) + the local LLMs' generator and pool (6b)
-packages/llm       the LLM plumbing: FailoverLlm, the OpenAI SDK's clients, isLocalHost (local only)
+packages/llm       the LLM plumbing: FailoverLlm, the OpenAI SDK's clients, isLocalHost
 ```
 
 The layer map — what each folder of `apps/bot` holds — is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md); the contract
@@ -93,7 +93,7 @@ Run from the repo root. `pnpm --filter` matches the **package name** (`bot`), no
 
 ```bash
 pnpm install          # install all workspaces (compiles better-sqlite3's native addon)
-pnpm build            # build packages → apps (the apps import the packages built: build before typecheck/test)
+pnpm build            # build packages → apps, before typecheck and the tests (the apps import the packages built)
 pnpm typecheck        # tsc across workspaces, tests and scripts/ included
 pnpm -r test          # every package's vitest suite (pnpm test is the same)
 pnpm --filter bot exec vitest run test/<file>.test.ts   # one test file
@@ -133,12 +133,12 @@ bot (`.env.staging`), where every release is rehearsed. [docs/configuration.md](
 | Thing | Value |
 |---|---|
 | Production bot | `@BoardlessBot` (token in `.env.production` only) |
-| Test bot | `@BoardlessTestBot` (the owner's dev and staging; token in `.env`) |
+| Test bot | `@BoardlessTestBot` (token in `.env`; who shares it: the hard rules) |
 | `/health` | dev `http://localhost:8090/health` (loopback only), prod `http://127.0.0.1:18090/health`, staging `127.0.0.1:18091` — **not** 8080/18080/18081, which another bot already uses on the owner's PC |
 | Inbound ports | none (long polling) |
 | Database | `DATA_DIR/boardless.db` (SQLite, WAL): dev `.\data\`, prod the `boardless-data` volume at `/data`; nightly backups in `DATA_DIR/backups` |
-| Node | **24.22.2**, to the patch: `.nvmrc` (CI), both `FROM` lines of `apps/bot/Dockerfile`, at or above `engines` (`>=24.22.1`, refused below by `.npmrc`'s `engine-strict`); the banner and `/health`'s `node` say which runs ([20261030_runtime-cves](.tasks/analysis/20261030_runtime-cves/00_overview.md)) |
-| LLM (誰是臥底's word generator, P6b) | **local only** (Q50): primary `http://192.168.1.10:8000/v1`, fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off); `WORDGEN_LLM_*`; optional — unset = the static list only |
+| Node | **24.22.2**, to the patch (where it is set and when it moves: [the rule](#things-easy-to-get-wrong)); the banner and `/health`'s `node` say which runs |
+| LLM (誰是臥底's word generator, P6b) | **local only** ([the rule](#things-easy-to-get-wrong)): primary `http://192.168.1.10:8000/v1`, fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off: [`packages/llm`](packages/llm/AGENTS.md)); `WORDGEN_LLM_*`; optional — unset = the static list only |
 | Docker | image `boardless-bot:<version>-<sha>` (`:latest` = prod, `:previous` = the image before the last deploy), each tagged build also named by its tag (`boardless-bot:0.1.0-alpha.4`) so `scripts\deploy\docker-up.bat <name>` redeploys it; compose project `boardless`; volume `boardless-data` |
 
 ## Git workflow
@@ -265,8 +265,7 @@ game in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md); each game's se
 - **An LLM never decides game state.** It supplies 誰是臥底's word pairs, which code validates, and games run from the
   pool or the static list when it is down. **The LLMs are local only** (Q50; Q69 for AI players): `loadConfig` refuses
   a base URL that isn't a local address, so no prompt — a table's custom theme included — leaves the network, and only
-  `index.ts` builds their clients, so the tests never reach one. **Never log a word an LLM wrote, nor a theme.** Qwen3 on
-  vLLM needs `chat_template_kwargs: {enable_thinking: false}`.
+  `index.ts` builds their clients, so the tests never reach one. **Never log a word an LLM wrote, nor a theme.**
 - **Table talk is relayed, never stored or logged** (04 §8): at an online table, text a seated player sends that the
   game doesn't read goes to the others the game's `talk` names. In person, people talk out loud.
 - **Dev-only features** (fake players, `/dev`, the toy game, the owner's 🎭, 矛盾 and 🔮) are structurally absent in
@@ -276,7 +275,8 @@ game in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md); each game's se
   `.github/scripts/ci-plan.mjs`): CI tests a change's packages and their dependents, from the manifests, and nothing
   else tells it that `role-art.test.ts` reads `art/` and `docs/role-art.md`. Unregistered, the test doesn't run when
   only that file changes. Likewise, Markdown a test reads must be let back into `ci.yml`'s `paths` filters.
-- **The Node is pinned to the patch, in three places that move together** (the runtime CVEs, 2026-10-30): `.nvmrc`
+- **The Node is pinned to the patch, in three places that move together**
+  ([20261030_runtime-cves](.tasks/analysis/20261030_runtime-cves/00_overview.md)): `.nvmrc`
   (CI's), both `FROM` lines of `apps/bot/Dockerfile` (`node:24.22.2-trixie-slim`), and `engines` in `package.json` when
   the minimum moves (`>=24.22.1`; `.npmrc`'s `engine-strict` makes pnpm refuse an older Node). CI's image boot fails
   when `/health`'s `node` differs from `.nvmrc`. The launchers build with `--pull` (a copy of a tag in the local image
