@@ -64,7 +64,7 @@ Do the file updates in **A**, then write the deliverables in **B**.
    `git tag --sort=-creatordate`. Find the previous stable tag (for `v0.1.0` there was none: the scope was the whole
    history). The release commit belongs on a short-lived `chore/release-vX.Y.Z` branch off an up-to-date `main`. Flag
    unrelated uncommitted work instead of folding it in. Use today's date (`YYYY-MM-DD`, Taipei).
-2. **Verify it's green:** `pnpm typecheck`, `pnpm -r test`, `pnpm build`, `pnpm format:check`. A red run **blocks** the
+2. **Verify it's green:** `pnpm typecheck`, `pnpm -r test`, `pnpm build`, `pnpm format:check`, `pnpm docs:check`. A red run **blocks** the
    release — report the failure and stop.
 3. **Close `CHANGELOG.md`:** a new empty `## [Unreleased]` above a new `## [X.Y.Z] - YYYY-MM-DD`, with everything that
    was under `[Unreleased]` moved beneath it (keep the `### Added/Changed/Fixed/Removed/…` subsections; don't rewrite
@@ -81,7 +81,8 @@ Do the file updates in **A**, then write the deliverables in **B**.
    (the new release becomes current; the next minor opens), `docs/README.md`'s "Where the project is", and a section in
    [history.md](history.md). Sweep for leftovers with
    `git grep -nE "v?[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?" -- "*.md" ":!references" ":!.tasks" ":!CHANGELOG.md" ":!docs/history.md" ":!docs/release-notes"`.
-7. **Format:** `pnpm format:check` again.
+7. **Format and links:** `pnpm format:check` and `pnpm docs:check` again (step 3 made the cycle's entries history,
+   and steps 5–6 added links).
 
 **B. The deliverables** — five blocks, each in its own fenced code block, in this order:
 

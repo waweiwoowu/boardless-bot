@@ -25,6 +25,9 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   pull request, releases, deploys — in Bash and PowerShell, with deny rules for the usual spellings in
   `.claude/settings.json`. It errs toward blocking and is not a security boundary
   ([docs/development.md](docs/development.md#the-git-guard)). CI runs its tests when `.claude/hooks/` changes.
+- **`pnpm docs:check`** (`chore/docs-check`, G3 of the guides audit): every relative link and anchor in the Markdown,
+  with the exact case, and the headings other files cite by name; history listed, not failed. Part of the local gate,
+  not CI's ([docs/development.md](docs/development.md#the-docs-check)).
 
 ### Changed
 

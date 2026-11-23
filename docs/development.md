@@ -175,6 +175,7 @@ pnpm -r test                 # every package's vitest suite
 pnpm --filter bot exec vitest run test/bot.test.ts   # one test file
 pnpm format                  # prettier --write .
 pnpm format:check            # prettier --check . (the whole repo, as CI checks it)
+pnpm docs:check              # the Markdown's links, anchors and cited headings (local only)
 pnpm env:check               # env files vs their templates, by key name
 pnpm db:reset --dry-run      # list the dev database files; without --dry-run, delete them
 pnpm stats:rebuild           # recompute every finished game's statistics from its event log
@@ -233,7 +234,8 @@ to `bot.handleUpdate()`, and assert on `bot.calls`. A command update needs its `
 
 GitHub Actions runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), one job, `verify`, on every pull request
 and every push to `main`, or by hand (Actions → CI → Run workflow). It runs the same gate as above, so **run it locally
-before pushing**: `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`.
+before pushing**: `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, and
+[`pnpm docs:check`](#the-docs-check), the one part CI doesn't run (a docs-only change starts no run).
 
 The repository is private, so every minute counts against the account's monthly allowance, and GitHub bills each job
 rounded up to a whole minute. So the job's first step, [`.github/scripts/ci-plan.mjs`](../.github/scripts/ci-plan.mjs),
@@ -314,6 +316,25 @@ last word.
 - **If it blocks what it shouldn't:** the person runs the command; the fix is a case in its tests, then the guard, on
   a branch. To switch it off in a session of your own, `"disableAllHooks": true` in `.claude/settings.local.json`.
 - **The design:** [20261120's 05 §8](../.tasks/analysis/20261120_agent-guides-and-git-grant/05_target.md#8-enforcement).
+
+## The docs check
+
+`pnpm docs:check` ([`scripts/docs/check-links.mjs`](../scripts/docs/check-links.mjs), Node, no install) reads every
+Markdown file in the working tree, tracked or new and not ignored, and fails (exit 1) on:
+
+- **A relative link that reaches nothing**, or a file or folder by the wrong case: Windows forgives it, GitHub and
+  CI's Linux don't.
+- **A `#fragment` that is no heading** of its target, by GitHub's rules (lower case, punctuation and symbols such as
+  `§`, `&` and `/` dropped, spaces to hyphens), or an `<a id>` there.
+- **A cited heading gone:** `CITED` in the script lists the headings that other files, the git guard's message and
+  past analysis folders cite by name, such as `AGENTS.md`'s "Where we are" and "Build / test / format". Rename one
+  only with every citation of it, and keep a stub under the old heading when its text moves.
+
+History is listed and never failed: `.tasks/`, `CHANGELOG.md`'s released sections (`[Unreleased]` is checked),
+`docs/history.md` and `docs/release-notes/`, where a link stays as it was written. A guide (`AGENTS.md`, `CLAUDE.md`)
+over 30,000 characters is a warning for now (`CAP_FAILS`). The first line says how many files and links it read: if a
+wrapper passed it the wrong root, that number is what shows it. CI doesn't run it (20261120's Q10): it is part of the
+local gate.
 
 ## The database (dev)
 

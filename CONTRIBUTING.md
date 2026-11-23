@@ -26,7 +26,8 @@ and `apps/bot` share packages only, never each other's files. [`.github/CODEOWNE
 1. **An issue or an analysis folder first**, by size: a bug or a small idea is a GitHub issue (the templates ask for
    what's needed); a design is a folder under `.tasks/analysis/` with its page (`AGENTS.md`, "Analysis folders").
 2. **A branch off an up-to-date `main`**, one concern: `feat/ai-spy-llm`, `fix/ai-timeout`, `chore/art-werewolf-batch2`.
-3. **The local gate before pushing:** `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`.
+3. **The local gate before pushing:** `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`,
+   `pnpm docs:check` (the links and cited headings: CI doesn't run it).
 4. **A pull request** with the template, small enough to review in one sitting.
 5. **The other person reviews.** A change to `packages/ai-protocol` needs both.
 6. **The author merges** after the approval and a green `verify`, with a merge commit (GitHub deletes the branch). A
