@@ -7,6 +7,7 @@
       "Bash(pnpm test)",
       "Bash(pnpm -r test)",
       "Bash(pnpm format:check)",
+      "Bash(pnpm docs:check)",
       "Bash(pnpm env:check)",
       "Bash(pnpm art:check *)",
       "Bash(pnpm --filter * exec vitest run *)",

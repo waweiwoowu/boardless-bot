@@ -14,6 +14,7 @@
     "test": "pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "docs:check": "node scripts/docs/check-links.mjs",
     "dev": "tsx watch --clear-screen=false apps/bot/src/index.ts",
     "env:check": "node scripts/check/env-check.mjs",
     "db:reset": "tsx scripts/dev/db-reset.ts",

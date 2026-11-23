@@ -107,6 +107,7 @@ pnpm -r test          # every package's vitest suite (pnpm test is the same)
 pnpm --filter bot exec vitest run test/<file>.test.ts   # one test file
 pnpm --filter bot exec vitest run -t "<test name>"      # tests matching a name
 pnpm format           # prettier --write .   (pnpm format:check = --check ., what CI runs)
+pnpm docs:check       # the Markdown's links, anchors and cited headings (local only: CI doesn't run it)
 pnpm dev              # the bot in watch mode on the test bot (scripts\dev\dev.bat checks .env and builds first)
 pnpm env:check        # env files vs their *.example templates, by key name only
 pnpm db:reset         # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
@@ -131,7 +132,8 @@ runs it on every pull request and every push to `main`, plus a Docker build of t
 token to check `/health`. One job, `verify`, whose first step (`.github/scripts/ci-plan.mjs`) plans the run from the
 changed files: docs start no run (but `docs/role-art.md` and `art/`, which a test reads), a change checks the packages
 it can affect, and a merge whose tree its pull request's run verified isn't checked again, so wait for that run before
-merging. Run the gate locally before pushing. Details: [docs/development.md](docs/development.md#ci).
+merging. Run the gate locally before pushing, with **`pnpm docs:check`**, which CI leaves to you: a docs-only change
+starts no run. Details: [docs/development.md](docs/development.md#ci).
 
 ## Environments
 
@@ -195,7 +197,8 @@ run. In Claude Code, the git guard and the deny rules in `.claude/settings.json`
 3. **Takes the branch** the plan names for the phase (`type/slug`, from `main`); a described fix gets its own. An
    umbrella with sub-branches only when the plan names one, each sub-branch merged into it with `git merge --no-ff`.
 4. **Commits as it goes:** one concern a commit (a move never shares a commit with a rewording), files staged by path,
-   the gate green first (`pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, each exit code read).
+   the gate green first (`pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, `pnpm docs:check`, each
+   exit code read).
 5. **Updates the records** on the same branch: the plan's phase, `CHANGELOG.md`'s `[Unreleased]`, "Where we are" if
    something it says changed, and every doc or guide the change made wrong.
 6. **Ends every turn** with the live state (the branch, its commits ahead of `origin/main`, anything uncommitted) and
