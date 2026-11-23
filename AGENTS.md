@@ -24,16 +24,8 @@ long polling, SQLite, Docker on the owner's PC.
 
 ## Where we are
 
-**`v0.1.0` is the current release** (2026-11-02, [release notes](docs/release-notes/v0.1.0.md)): 阿瓦隆, 狼人殺 and
-誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it. **The `0.2.0` cycle
-is open** (every `package.json` reads `0.2.0`): the console retired (N1) and the guides set for two contributors —
-the owner and a friend who builds AI players (N2, [CONTRIBUTING.md](CONTRIBUTING.md)) — the layout grouped (N3),
-the two big classes split into parts (N4), the views checked and in their own modules and `@boardless/llm` (N5);
-**`v0.2.0-alpha.1`**, in prod since 2026-11-04, is that restructure; then **AI players** in their own service, `apps/ai`
-([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8). **Still open
-from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people and Q6's confirmation in a real game; real role art (白痴 not
-drawn yet); the friends' check of their notes; H4–H6 and H9 (P7's checks); Q34–Q35 (the dev tools). How it got here:
-[docs/history.md](docs/history.md). A phase's PR updates this paragraph and adds its own to the history.
+**Status: [docs/status.md](docs/status.md)** — the release, what runs where, the gates, what comes next. How it got
+here: [docs/history.md](docs/history.md).
 
 ## Hard rules
 
@@ -199,8 +191,8 @@ run. In Claude Code, the git guard and the deny rules in `.claude/settings.json`
 4. **Commits as it goes:** one concern a commit (a move never shares a commit with a rewording), files staged by path,
    the gate green first (`pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, `pnpm docs:check`, each
    exit code read).
-5. **Updates the records** on the same branch: the plan's phase, `CHANGELOG.md`'s `[Unreleased]`, "Where we are" if
-   something it says changed, and every doc or guide the change made wrong.
+5. **Updates the records** on the same branch: the plan's phase, `CHANGELOG.md`'s `[Unreleased]`, `docs/status.md`
+   if something it says changed, a phase's line in `docs/history.md`, and every doc or guide the change made wrong.
 6. **Ends every turn** with the live state (the branch, its commits ahead of `origin/main`, anything uncommitted) and
    what the person it works for does next, as numbered steps, the last one the next prompt.
 7. **Hands over** a finished branch: `git fetch origin`, and if `origin/main` moved, merges it in and runs the gate

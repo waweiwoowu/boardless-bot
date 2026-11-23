@@ -2,7 +2,7 @@
 
 How Boardless got here, phase by phase: the account `CLAUDE.md` kept as its status paragraph from P0 to the 0.2.0
 cycle (moved here in 0.2.0's N2, its words unchanged but for the paragraph breaks and the links). Nothing imports this
-file: the guides keep a short "where we are" ([`AGENTS.md`](../AGENTS.md#where-we-are)). Each phase's detail, its
+file, and it says what was, not what is: that is [status.md](status.md). Each phase's detail, its
 decisions and its live checks are in the analysis folders it links to; per-change detail is in
 [`CHANGELOG.md`](../CHANGELOG.md), each release's summary in [release-notes/](release-notes/).
 
@@ -293,6 +293,19 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next:** N6a, `feat/ai-protocol`,
 the contract between the bot and the AI service, with the friend.
+
+**The guides audit** ([20261120_agent-guides-and-git-grant](../.tasks/analysis/20261120_agent-guides-and-git-grant/00_overview.md),
+from 2026-11-20; Q1–Q13 decided that day, PR #46–#47): shorter, truer guides, loaded where they are needed, and a
+written grant for sessions, with no runtime code changed.
+
+- **G0** (PR #48): the owner's `/doctor prompt-audit` patch, five wrong lines, one a secrecy rule worded looser than
+  the code.
+- **G1** (PR #49): the standing grant in `AGENTS.md` — a session branches, commits and pushes its own branch without
+  asking; `main`, tags, releases, merges and deploys stay with people.
+- **G2** (PR #50): the git guard (`.claude/hooks/git-guard.mjs`) and deny rules in `.claude/settings.json` block what
+  the grant leaves to people; CI runs the guard's tests.
+- **G3** (PR #51): `pnpm docs:check`, the local check of links, anchors and cited headings, in the gate.
+- **G4** (`docs/status-page`): `docs/status.md`, the one status page; `AGENTS.md`'s "Where we are" a pointer to it.
 
 ## The test count
 

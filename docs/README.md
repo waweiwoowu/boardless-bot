@@ -22,17 +22,15 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Host a 誰是臥底 table: the words, the rounds, the vote, the 白板 | [games/spy.md](games/spy.md) |
 | Play a test table alone (fake players) | [development.md](development.md#playing-a-test-table) |
 | Run the tests, or understand CI | [development.md](development.md#tests) |
+| Know what is true now: the release, what runs where, what comes next | [status.md](status.md) |
 | Cut a release, or know what a tag means | [releasing.md](releasing.md) |
 | Know how the project got here, phase by phase | [history.md](history.md) |
 
 ## Where the project is
 
-**`v0.1.0`**, the first release (2026-11-02), plays [阿瓦隆](games/avalon.md), [狼人殺](games/werewolf.md) and
-[誰是臥底](games/spy.md), in person or online, entirely in private chats ([release notes](release-notes/v0.1.0.md)).
-The **`0.2.0` cycle** restructures the repository for two contributors and adds AI players a host can seat at an online
-table ([its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)); prod runs its first
-pre-release, `v0.2.0-alpha.1` (the restructure, nothing a player sees), since 2026-11-04. How the project got
-here, phase by phase: [history.md](history.md).
+What is true now — the current release, what runs in prod and staging, the gates, the switches, what comes next — is
+on one page, **[status.md](status.md)**, each fact with where it was read. How the project got here, phase by phase:
+[history.md](history.md).
 
 ## Releases
 

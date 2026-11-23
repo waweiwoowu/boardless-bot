@@ -35,7 +35,7 @@ const CITED = [
   {
     file: 'AGENTS.md',
     text: 'Where we are',
-    by: 'docs/releasing.md (the release edits it), docs/history.md',
+    by: 'analysis folders by name; now a stub pointing at docs/status.md',
   },
   {
     file: 'AGENTS.md',
