@@ -19,6 +19,9 @@ the owner's live run on `@BoardlessTestBot` (a table from `/new` to close, with 
 The first `@BoardlessBot` token was pasted into a chat on 2026-10-02; the owner **revoked** it the same day, and only
 the new one went into `.env.production` (moved here from `CLAUDE.md`'s environment notes in N2).
 
+The bootstrap commit (`d73d22c`: `CLAUDE.md`, `.gitignore`, the analysis folder) was the one commit made directly on
+`main`; everything since landed through a branch (moved here from `CLAUDE.md` in the guides audit's G4).
+
 ## P2: 阿瓦隆, the Avalon MVP (2026-10-03)
 
 **P2 (阿瓦隆, the Avalon MVP) is merged** (PR #5, 2026-10-03): `packages/game-avalon` (rules, views, screens; quest cards
@@ -305,7 +308,8 @@ written grant for sessions, with no runtime code changed.
 - **G2** (PR #50): the git guard (`.claude/hooks/git-guard.mjs`) and deny rules in `.claude/settings.json` block what
   the grant leaves to people; CI runs the guard's tests.
 - **G3** (PR #51): `pnpm docs:check`, the local check of links, anchors and cited headings, in the gate.
-- **G4** (`docs/status-page`): `docs/status.md`, the one status page; `AGENTS.md`'s "Where we are" a pointer to it.
+- **G4** (`docs/status-page`): `docs/status.md`, the one status page; `AGENTS.md`'s "Where we are" a pointer to it;
+  `CLAUDE.md` cut to the session protocol and the shell notes.
 
 ## The test count
 

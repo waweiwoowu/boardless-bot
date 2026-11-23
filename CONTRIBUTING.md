@@ -73,10 +73,13 @@ for the right reviewer; it can't require one.
    staging use the owner's local LLMs only; before a profile reaches prod, the owner runs the arena on prod's model (Q82).
 6. **Pictures:** not in git (Q78 B). Your bot shows the placeholders until you copy pictures into your own `art/`
    folders — which is also how you see your art in a game before delivering it ([docs/role-art.md](docs/role-art.md)).
-7. **Claude Code**, if you use it: the guides load by themselves (`CLAUDE.md`, and each package's when you work there);
-   personal notes go in `CLAUDE.local.md`, which git ignores. The shared settings in `.claude/settings.json` allow the
-   gate's commands, keep `.env*` unreadable and register the git guard, which blocks what the standing grant leaves to
-   people ([docs/development.md](docs/development.md#the-git-guard)); `/analysis` starts or updates an analysis folder.
+7. **Claude Code**, if you use it: the guides load by themselves (`CLAUDE.md`, and each package's when you work there:
+   a terminal session's transcript shows `Loaded packages\…\AGENTS.md`, while `/memory` lists only the root's and your
+   own files); personal notes go in `CLAUDE.local.md` and personal settings in `.claude/settings.local.json`, which git
+   ignores. The shared settings in `.claude/settings.json` allow the gate's commands and read-only git, keep `.env`,
+   `.env.production` and `.env.staging` unreadable, deny the usual spellings of what the standing grant leaves to people
+   and register the git guard, which blocks it ([docs/development.md](docs/development.md#the-git-guard)); `/analysis`
+   starts or updates an analysis folder.
 
 ## Where to read next
 
