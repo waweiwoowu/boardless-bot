@@ -105,8 +105,8 @@ everything else is LF.
 ignored on purpose (Prettier would pad every table). If `format:check` names a file you didn't touch, its copy has CRLF
 endings: `pnpm format` fixes it.
 
-**The gate** is **typecheck + test + Prettier** (no ESLint), plus **`pnpm docs:check`**, which CI doesn't run: run it
-all locally before pushing. **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request
+**The gate** is **build + typecheck + test + Prettier** (no ESLint), plus **`pnpm docs:check`**, which CI doesn't run:
+run it all locally before pushing. **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request
 and push to `main` and boots the image without a token to check `/health`; its job, `verify`, runs only what the
 changed files can affect (`.github/scripts/ci-plan.mjs`: docs start no run, but `docs/role-art.md` and `art/` do) and
 doesn't check again a merge whose tree its pull request's run verified, so wait for that run before merging
