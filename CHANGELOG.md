@@ -28,6 +28,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **`pnpm docs:check`** (`chore/docs-check`, G3 of the guides audit): every relative link and anchor in the Markdown,
   with the exact case, and the headings other files cite by name; history listed, not failed. Part of the local gate,
   not CI's ([docs/development.md](docs/development.md#the-docs-check)).
+- **`docs/status.md`, the one status page** (`docs/status-page`, G4 of the guides audit): the release, what runs where,
+  the gates, the switches and what comes next, each fact with where it was read. `AGENTS.md`'s "Where we are",
+  `docs/README.md` and the release procedure point at it, and `CLAUDE.md` is cut to the session protocol and the shell
+  notes: the two files every session loads go from 29,795 to 27,463 characters.
 
 ### Changed
 
