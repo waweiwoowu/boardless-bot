@@ -48,12 +48,12 @@ here: [docs/history.md](docs/history.md).
 apps/bot           the process: grammY adapter (private chats only) → app router → TableService (lobby, seats, host
                    powers) → GameRunner.dispatch() (synchronous) → SQLite (event log, snapshots) → Outbox → Bot API
 packages/engine    game contract (decide / evolve / view / prompts / deadlines), seeded RNG, test kit,
-                   speech turns (P4), typed game commands (P5), the content hook (P6), the toy game ✅ P1
-packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens, 05's whole MVP                  ✅ P2
-packages/game-werewolf 狼人殺: the bot as 主持人, the sheriff, the advanced roles, the same shape    ✅ P4–P5
-packages/game-spy  誰是臥底: words dealt through the content hook, nobody told their side, the vote   ✅ P6a
-packages/wordgen   誰是臥底 word pairs: the static list (6a) + the local LLMs' generator and pool (6b)  ✅ P6a–P6b
-packages/llm       the LLM plumbing: FailoverLlm, the OpenAI SDK's clients, isLocalHost (local only)   ✅ N5
+                   speech turns (P4), typed game commands (P5), the content hook (P6), the toy game
+packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens, 05's whole MVP
+packages/game-werewolf 狼人殺: the bot as 主持人, the sheriff, the advanced roles, the same shape
+packages/game-spy  誰是臥底: words dealt through the content hook, nobody told their side, the vote
+packages/wordgen   誰是臥底 word pairs: the static list (6a) + the local LLMs' generator and pool (6b)
+packages/llm       the LLM plumbing: FailoverLlm, the OpenAI SDK's clients, isLocalHost (local only)
 ```
 
 The layer map — what each folder of `apps/bot` holds — is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md); the contract
@@ -107,13 +107,9 @@ pnpm stats:rebuild    # recompute every finished game's statistics from its even
 pnpm art:check        # the role pictures in art/ (or a delivery's folder) as the bot reads them; --list: every file
 ```
 
-**Windows scripts** ([`scripts/`](scripts/README.md), by purpose): `scripts\dev\dev.bat` (checks `.env`, builds the
-workspace packages, runs `pnpm dev` with live logs), `scripts\deploy\docker-up.bat` (builds
-`boardless-bot:<version>-<sha>` and deploys it as `:latest`, keeping the outgoing image as `:previous`;
-`docker-up.bat <tag>` deploys an existing image, `docker-up.bat previous` rolls back) and
-`scripts\deploy\staging-up.bat` (builds `boardless-bot:candidate`, also `<version>-<sha>`, and runs it on the test bot
-as project `boardless-staging`; refuses while the dev bot runs). `node scripts\deploy\image-tag.mjs` prints the build
-tag. `.bat` files are **CRLF** (`.gitattributes` enforces it); everything else is LF.
+**Windows scripts** — `scripts\dev\dev.bat`, `scripts\deploy\docker-up.bat`, `scripts\deploy\staging-up.bat` — and
+what each does: [`scripts/README.md`](scripts/README.md). `.bat` files are **CRLF** (`.gitattributes` enforces it);
+everything else is LF.
 
 **Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown and `.tasks/` are
 ignored on purpose (Prettier would pad every table). If `format:check` names a file you didn't touch, its copy has CRLF
@@ -130,7 +126,7 @@ starts no run. Details: [docs/development.md](docs/development.md#ci).
 ## Environments
 
 Separate databases and tokens: **dev** runs on the host, on a test bot (`.env`, `./data`); **prod** in Docker on
-`@BoardlessBot` (`.env.production`, the `boardless-data` volume); **staging** (since P7) is the prod image on the test
+`@BoardlessBot` (`.env.production`, the `boardless-data` volume); **staging** is the prod image on the test
 bot (`.env.staging`), where every release is rehearsed. [docs/configuration.md](docs/configuration.md),
 [docs/deployment.md](docs/deployment.md).
 
@@ -142,7 +138,7 @@ bot (`.env.staging`), where every release is rehearsed. [docs/configuration.md](
 | Inbound ports | none (long polling) |
 | Database | `DATA_DIR/boardless.db` (SQLite, WAL): dev `.\data\`, prod the `boardless-data` volume at `/data`; nightly backups in `DATA_DIR/backups` |
 | Node | **24.22.2**, to the patch: `.nvmrc` (CI), both `FROM` lines of `apps/bot/Dockerfile`, at or above `engines` (`>=24.22.1`, refused below by `.npmrc`'s `engine-strict`); the banner and `/health`'s `node` say which runs ([20261030_runtime-cves](.tasks/analysis/20261030_runtime-cves/00_overview.md)) |
-| LLM (誰是臥底's word generator, P6b) | **local only** (Q50): primary `http://192.168.1.10:8000/v1` (`.150` when Q50 was decided; every boot banner since 2026-10-17 names `.152`), fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off); `WORDGEN_LLM_*`; optional — unset = the static list only |
+| LLM (誰是臥底's word generator, P6b) | **local only** (Q50): primary `http://192.168.1.10:8000/v1`, fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off); `WORDGEN_LLM_*`; optional — unset = the static list only |
 | Docker | image `boardless-bot:<version>-<sha>` (`:latest` = prod, `:previous` = the image before the last deploy), each tagged build also named by its tag (`boardless-bot:0.1.0-alpha.4`) so `scripts\deploy\docker-up.bat <name>` redeploys it; compose project `boardless`; volume `boardless-data` |
 
 ## Git workflow
@@ -233,9 +229,8 @@ game in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md); each game's se
 - **Secrets reach a chat only through `view(state, seat)`.** A game's UI receives views, never the state or an event:
   announcements come from the difference between a seat's view before and after a dispatch. The omniscient view
   exists only once a game has an outcome. **No secret is ever in a message's text** — a role, what it knows, a Lady
-  result, the evil team: they are in the 👁 popup, which closes on OK (a spoiler once tapped stays open on a phone, and
-  a borrowed phone showed a role that way: the friends' game, 2026-10-04). **The board is public:** a seat's own secret
-  never goes on its pinned board (P1's toy game leaked its oracle that way until a golden transcript showed it). What a
+  result, the evil team: they are in the 👁 popup, which closes on OK (a spoiler once tapped stays open on a phone).
+  **The board is public:** a seat's own secret never goes on its pinned board. What a
   phone shows beyond the views — alerts, the host's buttons, log lines — is in the engine's "Look past the views".
 - **Same screen for everyone** where alignment could leak: the same buttons, words and toasts for every role, a refused
   pick a secret popup (never a missing button), role cards alike with `protect_content`. Each game's guide says how
@@ -285,7 +280,7 @@ game in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md); each game's se
   (CI's), both `FROM` lines of `apps/bot/Dockerfile` (`node:24.22.2-trixie-slim`), and `engines` in `package.json` when
   the minimum moves (`>=24.22.1`; `.npmrc`'s `engine-strict` makes pnpm refuse an older Node). CI's image boot fails
   when `/health`'s `node` differs from `.nvmrc`. The launchers build with `--pull` (a copy of a tag in the local image
-  store beats Docker Hub's). Never install "the LTS" for this repo (it is 26 since 2026-10-28); bump the pin at each
+  store beats Docker Hub's). Never install "the LTS" for this repo ([docs/development.md](docs/development.md)); bump the pin at each
   Node security release.
 - **Role pictures: the folder is the role** (`art/<game>/roles/<role>/`; [docs/role-art.md](docs/role-art.md)). A
   picture in the wrong folder shows a player the wrong role, and nothing in code can catch it: look at every delivery
