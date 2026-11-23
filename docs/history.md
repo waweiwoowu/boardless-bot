@@ -19,6 +19,9 @@ the owner's live run on `@BoardlessTestBot` (a table from `/new` to close, with 
 The first `@BoardlessBot` token was pasted into a chat on 2026-10-02; the owner **revoked** it the same day, and only
 the new one went into `.env.production` (moved here from `CLAUDE.md`'s environment notes in N2).
 
+P1's toy game put a seat's own secret, its oracle, on its pinned board until a golden transcript showed it: the board
+is public (the root guide's rule; moved here in the guides audit's G5).
+
 The bootstrap commit (`d73d22c`: `CLAUDE.md`, `.gitignore`, the analysis folder) was the one commit made directly on
 `main`; everything since landed through a branch (moved here from `CLAUDE.md` in the guides audit's G4).
 
@@ -57,6 +60,9 @@ checks](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-pl
 it in person on `@BoardlessBot`**: three games to the end, two with the Lady, `/stats` for everyone, no failed send or
 handler error; both bots took their 04:00 backup
 ([12](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#the-friends-game-on-boardlessbot-2026-10-04)).
+A spoiler once tapped stays open on a phone, and a borrowed phone showed a role that way: since then no secret is in a
+message's text, only in the 👁 popup, which closes on OK (the root guide's first rule; moved here in the guides audit's
+G5).
 
 ## The friends' notes (2026-10-05)
 
@@ -226,7 +232,7 @@ lost) kept as built; **Q49** (with a category and a difficulty set, a table alte
 P6b](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p6b-outcome-2026-10-17), [07
 §9](../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)): **Q50** decided first — **local
 LLMs only, a primary and a fallback** (`local-chat` at `192.168.1.10`, `.149` behind it; the config refuses an
-address off the LAN); the reference's `FailoverLlm` ported into wordgen; the generator — a zh-TW prompt with a JSON
+address off the LAN; the primary is `.152` since: every boot banner from 2026-10-17 on names it); the reference's `FailoverLlm` ported into wordgen; the generator — a zh-TW prompt with a JSON
 schema, OpenCC (character for character, no phrase table) with a map of mainland words and 臺 → 台 folded (誰是臥底's
 comparison too), 07 §5.3's rules, no word twice in a category, and **a review by the model** — shaped by dry runs
 against the servers; **the pool** (`WordPool`), keeping every category × difficulty cell stocked with 10 pairs nobody
@@ -310,6 +316,8 @@ written grant for sessions, with no runtime code changed.
 - **G3** (PR #51): `pnpm docs:check`, the local check of links, anchors and cited headings, in the gate.
 - **G4** (`docs/status-page`): `docs/status.md`, the one status page; `AGENTS.md`'s "Where we are" a pointer to it;
   `CLAUDE.md` cut to the session protocol and the shell notes.
+- **G5** (`docs/root-guide`): the root guide's history and launcher detail moved to docs, the Node pin and "local only"
+  given one home each, and its rules tightened to a sentence, a check and a why; the headings unchanged.
 
 ## The test count
 
