@@ -23,19 +23,19 @@ commits them and pushes that branch. The merge, the tag, the GitHub release and 
 
 ## Current release and the cycle
 
-**Current release: `v0.1.0`** (2026-11-02, [release notes](release-notes/v0.1.0.md)) — the whole first plan, P0–P7 (the
-owner's decision, 2026-10-03), after a pre-release at the end of each phase from P2. **Next: `0.2.0`**, opened on
-2026-11-03 (step C, PR #36): every `package.json` reads `0.2.0` through its pre-releases (Q80,
-[the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
+Which release is current, the open cycle and what runs in prod: **[status.md](status.md)**, which a release's step 6
+updates. The tables record each cycle's tags. `0.2.0` was opened on 2026-11-03 (step C, PR #36), every `package.json`
+reading `0.2.0` through its pre-releases (Q80, [the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)):
 
 | Tag | Milestone | Plan phase |
 |---|---|---|
-| `v0.2.0-alpha.1` | The restructure: the console retired, the guides, the layout, the split, the views and the LLM package — nothing a player sees | N1–N5 (tagged 2026-11-04 on `150b22f`; in prod) |
+| `v0.2.0-alpha.1` | The restructure: the console retired, the guides, the layout, the split, the views and the LLM package — nothing a player sees | N1–N5 (tagged 2026-11-04 on `150b22f`) |
 | `v0.2.0-alpha.2` | AI seats end to end: the contract, the bot's AI side, the AI service with its baseline players (dev and staging only) | N6–N7 |
 | `v0.2.0-alpha.3`… | The first LLM player in prod (誰是臥底), then one alpha per game | N8 |
 | `v0.2.0` | Once N8's first game is in prod, after a staging rehearsal of both images and an online game with friends and AI players | — |
 
-`0.1.0`'s tags, for the record:
+`0.1.0`'s tags, for the record — the whole first plan, P0–P7 (the owner's decision, 2026-10-03), with a pre-release at
+the end of each phase from P2:
 
 | Tag | Milestone | Plan phase |
 |---|---|---|
@@ -56,7 +56,8 @@ Do the file updates in **A**, then write the deliverables in **B**.
 **Pre-release variant** (`release v0.2.0-alpha.1`): a snapshot, not a release. Make **no file changes**. Check that
 `main` is clean and green (A.1–A.2), then write only deliverables 4–5 and the post-merge commands, marked as a GitHub
 *pre-release*, and tag the image with the pre-release name so it can be redeployed by name
-(`docker tag boardless-bot:<version>-<sha> boardless-bot:0.2.0-alpha.1`).
+(`docker tag boardless-bot:<version>-<sha> boardless-bot:0.2.0-alpha.1`). Once it is deployed, the next pull request
+updates [status.md](status.md) (the pre-release, what prod runs).
 
 **A. Update the files.**
 
@@ -77,8 +78,8 @@ Do the file updates in **A**, then write the deliverables in **B**.
    migrations it runs, new or renamed env vars against the `*.example` files, the Docker rebuild); known limitations;
    the pre-release tags rolled up. Link it from the "Releases" list in `docs/README.md` (newest first) and from the
    CHANGELOG headline.
-6. **Rewrite every "current release" mention:** "Where we are" in `AGENTS.md`, "Current release and the cycle" above
-   (the new release becomes current; the next minor opens), `docs/README.md`'s "Where the project is", and a section in
+6. **Rewrite every "current release" mention:** [status.md](status.md) (the new release becomes current, the next
+   minor opens, every fact read again), the tag tables of "Current release and the cycle" above, and a section in
    [history.md](history.md). Sweep for leftovers with
    `git grep -nE "v?[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?" -- "*.md" ":!references" ":!.tasks" ":!CHANGELOG.md" ":!docs/history.md" ":!docs/release-notes"`.
 7. **Format and links:** `pnpm format:check` and `pnpm docs:check` again (step 3 made the cycle's entries history,
@@ -120,6 +121,6 @@ Deploy **between game sessions**: a rules change can end games in flight
 release commit is on and what is left to do.
 
 **C. Post-tag step (open the next cycle)** — a separate, later PR (`chore/open-X.Y+1.0`), **only when asked**: bump
-every `package.json` to the next minor, give `[Unreleased]` a one-line "heading for `X.Y+1.0`" note, and update "Where we
-are" in `AGENTS.md` and "Current release and the cycle" above. The version then stays put through that cycle's
+every `package.json` to the next minor, give `[Unreleased]` a one-line "heading for `X.Y+1.0`" note, and update
+[status.md](status.md) and the new cycle's tag table above. The version then stays put through that cycle's
 pre-releases.
