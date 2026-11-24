@@ -356,7 +356,9 @@ pnpm db:reset                # delete them (stop the bot first); refuses unless 
 
 - `apps/bot` — the one running process: boot, the app router, tables, the game runtime, the outbox, the grammY adapter
   (`telegram/`), the store (`store/`), the dev tools, `/health`. Its invariants:
-  [`apps/bot/AGENTS.md`](../apps/bot/AGENTS.md).
+  [`apps/bot/AGENTS.md`](../apps/bot/AGENTS.md), and the runtime's, the tables' and the dev tools' in their folders
+  ([`src/runtime/`](../apps/bot/src/runtime/AGENTS.md), [`src/tables/`](../apps/bot/src/tables/AGENTS.md),
+  [`src/dev/`](../apps/bot/src/dev/AGENTS.md)).
 - `packages/engine` — the game contract, the RNG, the speech turns, the test kit and the toy game
   ([`packages/engine/AGENTS.md`](../packages/engine/AGENTS.md)).
 - `packages/game-avalon` — 阿瓦隆: rules, views and screens
