@@ -332,7 +332,7 @@ Markdown file in the working tree, tracked or new and not ignored, and fails (ex
 
 History is listed and never failed: `.tasks/`, `CHANGELOG.md`'s released sections (`[Unreleased]` is checked),
 `docs/history.md` and `docs/release-notes/`, where a link stays as it was written. A guide (`AGENTS.md`, `CLAUDE.md`)
-over 30,000 characters is a warning for now (`CAP_FAILS`). The first line says how many files and links it read: if a
+over 30,000 characters fails it: past 40,000, a 200K-token session keeps only the start of one. The first line says how many files and links it read: if a
 wrapper passed it the wrong root, that number is what shows it. CI doesn't run it (20261120's Q10): it is part of the
 local gate.
 
