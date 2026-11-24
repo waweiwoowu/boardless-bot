@@ -314,9 +314,9 @@ written grant for sessions, with no runtime code changed.
 - **G2** (PR #50): the git guard (`.claude/hooks/git-guard.mjs`) and deny rules in `.claude/settings.json` block what
   the grant leaves to people; CI runs the guard's tests.
 - **G3** (PR #51): `pnpm docs:check`, the local check of links, anchors and cited headings, in the gate.
-- **G4** (`docs/status-page`): `docs/status.md`, the one status page; `AGENTS.md`'s "Where we are" a pointer to it;
+- **G4** (PR #52): `docs/status.md`, the one status page; `AGENTS.md`'s "Where we are" a pointer to it;
   `CLAUDE.md` cut to the session protocol and the shell notes.
-- **G5** (`docs/root-guide`): the root guide's history and launcher detail moved to docs, the Node pin and "local only"
+- **G5** (PR #53): the root guide's history and launcher detail moved to docs, the Node pin and "local only"
   given one home each, and its rules tightened to a sentence, a check and a why; the headings unchanged.
 
 ## The test count
