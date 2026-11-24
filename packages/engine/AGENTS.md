@@ -1,7 +1,8 @@
 # packages/engine — AGENTS.md
 
-`@boardless/engine`: what every game shares. Read the root [`AGENTS.md`](../../AGENTS.md) first. Design:
-[03 §3–§6](../../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md).
+`@boardless/engine`: what every game shares. Read the root [`AGENTS.md`](../../AGENTS.md) first.
+
+## Map
 
 ```
 src/contract.ts   GameModule (the rules) and GameUi (the screens), Command, Prompt, Deadline, Outcome, Viewer…
@@ -19,7 +20,15 @@ src/toy/          @boardless/engine/toy: 多數決, the dev-only toy game (decis
 Games depend on this package only; `apps/bot` depends on it and on the games. It is imported **built** (`dist/`, its
 `package.json` `exports`): `pnpm build` after a change, before the bot's tests see it.
 
-## The contract (a game is a decider)
+### The toy game (`@boardless/engine/toy`)
+
+多數決, the dev-only game P1 plays the framework with (Q9): each round everyone secretly picks 1 or 2 (changeable until
+the last pick), the majority scores, a tie goes to a lucky number only the oracle knows. `devOnly: true` — the registry
+refuses it in prod and the bot registers it only outside prod. Keep it small: it exists to exercise the framework.
+
+## Rules
+
+### The contract (a game is a decider)
 
 - **`decide(state, command, rng)` holds every rule** and answers with events or a `Rejection`; an empty list means
   "accepted, nothing changed". **`evolve(state, event)` is a pure fold**: replaying the log through it rebuilds the
@@ -131,7 +140,7 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   the bot offers it: elsewhere it is left out of the menu and the settings line, and the bot reads it as the mode's
   default. 誰是臥底's 🎨 自訂主題 is both.
 
-## The UI half
+### The UI half
 
 - **It only ever sees views** (S1, S3): `board`, `prompt`, `retired`, `announce(before, after)` — what changed for
   this seat between two of its views; at the start `before` is the view of `initial()`, so the opening is announced
@@ -166,26 +175,6 @@ Games depend on this package only; `apps/bot` depends on it and on the games. It
   game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens
   once. Blank lines separate a message's blocks.
 
-## The test kit (`@boardless/engine/testkit`)
-
-`playRandom(game, {players, seed, settings?, timeouts?, dev?, onEvent?, onCommand?})` plays a whole game with random legal
-moves (the game's `autoplay`, else random options; deadlines pass now and then) and throws when it gets stuck or
-doesn't end. It applies the game's `scrub` after every command, as the store does, so `events` is the log as stored and
-a replay of it must rebuild the same state; every event, the state and every viewer's view are checked as plain JSON
-after every command (`assertPlainJson`); it checks once that `evolve` throws on an unknown event type
-(`assertStrictEvolve`); and `onCommand(state, command, result)` sees every decided command — what the runner would log
-(Werewolf's log property re-decides each seat's command under every other role: one `NightMove` at night, the same
-first event type by day unless the card is shown).
-`replay` folds a log; `assertHidden(game, state, other, viewers)` checks that two states differing only in a secret
-look the same to every listed viewer (views and prompts). Property tests drive it with fast-check: termination,
-determinism (same seed → same events) and secrecy, over many seeds and player counts.
-
-## The toy game (`@boardless/engine/toy`)
-
-多數決, the dev-only game P1 plays the framework with (Q9): each round everyone secretly picks 1 or 2 (changeable until
-the last pick), the majority scores, a tie goes to a lucky number only the oracle knows. `devOnly: true` — the registry
-refuses it in prod and the bot registers it only outside prod. Keep it small: it exists to exercise the framework.
-
 ## Gotchas
 
 - **The RNG is pinned** (`rng.test.ts`): changing the generator changes what every recorded seed plays. Recovery
@@ -205,3 +194,23 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
 - **`setup` takes no outside content but its `content`** (players, settings, mode, an RNG, the time, the dev deal):
   誰是臥底's word pair, drawn from SQLite by the bot, comes in through `GameModule.content` / `SetupInput.content` and is
   recorded in the deal (14 §7, built in P6) — never read anything else from outside.
+
+## Tests
+
+### The test kit (`@boardless/engine/testkit`)
+
+`playRandom(game, {players, seed, settings?, timeouts?, dev?, onEvent?, onCommand?})` plays a whole game with random legal
+moves (the game's `autoplay`, else random options; deadlines pass now and then) and throws when it gets stuck or
+doesn't end. It applies the game's `scrub` after every command, as the store does, so `events` is the log as stored and
+a replay of it must rebuild the same state; every event, the state and every viewer's view are checked as plain JSON
+after every command (`assertPlainJson`); it checks once that `evolve` throws on an unknown event type
+(`assertStrictEvolve`); and `onCommand(state, command, result)` sees every decided command — what the runner would log
+(Werewolf's log property re-decides each seat's command under every other role: one `NightMove` at night, the same
+first event type by day unless the card is shown).
+`replay` folds a log; `assertHidden(game, state, other, viewers)` checks that two states differing only in a secret
+look the same to every listed viewer (views and prompts). Property tests drive it with fast-check: termination,
+determinism (same seed → same events) and secrecy, over many seeds and player counts.
+
+## Read more
+
+Design: [03 §3–§6](../../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md).

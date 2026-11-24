@@ -1,10 +1,14 @@
 # apps/bot/src/runtime — AGENTS.md
 
-## The runtime (`runtime/`)
-
 `GameRunner` is a facade over six parts (N4): each gets the shared context (`live.ts`'s `Runtime`) instead of `this`,
 and reaches the others through it. The bot and the tests see only the facade; a new concern is a new part, not a new
 branch in `runner.ts`.
+
+## Map
+
+Its files: the `runtime/` lines of [the bot's layer map](../../AGENTS.md#layer-map-after-n3).
+
+## Rules
 
 - **`dispatch()` is synchronous from the step check to the commit** (03 §4, §9): the game's `decide`, the events
   appended and — at a phase change — the step bumped and a snapshot written, all in one transaction; then `evolve`,
@@ -162,3 +166,16 @@ branch in `runner.ts`.
   into memory is dropped first), ending it is guarded too, and the boot goes on.
 - The runner never changes a table's lobby state: it sets `playing` at the start and `finished` at the end, and calls
   the table service's `onGameEnded` hook.
+
+## Gotchas
+
+None of its own; the bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
+
+## Tests
+
+The bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#tests).
+
+## Read more
+
+The rest of the bot: [`apps/bot/AGENTS.md`](../../AGENTS.md). The contract it runs:
+[`packages/engine/AGENTS.md`](../../../../packages/engine/AGENTS.md).

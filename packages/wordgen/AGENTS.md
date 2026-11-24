@@ -1,7 +1,8 @@
 # packages/wordgen — AGENTS.md
 
-`@boardless/wordgen`: 誰是臥底's word pairs (P6). Read the root [`AGENTS.md`](../../AGENTS.md) first. Design:
-[07 §5](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md), as built in §8 (6a) and §9 (6b).
+`@boardless/wordgen`: 誰是臥底's word pairs (P6). Read the root [`AGENTS.md`](../../AGENTS.md) first.
+
+## Map
 
 ```
 src/pairs.zh-TW.json  the static list (6a): category → difficulty → [["牛奶", "豆漿"], …]
@@ -23,7 +24,7 @@ Traditional dictionaries, built on first use). The bot keeps the pairs in SQLite
 (`SetupInput.content`), never by importing this package (games depend on the engine only). It is imported **built**
 (`dist/`, the JSON copied there by `tsc`): `pnpm build` after a change.
 
-## Invariants
+## Rules
 
 - **The list is written for this bot**, by hand (the AI pairing session, 2026-10-14) against 07 §5.1 — not copied from
   a website: the same category, everyday, familiar to Taiwanese players (捷運, 機車, 便利商店, 悠遊卡 — never 地鐵,
@@ -72,3 +73,16 @@ Traditional dictionaries, built on first use). The bot keeps the pairs in SQLite
   half of the target, the smallest first, a batch asking twice what tops it up (8–20).
 - **Tests use mock LLMs** (`test/llm.test.ts`, `test/generate.test.ts`): good batches, malformed JSON, a cut-off answer,
   timeouts and aborts, the review. Nothing here calls a server.
+
+## Gotchas
+
+None of its own yet.
+
+## Tests
+
+`pnpm --filter @boardless/wordgen test`: mock LLMs only (Rules, "The LLM's pairs").
+
+## Read more
+
+Design: [07 §5](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md), as built in §8 (6a) and
+§9 (6b).

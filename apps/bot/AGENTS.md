@@ -1,11 +1,11 @@
 # apps/bot — AGENTS.md
 
 The one running process. Read the root [`AGENTS.md`](../../AGENTS.md) first; the game contract it runs is in
-[`packages/engine/AGENTS.md`](../../packages/engine/AGENTS.md). Design:
-[`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/)
-(03 is the architecture, 04 the tables and chat UX).
+[`packages/engine/AGENTS.md`](../../packages/engine/AGENTS.md).
 
-## Layer map (after N3)
+## Map
+
+### Layer map (after N3)
 
 ```
 index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile)
@@ -67,7 +67,9 @@ A new file goes where the map says; a new kind of file is a new folder, not the 
 (`test/architecture.test.ts`): grammY only in `telegram/` and `index.ts`; SQL only in `store/`, which imports nothing
 of the bot outside it; `copy/` free of services, the store and the runtime. A failure names the file and the import.
 
-## Config and env loading
+## Rules
+
+### Config and env loading
 
 - **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/dev/db-reset.ts`), before
   `loadConfig()`. It finds the workspace root from its own location and loads `<root>/.env` (or `ENV_FILE`),
@@ -87,12 +89,12 @@ of the bot outside it; `copy/` free of services, the store and the runtime. A fa
   Add a key with its parsing, a test, `docs/configuration.md`, and both `*.example` files (`pnpm env:check`
   compares them by name).
 
-## The runtime (`runtime/`)
+### The runtime (`runtime/`)
 
 Moved beside the code: [`src/runtime/AGENTS.md`](src/runtime/AGENTS.md) (Claude Code loads it with any file
 there).
 
-## The outbox (`transport/outbox.ts`)
+### The outbox (`transport/outbox.ts`)
 
 - **The only way a message leaves the bot.** Callers enqueue synchronously and return; delivery is asynchronous: one
   FIFO per chat, calls paced globally (`OUTBOX_MAX_CALLS_PER_SEC`), up to 8 chats in flight.
@@ -108,17 +110,17 @@ there).
   to edit not found" → a fresh message; "not modified" → fine; a network error → retried 4 times with backoff; anything
   else → one log line, dropped.
 
-## Tables (`tables/`)
+### Tables (`tables/`)
 
 Moved beside the code: [`src/tables/AGENTS.md`](src/tables/AGENTS.md) (Claude Code loads it with any file
 there).
 
-## Dev tools (`dev/tools.ts`)
+### Dev tools (`dev/tools.ts`)
 
 Moved beside the code: [`src/dev/AGENTS.md`](src/dev/AGENTS.md) (Claude Code loads it with any file
 there).
 
-## Telegram (`telegram/`)
+### Telegram (`telegram/`)
 
 - **Telegram's limits:** callback data ≤ 64 bytes, text ≤ 4096 characters (`message-limit.ts` splits longer output),
   popups ≤ 200 characters, ~30 messages a second overall (the outbox paces itself: `OUTBOX_MAX_CALLS_PER_SEC`).
@@ -157,7 +159,7 @@ there).
 - **Fatal Telegram errors end the process** with one `FATAL:` line and exit code 1: getMe failing (a revoked token,
   no network) and polling stopping (401, or 409 = another poller on the token). Docker's restart policy retries.
 
-## Operations (P3)
+### Operations (P3)
 
 - **Backups** (`ops/backup.ts`): the minute timer in `index.ts` (and the boot) calls `tick()`; a backup is due when none
   was taken since the current backup day began (04:00 in `TZ`), read from the file names (UTC times), so a restart
@@ -179,7 +181,7 @@ there).
   warning; each server's `/models` is asked in the background (`checkWordModels`, 5 s probes) and a model it doesn't
   serve is a `WARNING: [words]` line. `/admin` shows the pairs by source, which server answers, and what the pool does.
 
-## Store (SQLite)
+### Store (SQLite)
 
 - **SQLite** (better-sqlite3, WAL), one file in `DATA_DIR`, chosen over Postgres on purpose (08 §1a); dev, staging and
   prod have their own. **All SQL lives in `store/`**, so a later database change stays in one folder. The rest of the bot calls
@@ -204,7 +206,7 @@ there).
 - `users.language_code` keeps the client's last known language: most messages go out **outside** an update (fan-out
   to every seat), and `langFor(user.lang, user.language_code, DEFAULT_LANG)` must still pick the right one.
 
-## /health
+### /health
 
 200 only while long polling is alive (`telegram: polling` and a successful `getUpdates` within 90 s), else 503 with
 `status: degraded`. The body names the build (`version`, `revision`) and its runtime (`node`, which CI's boot check
@@ -213,6 +215,16 @@ tables and games, the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`
 (P3), and the metrics. Without a token it
 is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a dev host it listens on
 `127.0.0.1` only.
+
+## Gotchas
+
+- **better-sqlite3 13 compiles its native addon at install** (node-gyp): Windows needs the Visual Studio Build Tools
+  (C++) and Python; the image's `base` stage installs `python3 make g++`.
+- **The runner image holds only `node_modules` (prod) and the `dist/` folders** (the bot's and each package's).
+  Anything new the process reads from disk at runtime needs its own `COPY` in the [`Dockerfile`](Dockerfile), and a
+  new workspace package its `package.json` in the `base` stage; CI boots the image to catch a miss.
+- `app/reply.ts` is types only.
+- The bot imports `@boardless/engine` **built**: after changing the engine, `pnpm build` before the bot's tests.
 
 ## Tests
 
@@ -234,12 +246,7 @@ is 503 with `telegram: disabled` — exactly what CI's token-less image boot ass
   that path calls `bot.errorHandler(err)` itself.
 - Inject `log`, `now` and the scheduler instead of spying on stdout or the clock.
 
-## Gotchas
+## Read more
 
-- **better-sqlite3 13 compiles its native addon at install** (node-gyp): Windows needs the Visual Studio Build Tools
-  (C++) and Python; the image's `base` stage installs `python3 make g++`.
-- **The runner image holds only `node_modules` (prod) and the `dist/` folders** (the bot's and each package's).
-  Anything new the process reads from disk at runtime needs its own `COPY` in the [`Dockerfile`](Dockerfile), and a
-  new workspace package its `package.json` in the `base` stage; CI boots the image to catch a miss.
-- `app/reply.ts` is types only.
-- The bot imports `@boardless/engine` **built**: after changing the engine, `pnpm build` before the bot's tests.
+Design: [`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/)
+(03 is the architecture, 04 the tables and chat UX).

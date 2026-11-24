@@ -4,6 +4,8 @@
 [05 §6](../../.tasks/analysis/20261103_restructure-and-ai-players/05_refactor-findings.md)). Read the root
 [`AGENTS.md`](../../AGENTS.md) first.
 
+## Map
+
 ```
 src/failover.ts   FailoverLlm (a primary and a fallback, the reference's, ported: 01 §4.9), isAborted,
                   modelNameWarnings; the shapes it reads (Llm, LlmClient, LlmEndpoint, LlmRequest, …)
@@ -18,7 +20,7 @@ service's providers here** ([04 §11.1](../../.tasks/analysis/20261103_restructu
 `openai` (today's client), `command` (a developer's script over stdin and stdout) and `mock`, and one function that
 builds a provider from an env prefix and `APP_ENV`. It is imported **built** (`dist/`): `pnpm build` after a change.
 
-## Invariants
+## Rules
 
 - **The LLMs are local only** (Q50; Q69 for AI players): a process's config refuses a base URL whose host isn't
   `isLocalHost`, so no prompt leaves the network. Staging and prod will accept nothing else (N7).
@@ -31,3 +33,16 @@ builds a provider from an env prefix and `APP_ENV`. It is imported **built** (`d
 - **Qwen3 on vLLM needs `chat_template_kwargs: {enable_thinking: false}`** (01 L18): `OpenAiServer.disableThinking`
   sends it.
 - **An LLM never decides game state** (the root guide): what a model writes is checked by code before anything uses it.
+
+## Gotchas
+
+None of its own yet.
+
+## Tests
+
+`pnpm --filter @boardless/llm test`: mocks only, no server (Rules).
+
+## Read more
+
+The design: 0.2.0's [05 §6](../../.tasks/analysis/20261103_restructure-and-ai-players/05_refactor-findings.md);
+N7's providers: [04 §11.1](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md).

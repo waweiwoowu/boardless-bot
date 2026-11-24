@@ -1,8 +1,9 @@
 # packages/game-avalon — AGENTS.md
 
 `@boardless/game-avalon`: 阿瓦隆 (The Resistance: Avalon), the first real game (P2). Read the root
-[`AGENTS.md`](../../AGENTS.md) and the contract in [`packages/engine/AGENTS.md`](../engine/AGENTS.md) first. Design:
-[05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md).
+[`AGENTS.md`](../../AGENTS.md) and the contract in [`packages/engine/AGENTS.md`](../engine/AGENTS.md) first.
+
+## Map
 
 ```
 src/roles.ts      the roles, good/evil per count, team sizes, the two-Fail quest, who knows what (05 §2–§3)
@@ -18,7 +19,7 @@ src/ui.ts         the screens: board (with the quest log), the vote section, pro
 It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
 before the bot sees it.
 
-## Invariants
+## Rules
 
 - **Quest cards are never attributed (D10, S8).** A card's value is in the state only until its quest resolves;
   `QuestResolved` keeps the number of Fails, the state drops the cards, and `scrub` erases every value from the stored
@@ -107,6 +108,10 @@ seat's own vote before the reveal (F17).
 2026-10-06), **fixed on `feat/live-check-2`**: `history()` printed a round's withdrawals before all its proposals; it
 now sorts them together by attempt, a ↩️ before the proposal that took its number.
 
+## Gotchas
+
+None of its own; every game's: [the engine's](../engine/AGENTS.md#gotchas).
+
 ## Tests
 
 `test/rules.test.ts` is 05 §11's matrix (tables, presets, knowledge per role, vote math, five rejections and the
@@ -116,3 +121,7 @@ auto-approve variant, the two-Fail rule, assassination, typed input, autoplay, s
 the draft, the Assassin's pick, and roles swapped between seats a viewer can't tell apart; `test/ui.test.ts` checks
 that the board and the role card look the same for every role, popups fit in 200 characters, and English has no
 Chinese left in it.
+
+## Read more
+
+Design: [05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md).

@@ -1,9 +1,13 @@
 # apps/bot/src/tables — AGENTS.md
 
-## Tables (`tables/`)
-
 `TableService` is a facade over its parts (N4), as `GameRunner` is: each gets the shared context
 (`shared.ts`'s `TableParts`). N6's 🤖 menu is a part of its own (`ai/lobby.ts`), not a branch in `lobbyAction`.
+
+## Map
+
+Its files: the `tables/` lines of [the bot's layer map](../../AGENTS.md#layer-map-after-n3).
+
+## Rules
 
 - **One active table per user:** `users.active_table_id` is set and cleared in the same transaction as the seat.
 - **Table talk** (`relay`, 04 §8): at an **online** table, plain text the game didn't read (the router asks
@@ -78,3 +82,15 @@
   current count), only the settings fields that apply (`SettingField.shown`), and every problem `validate` finds for
   this count **and mode**; a tap on a field that no longer applies (a stale menu) changes nothing.
 - Kicks, host transfers, table creation and closing are audited.
+
+## Gotchas
+
+None of its own; the bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
+
+## Tests
+
+The bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#tests).
+
+## Read more
+
+The rest of the bot: [`apps/bot/AGENTS.md`](../../AGENTS.md).

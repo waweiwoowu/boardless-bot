@@ -1,11 +1,15 @@
 # apps/bot/src/dev — AGENTS.md
 
-## Dev tools (`dev/tools.ts`)
-
 Fake players and `/dev as <seat>` for the owner. **Two independent guards keep them out of prod**: `buildCore`
 builds `DevTools` only when `APP_ENV !== 'prod'` and `DEV_FAKE_PLAYERS` is on, and `loadConfig` refuses
 `DEV_FAKE_PLAYERS=true` in prod. Without them, `/dev` answers like an unknown command. A fake seat moves after a short
 delay through the same `dispatch`, using the game's `autoplay` (once per phase for a game without one).
+
+## Map
+
+Its files: the `dev/` lines of [the bot's layer map](../../AGENTS.md#layer-map-after-n3).
+
+## Rules
 
 **🎭 a pinned role, 矛盾 (🛡️ the shield, 🔱 the spear) and 🔮 透視** (2026-10-12, [16](../../../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)),
 built with the same guards — `buildCore` makes the preferences (`DevPrefs`), the table service's `dev` and the runner's
@@ -33,3 +37,15 @@ built with the same guards — `buildCore` makes the preferences (`DevPrefs`), t
   name; alone, what is set and what can be); `/dev shield [on|off]` and `/dev spear [on|off]` (also `/dev 盾`, `/dev 矛`:
   in a lobby the preference, during a game the stance now; `on` sets that one, `off` turns 矛盾 off, alone it turns
   over); `/dev god [on|off]` (also `/dev 透視`: 🔮, for every game; a game in progress is redrawn at once).
+
+## Gotchas
+
+None of its own; the bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
+
+## Tests
+
+The bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#tests).
+
+## Read more
+
+The rest of the bot: [`apps/bot/AGENTS.md`](../../AGENTS.md).
