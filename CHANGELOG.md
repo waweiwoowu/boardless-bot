@@ -38,6 +38,11 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **The root guide tightened** (`docs/root-guide`, G5 of the guides audit): its history and the launchers' detail moved
   to docs, the Node pin and the LLMs' "local only" said once, and each rule a sentence, its check and why, every
   heading unchanged. `AGENTS.md` goes from 24,911 to 22,732 characters (the two files every session loads: 25,284).
+- **The package guides in one shape** (`docs/package-guides-shape`, G6 of the guides audit): `apps/bot/AGENTS.md`
+  (48,382 characters, past the 40,000 a 200K-token session keeps) split by folder, moved word for word into guides for
+  `src/runtime/`, `src/tables/` and `src/dev/`; every package guide in five sections, Map, Rules, Gotchas, Tests and
+  Read more; each game's `CLAUDE.md`, and the runtime's, also loads the engine's guide; `pnpm docs:check` fails on a
+  guide over 30,000 characters.
 - **CI spends about half the Actions minutes (`ci/fewer-actions-minutes`).** The repository is private, and the
   account's $12 monthly allowance (2,000 Linux minutes, shared by every private repository) ran out on 2026-09-29 and
   2026-10-28. Half of this repository's bill was GitHub rounding each short job up to a minute, and the post-merge runs
