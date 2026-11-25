@@ -55,6 +55,11 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   under headings, each a bold sentence, its test and why; its Settings says in one place what a new setting must do —
   at the end of `fields`, a `.catch(default)`, and played as before by a deal recorded without it; the history and
   the root's copies out.
+- **Avalon's guide tightened** (`docs/tighten-avalon-guide`, G7 of the guides audit): its rules grouped under
+  headings, each a bold sentence, its test and why; its "known gaps" and dated asides moved to `docs/history.md`; its
+  copies of the root's and the engine's rules out, the `fields` rule among them (Avalon's points to the engine's, with
+  the Lady as its example). The engine's and the runtime's guides no longer say Avalon's role card changes with the
+  Lady's result.
 - **CI spends about half the Actions minutes (`ci/fewer-actions-minutes`).** The repository is private, and the
   account's $12 monthly allowance (2,000 Linux minutes, shared by every private repository) ran out on 2026-09-29 and
   2026-10-28. Half of this repository's bill was GitHub rounding each short job up to a minute, and the post-merge runs

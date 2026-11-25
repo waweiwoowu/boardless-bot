@@ -209,7 +209,7 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
 
 - **The UI only ever sees views** (S1, S3): `board`, `prompt`, `retired`, `announce(before, after)` (what changed for
   this seat between two of its views; at the start `before` is the view of `initial()`, so the opening is announced
-  too), `roleCard` (edited in place by the runtime when what it says changes mid-game: Avalon's Lady of the Lake),
+  too), `roleCard` (edited in place by the runtime when what it says changes mid-game),
   `peek` (≤ 200 characters), `summary` (from the omniscient view), `history` (the record: the seat's view during the
   game, the omniscient one after it), `rules`, the settings' labels and values, `lobby` (what the settings come to at
   this many players: public, never anything dealt), `issue`, `rejection`, `ack`. Check: `toy.test.ts`, a result

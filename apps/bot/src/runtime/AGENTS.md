@@ -46,13 +46,12 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 ### What a seat sees
 
-- **Effects are computed from views only**, per seat, in this order: the board (silent, edited in place); the role
-  card (edited in place when the game's `roleCard` of the view before and after differ — Avalon's Lady result — but
-  not at the end); the prompts that closed (edited into their outcome by the game's `retired`, or **deleted** when it
-  returns null); the game's **sections** (`GameUi.sections`: silent, edited in place, sent the first time one has
-  something to show); the announcements (`announce(before, after)`); the review at the end (the omniscient view, asked
-  for only once the game has an outcome); the prompts that opened. Check: `runtime.test.ts`, a pick edits the prompt
-  and the boards quietly.
+- **Effects are computed from views only**, per seat, in this order: the board (silent, edited in place); the role card
+  (edited in place when the game's `roleCard` of the view before and after differ, but not at the end); the prompts that
+  closed (edited into their outcome by the game's `retired`, or **deleted** when it returns null); the game's
+  **sections** (`GameUi.sections`: silent, edited in place, sent the first time one has something to show); the
+  announcements (`announce(before, after)`); the review at the end (the omniscient view, asked for only once the game
+  has an outcome); the prompts that opened. Check: `runtime.test.ts`, a pick edits the prompt and the boards quietly.
 - **A phase change renews every prompt; within a phase a prompt is edited in place.** A prompt without options is a
   part done: no buttons, and nobody waits on it (`waiting()` skips it).
 - **Sections are redrawn wherever the board is** (`refresh`; `resync` — a restart, `/lang`, `/dev as`; `resend`, which
