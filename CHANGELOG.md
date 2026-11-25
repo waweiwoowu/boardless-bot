@@ -51,6 +51,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   and the role art's rules leave the runtime's guide for new guides beside their code (`apps/bot/src/words/`,
   `apps/bot/src/art/`), so a session editing them loads them; each rule a bold sentence, its test and why; the history
   and the root's copies out.
+- **The engine's guide tightened** (`docs/tighten-engine-guide`, G7 of the guides audit): the contract's rules grouped
+  under headings, each a bold sentence, its test and why; its Settings says in one place what a new setting must do —
+  at the end of `fields`, a `.catch(default)`, and played as before by a deal recorded without it; the history and
+  the root's copies out.
 - **CI spends about half the Actions minutes (`ci/fewer-actions-minutes`).** The repository is private, and the
   account's $12 monthly allowance (2,000 Linux minutes, shared by every private repository) ran out on 2026-09-29 and
   2026-10-28. Half of this repository's bill was GitHub rounding each short job up to a minute, and the post-merge runs
