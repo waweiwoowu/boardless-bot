@@ -67,14 +67,14 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   and playing cards don't. Check: `rules.test.ts`, phases and prompts. Why: nobody's buttons go stale mid-phase.
 - **Avalon's callback namespaces:** `t` (the team), `v` (the vote), `q` (the quest), `ld` (the Lady: `l` is the bot's
   `/lang` picker), `a` (the Assassin).
-- **The leader may take a team back once per turn** (the friends' house rule; `withdraw`, a table setting, on by
-  default): during the vote the leader's prompt also offers ↩️ (arg `w`), until the last vote is in. `TeamWithdrawn`
+- **The leader may take a team back once per leader's turn** (the friends' house rule; `withdraw`, a table setting, on
+  by default): during the vote the leader's prompt also offers ↩️ (arg `w`), until the last vote is in. `TeamWithdrawn`
   sends the stage back to `team:R-A` with the team as the draft: the proposal is dropped (the next keeps its number: no
-  rejection), its votes are never revealed, and `withdrawals` keeps the public record: `history()` (📜 本局紀錄:
-  "↩️ 撤回") lists a round's take-backs and proposals in the order they happened. The vote prompts are deleted like
-  any finished prompt; the re-proposed team's vote prompt says what happened. Fake leaders never use it. A state from
-  before has neither `withdrawn` nor `withdrawals`, and offers it. Check: `rules.test.ts`, taking a team back;
-  `ui.test.ts`, a round's take-backs in order.
+  rejection), its votes are never revealed, and `withdrawals` keeps the public record: `history()` (📜 本局紀錄: "↩️ 撤回")
+  lists a round's take-backs and proposals in the order they happened. The vote prompts are deleted like any finished
+  prompt; the re-proposed team's vote prompt says what happened. Fake leaders never use it. A state from before has
+  neither `withdrawn` nor `withdrawals`, and offers it. Check: `rules.test.ts`, taking a team back; `ui.test.ts`, a
+  round's take-backs in order.
 - **Votes are typed in person only (Q23):** the deal records the mode (`Dealt.mode`; absent in an older log, which
   played in person), and online `parseText` reads no vote: a word is table talk, and the online vote prompt says to
   vote with the buttons. The leader's typed team and the Assassin's typed seat are read in both modes. Check:
@@ -82,12 +82,13 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **With `timers` on (the online default), every stage has a deadline counted from its start (05 §4):** `at` on the
   events that open a stage; an older log has none, and no deadline. Check: `rules.test.ts`, deadlines and defaults,
   one per stage.
-- **Whoever a stage awaits gets its documented default** at the deadline (`timeout`), at the host's ⏭️ or for seats
-  that left (`skip`): the leader's picks filled up (themselves, then clockwise), a missing vote **not an approval**, a
-  missing card **Success**, the Lady's or the Assassin's pick confirmed — with none, the Lady unused (she stays) and
-  the assassination missed (`assassin_timeout`). `DefaultsApplied` records who and why, publicly, and the sections and
-  the end say it; `skipText` never names the Assassin nor says whether a pick was made. Check: `rules.test.ts`,
-  deadlines and defaults; `ui.test.ts`, defaults told, never silent. Why: the board showed whom the table waited for.
+- **Whoever a stage awaits gets its documented default** at the deadline (`timeout`), at the host's ⏭️ or for seats that
+  left (`skip`): the leader's picks filled up (themselves, then clockwise), a missing vote **not an approval** (it can't
+  help a team to its majority), a missing card **Success**, the Lady's or the Assassin's pick confirmed — with no pick,
+  the Lady unused (she stays) and the assassination missed (`assassin_timeout`). `DefaultsApplied` records who and why,
+  publicly, and the sections and the end say it; `skipText` never names the Assassin nor says whether a pick was made.
+  Check: `rules.test.ts`, deadlines and defaults; `ui.test.ts`, defaults told, never silent. Why: the board showed whom
+  the table waited for.
 - **The 🗡️ confirm shows once a target is picked, and `decide` still refuses `assassinate` without one**
   (`no_target`): the UI never decides legality (the root's rules in `decide`). Check: `rules.test.ts`, the
   assassination.
@@ -102,15 +103,16 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   the 👁 popup only, never in a message.
 - **The Lady's result is never in an event:** `LadyExamined` names the two seats, and the view derives the loyalty
   from the roles. Check: `rules.test.ts`, the Lady shows the holder alone what she saw (no event says good or evil).
-- **A state saved before the Lady has no `lady` field,** and plays as a table without her. Check: `rules.test.ts`, a
-  state saved before the Lady existed.
+- **A game from before the Lady has no `lady` field in its state,** and plays as a table without her. Check:
+  `rules.test.ts`, a state saved before the Lady existed.
 - **A seat that leaves is recorded (Q22):** `leave` → `SeatLeft` (public, `departed`), and the outcome marks the seat
   `left` (no result in the statistics). Check: `rules.test.ts`, a seat that leaves.
-- **Whoever names Merlin is `assassinOf(state)`:** the Assassin, else — the Assassin having left — the
-  lowest-numbered evil seat still at the table (a departed Assassin's pick goes with them); with none left, three
-  successes stand. The view's `assassin` tells that seat itself during the assassination, and everyone once the game
-  is over; the stand-in's 👁 says so. Check: `rules.test.ts`, a departed Assassin's call passed on. Why: the evil team
-  never learns which of them is the Assassin.
+- **Whoever names Merlin is `assassinOf(state)`:** the Assassin, else — the Assassin having left, before or during the
+  assassination — the lowest-numbered evil seat still at the table, whatever its role (a departed Assassin's pick goes
+  with them); the call passes at once, never to a default. With no evil seat left, three successes stand. The view's
+  `assassin` tells that seat itself during the assassination, and everyone once the game is over; the stand-in's 👁 says
+  so. Check: `rules.test.ts`, a departed Assassin's call passed on. Why: the evil team never learns which of them is the
+  Assassin.
 - **The evil channel (05 §8):** at an online table, during the assassination an evil player's typed text reaches the
   evil team only (Oberon included: it has just shown itself), labelled 😈; good players still talk to everyone. The
   assassination's call, the same text for everyone with 👁 for the evil team, says so aloud online. Check:
@@ -120,8 +122,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 ### Settings, pictures and the dev tools
 
 - **A new setting follows the engine's Settings** (at the end of `fields`, a `.catch(default)`, and a deal recorded
-  without it playing as before): `withdraw` is the pattern, the last field, and absent from an older deal it offers ↩️
-  (`decide` refuses only `withdraw === false`). Check: `rules.test.ts`, taking a team back as a table setting.
+  without it playing as before). The Lady is the pattern: a game dealt before her has no `lady` and plays without her.
+  `withdraw`, the last field, is not: it came with the take-back it governs, and absent from an older deal it offers ↩️
+  (`decide` and the prompt test `withdraw === false`), so the games in flight at that deploy gained the take-back.
+  Check: `rules.test.ts`, a state saved before the Lady existed; taking a team back, a table setting.
 - **Every role in `ROLES` has its placeholder** in `assets/` (`roles/<role>.png`; replace a file under the same
   name), listed in `manifest.json` and credited in `CREDITS.md`; `index.ts` points `GameDef.assets` there, and
   `roleImage` names `roles/<myRole>`. Check: the bot's `assets.test.ts`, game images.
