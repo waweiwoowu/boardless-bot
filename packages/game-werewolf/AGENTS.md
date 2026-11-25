@@ -1,8 +1,8 @@
 # packages/game-werewolf — AGENTS.md
 
 `@boardless/game-werewolf`: 狼人殺 (Werewolf, the Chinese 屠邊 ruleset) with the bot as 主持人 — the core game and the full
-game: the sheriff, the self-destruct, and the first advanced roles from a role registry. Read the root
-[`AGENTS.md`](../../AGENTS.md) and the contract in [`packages/engine/AGENTS.md`](../engine/AGENTS.md) first.
+game: the sheriff, the self-destruct, and the first advanced roles from a role registry. It implements the contract
+in [`packages/engine/AGENTS.md`](../engine/AGENTS.md): read it first (Claude Code loads it with this guide).
 
 ## Map
 
@@ -23,9 +23,6 @@ src/ui.ts         the screens: the public board (with the game's log, in order),
                   the 上警 prompt, the campaign's 退水, the badge, the sheriff's order, the death step, speeches, votes,
                   the day section, the end's announcement, the role card and 👁, the review, the record
 ```
-
-It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
-before the bot sees it.
 
 ## Rules
 
@@ -66,13 +63,13 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   the poison gone, 🙅 to the antidote ends her night, as a deadline on either question does. In person, after that
   first ✅ her prompt asks again where everyone else's says confirmed: an accepted glimpse, as visible as the narrator
   waking her. Check: `rules.test.ts`, the witch.
-- **The two-part night** (Q27; `twoPart`, a house rule at the end of `fields`, on by default in person, only with
-  decoys): **every living seat's first pick is its role's move** — the witch's a suspect, no `witch_wait` — kept in
-  `night.first` (dawn, `nightRecord` and the suspects read `rolePick`). Once the pack decides (`packDecides`: the
-  last wolf's ✅, `WolvesDecided`, a wolf taken out), `openPartTwo` gives everyone through the first part, and a wolf
-  the deadline overtook, the second at once: two questions each (`night.answered` counts 0–3), the witch's antidote
-  then poison every night. A deal without the setting plays in one part: no rules-version bump. Check:
-  `rules.test.ts`, the two-part night.
+- **The two-part night** (Q27; `twoPart`, a house rule, on by default in person, only with decoys): **every living
+  seat's first pick is its role's move** — the witch's a suspect, no `witch_wait` — kept in `night.first` (dawn,
+  `nightRecord` and the suspects read `rolePick`). Once the pack decides (`packDecides`: the last wolf's ✅,
+  `WolvesDecided`, a wolf taken out), `openPartTwo` gives everyone through the first part, and a wolf the deadline
+  overtook, the second at once: two questions each (`night.answered` counts 0–3), the witch's antidote then poison
+  every night. A deal without the setting plays in one part: no rules-version bump. Check: `rules.test.ts`, the
+  two-part night.
 - **A second-part step whose potion the witch can't use is a guess, like anyone's** (Q33): the antidote's when
   `canSave` is false, the poison's on a night she saves or with no poison left — any seat or 🙅 is accepted and the
   confirmation uses nothing. The antidote's step while she can save still refuses another seat (`witch_save_only`,
@@ -140,9 +137,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `VoteConfirmed`), final, its prompt then without buttons; the board's ✅ (`vote.voted`) is a confirmed ballot — a
   pick alone is secret — and the last ✅ reveals. At a deadline or ⏭️ an unconfirmed pick counts and a missing one
   abstains; `Reveal.late` names the voters overtaken, so the day section says which. Check: `rules.test.ts`, the day.
-- **Self-votes are each table's custom** (`selfVote`, 投給自己, a house rule at the end of `fields`; Q24), allowed by
-  default: when not, `choicesOf` leaves the voter's own seat out of an exile vote's buttons and `decide` refuses it
-  (`vote_self`). A deal without the setting plays as allowed.
+- **Self-votes are each table's custom** (`selfVote`, 投給自己, a house rule; Q24), allowed by default: when not,
+  `choicesOf` leaves the voter's own seat out of an exile vote's buttons and `decide` refuses it (`vote_self`). A
+  deal without the setting plays as allowed.
 - **No `parseText`: every move is a button** (`/boom` and `/duel` are commands, below), and online, text is table talk:
   `talk` gives the pack its channel at night, the speaker and the dying by day, the dead among themselves, and nobody
   ("💬 現在不能聊天") the rest of the time. Check: `rules.test.ts`, table talk online.
@@ -188,13 +185,11 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### Phases, roles and the table
 
-- **Rules live in `decide` only**, the prompts are the allow-list a press is looked up in.
 - **The phases:** `night:N`, `enlist:<day>` (the 上警 choice), `death:<seat>` (a seat dies once), `badge:<seat>` (a
   seat holds the badge once), `direction:<day>`, `speech:<day>:<day|pk|sheriff|sheriffPk>:<seat>`,
   `vote:<day>:<day|pk|sheriff|sheriffPk>`, `over`; `day` is only ever a moment inside one command.
 - **Werewolf's callback namespaces:** `nt` (night), `en` (上警), `cp` (the campaign's 退水), `dt` (a death's step),
   `bd` (the badge), `dr` (the sheriff's order), `sp` (a speech), `v` (a vote), `ab` (⚡ 發動技能's own prompt).
-- **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index.
 - **The rules ask the role registry, never a role's name** (`isWolf`, `ability`): `ROLE_DEFS` says each role's side
   for the 屠邊 check (every kind of werewolf is a wolf), its night task, the deaths after which it may shoot (the
   hunter: all but the poison; the wolf king: an exile or the pack's kill, never a skill's death nor his own
@@ -202,7 +197,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `full.test.ts`, the role registry.
 - **A new role is a registry entry, its copy, its placeholder (every role needs one) and its tests**, under its
   reserved id when it has one (moved from `RESERVED_ROLES`, its `art/` folder already in git); the special wolves
-  replace plain ones in the 自訂 count, and a role toggle goes at the end of `fields`.
+  replace plain ones in the 自訂 count, and its 自訂 toggle is a new setting like any other (the engine's Settings).
 - **A seat that leaves plays on as an empty chair until the host's 🚪** (Q22): `leave` → `SeatLeft` (public,
   `departed`), the seat on its defaults; 🚪 (`remove`, a living departed seat) → `SeatRemoved`: dead, cause `left` —
   no step, no last words, no ability, the role told at the end, the badge lost (the `left` moment says so). The
@@ -212,9 +207,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   ballot for it is cast again; the last ✅ reveals), the election reveals the runs or elects a lone candidate, a
   sheriff gone at the order's choice starts the speeches, an idiot sheriff gone at his badge step loses it.
 - **A change to what the events mean is a new rules version** (now 4: the sheriff, the self-destruct, the advanced
-  roles, `Aimed`/`Shot` for every shooter; 3: the vote's confirmation, the witch's two questions, the night's defaults in
-  `DefaultsApplied`; 2: the night's confirmation). Why: a game in progress at the deploy ends with a notice instead of
-  replaying wrongly, and the stats rebuild skips the older games.
+  roles, `Aimed`/`Shot` for every shooter; 3: the vote's confirmation, the witch's two questions, the night's
+  defaults in `DefaultsApplied`; 2: the night's confirmation). Why: a game in progress at the deploy ends with a
+  notice instead of replaying wrongly, and the stats rebuild skips the older games.
 - **Every role in `ROLES` needs its placeholder** in `assets/` beside `src/` (`manifest.json`, `roles/<role>.png` —
   replace a file under the same name — and `CREDITS.md`). Check: the bot's assets test.
 - **The role pictures are in the repo's `art/werewolf/roles/<role>/`:** `GameDef.art` names its folders — `ROLES`,
@@ -287,7 +282,9 @@ vitest run test/rules.test.ts`. Each `describe` names what it checks:
 
 ## Read more
 
-Design: [06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md). The review before P6:
+The rules every game keeps: the root's "Things easy to get wrong"
+([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. Design:
+[06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md). The review before P6:
 [14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); the two-account live check:
 [15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md); the dev tools:
 [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md); the role pictures, and
