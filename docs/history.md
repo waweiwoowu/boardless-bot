@@ -330,7 +330,7 @@ written grant for sessions, with no runtime code changed.
 - **G6** (PR #54): `apps/bot`'s guide split by folder (the runtime, the tables, the dev tools), every package guide
   in the same five sections, the engine's guide loaded with every game's, and the docs check failing on a guide over
   30,000 characters.
-- **G7**, one guide a pull request: Werewolf's first (`docs/tighten-werewolf-guide`) — its rules grouped and each a
+- **G7**, one guide a pull request: Werewolf's first (PR #55) — its rules grouped and each a
   sentence, a check and a why, its history here, its traps in Gotchas, the root's rules left to the root.
 
 ## The test count
