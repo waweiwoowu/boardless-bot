@@ -19,7 +19,8 @@ Who uses it: 誰是臥底's word generator (`@boardless/wordgen` takes an `Llm`)
 `WORDGEN_LLM_*` in `apps/bot/src/words/llm.ts` and refuses a non-local base URL in `config.ts`. **N7 adds the AI
 service's providers here** ([04 §11.1](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md), Q81):
 `openai` (today's client), `command` (a developer's script over stdin and stdout) and `mock`, and one function that
-builds a provider from an env prefix and `APP_ENV`; staging and prod will accept a local one only.
+builds a provider from an env prefix and `APP_ENV`. Today every LLM is local in every profile (the root's rule); N7
+keeps that for staging and prod, and lets a developer's own dev use another provider for their tables (Q79).
 
 ## Rules
 
@@ -31,12 +32,14 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   compose service), `host.docker.internal`, or a name under `.local`, `.lan`, `.internal` or `.home.arpa`; anything
   else, a hosted API, is not. A process's config refuses a base URL whose host isn't. Check: `local.test.ts`,
   isLocalHost; the bot's `config.test.ts`, refuses an address that isn't local.
-- **A failed primary sends the request to the fallback,** and is skipped for the cooldown, then checked in the
-  background (one check at a time) while the fallback serves; traffic switches back once it answers. Without a
-  fallback, `FailoverLlm` passes through to the primary. Check: `failover.test.ts`, FailoverLlm. Why: a dead server
-  doesn't stall each call.
+- **A failed primary sends the request to the fallback,** whatever the failure but a cancel (a timeout, a 5xx, a
+  404), and is skipped for the cooldown (the caller's `cooldownMs`: the bot's `WORDGEN_LLM_FALLBACK_COOLDOWN_MS`),
+  then checked in the background (one check at a time) while the fallback serves; traffic switches back once it
+  answers. When the fallback fails too, the error names both. Without a fallback, `FailoverLlm` passes through to the
+  primary. Check: `failover.test.ts`, FailoverLlm. Why: a dead server doesn't stall each call.
 - **A cancelled call is not a failure** (01 L17): `isAborted` trusts the caller's signal first, so a cancel (a theme's
-  wait running out, the bot stopping) never marks the primary down nor re-sends to the fallback. Check:
+  wait running out, the bot stopping) never marks the primary down nor re-sends to the fallback; the caller gets its
+  abort back. Check:
   `failover.test.ts`, a cancelled call does NOT fail over.
 - **`FailoverLlm` is handed its clock and its log:** it takes `now` and `log`, and `label` names the caller in its
   lines (`[words] primary LLM … failed`); its lines say models and errors, never a prompt, a word or an answer.
@@ -50,8 +53,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 ## Gotchas
 
 - **A wrong model name may work on one server and fail on another:** SGLang answered with whatever was loaded, vLLM
-  refuses a name it doesn't serve (404). `modelNameWarnings` names the mismatch at boot (`failover.test.ts`,
-  modelNameWarnings).
+  refuses a name it doesn't serve (404). `modelNameWarnings` names the mismatch at boot, and the boot goes on
+  (it never throws); a 404 then fails over like any error (`failover.test.ts`, modelNameWarnings).
 
 ## Tests
 

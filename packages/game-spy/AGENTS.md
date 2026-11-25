@@ -38,7 +38,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `rules.test.ts`, the views: with the reveal on, and off. Why: the composition is public, so the count would say what
   a hidden exit was.
 - **The deal records the pair the bot drew** through the engine's content hook (`content: 'wordPair'`,
-  `SetupInput.content`: `{id, a, b, category, difficulty}`, from `@boardless/wordgen`'s pairs in SQLite): `Dealt`
+  `SetupInput.content`: `{id, a, b, category, difficulty}`, with `theme` or `missedTheme` for a custom theme, from
+  `@boardless/wordgen`'s pairs in SQLite): `Dealt`
   holds the roles, which word is the civilians' (a draw) and the pair's id, category and difficulty; `setup` throws
   without a pair. Check: `rules.test.ts`, records the pair in the deal. Why: a replay never needs the pool again.
 - **`Dealt` and `VoteCast` are secret events** (`secret`: their payloads masked): the deal holds every role and word,
@@ -49,8 +50,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### The rounds
 
-- **Round 1 never starts with the 白板** (a common table rule: it has nothing to go on), and everyone knows the rule,
-  so it says only that; later rounds start at random, or after last round's first (`order: next`). Check:
+- **Round 1 never starts with the 白板** (a common table rule: it has nothing to go on), and `/rules` says so, so who
+  starts tells nobody more than the rule does; later rounds start at random, or after last round's first (`order:
+  next`). Check:
   `rules.test.ts`, starts round 1 with anyone but the 白板; starts the next round after the last round's first.
 - **In person a description is spoken (Q26, 07 §4):** the speaker's ✅ 說完了 ends the turn, and nothing typed is
   read. Check: `rules.test.ts`, in person: each speaker ends their turn in order.
@@ -58,10 +60,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   characters; accepted, it is `Described`, stored and public, and the round's section relays it; ⏭️ passes
   (`TurnEnded`: "（未發言）"). Check: `rules.test.ts`, online: the speaker's text is the description; `ui.test.ts`,
   the round's section relays each description.
-- **A description that says the speaker's own word is refused, secretly** (`has_word`; compared normalized, so "牛 奶"
-  and "（牛奶）" too), and never checked against the other word. Check: `rules.test.ts`, refuses a description that says
-  the word; never refuses the 白板's. Why: only a seat with a word can be refused (the 白板 never is), and a check
-  against the other word would tell the speaker their side.
+- **A description that says the speaker's own word is refused, secretly** (`has_word`, marked `secret`; compared
+  normalized, so "牛 奶" and "（牛奶）" too), and never checked against the other word. Check: `rules.test.ts`, refuses a
+  description that says the word; never refuses the 白板's. Why: only a seat with a word can be refused (the 白板 never is),
+  and a check against the other word would tell the speaker their side.
 - **The vote is 狼人殺's:** a pick (another living player, never oneself, or 🙅), changeable until ✅; ✅ is on every
   open prompt (`no_pick` before a pick); the board shows who has confirmed (`voted`), never how; the last ✅ reveals.
   Check: `rules.test.ts`, lets each living player vote for another, or abstain.
@@ -87,23 +89,26 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 - **The 白板 voted out guesses the civilians' word,** with `blankGuess` on (07 §6): typed, in person too
   (`parseText` → `guess`; its prompt has 🙅); the civilians' word, normalized, wins it for the spies' side
-  (`blank_guessed`), anything else and the game goes on as after any exit. One a game. Check: `rules.test.ts`, the
-  白板's guess. Why: a word can't be a button.
-- **The guess needs the reveal** (`guess_needs_reveal`). Check: `rules.test.ts`, needs the reveal for the 白板's guess.
-  Why: the guess would tell who the 白板 was anyway.
+  (`blank_guessed`); anything else, and the win check runs as after any exit (the guess comes first, even when the
+  白板 was the spies' side's last). One a game. Check: `rules.test.ts`, the 白板's guess. Why: a word can't be a
+  button.
+- **The guess needs the reveal:** a table with `blankGuess` on and `reveal` off doesn't start (`validate`'s
+  `guess_needs_reveal`). Check: `rules.test.ts`, needs the reveal for the 白板's guess. Why: the guess would tell who
+  the 白板 was anyway.
 - **The win check runs after every exit (07 §1):** none of the spies' side left, the civilians win (`spies_out`);
   else three or fewer left (`endAt: three`, the default) or as many of them as civilians (`parity`), the spies' side
   does. Check: `rules.test.ts`, the win checks.
 - **A seat that leaves is out at once (Q22, 07 §6)** (`SeatLeft`; its exit `how: 'left'`), its side told as for
   anyone, the win check run, and the stage goes on without it: the speeches pass its turn, the vote drops it as voter
-  and candidate (a ballot for it is cast again), a guess it was making is lost. The outcome marks it `left`, with no
+  and candidate (its ballot and every ballot for it voided, so those voters pick and confirm again; once every voter
+  left has confirmed, the vote reveals), a guess it was making is lost. The outcome marks it `left`, with no
   result in the statistics; no host 🚪, since nothing is left to decide. Check: `rules.test.ts`, a seat that leaves.
 
 ### Settings, words and the dev tools
 
 - **A new setting follows the engine's Settings** (at the end of `fields`, a `.catch(default)`, a deal recorded
-  without it playing as before); `theme` is the last field now. Check: `ui.test.ts`, keeps a stored theme only when
-  it is one.
+  without it playing as before): a new field goes after `theme`, the last now. Check: `ui.test.ts`, keeps a stored
+  theme only when it is one.
 - **Categories are wordgen's:** `CATEGORIES` and the static list's category ids agree, so a new category goes in both
   (and in wordgen's `CATEGORY_PROMPTS`). Check: the bot's `spy.test.ts`, reads its categories from the word list.
   Why: a game can't import wordgen.

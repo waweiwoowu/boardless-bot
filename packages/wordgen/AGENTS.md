@@ -36,14 +36,16 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   brings back a pair its ratings retired.
 - **Every pair passes 07 §5.3's rules** (`pairProblem`): 2–6 characters, Han only, not blocked, not the same word,
   neither inside the other (牛奶／牛奶糖). Check: `words.test.ts`, the rules a pair must pass.
-- **The list as a whole:** each word written as compared (no stray space or punctuation), no pair twice (by
+- **The list as a whole:** each word written as compared (no stray space or punctuation, the variants folded: 台北,
+  never 臺北), no pair twice (by
   `pairKey`, whichever word comes first), **no word in two pairs**, ten pairs or more per category, thirty or more per
   difficulty, two hundred or more in all. Check: `pairs.test.ts`, the static word list.
 - **Never a role's name as a word** (`BLOCKED_WORDS`: 白板, 臥底, 平民, and 土豆, a potato across the strait and a
   peanut in Taiwan; a few unfit fragments in `BLOCKED_PARTS`). Check: `words.test.ts`, refuses the game's own words,
   土豆, and what the prompt rules out. Why: a role's name would read as the game's own word.
 - **Category ids are 誰是臥底's:** its settings name each category (繁體中文 and English), so a new category goes in
-  both places, and in `CATEGORY_PROMPTS`. Check: the bot's `spy.test.ts`, reads its categories from the word list;
+  both places (`pairs.zh-TW.json`; 誰是臥底's `CATEGORIES` in its `settings.ts`, the names in its `copy.ts`), and in
+  `generate.ts`'s `CATEGORY_PROMPTS`. Check: the bot's `spy.test.ts`, reads its categories from the word list;
   `generate.test.ts`, has a prompt for every category of the list. Why: a game can't import this package.
 - **A pair's identity is its `pairKey`** (`word_pairs.pair_key`, unique): editing a pair's words makes a new pair (the
   old one retired at the next sync); moving it to another category or difficulty keeps its id, ratings and history.
@@ -54,10 +56,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `spy.test.ts`, compares words as the word list does. Why: a game can't import this package.
 - **Words are zh-TW only** (Q25): an English client still gets Chinese words. Check: 誰是臥底's `ui.test.ts`, leaves
   no Chinese in English but the words.
-- **A setting's few pairs are not dealt in turn** (Q49): 13 of the static list's 48 category × difficulty cells hold
-  two pairs, so the bot hands `pickWidening` the lists narrowest first, and it deals from the first with a fresh pair
-  (then one the table hasn't played, then the narrowest's oldest): one draw, from that list, so a setting with a fresh
-  pair draws what `pickPair` would. Check: `pick.test.ts`, widening when a setting has few pairs; the bot's
+- **A setting's few pairs are not dealt in turn** (Q49): a category × difficulty cell may hold two pairs (13 of the
+  static list's 48 today), so the bot hands `pickWidening` the lists narrowest first, and it deals from the first with a
+  fresh pair (then one the table hasn't played, then the narrowest's oldest): one draw, from that list, so a setting
+  with a fresh pair draws what `pickPair` would. Check: `pick.test.ts`, widening when a setting has few pairs; the bot's
   `word-pairs.test.ts`, moves on when a setting's pairs were all seen.
 
 ### The LLM's pairs
@@ -79,9 +81,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **`TAIWAN_WORDS` and `VARIANTS` are curated lists,** like the static pairs: a mainland word the review lets through
   goes into the map, keyed by OpenCC's output, folded. Check: `generate.test.ts`, says what OpenCC leaves alone as
   Taiwan says it.
-- **Bump `PROMPT_VERSION` when the prompt changes:** it is stored with each pair (`word_pairs.prompt_version`). Check:
-  the bot's `store-word-pairs.test.ts`, stores a batch with its model and prompt version. Why: the ratings then show
-  which prompt wrote what.
+- **Bump `PROMPT_VERSION` when what the model is asked changes** (the writer's or the judge's instructions, or their
+  schemas): it is stored with each pair (`word_pairs.prompt_version`). Check: the bot's `store-word-pairs.test.ts`,
+  stores a batch with its model and prompt version. Why: the ratings then show which prompt wrote what.
 - **The pool's unit is the cell** (`nextRefill`): pairs nobody has been dealt, per category × difficulty, refilled
   below half of the target, the smallest first, a batch asking twice what tops it up (8–20). Check: `pool.test.ts`,
   the pool's plan. Why: a table that set a category and a difficulty still finds pairs it never played.
@@ -89,7 +91,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 ## Gotchas
 
 - **An edit to `pairs.zh-TW.json` reaches the bot after `pnpm build`:** `tsc` copies the JSON to `dist/`, and the
-  boot's sync then adds, moves or retires pairs by their `pairKey`.
+  next boot's sync (a restart in dev, a deploy for prod) adds, moves or retires pairs by their `pairKey`.
 
 ## Tests
 
