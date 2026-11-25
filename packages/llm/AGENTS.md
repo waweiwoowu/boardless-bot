@@ -2,7 +2,8 @@
 
 `@boardless/llm`: the LLM plumbing every process shares
 ([05 §6](../../.tasks/analysis/20261103_restructure-and-ai-players/05_refactor-findings.md)). Read the root
-[`AGENTS.md`](../../AGENTS.md) first.
+[`AGENTS.md`](../../AGENTS.md) first: its "Things easy to get wrong" holds the rules every LLM call keeps (local only,
+no client in a test, never a word in a log, never game state).
 
 ## Map
 
@@ -18,22 +19,22 @@ Who uses it: 誰是臥底's word generator (`@boardless/wordgen` takes an `Llm`)
 `WORDGEN_LLM_*` in `apps/bot/src/words/llm.ts` and refuses a non-local base URL in `config.ts`. **N7 adds the AI
 service's providers here** ([04 §11.1](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md), Q81):
 `openai` (today's client), `command` (a developer's script over stdin and stdout) and `mock`, and one function that
-builds a provider from an env prefix and `APP_ENV`; staging and prod will accept a local one only. It is imported
-**built** (`dist/`): `pnpm build` after a change.
+builds a provider from an env prefix and `APP_ENV`; staging and prod will accept a local one only.
 
 ## Rules
 
 A rule's "Check:" is a file in `test/` and the test, or its `describe`, that holds it; "the bot's" is in
 `apps/bot/test/`.
 
-- **The LLMs are local only** (Q50; Q69 for AI players): a process's config refuses a base URL whose host isn't
-  `isLocalHost`, so no prompt leaves the network. Check: the bot's `config.test.ts`, refuses an address that isn't
-  local.
 - **`isLocalHost` is what "local" means:** `localhost`, a loopback, private, link-local or CGNAT (Tailscale's
   `100.64/10`) IPv4 address, IPv6's loopback, unique-local and link-local ranges, a single-label name (`gpu-box`, a
   compose service), `host.docker.internal`, or a name under `.local`, `.lan`, `.internal` or `.home.arpa`; anything
   else, a hosted API, is not. A process's config refuses a base URL whose host isn't. Check: `local.test.ts`,
   isLocalHost; the bot's `config.test.ts`, refuses an address that isn't local.
+- **A failed primary sends the request to the fallback,** and is skipped for the cooldown, then checked in the
+  background (one check at a time) while the fallback serves; traffic switches back once it answers. Without a
+  fallback, `FailoverLlm` passes through to the primary. Check: `failover.test.ts`, FailoverLlm. Why: a dead server
+  doesn't stall each call.
 - **A cancelled call is not a failure** (01 L17): `isAborted` trusts the caller's signal first, so a cancel (a theme's
   wait running out, the bot stopping) never marks the primary down nor re-sends to the fallback. Check:
   `failover.test.ts`, a cancelled call does NOT fail over.
@@ -45,8 +46,6 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **Qwen3 on vLLM needs `chat_template_kwargs: {enable_thinking: false}`** (01 L18): `OpenAiServer.disableThinking`
   sends it. Check: the bot's `config.test.ts`, thinking off for both by default. Why: with thinking on, Qwen3 on vLLM
   answers with empty content.
-- **An LLM never decides game state** (the root guide): what a model writes is checked by code before anything uses
-  it. Check: `@boardless/wordgen`'s `generate.test.ts`, screening a batch.
 
 ## Gotchas
 

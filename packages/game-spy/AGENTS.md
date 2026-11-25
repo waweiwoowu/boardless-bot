@@ -1,7 +1,7 @@
 # packages/game-spy — AGENTS.md
 
-`@boardless/game-spy`: 誰是臥底 (Who's the Spy). Read the root [`AGENTS.md`](../../AGENTS.md) and the contract in
-[`packages/engine/AGENTS.md`](../engine/AGENTS.md) first.
+`@boardless/game-spy`: 誰是臥底 (Who's the Spy). It implements the contract in
+[`packages/engine/AGENTS.md`](../engine/AGENTS.md): read it first (Claude Code loads it with this guide).
 
 ## Map
 
@@ -18,9 +18,6 @@ src/copy.ts       role and category names, settings words, refusals, /rules
 src/ui.ts         the screens: board, the round's section, prompts, announcements, role card, 👁, review, record
 src/index.ts      the GameDef: the rules and the screens (no assets, no art)
 ```
-
-It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
-before the bot sees it. The word pair comes from the bot, never by importing wordgen (games depend on the engine only).
 
 ## Rules
 
@@ -104,8 +101,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### Settings, words and the dev tools
 
-- **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, and `theme` is the last field
-  now. Check: `ui.test.ts`, keeps a stored theme only when it is one.
+- **A new setting follows the engine's Settings** (at the end of `fields`, a `.catch(default)`, a deal recorded
+  without it playing as before); `theme` is the last field now. Check: `ui.test.ts`, keeps a stored theme only when
+  it is one.
 - **Categories are wordgen's:** `CATEGORIES` and the static list's category ids agree, so a new category goes in both
   (and in wordgen's `CATEGORY_PROMPTS`). Check: the bot's `spy.test.ts`, reads its categories from the word list.
   Why: a game can't import wordgen.
@@ -151,5 +149,7 @@ The bot plays 誰是臥底 through the whole core in `apps/bot/test/spy.test.ts`
 
 ## Read more
 
-Design: [07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md) (the rules; §8 and §9 as
-built); the word pairs: [`packages/wordgen`](../wordgen/AGENTS.md).
+The rules every game keeps: the root's "Things easy to get wrong"
+([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. Design:
+[07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md) (the rules; §8 and §9 as built);
+the word pairs: [`packages/wordgen`](../wordgen/AGENTS.md).

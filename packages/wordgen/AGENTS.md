@@ -20,9 +20,7 @@ whose `FailoverLlm` and OpenAI SDK clients the bot builds), no clock, no `Math.r
 (the engine's `Rng` fits). Two dependencies: `@boardless/llm` (the `Llm` types) and `opencc-js` (its Simplified →
 Traditional dictionaries, built on first use). The bot keeps the pairs in SQLite (`word_pairs`:
 `apps/bot/src/store/word-pairs.ts`), syncs the static list into it at boot, runs the pool (`apps/bot/src/words/pool.ts`)
-and hands the picker its candidates; 誰是臥底 gets its pair through the engine's content hook (`SetupInput.content`),
-never by importing this package (games depend on the engine only). It is imported **built** (`dist/`, the JSON copied
-there by `tsc`): `pnpm build` after a change.
+and hands the picker its candidates; 誰是臥底 gets its pair through the engine's content hook (`SetupInput.content`).
 
 ## Rules
 
@@ -64,10 +62,6 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### The LLM's pairs
 
-- **The LLMs are local only** (Q50: a primary and a fallback on the owner's LAN). `FailoverLlm` keeps the
-  reference's behaviour: a failed primary sends the request to the fallback and is skipped for the cooldown while it
-  is checked in the background; **a cancelled call is not a failure** (01 L17: a theme's wait running out, the bot
-  stopping). Its log lines say models and errors, never a prompt. Check: `@boardless/llm`'s `failover.test.ts`.
 - **The model writes candidates, and code decides which are kept:** `screenPairs` (in Taiwan's words first, then
   `pairProblem`, then no stored pair and no word already in the category), then the model's own review, which can only
   drop pairs. Its raw text is never shown to a player. Check: `generate.test.ts`, screening a batch; keeps only the
