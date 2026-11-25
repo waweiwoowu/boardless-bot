@@ -1,7 +1,7 @@
 # packages/game-avalon — AGENTS.md
 
-`@boardless/game-avalon`: 阿瓦隆 (The Resistance: Avalon), the first real game. Read the root
-[`AGENTS.md`](../../AGENTS.md) and the contract in [`packages/engine/AGENTS.md`](../engine/AGENTS.md) first.
+`@boardless/game-avalon`: 阿瓦隆 (The Resistance: Avalon), the first real game. It implements the contract in
+[`packages/engine/AGENTS.md`](../engine/AGENTS.md): read it first (Claude Code loads it with this guide).
 
 ## Map
 
@@ -18,9 +18,6 @@ src/ui.ts         the screens: board (with the quest log), the vote section, pro
 src/index.ts      the GameDef: the rules, the screens, assets/ and the role art
 assets/           the placeholders: manifest.json, roles/<role>.png, CREDITS.md
 ```
-
-It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
-before the bot sees it.
 
 ## Rules
 
@@ -39,11 +36,11 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **A card is final on the tap** (`card_played`). Check: `rules.test.ts`, quests. Why: only an evil player could ever
   change one, so a second card event from a seat would mark it evil.
 - **Every member gets the same quest prompt (S4),** good or evil: identical buttons and text, before and after the
-  card. A good player's Fail is refused by `decide` with a `secret` rejection (`good_must_succeed`): never logged, and
-  in person worded like any secret refusal, the reason in the seat's 👁. Check: `properties.test.ts`, the same quest
+  card. A good player's Fail is refused by `decide` with a `secret` rejection (`good_must_succeed`), which the bot
+  handles like any (the engine's "Mark every refusal"). Check: `properties.test.ts`, the same quest
   prompt for good and evil members; `ui.test.ts`, before and after the card.
-- **The board is public (S4):** it shows the quests, the sizes, the leader, the team and who has voted or played —
-  never how, and never anything a role knows. What a role knows (Merlin's evil players, Percival's candidates, an evil
+- **The board shows the quests, the sizes, the leader, the team and who has voted or played — never how, nor anything
+  a role knows (S4).** What a role knows (Merlin's evil players, Percival's candidates, an evil
   role's partners, and what to keep in mind: "莫德雷德不在名單上"…) is in the 👁 popup only (`peek`, seat numbers, ≤ 200
   characters). Check: `ui.test.ts`, the board is public; role cards and the 👁 popup.
 - **The role card holds no secret and reads the same for every role,** "本局角色：…" (every role in play) included.
@@ -60,8 +57,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **The leader's draft and the Assassin's pick are theirs alone until confirmed, and votes are secret until the last is
   in;** the omniscient view exists only once the game is over (S2), and then every view shows every role. Check:
   `properties.test.ts`, secrecy; `rules.test.ts`, the vote.
-- **The team's ✅ is plain until the draft has the team's size, green then** — never grey (Q20: Telegram Web can't
-  show it); a press before gets `decide`'s `team_size` refusal, with the count it needs. Check: `ui.test.ts`, the
+- **The team's ✅ is plain until the draft has the team's size, green then** (the engine's "none is grey"); a press
+  before gets `decide`'s `team_size` refusal, with the count it needs. Check: `ui.test.ts`, the
   leader taps seats and confirms; `rules.test.ts`, team building.
 
 ### The rounds
@@ -91,9 +88,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   the assassination missed (`assassin_timeout`). `DefaultsApplied` records who and why, publicly, and the sections and
   the end say it; `skipText` never names the Assassin nor says whether a pick was made. Check: `rules.test.ts`,
   deadlines and defaults; `ui.test.ts`, defaults told, never silent. Why: the board showed whom the table waited for.
-- **Rules live in `decide` only.** The prompts are the allow-list a press is looked up in; the UI never decides
-  legality: the 🗡️ confirm shows once a target is picked, but `decide` refuses `assassinate` without one
-  (`no_target`). Check: `rules.test.ts`, the assassination.
+- **The 🗡️ confirm shows once a target is picked, and `decide` still refuses `assassinate` without one**
+  (`no_target`): the UI never decides legality (the root's rules in `decide`). Check: `rules.test.ts`, the
+  assassination.
 - **The end's `summary` is the review alone,** ending with the hint to its 📜 本局紀錄 (the runtime's button on that
   message, Q28); no vote track is sent. Check: `ui.test.ts`, the record.
 
@@ -122,8 +119,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### Settings, pictures and the dev tools
 
-- **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, so a menu still on screen
-  after a deploy keeps pointing at the same fields.
+- **A new setting follows the engine's Settings** (at the end of `fields`, a `.catch(default)`, and a deal recorded
+  without it playing as before): `withdraw` is the pattern, the last field, and absent from an older deal it offers ↩️
+  (`decide` refuses only `withdraw === false`). Check: `rules.test.ts`, taking a team back as a table setting.
 - **Every role in `ROLES` has its placeholder** in `assets/` (`roles/<role>.png`; replace a file under the same
   name), listed in `manifest.json` and credited in `CREDITS.md`; `index.ts` points `GameDef.assets` there, and
   `roleImage` names `roles/<myRole>`. Check: the bot's `assets.test.ts`, game images.
@@ -166,7 +164,9 @@ The bot plays Avalon through the whole core in `apps/bot/test/avalon.test.ts`.
 
 ## Read more
 
-Design: [05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md). The review before P6:
+The rules every game keeps: the root's "Things easy to get wrong"
+([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. Design:
+[05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md). The review before P6:
 [14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); the dev tools:
 [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md); the role pictures, and
 adding a role: [20261012_role-images](../../.tasks/analysis/20261012_role-images/07_adding-a-role.md).
