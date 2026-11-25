@@ -146,7 +146,12 @@ named (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`); merged (PR #19, `7b86295`)
 
 Werewolf's guide listed its fixes by the review's findings until the guides audit's G7 moved the list here, each a
 rule of the guide since: the confirmed pick off the prompt (F6), the host's night controls (F2, F4, F5), anyone's aim
-(F10), leaving (F9), self-votes (F15) and no election after a decided night (F16).
+(F10), leaving (F9), self-votes (F15) and no election after a decided night (F16). Avalon's listed its own the same
+way: no typed votes online (F8); a departed Assassin's call passed on (F9), where the secrecy property caught a first
+version that told the whole evil team which of them would name Merlin; `good_must_succeed`'s alert worded alike in
+person (F7); `evolve` throwing on an unknown event type (F3); and, left as recommended, the vote prompt showing the
+seat's own vote before the reveal (F17). The two-account live check's L3 below, a round's ↩️ listed before its
+proposals, stayed there too.
 
 ## The two-account live check (2026-10-06 – 2026-10-11)
 
