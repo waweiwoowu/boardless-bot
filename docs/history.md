@@ -331,7 +331,8 @@ written grant for sessions, with no runtime code changed.
   in the same five sections, the engine's guide loaded with every game's, and the docs check failing on a guide over
   30,000 characters.
 - **G7**, one guide a pull request: Werewolf's first (PR #55) — its rules grouped and each a
-  sentence, a check and a why, its history here, its traps in Gotchas, the root's rules left to the root.
+  sentence, a check and a why, its history here, its traps in Gotchas, the root's rules left to the root; then the
+  bot's (`docs/tighten-bot-guides`), with guides for `words/` and `art/`.
 
 ## The test count
 
