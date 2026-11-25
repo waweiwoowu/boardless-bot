@@ -28,7 +28,7 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
 
 ## Rules
 
-### The contract (a game is a decider)
+### The decider
 
 - **`decide(state, command, rng)` holds every rule** and answers with events or a `Rejection`; an empty list means
   "accepted, nothing changed". **`evolve(state, event)` is a pure fold**: replaying the log through it rebuilds the
@@ -40,16 +40,56 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
   `assertPlainJson` (the test kit runs it on every event, state and view) catches the rest.
 - **`phase(state)`:** when it changes, the table's step advances (every older button is stale) and a snapshot is
   written. Pick a key that changes exactly when every open prompt should be renewed (`round:2`, `vote:3-1`).
+- **Content from outside (P6, the review before P6's 14 §7):** `setup` is pure, so a game whose deal needs something
+  only I/O can give — 誰是臥底's word pair, drawn from a SQLite table with each table's and player's history — names a
+  kind of `content` (`'wordPair'`); the bot's content source of that kind draws it **before** the deal (from the
+  game's seed, so a scripted run is the same) and `setup` gets it as `SetupInput.content` and **records it in the
+  deal event**, so a replay never asks again. The bot refuses to start a game whose kind it has no source for; the
+  test kit's `playRandom` takes `content`. Check its shape in `setup` — a bad one is a bug, so throw.
+- Optional: `parseText` (typed input: an action,
+  a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
+  player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
+  `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `scrubEnded` (P7, R26: the same for a game
+  ended early, whose resolution never comes — run in the commit that ends it and, once, at boot for games ended
+  before; it must return nothing for a clean log), `stats`.
+
+### Prompts and typed moves
+
 - **`prompts(state, seat)`:** what the seat may do now. `key` = the kind (one live prompt per key per seat); `ns` = the
   callback namespace (short, lower-case; never one of the bot's own, listed in the root `AGENTS.md`); each option's `arg` is what the button
   carries. A press is looked up in the seat's **current** options, so options are also the allow-list of what a
   button can do; `decide` still checks it. `context` carries what the UI needs to draw the prompt's retirement.
   A prompt **without options** is the seat's part, done (Avalon's "你已出牌"): shown without buttons until the phase
   ends; fake players and the test kit don't wait on it.
+- **Aside options (P5's live check):** a `PromptOption` with `aside: true` is a button nobody is expected to press —
+  Werewolf's ⚡ 發動技能 on every living player's latest prompt by day. Fake players and the test kit never pick one,
+  and a prompt whose options are all aside counts as done (`isOpen(prompt)` is false): no deadline note, no reminder,
+  not in the runner's `waiting()`. Use `isOpen`, never `options.length`, to ask whether a prompt waits on its seat.
+- **Typed commands (P5):** `commands` lists the commands a game reads (lower-case, no slash: Werewolf's `boom`,
+  `duel`) and `command(state, seat, name, args)` turns one into an action or a `Rejection` — for a move that must not
+  be a button anyone could see on a phone (06 §9). The bot tries them after its own commands, for a seat at that game,
+  and masks them in its log there; a refusal that would tell a role is `secret`, like any other.
+- **Mark every refusal that would tell a role `secret`.** In person the runner answers any secret rejection with the
+  same words for everyone ("這一下沒有作用：按 👁 看為什麼") and keeps the reason for that seat's next 👁, once; online it
+  shows the game's words. A secret refusal is never logged.
+
+### Views, the end and statistics
+
 - **`view(state, viewer)`:** what a seat, the public or (only once the game has an outcome, S2) the omniscient viewer
   may know. Throw on an early omniscient request. **Plain JSON too**, like the state: an AI seat gets its view over
   the wire (0.2.0), and the test kit checks every viewer's after every command. Each game keeps it in `src/view.ts`,
   its type beside it: the one file to read for what a seat sees.
+- **A game ended early (`reveal`, 15 §5):** `reveal(state)` is the state of an aborted game as its record shows it —
+  marked over, every secret out, **no outcome** (no result, no statistics); the runtime asks its omniscient view for
+  the record only. Without it, an ended game's record is the public view. A quest card or anything never revealed stays
+  out of every view, this one too.
+- **Statistics (P3):** `stats(state)` writes each seat's numbers at the end; the bot sums them per player into a
+  `PlayerRecord` (games, wins, per team and role, every number summed — overall, per team, per role) and the UI's
+  `record(record, lang, detail)` words it for `/stats` (a line or two, or the whole card). Public facts and the
+  revealed roles only.
+
+### Time, turns and talk
+
 - **Deadlines (P3):** `deadlines` lists `{key, at, action, from?}`, each dispatched as the system at `at`; its `key`
   is the prompt kind it times (that prompt says when it closes), and with `from` the prompt also says how long it
   allows and the runtime sends it again halfway to every awaited seat (it buzzes). `skip` is the host's ⏭️ — the
@@ -65,22 +105,36 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
   it at once, so the log has it and the outcome can mark the seat `left` (`SeatResult.left`: no result in the
   statistics); `remove(state, seat)` is the host's 🚪 for a departed seat (Werewolf: out, as a death), undefined when
   it can't be taken out now. A game without them still works: the seat gets its defaults, and is credited.
-- **A game ended early (`reveal`, 15 §5):** `reveal(state)` is the state of an aborted game as its record shows it —
-  marked over, every secret out, **no outcome** (no result, no statistics); the runtime asks its omniscient view for
-  the record only. Without it, an ended game's record is the public view. A quest card or anything never revealed stays
-  out of every view, this one too.
-- **Statistics (P3):** `stats(state)` writes each seat's numbers at the end; the bot sums them per player into a
-  `PlayerRecord` (games, wins, per team and role, every number summed — overall, per team, per role) and the UI's
-  `record(record, lang, detail)` words it for `/stats` (a line or two, or the whole card). Public facts and the
-  revealed roles only.
-- **Table talk (P3):** `talk(state, seat)` says who hears a seat's typed text at an online table now, and on which
-  channel (null: nobody); `GameUi.channel` labels a channel ("😈 邪惡方"). Default: everyone else, 💬.
 - **Speech turns (P4, `speech.ts`):** a round of speeches is a plain-JSON `Turns` (`order`, `at`, `since`) kept in the
   game's own state: `aroundTable(players, start, keep)` is the order clockwise from a seat (skipping whoever `keep`
   refuses — the dead), `startTurns` / `passTurn` / `speakerOf` / `turnsDone` / `upcoming` walk it, `speechTalk` relays
   the speaker to the table on a channel of the game's naming, and `turnDeadline` times the current speech from when it
   began (`since`) — **without `from` unless asked**, so a speech isn't buzzed halfway. The game still decides who
   speaks and when a round begins; Werewolf's day and PK and 誰是臥底's descriptions use it.
+- **Table talk (P3):** `talk(state, seat)` says who hears a seat's typed text at an online table now, and on which
+  channel (null: nobody); `GameUi.channel` labels a channel ("😈 邪惡方"). Default: everyone else, 💬.
+
+### Settings
+
+- **Settings:** `validate(settings, players, mode)` lists what keeps the table from starting at this count and mode
+  (Avalon refuses the eyes-closed script online); a field's `shown(settings)` hides it from the menu and the settings
+  line when it doesn't apply (Avalon's role toggles outside 自訂); fields with the same `group` get one button on the
+  menu and a submenu of their own, labelled `settingLabel(group)`, and stay off the settings line.
+- **A new setting goes at the end of `fields`,** a role's toggle too: a ⚙️ button carries its field's index (`s<n>`,
+  `apps/bot/src/tables/menus.ts`). Why: a menu still on screen after a deploy keeps pointing at the same fields.
+- **Steppers (the two-account live check, Q29):** a `SettingField` with `stepper: true` is drawn as
+  `[ ➖ ] [ label: value ] [ ➕ ]` — its `values` in order, ➖ / ➕ one step, the first value ("off") left to the middle
+  button — which sets it and, pressed again, gives back the value from before (the owner's check, 2026-10-09; Q32). A
+  timer's `0` is 不限時: the game gives that stage no deadline (both games' timers; Werewolf's shortest night, whose 0
+  is none).
+- **Typed settings and what a setting needs (P6b):** a field with `text: {max}` is typed by the host — its button asks
+  (with the UI's optional `settingHint` as examples), the host's next message is the value, `null` clears it; `values`
+  is unused, and the schema must accept a string or null (with `.catch`). A field with `needs` (`llm`) applies only where
+  the bot offers it: elsewhere it is left out of the menu and the settings line, and the bot reads it as the mode's
+  default. 誰是臥底's 🎨 自訂主題 is both.
+
+### Pictures
+
 - **Images (2026-10-05):** `GameDef.assets` is the game's folder (`manifest.json`: asset id → `{file, alt}`, PNG or
   JPEG) — the placeholders; `GameUi.roleImage(view)` names the seat's role picture by id; `UiMessage.photo: {asset,
   file?, spoiler?}` sends one (the text is its caption, ≤ 1024 characters; the runtime fills in `file`). A picture is
@@ -91,29 +145,9 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
   reserved id**; a role never reserved gets its id first — in `RESERVED_ROLES` (or straight in `ROLES`), a folder with a
   `.gitkeep` under `art/<game>/roles/`, a row in `docs/role-art.md` — and the bot's `role-art.test.ts` checks the three
   agree. An id is lowerCamelCase, unique without regard to case, and never renamed once pictures exist.
-- **Typed commands (P5):** `commands` lists the commands a game reads (lower-case, no slash: Werewolf's `boom`,
-  `duel`) and `command(state, seat, name, args)` turns one into an action or a `Rejection` — for a move that must not
-  be a button anyone could see on a phone (06 §9). The bot tries them after its own commands, for a seat at that game,
-  and masks them in its log there; a refusal that would tell a role is `secret`, like any other.
-- **Content from outside (P6, the review before P6's 14 §7):** `setup` is pure, so a game whose deal needs something
-  only I/O can give — 誰是臥底's word pair, drawn from a SQLite table with each table's and player's history — names a
-  kind of `content` (`'wordPair'`); the bot's content source of that kind draws it **before** the deal (from the
-  game's seed, so a scripted run is the same) and `setup` gets it as `SetupInput.content` and **records it in the
-  deal event**, so a replay never asks again. The bot refuses to start a game whose kind it has no source for; the
-  test kit's `playRandom` takes `content`. Check its shape in `setup` — a bad one is a bug, so throw.
-- **Aside options (P5's live check):** a `PromptOption` with `aside: true` is a button nobody is expected to press —
-  Werewolf's ⚡ 發動技能 on every living player's latest prompt by day. Fake players and the test kit never pick one,
-  and a prompt whose options are all aside counts as done (`isOpen(prompt)` is false): no deadline note, no reminder,
-  not in the runner's `waiting()`. Use `isOpen`, never `options.length`, to ask whether a prompt waits on its seat.
-- **Mark every refusal that would tell a role `secret`.** In person the runner answers any secret rejection with the
-  same words for everyone ("這一下沒有作用：按 👁 看為什麼") and keeps the reason for that seat's next 👁, once; online it
-  shows the game's words. A secret refusal is never logged.
-- Optional: `parseText` (typed input: an action,
-  a `Rejection` that explains why the text can't be used, or undefined when it isn't for the game), `autoplay` (a fake
-  player's move; return nothing once the seat has done its part, or fakes loop), `secret` (masks logs and history),
-  `scrub` (the D10 erasure: earlier events to rewrite when these are appended), `scrubEnded` (P7, R26: the same for a game
-  ended early, whose resolution never comes — run in the commit that ends it and, once, at boot for games ended
-  before; it must return nothing for a clean log), `stats`.
+
+### The owner's dev tools
+
 - **The owner's dev tools (16, 2026-10-12; dev only — never set or dispatched in prod):** `SetupInput.dev` (`DevDeal`)
   carries `pins` — seats and the role each must be dealt, which `setup` applies **after its shuffle** with `pinRoles`
   (two seats swap; nothing more is drawn, so the rest of the setup is what the seed always gave; a role the deal doesn't
@@ -125,22 +159,6 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
   §14: the shield in `decide`, the spear in the fake players' `autoplay`). `seatRoles(state)` says who holds which role
   (`out` once out of the game) — 🔮 透視, read by the runner for the owner's board only. A game without these hooks gets
   none of it.
-- **Steppers (the two-account live check, Q29):** a `SettingField` with `stepper: true` is drawn as
-  `[ ➖ ] [ label: value ] [ ➕ ]` — its `values` in order, ➖ / ➕ one step, the first value ("off") left to the middle
-  button — which sets it and, pressed again, gives back the value from before (the owner's check, 2026-10-09; Q32). A
-  timer's `0` is 不限時: the game gives that stage no deadline (both games' timers; Werewolf's shortest night, whose 0
-  is none).
-- **Settings:** `validate(settings, players, mode)` lists what keeps the table from starting at this count and mode
-  (Avalon refuses the eyes-closed script online); a field's `shown(settings)` hides it from the menu and the settings
-  line when it doesn't apply (Avalon's role toggles outside 自訂); fields with the same `group` get one button on the
-  menu and a submenu of their own, labelled `settingLabel(group)`, and stay off the settings line.
-- **A new setting goes at the end of `fields`,** a role's toggle too: a ⚙️ button carries its field's index (`s<n>`,
-  `apps/bot/src/tables/menus.ts`). Why: a menu still on screen after a deploy keeps pointing at the same fields.
-- **Typed settings and what a setting needs (P6b):** a field with `text: {max}` is typed by the host — its button asks
-  (with the UI's optional `settingHint` as examples), the host's next message is the value, `null` clears it; `values`
-  is unused, and the schema must accept a string or null (with `.catch`). A field with `needs` (`llm`) applies only where
-  the bot offers it: elsewhere it is left out of the menu and the settings line, and the bot reads it as the mode's
-  default. 誰是臥底's 🎨 自訂主題 is both.
 
 ### The UI half
 
