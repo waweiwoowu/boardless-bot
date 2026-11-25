@@ -6,7 +6,8 @@ turns, the registry, the test kit and the toy game.
 ## Map
 
 ```
-src/contract.ts   GameModule (the rules) and GameUi (the screens), Command, Prompt, Deadline, Outcome, Viewer…
+src/contract.ts   GameModule (the rules) and GameUi (the screens), Command, Rejection and reject(), Prompt and
+                  isOpen(), Deadline, SetupInput, Outcome, Viewer…
 src/types.ts      Lang, Mode (in person or online), Seat
 src/rng.ts        createRng / deriveRng: xoshiro128** seeded by cyrb128 — pinned by a test
 src/ui.ts         UiMessage, UiButton, TextBuilder (spoiler spans), pick(), seatLabel(), SeatInfo, RenderContext
@@ -36,6 +37,11 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   events or a `Rejection` (an empty list: accepted, nothing changed), and replaying the log through `evolve` rebuilds
   the state exactly. Check: each game's `properties.test.ts`, a random game's log replays to the same state. Why: that
   replay is how the bot recovers after a restart.
+- **`rulesVersion` moves when an older log would no longer replay as it was played** (a change to what an event
+  means). It is stored with each game: at boot a game still playing under another version is ended
+  (`rules_changed`), and its record and statistics are no longer rebuilt from its log. Each game sets it in its
+  `rules.ts`. Check: the bot's `runtime.test.ts`, a game whose rules this build does not have, ended. Why: a log
+  folded under other rules would be another game.
 - **A game is pure:** no I/O, no `Date.now()` (time is `command.now`), no `Math.random()` (the `rng` argument, derived
   from the game's secret seed and the event count). Check: each game's `properties.test.ts`, the same seed plays the
   same game. Why: a replay draws the same numbers.
@@ -48,8 +54,9 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
 - **What a deal needs from outside comes through the `content` hook** (14 §7). `setup` is pure, so a game whose deal
   needs what only I/O can give (誰是臥底's word pair, from SQLite with each table's and player's history) names a kind of
   `content` (`'wordPair'`): the bot's source of that kind draws it **before** the deal, from the game's seed, and
-  `setup` gets it as `SetupInput.content` and **records it in the deal event**. The bot refuses to start a game whose
-  kind it has no source for; `playRandom` takes `content`. A bad shape is a bug: `setup` throws. Check: the bot's
+  `setup` gets it as `SetupInput.content` and **records it in the deal event**. A kind may also have a preparation the
+  bot waits on outside any handler (the runtime's guide, Content). The bot's start throws, before anything is written,
+  for a kind it has no source for; `playRandom` takes `content`. A bad shape is a bug: `setup` throws. Check: the bot's
   `word-pairs.test.ts`, a game's content through the core. Why: a replay never asks again, and a scripted run draws the
   same.
 - **The optional hooks:** `parseText` (typed input: an action, a `Rejection` saying why the text can't be used, or
@@ -72,17 +79,20 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   without buttons.
 - **An `aside` option waits on nobody:** a `PromptOption` with `aside: true` is a button nobody is expected to press
   (Werewolf's ⚡ 發動技能, on every living player's latest prompt by day). Fake players and the test kit never pick one, and
-  a prompt whose options are all aside is done (`isOpen(prompt)` is false): no deadline note, no reminder, not in the
-  runner's `waiting()`. Ask `isOpen`, never `options.length`. Check: Werewolf's `full.test.ts`, ⚡ waited on by nobody.
+  a prompt whose options are all aside is done (`isOpen(prompt)` is false, as for a prompt without options): no deadline
+  note, no reminder, not in the runner's `waiting()`, though its buttons work. Ask `isOpen`, never `options.length`.
+  Check: Werewolf's `full.test.ts`, ⚡ waited on by nobody.
 - **A move that must not be a button is a typed command:** `commands` lists those a game reads (lower-case, no slash:
   Werewolf's `boom`, `duel`), and `command(state, seat, name, args)` turns one into an action or a `Rejection`. The bot
   tries them after its own commands, for a seat at that game, and masks them in its log there. Check: the bot's
   `werewolf.test.ts`, `/boom` read as a typed move. Why: a button anyone could see on a phone would tell a role (06
   §9).
-- **Mark every refusal that would tell a role `secret`,** a typed command's too. In person the runner answers any
+- **Mark every refusal that would tell a role `secret`,** a typed command's too: the `Rejection`'s own `secret: true`
+  (`reject(reason, params, true)`), not the `secret` hook, which masks an event. In person the runner answers any
   secret rejection with the same words for everyone ("這一下沒有作用：按 👁 看為什麼") and keeps the reason for that
-  seat's next 👁, once; online it shows the game's words. Check: the bot's `werewolf.test.ts`, a secret refusal worded
-  alike for everyone in person. Why: the refusal itself would say what the seat is.
+  seat's next 👁, shown once; online it shows the game's words. Check: the bot's `werewolf.test.ts`, a secret refusal
+  worded alike for everyone in person. Why: the refusal would say what the seat is, and in person its alert stays on
+  screen until OK, where a neighbour can read it.
 
 ### Views, the end and statistics
 
@@ -108,7 +118,8 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   the clock only from the command.
 - **`skip` is the host's ⏭️, and `awaited` whom the game waits for:** `skip` gives the phase's documented defaults now,
   dispatched as the host (or as the system when every awaited seat has left); `awaited` (public) steers 🔔, the
-  reminders and ⏭️, and is needed where a seat that acted may still change its mind (an Avalon vote). The UI's
+  reminders and ⏭️ (default: the seats with an open prompt), and is needed where a seat that acted may still change its
+  mind (an Avalon vote). The UI's
   `skipText` words ⏭️ for the host's confirmation, from the host's view. Check: the bot's `avalon.test.ts`, the host's
   🔔 and ⏭️.
 - **When whom the game awaits is a secret, `waitSecret(state)` says so** (Q21; Werewolf's night): the host's 🔔 and ⏭️
@@ -140,15 +151,16 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   the same `group` get one button on the menu and a submenu of their own, labelled `settingLabel(group)`, and stay off
   the settings line. Check: the bot's `tables.test.ts`, starting a game; `avalon.test.ts`, 自訂's submenu.
 - **A new setting goes at the end of `fields`,** a role's toggle too: a ⚙️ button carries its field's index (`s<n>`,
-  `apps/bot/src/tables/menus.ts`). Check: Werewolf's `full.test.ts`, a voter voting for themselves (`selfVote`, then
-  `twoPart`, last). Why: a menu still on screen after a deploy keeps pointing at the same fields.
+  `apps/bot/src/tables/menus.ts`). Check: Werewolf's `full.test.ts`, a voter voting for themselves: `selfVote` and
+  `twoPart`, added last, are the last two fields. Why: a menu still on screen after a deploy keeps pointing at the same
+  fields.
 - **Every field's schema falls back with `.catch(default)`:** zod parses the lobby's **stored** settings. Check:
   `toy.test.ts`, values it does not know fall back to defaults. Why: a value from another build then falls back
   instead of breaking a table.
 - **A setting added later plays as before in a deal recorded without it:** a deal's settings are folded from its
   event as stored, never parsed again, so an older game's settings lack the new key; the rules test for the new
-  behaviour (`twoPart === true`, `selfVote === false`) and read an absent value as the old one. Then no rules-version
-  bump.
+  behaviour and read an absent value as the old one (Werewolf's `twoPart === true`: one part before it;
+  `selfVote === false`: self-votes allowed before it), and the rules version stays.
   Check: Werewolf's `rules.test.ts`, a deal from before the two-part night; `full.test.ts`, a voter voting for
   themselves. Why: every game in flight or on record replays as it was played.
 - **A stepper is ➖, the value, ➕** (`stepper: true`, Q29): `[ ➖ ] [ label: value ] [ ➕ ]`, its `values` in order, ➖ / ➕
@@ -209,7 +221,7 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   last. Check: the bot's `avalon.test.ts`, the vote section and the board's quest log, edited in place.
 - **A section's `bump` sends it again at the bottom:** when it differs from the section's `bump` in the seat's previous
   view, the old one is deleted and the section sent again, still silent, instead of edited: news that must be seen
-  (Werewolf's shots, duels, self-destructs), without a new message. Check: 誰是臥底's `ui.test.ts`, each description
+  (Werewolf's shots, duels, self-destructs), and the chat doesn't grow. Check: 誰是臥底's `ui.test.ts`, each description
   moved to the bottom.
 - **`retired` may return `null`:** the prompt is deleted when it closes, because a section already shows the outcome.
   Check: Avalon's `ui.test.ts`, the voter's own vote until the reveal, then the prompt deleted.
@@ -227,9 +239,9 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   Telegram Web shows a message with a grey button as "not supported".
 - **Copy is zh-TW and en through `pick(lang)`, plain text, a seat's number first, then its name** (`seatLabel`).
   Check: `helpers.test.ts`, the seat helpers; each game's `ui.test.ts`, English free of Chinese.
-- **Only three things buzz a phone:** your-turn prompts, results, game over; everything else is silent. A game's
-  sections are edited in place, so their results don't buzz: the next prompt does; news that must be seen is a
-  section's `bump`. Check: the bot's `runtime.test.ts`, a pick edits the prompt and the boards quietly.
+- **Only three things buzz a phone:** your-turn prompts, results (the announcements), game over; everything else is
+  silent. What a game's sections show is edited in place and doesn't buzz: the next prompt does; news that must be
+  seen is a section's `bump`. Check: the bot's `runtime.test.ts`, a pick edits the prompt and the boards quietly.
 - **A chat doesn't grow by a message per result:** status that changes goes in a slot edited in place (the board, a
   game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens
   once. Blank lines separate a message's blocks. Check: the bot's `avalon.test.ts`, the vote section and the board's
@@ -272,17 +284,17 @@ The contract's other rules are checked where they are kept: each game's tests, a
 
 ### The test kit (`@boardless/engine/testkit`)
 
-`playRandom(game, {players, seed, settings?, timeouts?, dev?, onEvent?, onCommand?})` plays a whole game with random
-legal moves (the game's `autoplay`, else random options; deadlines pass now and then) and throws when it gets stuck or
-doesn't end. It applies the game's `scrub` after every command, as the store does, so `events` is the log as stored
-and a replay of it must rebuild the same state; it checks every event, the state and every viewer's view as plain
-JSON after every command (`assertPlainJson`), and once that `evolve` throws on an unknown event type
-(`assertStrictEvolve`); `onCommand(state, command, result)` sees every decided command — what the runner would log
-(Werewolf's log property re-decides each seat's command under every other role: one `NightMove` at night, the same
-first event type by day unless the card is shown). `replay` folds a log; `assertHidden(game, state, other, viewers)`
-checks that two states differing only in a secret look the same to every listed viewer (views and prompts). Property
-tests drive it with fast-check: termination, determinism (same seed → same events) and secrecy, over many seeds and
-player counts.
+`playRandom(game, {players, seed, settings?, mode?, timeouts?, dev?, content?, onEvent?, onCommand?})` plays a whole
+game with random legal moves (the game's `autoplay`, else random options; deadlines pass now and then) and throws
+when it gets stuck or doesn't end. It applies the game's `scrub` after every command, as the store does, so `events`
+is the log as stored and a replay of it must rebuild the same state; it checks every event, the state and every
+viewer's view as plain JSON after every command (`assertPlainJson`), and once that `evolve` throws on an unknown event
+type (`assertStrictEvolve`); `onCommand(state, command, result)` sees every decided command — what the runner would
+log (Werewolf's log property re-decides each seat's command under every other role: one `NightMove` at night, the
+same first event type by day unless the card is shown). `replay` folds a log; `assertHidden(game, state, other,
+viewers)` checks that two states differing only in a secret look the same to every listed viewer (views and prompts).
+Property tests drive it with fast-check: termination, determinism (same seed → same events) and secrecy, over many
+seeds and player counts.
 
 ## Read more
 
