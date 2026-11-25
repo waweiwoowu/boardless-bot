@@ -8,7 +8,8 @@
 //   `docs/history.md`, `docs/release-notes/`. A link there may point at what has since moved, and is left as written.
 // - The cited headings (CITED below) exist: other files and past folders cite them by name or by anchor, so a rename
 //   would break a citation that no link check sees (the 20261120 analysis, 03 §3 and Q12).
-// - A guide (`AGENTS.md`, `CLAUDE.md`) over CAP characters warns; it fails once CAP_FAILS is true (that folder's G6).
+// - No guide (`AGENTS.md`, `CLAUDE.md`) is over CAP characters: past 40,000, a 200K-token session keeps only the start
+//   of one (the 20261120 analysis, Q7).
 // Exit 1 on a failure. It prints how many files and links it read: a count that is too small means it read too little.
 // Usage: pnpm docs:check  [--root <dir>]
 import {execFileSync} from 'node:child_process';
@@ -25,7 +26,6 @@ const root =
 
 /** The guides' size cap, in characters (code points): 20261120 Q7. */
 const CAP = 30_000;
-const CAP_FAILS = false;
 
 /**
  * Headings other files cite by name or by an anchor in history, which the link check alone can't hold in place.
@@ -197,13 +197,10 @@ for (const b of failures) console.log(fmt(b));
 console.log(`cited headings missing: ${cited.length}`);
 for (const c of cited) console.log(`  ${c.file}: "${c.text}" (${c.why}; cited by ${c.by})`);
 console.log(`guides over ${CAP.toLocaleString('en')} characters: ${over.length}`);
-for (const {g, n} of over)
-  console.log(
-    `  ${g}: ${n.toLocaleString('en')}${CAP_FAILS ? '' : ' (a warning: CAP_FAILS is off)'}`,
-  );
+for (const {g, n} of over) console.log(`  ${g}: ${n.toLocaleString('en')}`);
 console.log(`history, listed and not failed: ${history.length}`);
 for (const b of history) console.log(fmt(b));
 
-const failed = failures.length + cited.length + (CAP_FAILS ? over.length : 0);
+const failed = failures.length + cited.length + over.length;
 console.log(failed ? `docs:check failed: ${failed}` : 'docs:check passed');
 process.exitCode = failed ? 1 : 0;

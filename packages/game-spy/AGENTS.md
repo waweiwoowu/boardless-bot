@@ -1,8 +1,9 @@
 # packages/game-spy — AGENTS.md
 
 `@boardless/game-spy`: 誰是臥底 (Who's the Spy), P6. Read the root [`AGENTS.md`](../../AGENTS.md) and the contract in
-[`packages/engine/AGENTS.md`](../engine/AGENTS.md) first. Design:
-[07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md) (the rules, §8 as built in 6a).
+[`packages/engine/AGENTS.md`](../engine/AGENTS.md) first.
+
+## Map
 
 ```
 src/roles.ts      平民 · 臥底 · 白板, the two sides (the 白板 with the spies), spies by count, the win check
@@ -20,7 +21,7 @@ before the bot sees it. **The word pair comes from the bot** — the engine's co
 (`content: 'wordPair'`, `SetupInput.content`: `{id, a, b, category, difficulty}`), drawn from `@boardless/wordgen`'s list
 in SQLite — never imported (games depend on the engine only).
 
-## Invariants
+## Rules
 
 - **Nobody is told their side (07 §1).** A seat's view has its own word (`myWord`) and whether it is the 白板
   (`amBlank`, the only role a player knows) — **never `myRole`**: a civilian and a spy see the same screens, differing
@@ -73,6 +74,10 @@ in SQLite — never imported (games depend on the engine only).
 - **No role pictures:** a picture of 平民 or 臥底 would tell a player the side the game keeps from them — no `assets`,
   no `art`, no `roleImage`.
 
+## Gotchas
+
+None of its own; every game's: [the engine's](../engine/AGENTS.md#gotchas).
+
 ## Tests
 
 `test/rules.test.ts` is 07 §7's matrix (the deal and its counts, one word each, the civilians' word drawn, round 1 not
@@ -83,3 +88,8 @@ passed; deadlines and defaults; a seat leaving at each stage; table talk; fake p
 end's reason — and secrecy: a ballot before the reveal, and roles swapped between two seats still in (checked to bite:
 both fail on a leaky view); and the log property (a seat's move appends the same event type whatever its role, a
 secret refusal aside).
+
+## Read more
+
+Design: [07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md) (the rules, §8 as built in
+6a).

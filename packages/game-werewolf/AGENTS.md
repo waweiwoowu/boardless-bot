@@ -1,9 +1,10 @@
 # packages/game-werewolf — AGENTS.md
 
-`@boardless/game-werewolf`: 狼人殺 (Werewolf, the Chinese 屠邊 ruleset) with the bot as 主持人 — the core game (P4) and
-the full game (P5): the sheriff, the self-destruct, and the first advanced roles from a role registry.
-Read the root [`AGENTS.md`](../../AGENTS.md) and the contract in [`packages/engine/AGENTS.md`](../engine/AGENTS.md)
-first. Design: [06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md).
+`@boardless/game-werewolf`: 狼人殺 (Werewolf, the Chinese 屠邊 ruleset) with the bot as 主持人 — the core game (P4) and the full
+game (P5): the sheriff, the self-destruct, and the first advanced roles from a role registry. Read the root
+[`AGENTS.md`](../../AGENTS.md) and the contract in [`packages/engine/AGENTS.md`](../engine/AGENTS.md) first.
+
+## Map
 
 ```
 src/roles.ts      the role registry (ROLE_DEFS: side, night task, the deaths that let it shoot, self-destruct, duel),
@@ -26,7 +27,7 @@ src/ui.ts         the screens: the public board (with the game's log, in order),
 It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
 before the bot sees it.
 
-## Invariants
+## Rules
 
 - **No secret is ever in a message's text, and in person every screen looks alike (S4, the friends' game).** Every
   living player gets **the same night prompt** while decoys are on (the in-person default): the same words, a button
@@ -226,6 +227,10 @@ in person in the seat's 👁.
 spent); a 同守同救 death is told in `nightActions` and the guard's and witch's 👁 say the rule while it can bite
 (`clashKills`, L4).
 
+## Gotchas
+
+None of its own; every game's: [the engine's](../engine/AGENTS.md#gotchas).
+
 ## Tests
 
 `test/dev.test.ts` is the owner's dev tools' (16): a pinned deal, and the shield move by move — from the deal, the
@@ -255,3 +260,7 @@ everyone. `test/ui.test.ts`
 checks that the board, the night
 prompt, the death step and the role card look the same for every role, popups fit 200 characters at twelve seats, and
 English has no Chinese left in it.
+
+## Read more
+
+Design: [06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md).
