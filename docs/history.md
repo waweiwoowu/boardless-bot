@@ -327,9 +327,11 @@ written grant for sessions, with no runtime code changed.
   `CLAUDE.md` cut to the session protocol and the shell notes.
 - **G5** (PR #53): the root guide's history and launcher detail moved to docs, the Node pin and "local only"
   given one home each, and its rules tightened to a sentence, a check and a why; the headings unchanged.
-- **G6** (`docs/package-guides-shape`): `apps/bot`'s guide split by folder (the runtime, the tables, the dev tools),
-  every package guide in the same five sections, the engine's guide loaded with every game's, and the docs check
-  failing on a guide over 30,000 characters.
+- **G6** (PR #54): `apps/bot`'s guide split by folder (the runtime, the tables, the dev tools), every package guide
+  in the same five sections, the engine's guide loaded with every game's, and the docs check failing on a guide over
+  30,000 characters.
+- **G7**, one guide a pull request: Werewolf's first (`docs/tighten-werewolf-guide`) — its rules grouped and each a
+  sentence, a check and a why, its history here, its traps in Gotchas, the root's rules left to the root.
 
 ## The test count
 
