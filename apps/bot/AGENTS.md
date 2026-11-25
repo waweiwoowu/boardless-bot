@@ -188,44 +188,11 @@ there).
 
 ### Words (`words/`)
 
-- **The word-pair source** (`words/pairs.ts`, `WordPairs`) **deals a pair the table and its players haven't had
-  lately:** wordgen's static list is synced into `word_pairs` by `buildCore` (`wordSync`, logged at boot as `words: 234
-  static pairs`); the candidates of the table's category and difficulty, of its category, of its difficulty and of any
-  go to wordgen's `pickWidening` — the first list with a pair neither the table's last `TABLE_WINDOW` (30) games nor a
-  seated player's last `PLAYER_WINDOW` (50) had, then one the table hasn't played, then the narrowest's oldest (Q49);
-  `games.pair_id`, `times_used`, `last_used_at` written by `record`. Check: `word-pairs.test.ts`, dealing a word pair.
-  Why the widening: a setting's two pairs were dealt in turn.
-- **Which pair a game got is never logged.**
-- **誰是臥底's preparation** (`WordPairs.prepare`) **never rejects:** with a custom theme and none of its pairs left that
-  the table hasn't played lately, the pool writes one batch (`WordPool.writeTheme`, 30 s at most). The source then
-  deals one of the theme's pairs (`theme` in the content), or the list's when none is left (`missedTheme`, which the
-  start says). Check: `spy-themes.test.ts`, the LLMs down or no answer within 30 s.
-- **The word pool keeps every cell stocked, in the background** (`words/pool.ts`): with the local LLMs
-  (`CoreOptions.wordLlm`, built by `index.ts` only), every category × difficulty cell keeps `WORDGEN_POOL_TARGET` pairs
-  nobody has been dealt; below half, a cell is refilled — the smallest first (wordgen's `nextRefill`) — one call at a
-  time, a 2 s gap, 1/5/15/60 min of waiting after a failure; a cell whose last batch added nothing waits 6 h. It is
-  kicked at boot and after each deal (`onDealt`). `stop()` (the shutdown) cancels the call in flight, writes nothing
-  after it, and leaves a theme's waiting start pending for good, so no game starts while the process exits. Its log
-  names cells and counts — never a word, never a theme. Check: `word-pool.test.ts`, the word pool.
-- **Only `index.ts` builds the local LLMs** (`words/llm.ts`, from `WORDGEN_LLM_*`; `wordLlmFrom`: the OpenAI SDK, no
-  retries of its own, thinking off) and hands them to `buildCore`. The banner's `words` line names both servers and the
-  pool; a primary without a fallback is a warning; each server's `/models` is asked in the background
-  (`checkWordModels`, 5 s probes), and a model it doesn't serve is a `WARNING: [words]` line. `/admin` shows the pairs
-  by source, which server answers, and what the pool does. Check: `word-llm.test.ts`. Why: the tests never reach one.
+Beside the code: [`src/words/AGENTS.md`](src/words/AGENTS.md) (Claude Code loads it with any file there).
 
 ### Role art (`art/`)
 
-- **`AssetCatalog` (`art/catalog.ts`) reads `config.artDir` (`ART_DIR`) at boot, and nothing in it is fatal:**
-  `<game>/roles/<id>/` and `<game>/extras/<id>/` for every id a game's `GameDef.art` names (its roles, reserved roles
-  and extras), a folder id compared without regard to case, files under any name and one level of batch subfolders,
-  what a file is from its bytes (`sniffImage`: PNG or JPEG, `.jfif` taken). `pool(game, asset)` is a role's pictures
-  in code-point order of their paths (`byCodePoint`: the same on Windows and in the container); `file(game, asset)`
-  its placeholder; `has()` either. Check: `assets.test.ts`, role art.
-- **What can't be used is collected and reported, never seats:** `report()` — logged at boot by `index.ts`, printed by
-  `pnpm art:check` (`cli/art-check.ts`, with `listing()` for `--list`) — says the roles with pictures, those on their
-  placeholder, what is kept for later and what was left out ("did you mean wolfKing?", from the id or a
-  Chinese/English name: `copy/typo.ts`), files and folders. No `ART_DIR` on disk: placeholders only, nothing reported.
-- **The pictures are never baked into the image** (`.dockerignore`); compose mounts `./art`.
+Beside the code: [`src/art/AGENTS.md`](src/art/AGENTS.md) (Claude Code loads it with any file there).
 
 ### Store (SQLite)
 

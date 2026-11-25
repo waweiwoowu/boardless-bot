@@ -145,6 +145,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **A kind may have a preparation** (`ContentPrepare`), which the table service asks through `runner.prepare` before a
   start: a promise to wait on **outside any handler**; then the start goes on and the source draws as usual,
   synchronously. Check: `spy-themes.test.ts`, ▶️ waits for one batch outside the handler.
+- **The word-pair source and its preparation** are `words/`'s: [`src/words/AGENTS.md`](../words/AGENTS.md).
 
 ### The role picture (🖼)
 
