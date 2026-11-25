@@ -93,8 +93,9 @@ with two golden transcripts (nine seats in person, twelve online); no schema cha
 [12](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p4-live-check-2026-10-05)): six,
 nine and twelve seats in person against fake players, to the end — and two changes, on `fix/p4-live-checks`: every
 night pick is confirmed with ✅ (the pack decides on the last confirmation, which can't leave a tie; rules version 2),
-and dawn, shots and the idiot's card go into one day section edited in place. **A second live check** the same day
-(the owner as wolf, hunter and witch; 🔔, ⏭️, typed moves, `/stats`, `/lang en`,
+and dawn, shots and the idiot's card go into one day section edited in place, since a message per dawn and per shot
+was "spamming" (the owner's word; in the engine's guide until the guides audit's G7). **A second live check** the
+same day (the owner as wolf, hunter and witch; 🔔, ⏭️, typed moves, `/stats`, `/lang en`,
 [12](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p4-second-live-check-2026-10-05))
 brought five more there: the exile vote is confirmed with ✅ too, the witch is asked about the antidote and then the
 poison (rules version 3), Werewolf reads no typed moves, an answered question (⏭️'s "好的。") is deleted, and a settings
