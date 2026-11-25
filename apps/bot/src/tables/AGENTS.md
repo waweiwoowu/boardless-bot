@@ -39,7 +39,11 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 ### The host's card and menus
 
 - **The host's menus are drawn on the host's own lobby card** (⚙️ settings, 🔀 clockwise seats, 👥 players → kick / host
-  transfer); their state is in memory, so a restart shows the main card.
+  transfer); their state is in memory, so a restart shows the main card. Their buttons carry the lobby's step, and a
+  seat change redraws an open menu with the new one: an arrangement starts over, a chosen player goes back to the list
+  (`seatsChanged`).
+- **A ⚙️ button carries its field's index in the game's `fields`** (`s<i>`, `g<i>`, `d<i>`, `u<i>`, `x<i>`): so a
+  game adds a setting at the end of `fields` (the engine's rule, in its Settings).
 - **Changing the mode keeps what the host changed** (Q52, `carrySettings`): a setting still at the old mode's default
   takes the new mode's (the timers), any other stays. Check: `tables.test.ts`, a mode switch (Q52). Why: going back to
   the defaults cost the friends their house rules on the way to 線上.
@@ -58,9 +62,10 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   and a submenu with a stepper gives every field its own row. Check: `avalon.test.ts`, steps each timer (Q29, Q32).
 - **A typed setting** (`SettingField.text`: 誰是臥底's 🎨 自訂主題) **is the host's next message:** its button (`s<i>`)
   draws the question on the host's card (`{kind: 'text'}`, the game's `settingHint` under it, 🗑️ `x<i>` to clear),
-  and the host's next message within 5 minutes is the value (`settingTyped`, before a move or table talk; trimmed, one
-  line, at most `max` characters, else refused with why and the wait kept); a command or leaving the question forgets
-  the wait; the middleware logs that message as `(a typed setting)`. Check: `spy-themes.test.ts`.
+  and the host's next message within 5 minutes is the value (`settingTyped`: after `/name`'s ✏️ wait, before a move or
+  table talk; trimmed, one line, at most `max` characters, else refused with why and the wait kept); a command or
+  leaving the question forgets the wait; the middleware logs that message as `(a typed setting)`. Check:
+  `spy-themes.test.ts`, typed by the host in ⚙️.
 - **A setting the bot can't offer is left out and read as its default** (`SettingField.needs`): the table service
   offers `capabilities` (core: `llm` with the local LLMs); a field whose need is missing is left out (`shownFields`)
   and read as its default (`settingsOf`). Check: `spy-themes.test.ts`, without the LLMs there is no 🎨.

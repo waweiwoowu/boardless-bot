@@ -145,7 +145,7 @@ there).
   `/name志明` without a space.
 - **`/name` takes letters, marks, digits, spaces and `- _ . · ・ '`, up to 16** (no `/`, `*`, emoji); alone it shows
   the name with ✏️ 改名字 (`nm:0:0:edit`), after which the next text (within 5 minutes, before any command) is the
-  name, ahead of a move or table talk; a refused name keeps the wait. Check: `tables.test.ts`, /name.
+  name, ahead of a typed setting, a move or table talk; a refused name keeps the wait. Check: `tables.test.ts`, /name.
 - **Owner commands answer like an unknown command for anyone else** (`/whitelist`, `/dev`, `/admin`), and the owner's
   `/admin` buttons (`ad:0:0:<verb>`) and dev buttons (`dv:…`, 16) have expired for anyone else. Check: `bot.test.ts`
   and `admin.test.ts`. Why: they can't be discovered.
@@ -199,14 +199,14 @@ there).
 - **誰是臥底's preparation** (`WordPairs.prepare`) **never rejects:** with a custom theme and none of its pairs left that
   the table hasn't played lately, the pool writes one batch (`WordPool.writeTheme`, 30 s at most). The source then
   deals one of the theme's pairs (`theme` in the content), or the list's when none is left (`missedTheme`, which the
-  start says). Check: `spy-themes.test.ts`.
+  start says). Check: `spy-themes.test.ts`, the LLMs down or no answer within 30 s.
 - **The word pool keeps every cell stocked, in the background** (`words/pool.ts`): with the local LLMs
   (`CoreOptions.wordLlm`, built by `index.ts` only), every category × difficulty cell keeps `WORDGEN_POOL_TARGET` pairs
   nobody has been dealt; below half, a cell is refilled — the smallest first (wordgen's `nextRefill`) — one call at a
-  time, a 2 s gap, 1/5/15/60 min of waiting after a failure, 6 h for a cell whose batch added nothing; kicked at boot
-  and after each deal (`onDealt`). `stop()` (the shutdown) cancels the call in flight, writes nothing after it, and
-  leaves a theme's waiting start pending for good. Its log names cells and counts — never a word, never a theme. Check:
-  `word-pool.test.ts`.
+  time, a 2 s gap, 1/5/15/60 min of waiting after a failure; a cell whose last batch added nothing waits 6 h. It is
+  kicked at boot and after each deal (`onDealt`). `stop()` (the shutdown) cancels the call in flight, writes nothing
+  after it, and leaves a theme's waiting start pending for good, so no game starts while the process exits. Its log
+  names cells and counts — never a word, never a theme. Check: `word-pool.test.ts`, the word pool.
 - **Only `index.ts` builds the local LLMs** (`words/llm.ts`, from `WORDGEN_LLM_*`; `wordLlmFrom`: the OpenAI SDK, no
   retries of its own, thinking off) and hands them to `buildCore`. The banner's `words` line names both servers and the
   pool; a primary without a fallback is a warning; each server's `/models` is asked in the background

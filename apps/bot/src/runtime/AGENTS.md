@@ -26,12 +26,13 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   every reply to typed game input ends with the `/table` hint, which `/table` (`resend`) answers by lining the
   sections and the prompt up again. Check: `avalon.test.ts`, a typed vote answered before what it opens. Why: a typed
   last vote's "✅ 已投票" lands above the prompt it opens, not below it.
-- **A rejection a game marks `secret` isn't logged at all.** Check: `werewolf.test.ts`, a secret refusal worded alike.
+- **A rejection a game marks `secret` isn't logged at all.** Check: `avalon.test.ts`, a good Fail refused unlogged.
   Why: its seat would say who is good, and even a line without one would follow the presser's own `tapped` line;
   unlogged, a refused secret press looks like any stale tap.
 - **In person a secret refusal's words aren't shown either** (`refusalText`): the alert, or a typed command's reply,
   is "這一下沒有作用：按 👁 看為什麼" for everyone, and the reason waits in `refusals` (in memory, by game and seat)
-  for that seat's next 👁, once — gone with the phase or the seat's next accepted move. Online, the game's words.
+  for that seat's next 👁, once — gone with the phase or the seat's next accepted move. Online the alert or the reply
+  carries the game's words. Check: `werewolf.test.ts`, a secret refusal worded alike.
 - **A game's typed commands** (Werewolf's `/boom`, `/duel 5`) **come after the bot's own, never instead of one:** the
   router tries `runner.command()` for a user seated at a game whose `commands` name it; the game's `command` gives the
   action or a refusal, handled like typed input (`typedMove`: the same quiet reply and `/table` hint). Not the game's:
