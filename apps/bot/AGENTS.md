@@ -1,6 +1,6 @@
 # apps/bot — AGENTS.md
 
-The one running process. Read the root [`AGENTS.md`](../../AGENTS.md) first; the game contract it runs is in
+The one running process. The game contract it runs is in
 [`packages/engine/AGENTS.md`](../../packages/engine/AGENTS.md).
 
 ## Map
@@ -100,9 +100,8 @@ there).
 
 ### The outbox (`transport/outbox.ts`)
 
-- **The only way a message leaves the bot.** Callers enqueue synchronously and return; delivery is asynchronous: one
-  FIFO per chat, calls paced globally (`OUTBOX_MAX_CALLS_PER_SEC`), up to 8 chats in flight. Check:
-  `transport.test.ts`, Outbox.
+- **Callers enqueue synchronously and return; delivery is asynchronous:** one FIFO per chat, calls paced globally
+  (`OUTBOX_MAX_CALLS_PER_SEC`), up to 8 chats in flight. Check: `transport.test.ts`, Outbox.
 - **A chat's slots are tracked in `ui_messages`, one live row each:** the lobby card, the board, the role card, one
   prompt per key and one section per key (the key in `prompt_key`). `show` edits the live message (or sends a fresh
   one, optionally pinned, deleting or unpinning the old); `retire` edits it into its outcome without buttons; `remove`
@@ -130,7 +129,8 @@ there).
   popups ≤ 200 characters, ~30 messages a second overall (the outbox paces itself: `OUTBOX_MAX_CALLS_PER_SEC`). Check:
   `transport.test.ts` (64 bytes) and `message-limit.test.ts`.
 - **The middleware runs in order: reach, the log line, the caller,** then the app (`app.text`, `app.press`,
-  `app.nonText`). Check: `bot.test.ts`, who reaches the bot and secrets stay out of the log.
+  `app.nonText`), whose one Bot API call of its own is a button's answer (`answerCallbackQuery`). Check:
+  `bot.test.ts`, who reaches the bot and secrets stay out of the log.
   - **Reach:** a sender who isn't on the deny-list and isn't a bot, in a **private** chat; anything else is dropped
     without a reply (another bot can't play, and a reply to it only gets a 403). An update from **the bot itself** is
     Telegram's "pinned a message" notice after a pin: deleted through the outbox (`outbox.delete`), unlogged.
@@ -139,8 +139,6 @@ there).
     a playing table)", `isBotCommand`), and a host's typed setting ("(a typed setting)": a custom theme is words a
     group wrote about itself).
   - **The caller:** `users.seen()`, the language, the invite gate.
-- **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's
-  answer (`answerCallbackQuery`) is the one call a handler makes itself.
 - **A command reads its argument without a space when it can't be part of its name** (`/name志明`), and a mistyped
   one gets "did you mean" (`meantCommand`: one edit, two for longer names, adjacent swaps count as one, ties go to the
   command it begins, never a command the caller can't use, never the exact name of one). Check: `tables.test.ts`,
@@ -272,7 +270,6 @@ listens on `127.0.0.1` only. Check: `health.test.ts`.
   Anything new the process reads from disk at runtime needs its own `COPY` in the [`Dockerfile`](Dockerfile), and a new
   workspace package its `package.json` in the `base` stage; CI boots the image to catch a miss.
 - **`app/reply.ts` is types only.**
-- The bot imports `@boardless/engine` **built**: after changing the engine, `pnpm build` before the bot's tests.
 
 ## Tests
 
@@ -286,9 +283,9 @@ test/<file>.test.ts`.
 - **The golden transcripts** ([`test/transcripts/`](test/transcripts/README.md), `transcripts.test.ts`): twelve scripts
   played through the whole core by [`test/helpers/transcript.ts`](test/helpers/transcript.ts) — ten players, `:tap`,
   `:as`, `:wait`, `:restart` — each printing every message, edit, pin and log line every player got, compared byte for
-  byte with its `.out` file. A change to what any player sees changes one: rewrite them only on purpose
-  (`UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts`) and review the diff like code. The
-  runner keeps the seeds they had in `apps/console` (`console-1`, …), so the deals stay.
+  byte with its `.out` file. A change to what any player sees changes one: how to rewrite them is the root's
+  "Golden transcripts change only on purpose". The runner keeps the seeds they had in `apps/console` (`console-1`,
+  …), so the deals stay.
 - **The offline bot** ([`test/helpers/offline-bot.ts`](test/helpers/offline-bot.ts)): `new Bot('TEST:TOKEN',
   {botInfo})` skips getMe, a transformer answers and records every API call, and `bot.handleUpdate()` drives the
   handlers. `bot.test.ts` wires it to the full core and the Telegram transport.
@@ -299,6 +296,9 @@ test/<file>.test.ts`.
 
 ## Read more
 
-Design: [`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/)
-(03 is the architecture, 04 the tables and chat UX); the role pictures:
+The rules every package keeps: the root's "Things easy to get wrong"
+([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) — the outbox, `dispatch()`, no slow work in a handler, the
+packages imported built. Design:
+[`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/) (03 is
+the architecture, 04 the tables and chat UX); the role pictures:
 [20261012_role-images](../../.tasks/analysis/20261012_role-images/00_overview.md).

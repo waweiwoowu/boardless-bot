@@ -11,8 +11,8 @@ Its files: the `dev/` lines of [the bot's layer map](../../AGENTS.md#layer-map-a
 
 A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`, that holds it.
 
-- **Two independent guards keep them out of prod:** `buildCore` builds `DevTools` only when `APP_ENV !== 'prod'` and
-  `DEV_FAKE_PLAYERS` is on, and `loadConfig` refuses `DEV_FAKE_PLAYERS=true` in prod. Without them, `/dev` answers
+- **`buildCore` builds `DevTools` only when `APP_ENV !== 'prod'` and `DEV_FAKE_PLAYERS` is on** — the root's first
+  guard; `loadConfig` refusing `DEV_FAKE_PLAYERS=true` in prod is the second. Without them, `/dev` answers
   like an unknown command. Check: `runtime.test.ts`, fake players and /dev; `config.test.ts`, refuses
   `DEV_FAKE_PLAYERS=true` in prod.
 - **A fake seat moves through the same `dispatch`,** after a short delay, with the game's `autoplay` (once per phase

@@ -35,8 +35,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **A game's typed commands** (Werewolf's `/boom`, `/duel 5`) **come after the bot's own, never instead of one:** the
   router tries `runner.command()` for a user seated at a game whose `commands` name it; the game's `command` gives the
   action or a refusal, handled like typed input (`typedMove`: the same quiet reply and `/table` hint). Not the game's:
-  the usual unknown-command answer, whose "did you mean" also knows the seated game's commands (`commandsOf`). A
-  refusal the game marks `secret` is never logged. Check: `werewolf.test.ts`, `/boom` as a typed move.
+  the usual unknown-command answer, whose "did you mean" also knows the seated game's commands (`commandsOf`). Check:
+  `werewolf.test.ts`, `/boom` as a typed move.
 - **A prompt whose options are all `aside` waits on nobody** (`isOpen`; Werewolf's ⚡ 發動技能): `waiting()` leaves its
   seat out (no fake move), it gets no deadline note, and neither the halfway reminder nor 🔔 sends it again; its
   buttons work like any other's. Check: `werewolf.test.ts`, ⚡ 發動技能 the same for anyone.
@@ -60,7 +60,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   views is sent again at the bottom (`fresh`, the old one deleted), the sections after it below it, then the prompts
   that open. Check: `avalon.test.ts`, the vote section edited in place.
 - **A message the game marks `peek` gets the 👁 row** (`withPeek`; the role card has it anyway), a **prompt** too,
-  under its options and after its deadline note. No secret goes in a message's text. Why: Werewolf's night prompt and
+  under its options and after its deadline note. Why: Werewolf's night prompt and
   death step, whose meaning is the seat's role, are answered from 👁 without leaving the prompt.
 - **A prompt can open mid-phase without moving the step** (Werewolf's witch, once the wolves have decided): in person
   she already has the night prompt, so it is edited (no buzz); online, where she had none, it is a new message in her

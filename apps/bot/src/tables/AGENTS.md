@@ -93,7 +93,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   `runner.typed` first) goes to the other seats as "💬 3 號 小王：……", silent, in each reader's language; during a game
   the runner's `talk` routes it (the game's `talk`: Avalon's evil team only hears itself during the assassination,
   labelled by `GameUi.channel`). One message per player per second (a send per seat each), cut at 500 characters,
-  never stored, never logged (the middleware masks it). In person the router answers with its usual pointer. Check:
+  masked in the log by the middleware. In person the router answers with its usual pointer. Check:
   `relay.test.ts`.
 - **👍 / 👎 for 誰是臥底's pair go to those who played it** (07 §5.5): at a finished table whose last game finished with
   a pair (`games.pair_id`), the post-game card of each of them says the words ("🔤 上一局的詞：牛奶／豆漿——好玩嗎？")
