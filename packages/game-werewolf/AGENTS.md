@@ -1,7 +1,7 @@
 # packages/game-werewolf — AGENTS.md
 
-`@boardless/game-werewolf`: 狼人殺 (Werewolf, the Chinese 屠邊 ruleset) with the bot as 主持人 — the core game (P4) and the full
-game (P5): the sheriff, the self-destruct, and the first advanced roles from a role registry. Read the root
+`@boardless/game-werewolf`: 狼人殺 (Werewolf, the Chinese 屠邊 ruleset) with the bot as 主持人 — the core game and the full
+game: the sheriff, the self-destruct, and the first advanced roles from a role registry. Read the root
 [`AGENTS.md`](../../AGENTS.md) and the contract in [`packages/engine/AGENTS.md`](../engine/AGENTS.md) first.
 
 ## Map
@@ -31,7 +31,7 @@ before the bot sees it.
 
 ### The night
 
-- **No secret is ever in a message's text, and in person every screen looks alike (S4, the friends' game).** Every
+- **No secret is ever in a message's text, and in person every screen looks alike (S4).** Every
   living player gets **the same night prompt** while decoys are on (the in-person default): the same words, a button
   per living seat, 🙅, ✅ and the 👁 row (`peek: true`). What a pick means — kill, protect, check, save or poison, or a
   "suspect" that does nothing — is the role's, said only in the 👁 popup. A pick a role may not make (the guard on
@@ -39,14 +39,13 @@ before the bot sees it.
   button. The toasts are the same for every pick and every ✅.
 - **The night prompt says what 👁 keeps up to date** for the wolves, the witch and the seer — one line naming every
   role, the same for everyone (a line naming only the reader's role would be a secret in a message's text).
-- **Every night pick is confirmed (✅, the owner's live check, 2026-10-05):** a pick (`night`) can change until the
+- **Every night pick is confirmed (✅):** a pick (`night`) can change until the
   seat's `confirm`; a confirmed pick is final for every role — a tap after it gets the same, non-secret `confirmed`
   refusal — and in person the buttons stay all night. **✅ is on every open prompt** (the `ok` option, never grey —
   Q20): green while the seat has a pick it may still confirm, plain before and after — which depends on the seat's own
   pick, never its role (a wolf whose pack a deadline decided shows as confirmed: `myConfirmed`, `pickFinal`). Its
   refusals read alike for every role: `confirmed` (a decided wolf too), then `no_pick` (the witch before the wolves
-  too). **Once confirmed, the prompt says no name and no button keeps its ✓** ("✅ 已確定（選了誰：按 👁 看）", the
-  review's F6): the pick is in every role's 👁 — a decoy's says whom it suspected. The seer's check and the witch's potion happen at the confirmation. At a deadline
+  too). **Once confirmed, the prompt says no name and no button keeps its ✓** ("✅ 已確定（選了誰：按 👁 看）"): the pick is in every role's 👁 — a decoy's says whom it suspected. The seer's check and the witch's potion happen at the confirmation. At a deadline
   or ⏭️, an unconfirmed pick stands, like Avalon's Lady and Assassin — **folded from `DefaultsApplied` itself**
   (`nightDefaults`), never a `NightMove` per seat: their count after a system move would say how many of the awaited
   were wolves.
@@ -56,19 +55,19 @@ before the bot sees it.
   secret. Each wolf's 👁 shows the pack's picks with ✓. At a deadline the picks that are in decide (`WolvesDecided`, a
   tie: no kill). Fake wolves (`autoplay`) follow the latest pick of a packmate (`order`) and confirm once every wolf
   has picked, so a person playing a wolf leads the fakes.
-- **The witch gets the narrator's two questions** (the second live check, 2026-10-05; `witchAsks`), each a pick and ✅:
+- **The witch gets the narrator's two questions** (`witchAsks`), each a pick and ✅:
   the antidote while she can save tonight's target (any other seat: the secret `witch_save_only`), and — after her ✅
   on 🙅, which starts her pick again (`saveDeclined`) — the poison, on anyone but herself, the target too. A save is
   the night's one potion; with the poison gone, 🙅 to the antidote ends her night, and so does a deadline on either
   question. In person, the moment after that first ✅ her prompt asks for a pick again where everyone else's says
   confirmed: an accepted glimpse, as visible as the narrator waking her.
-- **The two-part night** (Q27, the two-account live check; `twoPart`, a house rule at the end of `fields`, on by default in
+- **The two-part night** (Q27; `twoPart`, a house rule at the end of `fields`, on by default in
   person, in effect only with decoys): every living seat's first pick is its role's move — **the witch's a suspect**,
   no `witch_wait` — kept in `night.first` (dawn, `nightRecord` and the suspects read `rolePick`); once the pack decides
   (`packDecides`: the last wolf's ✅, `WolvesDecided`, a wolf taken out) `openPartTwo` gives everyone through the first
   part — and a wolf the deadline overtook — the second part at once: two questions each (`night.answered` counts
   0–3), the witch's antidote then poison **every night** — **a step whose potion she can't use is a guess, like anyone's**
-  (Q33, the owner's friends in person, 2026-10-11: a witch stuck there tapping silent refusals for a minute and a half):
+  (Q33: a witch stuck there tapping silent refusals for a minute and a half):
   the antidote's when `canSave` is false, the poison's on a night she saves or with no poison left — any seat or 🙅 is
   accepted and the confirmation uses nothing; the antidote's step while she can save still refuses another seat
   (`witch_save_only`, secret), and the poison never takes herself (`witch_poison_self`); `night.saving` until her
@@ -76,7 +75,7 @@ before the bot sees it.
   `pendingAtNight` is everyone with a question open; `pickFinal` is ✅ alone; the second part's deadline is half a
   night after the decision; defaults finish every question (`confirmTwoPart` in a loop). Each seat's progress and the
   witch's `saving` are secret (the property flips them). The prompt's title names the step, the same for every role at
-  that point ("第 1 夜 · 第 2／3 步", "3 步都完成了 ✅"; the owner's check, 2026-10-09), and the wait after step 1 says
+  that point ("第 1 夜 · 第 2／3 步", "3 步都完成了 ✅"), and the wait after step 1 says
   steps 2 and 3 appear in that same message — an edit, never a buzz: only phones through step 1 would ring, and no wolf
   is still on it once the pack has decided. A deal without the setting plays in one part: no
   rules-version bump.
@@ -85,7 +84,7 @@ before the bot sees it.
   witch's potion is her confirmation with `save`, and dawn always comes from the system's own `dawn` deadline — never
   an event after a seat's tap that would say who the witch, a wolf or the last to act was. `WolvesDecided` exists only
   for the system (a deadline, ⏭️). Since a confirmed pick is final for everyone, nobody's log line follows their own
-  confirmation. By day (P5) an event may name what it is when it is public the moment it happens — `Shot`,
+  confirmation. By day an event may name what it is when it is public the moment it happens — `Shot`,
   `SelfDestructed`, `Dueled`, `BadgeMoved` — but a choice still secret is one event type whatever it is (`RunPicked`,
   `WithdrawPicked`, `BadgePicked`), and `Shot` names no role (the hunter's and the wolf king's alike).
 - **The night is one phase** (`night:N`): the step doesn't move while the wolves pick, when they decide, or when the
@@ -99,7 +98,7 @@ before the bot sees it.
   count. **`skipAfter`**: ⏭️ waits for the shortest night plus `NIGHT_SKIP_GRACE_MS` (30 s). A host's night skip is
   public at dawn without its seats (the view's `hostSkips`: "⏭️ 房主略過了夜晚"), and its question says what it does
   (a pick made stands; the witch still gets her turn). **With decoys off** (online) the log's tap lines still show who
-  acts at night: the owner turns 🌙 夜晚大家都點 on at an online table they play at (Q19, decided 2026-10-06; off stays the
+  acts at night: the owner turns 🌙 夜晚大家都點 on at an online table they play at (Q19; off stays the
   online default).
 - **Causes of night deaths are hidden until the end** (06 §4): views carry the seats, `cause: null`. The poisoned
   hunter learns he can't shoot in his own popup only.
@@ -111,20 +110,19 @@ before the bot sees it.
   end. The dead see every role only in their 👁 popup, only at a 上帝視角 table (off in person), and **only once their own
   badge and step are over** (`deadSight`: not while the seat is in `queue`, at its step or its badge — the two-account
   live check found every role on screen during a hunter's aim; the secrecy property's model says the same now).
-- **One day section, no news messages (the live check):** `sections` is one slot, `day` — the latest day in the order
-  it happened: the election (P5), the night's deaths (told after it), shots, the badge, a self-destruct, a duel, the
+- **One day section, no news messages:** `sections` is one slot, `day` — the latest day in the order
+  it happened: the election, the night's deaths (told after it), shots, the badge, a self-destruct, a duel, the
   vote seat by seat with its PK, the idiot's card — edited in place and silent; `announce` says only the end. Dawn and
   a shot don't buzz: the next prompt does. **A shot (the hunter's, the wolf king's, the white wolf king's take), a
-  self-destruct or a duel moves it to the bottom** of every chat (`bump`: how many the log has; P5's live check — "there
-  should be some messages after 白狼王, 騎士, or even 獵人 activated their 技能", without spamming the room).
-- **The day is told in order (P5):** `log` is the public moments (the election, a dawn, a shot, the badge, a
+  self-destruct or a duel moves it to the bottom** of every chat (`bump`: how many the log has; without spamming the room).
+- **The day is told in order:** `log` is the public moments (the election, a dawn, a shot, the badge, a
   self-destruct, a duel, an exile vote), and the board, the day section, the record (📜) and the review walk it. A sheriff
   vote is told with its election.
 - **Every death gets the same step** (last words when the rules give them, and the moment to use an ability): a
-  button per living seat and ⏭️. **Anyone's aim is accepted** (`Aimed`, the review's F10) and 💥 then shows for
+  button per living seat and ⏭️. **Anyone's aim is accepted** (`Aimed`) and 💥 then shows for
   everyone; only an ability's 💥 is accepted (anyone else's: the secret `no_ability`, `poisoned`, `ability_lost`) — so
   a hunter who doesn't shoot stays hidden, on screen and in the log, and the wolves never learn who wasn't the hunter.
-- **The exile vote is confirmed too** (the second live check): a candidate or 🙅 (`vote`, changeable), then ✅
+- **The exile vote is confirmed too:** a candidate or 🙅 (`vote`, changeable), then ✅
   (`confirm` in the vote stage → `VoteConfirmed`); a confirmed ballot is final and its prompt has no buttons; the
   board's ✅ (`vote.voted`) is a confirmed ballot — a pick alone is secret; the last ✅ reveals. At a deadline or ⏭️
   an unconfirmed pick counts and a missing one abstains; `Reveal.late` names the voters overtaken, so the day section
@@ -132,19 +130,19 @@ before the bot sees it.
 - **Self-votes are each table's custom** (`selfVote`, 投給自己, a house rule at the end of `fields`; Q24): allowed by
   default; when not, `choicesOf` leaves the voter's own seat out of an exile vote's buttons and `decide` refuses it
   (`vote_self`). A deal without the setting plays as allowed.
-- **No typed moves:** Werewolf has no `parseText` (the second live check) — every move is a button; online, text is
+- **No typed moves:** Werewolf has no `parseText` — every move is a button; online, text is
   table talk: `talk` gives the pack its channel at night, the speaker and the dying by day, the dead among themselves —
   and nobody ("💬 現在不能聊天") the rest of the time.
 
 ### The sheriff and the day's abilities
 
-- **The sheriff election comes before the first night's deaths are told (P5, 06 §5):** at the first dawn (`electionDue`)
+- **The sheriff election comes before the first night's deaths are told (06 §5):** at the first dawn (`electionDue`)
   the night is **held** — `tonight` stays set, nobody's death is applied — so the night's dead decide, run and vote like
   everyone; `DawnBroke` follows the election's end. Views never show a held death (`heldDawn` is public, the deaths
   aren't). A 上警 choice is secret until everyone has decided (`RunPicked` is one event type either way); only who
   never ran votes, a candidate who withdrew (`Withdrew`) has no vote; a tie gets one PK with the same voters; a second
   tie, no votes, nobody or everyone running, or every candidate withdrawn loses the badge; a lone candidate is elected.
-  **When the held night's deaths decide the game, there is no election** (`nightDecides`, the review's F16): dawn is
+  **When the held night's deaths decide the game, there is no election** (`nightDecides`): dawn is
   told at once.
 - **The campaign's prompts:** the speaker's speech prompt has 🏳️ too; every other candidate gets a `campaign` prompt
   (🏳️ 退水 then ✅), **silent** — each speaker is a phase, so it comes again with every one, and only the speaker's turn
@@ -154,13 +152,12 @@ before the bot sees it.
   (`DirectionAsked`, `dayOrder`); the badge passed or torn at their death — a `badge` stage before their step — or when
   a sheriff idiot shows the card, never to a revealed idiot. Public, all of it: the sheriff's screens may differ from
   others'.
-- **⚡ 發動技能 (the owner's P5 live check):** while a day ability could be used (`dayAbilities`: the self-destruct
+- **⚡ 發動技能:** while a day ability could be used (`dayAbilities`: the self-destruct
   while the day talks, with the house rule on; the duel in the day's speeches while the table's knight hasn't
   duelled — public facts only), every living player's latest message carries ⚡ — the prompt they have (上警, a speech,
   the campaign's 退水, a sheriff vote), else a silent `ability` prompt of its own saying who speaks — **the same for every
   role**. Its options are `aside` (nobody waits for them). A press (`ability`, `AbilityOpened`: one event type for
-  anyone, so the log names no role) opens **the opener's own** screen (the owner's second look, 2026-10-06: the knight
-  saw only 💥 in the election): `ownAbilities` — the knight's ⚔️ per other living player while he may duel, a
+  anyone, so the log names no role) opens **the opener's own** screen: `ownAbilities` — the knight's ⚔️ per other living player while he may duel, a
   werewolf's 💥 while it may self-destruct (`take` for the white wolf king), else why not (`duel_later`, `duel_used`,
   `boom_off`), or `none` — in the prompt's `context.mine`, and ↩️ (`AbilityClosed`). The buttons are `/duel`'s and
   `/boom`'s own actions, and `decide` still checks them. An opened screen shows its owner's role on their phone: the
@@ -183,7 +180,7 @@ before the bot sees it.
   campaign's 退水), `dt` (a death's step), `bd` (the badge), `dr` (the sheriff's order), `sp` (a speech), `v` (a vote),
   `ab` (⚡ 發動技能's own prompt).
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index.
-- **The role registry (P5):** `ROLE_DEFS` says what each role is — its side for the 屠邊 check (every kind of
+- **The role registry:** `ROLE_DEFS` says what each role is — its side for the 屠邊 check (every kind of
   werewolf is a wolf), its night task, the deaths after which it may shoot (the hunter: all but the poison; the wolf
   king: an exile or the pack's kill, never a skill's death nor his own self-destruct), its self-destruct (`take`: the
   white wolf king takes one along) and its duel (the knight). The rules ask the registry (`isWolf`, `ability`), not role
@@ -209,7 +206,7 @@ before the bot sees it.
 
 ### The owner's dev tools
 
-- **The owner's dev tools** (dev only, 2026-10-12; [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md),
+- **The owner's dev tools** (dev only; [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md),
   06 §14): `setup` swaps a pinned role in after the shuffle (`pinRoles`) and deals a `StanceSet` for a seat with a 矛盾
   from the start. A seat has one stance or none: `state.stances`, the `stance` action (the system's only — `not_a_seat`
   from anyone else; no prompt offers it), `StanceSet` (public; 16's first build's `Shielded` is still folded, never
@@ -229,10 +226,7 @@ before the bot sees it.
   doesn't change, so without a spear every draw is what it was. `view.speared` puts 🔱 on the board. `seatRoles` gives
   🔮 透視 who holds what (`out` once dead). No rules-version bump: a game without them plays as before.
 
-**The review before P6's gaps** ([14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md),
-2026-10-06) are **fixed on `fix/p5-review`** — the invariants above: the confirmed pick off the prompt (F6), the host's
-night controls (F2, F4, F5), anyone's aim (F10), leaving (F9), self-votes (F15) and no election after a decided night
-(F16). The role-specific refusal words (F7) stay in `copy.ts`, marked `secret`: the runner shows them online only, and
+The role-specific refusal words (F7) stay in `copy.ts`, marked `secret`: the runner shows them online only, and
 in person in the seat's 👁.
 
 **The two-account live check's gaps** ([15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md),

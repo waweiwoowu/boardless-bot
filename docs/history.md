@@ -121,6 +121,11 @@ decided: online stays without decoys by default, and the owner turns 🌙 夜晚
 checks passed (the last on 2026-10-06), the branch is merged, and **`v0.1.0-alpha.4` is tagged** on its merge commit
 (`c0db0cb`) — the build `@BoardlessBot` runs since the same day (it had been on the branch's `017a476`, before ⚡).
 
+Two moments of that check stayed in Werewolf's guide until the guides audit's G7 moved them here: the owner asked for
+the bump in so many words — "there should be some messages after 白狼王, 騎士, or even 獵人 activated their 技能" — without
+spamming the room; and on a second look the same day the knight saw only 💥 in the election, so ⚡'s screen became the
+opener's own.
+
 ## The review before P6 (2026-10-06)
 
 **The review before P6** ([14](../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md),
@@ -137,6 +142,10 @@ screen; in person a secret refusal worded alike, its reason in 👁; the host's 
 with 🚪, Avalon's evil team names Merlin for a departed Assassin — and left out of the statistics; anyone's aim at a
 death step; self-votes a house rule; no election after a decided night; 644 tests in 36 files; the alphas' images
 named (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`); merged (PR #19, `7b86295`).
+
+Werewolf's guide listed its fixes by the review's findings until the guides audit's G7 moved the list here, each a
+rule of the guide since: the confirmed pick off the prompt (F6), the host's night controls (F2, F4, F5), anyone's aim
+(F10), leaving (F9), self-votes (F15) and no election after a decided night (F16).
 
 ## The two-account live check (2026-10-06 – 2026-10-11)
 
