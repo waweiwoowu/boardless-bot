@@ -1,6 +1,6 @@
 # apps/bot/src/tables — AGENTS.md
 
-`TableService` is a facade over its parts (N4), as `GameRunner` is: each gets the shared context
+`TableService` is a facade over its parts, as `GameRunner` is: each gets the shared context
 (`shared.ts`'s `TableParts`). N6's 🤖 menu is a part of its own (`ai/lobby.ts`), not a branch in `lobbyAction`.
 
 ## Map
@@ -43,20 +43,20 @@ Its files: the `tables/` lines of [the bot's layer map](../../AGENTS.md#layer-ma
 - **A settings group** (`SettingField.group`: Avalon's 自訂 roles) is one blue button on ⚙️ (`g<i>`, the group's
   first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️. Its
   buttons go two a row only while every label fits half a phone's row (`labelWidth` ≤ 20: a CJK character counts
-  two), else one each (`fitted`) — Werewolf's house rules were cut short (the owner's second live check).
+  two), else one each (`fitted`) — Werewolf's house rules were cut short.
 - **A stepper** (`SettingField.stepper`, Q29: the timers): a row `➖ (d<i>) · the field (s<i>) · ➕ (u<i>)`. ➖ / ➕ move one
   value along the list and stop at its top and — ➖ — **above its first value** (0, 不限時), which **only the middle
-  button sets** (the owner's check, 2026-10-09); pressed again it gives back the value from before (`untimed`, in
+  button sets**; pressed again it gives back the value from before (`untimed`, in
   memory, kept across games, forgotten with the mode or the table: Q32), else the mode's default. An unknown stored value stays put under
   ➖ / ➕. A submenu with a stepper gives every field its own row.
-- **A typed setting** (`SettingField.text`, P6b: 誰是臥底's 🎨 自訂主題): its button (`s<i>`) draws the question on the
+- **A typed setting** (`SettingField.text`: 誰是臥底's 🎨 自訂主題): its button (`s<i>`) draws the question on the
   host's card (`{kind: 'text'}`, the game's `settingHint` under it, 🗑️ `x<i>` to clear) and the host's next message
   within 5 minutes is the value (`settingTyped`, before a move or table talk; trimmed, one line, at most `max`
   characters, else refused with why and the wait kept); a command or leaving the question forgets the wait; the
   middleware logs that message as `(a typed setting)`. **What a setting needs** (`SettingField.needs`): the table service
   offers `capabilities` (core: `llm` with the local LLMs); a field whose need is missing is left out (`shownFields`) and
   read as its default (`settingsOf`).
-- **A start that waits** (P6b): when `runner.prepare` returns a promise (a custom theme's batch), ▶️ is answered at once,
+- **A start that waits:** when `runner.prepare` returns a promise (a custom theme's batch), ▶️ is answered at once,
   every card says `🎲 AI 正在照主題出題…` (`preparing`, in memory), a second ▶️ is told to wait, and when the promise
   settles the game starts (`afterPrepare` → `start(…, prepared)`) — **only if the table is as the host left it**: the same
   step (no seat change), the same settings, still theirs, still between games; else the card is drawn again. The start's
@@ -72,7 +72,7 @@ Its files: the `tables/` lines of [the bot's layer map](../../AGENTS.md#layer-ma
 - **Confirmations** (leave mid-game, end the game, close the table) are answered by state, not step: a game's phase
   may move on while the player reads the question. So is 📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at
   the table: a record doesn't go stale with the seats, and ▶️ on a new game's role card (`h:…:ready`). The exception is ⏭️'s question (`skipok`): it is about
-  this phase, so it carries the step. **An answered question is deleted** (`settle`; the owner's second live check:
+  this phase, so it carries the step. **An answered question is deleted** (`settle`;
   "好的。" after every ⏭️ was spam) — what it did shows on the board, the card or a message of its own; a cancel is a
   popup, and a ⏭️ question its phase overtook goes too, with the expired popup.
 
@@ -83,7 +83,7 @@ Its files: the `tables/` lines of [the bot's layer map](../../AGENTS.md#layer-ma
   the runner's `talk` routes it (the game's `talk`: Avalon's evil team only hears itself during the assassination,
   labelled by `GameUi.channel`). One message per player per second (a send per seat each), cut at 500 characters,
   never stored, never logged (the middleware masks it). In person the router answers with its usual pointer.
-- **👍 / 👎 for 誰是臥底's pair** (07 §5.5, P6a): at a finished table whose last game finished with a pair
+- **👍 / 👎 for 誰是臥底's pair** (07 §5.5): at a finished table whose last game finished with a pair
   (`games.pair_id`), the post-game card of **each player who played it** says the words ("🔤 上一局的詞：牛奶／豆漿——
   好玩嗎？") and carries 👍 好玩 · 👎 不好玩 (`wp:<code>:<gameId>:u|d`, answered by state: the game must still be the
   table's latest, and the presser in its `game_players`), ✓ on their rating; the same button again takes it back.

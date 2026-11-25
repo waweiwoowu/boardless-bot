@@ -11,7 +11,7 @@ Its files: the `dev/` lines of [the bot's layer map](../../AGENTS.md#layer-map-a
 
 ## Rules
 
-**🎭 a pinned role, 矛盾 (🛡️ the shield, 🔱 the spear) and 🔮 透視** (2026-10-12, [16](../../../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)),
+**🎭 a pinned role, 矛盾 (🛡️ the shield, 🔱 the spear) and 🔮 透視** ([16](../../../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)),
 built with the same guards — `buildCore` makes the preferences (`DevPrefs`), the table service's `dev` and the runner's
 `devOwner` and `devSight` only alongside `DevTools`:
 - **The owner's preferences** (`dev/prefs.ts`): a role pinned per game, the 矛盾 狼人殺 games start with (`stance`:

@@ -79,8 +79,8 @@ of the bot outside it; `copy/` free of services, the store and the runtime. A fa
   (or any file loading) to a module the tests import: it would pour the developer's `.env`, with the live token,
   into every test run.
 - **Fail loud, never guess:** every helper throws on a value it can't read (`APP_ENV=production`,
-  `WHITELIST_ENABLED=ture`, `HEALTH_PORT=80x`, an unknown `TZ`, a non-numeric id, `TABLE_CODE_DIGITS=3`). Unlike the
-  reference's, `boolEnv` refuses a typo: a mistyped `WHITELIST_ENABLED` must not open an invite-only bot.
+  `WHITELIST_ENABLED=ture`, `HEALTH_PORT=80x`, an unknown `TZ`, a non-numeric id, `TABLE_CODE_DIGITS=3`).
+  `boolEnv` refuses a typo: a mistyped `WHITELIST_ENABLED` must not open an invite-only bot.
   `DEV_FAKE_PLAYERS=true` with `APP_ENV=prod` is refused too.
 - **`APP_ENV` is `dev | staging | prod`**; every key, its default and its phase: [`docs/configuration.md`](../../docs/configuration.md).
 - `loadConfig({root, platform})` resolves a relative `DATA_DIR` against the root, never the cwd; both options exist
@@ -125,11 +125,10 @@ there).
 - **Telegram's limits:** callback data ≤ 64 bytes, text ≤ 4096 characters (`message-limit.ts` splits longer output),
   popups ≤ 200 characters, ~30 messages a second overall (the outbox paces itself: `OUTBOX_MAX_CALLS_PER_SEC`).
 - **Middleware order:** (1) reach — a sender who isn't on the deny-list and isn't a bot, in a **private** chat;
-  everything else is dropped without a reply (another bot can't play, and a reply to it only gets a 403: P1's live
-  run). An update from **the bot itself** is Telegram's "pinned a message" notice after a pin: deleted through the
-  outbox (`outbox.delete`), unlogged — P1 and P2 logged it as "another bot"; (2) one log line per message or press ("no `tapped` line = the update never arrived"), with a game
+  everything else is dropped without a reply (another bot can't play, and a reply to it only gets a 403). An update from **the bot itself** is Telegram's "pinned a message" notice after a pin: deleted through the
+  outbox (`outbox.delete`), unlogged; (2) one log line per message or press ("no `tapped` line = the update never arrived"), with a game
   button's choice, text typed at a playing table, and any command there the bot doesn't read itself (a game's move:
-  "(command at a playing table)", `isBotCommand`) masked — and a host's typed setting ("(a typed setting)", P6b: a custom
+  "(command at a playing table)", `isBotCommand`) masked — and a host's typed setting ("(a typed setting)": a custom
   theme is words a group wrote about itself); (3) the caller — `users.seen()`, the language, the invite
   gate. Then the app (`app.text`, `app.press`, `app.nonText`).
 - **Never await slow work in a handler.** The app dispatches synchronously and the outbox sends afterwards; a button's
@@ -159,18 +158,18 @@ there).
 - **Fatal Telegram errors end the process** with one `FATAL:` line and exit code 1: getMe failing (a revoked token,
   no network) and polling stopping (401, or 409 = another poller on the token). Docker's restart policy retries.
 
-### Operations (P3)
+### Operations
 
 - **Backups** (`ops/backup.ts`): the minute timer in `index.ts` (and the boot) calls `tick()`; a backup is due when none
   was taken since the current backup day began (04:00 in `TZ`), read from the file names (UTC times), so a restart
   neither skips a night nor takes two. `store.backup()` is better-sqlite3's online backup. Rotation deletes those
   older than `BACKUP_KEEP_DAYS`, never the newest. Built only when `buildCore` gets a `backupDir` (the process,
   not the tests).
-- **The external heartbeat** (P7, `ops/heartbeat.ts`): with `HEARTBEAT_URL`, `index.ts` starts a `Heartbeat` once long
+- **The external heartbeat** (`ops/heartbeat.ts`): with `HEARTBEAT_URL`, `index.ts` starts a `Heartbeat` once long
   polling starts; every `HEARTBEAT_INTERVAL_SECONDS` it GETs the URL **only while `isHealthy`** (`/health`'s 200), so a
   deaf bot falls silent and the outside monitor alerts. One ping at a time, 10 s each; the first failure and the
   recovery are logged, never every minute; the URL's host only, anywhere (the path lets anyone ping). `/health`'s
-  `heartbeat`. **Telegram's errors by kind** (P7, 17 O9): `countApiCalls` names each failure `<method> <code>:
+  `heartbeat`. **Telegram's errors by kind** (17 O9): `countApiCalls` names each failure `<method> <code>:
   <description>` (numbers as `#`) into `metrics.telegramErrorKinds` (30 kinds at most, then `other`) and logs a kind the
   first time it is seen since the boot.
 - **Maintenance mode** (`/admin pause`): the table service refuses `/new` and starting a game, in memory (a restart
@@ -188,13 +187,13 @@ there).
   pairs left that the table hasn't played lately, the pool writes one batch (`WordPool.writeTheme`, 30 s at most);
   never rejects. The source then deals one of the theme's pairs (`theme` in the content), or the list's when none is
   left (`missedTheme`, which the start says).
-- **The word pool (P6b, `words/pool.ts`):** with the local LLMs (`CoreOptions.wordLlm`, built by `index.ts` only), every
+- **The word pool (`words/pool.ts`):** with the local LLMs (`CoreOptions.wordLlm`, built by `index.ts` only), every
   category × difficulty cell keeps `WORDGEN_POOL_TARGET` pairs nobody has been dealt; below half, a cell is refilled —
   the smallest first (wordgen's `nextRefill`) — one call at a time, a 2 s gap, 1/5/15/60 min of waiting after a failure,
   6 h for a cell whose batch added nothing; kicked at boot and after each deal (`onDealt`). `stop()` (the shutdown)
   cancels the call in flight, writes nothing after it, and leaves a theme's waiting start pending for good. Its log names
   cells and counts — never a word, never a theme.
-- **The local LLMs (P6b, `words/llm.ts`):** `index.ts` builds them from `WORDGEN_LLM_*` (`wordLlmFrom`: the OpenAI SDK,
+- **The local LLMs (`words/llm.ts`):** `index.ts` builds them from `WORDGEN_LLM_*` (`wordLlmFrom`: the OpenAI SDK,
   no retries of its own, thinking off) and hands them to `buildCore` — nothing else does, so the tests never reach
   one. The banner's `words` line names both servers and the pool; a primary without a fallback is a
   warning; each server's `/models` is asked in the background (`checkWordModels`, 5 s probes) and a model it doesn't
@@ -221,11 +220,11 @@ there).
   repositories; `store.transaction(fn)` groups writes.
 - **Migrations are additive and append-only** (`store/migrations.ts`): one per `user_version`, 1, 2, 3… with no gaps,
   each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
-  v1 (P0) is `users` and `audit`; v2 (P1) adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`;
-  v3 (after P2's live checks) `tables.public`; v4 (the two-account live check's Q31) `tables.art` and `games.art` —
+  v1 is `users` and `audit`; v2 adds tables, seats, games, `game_events`, `game_players`, `ui_messages` and `users.active_table_id`;
+  v3 `tables.public`; v4 `tables.art` and `games.art` —
   unused since the role-images redesign removed the art styles: nothing writes or reads them, they stay (additive);
-  v5 (P6a) `word_pairs`, `games.pair_id` (the pair a 誰是臥底 game was dealt) and `pair_ratings` (👍/👎 per player and
-  game); v6 (P6b) `word_pairs.theme` — a custom theme's pairs, which every query of the general deck leaves out.
+  v5 `word_pairs`, `games.pair_id` (the pair a 誰是臥底 game was dealt) and `pair_ratings` (👍/👎 per player and
+  game); v6 `word_pairs.theme` — a custom theme's pairs, which every query of the general deck leaves out.
 - **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
   (D10), inside the commit that resolves the secret.
 - `migrate()` **refuses** instead of guessing: a database newer than the build (a rollback onto newer data) and a
@@ -244,8 +243,8 @@ there).
 200 only while long polling is alive (`telegram: polling` and a successful `getUpdates` within 90 s), else 503 with
 `status: degraded`. The body names the build (`version`, `revision`) and its runtime (`node`, which CI's boot check
 compares with `.nvmrc`; the boot banner says it too), `appEnv`, the bot, `db.schemaVersion`, the open
-tables and games, the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`
-(P3), and the metrics. Without a token it
+tables and games, the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`,
+and the metrics. Without a token it
 is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a dev host it listens on
 `127.0.0.1` only.
 
@@ -271,7 +270,7 @@ is 503 with `telegram: disabled` — exactly what CI's token-less image boot ass
   byte with its `.out` file. A change to what any player sees changes one: rewrite them only on purpose
   (`UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts`) and review the diff like code. They
   ran in `apps/console` until 0.2.0 retired it; the runner keeps its seeds (`console-1`, …), so the deals stay.
-- **The offline bot** ([`test/helpers/offline-bot.ts`](test/helpers/offline-bot.ts), ported from the reference):
+- **The offline bot** ([`test/helpers/offline-bot.ts`](test/helpers/offline-bot.ts)):
   `new Bot('TEST:TOKEN', {botInfo})` skips getMe, a transformer answers and records every API call, and
   `bot.handleUpdate()` drives the handlers. `bot.test.ts` wires it to the full core and the Telegram transport.
 - A hand-built command update needs its **`bot_command` entity** (`textUpdate` adds it).
