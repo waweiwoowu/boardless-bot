@@ -333,7 +333,8 @@ written grant for sessions, with no runtime code changed.
   30,000 characters.
 - **G7**, one guide a pull request: Werewolf's first (PR #55) — its rules grouped and each a
   sentence, a check and a why, its history here, its traps in Gotchas, the root's rules left to the root; then the
-  bot's (PR #56), with guides for `words/` and `art/`; then the engine's (`docs/tighten-engine-guide`).
+  bot's (PR #56), with guides for `words/` and `art/`; then the engine's (PR #57), what a new setting must do said in
+  one place; then Avalon's (`docs/tighten-avalon-guide`).
 
 ## The test count
 
