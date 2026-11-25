@@ -134,6 +134,8 @@ refuses it in prod and the bot registers it only outside prod. Keep it small: it
   (Avalon refuses the eyes-closed script online); a field's `shown(settings)` hides it from the menu and the settings
   line when it doesn't apply (Avalon's role toggles outside 自訂); fields with the same `group` get one button on the
   menu and a submenu of their own, labelled `settingLabel(group)`, and stay off the settings line.
+- **A new setting goes at the end of `fields`,** a role's toggle too: a ⚙️ button carries its field's index (`s<n>`,
+  `apps/bot/src/tables/menus.ts`). Why: a menu still on screen after a deploy keeps pointing at the same fields.
 - **Typed settings and what a setting needs (P6b):** a field with `text: {max}` is typed by the host — its button asks
   (with the UI's optional `settingHint` as examples), the host's next message is the value, `null` clears it; `values`
   is unused, and the schema must accept a string or null (with `.catch`). A field with `needs` (`llm`) applies only where

@@ -43,6 +43,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   `src/runtime/`, `src/tables/` and `src/dev/`; every package guide in five sections, Map, Rules, Gotchas, Tests and
   Read more; each game's `CLAUDE.md`, and the runtime's, also loads the engine's guide; `pnpm docs:check` fails on a
   guide over 30,000 characters.
+- **Werewolf's guide tightened** (`docs/tighten-werewolf-guide`, G7 of the guides audit, its first guide): the rules
+  grouped by the game's moments, each a bold sentence, the test that checks it and why; the history moved to
+  `docs/history.md`, the traps to Gotchas with their symptoms, and the root's rules left to the root. "A new setting
+  goes at the end of `fields`" is said once, in the engine's guide, which every game loads.
 - **CI spends about half the Actions minutes (`ci/fewer-actions-minutes`).** The repository is private, and the
   account's $12 monthly allowance (2,000 Linux minutes, shared by every private repository) ran out on 2026-09-29 and
   2026-10-28. Half of this repository's bill was GitHub rounding each short job up to a minute, and the post-merge runs
