@@ -26,6 +26,8 @@ Traditional dictionaries, built on first use). The bot keeps the pairs in SQLite
 
 ## Rules
 
+### The static list and the pick
+
 - **The list is written for this bot**, by hand (the AI pairing session, 2026-10-14) against 07 §5.1 — not copied from
   a website: the same category, everyday, familiar to Taiwanese players (捷運, 機車, 便利商店, 悠遊卡 — never 地鐵,
   出租車, 土豆), many shared traits but a difference you can describe. Taste is the curator's; **the owner and the
