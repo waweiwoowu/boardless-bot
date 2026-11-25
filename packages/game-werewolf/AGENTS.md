@@ -33,10 +33,12 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **In person every living player gets the same night prompt (S4)** while decoys are on (the in-person default): the
   same words, a button per living seat, 🙅, ✅, the 👁 row (`peek: true`), and the same toast for every pick and every
   ✅. What a pick means — kill, protect, check, save, poison, or a "suspect" that does nothing — is only in the role's
-  👁. Check: `ui.test.ts`, the night prompt. Why: a glance at a neighbour's phone must tell nothing.
+  👁. Check: `ui.test.ts`, the night prompt (each role's screen, side by side), and `properties.test.ts`, the same
+  night prompt (every living seat, through random games). Why: a glance at a neighbour's phone must tell nothing.
 - **A pick a role may not make gets a secret popup, never a missing button** (the guard on last night's player, the
   witch before the wolves have decided). The role-specific refusal words (F7) stay in `copy.ts`, marked `secret`: the
-  runner shows them online only, and in person in the seat's 👁.
+  runner shows them online only, and in person in the seat's 👁. Check: `rules.test.ts`, the guard and the night in
+  person.
 - **The night prompt's line about 👁 names every role it keeps up to date** (the wolves, the witch, the seer). Why: a
   line naming only the reader's role would be a secret in a message's text.
 - **Every night pick is confirmed with ✅, and final once confirmed:** a pick (`night`) can change until the seat's
@@ -66,8 +68,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **The two-part night** (Q27; `twoPart`, a house rule, on by default in person, only with decoys): **every living
   seat's first pick is its role's move** — the witch's a suspect, no `witch_wait` — kept in `night.first` (dawn,
   `nightRecord` and the suspects read `rolePick`). Once the pack decides (`packDecides`: the last wolf's ✅,
-  `WolvesDecided`, a wolf taken out), `openPartTwo` gives everyone through the first part, and a wolf the deadline
-  overtook, the second at once: two questions each (`night.answered` counts 0–3), the witch's antidote then poison
+  `WolvesDecided`, a wolf taken out), `openPartTwo` at once gives the second part to everyone through the first, and
+  to a wolf the deadline overtook: two questions each (`night.answered` counts 0–3), the witch's antidote then poison
   every night. A deal without the setting plays in one part: no rules-version bump. Check: `rules.test.ts`, the
   two-part night.
 - **A second-part step whose potion the witch can't use is a guess, like anyone's** (Q33): the antidote's when
@@ -206,10 +208,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   decides), the speeches pass its turn (the last one opens the vote), the vote drops it as voter and candidate (a
   ballot for it is cast again; the last ✅ reveals), the election reveals the runs or elects a lone candidate, a
   sheriff gone at the order's choice starts the speeches, an idiot sheriff gone at his badge step loses it.
-- **A change to what the events mean is a new rules version** (now 4: the sheriff, the self-destruct, the advanced
-  roles, `Aimed`/`Shot` for every shooter; 3: the vote's confirmation, the witch's two questions, the night's
-  defaults in `DefaultsApplied`; 2: the night's confirmation). Why: a game in progress at the deploy ends with a
-  notice instead of replaying wrongly, and the stats rebuild skips the older games.
+- **A change to what the events mean is a new rules version** (`rulesVersion` in `rules.ts`; now 4: the sheriff, the
+  self-destruct, the advanced roles, `Aimed`/`Shot` for every shooter; 3: the vote's confirmation, the witch's two
+  questions, the night's defaults in `DefaultsApplied`; 2: the night's confirmation). Why: a game in progress at the
+  deploy ends with a notice instead of replaying wrongly, and the stats rebuild skips the older games.
 - **Every role in `ROLES` needs its placeholder** in `assets/` beside `src/` (`manifest.json`, `roles/<role>.png` —
   replace a file under the same name — and `CREDITS.md`). Check: the bot's assets test.
 - **The role pictures are in the repo's `art/werewolf/roles/<role>/`:** `GameDef.art` names its folders — `ROLES`,
