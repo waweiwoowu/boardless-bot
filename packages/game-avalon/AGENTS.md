@@ -6,14 +6,17 @@
 ## Map
 
 ```
-src/roles.ts      the roles, good/evil per count, team sizes, the two-Fail quest, who knows what (05 §2–§3)
+src/roles.ts      the roles, good/evil per count, team sizes, the two-Fail quest, who knows what (05 §2–§3);
+                  ROLES, RESERVED_ROLES and EXTRAS, the role art's names
 src/settings.ts   the table's settings (zod), the presets, 基本版 and 自訂 compositions, validation, the ⚙️ menu
 src/rules.ts      the decider: state, events, decide/evolve, phase, prompts, outcome, typed input,
-                  autoplay (fake players), secret, scrub (D10), stats
+                  autoplay (fake players), secret, scrub (D10), stats; rulesVersion
 src/view.ts       what a viewer may know: AvalonView and LadyView, and view() (an AI seat's input too)
 src/copy.ts       role and team names, settings words, refusals, /rules, the eyes-closed script
 src/ui.ts         the screens: board (with the quest log), the vote section, prompts, announcements, role card,
                   👁, review, record
+src/index.ts      the GameDef: the rules, the screens, assets/ and the role art
+assets/           the placeholders: manifest.json, roles/<role>.png, CREDITS.md
 ```
 
 It depends on `@boardless/engine` (and zod) only, and is imported **built** (`dist/`): `pnpm build` after a change,
@@ -21,108 +24,149 @@ before the bot sees it.
 
 ## Rules
 
+A rule's "Check:" is a file in `test/` and the test, or its `describe`, that holds it; "the bot's" is in
+`apps/bot/test/`.
+
 ### What every seat sees
 
-- **Quest cards are never attributed (D10, S8).** A card's value is in the state only until its quest resolves;
+- **Quest cards are never attributed (D10, S8):** a card's value is in the state only until its quest resolves.
   `QuestResolved` keeps the number of Fails, the state drops the cards, and `scrub` erases every value from the stored
   log in the same commit; a game **ended early** mid-quest has the cards already played erased in the commit that ends
-  it (`scrubEnded`, R26; and at boot for games an older build ended). No view holds a card — not the member's own, not the omniscient one — and nothing the member
-  sees afterwards (the retired prompt, the toast) says which card it was. **A card is final on the tap**: only an evil
-  player could ever change one, so a second card event from a seat would mark it evil.
-- **The same quest prompt for every member (S4).** Good and evil members get identical buttons and text; a good
-  player's Fail is refused by `decide` with a `secret` rejection: never logged, and in person worded like any secret
-  refusal, the reason in the seat's 👁.
-- **The board is public (S4).** It shows the quests, the sizes, the leader, the team and who has voted or played —
+  it (`scrubEnded`, R26), and at boot for games an older build ended. No view holds a card, not the member's own nor
+  the omniscient one, and nothing the member sees afterwards (the retired prompt, the toast) says which card it was.
+  Check: `properties.test.ts`, no stored event, state or view holds a quest card once its quest resolved;
+  `rules.test.ts`, the log. Why: a card tied to a seat would say who is evil.
+- **A card is final on the tap** (`card_played`). Check: `rules.test.ts`, quests. Why: only an evil player could ever
+  change one, so a second card event from a seat would mark it evil.
+- **Every member gets the same quest prompt (S4),** good or evil: identical buttons and text, before and after the
+  card. A good player's Fail is refused by `decide` with a `secret` rejection (`good_must_succeed`): never logged, and
+  in person worded like any secret refusal, the reason in the seat's 👁. Check: `properties.test.ts`, the same quest
+  prompt for good and evil members; `ui.test.ts`, before and after the card.
+- **The board is public (S4):** it shows the quests, the sizes, the leader, the team and who has voted or played —
   never how, and never anything a role knows. What a role knows (Merlin's evil players, Percival's candidates, an evil
   role's partners, and what to keep in mind: "莫德雷德不在名單上"…) is in the 👁 popup only (`peek`, seat numbers, ≤ 200
-  characters); the role card holds no secret and reads the same for every role — "本局角色：…" (every role in play)
-  included.
-- **The section and the quest log are public too (S4):** the vote section (the last revealed proposal, titled 📊 上次投票結果 and, once
-  its quest is over, ending with how it went) and the
-  board's quest log (every quest's Fail count, its leader and team, a card the deadline played, the Lady's use after
-  it) look the same for every role; a test checks it. Results are not
-  announced as new messages, and **every prompt is deleted when its phase ends** (`retired` → null): a member's quest
-  prompt, once the card is in, stays without buttons — the same for every member, whichever card — until then.
-- **The leader's draft and the Assassin's pick are theirs alone** until confirmed; votes are secret until the last is
-  in; the omniscient view exists only once the game is over (S2), and then every view shows every role.
-- **The team's ✅** is plain until the draft has the team's size, green then — never grey (Q20: Telegram Web can't show
-  it); a press before gets `decide`'s `team_size` refusal, the count it needs.
+  characters). Check: `ui.test.ts`, the board is public; role cards and the 👁 popup.
+- **The role card holds no secret and reads the same for every role,** "本局角色：…" (every role in play) included.
+  Check: `ui.test.ts`, role cards and the 👁 popup, the same text for every role.
+- **The vote section and the board's quest log look the same for every role (S4):** the section is the last revealed
+  proposal, titled 📊 上次投票結果, ending with how its quest went once that is over; the quest log lists every quest's
+  Fail count, its leader and team, a card the deadline played, and the Lady's use after it. Results are not announced
+  as new messages. Check: `ui.test.ts`, the vote section and the quest log, the same for every role.
+- **Every prompt is deleted when its phase ends** (`retired` → null), and a member's quest prompt, once the card is
+  in, stays without buttons until then, the same for every member whichever card. Check: `ui.test.ts`, the same quest
+  prompt before and after the card. Why: the section shows the outcome.
+- **A voter's prompt shows their own vote until the reveal,** as the review left it (14). Check: `ui.test.ts`, the
+  voter's own vote until the reveal, then the prompt deleted.
+- **The leader's draft and the Assassin's pick are theirs alone until confirmed, and votes are secret until the last is
+  in;** the omniscient view exists only once the game is over (S2), and then every view shows every role. Check:
+  `properties.test.ts`, secrecy; `rules.test.ts`, the vote.
+- **The team's ✅ is plain until the draft has the team's size, green then** — never grey (Q20: Telegram Web can't
+  show it); a press before gets `decide`'s `team_size` refusal, with the count it needs. Check: `ui.test.ts`, the
+  leader taps seats and confirms; `rules.test.ts`, team building.
 
 ### The rounds
 
-- **Phases move the step** (`team:R-A`, `vote:R-A`, `quest:R`, `lady:R`, `assassin`, `over`): picking seats, voting
-  and playing cards don't, so nobody's buttons go stale mid-phase.
-- **Taking a team back (the friends' house rule):** during the vote the leader's prompt also offers
-  ↩️ (`withdraw`, arg `w`), once per leader's turn (`withdrawn`), until the last vote is in. `TeamWithdrawn` sends the
-  stage back to `team:R-A` with the team as the draft: the proposal is dropped (the next keeps its number — no
-  rejection), its votes are never revealed, and `withdrawals` keeps the public record (📜 本局紀錄: "↩️ 撤回"). The
-  vote prompts are deleted like any finished prompt; the re-proposed team's vote prompt says what happened. Fake leaders never use it. A state
-  from before has neither field and offers it.
-- **Typed votes in person only (Q23):** the deal records the mode (`Dealt.mode`; absent in a log from before 2026-10-06 =
-  in person), and online `parseText` reads no vote — a word is table talk; the online vote prompt says to vote with the
-  buttons. The leader's typed team and the Assassin's typed seat are read in both modes.
-- **Deadlines and defaults (05 §4):** with `timers` on (the online default) every stage has a deadline counted
-  from its start (`at` on the events that open a stage; a log from before P3 has none, and no deadline). At the
-  deadline (`timeout`), at the host's ⏭️ or for seats that left (`skip`), whoever the stage awaits gets the default:
-  the leader's picks filled up (themselves, then clockwise), a missing vote **not an approval**, a missing card
-  **Success**, the Lady's or the Assassin's pick confirmed — with none, the Lady unused (she stays) and the
-  assassination missed (`assassin_timeout`). `DefaultsApplied` records who and why, publicly (the board showed whom
-  the table waited for), and the sections and the end say it. A defaulted member plays no card event, so the card
-  count of a quest is its team minus its defaulted seats. `skipText` never names the Assassin nor says whether a
-  pick was made.
+- **A phase moves the step:** `team:R-A`, `vote:R-A`, `quest:R`, `lady:R`, `assassin`, `over`; picking seats, voting
+  and playing cards don't. Check: `rules.test.ts`, phases and prompts. Why: nobody's buttons go stale mid-phase.
+- **Avalon's callback namespaces:** `t` (the team), `v` (the vote), `q` (the quest), `ld` (the Lady: `l` is the bot's
+  `/lang` picker), `a` (the Assassin).
+- **The leader may take a team back once per turn** (the friends' house rule; `withdraw`, a table setting, on by
+  default): during the vote the leader's prompt also offers ↩️ (arg `w`), until the last vote is in. `TeamWithdrawn`
+  sends the stage back to `team:R-A` with the team as the draft: the proposal is dropped (the next keeps its number: no
+  rejection), its votes are never revealed, and `withdrawals` keeps the public record: `history()` (📜 本局紀錄:
+  "↩️ 撤回") lists a round's take-backs and proposals in the order they happened. The vote prompts are deleted like
+  any finished prompt; the re-proposed team's vote prompt says what happened. Fake leaders never use it. A state from
+  before has neither `withdrawn` nor `withdrawals`, and offers it. Check: `rules.test.ts`, taking a team back;
+  `ui.test.ts`, a round's take-backs in order.
+- **Votes are typed in person only (Q23):** the deal records the mode (`Dealt.mode`; absent in an older log, which
+  played in person), and online `parseText` reads no vote: a word is table talk, and the online vote prompt says to
+  vote with the buttons. The leader's typed team and the Assassin's typed seat are read in both modes. Check:
+  `rules.test.ts`, no vote read online. Why: at an online table, typed text is talk.
+- **With `timers` on (the online default), every stage has a deadline counted from its start (05 §4):** `at` on the
+  events that open a stage; an older log has none, and no deadline. Check: `rules.test.ts`, deadlines and defaults,
+  one per stage.
+- **Whoever a stage awaits gets its documented default** at the deadline (`timeout`), at the host's ⏭️ or for seats
+  that left (`skip`): the leader's picks filled up (themselves, then clockwise), a missing vote **not an approval**, a
+  missing card **Success**, the Lady's or the Assassin's pick confirmed — with none, the Lady unused (she stays) and
+  the assassination missed (`assassin_timeout`). `DefaultsApplied` records who and why, publicly, and the sections and
+  the end say it; `skipText` never names the Assassin nor says whether a pick was made. Check: `rules.test.ts`,
+  deadlines and defaults; `ui.test.ts`, defaults told, never silent. Why: the board showed whom the table waited for.
 - **Rules live in `decide` only.** The prompts are the allow-list a press is looked up in; the UI never decides
-  legality (the 🗡️ confirm shows once a target is picked, but `decide` refuses `assassinate` without one).
-- **The end:** `summary` is the review alone, ending with the hint to its 📜 本局紀錄 (the runtime's button on that
-  message, Q28); the vote track is no longer sent.
+  legality: the 🗡️ confirm shows once a target is picked, but `decide` refuses `assassinate` without one
+  (`no_target`). Check: `rules.test.ts`, the assassination.
+- **The end's `summary` is the review alone,** ending with the hint to its 📜 本局紀錄 (the runtime's button on that
+  message, Q28); no vote track is sent. Check: `ui.test.ts`, the record.
 
 ### The Lady, the Assassin and a seat that leaves
 
-- **The Lady of the Lake:** who holds her, who has held her and who examined whom are public; the holder's pick
-  is theirs alone until confirmed, and **what she showed is in the holder's view only** — in their 👁 popup; the
-  holder's message names whom they examined (`peek: true`, so it carries 👁) — until the game is over. The result is never
-  in an event: `LadyExamined` names the two seats, and the view derives the loyalty from the roles. Her prompt's
-  namespace is `ld` (`l` is the bot's `/lang` picker). A state saved before P3 has no `lady` field: it plays as a
-  table without her.
-- **A seat that leaves (Q22):** `leave` → `SeatLeft` (public, `departed`); the outcome marks the seat `left` (no result
-  in the statistics). Whoever names Merlin is `assassinOf(state)`: the Assassin, else — the Assassin having left — the
+- **What the Lady showed is in the holder's view only, until the game is over:** in their 👁 popup; the holder's
+  message names whom they examined (`peek: true`, so it carries 👁). Who holds her, who has held her and who examined
+  whom are public; the holder's pick is theirs alone until confirmed. Check: `ui.test.ts`, the Lady: what she saw in
+  the 👁 popup only, never in a message.
+- **The Lady's result is never in an event:** `LadyExamined` names the two seats, and the view derives the loyalty
+  from the roles. Check: `rules.test.ts`, the Lady shows the holder alone what she saw (no event says good or evil).
+- **A state saved before the Lady has no `lady` field,** and plays as a table without her. Check: `rules.test.ts`, a
+  state saved before the Lady existed.
+- **A seat that leaves is recorded (Q22):** `leave` → `SeatLeft` (public, `departed`), and the outcome marks the seat
+  `left` (no result in the statistics). Check: `rules.test.ts`, a seat that leaves.
+- **Whoever names Merlin is `assassinOf(state)`:** the Assassin, else — the Assassin having left — the
   lowest-numbered evil seat still at the table (a departed Assassin's pick goes with them); with none left, three
-  successes stand. The view's `assassin` tells that seat itself during the assassination (its teammates never learn
-  which of them is the Assassin) and
-  everyone once the game is over; the stand-in's 👁 says so.
-- **The evil channel (05 §8):** at an online table, during the assassination an evil player's typed text reaches
-  the evil team only (Oberon included: it has just shown itself), labelled 😈; good players still talk to everyone.
-  The assassination's call — the same text for everyone, with 👁 for the evil team — says so aloud online: a rule,
+  successes stand. The view's `assassin` tells that seat itself during the assassination, and everyone once the game
+  is over; the stand-in's 👁 says so. Check: `rules.test.ts`, a departed Assassin's call passed on. Why: the evil team
+  never learns which of them is the Assassin.
+- **The evil channel (05 §8):** at an online table, during the assassination an evil player's typed text reaches the
+  evil team only (Oberon included: it has just shown itself), labelled 😈; good players still talk to everyone. The
+  assassination's call, the same text for everyone with 👁 for the evil team, says so aloud online. Check:
+  `rules.test.ts`, table talk; `ui.test.ts`, the Assassin called with the same text for everyone. Why: it is a rule,
   not a secret.
 
 ### Settings, pictures and the dev tools
 
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index, so a menu still on screen
   after a deploy keeps pointing at the same fields.
-- **Images:** `assets/` beside `src/` — `manifest.json`, `roles/<role>.png` (placeholders: replace a file under the same
-  name) and `CREDITS.md`; `index.ts` points `GameDef.assets` there, `roleImage` names `roles/<myRole>`. Every role in
-  `ROLES` needs its placeholder (a test checks). **The role pictures** are in the repo's `art/avalon/roles/<role>/`
-  (20261012_role-images): `GameDef.art` names its folders — `ROLES`, `RESERVED_ROLES` (`roles.ts`: Good and Evil
-  Lancelot, reserved for later) and `EXTRAS` (the card back, the Lady of the Lake, Excalibur). A new role takes its
-  reserved id, moved from `RESERVED_ROLES` into `ROLES` in the PR that builds it.
-- **The owner's pinned role** (dev only; [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)):
-  `setup` applies `SetupInput.dev.pins` with the engine's `pinRoles` after its shuffle — the first leader is drawn as
-  before, the deal recorded as dealt — and `composition` / `roleName` give the dev tools' 🎭 its choices; `seatRoles`
-  gives 🔮 透視 who holds what (the owner's board lists the fake players'). Avalon has no 矛盾.
+- **Every role in `ROLES` has its placeholder** in `assets/` (`roles/<role>.png`; replace a file under the same
+  name), listed in `manifest.json` and credited in `CREDITS.md`; `index.ts` points `GameDef.assets` there, and
+  `roleImage` names `roles/<myRole>`. Check: the bot's `assets.test.ts`, game images.
+- **The role pictures are in the repo's `art/avalon/roles/<role>/`** (20261012_role-images): `GameDef.art` names its
+  folders — `ROLES`, `RESERVED_ROLES` (`roles.ts`: Good and Evil Lancelot, reserved for later) and `EXTRAS` (the card
+  back, the Lady of the Lake, Excalibur). A new role takes its reserved id, moved from `RESERVED_ROLES` into `ROLES` in
+  the pull request that builds it. Check: the bot's `role-art.test.ts`, the ids.
+- **The owner's pinned role** (dev only, 16): `setup` applies `SetupInput.dev.pins` with the engine's `pinRoles` after
+  its shuffle — the first leader is drawn as before, the deal recorded as dealt — and `composition` / `roleName` give
+  the dev tools' 🎭 its choices; `seatRoles` gives 🔮 透視 who holds what (the owner's board lists the fake players').
+  Avalon has no 矛盾. Check: `rules.test.ts`, the owner's pinned role dealt to its seat.
 
 ## Gotchas
 
-None of its own; every game's: [the engine's](../engine/AGENTS.md#gotchas).
+- **A defaulted member plays no card event,** so a quest's card count is its team minus its defaulted seats, not its
+  size.
+- **The Assassin is a secret inside the evil team:** `assassin` in a view is for that seat alone until the game is
+  over. The secrecy property swaps roles between seats a viewer can't tell apart, and so catches a view that tells the
+  team which of them names Merlin.
+
+And every game's: [the engine's](../engine/AGENTS.md#gotchas).
 
 ## Tests
 
-`test/rules.test.ts` is 05 §11's matrix (tables, presets, knowledge per role, vote math, five rejections and the
-auto-approve variant, the two-Fail rule, assassination, typed input, autoplay, scrub, stats);
-`test/properties.test.ts` plays hundreds of random games with fast-check — termination, exact replay of the
-**erased** log, determinism, and secrecy: a flipped vote, a flipped quest card (hidden from everyone, the player too),
-the draft, the Assassin's pick, and roles swapped between seats a viewer can't tell apart; `test/ui.test.ts` checks
-that the board and the role card look the same for every role, popups fit in 200 characters, and English has no
-Chinese left in it.
+`pnpm --filter @boardless/game-avalon test` (no database); one file: `pnpm --filter @boardless/game-avalon exec
+vitest run test/rules.test.ts`. Each `describe` names what it checks:
+
+- `test/rules.test.ts`: 05 §11's matrix — the tables, the settings, the setup, who knows what, team building, the
+  vote, taking a team back, quests, the Lady, deadlines and defaults, table talk, the assassination, a seat that
+  leaves, typed input, fake players, the log, the stats, phases and prompts.
+- `test/properties.test.ts`: hundreds of random games with fast-check — termination, exact replay of the **erased**
+  log, determinism, no quest card once its quest resolved; secrecy: a flipped vote, a flipped quest card (hidden from
+  everyone, the player too), the draft, the Assassin's pick, and roles swapped between seats a viewer can't tell
+  apart; the same quest prompt for good and evil; a whole game at every count with the defaults.
+- `test/ui.test.ts`: the board and the role card the same for every role, the prompts, the vote section and the quest
+  log, the announcements, the record, the Lady, the defaults told, statistics in words, and the copy (popups within
+  200 characters, English with no Chinese left in it).
+
+The bot plays Avalon through the whole core in `apps/bot/test/avalon.test.ts`.
 
 ## Read more
 
-Design: [05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md).
+Design: [05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md). The review before P6:
+[14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); the dev tools:
+[16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md); the role pictures, and
+adding a role: [20261012_role-images](../../.tasks/analysis/20261012_role-images/07_adding-a-role.md).
