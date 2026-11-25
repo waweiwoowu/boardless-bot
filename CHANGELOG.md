@@ -47,6 +47,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   grouped by the game's moments, each a bold sentence, the test that checks it and why; the history moved to
   `docs/history.md`, the traps to Gotchas with their symptoms, and the root's rules left to the root. "A new setting
   goes at the end of `fields`" is said once, in the engine's guide, which every game loads.
+- **The bot's guides tightened** (`docs/tighten-bot-guides`, G7 of the guides audit): the word pairs', the word pool's
+  and the role art's rules leave the runtime's guide for new guides beside their code (`apps/bot/src/words/`,
+  `apps/bot/src/art/`), so a session editing them loads them; each rule a bold sentence, its test and why; the history
+  and the root's copies out.
 - **CI spends about half the Actions minutes (`ci/fewer-actions-minutes`).** The repository is private, and the
   account's $12 monthly allowance (2,000 Linux minutes, shared by every private repository) ran out on 2026-09-29 and
   2026-10-28. Half of this repository's bill was GitHub rounding each short job up to a minute, and the post-merge runs
