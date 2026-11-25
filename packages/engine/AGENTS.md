@@ -1,6 +1,7 @@
 # packages/engine — AGENTS.md
 
-`@boardless/engine`: what every game shares. Read the root [`AGENTS.md`](../../AGENTS.md) first.
+`@boardless/engine`: what every game shares — the contract a game implements and its UI half, the seeded RNG, speech
+turns, the registry, the test kit and the toy game.
 
 ## Map
 
@@ -17,9 +18,6 @@ src/dev.ts        pinRoles: the owner's pinned roles (🎭, dev only — 16), sw
 src/testkit/      @boardless/engine/testkit: playRandom, replay, assertHidden, assertPlainJson, deepEqual
 src/toy/          @boardless/engine/toy: 多數決, the dev-only toy game (decision Q9)
 ```
-
-Games depend on this package only; `apps/bot` depends on it and on the games. It is imported **built** (`dist/`, its
-`package.json` `exports`): `pnpm build` after a change, before the bot's tests see it.
 
 ### The toy game (`@boardless/engine/toy`)
 
@@ -83,9 +81,8 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   §9).
 - **Mark every refusal that would tell a role `secret`,** a typed command's too. In person the runner answers any
   secret rejection with the same words for everyone ("這一下沒有作用：按 👁 看為什麼") and keeps the reason for that
-  seat's next 👁, once; online it shows the game's words. A secret refusal is never logged. Check: the bot's
-  `werewolf.test.ts`, a secret refusal worded alike for everyone in person. Why: the refusal itself would say what the
-  seat is.
+  seat's next 👁, once; online it shows the game's words. Check: the bot's `werewolf.test.ts`, a secret refusal worded
+  alike for everyone in person. Why: the refusal itself would say what the seat is.
 
 ### Views, the end and statistics
 
@@ -216,12 +213,12 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   moved to the bottom.
 - **`retired` may return `null`:** the prompt is deleted when it closes, because a section already shows the outcome.
   Check: Avalon's `ui.test.ts`, the voter's own vote until the reveal, then the prompt deleted.
-- **What only this seat knows goes in the 👁 popup (`peek`), never on the board nor in a message's text:** the board's
-  layout must not differ by role (S4); a message about a secret sets `peek: true` and the runtime adds the 👁 row (the
-  role card has it anyway), **a prompt too** (Werewolf's night prompt and death step: the same buttons for every role,
-  their meaning in the popup). Keep spoilers for what may be read, not for what must stay hidden. Check: the bot's
-  `werewolf.test.ts`, the same role card and night prompt for everyone, with 👁. Why: a spoiler, once tapped, stays open
-  on a phone.
+- **What only this seat knows goes in the 👁 popup (`peek`),** as the root's rules say (the board is public; no secret
+  in a message's text): a message about a secret sets `peek: true` and the runtime adds the 👁 row (the role card has
+  it anyway), **a prompt too** (Werewolf's night prompt and death step: the same buttons for every role, their meaning
+  in the popup); the board's layout doesn't differ by role (S4). Keep spoilers for what may be read, not for what must
+  stay hidden. Check: the bot's `werewolf.test.ts`, the same role card and night prompt for everyone, with 👁. Why: a
+  spoiler, once tapped, stays open on a phone.
 - **A prompt's buttons are its options, and none is grey:** `{option: arg}` for a prompt's options (the runtime binds
   them to step-checked callback data); `copyText` and `url` buttons pass through. Every coloured button also says what
   it does in words. **No `disabled` button** (Q20): a button that can't act yet stays a plain option whose press
@@ -289,7 +286,9 @@ player counts.
 
 ## Read more
 
-Design: [03 §3–§6](../../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md). What a phone
-shows past the views: [14 §3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); the
+The rules every package keeps: the root's "Things easy to get wrong"
+([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)). Design:
+[03 §3–§6](../../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md). What a phone shows past
+the views: [14 §3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); the
 role pictures: [20261012_role-images](../../.tasks/analysis/20261012_role-images/07_adding-a-role.md); the dev tools:
 [16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md).
