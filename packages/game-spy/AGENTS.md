@@ -1,6 +1,6 @@
 # packages/game-spy — AGENTS.md
 
-`@boardless/game-spy`: 誰是臥底 (Who's the Spy), P6. Read the root [`AGENTS.md`](../../AGENTS.md) and the contract in
+`@boardless/game-spy`: 誰是臥底 (Who's the Spy). Read the root [`AGENTS.md`](../../AGENTS.md) and the contract in
 [`packages/engine/AGENTS.md`](../engine/AGENTS.md) first.
 
 ## Map
@@ -76,7 +76,7 @@ in SQLite — never imported (games depend on the engine only).
 
 - **A new setting goes at the end of `fields`:** a ⚙️ button carries its field's index. **Categories are wordgen's**:
   `CATEGORIES` and the static list's category ids must agree (the bot's `spy.test.ts` checks).
-- **A custom theme (P6b, 07 §9):** `theme` (20 characters at most, null by default) is the last field — typed by the
+- **A custom theme (07 §9):** `theme` (20 characters at most, null by default) is the last field — typed by the
   host (`text`) and offered only by a bot with its local LLMs (`needs: 'llm'`). While set it takes the category's place:
   the category's stepper is hidden (`shown`) and the lobby's 題目 line names the theme. The game itself reads nothing of
   it: the bot's source deals one of the theme's pairs (or, with none, one of the list's) and the deal records the
@@ -102,5 +102,4 @@ secret refusal aside).
 
 ## Read more
 
-Design: [07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md) (the rules, §8 as built in
-6a).
+Design: [07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md) (the rules, §8 as built).

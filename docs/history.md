@@ -225,8 +225,8 @@ volume — a rollback means the last nightly backup from before it). **Merged** 
 P6a](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p6a-outcome-2026-10-14), [07
 §8](../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)): **the engine's content hook**
 (`GameModule.content`, `SetupInput.content`: the runner's source draws a deal's content before `setup`, from the
-game's seed; the deal records it), **`packages/wordgen`** (234 zh-TW pairs in 16 categories, written for the bot — not
-collected from websites — and held by tests to 07 §5.3's rules; `pairKey`, `pickPair`), **schema v5** (`word_pairs`
+game's seed; the deal records it), **`packages/wordgen`** (234 zh-TW pairs in 16 categories, written for the bot by the AI pairing
+session — not collected from websites — and held by tests to 07 §5.3's rules; `pairKey`, `pickPair`), **schema v5** (`word_pairs`
 synced from the list at boot, `games.pair_id`, `pair_ratings`), **`packages/game-spy`** (nobody told their side, the
 word in 👁 only, no role pictures; descriptions spoken in person and typed online — stored, relayed in the round's
 section, refused secretly when they say the speaker's word; the vote and its PK; the 白板 and its guess; leaving; the

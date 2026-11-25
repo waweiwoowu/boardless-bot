@@ -1,7 +1,7 @@
 # packages/llm — AGENTS.md
 
-`@boardless/llm`: the LLM plumbing every process shares (0.2.0's N5,
-[05 §6](../../.tasks/analysis/20261103_restructure-and-ai-players/05_refactor-findings.md)). Read the root
+`@boardless/llm`: the LLM plumbing every process shares
+([05 §6](../../.tasks/analysis/20261103_restructure-and-ai-players/05_refactor-findings.md)). Read the root
 [`AGENTS.md`](../../AGENTS.md) first.
 
 ## Map
