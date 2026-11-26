@@ -60,6 +60,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   copies of the root's and the engine's rules out, the `fields` rule among them (Avalon's points to the engine's, with
   the Lady as its example). The engine's and the runtime's guides no longer say Avalon's role card changes with the
   Lady's result.
+- **誰是臥底's, `wordgen`'s and `llm`'s guides tightened** (`docs/tighten-spy-guides`, the last of G7 of the guides
+  audit): their rules grouped, each a bold sentence, its test and why; their phase labels and finding numbers out; the
+  root's copies out, 誰是臥底's `fields` rule a pointer to the engine's Settings; `FailoverLlm`'s behaviour said in
+  `llm`'s guide, where its code is, not in `wordgen`'s, which no longer names a test that moved with it.
 - **CI spends about half the Actions minutes (`ci/fewer-actions-minutes`).** The repository is private, and the
   account's $12 monthly allowance (2,000 Linux minutes, shared by every private repository) ran out on 2026-09-29 and
   2026-10-28. Half of this repository's bill was GitHub rounding each short job up to a minute, and the post-merge runs

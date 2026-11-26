@@ -225,8 +225,9 @@ volume — a rollback means the last nightly backup from before it). **Merged** 
 P6a](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#p6a-outcome-2026-10-14), [07
 §8](../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md)): **the engine's content hook**
 (`GameModule.content`, `SetupInput.content`: the runner's source draws a deal's content before `setup`, from the
-game's seed; the deal records it), **`packages/wordgen`** (234 zh-TW pairs in 16 categories, written for the bot — not
-collected from websites — and held by tests to 07 §5.3's rules; `pairKey`, `pickPair`), **schema v5** (`word_pairs`
+game's seed; the deal records it), **`packages/wordgen`** (234 zh-TW pairs in 16 categories, written for the bot by
+the AI pairing session — not collected from websites — and held by tests to 07 §5.3's rules; `pairKey`, `pickPair`),
+**schema v5** (`word_pairs`
 synced from the list at boot, `games.pair_id`, `pair_ratings`), **`packages/game-spy`** (nobody told their side, the
 word in 👁 only, no role pictures; descriptions spoken in person and typed online — stored, relayed in the round's
 section, refused secretly when they say the speaker's word; the vote and its PK; the 白板 and its guess; leaving; the
@@ -339,7 +340,8 @@ written grant for sessions, with no runtime code changed.
 - **G7**, one guide a pull request: Werewolf's first (PR #55) — its rules grouped and each a
   sentence, a check and a why, its history here, its traps in Gotchas, the root's rules left to the root; then the
   bot's (PR #56), with guides for `words/` and `art/`; then the engine's (PR #57), what a new setting must do said in
-  one place; then Avalon's (`docs/tighten-avalon-guide`).
+  one place; then Avalon's (PR #58), the `fields` rule left to the engine; then 誰是臥底's with `wordgen`'s and
+  `llm`'s (`docs/tighten-spy-guides`), the last, `FailoverLlm`'s rules moved to `llm`'s guide with its code.
 
 ## The test count
 

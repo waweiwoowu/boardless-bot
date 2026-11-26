@@ -49,8 +49,9 @@ All on the owner's PC.
    friend's review first, with 20261103's **Q83–Q85 open** ([its overview](../.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md));
    then N6a (`feat/ai-protocol`), N6b and N7, then `v0.2.0-alpha.2`; N8, the first LLM player in prod.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
-   G0–G6 merged (PR #48–#54); G7, one guide at a time, before N6b (20261120 Q13) — Werewolf's, the bot's and the
-   engine's merged (PR #55–#57), then Avalon's, and 誰是臥底's with `wordgen` and `llm` — then V.
+   G0–G6 merged (PR #48–#54); G7, one guide at a time, before N6b (20261120 Q13) — Werewolf's, the bot's, the
+   engine's and Avalon's merged (PR #55–#58), 誰是臥底's with `wordgen` and `llm` built
+   (`docs/tighten-spy-guides`) — then V.
 3. **Still open from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people, and 20261002's Q6 confirmed in a real
    game; real role art (白痴 not drawn yet: `art/werewolf/roles/idiot/` is empty); the friends' check of their notes;
    P7's H6 and H9, after the release (H4–H5 deferred); 20261002's Q34–Q35 (the dev tools' choices).
