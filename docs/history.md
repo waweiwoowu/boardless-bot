@@ -342,6 +342,10 @@ written grant for sessions, with no runtime code changed.
   bot's (PR #56), with guides for `words/` and `art/`; then the engine's (PR #57), what a new setting must do said in
   one place; then Avalon's (PR #58), the `fields` rule left to the engine; then 誰是臥底's with `wordgen`'s and
   `llm`'s (PR #59), the last, `FailoverLlm`'s rules moved to `llm`'s guide with its code.
+- **V** (`docs/guides-verification`): the audits replayed and every rule they placed found at its home on `main`;
+  the guard tried again on `main`; the root's two files at 10.0k tokens by `/context all` (10.3k before G1); the
+  owner's second `/doctor prompt-audit` found nothing written for older models and one stale path where the first
+  found five wrong lines.
 
 ## The test count
 
