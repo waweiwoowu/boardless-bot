@@ -341,7 +341,7 @@ written grant for sessions, with no runtime code changed.
   sentence, a check and a why, its history here, its traps in Gotchas, the root's rules left to the root; then the
   bot's (PR #56), with guides for `words/` and `art/`; then the engine's (PR #57), what a new setting must do said in
   one place; then Avalon's (PR #58), the `fields` rule left to the engine; then 誰是臥底's with `wordgen`'s and
-  `llm`'s (`docs/tighten-spy-guides`), the last, `FailoverLlm`'s rules moved to `llm`'s guide with its code.
+  `llm`'s (PR #59), the last, `FailoverLlm`'s rules moved to `llm`'s guide with its code.
 
 ## The test count
 
