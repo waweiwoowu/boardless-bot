@@ -90,8 +90,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   for tests); a dev `DATA_DIR=/data` on Windows is refused, since it means `C:\data`. Check: `config.test.ts`, paths
   and the Windows /data guard.
 - **A key lands with the phase that reads it** (03 §12): nothing in `BotConfig` is a setting that does nothing yet. A
-  key comes with its parsing, a test, `docs/configuration.md`, and both `*.example` files. Check: `pnpm env:check`
-  compares them by name.
+  key comes with its parsing, a test, `docs/configuration.md`, and the three `*.example` files (dev, staging, prod).
+  Check: `pnpm env:check` compares each env file with its template by name.
 
 ### The runtime (`runtime/`)
 
@@ -251,8 +251,8 @@ test/<file>.test.ts`.
   played through the whole core by [`test/helpers/transcript.ts`](test/helpers/transcript.ts) — ten players, `:tap`,
   `:as`, `:wait`, `:restart` — each printing every message, edit, pin and log line every player got, compared byte for
   byte with its `.out` file. A change to what any player sees changes one: how to rewrite them is the root's
-  "Golden transcripts change only on purpose". The runner keeps the seeds they had in `apps/console` (`console-1`,
-  …), so the deals stay.
+  "Golden transcripts change only on purpose". The runner's seeds are `console-1`, `console-2`, … (the names from the
+  removed console simulator): renaming them deals every script differently and changes every `.out` file.
 - **The offline bot** ([`test/helpers/offline-bot.ts`](test/helpers/offline-bot.ts)): `new Bot('TEST:TOKEN',
   {botInfo})` skips getMe, a transformer answers and records every API call, and `bot.handleUpdate()` drives the
   handlers. `bot.test.ts` wires it to the full core and the Telegram transport.

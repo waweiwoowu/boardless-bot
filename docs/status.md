@@ -50,8 +50,8 @@ All on the owner's PC.
    then N6a (`feat/ai-protocol`), N6b and N7, then `v0.2.0-alpha.2`; N8, the first LLM player in prod.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
-   verification, built (`docs/guides-verification`, PR #60), the 200K try in it; then two stale lines it found
-   fixed on a branch of their own.
+   verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed on
+   `docs/fix-guide-drifts`, the plan's last branch.
 3. **Still open from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people, and 20261002's Q6 confirmed in a real
    game; real role art (白痴 not drawn yet: `art/werewolf/roles/idiot/` is empty); the friends' check of their notes;
    P7's H6 and H9, after the release (H4–H5 deferred); 20261002's Q34–Q35 (the dev tools' choices).

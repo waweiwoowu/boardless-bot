@@ -1,7 +1,9 @@
 # Configuration
 
-All configuration is environment variables. Templates: [`.env.example`](../.env.example) (dev, the test bot) and
-[`.env.production.example`](../.env.production.example) (Docker, `@BoardlessBot`). **Never commit `.env*`** — only
+All configuration is environment variables. Templates: [`.env.example`](../.env.example) (dev, the test bot),
+[`.env.staging.example`](../.env.staging.example) (Docker, the test bot) and
+[`.env.production.example`](../.env.production.example) (Docker, `@BoardlessBot`); `pnpm env:check` compares each
+env file with its template, by key name. **Never commit `.env*`** — only
 the `*.example` templates. The source of truth for parsing and defaults is
 [`apps/bot/src/config.ts`](../apps/bot/src/config.ts).
 
