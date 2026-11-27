@@ -131,6 +131,9 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   secret refusal is logged without its seat — the runner never logs one; three built features were still described as
   plans (誰是臥底's speech turns, `/history`'s removal, 20261002's Q28–Q30); the `/analysis` skill called an older page
   the latest.
+- **Two stale lines in the bot's guide** (`docs/fix-guide-drifts`, found by the guides audit's verification): a new
+  env key goes in the three `*.example` templates, not "both" (`docs/configuration.md` now names staging's too); the
+  golden transcripts' seeds are said without the removed `apps/console`.
 
 ### Security
 
