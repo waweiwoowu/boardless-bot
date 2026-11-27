@@ -67,7 +67,8 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **The guides audit verified on `main`** (`docs/guides-verification`, its phase 4): every link resolves, every audit
   replays, every rule an audit placed is at its home, the guard behaves as on its branch, and a dry read of three
   sessions is right on all nine questions; the guides measured against the audit's start, the root's two files at
-  10.0k tokens; the owner's second `/doctor prompt-audit` finds one stale path. Records only.
+  10.0k tokens; the owner's second `/doctor prompt-audit` finds one stale path; a 200K-token session loads every
+  guide whole. Records only.
 - **CI spends about half the Actions minutes (`ci/fewer-actions-minutes`).** The repository is private, and the
   account's $12 monthly allowance (2,000 Linux minutes, shared by every private repository) ran out on 2026-09-29 and
   2026-10-28. Half of this repository's bill was GitHub rounding each short job up to a minute, and the post-merge runs

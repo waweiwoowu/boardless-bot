@@ -345,7 +345,7 @@ written grant for sessions, with no runtime code changed.
 - **V** (`docs/guides-verification`): the audits replayed and every rule they placed found at its home on `main`;
   the guard tried again on `main`; the root's two files at 10.0k tokens by `/context all` (10.3k before G1); the
   owner's second `/doctor prompt-audit` found nothing written for older models and one stale path where the first
-  found five wrong lines.
+  found five wrong lines; a 200K-token session loads every guide whole, where before G1 it cut the bot's.
 
 ## The test count
 
