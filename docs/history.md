@@ -314,10 +314,13 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   1,952 → 998 lines), one commit per part, no test changed.
 - **N5** (PR #43): every view checked as plain JSON by the test kit, each game's view in its own `view.ts`, and
   `@boardless/llm` — `FailoverLlm`, the OpenAI SDK's clients and `isLocalHost`, out of wordgen and the bot; 973 tests.
+- **N6a** (2026-12-02, `feat/ai-protocol`): `packages/ai-protocol`, the contract between the bot and the AI service — the
+  messages as zod schemas and as JSON Schema, `observe()`, the answer's schema for an LLM — with each game's secrecy
+  property covering the request an AI seat would be sent; 1,015 tests. Nothing in the bot uses it yet.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
-staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next:** N6a, `feat/ai-protocol`,
-the contract between the bot and the AI service, with the friend.
+staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
+the contract between the bot and the AI service (above).
 
 **The guides audit** ([20261120_agent-guides-and-git-grant](../.tasks/analysis/20261120_agent-guides-and-git-grant/00_overview.md),
 from 2026-11-20; Q1–Q13 decided that day, PR #46–#47): shorter, truer guides, loaded where they are needed, and a
@@ -366,4 +369,5 @@ with P7's hardening — the heartbeat, Telegram's errors by kind, R26 and the lo
 Node pin; **961** in 58 once the console was retired (0.2.0's N1: its eight tests of the simulator itself gone, the
 twelve golden transcripts moved into the bot's); **972** with the dependency rules (N3), the same after N4's split,
 which changed no test; **973** in 60 files with N5 (the view check's own test; `@boardless/llm` took 22 from
-wordgen and the bot).
+wordgen and the bot); **1,015** in 64 with N6a (the contract's 37, the engine's one, the games' three, and rule 6 no
+longer skipped).

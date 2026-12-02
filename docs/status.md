@@ -11,7 +11,7 @@ own section to [history.md](history.md); nothing else repeats what is here. How 
 | | Now | Read from |
 |---|---|---|
 | Current release | **`v0.1.0`** (2026-11-02, on `0f6c444`): 阿瓦隆, 狼人殺 and 誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it ([release notes](release-notes/v0.1.0.md)) | `git tag`, [CHANGELOG.md](../CHANGELOG.md) |
-| The open cycle | **`0.2.0`**, opened 2026-11-03 (PR #36): every `package.json` reads `0.2.0` (all eight). It restructures the repository for two contributors ([CONTRIBUTING.md](../CONTRIBUTING.md); the owner builds alone since 2026-12-02), then adds **AI players** in their own service, `apps/ai` ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8) | the manifests |
+| The open cycle | **`0.2.0`**, opened 2026-11-03 (PR #36): every `package.json` reads `0.2.0` (all nine, `packages/ai-protocol` since N6a). It restructures the repository for two contributors ([CONTRIBUTING.md](../CONTRIBUTING.md); the owner builds alone since 2026-12-02), then adds **AI players** in their own service, `apps/ai` ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8) | the manifests |
 | Its last pre-release | **`v0.2.0-alpha.1`** (2026-11-04, on `150b22f`): the restructure, N1–N5 — the console retired, the guides set for two contributors, the layout grouped, the two big classes split into parts, the views checked and in their own modules, `@boardless/llm`. Nothing a player sees | `git tag`, [releasing.md](releasing.md#current-release-and-the-cycle) |
 | The next tag | `v0.2.0-alpha.2`, after N6–N7: AI seats end to end, dev and staging only | [releasing.md](releasing.md#current-release-and-the-cycle) |
 
@@ -47,7 +47,9 @@ All on the owner's PC.
 
 1. **AI players** ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)): the
    owner builds them alone, 20261103's Q83–Q85 decided on 2026-12-02 ([its overview](../.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md)).
-   **Next: N6a** (`feat/ai-protocol`), then N6b and N7, then `v0.2.0-alpha.2`; N8, the first LLM player in prod.
+   PR #62 merged the decisions; **N6a built** (`feat/ai-protocol`, `packages/ai-protocol`: nothing a player sees).
+   **Next: N6b** (`feat/ai-seats`), then N7, then `v0.2.0-alpha.2`; N8, the first LLM player in prod. **To decide:**
+   Werewolf's ⏰ in a one-part night (the plan's N6a, "A finding").
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).

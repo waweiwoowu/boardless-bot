@@ -33,6 +33,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   `docs/README.md` and the release procedure point at it, and `CLAUDE.md` is cut to the session protocol and the shell
   notes: the two files every session loads go from 29,795 to 27,463 characters.
 
+- **`@boardless/ai-protocol`, the contract between the bot and the AI service** (`feat/ai-protocol`, N6a): requests and
+  answers as zod schemas and as JSON Schema (`schema/v1.json`), what an AI seat sees (`observe()`), the answer's schema
+  for an LLM, and the request in each game's secrecy property (`assertHidden`'s `see`). No player sees a difference.
+
 ### Changed
 
 - **The AI players' plan for one builder** (`docs/ai-players-decisions`): Q83–Q85 decided (no format for outside LLM
