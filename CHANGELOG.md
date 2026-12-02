@@ -35,6 +35,9 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 
 ### Changed
 
+- **The AI players' plan for one builder** (`docs/ai-players-decisions`): Q83–Q85 decided (no format for outside LLM
+  scripts, one complete request per decision, news sent to AI seats without a prompt), N6–N8 the owner's, the LLMs local
+  in every environment; `CONTRIBUTING.md` and `CODEOWNERS` follow.
 - **The root guide tightened** (`docs/root-guide`, G5 of the guides audit): its history and the launchers' detail moved
   to docs, the Node pin and the LLMs' "local only" said once, and each rule a sentence, its check and why, every
   heading unchanged. `AGENTS.md` goes from 24,911 to 22,732 characters (the two files every session loads: 25,284).

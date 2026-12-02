@@ -17,10 +17,9 @@ src/local.ts      isLocalHost: whether a host is on this machine or its network 
 
 Who uses it: 誰是臥底's word generator (`@boardless/wordgen` takes an `Llm`) and the bot, which builds the clients from
 `WORDGEN_LLM_*` in `apps/bot/src/words/llm.ts` and refuses a non-local base URL in `config.ts`. **N7 adds the AI
-service's providers here** ([04 §11.1](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md), Q81):
-`openai` (today's client), `command` (a developer's script over stdin and stdout) and `mock`, and one function that
-builds a provider from an env prefix and `APP_ENV`. Today every LLM is local in every profile (the root's rule); N7
-keeps that for staging and prod, and lets a developer's own dev use another provider for their tables (Q79).
+service's providers here** ([04 §11.1](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md), Q81 as Q83
+narrows it): `openai` (today's client) and `mock`, one function that builds a provider from an env prefix and `APP_ENV`,
+`think` on a request and `usage` on a completion. Every LLM is local in every profile (the root's rule), and N7 keeps that.
 
 ## Rules
 

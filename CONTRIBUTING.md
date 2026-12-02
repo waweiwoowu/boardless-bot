@@ -1,20 +1,20 @@
 # Contributing
 
-Boardless has two contributors: **the owner** ([@waweiwoowu](https://github.com/waweiwoowu)), who runs the bot and owns
-everything but the AI players, and **[@ChouYangEn](https://github.com/ChouYangEn)**, who builds the AI players
-and draws role art. This page is how a change gets in and how to set up; the rules of the code are in
-[`AGENTS.md`](AGENTS.md) and in each package's own `AGENTS.md`. The design behind this split:
+Boardless is built by **the owner** ([@waweiwoowu](https://github.com/waweiwoowu)), who runs the bot and, since
+2026-12-02, builds the AI players too. **[@ChouYangEn](https://github.com/ChouYangEn)** draws role art. This page
+is how a change gets in, how to set up, and what holds when someone else joins; the rules of the code are in
+[`AGENTS.md`](AGENTS.md) and in each package's own `AGENTS.md`. How two people would split the work:
 [the 0.2.0 analysis](.tasks/analysis/20261103_restructure-and-ai-players/06_collaboration.md).
 
 ## Who owns what
 
 | Area | Paths | Owner | Reviewer |
 |---|---|---|---|
-| AI players | `apps/ai/**` (code, prompts, arena) | @ChouYangEn | the owner |
-| The AI contract | `packages/ai-protocol/**` | **both**: a change needs both approvals | — |
-| The LLM plumbing | `packages/llm/**` | the owner | @ChouYangEn |
+| AI players | `apps/ai/**` (code, prompts, arena) | the owner | — |
+| The AI contract | `packages/ai-protocol/**` | the owner | — |
+| The LLM plumbing | `packages/llm/**` | the owner | — |
 | Role art | the pictures (git-ignored, delivered by hand: Q78 B); in git the `art/**` folders, `docs/role-art*.md`, `art/CREDITS.md` | @ChouYangEn delivers | the owner (`pnpm art:check --list` for each delivery: the folder is the role) |
-| The bot, its AI side included | `apps/bot/**` | the owner | @ChouYangEn, for `apps/bot/src/ai/` |
+| The bot, its AI side included | `apps/bot/**` | the owner | — |
 | The engine and the games | `packages/engine/**`, `packages/game-*/**`, `packages/wordgen/**` | the owner | — (a change to a view type is announced: AI players read views) |
 | Repo-wide | CI, Docker, `scripts/`, the guides, releases, deploys | the owner | — |
 
@@ -29,8 +29,9 @@ and `apps/bot` share packages only, never each other's files. [`.github/CODEOWNE
 3. **The local gate before pushing:** `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`,
    `pnpm docs:check` (the links and cited headings: CI doesn't run it).
 4. **A pull request** with the template, small enough to review in one sitting.
-5. **The other person reviews.** A change to `packages/ai-protocol` needs both.
-6. **The author merges** after the approval and a green `verify`, with a merge commit (GitHub deletes the branch). A
+5. **A person reviews it:** the owner while they work alone, else the other person. A session's own checks don't count
+   as a review.
+6. **The author merges** after the review and a green `verify`, with a merge commit (GitHub deletes the branch). A
    Claude Code session never merges: it pushes its branch and prints the command that opens the pull request, and the
    person it works for opens and merges it ([`AGENTS.md`, the standing grant](AGENTS.md#git-workflow)). Wait for the
    pull request's own run before merging: a merge whose tree it verified isn't checked again.
@@ -57,7 +58,7 @@ for the right reviewer; it can't require one.
 
 ## Setting up
 
-1. **The repository:** clone it over HTTPS or SSH (you're a collaborator).
+1. **The repository:** clone it over HTTPS or SSH (the owner adds you as a collaborator).
 2. **Node 24.22.2 exactly** (`.nvmrc`; `.npmrc`'s `engine-strict` refuses an older one) and pnpm through
    `corepack enable`. **better-sqlite3 compiles at install**: on Windows that needs the Visual Studio Build Tools
    ("Desktop development with C++") and Python 3. Then `pnpm install` and `pnpm build`.
@@ -68,9 +69,9 @@ for the right reviewer; it can't require one.
 4. **Run it:** `scripts\dev\dev.bat` (or `pnpm dev`), then `/new` in your bot's chat and `/dev fake 5` for fake players
    ([docs/development.md](docs/development.md)). Without `WORDGEN_LLM_*` your bot deals 誰是臥底 from the static word list
    and hides 🎨 自訂主題, as the bot does whenever the LLMs are unset.
-5. **An LLM to develop AI players against** (Q79, Q81; from N7): your own provider in the AI service's env — a script
-   that reads the request as JSON on stdin and prints the answer, or any OpenAI-compatible server on your PC. Prod and
-   staging use the owner's local LLMs only; before a profile reaches prod, the owner runs the arena on prod's model (Q82).
+5. **An LLM to develop AI players against** (Q81, Q83; from N7): an OpenAI-compatible server on your own PC or network,
+   in the AI service's env, or its `mock` provider. Every environment accepts a local address only; before a profile
+   reaches prod, the owner runs the arena on prod's model (Q82).
 6. **Pictures:** not in git (Q78 B). Your bot shows the placeholders until you copy pictures into your own `art/`
    folders — which is also how you see your art in a game before delivering it ([docs/role-art.md](docs/role-art.md)).
 7. **Claude Code**, if you use it: the guides load by themselves (`CLAUDE.md`, and each package's when you work there,

@@ -145,9 +145,9 @@ branches cut from an up-to-date `main`.
   `avalon`, `werewolf`, `spy`, `games` (more than one), `wordgen`, `words`, `tables`, `runtime`, `transport`, `store`,
   `telegram`, `bot`, `dev`, `scripts`, `analysis`, `release`, `deps`, `guides` (the `AGENTS.md` and `CLAUDE.md` files),
   `agent` (`.claude/`), and for 0.2.0's AI players `ai`, `ai-protocol`, `llm`, `art`.
-- **Pull requests:** to `main`, with the template, reviewed by the other contributor and merged by its author, a
-  person, after a green `verify`: a merge commit, never a squash or a rebase (GitHub has both switched off here), so
-  each phase's commits stay readable ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- **Pull requests:** to `main`, with the template, reviewed by a person (the other contributor; the owner while they work
+  alone) and merged by its author, a person, after a green `verify`: a merge commit, never a squash or a rebase (GitHub
+  has both switched off here), so each phase's commits stay readable ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ### What a session may do with git: the standing grant
 
