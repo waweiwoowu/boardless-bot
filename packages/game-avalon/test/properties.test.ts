@@ -1,5 +1,14 @@
+import {ActRequest} from '@boardless/ai-protocol';
+import {sampleRequest} from '@boardless/ai-protocol/testkit';
 import {createRng, type Viewer} from '@boardless/engine';
-import {assertHidden, deepEqual, playRandom, replay, viewersOf} from '@boardless/engine/testkit';
+import {
+  assertHidden,
+  assertPlainJson,
+  deepEqual,
+  playRandom,
+  replay,
+  viewersOf,
+} from '@boardless/engine/testkit';
 import fc from 'fast-check';
 import {describe, expect, it} from 'vitest';
 import {avalonGame, avalonRules, isEvil, type AvalonEvent, type RoleId} from '../src/index.js';
@@ -167,6 +176,10 @@ describe('secrecy', () => {
           },
         });
         const rng = createRng(`pairs/${g.seed}`);
+        // What an AI seat would be sent hides the same secrets (0.2.0's 04 §8).
+        const see = sampleRequest(avalonGame, {players: g.players});
+        const hidden = (a: AvalonState, b: AvalonState, from: readonly Viewer[]) =>
+          assertHidden(avalonGame, a, b, from, see);
         for (const state of states) {
           if (state.stage === 'setup' || state.stage === 'over') continue;
           const viewers = viewersOf(avalonGame, state, g.players);
@@ -175,34 +188,23 @@ describe('secrecy', () => {
           // A vote, flipped, is hidden from everyone but the voter.
           state.votes.forEach((vote, i) => {
             if (vote === null) return;
-            assertHidden(
-              avalonGame,
-              state,
-              {...state, votes: state.votes.with(i, !vote)},
-              except(i + 1),
-            );
+            hidden(state, {...state, votes: state.votes.with(i, !vote)}, except(i + 1));
           });
           // A quest card, flipped, is hidden from everyone — the one who played it too (D10).
           state.cards.forEach((card, i) => {
             if (card === null) return;
             const flipped = card === 'success' ? 'fail' : 'success';
-            assertHidden(
-              avalonGame,
-              state,
-              {...state, cards: state.cards.with(i, flipped)},
-              viewers,
-            );
+            hidden(state, {...state, cards: state.cards.with(i, flipped)}, viewers);
           });
           // The leader's draft and the Assassin's pick are theirs alone.
           if (state.stage === 'team') {
             const other = state.draft.length > 0 ? [] : [state.leader];
-            assertHidden(avalonGame, state, {...state, draft: other}, except(state.leader));
+            hidden(state, {...state, draft: other}, except(state.leader));
           }
           // So is the Lady's holder's pick before confirming.
           if (state.stage === 'lady' && state.lady) {
             const lady = state.lady;
-            assertHidden(
-              avalonGame,
+            hidden(
               state,
               {...state, lady: {...lady, pick: lady.pick === null ? 1 : null}},
               except(lady.holder),
@@ -210,12 +212,7 @@ describe('secrecy', () => {
           }
           if (state.stage === 'assassin') {
             const assassin = state.roles.indexOf('assassin') + 1;
-            assertHidden(
-              avalonGame,
-              state,
-              {...state, target: state.target === null ? 1 : null},
-              except(assassin),
-            );
+            hidden(state, {...state, target: state.target === null ? 1 : null}, except(assassin));
           }
           // Roles: swapping two seats a viewer can't tell apart changes nothing it sees.
           for (const viewer of viewers) {
@@ -236,12 +233,42 @@ describe('secrecy', () => {
                 isEvil(ra) !== isEvil(rb)
               )
                 continue;
-              assertHidden(avalonGame, state, withRoles(state, a, b), [viewer]);
+              hidden(state, withRoles(state, a, b), [viewer]);
             }
           }
         }
       }),
       {numRuns: 80},
+    );
+  });
+
+  it('asks an AI seat with a request of the contract, offering what the seat may do', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        const see = sampleRequest(avalonGame, {players: g.players});
+        playRandom(avalonGame, {
+          players: g.players,
+          settings: {...g.settings},
+          seed: g.seed,
+          timeouts: 0,
+          onEvent: (state, _e, i) => {
+            const s = state as AvalonState;
+            if (i % 5 !== 0 || s.stage === 'setup') return;
+            for (let seat = 1; seat <= g.players; seat++) {
+              const request = see(s, seat);
+              assertPlainJson(request);
+              expect(ActRequest.parse(request)).toEqual(request);
+              expect(request.prompts.map((p) => [p.key, p.options.map((o) => o.arg)])).toEqual(
+                avalonRules
+                  .prompts(s, seat)
+                  .filter((p) => p.options.length > 0)
+                  .map((p) => [p.key, p.options.map((o) => o.arg)]),
+              );
+            }
+          },
+        });
+      }),
+      {numRuns: 30},
     );
   });
 
