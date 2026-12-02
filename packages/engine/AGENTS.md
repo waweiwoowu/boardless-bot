@@ -292,9 +292,10 @@ viewer's view as plain JSON after every command (`assertPlainJson`), and once th
 type (`assertStrictEvolve`); `onCommand(state, command, result)` sees every decided command — what the runner would
 log (Werewolf's log property re-decides each seat's command under every other role: one `NightMove` at night, the
 same first event type by day unless the card is shown). `replay` folds a log; `assertHidden(game, state, other,
-viewers)` checks that two states differing only in a secret look the same to every listed viewer (views and prompts).
-Property tests drive it with fast-check: termination, determinism (same seed → same events) and secrecy, over many
-seeds and player counts.
+viewers, see?)` checks that two states differing only in a secret look the same to every listed viewer (views and
+prompts), and that what else a seat is sent of them, `see(state, seat)`, is the same: each game passes the request an
+AI seat would get ([`packages/ai-protocol`](../ai-protocol/AGENTS.md#tests)). Property tests drive it with
+fast-check: termination, determinism (same seed → same events) and secrecy, over many seeds and player counts.
 
 ## Read more
 

@@ -18,8 +18,8 @@ is how a change gets in, how to set up, and what holds when someone else joins; 
 | The engine and the games | `packages/engine/**`, `packages/game-*/**`, `packages/wordgen/**` | the owner | — (a change to a view type is announced: AI players read views) |
 | Repo-wide | CI, Docker, `scripts/`, the guides, releases, deploys | the owner | — |
 
-`packages/llm` is there since the 0.2.0 plan's N5; `packages/ai-protocol` and `apps/ai` arrive with N6–N7. `apps/ai`
-and `apps/bot` share packages only, never each other's files. [`.github/CODEOWNERS`](.github/CODEOWNERS) says the same for GitHub.
+`packages/llm` is there since the 0.2.0 plan's N5 and `packages/ai-protocol` since N6a; `apps/ai` arrives with N7.
+`apps/ai` and `apps/bot` share packages only, never each other's files. [`.github/CODEOWNERS`](.github/CODEOWNERS) says the same for GitHub.
 
 ## How a change gets in
 

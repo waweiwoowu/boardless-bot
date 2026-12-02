@@ -143,7 +143,8 @@ test/rules.test.ts`. Each `describe` names what it checks:
   pair.
 - `test/properties.test.ts`: hundreds of random games with fast-check — termination, exact replay, determinism, the
   end's reason; secrecy: a ballot before the reveal, and roles swapped between two seats still in (checked to bite:
-  both fail on a leaky view); the log property (a seat's move appends the same event type whatever its role, a secret
+  both fail on a leaky view), in the request an AI seat is sent too; the log
+  property (a seat's move appends the same event type whatever its role, a secret
   refusal aside); the deal's defaults at every count.
 - `test/ui.test.ts`: the same screens for every side, the popups and the copy (within 200 characters, no Chinese in
   English but the words), the round's section, the end, the host's ⏭️ question, the lobby and `/stats`.
