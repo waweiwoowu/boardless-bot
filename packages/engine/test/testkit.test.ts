@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {z} from 'zod';
-import type {GameModule} from '../src/contract.js';
+import type {GameModule, Viewer} from '../src/contract.js';
 import {
   assertHidden,
   assertPlainJson,
@@ -199,5 +199,16 @@ describe('assertHidden', () => {
     expect(() => assertHidden(secretive, {secret: 1}, {secret: 2}, ['public', {seat: 2}])).toThrow(
       /seat 2 can tell the two states apart/,
     );
+  });
+
+  it('compares what else a seat is sent, for the seats only', () => {
+    const hidden = {...secretive, view: () => ({})};
+    const leaky = (s: unknown) => (s as {secret: number}).secret;
+    const check = (viewers: Viewer[], see?: (s: unknown) => unknown) => () =>
+      assertHidden(hidden, {secret: 1}, {secret: 2}, viewers, see);
+    expect(check([{seat: 2}])).not.toThrow();
+    expect(check([{seat: 2}], () => 'the same')).not.toThrow();
+    expect(check(['public'], leaky)).not.toThrow();
+    expect(check([{seat: 2}], leaky)).toThrow(/seat 2 is sent different things: 1 vs 2/);
   });
 });
