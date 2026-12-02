@@ -2,7 +2,7 @@
  * `@boardless/llm` — the LLM plumbing every process shares (0.2.0's 05 §6, F13): `FailoverLlm` (a primary and a
  * fallback, the reference's, ported), the OpenAI SDK's clients for an OpenAI-compatible server, the boot's model check,
  * and `isLocalHost` (Q50, Q69: the LLMs are local only). 誰是臥底's word generator (`@boardless/wordgen`) and the bot
- * use it today; the AI service (`apps/ai`) and its providers (Q81: `openai`, `command`, `mock`) arrive in N7.
+ * use it today; the AI service (`apps/ai`) and its providers (Q81, Q83: `openai`, `mock`) arrive in N7.
  */
 export {
   FailoverLlm,
