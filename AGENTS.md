@@ -48,6 +48,7 @@ packages/game-werewolf 狼人殺: the bot as 主持人, the sheriff, the advance
 packages/game-spy  誰是臥底: words dealt through the content hook, nobody told their side, the vote
 packages/wordgen   誰是臥底 word pairs: the static list + the local LLMs' generator and pool
 packages/llm       the LLM plumbing: FailoverLlm, the OpenAI SDK's clients, isLocalHost
+packages/ai-protocol  the contract with the AI service (N6a): requests, answers, what an AI seat sees
 ```
 
 The bot's layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract every game implements and how to

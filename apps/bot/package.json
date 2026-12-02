@@ -16,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@boardless/ai-protocol": "workspace:*",
     "@boardless/engine": "workspace:*",
     "@boardless/game-avalon": "workspace:*",
     "@boardless/game-spy": "workspace:*",

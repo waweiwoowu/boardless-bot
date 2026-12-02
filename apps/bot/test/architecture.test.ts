@@ -1,8 +1,8 @@
 // The layering, as a test (0.2.0's 03 §10): prose rules erode, and with two contributors faster. It reads the sources
 // and the manifests, with no dependency: each rule returns its violations, checked on the real tree (none) and on a
-// planted one (each rule fires), so a rule that silently matches nothing fails too. The game packages it reads are the
-// bot's dependencies, so CI runs it when they change; packages/ai-protocol and apps/ai will be too, or need registering
-// in the planner's TEST_INPUTS (AGENTS.md) when they arrive.
+// planted one (each rule fires), so a rule that silently matches nothing fails too. The game packages and
+// packages/ai-protocol are the bot's dependencies, so CI runs it when they change; apps/ai, when it arrives, gets a copy
+// of rule 7 of its own (N7).
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {join, posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -108,12 +108,14 @@ const GAME_IMPORTS = ['@boardless/engine', 'zod', 'node:url'] as const;
 /** Rule 6: the AI protocol is zod and the engine's types, so both sides can depend on it. */
 const PROTOCOL_IMPORTS = ['zod', '@boardless/engine'] as const;
 
-/** Rule 6's second half: the engine only as `import type`, never its code. */
+/** Rule 6's second half: the engine only as `import type` (or `export type`), never its code. */
 export function protocolImportsEngineCode(src: Tree): string[] {
   return [...src].flatMap(([file, text]) =>
-    [...text.matchAll(/^\s*import\s+(?!type\b)[^;]*?\bfrom\s*['"]@boardless\/engine['"]/gm)].map(
-      () => `packages/ai-protocol/src/${file} imports @boardless/engine's code, not its types`,
-    ),
+    [
+      ...text.matchAll(
+        /^\s*(?:import|export)\s+(?!type\b)[^;]*?\bfrom\s*['"]@boardless\/engine['"]/gm,
+      ),
+    ].map(() => `packages/ai-protocol/src/${file} imports @boardless/engine's code, not its types`),
   );
 }
 
@@ -169,14 +171,16 @@ describe('the dependency rules (03 §10), on the tree', () => {
       ]);
     }
   });
-  it.skipIf(!existsSync(join(root, 'packages/ai-protocol')))(
-    '6. packages/ai-protocol imports zod and the engine’s types only (it arrives in N6a)',
-    () => {
-      const src = read(join(root, 'packages/ai-protocol/src'));
-      expect(importsBeyond('packages/ai-protocol', src, PROTOCOL_IMPORTS)).toEqual([]);
-      expect(protocolImportsEngineCode(src)).toEqual([]);
-    },
-  );
+  it('6. packages/ai-protocol imports zod and the engine’s types only', () => {
+    const src = read(join(root, 'packages/ai-protocol/src'));
+    expect(importsOf(src.get('observe.ts')!)).toContain('@boardless/engine');
+    expect(importsBeyond('packages/ai-protocol', src, PROTOCOL_IMPORTS)).toEqual([]);
+    expect(protocolImportsEngineCode(src)).toEqual([]);
+    expect(Object.keys(manifest('packages/ai-protocol').dependencies ?? {}).sort()).toEqual([
+      '@boardless/engine',
+      'zod',
+    ]);
+  });
   it('7. the apps share packages only: no app depends on another', () => {
     const apps = dirs('apps').map((d) => manifest(`apps/${d}`));
     expect(apps.map((a) => a.name)).toContain('bot');
@@ -229,9 +233,18 @@ describe('the dependency rules, on a planted tree (each one fires)', () => {
     const protocol: Tree = new Map([
       ['index.ts', "import type {Mode} from '@boardless/engine';\nimport {z} from 'zod';"],
       ['act.ts', "import {createRegistry} from '@boardless/engine';"],
+      [
+        'kit.ts',
+        "export {isOpen} from '@boardless/engine';\nexport type {Seat} from '@boardless/engine';",
+      ],
+      ['deep.ts', "import {deepEqual} from '@boardless/engine/testkit';"],
+    ]);
+    expect(importsBeyond('packages/ai-protocol', protocol, PROTOCOL_IMPORTS)).toEqual([
+      'packages/ai-protocol/src/deep.ts imports @boardless/engine/testkit',
     ]);
     expect(protocolImportsEngineCode(protocol)).toEqual([
       "packages/ai-protocol/src/act.ts imports @boardless/engine's code, not its types",
+      "packages/ai-protocol/src/kit.ts imports @boardless/engine's code, not its types",
     ]);
   });
   it('7', () => {

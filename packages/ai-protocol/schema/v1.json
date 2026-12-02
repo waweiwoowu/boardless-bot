@@ -1,0 +1,586 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "@boardless/ai-protocol v1",
+  "$defs": {
+    "ActRequest": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "number",
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "game:seat:step:attempt — for idempotency and the log lines"
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the AI profile that plays the seat: werewolf.steady"
+        },
+        "game": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "the bot’s id of the game: the memory’s key, with the seat"
+            },
+            "type": {
+              "type": "string",
+              "minLength": 1,
+              "description": "avalon, werewolf, spy"
+            },
+            "rulesVersion": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "mode": {
+              "type": "string",
+              "enum": ["in_person", "online"],
+              "description": "AI players sit at online tables only (Q68)"
+            },
+            "lang": {
+              "type": "string",
+              "enum": ["zh", "en"],
+              "description": "the language of every text in the request"
+            }
+          },
+          "required": ["id", "type", "rulesVersion", "mode", "lang"]
+        },
+        "seat": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "the table’s step: a move for an older one is dropped"
+        },
+        "now": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "epoch milliseconds"
+        },
+        "respondBy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "when the bot stops waiting"
+        },
+        "seats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "seat": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["human", "ai", "fake"],
+                "description": "fake: dev’s random player"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["active", "left", "unreachable"]
+              }
+            },
+            "required": ["seat", "name", "kind", "status"]
+          }
+        },
+        "settings": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {},
+          "description": "the table’s settings: public"
+        },
+        "view": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {},
+          "description": "the game’s view for this seat"
+        },
+        "prompts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "description": "vote, night, team…: one prompt of a kind at a time"
+              },
+              "text": {
+                "type": "string"
+              },
+              "options": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "arg": {
+                      "type": "string",
+                      "description": "what a move names"
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "the button’s words"
+                    },
+                    "aside": {
+                      "description": "nobody waits for it (Werewolf’s ⚡): the seat may use it, and is done without it",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["arg", "label"]
+                }
+              },
+              "deadline": {
+                "description": "when it closes, if it is timed",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": ["key", "text", "options"]
+          },
+          "description": "[]: nothing to decide, news only"
+        },
+        "talk": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": ["channel", "label"]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null: nobody would hear the seat now"
+        },
+        "rendered": {
+          "type": "object",
+          "properties": {
+            "board": {
+              "type": "string"
+            },
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "the status messages under the board, top to bottom"
+            },
+            "roleCard": {
+              "type": "string"
+            },
+            "peek": {
+              "description": "👁: the seat’s own secret",
+              "type": "string"
+            },
+            "record": {
+              "description": "📜: the game so far, as this seat may read it",
+              "type": "string"
+            }
+          },
+          "required": ["board", "sections"]
+        },
+        "news": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "announce"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "text"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "talk"
+                  },
+                  "from": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "channel": {
+                    "type": "string",
+                    "description": "table, wolves, evil, dead…"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "from", "channel", "text"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "refused"
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "the bot refused the seat’s last move: the game’s words"
+                  }
+                },
+                "required": ["kind", "text"]
+              }
+            ]
+          }
+        },
+        "rules": {
+          "type": "string",
+          "description": "the game’s /rules, on every request"
+        }
+      },
+      "required": [
+        "protocol",
+        "id",
+        "profile",
+        "game",
+        "seat",
+        "step",
+        "now",
+        "respondBy",
+        "seats",
+        "settings",
+        "view",
+        "prompts",
+        "talk",
+        "rendered",
+        "news",
+        "rules"
+      ]
+    },
+    "ActResponse": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "number",
+          "const": 1
+        },
+        "moves": {
+          "default": [],
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "option": {
+                    "type": "string"
+                  }
+                },
+                "required": ["prompt", "option"],
+                "additionalProperties": false,
+                "description": "a press: one of the request’s options (a pick, then ✅: two moves, one answer)"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": ["text"],
+                "additionalProperties": false,
+                "description": "typed input: 誰是臥底’s description online, the 白板’s guess"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "pattern": "^[a-z]+$"
+                  },
+                  "args": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": ["command"],
+                "additionalProperties": false,
+                "description": "a game command: boom, duel 5"
+              }
+            ]
+          }
+        },
+        "say": {
+          "description": "table talk, before the moves, on the seat’s own channel",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "note": {
+          "description": "why: for dev only, never logged or stored (Q73)",
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": ["protocol"]
+    },
+    "Profiles": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "number",
+          "const": 1
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z]+\\.[a-z0-9-]+$",
+                "description": "the game and the profile’s own name: werewolf.steady"
+              },
+              "game": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991,
+                "description": "stored with each seat it plays: werewolf.steady@3"
+              },
+              "names": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16
+                },
+                "description": "what its seats are called, in order"
+              },
+              "about": {
+                "type": "object",
+                "properties": {
+                  "zh": {
+                    "type": "string"
+                  },
+                  "en": {
+                    "type": "string"
+                  }
+                },
+                "required": ["zh", "en"],
+                "description": "one line for the lobby"
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1,
+                "description": "how it plays: baseline, llm…"
+              },
+              "environments": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["dev", "staging", "prod"]
+                },
+                "description": "where it is offered"
+              }
+            },
+            "required": ["id", "game", "version", "names", "about", "method", "environments"]
+          }
+        }
+      },
+      "required": ["protocol", "profiles"]
+    },
+    "GameEnd": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "number",
+          "const": 1
+        },
+        "game": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "the bot’s id of the game: the memory’s key, with the seat"
+            },
+            "type": {
+              "type": "string",
+              "minLength": 1,
+              "description": "avalon, werewolf, spy"
+            },
+            "rulesVersion": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "mode": {
+              "type": "string",
+              "enum": ["in_person", "online"],
+              "description": "AI players sit at online tables only (Q68)"
+            },
+            "lang": {
+              "type": "string",
+              "enum": ["zh", "en"],
+              "description": "the language of every text in the request"
+            }
+          },
+          "required": ["id", "type", "rulesVersion", "mode", "lang"]
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "winners": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "seat": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "won": {
+                        "type": "boolean"
+                      },
+                      "role": {
+                        "type": "string"
+                      },
+                      "team": {
+                        "type": "string"
+                      },
+                      "survived": {
+                        "type": "boolean"
+                      },
+                      "left": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": ["seat", "won"]
+                  }
+                }
+              },
+              "required": ["winners", "reason", "results"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "record": {
+          "description": "📜, with every role",
+          "type": "string"
+        }
+      },
+      "required": ["protocol", "game", "outcome"]
+    },
+    "Health": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "number",
+          "const": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ok", "degraded"]
+        },
+        "version": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "the games it remembers"
+        },
+        "llms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              }
+            },
+            "required": ["model", "ok"]
+          },
+          "description": "[]: none configured"
+        }
+      },
+      "required": ["protocol", "status", "version", "games", "llms"]
+    },
+    "ErrorResponse": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string",
+          "enum": ["invalid", "unknown_profile", "busy", "failed"]
+        }
+      },
+      "required": ["error"]
+    }
+  }
+}
