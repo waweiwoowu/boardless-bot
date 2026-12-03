@@ -48,7 +48,7 @@ All on the owner's PC.
 1. **AI players** ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)): the
    owner builds them alone, 20261103's Q83–Q85 decided on 2026-12-02 ([its overview](../.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md)).
    PR #62 merged the decisions; **N6a merged** (PR #63, `packages/ai-protocol`: nothing a player sees), and the
-   Werewolf ⏰ leak it found is fixed (`fix/werewolf-night-deadline`). **Next: N6b** (`feat/ai-seats`), then N7, then
+   Werewolf ⏰ leak it found is fixed (PR #64). **Next: N6b** (`feat/ai-seats`), then N7, then
    `v0.2.0-alpha.2`; N8, the first LLM player in prod.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
