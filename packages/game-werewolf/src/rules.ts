@@ -2969,7 +2969,8 @@ function outcome(state: WerewolfState): Outcome | undefined {
 
 /**
  * The stage's deadline (03 §7), with the timers on. The night's is one for everyone — the same "⏰" on every night
- * prompt — and grows when the wolves decide late, so the witch still has half a night. A finished night's dawn is
+ * prompt — and grows when the wolves decide late, so the witch still has half a night: for everyone, with a witch to
+ * act or not, since a deadline that differed would say so. A finished night's dawn is
  * the system's own deadline (the shortest night), timers or not. P5: the election's deciding and its votes take a
  * vote's time, the badge a last word's, the sheriff's choice of the order a vote's.
  */
@@ -2998,11 +2999,10 @@ function deadlines(state: WerewolfState): Deadline<WerewolfAction>[] {
       if (!s.timers || s.nightSeconds === 0) return [];
       const end = night.since + s.nightSeconds * 1000;
       const witchWindow = Math.max(15, Math.round(s.nightSeconds / 2)) * 1000;
+      // A one-part night stretches once the wolves decide, whether or not a witch is still to act: stretched only for
+      // her, the ⏰ would tell a seat still picking whether she is alive and done (09 §2 N6a, the finding).
       const secondOpen =
-        night.killAt !== null &&
-        (twoPart(state)
-          ? pendingAtNight(state).length > 0
-          : night.witch === null && night.tasks.includes('witch'));
+        night.killAt !== null && (!twoPart(state) || pendingAtNight(state).length > 0);
       const at = secondOpen ? Math.max(end, night.killAt! + witchWindow) : end;
       return [{key: 'night', at, from: night.since, action: timeout}];
     }

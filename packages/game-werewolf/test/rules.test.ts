@@ -784,6 +784,16 @@ describe('deadlines and the host’s ⏭️ (06 §3, §12)', () => {
     s = pickAt(pickAt(s, 7, 4).state, 8, 4).state;
     s = play(chooseAt(s, 9, 4).state, {seat: 9}, {type: 'confirm'}, T0 + 55_000).state;
     expect(werewolfRules.deadlines!(s)[0]!.at).toBe(T0 + 85_000);
+    // The witch done, the seer still picking: the same ⏰, or it would tell the seer she is done (09 §2 N6a).
+    const done = pickAt(pickAt(s, 2, 0).state, 2, 0).state;
+    expect(done.tonight!.witch).not.toBeNull();
+    expect(done.tonight!.dawnAt).toBeNull();
+    expect(werewolfRules.deadlines!(done)[0]!.at).toBe(T0 + 85_000);
+    // No witch at the table: the same ⏰ too.
+    let none = timed(['seer', 'villager', ...NINE.slice(2)]);
+    none = pickAt(pickAt(none, 7, 4).state, 8, 4).state;
+    none = play(chooseAt(none, 9, 4).state, {seat: 9}, {type: 'confirm'}, T0 + 55_000).state;
+    expect(werewolfRules.deadlines!(none)[0]!.at).toBe(T0 + 85_000);
   });
 
   it('gives a stage at 0 (不限時) no deadline: the night, a speech, a vote (Q29)', () => {
