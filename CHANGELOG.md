@@ -141,6 +141,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **Two stale lines in the bot's guide** (`docs/fix-guide-drifts`, found by the guides audit's verification): a new
   env key goes in the three `*.example` templates, not "both" (`docs/configuration.md` now names staging's too); the
   golden transcripts' seeds are said without the removed `apps/console`.
+- **狼人殺: the night's ⏰ no longer tells whether the witch is done** (`fix/werewolf-night-deadline`, found by N6a). In
+  a one-part night (online by default) whose wolves decided late, the deadline every night prompt shows grew by half a
+  night only while a living witch hadn't acted, so a seer still picking could tell. It now grows for everyone once the
+  wolves decide late, witch or not: such a night may run up to half a night longer when someone hasn't acted.
 
 ### Security
 

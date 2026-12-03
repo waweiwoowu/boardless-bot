@@ -84,6 +84,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   (the property flips them). The title names the step ("第 1 夜 · 第 2／3 步", "3 步都完成了 ✅"); after step 1 the wait
   says steps 2 and 3 appear in that same message — an edit, never a buzz. Check: `ui.test.ts`, the night prompt. Why:
   only phones through step 1 would ring, and no wolf is still on it once the pack has decided.
+- **The night's ⏰ is one for everyone and stretches on public grounds only:** once the wolves decide late, by half a
+  night, in a one-part night whether or not a witch is left to act (`deadlines`). Check: `rules.test.ts`, one deadline
+  for everyone. Why: every night prompt shows it, so a stretch for the witch alone told a seer still picking whether she
+  was alive and done (fixed in `fix/werewolf-night-deadline`).
 - **Every seat's move at night is one `NightMove`** (S6), a pick or its confirmation (`confirm: true`): the wolves'
   decision is folded from the last wolf's confirmation, the witch's potion is her confirmation with `save`, dawn
   always comes from the system's own `dawn` deadline, and `WolvesDecided` is the system's alone (a deadline, ⏭️); since
