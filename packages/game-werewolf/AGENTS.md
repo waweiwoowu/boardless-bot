@@ -274,7 +274,8 @@ vitest run test/rules.test.ts`. Each `describe` names what it checks:
   know (a pick or confirmation, hidden from all but its maker and a wolf's from all but the pack; the witch's decision
   and potions; last night's guard; a ballot; a 上警 choice; a 退水 not confirmed; the badge's pick) and swapping roles
   between seats a viewer can't tell apart (a werewolf that self-destructed or lost a duel shows its side, a shooter or
-  the knight its role); the same night prompt (✅ by the seat's own pick only) and death step for everyone.
+  the knight its role), in the request an AI seat is sent too; the same night prompt (✅ by the seat's own pick only)
+  and death step for everyone.
 - `test/ui.test.ts`: the board, the night prompt, the death step and the role card alike for every role; popups
   within 200 characters at twelve seats; English with no Chinese left in it.
 - `test/dev.test.ts`: the dev tools (16) — a pinned deal; the shield and the spear move by move, each with a property

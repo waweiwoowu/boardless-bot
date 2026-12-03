@@ -220,13 +220,15 @@ const viewerName = (viewer: Viewer): string =>
 /**
  * The secrecy check (03 §5): two states that differ only in something `viewers` may not know must look the same
  * to each of them — the same view, and for a seat the same prompts. Build `other` by changing one seat's secret
- * (its vote, its card, the lucky number…), and pass every viewer who mustn't know it.
+ * (its vote, its card, the lucky number…), and pass every viewer who mustn't know it. `see` is what else a seat gets
+ * of a state (the request an AI seat is sent: `@boardless/ai-protocol/testkit`), which must be the same too.
  */
 export function assertHidden(
   game: AnyModule | GameDef,
   state: unknown,
   other: unknown,
   viewers: readonly Viewer[],
+  see?: (state: unknown, seat: Seat) => unknown,
 ): void {
   const module = moduleOf(game);
   for (const viewer of viewers) {
@@ -243,6 +245,13 @@ export function assertHidden(
       if (!deepEqual(pa, pb)) {
         throw new Error(
           `${viewerName(viewer)}'s prompts differ: ${JSON.stringify(pa)} vs ${JSON.stringify(pb)}`,
+        );
+      }
+      const sa = see?.(state, viewer.seat);
+      const sb = see?.(other, viewer.seat);
+      if (!deepEqual(sa, sb)) {
+        throw new Error(
+          `${viewerName(viewer)} is sent different things: ${JSON.stringify(sa)} vs ${JSON.stringify(sb)}`,
         );
       }
     }

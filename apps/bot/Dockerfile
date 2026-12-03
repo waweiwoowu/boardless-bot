@@ -31,6 +31,7 @@ COPY packages/game-werewolf/package.json packages/game-werewolf/
 COPY packages/game-spy/package.json packages/game-spy/
 COPY packages/wordgen/package.json packages/wordgen/
 COPY packages/llm/package.json packages/llm/
+COPY packages/ai-protocol/package.json packages/ai-protocol/
 
 # ---- builder: every dependency + the tsc build (packages -> apps) -----------
 FROM base AS builder
@@ -68,6 +69,8 @@ COPY --from=builder --chown=node:node /app/packages/game-spy/dist packages/game-
 COPY --from=builder --chown=node:node /app/packages/wordgen/dist packages/wordgen/dist
 # The LLM plumbing (0.2.0's N5): FailoverLlm and the OpenAI SDK's clients, which wordgen and the bot import.
 COPY --from=builder --chown=node:node /app/packages/llm/dist packages/llm/dist
+# The contract with the AI service (0.2.0's N6a).
+COPY --from=builder --chown=node:node /app/packages/ai-protocol/dist packages/ai-protocol/dist
 # A game's pictures and their manifest, read at runtime (the 🖼 role picture): beside its dist/, where the game says.
 COPY --from=builder --chown=node:node /app/packages/game-avalon/assets packages/game-avalon/assets
 COPY --from=builder --chown=node:node /app/packages/game-werewolf/assets packages/game-werewolf/assets

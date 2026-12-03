@@ -284,7 +284,12 @@ describe('the affected packages (05 §3.3)', () => {
   it('the engine: every package but wordgen and llm, which don’t use it; with llm, all, without filters', () => {
     assert.equal(
       tests('packages/engine/src/contract.ts')[0],
-      '@boardless/engine @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf bot',
+      '@boardless/ai-protocol @boardless/engine @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf bot',
+    );
+    // The games test that a request hides what they hide, and the bot's architecture test its rule 6 (0.2.0's N6a).
+    assert.equal(
+      tests('packages/ai-protocol/src/observe.ts')[0],
+      '@boardless/ai-protocol @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf bot',
     );
     // llm's dependents are wordgen and the bot (0.2.0's N5): with the engine's, every package.
     assert.equal(tests('packages/llm/src/failover.ts')[0], '@boardless/llm @boardless/wordgen bot');

@@ -1,14 +1,30 @@
+import {ActRequest} from '@boardless/ai-protocol';
+import {sampleRequest} from '@boardless/ai-protocol/testkit';
 import {
   createRng,
   isRejection,
   type Command,
   type GameEvent,
   type Rejection,
+  type Viewer,
 } from '@boardless/engine';
-import {assertHidden, deepEqual, playRandom, replay} from '@boardless/engine/testkit';
+import {
+  assertHidden,
+  assertPlainJson,
+  deepEqual,
+  playRandom,
+  replay,
+} from '@boardless/engine/testkit';
 import fc from 'fast-check';
 import {describe, expect, it} from 'vitest';
-import {ROLES, spyRules, type RoleId, type SpyAction, type SpyState} from '../src/index.js';
+import {
+  ROLES,
+  spyGame,
+  spyRules,
+  type RoleId,
+  type SpyAction,
+  type SpyState,
+} from '../src/index.js';
 import {CATEGORIES, DEFAULT_SETTINGS, type SpySettings} from '../src/settings.js';
 
 /**
@@ -145,16 +161,25 @@ describe('properties', () => {
 
 describe('secrecy (S1, 07 §7)', () => {
   /** Two states differing in one secret, checked at every event of random games. */
-  const everywhere = (check: (state: SpyState) => void) =>
+  const everywhere = (
+    check: (state: SpyState, hidden: (other: SpyState, viewers: readonly Viewer[]) => void) => void,
+  ) =>
     fc.assert(
       fc.property(gameArb, (g) => {
-        play(g, 0.1, {onEvent: (state) => check(state as SpyState)});
+        // What an AI seat would be sent hides the same secrets (0.2.0's 04 §8): at every tenth event, as it is slow.
+        const see = sampleRequest(spyGame, {players: g.players, mode: g.mode});
+        play(g, 0.1, {
+          onEvent: (state, _e, i) =>
+            check(state as SpyState, (other, viewers) =>
+              assertHidden(spyRules, state, other, viewers, i % 10 === 0 ? see : undefined),
+            ),
+        });
       }),
       {numRuns: 150},
     );
 
   it('a ballot before the reveal: only its voter can tell', () => {
-    everywhere((s) => {
+    everywhere((s, hidden) => {
       const vote = s.vote;
       if (s.stage !== 'vote' || !vote) return;
       for (const voter of vote.voters) {
@@ -170,13 +195,13 @@ describe('secrecy (S1, 07 §7)', () => {
           'public' as const,
           ...vote.voters.filter((x) => x !== voter).map((seat) => ({seat})),
         ];
-        assertHidden(spyRules, s, flipped, viewers);
+        hidden(flipped, viewers);
       }
     });
   });
 
   it('which of two seats still in holds which role (and so which word): nobody else can tell', () => {
-    everywhere((s) => {
+    everywhere((s, hidden) => {
       if (s.stage === 'over' || s.stage === 'setup' || s.stage === 'guess') return;
       const living = s.roles.flatMap((_, i) => (s.alive[i] ? [i + 1] : []));
       for (const a of living) {
@@ -190,10 +215,36 @@ describe('secrecy (S1, 07 §7)', () => {
               .filter((seat) => seat !== a && seat !== b)
               .map((seat) => ({seat})),
           ];
-          assertHidden(spyRules, s, {...s, roles}, viewers);
+          hidden({...s, roles}, viewers);
         }
       }
     });
+  });
+
+  it('asks an AI seat with a request of the contract, offering what the seat may do', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        const see = sampleRequest(spyGame, {players: g.players, mode: g.mode});
+        play(g, 0.1, {
+          onEvent: (state, _e, i) => {
+            const s = state as SpyState;
+            if (i % 5 !== 0 || s.stage === 'setup') return;
+            for (let seat = 1; seat <= g.players; seat++) {
+              const request = see(s, seat);
+              assertPlainJson(request);
+              expect(ActRequest.parse(request)).toEqual(request);
+              expect(request.prompts.map((p) => [p.key, p.options.map((o) => o.arg)])).toEqual(
+                spyRules
+                  .prompts(s, seat)
+                  .filter((p) => p.options.length > 0)
+                  .map((p) => [p.key, p.options.map((o) => o.arg)]),
+              );
+            }
+          },
+        });
+      }),
+      {numRuns: 30},
+    );
   });
 
   it('a seat’s move logs the same event type whatever its role (S6, the review’s C3)', () => {

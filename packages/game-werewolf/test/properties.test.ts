@@ -1,5 +1,14 @@
+import {ActRequest} from '@boardless/ai-protocol';
+import {sampleRequest} from '@boardless/ai-protocol/testkit';
 import {createRng, isRejection, type Command, type Viewer} from '@boardless/engine';
-import {assertHidden, deepEqual, playRandom, replay, viewersOf} from '@boardless/engine/testkit';
+import {
+  assertHidden,
+  assertPlainJson,
+  deepEqual,
+  playRandom,
+  replay,
+  viewersOf,
+} from '@boardless/engine/testkit';
 import fc from 'fast-check';
 import {describe, expect, it} from 'vitest';
 import {
@@ -245,6 +254,13 @@ describe('secrecy', () => {
           },
         });
         const rng = createRng(`pairs/${g.seed}`);
+        // What an AI seat would be sent hides the same secrets (0.2.0's 04 §8).
+        const see = sampleRequest(werewolfGame, {players: g.players});
+        // Its deadline is the game's only where the state is one a game rests in: a flipped last ✅ would have set dawn.
+        const rests = (s: WerewolfState) =>
+          s.stage !== 'night' || s.tonight?.dawnAt !== null || werewolfRules.awaited!(s).length > 0;
+        const hidden = (a: WerewolfState, b: WerewolfState, from: readonly Viewer[]) =>
+          assertHidden(werewolfGame, a, b, from, rests(a) && rests(b) ? see : undefined);
         for (const state of states) {
           if (state.stage === 'setup' || state.stage === 'over') continue;
           const viewers = viewersOf(werewolfGame, state, g.players);
@@ -259,13 +275,13 @@ describe('secrecy', () => {
               const flipped = pick === null ? 0 : pick === 0 ? null : 0;
               const other = {...state, tonight: {...night, picks: night.picks.with(i, flipped)}};
               const knows = night.tasks[i] === 'kill' && night.kill === null ? wolves : [seat];
-              assertHidden(werewolfGame, state, other, except(...knows));
+              hidden(state, other, except(...knows));
               // Whether a seat has confirmed (✅) is as private as the pick: its own prompt, the pack's 👁.
               const unsure = {
                 ...state,
                 tonight: {...night, confirmed: night.confirmed.with(i, !night.confirmed[i])},
               };
-              assertHidden(werewolfGame, state, unsure, except(...knows));
+              hidden(state, unsure, except(...knows));
             });
             // A two-part night (Q27): how far a seat is through its night is its own, and so is the witch's yes to
             // the antidote.
@@ -275,12 +291,12 @@ describe('secrecy', () => {
                   ...state,
                   tonight: {...night, answered: night.answered.with(i, n === 2 ? 1 : 2)},
                 };
-                assertHidden(werewolfGame, state, other, except(i + 1));
+                hidden(state, other, except(i + 1));
               });
               const witch = night.tasks.indexOf('witch') + 1;
               if (witch > 0) {
                 const other = {...state, tonight: {...night, saving: !night.saving}};
-                assertHidden(werewolfGame, state, other, except(witch));
+                hidden(state, other, except(witch));
               }
             }
             // The witch's decision is hers alone.
@@ -290,7 +306,7 @@ describe('secrecy', () => {
                 ...state,
                 tonight: {...night, witch: {save: !night.witch.save, poison: 0}},
               };
-              assertHidden(werewolfGame, state, other, except(witch));
+              hidden(state, other, except(witch));
             }
           }
           // A vote is its voter's until the reveal.
@@ -299,8 +315,7 @@ describe('secrecy', () => {
             if (ballot === null) return;
             const flipped = ballot === 0 ? (vote.candidates[0] ?? 0) : 0;
             if (flipped === ballot) return;
-            assertHidden(
-              werewolfGame,
+            hidden(
               state,
               {...state, vote: {...vote, ballots: vote.ballots.with(i, flipped)}},
               except(i + 1),
@@ -313,35 +328,29 @@ describe('secrecy', () => {
             e.runs.forEach((run, i) => {
               const flipped = run === null ? true : run ? false : null;
               const other = {...state, election: {...e, runs: e.runs.with(i, flipped)}};
-              assertHidden(werewolfGame, state, other, except(i + 1));
+              hidden(state, other, except(i + 1));
             });
           }
           if (e) {
             e.leaving.forEach((on, i) => {
               const other = {...state, election: {...e, leaving: e.leaving.with(i, !on)}};
-              assertHidden(werewolfGame, state, other, except(i + 1));
+              hidden(state, other, except(i + 1));
             });
           }
           if (state.badge) {
             const pick = state.badge.pick === null ? 0 : null;
             const other = {...state, badge: {...state.badge, pick}};
-            assertHidden(werewolfGame, state, other, except(state.badge.seat));
+            hidden(state, other, except(state.badge.seat));
           }
           // The potions are the witch's; last night's guard is the guard's.
           const witch = state.roles.indexOf('witch') + 1;
-          assertHidden(
-            werewolfGame,
+          hidden(
             state,
             {...state, antidote: !state.antidote, poison: !state.poison},
             except(witch),
           );
           const guard = state.roles.indexOf('guard') + 1;
-          assertHidden(
-            werewolfGame,
-            state,
-            {...state, guardLast: state.guardLast === null ? 1 : null},
-            except(guard),
-          );
+          hidden(state, {...state, guardLast: state.guardLast === null ? 1 : null}, except(guard));
           // Roles: swapping two seats a viewer can't tell apart changes nothing it sees.
           for (const viewer of viewers) {
             const me = typeof viewer === 'object' ? viewer.seat : null;
@@ -355,12 +364,42 @@ describe('secrecy', () => {
               // A role that came with a night task tonight is the state's (the tasks were fixed at nightfall):
               // swap only seats whose task tonight is the same, as a deal would have made them.
               if (night && night.tasks[a - 1] !== night.tasks[b - 1]) continue;
-              assertHidden(werewolfGame, state, withRoles(state, a, b), [viewer]);
+              hidden(state, withRoles(state, a, b), [viewer]);
             }
           }
         }
       }),
       {numRuns: 80},
+    );
+  });
+
+  it('asks an AI seat with a request of the contract, offering what the seat may do', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        const see = sampleRequest(werewolfGame, {players: g.players});
+        playRandom(werewolfGame, {
+          players: g.players,
+          settings: {...g.settings},
+          seed: g.seed,
+          timeouts: 0.15,
+          onEvent: (state, _e, i) => {
+            const s = state as WerewolfState;
+            if (i % 5 !== 0 || s.stage === 'setup') return;
+            for (let seat = 1; seat <= g.players; seat++) {
+              const request = see(s, seat);
+              assertPlainJson(request);
+              expect(ActRequest.parse(request)).toEqual(request);
+              expect(request.prompts.map((p) => [p.key, p.options.map((o) => o.arg)])).toEqual(
+                werewolfRules
+                  .prompts(s, seat)
+                  .filter((p) => p.options.length > 0)
+                  .map((p) => [p.key, p.options.map((o) => o.arg)]),
+              );
+            }
+          },
+        });
+      }),
+      {numRuns: 30},
     );
   });
 

@@ -159,7 +159,8 @@ vitest run test/rules.test.ts`. Each `describe` names what it checks:
 - `test/properties.test.ts`: hundreds of random games with fast-check — termination, exact replay of the **erased**
   log, determinism, no quest card once its quest resolved; secrecy: a flipped vote, a flipped quest card (hidden from
   everyone, the player too), the draft, the Assassin's pick, and roles swapped between seats a viewer can't tell
-  apart; the same quest prompt for good and evil; a whole game at every count with the defaults.
+  apart, in the request an AI seat is sent too; the same quest prompt for good and evil; a whole game at every count
+  with the defaults.
 - `test/ui.test.ts`: the board and the role card the same for every role, the prompts, the vote section and the quest
   log, the announcements, the record, the Lady, the defaults told, statistics in words, and the copy (popups within
   200 characters, English with no Chinese left in it).
