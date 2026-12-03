@@ -316,7 +316,9 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   `@boardless/llm` — `FailoverLlm`, the OpenAI SDK's clients and `isLocalHost`, out of wordgen and the bot; 973 tests.
 - **N6a** (2026-12-02, `feat/ai-protocol`): `packages/ai-protocol`, the contract between the bot and the AI service — the
   messages as zod schemas and as JSON Schema, `observe()`, the answer's schema for an LLM — with each game's secrecy
-  property covering the request an AI seat would be sent; 1,015 tests. Nothing in the bot uses it yet.
+  property covering the request an AI seat would be sent; 1,015 tests. Nothing in the bot uses it yet. Merged as PR #63.
+- **The night's ⏰** (2026-12-03, `fix/werewolf-night-deadline`): the Werewolf leak N6a's secrecy test turned up, a
+  one-part night stretched only for a witch still to act, now stretched for everyone once the wolves decide late.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
