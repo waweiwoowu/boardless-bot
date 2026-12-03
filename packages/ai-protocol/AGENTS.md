@@ -75,9 +75,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ## Gotchas
 
-- **A prompt's `deadline` says what people's ⏰ line says, the Werewolf leak in it too:** in a one-part night whose
-  wolves decide late it stretches only while a living witch hasn't acted
-  ([09 §2 N6a](../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), found and left open).
+- **A prompt's `deadline` says what people's ⏰ line says,** so a game's deadlines are part of its secrecy: Werewolf's
+  one-part night stretched only for a living witch who hadn't acted, found by N6a and fixed in
+  `fix/werewolf-night-deadline` ([09 §2 N6a](../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
 - **Comparing requests is slow** (a whole screen drawn per seat): a property over many pairs samples its states, as
   誰是臥底's does, and compares only states a game rests in, as Werewolf's does.
 
