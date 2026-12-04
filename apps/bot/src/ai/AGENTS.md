@@ -106,7 +106,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **A seat's profile is stored with its version** (`seats.ai_profile`, `game_players.ai_profile`: `spy.steady@1`); a
   request names it without (`profileId`), and `/admin`'s results keep each version apart (Q71). AI seats are never in
   `/top`: they have no user.
-- **AI seats read in the host's language** (`tableContext`'s `ai`: Q67).
+- **AI seats read in the host's language** (`tableContext`'s `ai`), since a request's `game.lang` is one per game
+  (04 §5): an English host's table is read in English by every AI seat.
 - **Without an AI service nothing moves an AI seat:** a game recovered with AI seats after `AI_SERVICE_URL` was
   unset waits on them until its deadlines give their defaults (or the host's ⏭️). Keep the key set while such a game
   runs.

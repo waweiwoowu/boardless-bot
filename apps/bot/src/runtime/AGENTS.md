@@ -151,7 +151,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **An AI seat is an audience whose screens go to the AI service, never the outbox** (`ai.ts`, `AiView`; 0.2.0's N6b):
   `tableContext` lists it in `ai`, not `audience`, and `request` builds what it reads with `@boardless/ai-protocol`'s
   `actRequest` — exactly what a person in that seat would read, from its view and prompts through the game's own UI,
-  in the table's language (the host's, Q67). Asking the service, waiting and falling back are `src/ai/`'s
+  in the table's language (the host's: a request's `game.lang` is one per game). Asking the service, waiting and falling back are `src/ai/`'s
   ([its guide](../ai/AGENTS.md)). Check: `ai.test.ts`, an AI seat in the runtime.
 - **What a dispatch announces to an AI seat is news** (`effects`, from the same views as a person's announcements →
   the `onAiNews` option), never at the end: there `ended` (a finish or an early end, before the table service's
