@@ -9,7 +9,8 @@ import {errorText, type Log} from '../log.js';
 import type {GameRunner} from '../runtime/runner.js';
 import type {Scheduler} from '../runtime/scheduler.js';
 import type {Store} from '../store/database.js';
-import {AiError, type AiClient} from './client.js';
+import {failureKind, type AiClient} from './client.js';
+import type {AiProfiles} from './profiles.js';
 
 /** Refusals in one turn before the fallback plays it (04 §7, §9). */
 export const AI_REFUSALS = 3;
@@ -26,6 +27,8 @@ export interface AiPlayersOptions {
   store: Store;
   runner: GameRunner;
   client: AiClient;
+  /** The AI profiles the service offers, cached: asked at boot, read by the lobby's 🤖 menu and `/health`. */
+  profiles: AiProfiles;
   scheduler: Scheduler;
   log: Log;
   /** `AI_TIMEOUT_MS`: one answer's time at most. */
@@ -109,6 +112,11 @@ export class AiPlayers {
 
   constructor(private readonly o: AiPlayersOptions) {}
 
+  /** The AI profiles the service offers (cached). */
+  get profiles(): AiProfiles {
+    return this.o.profiles;
+  }
+
   /** After every dispatch, a start and a recovery (the runner's `onAfterDispatch`): each AI seat's turn, if it has one. */
   afterDispatch(gameId: number): void {
     const where = this.o.runner.where(gameId);
@@ -142,9 +150,11 @@ export class AiPlayers {
   /** A game with AI seats is over (the runner's `onAiEnded`): its seats are forgotten, and the service told. */
   ended(gameId: number, end: GameEnd): void {
     for (const st of [...this.seats.values()]) if (st.gameId === gameId) this.forget(st);
-    if (!this.on()) return;
+    if (!this.enabled) return;
     void this.o.client.end(end).catch((err: unknown) => {
-      this.o.log(`[ai] g${gameId}: the AI service wasn't told the game ended (${kind(err)})`);
+      this.o.log(
+        `[ai] g${gameId}: the AI service wasn't told the game ended (${failureKind(err)})`,
+      );
     });
   }
 
@@ -164,7 +174,8 @@ export class AiPlayers {
     return st;
   }
 
-  private on(): boolean {
+  /** Whether AI players are on (the owner's `/admin ai`): off, nothing is sent and every AI seat falls back. */
+  get enabled(): boolean {
     return this.o.enabled?.() ?? true;
   }
 
@@ -235,11 +246,11 @@ export class AiPlayers {
       // a vote it may still change) must not start a loop of refusals.
       if (!st.news.some((n) => n.kind !== 'refused')) return;
       // Switched off, news goes nowhere; else it is a request of its own, after the decisions (Q85).
-      if (!this.on()) st.news = [];
+      if (!this.enabled) st.news = [];
       else this.ask(st);
       return;
     }
-    if (!this.on()) st.fallback = true;
+    if (!this.enabled) st.fallback = true;
     // Nothing changed since it answered (a wolf waiting for its pack): its hold, if any, still runs.
     if (st.idle !== undefined && st.news.length === 0 && this.sees(st) === st.idle) return;
     this.clearHold(st);
@@ -279,7 +290,7 @@ export class AiPlayers {
     const where = this.o.runner.where(st.gameId);
     if (!where) return this.forget(st);
     this.atStep(st, where.step);
-    if (!this.on()) return this.poke(st);
+    if (!this.enabled) return this.poke(st);
     const now = this.o.scheduler.now();
     const request = this.o.runner.aiRequest(st.gameId, st.seat, {
       attempt: st.attempt,
@@ -352,12 +363,12 @@ export class AiPlayers {
   private failed(st: SeatState, flight: Flight, err: unknown): void {
     if (flight.done) return;
     this.settle(st, flight);
-    this.lastFailure = kind(err);
+    this.lastFailure = failureKind(err);
     if (!flight.decides) {
-      this.line(st, `the AI service failed (${kind(err)})`);
+      this.line(st, `the AI service failed (${failureKind(err)})`);
       return this.poke(st);
     }
-    this.line(st, `the AI service failed (${kind(err)}): its fallback plays this turn`);
+    this.line(st, `the AI service failed (${failureKind(err)}): its fallback plays this turn`);
     st.fallback = true;
     const think = this.o.runner.aiThink(
       st.gameId,
@@ -545,9 +556,4 @@ export class AiPlayers {
 /** What a request shows the seat, without the news, the ids and the clock. */
 function seen(request: ActRequest): string {
   return JSON.stringify([request.view, request.prompts, request.rendered, request.talk]);
-}
-
-/** A failure's kind, never its words. */
-function kind(err: unknown): string {
-  return err instanceof AiError ? err.message : 'failed';
 }

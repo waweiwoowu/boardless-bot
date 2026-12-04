@@ -146,6 +146,8 @@ async function main(): Promise<void> {
         .join(', ') || 'none'
     }` + (core.dev ? '; dev tools on (fake players, /dev)' : ''),
   );
+  // The AI profiles the AI service offers (N6b), asked now for the lobby's 🤖 menu, in the background.
+  void core.ai?.profiles.refresh();
   for (const {game, images} of core.assets.counts()) log(`images: ${game} ${images}`);
   // Role art from ART_DIR (20261012_role-images 04 §7): the roles with pictures, what is kept for later, what was left
   // out — files and folders, never seats.

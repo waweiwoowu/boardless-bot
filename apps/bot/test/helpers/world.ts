@@ -83,6 +83,8 @@ export function world(opts: WorldOptions = {}) {
   });
   const transport = opts.transport ?? new MemoryTransport();
   core.outbox.attach(transport);
+  // As index.ts does at boot: the AI profiles, asked in the background (the first `settle` has them).
+  void core.ai?.profiles.refresh();
 
   const seen = (who: Person) =>
     core.store.users.seen(

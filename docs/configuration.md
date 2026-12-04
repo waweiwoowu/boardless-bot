@@ -143,6 +143,7 @@ fallback plays its turn ([0.2.0's 04 §9](../.tasks/analysis/20261103_restructur
 | `AI_TIMEOUT_MS` | `30000` | How long the bot waits for one answer (1000–300000), and never past 5 s before the prompt's deadline. Then the fallback plays the turn. |
 | `AI_MAX_CONCURRENT` | `4` | Requests in flight at once across the bot (1–64): the LLM servers are the bottleneck. The rest wait, the seats a game waits on first. |
 | `AI_THINK_MS` | `3000-9000` | An AI seat's move lands this long after it was asked for, at the least: `min-max` ms (0–60000, one number for both), drawn per move from the game's seed — never by role, so no role thinks longer. |
+| `AI_MAX_SEATS` | `12` | AI seats at open tables across the bot at most (1–500; Q70: low at first, one person against eleven at one Werewolf table). A host's `+1` past it is refused with a popup. |
 
 ## `/health`
 

@@ -1,13 +1,15 @@
 import {randomInt} from 'node:crypto';
 import type {News} from '@boardless/ai-protocol';
 import type {DevStance, GameDef, GameRegistry, Lang, Mode} from '@boardless/engine';
+import {AiLobby} from '../ai/lobby.js';
+import type {AiProfiles} from '../ai/profiles.js';
 import type {Answer, Caller} from '../app/caller.js';
 import type {BotConfig} from '../config.js';
 import {messages} from '../copy/i18n.js';
 import {DevLobby} from '../dev/lobby.js';
 import type {DevPrefs} from '../dev/prefs.js';
 import {errorText, type Log} from '../log.js';
-import {hostIdle, tableContext, type TableContext} from '../runtime/context.js';
+import {hostIdle, nameless, tableContext, type TableContext} from '../runtime/context.js';
 import type {GameEnd, GameRunner} from '../runtime/runner.js';
 import type {Scheduler} from '../runtime/scheduler.js';
 import type {Store} from '../store/database.js';
@@ -59,6 +61,12 @@ export interface TableServiceOptions {
    * seat's answer say something unprompted (Q85).
    */
   onAiTalk?: (gameId: number, seat: number, news: News, person: boolean) => void;
+  /**
+   * AI players (N6b), with an AI service: the AI profiles it offers (cached), the cap on AI seats across the bot
+   * (`AI_MAX_SEATS`) and the owner's switch (`/admin ai`). Absent: no AI players, and a 🤖 menu only for the owner's
+   * 🎲 in dev.
+   */
+  ai?: {profiles: AiProfiles; maxSeats: number; enabled: () => boolean};
 }
 
 /**
@@ -91,6 +99,7 @@ export class TableService {
     this.rt.host = new HostPowers(this.rt);
     this.rt.menus = new Menus(this.rt);
     this.rt.devLobby = new DevLobby(this.rt);
+    this.rt.aiLobby = new AiLobby(this.rt);
     this.code = o.code ?? ((digits) => String(randomInt(10 ** (digits - 1), 10 ** digits)));
   }
 
@@ -357,6 +366,7 @@ export class TableService {
       return {};
     }
     if (cb.ns === 'wp') return this.rt.ratings.ratePair(caller, cb);
+    if (cb.ns === 'ai') return this.rt.aiLobby.press(caller, cb);
     if (cb.ns === 'r') {
       // The picker stays: another game's rules are one tap away.
       const game = this.o.games.get(cb.arg);
@@ -737,6 +747,9 @@ export class TableService {
       if (this.o.runner.outroHeld(tableId, a.chatId)) continue;
       const menu = this.rt.menus.viewOf(tableId, a.chatId);
       const dev = this.rt.devLobby.devCard(table, game, a.chatId, a.lang);
+      // The host's 🤖 menu (N6b): AI players at an online table, the owner's fake players in dev.
+      const ai = a.host ? this.rt.aiLobby.card(table, game, a.chatId, a.lang) : undefined;
+      const issues = this.rt.aiLobby.issues(table, ctx.seats, a.lang);
       const card = lobbyCard({
         ctx,
         game,
@@ -747,6 +760,8 @@ export class TableService {
         // The host's menus; the owner's 🧪 menu (16) whether or not they host.
         view: a.host || (dev && menu?.kind === 'dev') ? (menu ?? {kind: 'main'}) : {kind: 'main'},
         ...(dev ? {dev} : {}),
+        ...(ai ? {ai} : {}),
+        ...(issues.length ? {issues} : {}),
         ...(this.o.capabilities ? {capabilities: this.o.capabilities} : {}),
         // The start waits for its content (6b: a custom theme's batch): every card says so.
         ...(this.preparing.has(tableId) ? {preparing: true} : {}),
@@ -789,7 +804,8 @@ export class TableService {
     const names = (outcome.winners ?? []).map((seat) => {
       const player = players.find((p) => p.seat_no === seat);
       const user = player?.user_id ? this.o.store.users.get(player.user_id) : undefined;
-      return copy.seat(seat, user ? displayName(user) : (player?.fake_name ?? '🎲'));
+      if (user) return copy.seat(seat, displayName(user));
+      return copy.seat(seat, player?.fake_name ?? nameless(player?.kind ?? 'fake', seat));
     });
     return names.length
       ? copy.lastWinners(names.join(lang === 'en' ? ', ' : '、'))
@@ -828,6 +844,9 @@ export class TableService {
     const settings = this.rt.settingsOf(table, game);
     const [issue] = settingsIssues(game, settings, seats.length, table.mode, caller.lang);
     if (issue) return copy.cantStartIssue(issue);
+    // AI seats play online only (N6b, Q68).
+    const [aiIssue] = this.rt.aiLobby.issues(table, seats, caller.lang);
+    if (aiIssue) return copy.cantStartIssue(aiIssue);
     const ready = prepared ? undefined : this.o.runner.prepare(table.id, this.rt.now());
     if (ready) {
       this.preparing.add(table.id);
@@ -906,7 +925,12 @@ export class TableService {
     const user = userId === null ? undefined : store.users.get(userId);
     const lang = this.rt.langOf(user);
     const copy = tableCopy(lang);
-    const name = seat.kind === 'fake' ? (seat.fake_name ?? '🎲') : user ? displayName(user) : '?';
+    const name =
+      seat.kind !== 'human'
+        ? (seat.fake_name ?? nameless(seat.kind, seat.seat_no))
+        : user
+          ? displayName(user)
+          : '?';
     const playing = table.status === 'playing';
     store.transaction(() => {
       if (userId !== null) store.users.setActiveTable(userId, null);

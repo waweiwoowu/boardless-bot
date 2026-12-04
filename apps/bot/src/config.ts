@@ -104,6 +104,8 @@ export interface BotConfig {
   aiMaxConcurrent: number;
   /** An AI seat's think time, drawn per move from `[min, max]` ms (04 §8: never by role). `AI_THINK_MS=3000-9000`. */
   aiThinkMs: [number, number];
+  /** AI seats at open tables across the bot at most (Q70: low at first); a host is told when it is reached. */
+  aiMaxSeats: number;
 }
 
 /** Read one of a fixed set of values, failing loudly on a typo rather than silently picking a default. */
@@ -371,5 +373,6 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
     aiTimeoutMs: intEnv('AI_TIMEOUT_MS', 30_000, 1_000, 300_000),
     aiMaxConcurrent: intEnv('AI_MAX_CONCURRENT', 4, 1, 64),
     aiThinkMs: rangeEnv('AI_THINK_MS', [3_000, 9_000], 0, 60_000),
+    aiMaxSeats: intEnv('AI_MAX_SEATS', 12, 1, 500),
   };
 }

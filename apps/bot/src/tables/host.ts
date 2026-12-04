@@ -101,7 +101,7 @@ export class HostPowers {
       {
         action: 'kick',
         telegramId: caller.user.telegram_id,
-        detail: `${table.code} seat ${seatNo} ${target.user_id ?? 'fake'}`,
+        detail: `${table.code} seat ${seatNo} ${target.user_id ?? target.kind}`,
       },
       this.rt.now(),
     );

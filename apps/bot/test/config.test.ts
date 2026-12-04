@@ -51,6 +51,7 @@ const KEYS = [
   'AI_TIMEOUT_MS',
   'AI_MAX_CONCURRENT',
   'AI_THINK_MS',
+  'AI_MAX_SEATS',
 ];
 
 let saved: Record<string, string | undefined>;
@@ -453,6 +454,7 @@ describe('loadConfig — AI players (0.2.0’s N6b): a local service only (Q69)'
       aiTimeoutMs: 30_000,
       aiMaxConcurrent: 4,
       aiThinkMs: [3_000, 9_000],
+      aiMaxSeats: 12,
     });
   });
 
@@ -469,10 +471,12 @@ describe('loadConfig — AI players (0.2.0’s N6b): a local service only (Q69)'
     process.env.AI_TIMEOUT_MS = '20000';
     process.env.AI_MAX_CONCURRENT = '2';
     process.env.AI_THINK_MS = '1000 - 4000';
+    process.env.AI_MAX_SEATS = '30';
     expect(loadConfig()).toMatchObject({
       aiTimeoutMs: 20_000,
       aiMaxConcurrent: 2,
       aiThinkMs: [1_000, 4_000],
+      aiMaxSeats: 30,
     });
     process.env.AI_THINK_MS = '0';
     expect(loadConfig().aiThinkMs).toEqual([0, 0]);
@@ -492,6 +496,7 @@ describe('loadConfig — AI players (0.2.0’s N6b): a local service only (Q69)'
       ['AI_THINK_MS', '0-90000'],
       ['AI_TIMEOUT_MS', '500'],
       ['AI_MAX_CONCURRENT', '0'],
+      ['AI_MAX_SEATS', '0'],
     ] as const) {
       process.env[key] = value;
       expect(() => loadConfig(), `${key}=${value}`).toThrow(new RegExp(`Invalid ${key}`));

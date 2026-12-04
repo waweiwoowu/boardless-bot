@@ -44,7 +44,9 @@ async function served(stub: AiStub, opts: WorldOptions = {}, names?: string[]) {
 
 /** The round's count on 阿華's board ("投票中 1/3"). */
 const votes = (w: World) => /投票中 (\d)\/3/.exec(w.pinned(hua)[0] ?? '')?.[1];
-const aiLines = (w: World) => w.logs.filter((l) => l.startsWith('[ai]'));
+/** The log's lines about AI seats (the boot's profiles line aside). */
+const aiLines = (w: World) =>
+  w.logs.filter((l) => l.startsWith('[ai]') && !l.startsWith('[ai] profiles'));
 
 const ask = (w: World) => ({
   attempt: 0,

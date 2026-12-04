@@ -32,7 +32,11 @@ export const STUB_PROFILES: Profile[] = [
     '阿豪',
   ]),
   profile('avalon.steady', 'avalon', ['阿狼', '小安', '阿福', '小美', '阿傑']),
-  {...profile('toy.trial', 'toy', ['試試']), environments: ['dev']},
+  {
+    ...profile('toy.trial', 'toy', ['試試']),
+    about: {zh: '試用中的 AI', en: 'An AI on trial'},
+    environments: ['dev'],
+  },
 ];
 
 function profile(id: string, game: string, names: string[]): Profile {

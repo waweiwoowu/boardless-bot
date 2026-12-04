@@ -484,6 +484,40 @@ export function tableCopy(lang: Lang) {
     aiNoText: () => t('現在不能打字行動。', "Typed moves aren't read now."),
     aiNoCommand: (name: string) => t(`現在沒有 /${name} 這個指令。`, `There is no /${name} now.`),
 
+    // --- AI players (N6b): the host's 🤖 menu on the lobby card (04 §10) -------------------------------------------
+    aiButton: () => t('🤖 AI 玩家', '🤖 AI players'),
+    aiMenu: () =>
+      t(
+        '🤖 AI 玩家：按一下就有一位入座。他們只看得到自己座位看得到的，也會讀這桌的聊天；要請走就到 👥 玩家。',
+        '🤖 AI players: tap to seat one. Each sees only what its seat sees, and reads the table’s chat; remove one under 👥 Players.',
+      ),
+    /** A profile's +1: its line for the lobby (`about`). */
+    aiAddButton: (about: string) => `🤖 +1 ${about}`,
+    aiFakeButton: () => t('🎲 假玩家（測試）+1', '🎲 Fake player (test) +1'),
+    aiNone: () =>
+      t('這個遊戲現在沒有 AI 玩家可以加。', 'There are no AI players for this game right now.'),
+    aiOnlineOnly: () =>
+      t(
+        'AI 玩家只在線上桌：面對面說的話他們聽不到。',
+        'AI players play at online tables only: they can’t hear what is said aloud.',
+      ),
+    aiDown: () =>
+      t(
+        '⚠️ AI 服務暫時沒回應：現在入座的 AI 玩家會先照預設打法出手。',
+        '⚠️ The AI service isn’t answering: AI players seated now play the default moves until it is back.',
+      ),
+    aiOff: () => t('AI 玩家暫停中，晚點再試。', 'AI players are switched off for now: try later.'),
+    aiCapReached: (max: number) =>
+      t(
+        `各桌的 AI 玩家已經有 ${max} 位了，晚點再試。`,
+        `There are ${max} AI players at the tables already: try later.`,
+      ),
+    /** The toast of a +1: "🤖 阿狼 入座（6/12）". */
+    aiSeated: (name: string, count: number, max: number) =>
+      t(`${name} 入座（${count}/${max}）`, `${name} sits down (${count}/${max})`),
+    /** On the lobby card while AI seats sit (Q69). */
+    aiReadsTalk: () => t('🤖 AI 玩家會讀這桌的聊天。', '🤖 AI players read this table’s chat.'),
+
     // --- the owner's dev tools (16, dev only: 🎭 a pinned role, 矛盾 in Werewolf, 🔮 透視) -----------------------
     devButton: () => t('🧪 開發工具', '🧪 Dev tools'),
     /** What the owner's lobby card says is set: "🧪 開發：你會拿到 女巫｜🛡️ 開局：盾｜🔮 透視". */

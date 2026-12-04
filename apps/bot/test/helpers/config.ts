@@ -35,6 +35,7 @@ export function testConfig(overrides: Partial<BotConfig> = {}): BotConfig {
     aiTimeoutMs: 30_000,
     aiMaxConcurrent: 4,
     aiThinkMs: [3_000, 9_000],
+    aiMaxSeats: 12,
     ...overrides,
   };
 }

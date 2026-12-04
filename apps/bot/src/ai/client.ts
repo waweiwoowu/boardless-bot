@@ -25,6 +25,11 @@ export class AiError extends Error {
   }
 }
 
+/** What went wrong with a call, for a log line: an {@link AiError}'s kind and detail, never a message from elsewhere. */
+export function failureKind(err: unknown): string {
+  return err instanceof AiError ? err.message : 'failed';
+}
+
 /** The AI service as the bot uses it (04 §5): `HttpAiClient` in the process, a stub in the tests. */
 export interface AiClient {
   /** `GET /v1/profiles`: the AI profiles it offers. */

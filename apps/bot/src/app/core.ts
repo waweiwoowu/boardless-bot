@@ -8,6 +8,7 @@ import {werewolfGame} from '@boardless/game-werewolf';
 import {Admin} from '../ops/admin.js';
 import type {AiClient} from '../ai/client.js';
 import {AiPlayers} from '../ai/players.js';
+import {AiProfiles} from '../ai/profiles.js';
 import {BoardlessApp} from './app.js';
 import {AssetCatalog} from '../art/catalog.js';
 import {Backups} from '../ops/backup.js';
@@ -167,6 +168,16 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
   let tables: TableService | undefined;
   let dev: DevTools | undefined;
   let ai: AiPlayers | undefined;
+  // The AI profiles the AI service offers (N6b), cached for the lobby's 🤖 menu.
+  const aiProfiles = opts.aiClient
+    ? new AiProfiles({
+        client: opts.aiClient,
+        appEnv: config.appEnv,
+        log,
+        now: () => scheduler.now(),
+        timeoutMs: config.aiTimeoutMs,
+      })
+    : undefined;
   const outbox = new Outbox({
     ui: store.ui,
     log,
@@ -215,6 +226,15 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     // What a setting may need of the bot (a field's `needs`): `llm`, 誰是臥底's custom theme, with the local LLMs.
     capabilities: new Set(opts.wordLlm ? ['llm'] : []),
     onAiTalk: (gameId, seat, news, person) => ai?.heard(gameId, seat, news, person),
+    ...(aiProfiles
+      ? {
+          ai: {
+            profiles: aiProfiles,
+            maxSeats: config.aiMaxSeats,
+            enabled: () => ai?.enabled ?? false,
+          },
+        }
+      : {}),
   });
   dev = devOn
     ? new DevTools({
@@ -229,20 +249,23 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     : undefined;
   // AI players (N6b) with an AI service: asked after every dispatch, outside any handler, their moves played as a
   // person's would be.
-  ai = opts.aiClient
-    ? new AiPlayers({
-        store,
-        runner,
-        client: opts.aiClient,
-        scheduler,
-        log,
-        timeoutMs: config.aiTimeoutMs,
-        maxConcurrent: config.aiMaxConcurrent,
-        thinkMs: config.aiThinkMs,
-        say: (tableId, seat, text, channel) => tables?.aiSay(tableId, seat, text, channel) ?? false,
-        ...(opts.aiDebounceMs === undefined ? {} : {debounceMs: opts.aiDebounceMs}),
-      })
-    : undefined;
+  ai =
+    opts.aiClient && aiProfiles
+      ? new AiPlayers({
+          store,
+          runner,
+          client: opts.aiClient,
+          profiles: aiProfiles,
+          scheduler,
+          log,
+          timeoutMs: config.aiTimeoutMs,
+          maxConcurrent: config.aiMaxConcurrent,
+          thinkMs: config.aiThinkMs,
+          say: (tableId, seat, text, channel) =>
+            tables?.aiSay(tableId, seat, text, channel) ?? false,
+          ...(opts.aiDebounceMs === undefined ? {} : {debounceMs: opts.aiDebounceMs}),
+        })
+      : undefined;
   const stats = new StatsService({store, games, outbox});
   const backups = opts.backupDir
     ? new Backups({
