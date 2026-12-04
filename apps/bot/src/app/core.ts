@@ -6,7 +6,7 @@ import {avalonGame} from '@boardless/game-avalon';
 import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
 import {Admin} from '../ops/admin.js';
-import type {AiClient} from '../ai/client.js';
+import {TrackedAiClient, type AiClient} from '../ai/client.js';
 import {AiPlayers} from '../ai/players.js';
 import {AiProfiles} from '../ai/profiles.js';
 import {BoardlessApp} from './app.js';
@@ -168,10 +168,13 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
   let tables: TableService | undefined;
   let dev: DevTools | undefined;
   let ai: AiPlayers | undefined;
-  // The AI profiles the AI service offers (N6b), cached for the lobby's 🤖 menu.
-  const aiProfiles = opts.aiClient
+  // The AI service (N6b), each call's outcome kept, and the AI profiles it offers, cached for the lobby's 🤖 menu.
+  const aiClient = opts.aiClient
+    ? new TrackedAiClient(opts.aiClient, () => scheduler.now())
+    : undefined;
+  const aiProfiles = aiClient
     ? new AiProfiles({
-        client: opts.aiClient,
+        client: aiClient,
         appEnv: config.appEnv,
         log,
         now: () => scheduler.now(),
@@ -250,12 +253,13 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
   // AI players (N6b) with an AI service: asked after every dispatch, outside any handler, their moves played as a
   // person's would be.
   ai =
-    opts.aiClient && aiProfiles
+    aiClient && aiProfiles
       ? new AiPlayers({
           store,
           runner,
-          client: opts.aiClient,
+          client: aiClient,
           profiles: aiProfiles,
+          maxSeats: config.aiMaxSeats,
           scheduler,
           log,
           timeoutMs: config.aiTimeoutMs,
@@ -290,6 +294,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     backupKeepDays: config.backupKeepDays,
     wordLlm: opts.wordLlm,
     pool,
+    ai,
   });
   const app = new BoardlessApp({
     config,

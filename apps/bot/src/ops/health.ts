@@ -1,6 +1,7 @@
 import {createServer, type Server} from 'node:http';
 import type {BuildInfo} from './build-info.js';
 import type {AppEnv} from '../config.js';
+import type {AiStatus} from '../ai/players.js';
 import type {HeartbeatStatus} from './heartbeat.js';
 import type {MetricsSnapshot} from './metrics.js';
 import type {OutboxStats} from '../transport/outbox.js';
@@ -30,6 +31,8 @@ export interface HealthState {
   activity?: () => Activity;
   /** The external heartbeat (P7), when `HEARTBEAT_URL` is set. */
   heartbeat?: () => HeartbeatStatus;
+  /** AI players (N6b), when `AI_SERVICE_URL` is set: the switch, the service, its profiles, the seats. */
+  ai?: () => AiStatus;
 }
 
 /** The live load, for `/health` (03 §13). */
@@ -70,6 +73,7 @@ export function healthReport(
   const lastPollAt = metrics?.lastPollAt ?? null;
   const healthy = isHealthy(state, now);
   const heartbeat = state.heartbeat?.() ?? null;
+  const ai = state.ai?.() ?? null;
   return {
     httpStatus: healthy ? 200 : 503,
     body: {
@@ -98,6 +102,19 @@ export function healthReport(
                 heartbeat.lastOkAt === null ? null : new Date(heartbeat.lastOkAt).toISOString(),
               failures: heartbeat.failures,
               skipped: heartbeat.skipped,
+            },
+      // Whether the AI service answers: null before any call, false while its last call failed (04 §11).
+      ai:
+        ai === null
+          ? null
+          : {
+              enabled: ai.enabled,
+              reachable: ai.failing !== null ? false : ai.lastAnswerAt === null ? null : true,
+              failing: ai.failing,
+              lastAnswer: ai.lastAnswerAt === null ? null : new Date(ai.lastAnswerAt).toISOString(),
+              profiles: ai.profiles,
+              seats: ai.seats,
+              maxSeats: ai.maxSeats,
             },
       metrics,
     },

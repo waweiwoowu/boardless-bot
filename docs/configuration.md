@@ -151,11 +151,13 @@ fallback plays its turn ([0.2.0's 04 §9](../.tasks/analysis/20261103_restructur
 checks it against `.nvmrc`), `appEnv`, `telegram`, `bot`, `lastPollSecAgo`,
 `db.schemaVersion`, `uptimeSec`, `tables` (`open`, `playing`), `games` (being played), `outbox` (`queued`,
 `inFlight`, `calls`, `failed`, `dropped`), `heartbeat` (P7: `lastOk`, `failures` in a row, `skipped` while unhealthy;
-null without `HEARTBEAT_URL`) and the in-process `metrics` (updates, handler errors, Telegram calls, errors, 429s, and
+null without `HEARTBEAT_URL`), `ai` (0.2.0: `enabled` — the owner's `/admin ai` —, `reachable`: null before any call to
+the AI service, false while its last call failed, `failing` (that failure's kind), `lastAnswer`, `profiles` offered
+here, `seats` against `maxSeats`; null without `AI_SERVICE_URL`) and the in-process `metrics` (updates, handler errors, Telegram calls, errors, 429s, and
 — P7 — `telegramErrorKinds`: the errors by kind, `<method> <code>: <description>` with its numbers as `#`, the most
 frequent first, at most 30 kinds and the rest as `other`; the log says each kind once per boot, `[telegram] first …`).
 Most are harmless and handled — `message is not modified`, `message to edit not found` (the outbox sends a fresh
 message) — and the kinds tell such a quirk from a fault (`403: Forbidden: bot was blocked by the user`, a network error).
 It is **200** only while the bot is long polling and a poll succeeded within 90 s, otherwise **503** with
-`status: "degraded"` — so Docker marks a deaf bot unhealthy. `telegram` is `disabled` (no token), `starting`,
+`status: "degraded"` — so Docker marks a deaf bot unhealthy; the AI service down never does (its seats fall back). `telegram` is `disabled` (no token), `starting`,
 `polling` or `stopped`.

@@ -185,6 +185,12 @@ there).
   since the boot. Check: `bot-setup.test.ts`, countApiCalls.
 - **Maintenance mode** (`/admin pause`) **refuses `/new` and starting a game, in memory** (a restart ends it); joining
   and games in progress go on. `/admin end <code>` closes a table as `admin_closed`, audited. Check: `admin.test.ts`.
+- **`/admin ai off` switches AI players off, in memory** (Q70; a restart turns them on): no request goes to the AI
+  service, a seat the game waits on falls back at once (logged per turn), and no host can seat one more; audited
+  (`ai_on`, `ai_off`), and a button on the overview. The overview says whether the service answers, the AI seats
+  against `AI_MAX_SEATS`, and **each AI profile's results by role** (Q71: `stats.aiResults`, the AI seats of finished
+  games, a version apart from another); 🧠 marks 誰是臥底's word generator, 🤖 AI players. Check: `admin.test.ts`, AI
+  players in /admin.
 
 ### Words (`words/`)
 
@@ -225,7 +231,9 @@ Beside the code: [`src/art/AGENTS.md`](src/art/AGENTS.md) (Claude Code loads it 
 200 only while long polling is alive (`telegram: polling` and a successful `getUpdates` within 90 s), else 503 with
 `status: degraded`. The body names the build (`version`, `revision`) and its runtime (`node`, which CI's boot check
 compares with `.nvmrc`; the boot banner says it too), `appEnv`, the bot, `db.schemaVersion`, the open tables and games,
-the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`, and the metrics.
+the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`, `ai` (N6b: the
+switch, whether the AI service answers, its profiles, the AI seats against `AI_MAX_SEATS`; null without one — it never
+turns the status 503), and the metrics.
 Without a token it is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a dev host it
 listens on `127.0.0.1` only. Check: `health.test.ts`.
 

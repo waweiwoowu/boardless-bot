@@ -1,6 +1,9 @@
 import {existsSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import type {GameDef} from '@boardless/engine';
+import {toyGame} from '@boardless/engine/toy';
+import {spyGame} from '@boardless/game-spy';
 import {afterEach, describe, expect, it} from 'vitest';
 import {BACKUP_HOUR, backupDayStart, backupName, Backups} from '../src/ops/backup.js';
 import {openStore} from '../src/store/database.js';
@@ -8,6 +11,7 @@ import {tableCopy} from '../src/tables/copy.js';
 import {FailoverLlm, type LlmClient} from '@boardless/llm';
 import {KICK_DELAY_MS, type WordLlm} from '../src/words/pool.js';
 import {flush} from './helpers/llm.js';
+import {AiStub, steady} from './helpers/ai-stub.js';
 import {PEOPLE, T0, world} from './helpers/world.js';
 
 /**
@@ -129,7 +133,7 @@ describe('/admin (03 §10)', () => {
     const w = world();
     await w.say(owner, '/admin');
     expect(w.last(owner)).toContain(
-      '\n🔤 詞庫：內建 234 組（還沒出過 234）、AI 0 組（還沒出過 0）\n🤖 AI 出題：關（只用內建詞庫）\n',
+      '\n🔤 詞庫：內建 234 組（還沒出過 234）、AI 0 組（還沒出過 0）\n🧠 AI 出題：關（只用內建詞庫）\n',
     );
   });
 
@@ -163,14 +167,14 @@ describe('/admin (03 §10)', () => {
     await w.say(owner, '/admin');
     await flush();
     expect(w.last(owner)).toContain(
-      '\n🤖 AI 出題：主機 local-chat 連不上、備援 local-chat 連不上｜30 格等著補充\n',
+      '\n🧠 AI 出題：主機 local-chat 連不上、備援 local-chat 連不上｜30 格等著補充\n',
     );
     // The fallback comes back: the next /admin asks again and says so.
     up.fallback = true;
     await w.say(owner, '/admin');
     await flush();
     expect(w.last(owner)).toContain(
-      '\n🤖 AI 出題：主機 local-chat 連不上、備援 local-chat 正常｜30 格等著補充\n',
+      '\n🧠 AI 出題：主機 local-chat 連不上、備援 local-chat 正常｜30 格等著補充\n',
     );
     // A refill: the primary fails, the fallback answers (with nothing usable): the pool goes on through it.
     w.pool!.kick();
@@ -193,7 +197,7 @@ describe('/admin (03 §10)', () => {
     const w = world({wordLlm: llm, config: {wordgenPoolTarget: 0}});
     await w.say(owner, '/admin');
     await flush();
-    expect(w.last(owner)).toContain('\n🤖 AI 出題：主機 local-chat 還沒問過，沒有備援｜');
+    expect(w.last(owner)).toContain('\n🧠 AI 出題：主機 local-chat 還沒問過，沒有備援｜');
     w.pool!.stop();
   });
 
@@ -249,5 +253,106 @@ describe('/admin (03 §10)', () => {
     expect(existsSync(join(dir, 'boardless-20261002T040000Z.db'))).toBe(true);
     await w.say(owner, '/admin');
     expect(w.last(owner)).toContain('\n備份：最近 10/02 12:00，共 1 份（保留 14 天）\n');
+  });
+});
+
+describe('AI players in /admin (N6b: the switch, Q70; each profile’s results, Q71)', () => {
+  const games = [spyGame as GameDef, toyGame as GameDef];
+  const NONE = '🤖 AI 玩家：沒有 AI 服務（AI_SERVICE_URL 沒設）';
+
+  /** 小明 hosting an online table of this game at 4821 (with 阿華), and AI players seated from the 🤖 menu. */
+  async function aiLobby(
+    stub: AiStub,
+    command = '/new toy',
+    add = '🤖 +1 toy 的穩定 AI',
+    count = 1,
+    guest = true,
+  ) {
+    const w = world({codes: ['4821'], games, ai: stub});
+    await w.settle();
+    await w.say(ming, command);
+    await w.tap(ming, '設定');
+    await w.tap(ming, '模式'); // → 線上
+    await w.tap(ming, '返回');
+    if (guest) await w.say(hua, '/join 4821');
+    await w.tap(ming, '🤖 AI 玩家');
+    for (let i = 0; i < count; i++) await w.tap(ming, add);
+    return w;
+  }
+
+  it('says there is no AI service without one, and has no switch', async () => {
+    const w = world();
+    await w.say(owner, '/admin');
+    expect(w.last(owner)).toContain(`\n${NONE}\n`);
+    expect(w.last(owner)).toContain('/admin ai on|off：打開／關掉 AI 玩家');
+    expect(w.buttonsOf(w.transport.last(owner.id)!).map((b) => b.label)).not.toContain(
+      '🤖 關掉 AI 玩家',
+    );
+    await w.say(owner, '/admin ai off');
+    expect(w.last(owner)).toBe(NONE);
+    expect(w.store.audit.recent(1)[0]?.action).not.toBe('ai_off');
+  });
+
+  it('switches AI players off and on, audited: no +1 while off, and the seat the game waits on falls back', async () => {
+    const stub = new AiStub();
+    const w = await aiLobby(stub);
+    await w.say(owner, '/admin');
+    expect(w.last(owner)).toContain(
+      '\n🤖 AI 玩家：開｜在座 1/12｜方案 5 種｜服務正常（10/02 12:00 回答過）\n',
+    );
+    const add = w.find(ming, '🤖 +1').data;
+    await w.tap(owner, '關掉 AI 玩家');
+    expect(w.store.audit.recent(1)[0]).toMatchObject({action: 'ai_off', telegram_id: owner.id});
+    expect(w.logs).toContain('[admin] AI players off');
+    expect(w.last(owner)).toContain('🤖 AI 玩家：關（AI 座位照預設打法出手）｜在座 1/12');
+    expect(w.buttonsOf(w.transport.last(owner.id)!).map((b) => b.label)).toContain(
+      '🤖 打開 AI 玩家',
+    );
+    // No one more while off; the host's card drops its 🤖 at its next draw.
+    expect(await w.pressData(ming, add)).toEqual({text: tableCopy('zh').aiOff(), alert: true});
+    await w.tap(ming, '返回');
+    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label)).not.toContain(
+      '🤖 AI 玩家',
+    );
+    // A game started while off: the AI seat's vote is its fallback's, and the service is never asked.
+    await w.say(ming, '/go');
+    await w.advance(10_000);
+    expect(stub.requests).toEqual([]);
+    expect(w.logs.filter((l) => l.includes('AI players are off'))).toHaveLength(1);
+    expect(w.pinned(hua)[0]).toMatch(/投票中 1\/3/);
+    // On again: asked at its next turn (the round's timer gives the people's defaults).
+    await w.say(owner, '/admin ai on');
+    expect(w.last(owner)).toMatch(/^🤖 AI 玩家：開｜/);
+    expect(w.store.audit.recent(1)[0]).toMatchObject({action: 'ai_on'});
+    await w.advance(70_000);
+    expect(stub.requests.length).toBeGreaterThan(0);
+    // The same word twice changes nothing, and a word it doesn't know is the usage.
+    await w.say(owner, '/admin ai on');
+    expect(w.store.audit.recent(1)[0]).toMatchObject({action: 'ai_on'});
+    expect(w.logs.filter((l) => l === '[admin] AI players on')).toHaveLength(1);
+    await w.say(owner, '/admin ai maybe');
+    expect(w.last(owner)).toMatch(/^\/admin end 桌號/);
+  });
+
+  it('shows each AI profile’s results by role, from finished games', async () => {
+    const stub = new AiStub();
+    stub.answer = steady;
+    // 小明 alone with five AI players: a game that ends (two people who never move can tie every vote).
+    const w = await aiLobby(stub, '/new 誰是臥底', '🤖 +1 spy 的穩定 AI', 5, false);
+    await w.say(ming, '/go');
+    const gameId = w.runner.gameOf(w.tableOf(ming)!.id)!;
+    // 小明 never moves: the timers give their defaults. The AI seats answer as they're asked.
+    for (let i = 0; i < 400 && w.store.games.get(gameId)!.status === 'playing'; i++) {
+      await w.advance(10_000);
+    }
+    expect(w.store.games.get(gameId)!.status).toBe('finished');
+    const rows = w.store.stats.aiResults();
+    expect(rows.reduce((n, r) => n + r.games, 0)).toBe(5);
+    expect(new Set(rows.map((r) => r.ai_profile))).toEqual(new Set(['spy.steady@1']));
+    await w.say(owner, '/admin');
+    const wins = rows.reduce((n, r) => n + r.wins, 0);
+    expect(w.last(owner)).toMatch(
+      new RegExp(String.raw`\n   spy\.steady@1：5 局 ${wins} 勝（[^）]+ \d/\d[^）]*）\n`),
+    );
   });
 });

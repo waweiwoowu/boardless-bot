@@ -193,6 +193,11 @@ async function main(): Promise<void> {
     maintenance: tables.isPaused(),
     lastBackupAt: core.backups?.list()[0]?.at ?? null,
   });
+  // AI players (N6b): the switch, the service, its profiles, the seats.
+  if (core.ai) {
+    const ai = core.ai;
+    health.state.ai = () => ai.status();
+  }
   log(`/health listening on ${healthHost(config) ?? '*'}:${config.healthPort}`);
 
   let bot: Bot<BotContext> | undefined;

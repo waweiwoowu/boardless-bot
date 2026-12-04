@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
 import type {AddressInfo} from 'node:net';
 import {afterEach, describe, expect, it} from 'vitest';
+import type {AiStatus} from '../src/ai/players.js';
 import {buildInfo, buildLabel, gitRevision} from '../src/ops/build-info.js';
 import {
   POLL_STALE_MS,
@@ -90,6 +91,42 @@ describe('healthReport', () => {
       failures: 2,
       skipped: 1,
     });
+  });
+
+  it('says nothing of AI players without a service; with one, whether it answers (N6b, 04 §11)', () => {
+    expect(healthReport(state(), build, T0).body.ai).toBeNull();
+    const ai =
+      (over: Partial<AiStatus> = {}) =>
+      () => ({
+        enabled: true,
+        profiles: 3,
+        seats: 4,
+        maxSeats: 12,
+        lastAnswerAt: null,
+        failing: null,
+        ...over,
+      });
+    expect(healthReport(state({ai: ai()}), build, T0).body.ai).toEqual({
+      enabled: true,
+      reachable: null,
+      failing: null,
+      lastAnswer: null,
+      profiles: 3,
+      seats: 4,
+      maxSeats: 12,
+    });
+    expect(healthReport(state({ai: ai({lastAnswerAt: T0})}), build, T0).body.ai).toMatchObject({
+      reachable: true,
+      lastAnswer: new Date(T0).toISOString(),
+    });
+    const down = ai({lastAnswerAt: T0, failing: 'unreachable (TypeError)', enabled: false});
+    expect(healthReport(state({ai: down}), build, T0).body.ai).toMatchObject({
+      enabled: false,
+      reachable: false,
+      failing: 'unreachable (TypeError)',
+    });
+    // AI players never make the bot unhealthy: /health is about Telegram.
+    expect(healthReport(state({ai: down}), build, T0).httpStatus).toBe(200);
   });
 
   it('is 503 while booting and after shutdown', () => {

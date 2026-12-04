@@ -116,3 +116,49 @@ export class HttpAiClient implements AiClient {
 
 /** An error's name only: a message may quote what failed. */
 const name = (err: unknown): string => (err instanceof Error ? err.name : 'error');
+
+/**
+ * The AI service with every call's outcome kept (04 §11): when it last answered, and the failure since, if any — what
+ * `/health` and `/admin` say. `buildCore` wraps the client once; the profiles' cache and the AI players call through it.
+ */
+export class TrackedAiClient implements AiClient {
+  /** When a call last answered. */
+  lastAnswerAt: number | undefined;
+  /** The last call's failure, while no call has answered since. */
+  failing: string | undefined;
+
+  constructor(
+    private readonly inner: AiClient,
+    private readonly now: () => number,
+  ) {}
+
+  profiles(signal?: AbortSignal): Promise<Profile[]> {
+    return this.track(this.inner.profiles(signal));
+  }
+
+  act(request: ActRequest, signal: AbortSignal): Promise<ActResponse> {
+    return this.track(this.inner.act(request, signal));
+  }
+
+  end(end: GameEnd, signal?: AbortSignal): Promise<void> {
+    return this.track(this.inner.end(end, signal));
+  }
+
+  health(signal?: AbortSignal): Promise<Health> {
+    return this.track(this.inner.health(signal));
+  }
+
+  private track<T>(call: Promise<T>): Promise<T> {
+    return call.then(
+      (value) => {
+        this.lastAnswerAt = this.now();
+        this.failing = undefined;
+        return value;
+      },
+      (err: unknown) => {
+        this.failing = failureKind(err);
+        throw err;
+      },
+    );
+  }
+}

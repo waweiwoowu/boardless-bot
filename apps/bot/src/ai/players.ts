@@ -9,7 +9,7 @@ import {errorText, type Log} from '../log.js';
 import type {GameRunner} from '../runtime/runner.js';
 import type {Scheduler} from '../runtime/scheduler.js';
 import type {Store} from '../store/database.js';
-import {failureKind, type AiClient} from './client.js';
+import {failureKind, type TrackedAiClient} from './client.js';
 import type {AiProfiles} from './profiles.js';
 
 /** Refusals in one turn before the fallback plays it (04 §7, §9). */
@@ -26,7 +26,8 @@ const DEADLINE_MARGIN_MS = 5_000;
 export interface AiPlayersOptions {
   store: Store;
   runner: GameRunner;
-  client: AiClient;
+  /** The AI service, its calls' outcomes kept (`/health`, `/admin`). */
+  client: TrackedAiClient;
   /** The AI profiles the service offers, cached: asked at boot, read by the lobby's 🤖 menu and `/health`. */
   profiles: AiProfiles;
   scheduler: Scheduler;
@@ -39,13 +40,28 @@ export interface AiPlayersOptions {
   thinkMs: [number, number];
   /** How long after a dispatch the bot asks: one request for a burst of moves. Default 250 ms; 0 in the tests. */
   debounceMs?: number;
-  /** Whether AI players are on (the owner's `/admin ai`, Q70): off, nothing is sent and every AI seat falls back. */
-  enabled?: () => boolean;
+  /** `AI_MAX_SEATS`: AI seats at open tables across the bot at most (what `/health` and `/admin` say). */
+  maxSeats: number;
   /**
    * Relay an AI seat's words (its answer's `say`) on the channel its request named, like a person's table talk: the
    * table service's `aiSay`. False when they weren't relayed.
    */
   say?: (tableId: number, seat: number, text: string, channel: string) => boolean;
+}
+
+/** What `/health` and `/admin` say of AI players (04 §11). */
+export interface AiStatus {
+  /** The owner's switch (`/admin ai`). */
+  enabled: boolean;
+  /** The AI profiles offered here, as last heard. */
+  profiles: number;
+  /** AI seats at open tables, and the cap across the bot (`AI_MAX_SEATS`). */
+  seats: number;
+  maxSeats: number;
+  /** When the AI service last answered a call. */
+  lastAnswerAt: number | null;
+  /** The last call's failure, while none has answered since. */
+  failing: string | null;
 }
 
 /** One request on its way, until its answer, its error or its time. */
@@ -106,9 +122,8 @@ export class AiPlayers {
   /** Seats waiting for a place among the requests in flight, in order. */
   private queue: SeatState[] = [];
   private inFlight = 0;
-  /** The last answer's time, and the last failure's kind (`/health`, `/admin`). */
-  lastAnswerAt: number | undefined;
-  lastFailure: string | undefined;
+  /** The owner's switch (`/admin ai off`, Q70), in memory: a restart turns AI players on again. */
+  private off = false;
 
   constructor(private readonly o: AiPlayersOptions) {}
 
@@ -176,7 +191,34 @@ export class AiPlayers {
 
   /** Whether AI players are on (the owner's `/admin ai`): off, nothing is sent and every AI seat falls back. */
   get enabled(): boolean {
-    return this.o.enabled?.() ?? true;
+    return !this.off;
+  }
+
+  /**
+   * The owner's `/admin ai on|off` (Q70). Off, no request is sent: a seat the game waits on falls back now, after its
+   * think time, and no host can seat one more. On again, each seat is asked at its next turn.
+   */
+  setEnabled(on: boolean): void {
+    if (this.off === !on) return;
+    this.off = !on;
+    for (const st of [...this.seats.values()]) {
+      if (on) st.fallback = false;
+      else st.idle = undefined;
+      this.poke(st);
+    }
+  }
+
+  /** What `/health` and `/admin` say of AI players (04 §11): the switch, the service, its profiles, the seats. */
+  status(): AiStatus {
+    const {client} = this.o;
+    return {
+      enabled: this.enabled,
+      profiles: this.o.profiles.count,
+      seats: this.o.store.seats.countAi(),
+      maxSeats: this.o.maxSeats,
+      lastAnswerAt: client.lastAnswerAt ?? null,
+      failing: client.failing ?? null,
+    };
   }
 
   private state(gameId: number, seat: number, tableId: number): SeatState {
@@ -250,7 +292,10 @@ export class AiPlayers {
       else this.ask(st);
       return;
     }
-    if (!this.enabled) st.fallback = true;
+    if (!this.enabled && !st.fallback) {
+      st.fallback = true;
+      this.line(st, 'AI players are off: its fallback plays this turn');
+    }
     // Nothing changed since it answered (a wolf waiting for its pack): its hold, if any, still runs.
     if (st.idle !== undefined && st.news.length === 0 && this.sees(st) === st.idle) return;
     this.clearHold(st);
@@ -346,7 +391,6 @@ export class AiPlayers {
     if (flight.done) return;
     this.settle(st, flight);
     const now = this.o.scheduler.now();
-    this.lastAnswerAt = now;
     this.line(st, `answered in ${now - flight.askedAt} ms`);
     const {request} = flight;
     const think = this.o.runner.aiThink(
@@ -363,7 +407,6 @@ export class AiPlayers {
   private failed(st: SeatState, flight: Flight, err: unknown): void {
     if (flight.done) return;
     this.settle(st, flight);
-    this.lastFailure = failureKind(err);
     if (!flight.decides) {
       this.line(st, `the AI service failed (${failureKind(err)})`);
       return this.poke(st);
@@ -387,7 +430,6 @@ export class AiPlayers {
     this.settle(st, flight);
     flight.controller.abort();
     this.release(flight);
-    this.lastFailure = 'timeout';
     const waited = this.o.scheduler.now() - flight.askedAt;
     if (!flight.decides) {
       this.line(st, `no answer in ${waited} ms`);
