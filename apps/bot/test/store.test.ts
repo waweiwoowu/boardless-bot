@@ -114,6 +114,7 @@ describe('migrate — the user_version runner', () => {
       {version: 4, name: 'art styles'},
       {version: 5, name: 'word pairs'},
       {version: 6, name: 'themed word pairs'},
+      {version: 7, name: 'AI seats'},
     ]);
     expect(db.prepare('SELECT code, public FROM tables').all()).toEqual([
       {code: '4821', public: 0},
@@ -139,6 +140,7 @@ describe('migrate — the user_version runner', () => {
       {version: 4, name: 'art styles'},
       {version: 5, name: 'word pairs'},
       {version: 6, name: 'themed word pairs'},
+      {version: 7, name: 'AI seats'},
     ]);
     expect(db.prepare('SELECT code, art FROM tables').all()).toEqual([{code: '4821', art: null}]);
     expect(db.prepare('SELECT id, art FROM games').all()).toEqual([{id: 1, art: null}]);
@@ -162,6 +164,7 @@ describe('migrate — the user_version runner', () => {
     expect(migrate(db).applied).toEqual([
       {version: 5, name: 'word pairs'},
       {version: 6, name: 'themed word pairs'},
+      {version: 7, name: 'AI seats'},
     ]);
     expect(db.prepare('SELECT id, pair_id FROM games').all()).toEqual([{id: 1, pair_id: null}]);
     expect(db.prepare('SELECT COUNT(*) FROM word_pairs').pluck().get()).toBe(0);
@@ -175,8 +178,44 @@ describe('migrate — the user_version runner', () => {
       `INSERT INTO word_pairs (word_a, word_b, pair_key, category, difficulty, source, created_at)
        VALUES ('牛奶', '豆漿', '牛奶|豆漿', 'drink', 'easy', 'static', 1)`,
     ).run();
-    expect(migrate(db).applied).toEqual([{version: 6, name: 'themed word pairs'}]);
+    expect(migrate(db).applied).toEqual([
+      {version: 6, name: 'themed word pairs'},
+      {version: 7, name: 'AI seats'},
+    ]);
     expect(db.prepare('SELECT id, theme FROM word_pairs').all()).toEqual([{id: 1, theme: null}]);
+  });
+
+  it('moves a v6 database (prod since 2026-10-17) to v7: every seat and player keeps its kind, no profile', () => {
+    const db = rawDb();
+    migrate(db, MIGRATIONS.slice(0, 6));
+    db.prepare(
+      "INSERT INTO users (telegram_id, first_name, created_at, updated_at) VALUES (100, 'Amy', 1, 1)",
+    ).run();
+    db.prepare(
+      `INSERT INTO tables (code, game_type, mode, host_user_id, settings_json, status, created_at, updated_at)
+       VALUES ('4821', 'spy', 'online', 100, '{}', 'playing', 1, 1)`,
+    ).run();
+    db.prepare(
+      `INSERT INTO seats (table_id, seat_no, user_id, kind, fake_name, status, joined_at)
+       VALUES (1, 1, 100, 'human', NULL, 'active', 1), (1, 2, NULL, 'fake', '🎲 阿福', 'active', 1)`,
+    ).run();
+    db.prepare(
+      `INSERT INTO games (table_id, game_type, rules_version, seed, settings_json, mode, player_count, start_step,
+                          status, started_at)
+       VALUES (1, 'spy', 1, 's', '{}', 'online', 2, 1, 'playing', 1)`,
+    ).run();
+    db.prepare(
+      `INSERT INTO game_players (game_id, seat_no, user_id, kind, fake_name, game_type)
+       VALUES (1, 1, 100, 'human', NULL, 'spy')`,
+    ).run();
+    expect(migrate(db).applied).toEqual([{version: 7, name: 'AI seats'}]);
+    expect(db.prepare('SELECT seat_no, kind, ai_profile FROM seats').all()).toEqual([
+      {seat_no: 1, kind: 'human', ai_profile: null},
+      {seat_no: 2, kind: 'fake', ai_profile: null},
+    ]);
+    expect(db.prepare('SELECT seat_no, ai_profile FROM game_players').all()).toEqual([
+      {seat_no: 1, ai_profile: null},
+    ]);
   });
 
   it('moves a v1 database (P0) to the newest and keeps its users', () => {
@@ -185,7 +224,7 @@ describe('migrate — the user_version runner', () => {
     db.prepare(
       "INSERT INTO users (telegram_id, first_name, created_at, updated_at) VALUES (100, 'Amy', 1, 1)",
     ).run();
-    expect(migrate(db).applied.map((a) => a.version)).toEqual([2, 3, 4, 5, 6]);
+    expect(migrate(db).applied.map((a) => a.version)).toEqual([2, 3, 4, 5, 6, 7]);
     expect(db.prepare('SELECT telegram_id, first_name, active_table_id FROM users').all()).toEqual([
       {telegram_id: 100, first_name: 'Amy', active_table_id: null},
     ]);

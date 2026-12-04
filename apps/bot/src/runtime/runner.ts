@@ -174,6 +174,7 @@ export class GameRunner {
           userId: s.user_id,
           kind: s.kind,
           fakeName: s.fake_name,
+          aiProfile: s.ai_profile,
         })),
       );
       this.append(created.id, def, events, 0, 'system', now);

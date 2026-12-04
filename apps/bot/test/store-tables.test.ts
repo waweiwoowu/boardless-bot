@@ -118,6 +118,26 @@ describe('seats', () => {
     expect(() => s.seats.arrange(t.id, [1, 1, 2, 3])).toThrow(/not an order/);
   });
 
+  it('seats an AI player with its name and profile, and counts AI seats at open tables only (v7)', () => {
+    const s = store();
+    const t = newTable(s);
+    s.seats.addHuman(t.id, 100, 1);
+    expect(s.seats.addAi(t.id, '🤖 阿狼', 'werewolf.steady@3', 2)).toMatchObject({
+      seat_no: 2,
+      user_id: null,
+      kind: 'ai',
+      fake_name: '🤖 阿狼',
+      ai_profile: 'werewolf.steady@3',
+      status: 'active',
+    });
+    expect(s.seats.get(t.id, 1)?.ai_profile).toBeNull();
+    s.seats.addAi(t.id, '🤖 小安', 'werewolf.steady@3', 3);
+    s.seats.addFake(t.id, '🎲 阿福', 4);
+    expect(s.seats.countAi()).toBe(2);
+    s.tables.setStatus(t.id, 'closed', 5);
+    expect(s.seats.countAi()).toBe(0);
+  });
+
   it('marks a seat left during a game, and swaps two occupants', () => {
     const s = store();
     const t = newTable(s);
@@ -255,6 +275,23 @@ describe('games and the event log', () => {
       [1, null, 'fake', '🎲 阿福'],
       [2, 100, 'human', null],
     ]);
+  });
+
+  it('keeps an AI seat’s profile with the game, for its results (v7)', () => {
+    const s = store();
+    const g = newGame(s);
+    s.games.addPlayers(g.id, 'toy', [
+      {seat: 1, userId: 100, kind: 'human'},
+      {seat: 2, userId: null, kind: 'ai', fakeName: '🤖 阿狼', aiProfile: 'toy.steady@1'},
+    ]);
+    expect(
+      s.games.players(g.id).map((p) => [p.seat_no, p.kind, p.fake_name, p.ai_profile]),
+    ).toEqual([
+      [1, 'human', null, null],
+      [2, 'ai', '🤖 阿狼', 'toy.steady@1'],
+    ]);
+    s.games.swapPlayers(g.id, 1, 2);
+    expect(s.games.players(g.id).map((p) => p.ai_profile)).toEqual(['toy.steady@1', null]);
   });
 });
 
