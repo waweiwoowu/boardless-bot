@@ -29,7 +29,7 @@ All on the owner's PC.
 
 | Gate | Now | Read from |
 |---|---|---|
-| The local gate | green at `d76180d` on 2026-11-23: build, typecheck, test (**973 passed, 1 skipped**), format:check, docs:check, each exit 0 | the gate's exit codes |
+| The local gate | green on `feat/ai-seats` at `e7a6138` on 2026-12-04 (N6b): build, typecheck, test (**1,058 passed** in 66 files), format:check, docs:check, each exit 0. On `main`, last read at `d76180d` on 2026-11-23 (973 passed, 1 skipped) | the gate's exit codes |
 | CI (`verify`) | the last run **#89**, 2026-11-23, the push of PR #51's merge to `main`: success. A docs-only change starts no run; `pnpm docs:check` is local only | `gh run list` |
 | CI's minutes | the re-measurement of [20261102](../.tasks/analysis/20261102_ci-actions-minutes/00_overview.md) (Q53–Q58), due 2026-11-16, **not done**: its `records/` has nothing after 2026-11-02 | that folder's `records/` |
 
@@ -41,6 +41,7 @@ All on the owner's PC.
 | The external heartbeat | **off** (`HEARTBEAT_URL` unset): P7's H4–H5 deferred by the owner, 2026-11-02 | the boot banner (`heartbeat`) |
 | Maintenance mode | **off** | `/health` (`maintenance`) |
 | The invite gate (whitelist) | **off**, nobody blocked | the boot banner (`telegram`) |
+| AI players | **none**: prod runs `0.2.0-alpha.1`, from before N6b. From N6b on, none without `AI_SERVICE_URL`, and the owner's `/admin ai off` switches them off (in memory) | [deployment.md](deployment.md#ai-players-020) |
 | The dev tools | **absent** in prod by two guards (`buildCore` doesn't build them, `loadConfig` refuses `DEV_FAKE_PLAYERS=true`) | the code, [AGENTS.md](../AGENTS.md#things-easy-to-get-wrong) |
 
 ## Next
@@ -48,7 +49,8 @@ All on the owner's PC.
 1. **AI players** ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)): the
    owner builds them alone, 20261103's Q83–Q85 decided on 2026-12-02 ([its overview](../.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md)).
    PR #62 merged the decisions; **N6a merged** (PR #63, `packages/ai-protocol`: nothing a player sees), and the
-   Werewolf ⏰ leak it found is fixed (PR #64). **Next: N6b** (`feat/ai-seats`), then N7, then
+   Werewolf ⏰ leak it found is fixed (PR #64). **N6b built** (2026-12-04, `feat/ai-seats`: the bot's side of AI
+   players against a stub service, schema v7; its PR to review). **Next:** N7, the AI service, then
    `v0.2.0-alpha.2`; N8, the first LLM player in prod.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
