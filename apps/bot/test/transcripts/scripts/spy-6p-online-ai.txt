@@ -1,0 +1,60 @@
+# 誰是臥底 online at six seats with four AI players (0.2.0's N6b, 04 §10): 小明 and 阿華, and four seats a stub AI
+# service plays (`:ai steady`, test/helpers/ai-stub.ts): a description in words, then the first seat it may vote for and
+# ✅. 小明, the owner, switches the table to 線上 and seats them from 🤖 AI 玩家 on the lobby card (in dev the owner's menu
+# starts with 🎲 fake players): each named from the profile's list, and every card then says the AI players read the
+# table's chat. The start shuffles the seats (the script reverses them): the AI players sit at 1–4, 阿華 at 5, 小明 at 6.
+# An AI seat is asked when the game waits on it, and its move lands after its think time, drawn from the seed; the log
+# says that it was asked and answered, never what it saw or picked. 小明's table talk during the vote reaches the AI
+# seats as news, told once they have voted. Round 1 votes out 1, a civilian (its own vote went to 2); round 2 catches 3,
+# the spy, with the people's votes and 2's. /admin then shows the profile's results by role (Q71).
+:ai steady
+:new 誰是臥底 2
+:tap 設定
+:tap 模式
+:tap 返回
+:tap AI 玩家
+:tap 🤖 +1
+:tap 🤖 +1
+:tap 🤖 +1
+:tap 🤖 +1
+:tap 返回
+:edits off
+:tap 開始
+:tap 看好了
+# Seats 2, 3 and 4 describe, each asked on its turn.
+:wait 20
+:tap 看身分
+:as 2
+:tap 看身分
+顏色很鮮豔
+:as 1
+兔子最愛吃
+# Seat 1 describes, and the vote opens: every AI seat is asked.
+:wait 10
+# Table talk: relayed to 阿華, and news for the AI seats.
+我覺得 1 號說得太籠統
+:wait 10
+:tap 1 🤖
+:tap ✅ 確定
+:as 2
+:tap 1 🤖
+:tap ✅ 確定
+# Round 2: 小明 first, then 2, 3 and 4, then 阿華.
+:as 1
+它是根莖類
+:wait 20
+:as 2
+煮湯常常會放
+:wait 10
+:tap 3 🤖
+:tap ✅ 確定
+:as 1
+:tap 3 🤖
+:tap ✅ 確定
+:tap 看復盤
+:tap 繼續
+:as 2
+:tap 看復盤
+:tap 繼續
+:as 1
+/admin

@@ -140,7 +140,7 @@ are rigged games — keep them off when a friend's account plays a check with yo
 
 ## Golden transcripts
 
-The bot's tests include **twelve golden transcripts** (`apps/bot/test/transcripts/`): each script plays a table through
+The bot's tests include **thirteen golden transcripts** (`apps/bot/test/transcripts/`): each script plays a table through
 the bot's own core — ten simulated players (小明, 阿華, 小王, Amy, Ken, …; player 1 is the owner), an in-memory database,
 the memory transport and a clock that only moves when told — and everything it prints is compared byte for byte with
 its `.out` file: every message, edit and pin each player got (spoilers marked `‖like this‖`, 🔕 silent, 🔒 protected)
@@ -149,7 +149,8 @@ and the timers, Werewolf at nine seats in person, at twelve online and at twelve
 advanced roles, at six in person with the two-part night (🌙 夜晚兩段: the other in-person scripts turn it off in ⚙️), at
 six with the owner's dev tools (the witch pinned, 🔮 on, 🛡️ 盾 toggled, then 🔱 矛 and the owner voted out), 誰是臥底 at
 six seats in person (a PK tied twice, the spy caught in a PK, the post-game 👍) and online (descriptions typed and
-relayed, one with the word refused), and the toy game's two.
+relayed, one with the word refused) and online with four AI players (0.2.0: seated from 🤖 AI 玩家, played by a stub
+AI service), and the toy game's two.
 
 A script is what each player types (`/new 阿瓦隆`, `1000`, `1 3 4`, `/dev fake 4`) and meta-commands (`:as`, `:tap`,
 `:wait`, `:restart`, …): [`apps/bot/test/transcripts/README.md`](../apps/bot/test/transcripts/README.md) lists them,
@@ -216,7 +217,7 @@ packages built).
 | bot · `word-pool`, `word-llm`, `spy-themes` | P6b: the pool against a mock LLM — the static list's thirteen two-pair cells first, what is stored (`source`, `model`, `prompt_version`), no word in the log, the waits after a malformed answer and a server down, a stale cell, a cancel at shutdown, a target of 0, a game starting with the LLMs down; the clients from the config and the banner line; custom themes through the core — typed in ⚙️ (refused when too long, forgotten on a command, cleared with 🗑️), ▶️ waiting for a batch and dealing from it, a rematch without waiting, the LLMs down, the 30 s deadline, a table changed meanwhile, a second ▶️, a shutdown, no theme without the LLMs; the typed theme masked in the log (`bot`) |
 | bot · `spy`, `word-pairs`, `store-word-pairs` | 誰是臥底 through the core: the categories agree, a deal from SQLite linked to its game, the card and 👁 (no word in any message or log line), a six-player game in person to the end with `/stats`, online descriptions relayed and refused, leaving, 👍/👎 on the post-game card (✓, taken back, retired after three 👎, expired after a rematch or for someone who didn't play); the content source (category and difficulty, falling back, the table's and the players' recent pairs, the same pair for the same seed, a kind without a source refused); schema v5's repository (the boot's sync, candidates, recent pairs, ratings) |
 | bot · `load` | P7's load test (14 C11): ten tables at once — four 狼人殺 of twelve, three 阿瓦隆 of ten, three 誰是臥底 of eight, every seat a person played by the runner's `autoplay` after a think time — against a transport like Telegram's (an 80 ms round trip, a 429 costing a second above 30 calls in a second), on one manual clock the driver moves to the next thing due: every game ends, no 429, nothing failed or dropped, at most 25 calls in a second, and how long a player waits for their buttons (`test/helpers/load.ts`; `LOAD_REPORT=1` prints the numbers) |
-| bot · `transcripts` | the golden transcripts ([above](#golden-transcripts)): twelve scripts played through the core, every player's chat compared byte for byte with its `.out` file |
+| bot · `transcripts` | the golden transcripts ([above](#golden-transcripts)): thirteen scripts played through the core, every player's chat compared byte for byte with its `.out` file |
 
 The table is a map, not a count: how many tests there are is what `pnpm -r test` prints (961 in 58 files after
 0.2.0's N1); how the number grew is in [history.md](history.md#the-test-count). Each package's `AGENTS.md` keeps its

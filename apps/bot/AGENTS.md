@@ -255,9 +255,9 @@ test/<file>.test.ts`.
   memory transport and a `ManualScheduler`, with fixed seeds and codes and an outbox that delivers at once. `say`,
   `tap` (by button label), `pressData`, `settle`, `texts`, `pinned`: a test reads like a player's chat. A second world
   on the same store and transport is the bot after a restart.
-- **The golden transcripts** ([`test/transcripts/`](test/transcripts/README.md), `transcripts.test.ts`): twelve scripts
+- **The golden transcripts** ([`test/transcripts/`](test/transcripts/README.md), `transcripts.test.ts`): thirteen scripts
   played through the whole core by [`test/helpers/transcript.ts`](test/helpers/transcript.ts) — ten players, `:tap`,
-  `:as`, `:wait`, `:restart` — each printing every message, edit, pin and log line every player got, compared byte for
+  `:as`, `:wait`, `:restart`, `:ai` (a stub AI service) — each printing every message, edit, pin and log line every player got, compared byte for
   byte with its `.out` file. A change to what any player sees changes one: how to rewrite them is the root's
   "Golden transcripts change only on purpose". The runner's seeds are `console-1`, `console-2`, … (the names from the
   removed console simulator): renaming them deals every script differently and changes every `.out` file.

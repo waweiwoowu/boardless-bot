@@ -5,6 +5,7 @@ import {ManualScheduler} from '../../src/runtime/scheduler.js';
 import {openStore, type Store} from '../../src/store/database.js';
 import {langFor} from '../../src/copy/i18n.js';
 import {MemoryTransport, type MemoryCall, type MemoryMessage} from '../../src/transport/memory.js';
+import {AiStub, steady} from './ai-stub.js';
 import {testConfig} from './config.js';
 
 /** 2026-10-02 12:00 in Taipei: a script's clock. */
@@ -78,6 +79,8 @@ class TranscriptSession {
   private edits = true;
   private seeds = 0;
   private nextCode = 1000;
+  /** The AI service a script asked for (`:ai`): the tests' stub. */
+  private ai: AiStub | undefined;
 
   constructor(private readonly print: (line: string) => void) {
     this.store = openStore(':memory:');
@@ -125,6 +128,7 @@ class TranscriptSession {
       seed: () => `console-${++this.seeds}`,
       code: () => String(this.nextCode++),
       shuffle: <T>(items: readonly T[]) => [...items].reverse(),
+      ...(this.ai ? {aiClient: this.ai, aiDebounceMs: 0} : {}),
     });
     core.tables.setBotUsername('BoardlessTestBot');
     core.outbox.attach(this.transport);
@@ -153,6 +157,8 @@ class TranscriptSession {
   private async settle(): Promise<void> {
     for (let round = 0; round < 500; round++) {
       await this.core.outbox.drain();
+      // The stub AI service's answers: resolved promises, whose handlers run before the next macrotask.
+      if (this.ai) await new Promise((resolve) => setImmediate(resolve));
       const ran = this.scheduler.runDue();
       const moved = this.auto ? this.autoMoves() : 0;
       if (ran === 0 && moved === 0) {
@@ -222,8 +228,22 @@ class TranscriptSession {
       case ':wait': {
         const seconds = Number(args[0]);
         if (!Number.isFinite(seconds) || seconds < 0) return this.print('usage: :wait <seconds>');
-        this.scheduler.advance(seconds * 1000);
+        if (this.ai) await this.step(seconds * 1000);
+        else this.scheduler.advance(seconds * 1000);
         this.print(`(${seconds} s later)`);
+        return this.settle();
+      }
+      case ':ai': {
+        // An AI service for the script (N6b): the tests' stub as a steady player. The bot starts again with it, before
+        // any table is open, and asks for its profiles as at boot.
+        if (args[0] !== 'steady') return this.print('usage: :ai steady');
+        if (this.store.tables.open().length > 0) return this.print(':ai comes before any table');
+        this.ai = new AiStub();
+        this.ai.answer = steady;
+        this.core.runner.stop();
+        this.core = this.build();
+        this.print('(an AI service: the tests’ stub, a steady player)');
+        await this.core.ai?.profiles.refresh();
         return this.settle();
       }
       case ':restart': {
@@ -239,6 +259,21 @@ class TranscriptSession {
       default:
         this.print(`unknown meta-command ${cmd ?? ''}: see test/transcripts/README.md`);
     }
+  }
+
+  /**
+   * Time passes timer by timer, each settled (with an AI service): an answer that comes on the way is there before
+   * the next timer, as in the bot, and its think time counts from when it was asked.
+   */
+  private async step(ms: number): Promise<void> {
+    const until = this.scheduler.now() + ms;
+    for (;;) {
+      await this.settle();
+      const next = this.scheduler.nextAt();
+      if (next === undefined || next > until) break;
+      this.scheduler.advance(next - this.scheduler.now());
+    }
+    this.scheduler.advance(until - this.scheduler.now());
   }
 
   private async join(code: string, count: number): Promise<void> {
