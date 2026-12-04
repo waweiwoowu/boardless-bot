@@ -13,8 +13,12 @@ import {tableCopy} from '../tables/copy.js';
 import {renderContext, tableContext, type AiSeat, type TableContext} from './context.js';
 import type {LiveGame, Runtime} from './live.js';
 
-/** What one move of an AI seat came to: applied, for a step gone by, or refused with the words to tell it. */
-export type AiMoveResult = {kind: 'ok'} | {kind: 'stale'} | {kind: 'refused'; text: string};
+/**
+ * What one move of an AI seat came to: applied, for a step gone by, or refused with the words to tell it — `secret`
+ * when the game marks the refusal so (its seat would say a role: never logged, S6).
+ */
+export type AiMoveResult =
+  {kind: 'ok'} | {kind: 'stale'} | {kind: 'refused'; text: string; secret: boolean};
 
 /** What the bot asks with each request: the rest comes from the game and the table. */
 export interface AiAsk {
@@ -88,22 +92,31 @@ export class AiView {
         .prompts(live.state, seat)
         .find((p) => p.key === move.prompt)
         ?.options.find((o) => o.arg === move.option);
-      if (!option) return {kind: 'refused', text: copy.aiNotOffered()};
+      if (!option) return {kind: 'refused', text: copy.aiNotOffered(), secret: false};
       action = option.action;
     } else if ('text' in move) {
       action = module.parseText?.(live.state, seat, move.text);
-      if (action === undefined) return {kind: 'refused', text: copy.aiNoText()};
+      if (action === undefined) return {kind: 'refused', text: copy.aiNoText(), secret: false};
     } else {
       if (module.commands?.includes(move.command)) {
         action = module.command?.(live.state, seat, move.command, move.args ?? '');
       }
-      if (action === undefined) return {kind: 'refused', text: copy.aiNoCommand(move.command)};
+      if (action === undefined) {
+        return {kind: 'refused', text: copy.aiNoCommand(move.command), secret: false};
+      }
     }
-    if (isRejection(action)) return {kind: 'refused', text: ui.rejection(action, me.lang)};
+    if (isRejection(action)) {
+      return {kind: 'refused', text: ui.rejection(action, me.lang), secret: action.secret === true};
+    }
     const result = this.rt.runner.dispatch(gameId, {seat}, action, {now, step});
     if (result.ok) return {kind: 'ok'};
     if (result.reason === 'rejected') {
-      return {kind: 'refused', text: ui.rejection(result.rejection, me.lang)};
+      const {rejection} = result;
+      return {
+        kind: 'refused',
+        text: ui.rejection(rejection, me.lang),
+        secret: rejection.secret === true,
+      };
     }
     return {kind: 'stale'};
   }

@@ -30,6 +30,11 @@ export function testConfig(overrides: Partial<BotConfig> = {}): BotConfig {
     wordgenPoolTarget: 10,
     heartbeatUrl: undefined,
     heartbeatIntervalSeconds: 60,
+    // No AI service: a test that wants AI players hands buildCore a stub (helpers/ai-stub.ts), and the URL is unused.
+    aiServiceUrl: undefined,
+    aiTimeoutMs: 30_000,
+    aiMaxConcurrent: 4,
+    aiThinkMs: [3_000, 9_000],
     ...overrides,
   };
 }

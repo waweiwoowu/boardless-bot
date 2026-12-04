@@ -6,6 +6,8 @@ import {avalonGame} from '@boardless/game-avalon';
 import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
 import {Admin} from '../ops/admin.js';
+import type {AiClient} from '../ai/client.js';
+import {AiPlayers} from '../ai/players.js';
 import {BoardlessApp} from './app.js';
 import {AssetCatalog} from '../art/catalog.js';
 import {Backups} from '../ops/backup.js';
@@ -54,6 +56,8 @@ export interface Core {
   wordSync: SyncResult & {pairs: number};
   /** The word pool (P6b), when the process has the local LLMs (`wordLlm`): index.ts kicks it at boot. */
   pool: WordPool | undefined;
+  /** AI players (0.2.0's N6b), when the process has an AI service (`aiClient`): they ask it, and play its answers. */
+  ai: AiPlayers | undefined;
   app: BoardlessApp;
 }
 
@@ -98,6 +102,13 @@ export interface CoreOptions {
   wordLlm?: WordLlm;
   /** Where the word pool keeps its stale cells across restarts (`DATA_DIR/word-pool.json`); in memory without it. */
   wordPoolState?: string;
+  /**
+   * The AI service (N6b): built by index.ts from `AI_SERVICE_URL` (ai/client.ts) — or a stub in the tests. Without it
+   * there are no AI players, and the bot never calls a service (most tests).
+   */
+  aiClient?: AiClient;
+  /** How long after a dispatch AI seats are asked (250 ms); the tests pass 0. */
+  aiDebounceMs?: number;
 }
 
 /**
@@ -155,6 +166,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
   // runner reports ends to the tables and every dispatch to the dev tools.
   let tables: TableService | undefined;
   let dev: DevTools | undefined;
+  let ai: AiPlayers | undefined;
   const outbox = new Outbox({
     ui: store.ui,
     log,
@@ -176,7 +188,12 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     ...(opts.outro === undefined ? {} : {outro: opts.outro}),
     onOutroDone: (tableId, chatId) => tables?.outroDone(tableId, chatId),
     onGameEnded: (end) => tables?.onGameEnded(end),
-    onAfterDispatch: (gameId) => dev?.onAfterDispatch(gameId),
+    onAfterDispatch: (gameId) => {
+      dev?.onAfterDispatch(gameId);
+      ai?.afterDispatch(gameId);
+    },
+    onAiNews: (gameId, seat, news) => ai?.news(gameId, seat, news),
+    onAiEnded: (gameId, end) => ai?.ended(gameId, end),
     content: {wordPair: words.source},
     prepare: {wordPair: words.prepare},
     ...(devOwner === undefined || !devPrefs
@@ -207,6 +224,21 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
         scheduler,
         log,
         ...(opts.fakeDelay ? {delay: opts.fakeDelay} : {}),
+      })
+    : undefined;
+  // AI players (N6b) with an AI service: asked after every dispatch, outside any handler, their moves played as a
+  // person's would be.
+  ai = opts.aiClient
+    ? new AiPlayers({
+        store,
+        runner,
+        client: opts.aiClient,
+        scheduler,
+        log,
+        timeoutMs: config.aiTimeoutMs,
+        maxConcurrent: config.aiMaxConcurrent,
+        thinkMs: config.aiThinkMs,
+        ...(opts.aiDebounceMs === undefined ? {} : {debounceMs: opts.aiDebounceMs}),
       })
     : undefined;
   const stats = new StatsService({store, games, outbox});
@@ -262,6 +294,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     words,
     wordSync,
     pool,
+    ai,
     app,
   };
 }

@@ -129,6 +129,21 @@ before), as in P6a; with the LLMs down, games still start from what is stored.
 | `WORDGEN_LLM_FALLBACK_COOLDOWN_MS` | `60000` | How long a failed primary is skipped (1000–3600000). |
 | `WORDGEN_POOL_TARGET` | `10` | Pairs **nobody has been dealt yet** kept ready per category and difficulty — 16 × 3 cells — refilled in the background, the smallest cells first, once a cell falls below half (0–100; `0` stops the refills, custom themes still ask). |
 
+### AI players (0.2.0)
+
+**The AI service on this machine or network only** (Q69, as the LLMs are, Q50): the bot refuses to start with an
+address that isn't local (the same rule as the word generator's, above; a compose service's name such as
+`boardless-ai` counts). Unset ⇒ no AI players. Each AI seat the game waits on is asked for its move after every
+dispatch, outside any handler; with no move in time, after three refusals, or with the service down, the game's
+fallback plays its turn ([0.2.0's 04 §9](../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md#9-timing-and-failure)).
+
+| Key | Default | What it does |
+|---|---|---|
+| `AI_SERVICE_URL` | _(unset)_ | The AI service's root (`apps/ai`, from 0.2.0's N7): on this PC `http://127.0.0.1:<port>`, in compose `http://boardless-ai:<port>`. |
+| `AI_TIMEOUT_MS` | `30000` | How long the bot waits for one answer (1000–300000), and never past 5 s before the prompt's deadline. Then the fallback plays the turn. |
+| `AI_MAX_CONCURRENT` | `4` | Requests in flight at once across the bot (1–64): the LLM servers are the bottleneck. The rest wait, the seats a game waits on first. |
+| `AI_THINK_MS` | `3000-9000` | An AI seat's move lands this long after it was asked for, at the least: `min-max` ms (0–60000, one number for both), drawn per move from the game's seed — never by role, so no role thinks longer. |
+
 ## `/health`
 
 `GET /health` answers JSON — `status`, `version`, `revision`, `node` (the Node it runs on, `24.22.2`; CI's image boot
