@@ -1,4 +1,5 @@
 import {randomInt} from 'node:crypto';
+import type {News} from '@boardless/ai-protocol';
 import type {DevStance, GameDef, GameRegistry, Lang, Mode} from '@boardless/engine';
 import type {Answer, Caller} from '../app/caller.js';
 import type {BotConfig} from '../config.js';
@@ -53,6 +54,11 @@ export interface TableServiceOptions {
    * 誰是臥底's custom theme). A field whose need is missing is left out and read as its default.
    */
   capabilities?: ReadonlySet<string>;
+  /**
+   * Table talk an AI seat may hear (N6b): news for its next request — `person` when a person spoke, which lets an AI
+   * seat's answer say something unprompted (Q85).
+   */
+  onAiTalk?: (gameId: number, seat: number, news: News, person: boolean) => void;
 }
 
 /**
@@ -178,6 +184,11 @@ export class TableService {
   /** Table talk at an online table (04 §8): relayed, never stored or logged. False when not at an online table. */
   relay(caller: Caller, text: string): boolean {
     return this.rt.talk.relay(caller, text);
+  }
+
+  /** An AI seat's words (N6b), relayed like a person's on the channel its request named. False when not relayed. */
+  aiSay(tableId: number, seat: number, text: string, channel: string): boolean {
+    return this.rt.talk.aiSay(tableId, seat, text, channel);
   }
 
   /** `/table`: the lobby card again, or during a game the board and the open prompts, at the bottom. */

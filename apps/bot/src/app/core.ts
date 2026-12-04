@@ -214,6 +214,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     words,
     // What a setting may need of the bot (a field's `needs`): `llm`, 誰是臥底's custom theme, with the local LLMs.
     capabilities: new Set(opts.wordLlm ? ['llm'] : []),
+    onAiTalk: (gameId, seat, news, person) => ai?.heard(gameId, seat, news, person),
   });
   dev = devOn
     ? new DevTools({
@@ -238,6 +239,7 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
         timeoutMs: config.aiTimeoutMs,
         maxConcurrent: config.aiMaxConcurrent,
         thinkMs: config.aiThinkMs,
+        say: (tableId, seat, text, channel) => tables?.aiSay(tableId, seat, text, channel) ?? false,
         ...(opts.aiDebounceMs === undefined ? {} : {debounceMs: opts.aiDebounceMs}),
       })
     : undefined;

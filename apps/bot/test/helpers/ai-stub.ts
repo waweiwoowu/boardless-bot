@@ -1,4 +1,5 @@
 import {
+  ActRequest as ActRequestSchema,
   ActResponse,
   PROTOCOL,
   waits,
@@ -57,6 +58,23 @@ export function firstOption(request: ActRequest): StubAnswer {
 }
 
 /**
+ * A steady player for whole games: a description in words (誰是臥底 online), else the first option that isn't a pass,
+ * ✅ or an aside — a seat, a side — then ✅ when the prompt has one; the pass when that is all there is.
+ */
+export function steady(request: ActRequest): StubAnswer {
+  if (!waits(request)) return {moves: []};
+  const prompt = request.prompts.find((p) => p.options.some((o) => !o.aside))!;
+  if (prompt.key === 'describe') return {moves: [{text: '這個很常見'}]};
+  const options = prompt.options.filter((o) => !o.aside);
+  const pick = options.find((o) => !['ok', 'x', '0'].includes(o.arg)) ?? options[0]!;
+  const moves: Move[] = [{prompt: prompt.key, option: pick.arg}];
+  if (pick.arg !== 'ok' && options.some((o) => o.arg === 'ok')) {
+    moves.push({prompt: prompt.key, option: 'ok'});
+  }
+  return {moves};
+}
+
+/**
  * A stub AI service (N6b's tests): it records every request and end, and answers with `answer` — scripted per test,
  * `firstOption` by default. Nothing leaves the process; answers come back at once (a resolved promise), or never
  * (`'hang'`, until the bot gives up), or as a failure.
@@ -82,8 +100,8 @@ export class AiStub implements AiClient {
   }
 
   act(request: ActRequest, signal: AbortSignal): Promise<ActResponse> {
-    // A copy: the bot may change the object it sent.
-    this.requests.push(structuredClone(request));
+    // Every request is of the contract (it throws otherwise), and kept as sent: the bot may change its own object.
+    this.requests.push(structuredClone(ActRequestSchema.parse(request)));
     if (this.down) return Promise.reject(new AiError('unreachable'));
     const answer = this.answer(request);
     if (answer === 'hang') {

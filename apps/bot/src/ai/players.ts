@@ -38,11 +38,18 @@ export interface AiPlayersOptions {
   debounceMs?: number;
   /** Whether AI players are on (the owner's `/admin ai`, Q70): off, nothing is sent and every AI seat falls back. */
   enabled?: () => boolean;
+  /**
+   * Relay an AI seat's words (its answer's `say`) on the channel its request named, like a person's table talk: the
+   * table service's `aiSay`. False when they weren't relayed.
+   */
+  say?: (tableId: number, seat: number, text: string, channel: string) => boolean;
 }
 
 /** One request on its way, until its answer, its error or its time. */
 interface Flight {
   request: ActRequest;
+  /** The game waited on the seat when it was asked: a decision, with its fallback. Else news (Q85). */
+  decides: boolean;
   askedAt: number;
   controller: AbortController;
   timer: unknown;
@@ -60,6 +67,11 @@ interface SeatState {
   tableId: number;
   /** What it was told since its last request, in order. */
   news: News[];
+  /**
+   * A person talked or the game announced something since the seat last spoke (Q85's limit): only then may it say
+   * something unprompted. Another AI seat's words don't count, so two AI seats alone fall silent.
+   */
+  heard: boolean;
   /** The step its turn is at, and what happened at it: requests, refusals, the fallback. */
   step: number;
   attempt: number;
@@ -107,13 +119,24 @@ export class AiPlayers {
     }
   }
 
-  /** What a dispatch announced to an AI seat (the runner's `onAiNews`): kept for its next request. */
+  /**
+   * What a dispatch announced to an AI seat (the runner's `onAiNews`): kept for its next request, asked after the
+   * dispatch (`afterDispatch`).
+   */
   news(gameId: number, seat: number, items: readonly News[]): void {
-    const where = this.o.runner.where(gameId);
-    if (!where) return;
-    const st = this.state(gameId, seat, where.tableId);
-    st.news.push(...items);
-    if (st.news.length > NEWS_MAX) st.news.splice(0, st.news.length - NEWS_MAX);
+    const st = this.keep(gameId, seat, items);
+    if (st && items.some((n) => n.kind === 'announce')) st.heard = true;
+  }
+
+  /**
+   * Table talk an AI seat may hear (the table service's `onAiTalk`): news, asked at once — a person's lets it answer
+   * unprompted (Q85); another AI seat's doesn't.
+   */
+  heard(gameId: number, seat: number, item: News, person: boolean): void {
+    const st = this.keep(gameId, seat, [item]);
+    if (!st) return;
+    if (person) st.heard = true;
+    this.poke(st);
   }
 
   /** A game with AI seats is over (the runner's `onAiEnded`): its seats are forgotten, and the service told. */
@@ -132,6 +155,15 @@ export class AiPlayers {
 
   // --- a seat's turn --------------------------------------------------------------------------------------------
 
+  private keep(gameId: number, seat: number, items: readonly News[]): SeatState | undefined {
+    const where = this.o.runner.where(gameId);
+    if (!where) return undefined;
+    const st = this.state(gameId, seat, where.tableId);
+    st.news.push(...items);
+    if (st.news.length > NEWS_MAX) st.news.splice(0, st.news.length - NEWS_MAX);
+    return st;
+  }
+
   private on(): boolean {
     return this.o.enabled?.() ?? true;
   }
@@ -146,6 +178,7 @@ export class AiPlayers {
         seat,
         tableId,
         news: [],
+        heard: false,
         step: -1,
         attempt: 0,
         refusals: 0,
@@ -190,13 +223,22 @@ export class AiPlayers {
     return request && seen(request);
   }
 
-  /** Decide what the seat needs now: nothing, a request, or its fallback's move. */
+  /** Decide what the seat needs now: nothing, a request (a decision, or news), or its fallback's move. */
   private poke(st: SeatState): void {
     if (st.stage !== undefined) return;
     const where = this.o.runner.where(st.gameId);
     if (!where) return this.forget(st);
     this.atStep(st, where.step);
-    if (!this.due(st)) return this.clearHold(st);
+    if (!this.due(st)) {
+      this.clearHold(st);
+      // A refusal alone waits for the next request: a move the seat tried with nothing to decide (an aside option,
+      // a vote it may still change) must not start a loop of refusals.
+      if (!st.news.some((n) => n.kind !== 'refused')) return;
+      // Switched off, news goes nowhere; else it is a request of its own, after the decisions (Q85).
+      if (!this.on()) st.news = [];
+      else this.ask(st);
+      return;
+    }
     if (!this.on()) st.fallback = true;
     // Nothing changed since it answered (a wolf waiting for its pack): its hold, if any, still runs.
     if (st.idle !== undefined && st.news.length === 0 && this.sees(st) === st.idle) return;
@@ -206,6 +248,11 @@ export class AiPlayers {
       this.later(st, think, () => this.fallback(st));
       return;
     }
+    this.ask(st);
+  }
+
+  /** After the debounce, a place among the requests in flight. */
+  private ask(st: SeatState): void {
     st.stage = 'debounce';
     st.timer = this.o.scheduler.setTimeout(() => {
       st.timer = undefined;
@@ -232,7 +279,7 @@ export class AiPlayers {
     const where = this.o.runner.where(st.gameId);
     if (!where) return this.forget(st);
     this.atStep(st, where.step);
-    if (!this.due(st) || !this.on()) return this.poke(st);
+    if (!this.on()) return this.poke(st);
     const now = this.o.scheduler.now();
     const request = this.o.runner.aiRequest(st.gameId, st.seat, {
       attempt: st.attempt,
@@ -241,7 +288,9 @@ export class AiPlayers {
       respondBy: now + this.o.timeoutMs,
     });
     if (!request) return this.forget(st);
-    if (!waits(request)) return;
+    const decides = this.due(st) && waits(request);
+    // Nothing to decide and nothing to tell (the news went with an earlier request).
+    if (!decides && request.news.length === 0) return;
     // The earlier of the timeout and 5 s before a deadline the seat is timed by (04 §9), and at least a second.
     const deadlines = request.prompts.flatMap((p) =>
       p.deadline !== undefined && p.options.some((x) => !x.aside) ? [p.deadline] : [],
@@ -252,9 +301,10 @@ export class AiPlayers {
     );
     st.news = [];
     st.attempt += 1;
-    st.idle = undefined;
+    if (decides) st.idle = undefined;
     const flight: Flight = {
       request,
+      decides,
       askedAt: now,
       controller: new AbortController(),
       timer: undefined,
@@ -268,7 +318,10 @@ export class AiPlayers {
       () => this.timedOut(st, flight),
       request.respondBy - now,
     );
-    this.line(st, `asked (step ${request.step})`);
+    this.line(
+      st,
+      decides ? `asked (step ${request.step})` : `told the news (step ${request.step})`,
+    );
     void this.o.client
       .act(request, flight.controller.signal)
       .then(
@@ -293,13 +346,17 @@ export class AiPlayers {
       this.o.thinkMs,
     );
     const at = Math.max(now, Math.min(flight.askedAt + think, request.respondBy));
-    this.later(st, at - now, () => this.apply(st, request, answer));
+    this.later(st, at - now, () => this.apply(st, flight, answer));
   }
 
   private failed(st: SeatState, flight: Flight, err: unknown): void {
     if (flight.done) return;
     this.settle(st, flight);
     this.lastFailure = kind(err);
+    if (!flight.decides) {
+      this.line(st, `the AI service failed (${kind(err)})`);
+      return this.poke(st);
+    }
     this.line(st, `the AI service failed (${kind(err)}): its fallback plays this turn`);
     st.fallback = true;
     const think = this.o.runner.aiThink(
@@ -320,19 +377,27 @@ export class AiPlayers {
     flight.controller.abort();
     this.release(flight);
     this.lastFailure = 'timeout';
-    this.line(
-      st,
-      `no answer in ${this.o.scheduler.now() - flight.askedAt} ms: its fallback plays this turn`,
-    );
+    const waited = this.o.scheduler.now() - flight.askedAt;
+    if (!flight.decides) {
+      this.line(st, `no answer in ${waited} ms`);
+      return this.poke(st);
+    }
+    this.line(st, `no answer in ${waited} ms: its fallback plays this turn`);
     st.fallback = true;
     this.fallback(st);
   }
 
-  /** An answer lands: its moves in order, at the step it was asked at, the first refusal stopping the rest. */
-  private apply(st: SeatState, request: ActRequest, answer: ActResponse): void {
+  /**
+   * An answer lands: its words first, then its moves in order, at the step it was asked at, the first refusal stopping
+   * the rest. A step gone by drops all of it (its words too: the channel may have changed); to news, only words count.
+   */
+  private apply(st: SeatState, flight: Flight, answer: ActResponse): void {
+    const {request} = flight;
     const where = this.o.runner.where(st.gameId);
     if (!where) return this.forget(st);
     if (where.step !== request.step) return this.poke(st);
+    if (answer.say !== undefined) this.say(st, flight, answer.say);
+    if (!waits(request)) return this.poke(st);
     st.stage = 'apply';
     let refused: {text: string; secret: boolean} | undefined;
     try {
@@ -355,7 +420,9 @@ export class AiPlayers {
     }
     st.stage = undefined;
     if (!this.seats.has(st.key)) return; // the move ended the game
-    if (refused) {
+    if (refused && !flight.decides) {
+      this.news(st.gameId, st.seat, [{kind: 'refused', text: refused.text}]);
+    } else if (refused) {
       st.refusals += 1;
       st.secretRefused ||= refused.secret;
       this.news(st.gameId, st.seat, [{kind: 'refused', text: refused.text}]);
@@ -366,12 +433,22 @@ export class AiPlayers {
           this.line(st, `refused ${AI_REFUSALS} times: its fallback plays this turn`);
         }
       }
-    } else {
+    } else if (flight.decides) {
       // "Nothing yet", or moves that left it waiting: asked again once what it sees changes, else its fallback.
       st.idle = seen(request);
       this.hold(st, request.respondBy);
     }
     this.poke(st);
+  }
+
+  /**
+   * An answer's words, on the channel its request named (none: nobody would have heard). Unprompted — the game didn't
+   * wait on the seat — they go only if a person talked or the game announced something since it last spoke (Q85).
+   */
+  private say(st: SeatState, flight: Flight, text: string): void {
+    const channel = flight.request.talk?.channel;
+    if (channel === undefined || (!flight.decides && !st.heard)) return;
+    if (this.o.say?.(st.tableId, st.seat, text, channel)) st.heard = false;
   }
 
   /** The game's `autoplay` plays the seat's turn (Q72): what a fake player would do. */

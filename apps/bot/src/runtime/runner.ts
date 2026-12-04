@@ -770,7 +770,7 @@ export class GameRunner {
   talk(
     tableId: number,
     seat: number,
-  ): {to: number[]; label: (lang: Lang) => string} | null | undefined {
+  ): {to: number[]; channel: string; label: (lang: Lang) => string} | null | undefined {
     const live = this.rt.liveAt(tableId);
     if (!live) return undefined;
     const {module, ui} = live.def;
@@ -785,6 +785,7 @@ export class GameRunner {
     if (!route) return null;
     return {
       to: route.to,
+      channel: route.channel,
       label: (lang) => ui.channel?.(route.channel, lang) ?? tableCopy(lang).channelTable(),
     };
   }

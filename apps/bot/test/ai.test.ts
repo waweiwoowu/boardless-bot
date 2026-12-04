@@ -1,27 +1,35 @@
 import {ActRequest, PROTOCOL} from '@boardless/ai-protocol';
+import type {GameDef} from '@boardless/engine';
+import {toyGame} from '@boardless/engine/toy';
+import {spyGame} from '@boardless/game-spy';
+import {werewolfGame} from '@boardless/game-werewolf';
 import {describe, expect, it} from 'vitest';
 import {AiError, HttpAiClient} from '../src/ai/client.js';
 import {tableCopy} from '../src/tables/copy.js';
-import {AiStub} from './helpers/ai-stub.js';
-import {PEOPLE, world, type World, type WorldOptions} from './helpers/world.js';
+import {AiStub, steady} from './helpers/ai-stub.js';
+import {PEOPLE, world, type Person, type World, type WorldOptions} from './helpers/world.js';
 
 /**
  * AI players (0.2.0's N6b, 04 §6–§9): a seat the AI service plays reads exactly what a person in that seat would, and
  * its moves are applied as a person's would be.
  */
 
-const {ming, hua} = PEOPLE;
+const {ming, hua, wang, amy, ken, owner} = PEOPLE;
 
-/** An online toy table at 4821: 小明 hosting, 阿華, and an AI seat (or these), started. */
-async function aiTable(w: World = world({codes: ['4821']}), names = ['🤖 阿狼']) {
-  await w.say(ming, '/new toy');
-  await w.tap(ming, '設定');
-  await w.tap(ming, '模式'); // → 線上
-  await w.tap(ming, '返回');
-  await w.say(hua, '/join 4821');
-  const table = w.tableOf(ming)!;
+/** An online toy table: 小明 hosting at 4821, 阿華, and an AI seat (or these), started — or other people. */
+async function aiTable(
+  w: World = world({codes: ['4821']}),
+  names = ['🤖 阿狼'],
+  [host, guest]: [Person, Person] = [ming, hua],
+) {
+  await w.say(host, '/new toy');
+  await w.tap(host, '設定');
+  await w.tap(host, '模式'); // → 線上
+  await w.tap(host, '返回');
+  const table = w.tableOf(host)!;
+  await w.say(guest, `/join ${table.code}`);
   for (const name of names) w.store.seats.addAi(table.id, name, 'toy.steady@1', w.scheduler.now());
-  await w.say(ming, '/go');
+  await w.say(host, '/go');
   const gameId = w.runner.gameOf(table.id)!;
   const seats = w.store.seats.list(table.id).filter((s) => s.kind === 'ai');
   const ai = seats[0]!.seat_no;
@@ -411,5 +419,190 @@ describe('the AI service over HTTP (ai/client.ts)', () => {
     });
     const health = fake(200, {protocol: 1, status: 'ok', version: '0.2.0', games: 2, llms: []});
     expect(await health.client.health()).toMatchObject({status: 'ok', games: 2});
+  });
+});
+
+describe('news, table talk and an AI seat’s words (04 §7, §9, Q85)', () => {
+  /** Answers a decision with the first option, and news with these words. */
+  const talker = (stub: AiStub, words: (r: ActRequest) => string | undefined) => {
+    stub.answer = (r) =>
+      r.prompts.length > 0 && r.news.every((n) => n.kind !== 'talk')
+        ? {moves: [{prompt: 'vote', option: '1'}]}
+        : {...(words(r) ? {say: words(r)} : {})};
+  };
+
+  it('tells a seat what is said at the table when it isn’t its turn, and relays what it says back', async () => {
+    const stub = new AiStub();
+    talker(stub, () => '我投了 1');
+    const {w, gameId, ai} = await served(stub);
+    await w.advance(9_000); // it voted: the round waits on it no more
+    const huaSeat = w.store.seats.ofUser(w.tableOf(hua)!.id, hua.id)!.seat_no;
+    const before = w.transport.messages(hua.id).length;
+    await w.say(hua, '你投了什麼？');
+    const told = stub.requests.at(-1)!;
+    expect(told.news).toEqual([
+      {kind: 'talk', from: huaSeat, channel: 'table', text: '你投了什麼？'},
+    ]);
+    expect(aiLines(w)).toContain(
+      `[ai] 4821 g${gameId} seat ${ai} told the news (step ${told.step})`,
+    );
+    // Its words wait for its think time, then go to the people like anyone's table talk.
+    await w.advance(9_000);
+    expect(w.last(ming)).toBe(`💬 ${ai} 號 🤖 阿狼：我投了 1`);
+    expect(
+      w.transport
+        .messages(hua.id)
+        .slice(before)
+        .map((m) => m.message.text),
+    ).toEqual([`💬 ${ai} 號 🤖 阿狼：我投了 1`]);
+    // Nothing anyone said is in the log (04 §8).
+    expect(w.logs.join(' ')).not.toMatch(/投了/);
+  });
+
+  it('relays the words of a decision whatever was said before, on the channel the request named', async () => {
+    const stub = new AiStub();
+    stub.answer = () => ({moves: [{prompt: 'vote', option: '2'}], say: '我選 2，跟我一起'});
+    const {w, ai} = await served(stub);
+    await w.advance(9_000);
+    expect(w.last(hua)).toBe(`💬 ${ai} 號 🤖 阿狼：我選 2，跟我一起`);
+    expect(votes(w)).toBe('1');
+  });
+
+  it('lets two AI seats alone fall silent: unprompted words need a person or the game since the last (Q85)', async () => {
+    const stub = new AiStub();
+    talker(stub, (r) => `${r.seat} 號在說話`);
+    const {w, ais} = await served(stub, {}, ['🤖 阿狼', '🤖 小安']);
+    await w.advance(9_000); // both voted; the round waits on 小明 and 阿華
+    const lines = () => w.texts(hua).filter((t) => t?.includes('號在說話'));
+    await w.say(ming, '大家好');
+    await w.advance(20_000);
+    // Each answered 小明 once; each then heard the other, and said nothing more: no person spoke since.
+    expect(
+      lines()
+        .map((t) => Number(/^💬 (\d+) 號 🤖 \S+：(\d+) 號在說話$/.exec(t!)?.[2]))
+        .sort(),
+    ).toEqual([...ais].sort());
+    expect(lines()).toHaveLength(2);
+    const told = stub.requests.filter((r) => r.news.some((n) => n.kind === 'talk'));
+    expect(told).toHaveLength(4);
+    await w.advance(20_000);
+    expect(stub.requests.filter((r) => r.news.some((n) => n.kind === 'talk'))).toHaveLength(4);
+    expect(lines()).toHaveLength(2);
+  });
+
+  it('serves the seats a game waits on before news, across tables', async () => {
+    const stub = new AiStub();
+    let first = true;
+    stub.answer = (r) => {
+      if (r.profile !== 'toy.steady') return 'hang';
+      if (first) {
+        first = false;
+        return {moves: [{prompt: 'vote', option: '1'}]};
+      }
+      return 'hang';
+    };
+    const w = world({codes: ['4821', '4822', '4823'], ai: stub, config: {aiMaxConcurrent: 1}});
+    const one = await aiTable(w, ['🤖 阿狼'], [ming, hua]);
+    await w.advance(10_000); // its vote is in
+    const two = await aiTable(w, ['🤖 小安'], [wang, amy]); // its request takes the only place, until 30 s
+    await w.say(ming, '大家好'); // news for the first table's seat, which waits
+    const three = await aiTable(w, ['🤖 阿福'], [owner, ken]); // a decision, which waits after it
+    const order = () =>
+      stub.requests.map((r) => [
+        r.game.id.split('-')[0],
+        r.prompts.length > 0 && r.news.length === 0,
+      ]);
+    expect(order()).toEqual([
+      [String(one.gameId), true],
+      [String(two.gameId), true],
+    ]);
+    await w.advance(30_000);
+    expect(order().slice(2)).toEqual([[String(three.gameId), true]]);
+    await w.advance(30_000);
+    // The news went last, once the place was free; by then the round had closed, and its result came with it.
+    const news = stub.requests[3]!;
+    expect(news.game.id.split('-')[0]).toBe(String(one.gameId));
+    expect(news.news[0]).toEqual({
+      kind: 'talk',
+      from: expect.any(Number),
+      channel: 'table',
+      text: '大家好',
+    });
+  });
+});
+
+describe('whole games with AI seats, through the core (N6b)', () => {
+  const games = [spyGame as GameDef, werewolfGame as GameDef, toyGame as GameDef];
+
+  /** 小明 alone with AI players at an online table of this game, started; then played until it ends. */
+  async function play(command: string, profile: string, names: string[]) {
+    const stub = new AiStub();
+    stub.answer = steady;
+    const w = world({codes: ['4821'], games, ai: stub});
+    await w.say(ming, command);
+    await w.tap(ming, '設定');
+    await w.tap(ming, '模式'); // → 線上
+    await w.tap(ming, '返回');
+    const table = w.tableOf(ming)!;
+    for (const name of names)
+      w.store.seats.addAi(table.id, `🤖 ${name}`, profile, w.scheduler.now());
+    await w.say(ming, '/go');
+    const gameId = w.runner.gameOf(table.id)!;
+    // 小明 never moves: the timers give their defaults. The AI seats answer as they're asked.
+    for (let i = 0; i < 400 && w.store.games.get(gameId)!.status === 'playing'; i++) {
+      await w.advance(10_000);
+    }
+    return {w, stub, gameId};
+  }
+
+  it('plays an online 誰是臥底: the AI seats describe in words, vote, and the service hears how it ended', async () => {
+    const {w, stub, gameId} = await play('/new 誰是臥底', 'spy.steady@1', [
+      '阿狼',
+      '小安',
+      '阿福',
+      '小美',
+      '阿傑',
+    ]);
+    expect(w.store.games.get(gameId)!.status).toBe('finished');
+    expect(w.texts(ming).some((t) => t?.includes('這個很常見'))).toBe(true);
+    expect(stub.ends).toEqual([
+      expect.objectContaining({
+        outcome: expect.objectContaining({reason: expect.any(String)}),
+        record: expect.any(String),
+      }),
+    ]);
+    // The AI seats played their own turns: nothing fell back, and nothing they wrote is in the log.
+    expect(aiLines(w).filter((l) => l.includes('fallback'))).toEqual([]);
+    expect(w.logs.join(' ')).not.toMatch(/這個很常見/);
+    // Each player row keeps its profile, for its results (Q71).
+    const players = w.store.games.players(gameId);
+    expect(players.filter((p) => p.kind === 'ai').map((p) => p.ai_profile)).toEqual(
+      Array(5).fill('spy.steady@1'),
+    );
+    expect(players.find((p) => p.user_id === ming.id)!.ai_profile).toBeNull();
+  });
+
+  it('plays an online 狼人殺 with one person and eight AI seats to its end', async () => {
+    const {w, stub, gameId} = await play('/new 狼人殺', 'werewolf.steady@1', [
+      '阿狼',
+      '小安',
+      '阿福',
+      '小美',
+      '阿傑',
+      '小英',
+      '阿德',
+      '小芳',
+    ]);
+    expect(w.store.games.get(gameId)!.status).toBe('finished');
+    expect(stub.ends).toHaveLength(1);
+    expect(stub.ends[0]!.outcome!.results).toHaveLength(9);
+    // Asked at night like everyone: the same prompt for every role.
+    expect(stub.requests.some((r) => r.prompts.some((p) => p.key === 'night'))).toBe(true);
+    // The log names events and timings only.
+    for (const line of aiLines(w)) {
+      expect(line).toMatch(
+        /^\[ai\] 4821 g\d+ seat \d+ (asked|told the news|answered in|no answer|refused|made no move|the AI service)/,
+      );
+    }
   });
 });
