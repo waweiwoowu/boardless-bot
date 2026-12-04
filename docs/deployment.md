@@ -162,7 +162,7 @@ boot. **Never** delete the `boardless-data` volume to "fix" a schema problem: th
 safely migrate and says why; restore a backup instead (below).
 
 **A rollback can't cross a migration.** A build that adds one (schema v3: public tables; v4: art styles; v5, P6: 誰是臥底's
-word pairs; v6, P6b: a custom theme's pairs) migrates the volume on its
+word pairs; v6, P6b: a custom theme's pairs; v7, 0.2.0's N6b: AI seats) migrates the volume on its
 first boot; the image before it then refuses the newer database ("written by a newer build") and won't start. So
 after such a deploy, `docker-up.bat previous` is not a way back: fix forward, or restore the backup taken before the
 deploy. The boot line and `/health`'s `db.schemaVersion` say which schema the volume is at.
@@ -185,6 +185,26 @@ and difficulty`, then — within a few minutes, in the background — `[words] p
 thinnest cells fill (a first fill is some forty calls, a few seconds each), and `/admin` the words and what the pool is
 doing. `WARNING: [words]` lines name a server that doesn't answer or a model it doesn't serve. The log never shows a
 word the LLM wrote, nor a table's custom theme.
+
+## AI players (0.2.0)
+
+The bot's side of AI players came with N6b; the AI service that plays them is N7's `apps/ai`, an image and a compose
+service of its own. Before the first deploy of an N6b build:
+
+1. **Add the `AI_*` keys** to `.env.production` from `.env.production.example` (`pnpm env:check` names the five
+   missing), **with `AI_SERVICE_URL` left unset** until the AI service runs: without it the bot runs as before — no 🤖
+   on a host's lobby card, `/health`'s `ai` null.
+2. **Schema v7** (the AI seats' migration): the deploy moves the volume v6 → v7, so the image before can't start on it
+   afterwards (above). `/admin backup` first.
+
+Once the AI service runs, `AI_SERVICE_URL` names it (a local address only: the bot refuses any other at boot), and the
+boot logs `[ai] profiles: N offered here (…)`. Only the profiles that list `prod` are offered in prod; until one does,
+nobody sees 🤖. `/admin` shows whether the service answers, the AI seats against `AI_MAX_SEATS` and each profile's
+results by role; **`/admin ai off`** stops every request at once, its seats played by their fallback, until `/admin ai
+on` or the next restart. The service down never fails `/health` (its seats fall back), but **keep `AI_SERVICE_URL` set
+while a game with AI seats runs**: a bot restarted without it leaves those seats to their deadlines' defaults. The log
+says when a seat was asked and answered, never what it saw, picked or said
+([configuration](configuration.md#ai-players-020)).
 
 ## Role pictures
 
