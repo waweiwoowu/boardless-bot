@@ -487,8 +487,8 @@ describe('fake players and /dev (dev only)', () => {
     const w = world({codes: ['4821']});
     await w.say(owner, '/new toy');
     await w.say(owner, '/dev fake 4');
-    expect(w.last(owner)).toBe('🤖 +4 (5/10)');
-    expect(w.pinned(owner)[0]).toContain(' 2 號 🤖 阿福');
+    expect(w.last(owner)).toBe('🎲 +4 (5/10)');
+    expect(w.pinned(owner)[0]).toContain(' 2 號 🎲 阿福');
     await w.say(owner, '/go');
     for (let round = 1; round <= 3; round++) await w.tap(owner, '1');
     expect(w.texts(owner).some((t) => t.startsWith('🏆 遊戲結束'))).toBe(true);

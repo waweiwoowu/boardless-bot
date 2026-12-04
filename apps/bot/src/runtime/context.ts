@@ -30,7 +30,7 @@ export interface TableContext {
 
 /** A fake player's display name, or a human's (their `/name`, else their Telegram first name). */
 export function seatName(seat: SeatRow, user: UserRow | undefined): string {
-  if (seat.kind === 'fake') return seat.fake_name ?? `🤖 ${seat.seat_no}`;
+  if (seat.kind === 'fake') return seat.fake_name ?? `🎲 ${seat.seat_no}`;
   return user ? displayName(user) : String(seat.user_id);
 }
 

@@ -187,7 +187,7 @@ export class Recovery {
       const user = p.user_id === null ? undefined : store.users.get(p.user_id);
       const name =
         p.kind === 'fake'
-          ? (p.fake_name ?? `🤖 ${p.seat_no}`)
+          ? (p.fake_name ?? `🎲 ${p.seat_no}`)
           : user
             ? displayName(user)
             : String(p.user_id);

@@ -54,7 +54,7 @@ function fixtures(w: World) {
         seat: i + 1,
         userId: s.who?.id ?? null,
         kind: s.who ? ('human' as const) : ('fake' as const),
-        fakeName: s.who ? null : `🤖 ${i + 1}`,
+        fakeName: s.who ? null : `🎲 ${i + 1}`,
       })),
     );
     if (opts.aborted) {

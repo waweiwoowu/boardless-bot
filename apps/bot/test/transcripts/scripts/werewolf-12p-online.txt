@@ -37,23 +37,23 @@
 # The others vote at once; the owner picks 3 and lets the vote run without ✅: halfway the prompt comes again, and at
 # the deadline the pick counts — the day section says so ("沒按確定"; /table shows it in full). 3 and 9 tie: a PK,
 # and the owner's ✅ in it, the last, reveals it.
-:tap 3 🤖 Lulu
+:tap 3 🎲 Lulu
 :wait 45
 /table
-:tap 3 🤖 Lulu
+:tap 3 🎲 Lulu
 :tap ✅ 確定
 # Night 2: the owner picks 8, and the rest of the pack follows and confirms (✓ in 👁); the owner's ✅ decides. The
 # witch's prompt comes when the wolves have decided; her antidote is gone (night 1), so she is asked about the poison
 # alone — and poisons the seer.
-:tap 8 🤖 阿福
+:tap 8 🎲 阿福
 :tap 看身分
 :tap ✅ 確定
 :tap 結束發言
 # The owner's vote decides between 6 and 12: 6 is voted out.
-:tap 6 🤖 大雄
+:tap 6 🎲 大雄
 :tap ✅ 確定
 # Night 3: the owner leads the pack to 5, the hunter, who shoots 4, the idiot, at dawn (a shot kills him like anyone).
-:tap 5 🤖 Nova
+:tap 5 🎲 Nova
 :tap ✅ 確定
 # Day 3: the owner lets the speech run out — a speech has a deadline online, without a halfway buzz. /table sends the
 # board (✅ by each confirmed ballot, ⏳ by the owner's), the day section and the prompt again at the bottom — in full.

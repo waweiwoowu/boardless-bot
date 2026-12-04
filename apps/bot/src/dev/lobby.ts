@@ -10,18 +10,18 @@ import type {CallbackData} from '../transport/callback.js';
 
 /** Names the dev tools give fake players (dev only). */
 const FAKE_NAMES = [
-  '🤖 阿福',
-  '🤖 小美',
-  '🤖 大雄',
-  '🤖 Nova',
-  '🤖 Pixel',
-  '🤖 Lulu',
-  '🤖 Momo',
-  '🤖 Kiki',
-  '🤖 Bobo',
-  '🤖 Dodo',
-  '🤖 Echo',
-  '🤖 Fifi',
+  '🎲 阿福',
+  '🎲 小美',
+  '🎲 大雄',
+  '🎲 Nova',
+  '🎲 Pixel',
+  '🎲 Lulu',
+  '🎲 Momo',
+  '🎲 Kiki',
+  '🎲 Bobo',
+  '🎲 Dodo',
+  '🎲 Echo',
+  '🎲 Fifi',
 ];
 
 /**
@@ -95,14 +95,14 @@ export class DevLobby {
     const now = this.rt.now();
     this.o.store.transaction(() => {
       for (let i = 0; i < n; i++) {
-        this.o.store.seats.addFake(table.id, names[i] ?? `🤖 ${seats.length + i + 1}`, now);
+        this.o.store.seats.addFake(table.id, names[i] ?? `🎲 ${seats.length + i + 1}`, now);
       }
       this.o.store.tables.bumpStep(table.id, now);
     });
     this.o.log(`[dev] ${table.code} +${n} fake players`);
     this.rt.menus.seatsChanged(table.id);
     this.rt.service.refreshLobby(table.id);
-    return `🤖 +${n} (${seats.length + n}/${game.module.players.max})`;
+    return `🎲 +${n} (${seats.length + n}/${game.module.players.max})`;
   }
 
   /** Take a fake player's seat, leaving the fake in yours (dev `/dev as <seat>`). Returns the answer. */

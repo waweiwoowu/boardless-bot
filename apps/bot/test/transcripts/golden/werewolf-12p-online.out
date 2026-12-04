@@ -195,14 +195,14 @@ boardless[1 小明]> /dev fake 8
   │  2 號 阿華
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選｜🌙 夜晚兩段 開
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -222,14 +222,14 @@ boardless[1 小明]> /dev fake 8
   │  2 號 阿華（你）
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選｜🌙 夜晚兩段 開
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -246,14 +246,14 @@ boardless[1 小明]> /dev fake 8
   │  2 號 阿華
   │  3 號 小王（你）
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選｜🌙 夜晚兩段 開
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -270,14 +270,14 @@ boardless[1 小明]> /dev fake 8
   │  #2 阿華
   │  #3 小王
   │  #4 Amy (you)
-  │  #5 🤖 阿福
-  │  #6 🤖 小美
-  │  #7 🤖 大雄
-  │  #8 🤖 Nova
-  │  #9 🤖 Pixel
-  │  #10 🤖 Lulu
-  │  #11 🤖 Momo
-  │  #12 🤖 Kiki
+  │  #5 🎲 阿福
+  │  #6 🎲 小美
+  │  #7 🎲 大雄
+  │  #8 🎲 Nova
+  │  #9 🎲 Pixel
+  │  #10 🎲 Lulu
+  │  #11 🎲 Momo
+  │  #12 🎲 Kiki
   │ Settings: Roles: standard · 👻 The dead see all: off · 🌙 Everyone taps at night: on · 🌙 Shortest night: 20 s · ⏱️ Timers: off · ⭐ Sheriff: elected · 🌙 Two-part night: on
   │ Roles (12 players): Seer, Witch, Hunter, Idiot, 4 Villagers | 4 Werewolves
   │ To win: sides (the wolves win once every god or every villager is dead)
@@ -287,7 +287,7 @@ boardless[1 小明]> /dev fake 8
   │ [1 📋 Copy invite link ⧉] [2 📤 Share ↗]
   │ [3 🚪 Leave]
 [1 小明] 📨 #8
-  │ 🤖 +8 (12/12)
+  │ 🎲 +8 (12/12)
 boardless[1 小明]> :tap 設定
 [1 小明] ✏️ #1
   │ 🐺 狼人殺｜桌號 1000
@@ -297,14 +297,14 @@ boardless[1 小明]> :tap 設定
   │  2 號 阿華
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 關｜🌙 夜晚大家都點 開｜🌙 夜晚最短 20 秒｜⏱️ 時限 關｜⭐ 警長 選｜🌙 夜晚兩段 開
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -333,14 +333,14 @@ boardless[1 小明]> :tap 模式
   │  2 號 阿華
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -370,14 +370,14 @@ boardless[1 小明]> :tap 模式
   │  2 號 阿華（你）
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -396,14 +396,14 @@ boardless[1 小明]> :tap 模式
   │  2 號 阿華
   │  3 號 小王（你）
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -422,14 +422,14 @@ boardless[1 小明]> :tap 模式
   │  #2 阿華
   │  #3 小王
   │  #4 Amy (you)
-  │  #5 🤖 阿福
-  │  #6 🤖 小美
-  │  #7 🤖 大雄
-  │  #8 🤖 Nova
-  │  #9 🤖 Pixel
-  │  #10 🤖 Lulu
-  │  #11 🤖 Momo
-  │  #12 🤖 Kiki
+  │  #5 🎲 阿福
+  │  #6 🎲 小美
+  │  #7 🎲 大雄
+  │  #8 🎲 Nova
+  │  #9 🎲 Pixel
+  │  #10 🎲 Lulu
+  │  #11 🎲 Momo
+  │  #12 🎲 Kiki
   │ Settings: Roles: standard · 👻 The dead see all: on · 🌙 Everyone taps at night: off · 🌙 Shortest night: off · ⏱️ Timers: on · ⭐ Sheriff: elected
   │ Roles (12 players): Seer, Witch, Hunter, Idiot, 4 Villagers | 4 Werewolves
   │ To win: sides (the wolves win once every god or every villager is dead)
@@ -449,14 +449,14 @@ boardless[1 小明]> :tap ⭐ 警長
   │  2 號 阿華
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 不選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -486,14 +486,14 @@ boardless[1 小明]> :tap ⭐ 警長
   │  2 號 阿華（你）
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 不選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -512,14 +512,14 @@ boardless[1 小明]> :tap ⭐ 警長
   │  2 號 阿華
   │  3 號 小王（你）
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 不選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -538,14 +538,14 @@ boardless[1 小明]> :tap ⭐ 警長
   │  #2 阿華
   │  #3 小王
   │  #4 Amy (you)
-  │  #5 🤖 阿福
-  │  #6 🤖 小美
-  │  #7 🤖 大雄
-  │  #8 🤖 Nova
-  │  #9 🤖 Pixel
-  │  #10 🤖 Lulu
-  │  #11 🤖 Momo
-  │  #12 🤖 Kiki
+  │  #5 🎲 阿福
+  │  #6 🎲 小美
+  │  #7 🎲 大雄
+  │  #8 🎲 Nova
+  │  #9 🎲 Pixel
+  │  #10 🎲 Lulu
+  │  #11 🎲 Momo
+  │  #12 🎲 Kiki
   │ Settings: Roles: standard · 👻 The dead see all: on · 🌙 Everyone taps at night: off · 🌙 Shortest night: off · ⏱️ Timers: on · ⭐ Sheriff: none
   │ Roles (12 players): Seer, Witch, Hunter, Idiot, 4 Villagers | 4 Werewolves
   │ To win: sides (the wolves win once every god or every villager is dead)
@@ -565,14 +565,14 @@ boardless[1 小明]> :tap 本桌規則
   │  2 號 阿華
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 不選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -603,14 +603,14 @@ boardless[1 小明]> :tap 狼人自爆
   │  2 號 阿華
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 不選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -640,14 +640,14 @@ boardless[1 小明]> :tap 狼人自爆
   │  2 號 阿華（你）
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 不選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -666,14 +666,14 @@ boardless[1 小明]> :tap 狼人自爆
   │  2 號 阿華
   │  3 號 小王（你）
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 不選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -692,14 +692,14 @@ boardless[1 小明]> :tap 狼人自爆
   │  #2 阿華
   │  #3 小王
   │  #4 Amy (you)
-  │  #5 🤖 阿福
-  │  #6 🤖 小美
-  │  #7 🤖 大雄
-  │  #8 🤖 Nova
-  │  #9 🤖 Pixel
-  │  #10 🤖 Lulu
-  │  #11 🤖 Momo
-  │  #12 🤖 Kiki
+  │  #5 🎲 阿福
+  │  #6 🎲 小美
+  │  #7 🎲 大雄
+  │  #8 🎲 Nova
+  │  #9 🎲 Pixel
+  │  #10 🎲 Lulu
+  │  #11 🎲 Momo
+  │  #12 🎲 Kiki
   │ Settings: Roles: standard · 👻 The dead see all: on · 🌙 Everyone taps at night: off · 🌙 Shortest night: off · ⏱️ Timers: on · ⭐ Sheriff: none
   │ Roles (12 players): Seer, Witch, Hunter, Idiot, 4 Villagers | 4 Werewolves
   │ To win: sides (the wolves win once every god or every villager is dead)
@@ -719,14 +719,14 @@ boardless[1 小明]> :tap 返回
   │  2 號 阿華
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 不選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -757,14 +757,14 @@ boardless[1 小明]> :tap 返回
   │  2 號 阿華
   │  3 號 小王
   │  4 號 Amy
-  │  5 號 🤖 阿福
-  │  6 號 🤖 小美
-  │  7 號 🤖 大雄
-  │  8 號 🤖 Nova
-  │  9 號 🤖 Pixel
-  │  10 號 🤖 Lulu
-  │  11 號 🤖 Momo
-  │  12 號 🤖 Kiki
+  │  5 號 🎲 阿福
+  │  6 號 🎲 小美
+  │  7 號 🎲 大雄
+  │  8 號 🎲 Nova
+  │  9 號 🎲 Pixel
+  │  10 號 🎲 Lulu
+  │  11 號 🎲 Momo
+  │  12 號 🎲 Kiki
   │ 設定：角色 標準｜👻 上帝視角 開｜🌙 夜晚大家都點 關｜🌙 夜晚最短 關｜⏱️ 時限 開｜⭐ 警長 不選
   │ 角色（12 人）：預言家、女巫、獵人、白痴、平民×4｜狼人×4
   │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -849,14 +849,14 @@ boardless[1 小明]> :tap 看好了
   │ 
   │ 🌙 第 1 夜｜存活 12/12
   │ 
-  │  1 號 🤖 Kiki
-  │  2 號 🤖 Momo
-  │  3 號 🤖 Lulu
-  │  4 號 🤖 Pixel
-  │  5 號 🤖 Nova
-  │  6 號 🤖 大雄
-  │  7 號 🤖 小美
-  │  8 號 🤖 阿福
+  │  1 號 🎲 Kiki
+  │  2 號 🎲 Momo
+  │  3 號 🎲 Lulu
+  │  4 號 🎲 Pixel
+  │  5 號 🎲 Nova
+  │  6 號 🎲 大雄
+  │  7 號 🎲 小美
+  │  8 號 🎲 阿福
   │  9 號 Amy
   │  10 號 小王
   │  11 號 阿華
@@ -879,8 +879,8 @@ boardless[1 小明]> :tap 看好了
   │ 🐺 狼人：還在選…
   │ 
   │ ⏰ 限時 1 分（12:01:20 截止）
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 3 🤖 Lulu] [4 4 🤖 Pixel]
-  │ [5 5 🤖 Nova] [6 6 🤖 大雄] [7 7 🤖 小美] [8 8 🤖 阿福]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 3 🎲 Lulu] [4 4 🎲 Pixel]
+  │ [5 5 🎲 Nova] [6 6 🎲 大雄] [7 7 🎲 小美] [8 8 🎲 阿福]
   │ [9 9 Amy] [10 10 小王] [11 11 阿華] [12 12 小明]
   │ [13 🙅 不選]
   │ [14 ✅ 確定]
@@ -895,14 +895,14 @@ boardless[1 小明]> :wait 20
   │ 
   │ 🌙 Night 1 · 12/12 alive
   │ 
-  │  #1 🤖 Kiki
-  │  #2 🤖 Momo
-  │  #3 🤖 Lulu
-  │  #4 🤖 Pixel
-  │  #5 🤖 Nova
-  │  #6 🤖 大雄
-  │  #7 🤖 小美
-  │  #8 🤖 阿福
+  │  #1 🎲 Kiki
+  │  #2 🎲 Momo
+  │  #3 🎲 Lulu
+  │  #4 🎲 Pixel
+  │  #5 🎲 Nova
+  │  #6 🎲 大雄
+  │  #7 🎲 小美
+  │  #8 🎲 阿福
   │  #9 Amy (you)
   │  #10 小王
   │  #11 阿華
@@ -915,14 +915,14 @@ boardless[1 小明]> :wait 20
   │ 
   │ 🌙 第 1 夜｜存活 12/12
   │ 
-  │  1 號 🤖 Kiki
-  │  2 號 🤖 Momo
-  │  3 號 🤖 Lulu
-  │  4 號 🤖 Pixel
-  │  5 號 🤖 Nova
-  │  6 號 🤖 大雄
-  │  7 號 🤖 小美
-  │  8 號 🤖 阿福
+  │  1 號 🎲 Kiki
+  │  2 號 🎲 Momo
+  │  3 號 🎲 Lulu
+  │  4 號 🎲 Pixel
+  │  5 號 🎲 Nova
+  │  6 號 🎲 大雄
+  │  7 號 🎲 小美
+  │  8 號 🎲 阿福
   │  9 號 Amy
   │  10 號 小王（你）
   │  11 號 阿華
@@ -935,14 +935,14 @@ boardless[1 小明]> :wait 20
   │ 
   │ 🌙 第 1 夜｜存活 12/12
   │ 
-  │  1 號 🤖 Kiki
-  │  2 號 🤖 Momo
-  │  3 號 🤖 Lulu
-  │  4 號 🤖 Pixel
-  │  5 號 🤖 Nova
-  │  6 號 🤖 大雄
-  │  7 號 🤖 小美
-  │  8 號 🤖 阿福
+  │  1 號 🎲 Kiki
+  │  2 號 🎲 Momo
+  │  3 號 🎲 Lulu
+  │  4 號 🎲 Pixel
+  │  5 號 🎲 Nova
+  │  6 號 🎲 大雄
+  │  7 號 🎲 小美
+  │  8 號 🎲 阿福
   │  9 號 Amy
   │  10 號 小王
   │  11 號 阿華（你）
@@ -965,8 +965,8 @@ boardless[1 小明]> :wait 20
   │ 🐺 The wolves: still choosing…
   │ 
   │ ⏰ 1 min to answer (closes at 12:01:20)
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 3 🤖 Lulu] [4 4 🤖 Pixel]
-  │ [5 5 🤖 Nova] [6 6 🤖 大雄] [7 7 🤖 小美] [8 8 🤖 阿福]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 3 🎲 Lulu] [4 4 🎲 Pixel]
+  │ [5 5 🎲 Nova] [6 6 🎲 大雄] [7 7 🎲 小美] [8 8 🎲 阿福]
   │ [9 9 Amy] [10 10 小王 ✓] [11 11 阿華] [12 12 小明]
   │ [13 🙅 Nobody]
   │ [14 ✅ Confirm]
@@ -983,8 +983,8 @@ boardless[1 小明]> :wait 20
   │ 🐺 狼人：還在選…
   │ 
   │ ⏰ 限時 1 分（12:01:20 截止）
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 3 🤖 Lulu] [4 4 🤖 Pixel]
-  │ [5 5 🤖 Nova] [6 6 🤖 大雄] [7 7 🤖 小美] [8 8 🤖 阿福]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 3 🎲 Lulu] [4 4 🎲 Pixel]
+  │ [5 5 🎲 Nova] [6 6 🎲 大雄] [7 7 🎲 小美] [8 8 🎲 阿福]
   │ [9 9 Amy] [10 10 小王 ✓] [11 11 阿華] [12 12 小明]
   │ [13 🙅 不選]
   │ [14 ✅ 確定]
@@ -1027,8 +1027,8 @@ boardless[1 小明]> :tap ✅ 確定
   │ 🐺 狼人：已經決定了
   │ 
   │ ⏰ 限時 1 分（12:01:20 截止）
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 3 🤖 Lulu] [4 4 🤖 Pixel]
-  │ [5 5 🤖 Nova] [6 6 🤖 大雄] [7 7 🤖 小美] [8 8 🤖 阿福]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 3 🎲 Lulu] [4 4 🎲 Pixel]
+  │ [5 5 🎲 Nova] [6 6 🎲 大雄] [7 7 🎲 小美] [8 8 🎲 阿福]
   │ [9 9 Amy] [10 10 小王] [11 11 阿華] [12 12 小明]
   │ [13 🙅 不選]
   │ [14 ✅ 確定]
@@ -1157,8 +1157,8 @@ boardless[1 小明]> :tap 結束發言
   │ Picked: nobody yet
   │ 
   │ ⏰ 45 s to answer (closes at 12:01:06)
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 3 🤖 Lulu] [4 4 🤖 Pixel]
-  │ [5 5 🤖 Nova] [6 6 🤖 大雄] [7 7 🤖 小美] [8 8 🤖 阿福]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 3 🎲 Lulu] [4 4 🎲 Pixel]
+  │ [5 5 🎲 Nova] [6 6 🎲 大雄] [7 7 🎲 小美] [8 8 🎲 阿福]
   │ [9 9 Amy] [10 10 小王] [11 11 阿華] [12 12 小明]
   │ [13 🙅 Abstain]
   │ [14 ✅ Confirm]
@@ -1171,8 +1171,8 @@ boardless[1 小明]> :tap 結束發言
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:01:06 截止）
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 3 🤖 Lulu] [4 4 🤖 Pixel]
-  │ [5 5 🤖 Nova] [6 6 🤖 大雄] [7 7 🤖 小美] [8 8 🤖 阿福]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 3 🎲 Lulu] [4 4 🎲 Pixel]
+  │ [5 5 🎲 Nova] [6 6 🎲 大雄] [7 7 🎲 小美] [8 8 🎲 阿福]
   │ [9 9 Amy] [10 10 小王] [11 11 阿華] [12 12 小明]
   │ [13 🙅 棄票]
   │ [14 ✅ 確定]
@@ -1186,8 +1186,8 @@ boardless[1 小明]> :tap 結束發言
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:01:06 截止）
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 3 🤖 Lulu] [4 4 🤖 Pixel]
-  │ [5 5 🤖 Nova] [6 6 🤖 大雄] [7 7 🤖 小美] [8 8 🤖 阿福]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 3 🎲 Lulu] [4 4 🎲 Pixel]
+  │ [5 5 🎲 Nova] [6 6 🎲 大雄] [7 7 🎲 小美] [8 8 🎲 阿福]
   │ [9 9 Amy] [10 10 小王] [11 11 阿華] [12 12 小明]
   │ [13 🙅 棄票]
   │ [14 ✅ 確定]
@@ -1200,8 +1200,8 @@ boardless[1 小明]> :tap 結束發言
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:01:06 截止）
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 3 🤖 Lulu] [4 4 🤖 Pixel]
-  │ [5 5 🤖 Nova] [6 6 🤖 大雄] [7 7 🤖 小美] [8 8 🤖 阿福]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 3 🎲 Lulu] [4 4 🎲 Pixel]
+  │ [5 5 🎲 Nova] [6 6 🎲 大雄] [7 7 🎲 小美] [8 8 🎲 阿福]
   │ [9 9 Amy] [10 10 小王] [11 11 阿華] [12 12 小明]
   │ [13 🙅 棄票]
   │ [14 ✅ 確定]
@@ -1252,7 +1252,7 @@ boardless[1 小明]> :tap 結束發言
 boardless[1 小明]> # The others vote at once; the owner picks 3 and lets the vote run without ✅: halfway the prompt comes again, and at
 boardless[1 小明]> # the deadline the pick counts — the day section says so ("沒按確定"; /table shows it in full). 3 and 9 tie: a PK,
 boardless[1 小明]> # and the owner's ✅ in it, the last, reveals it.
-boardless[1 小明]> :tap 3 🤖 Lulu
+boardless[1 小明]> :tap 3 🎲 Lulu
   · [game] 1000 g1 seat:12 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
 [1 小明] ✏️ #36: 🗳️ 第 1 天放逐投票
@@ -1263,11 +1263,11 @@ boardless[1 小明]> :wait 45
   │ 投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。
   │ 確定前都可以改。
   │ 
-  │ 已選：3 號 🤖 Lulu
+  │ 已選：3 號 🎲 Lulu
   │ 
   │ ⏰ 限時 45 秒（12:01:06 截止）
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 3 🤖 Lulu ✓] [4 4 🤖 Pixel]
-  │ [5 5 🤖 Nova] [6 6 🤖 大雄] [7 7 🤖 小美] [8 8 🤖 阿福]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 3 🎲 Lulu ✓] [4 4 🎲 Pixel]
+  │ [5 5 🎲 Nova] [6 6 🎲 大雄] [7 7 🎲 小美] [8 8 🎲 阿福]
   │ [9 9 Amy] [10 10 小王] [11 11 阿華] [12 12 小明]
   │ [13 🙅 棄票]
   │ [14 ✅ 確定]
@@ -1307,7 +1307,7 @@ boardless[1 小明]> :wait 45
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
 [4 Amy] 🗑 #39
 [3 小王] 📨 #40
-  │ ⚖️ 第 1 天 PK 投票：3 號 🤖 Lulu、9 號 Amy
+  │ ⚖️ 第 1 天 PK 投票：3 號 🎲 Lulu、9 號 Amy
   │ 
   │ 投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。
   │ 確定前都可以改。
@@ -1315,11 +1315,11 @@ boardless[1 小明]> :wait 45
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:01:51 截止）
-  │ [1 3 🤖 Lulu] [2 9 Amy]
+  │ [1 3 🎲 Lulu] [2 9 Amy]
   │ [3 🙅 棄票]
   │ [4 ✅ 確定]
 [2 阿華] 📨 #41
-  │ ⚖️ 第 1 天 PK 投票：3 號 🤖 Lulu、9 號 Amy
+  │ ⚖️ 第 1 天 PK 投票：3 號 🎲 Lulu、9 號 Amy
   │ 
   │ 投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。
   │ 確定前都可以改。
@@ -1327,11 +1327,11 @@ boardless[1 小明]> :wait 45
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:01:51 截止）
-  │ [1 3 🤖 Lulu] [2 9 Amy]
+  │ [1 3 🎲 Lulu] [2 9 Amy]
   │ [3 🙅 棄票]
   │ [4 ✅ 確定]
 [1 小明] 📨 #42
-  │ ⚖️ 第 1 天 PK 投票：3 號 🤖 Lulu、9 號 Amy
+  │ ⚖️ 第 1 天 PK 投票：3 號 🎲 Lulu、9 號 Amy
   │ 
   │ 投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。
   │ 確定前都可以改。
@@ -1339,7 +1339,7 @@ boardless[1 小明]> :wait 45
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:01:51 截止）
-  │ [1 3 🤖 Lulu] [2 9 Amy]
+  │ [1 3 🎲 Lulu] [2 9 Amy]
   │ [3 🙅 棄票]
   │ [4 ✅ 確定]
   · [game] 1000 g1 seat:1 -> VoteCast
@@ -1366,8 +1366,8 @@ boardless[1 小明]> :wait 45
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
 [2 阿華] ✏️ #17: 🐺 狼人殺｜桌號 1000
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
-[3 小王] ✏️ #40: ⚖️ 第 1 天 PK 投票：3 號 🤖 Lulu、9 號 Amy
-[2 阿華] ✏️ #41: ⚖️ 第 1 天 PK 投票：3 號 🤖 Lulu、9 號 Amy
+[3 小王] ✏️ #40: ⚖️ 第 1 天 PK 投票：3 號 🎲 Lulu、9 號 Amy
+[2 阿華] ✏️ #41: ⚖️ 第 1 天 PK 投票：3 號 🎲 Lulu、9 號 Amy
   · [game] 1000 g1 seat:10 -> VoteConfirmed
   · [game] 1000 g1 seat:11 -> VoteConfirmed
 [4 Amy] ✏️ #15: 🐺 Werewolf｜table 1000
@@ -1375,25 +1375,25 @@ boardless[1 小明]> :wait 45
 [2 阿華] ✏️ #17: 🐺 狼人殺｜桌號 1000
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
 [4 Amy] ✏️ #15: 🐺 Werewolf｜table 1000
-[3 小王] ✏️ #40: ⚖️ 第 1 天 PK 投票：3 號 🤖 Lulu、9 號 Amy
+[3 小王] ✏️ #40: ⚖️ 第 1 天 PK 投票：3 號 🎲 Lulu、9 號 Amy
 [2 阿華] ✏️ #17: 🐺 狼人殺｜桌號 1000
 [1 小明] ✏️ #13: 🐺 狼人殺｜桌號 1000
 [3 小王] ✏️ #16: 🐺 狼人殺｜桌號 1000
-[2 阿華] ✏️ #41: ⚖️ 第 1 天 PK 投票：3 號 🤖 Lulu、9 號 Amy
+[2 阿華] ✏️ #41: ⚖️ 第 1 天 PK 投票：3 號 🎲 Lulu、9 號 Amy
 boardless[1 小明]> /table
 [1 小明] 📨 #43 🔕
   │ 🐺 狼人殺｜桌號 1000
   │ 
   │ ☀️ 第 1 天｜存活 12/12
   │ 
-  │  1 號 🤖 Kiki　✅
-  │  2 號 🤖 Momo　✅
-  │  3 號 🤖 Lulu　⚖️
-  │  4 號 🤖 Pixel　✅
-  │  5 號 🤖 Nova　✅
-  │  6 號 🤖 大雄　✅
-  │  7 號 🤖 小美　✅
-  │  8 號 🤖 阿福　✅
+  │  1 號 🎲 Kiki　✅
+  │  2 號 🎲 Momo　✅
+  │  3 號 🎲 Lulu　⚖️
+  │  4 號 🎲 Pixel　✅
+  │  5 號 🎲 Nova　✅
+  │  6 號 🎲 大雄　✅
+  │  7 號 🎲 小美　✅
+  │  8 號 🎲 阿福　✅
   │  9 號 Amy　⚖️
   │  10 號 小王　✅
   │  11 號 阿華　✅
@@ -1413,19 +1413,19 @@ boardless[1 小明]> /table
   │ 🌙 第 1 夜：平安夜，沒有人出局
   │ 
   │ 🗳️ 放逐投票
-  │ 3 號 🤖 Lulu：3 票（1、9、12）
+  │ 3 號 🎲 Lulu：3 票（1、9、12）
   │ 9 號 Amy：3 票（2、5、10）
-  │ 8 號 🤖 阿福：2 票（7、11）
-  │ 1 號 🤖 Kiki：1 票（4）
-  │ 4 號 🤖 Pixel：1 票（3）
-  │ 6 號 🤖 大雄：1 票（8）
+  │ 8 號 🎲 阿福：2 票（7、11）
+  │ 1 號 🎲 Kiki：1 票（4）
+  │ 4 號 🎲 Pixel：1 票（3）
+  │ 6 號 🎲 大雄：1 票（8）
   │ 11 號 阿華：1 票（6）
   │ ⏰ 12 號沒按確定（時間到）：以選好的為準
   │ → 3、9 號平票 → PK
   │ [1 📜 本局紀錄]
 [1 小明] 🗑 #26
 [1 小明] 📨 #45
-  │ ⚖️ 第 1 天 PK 投票：3 號 🤖 Lulu、9 號 Amy
+  │ ⚖️ 第 1 天 PK 投票：3 號 🎲 Lulu、9 號 Amy
   │ 
   │ 投給你想放逐的人，或按「🙅 棄票」，再按「✅ 確定」。
   │ 確定前都可以改。
@@ -1433,14 +1433,14 @@ boardless[1 小明]> /table
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:01:51 截止）
-  │ [1 3 🤖 Lulu] [2 9 Amy]
+  │ [1 3 🎲 Lulu] [2 9 Amy]
   │ [3 🙅 棄票]
   │ [4 ✅ 確定]
 [1 小明] 🗑 #42
-boardless[1 小明]> :tap 3 🤖 Lulu
+boardless[1 小明]> :tap 3 🎲 Lulu
   · [game] 1000 g1 seat:12 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #45: ⚖️ 第 1 天 PK 投票：3 號 🤖 Lulu、9 號 Amy
+[1 小明] ✏️ #45: ⚖️ 第 1 天 PK 投票：3 號 🎲 Lulu、9 號 Amy
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:12 -> VoteConfirmed, VotesRevealed, Exiled, StepBegan
   💬 toast: ✅ 已確定
@@ -1471,14 +1471,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ Pick a player (or "🙅 Nobody"), then tap "✅ Confirm".
   │ What the pick does depends on your role: tap "👁 Show my role".
   │ 
-  │ Picked: #6 🤖 大雄
+  │ Picked: #6 🎲 大雄
   │ 
   │ 👁 stays up to date: wolves see their packmates’ picks, the witch who was attacked (while she has the antidote), the seer what the checks showed.
   │ 🐺 The wolves: still choosing…
   │ 
   │ ⏰ 1 min to answer (closes at 12:02:06)
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 4 🤖 Pixel] [4 5 🤖 Nova]
-  │ [5 6 🤖 大雄 ✓] [6 7 🤖 小美] [7 8 🤖 阿福] [8 9 Amy]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 4 🎲 Pixel] [4 5 🎲 Nova]
+  │ [5 6 🎲 大雄 ✓] [6 7 🎲 小美] [7 8 🎲 阿福] [8 9 Amy]
   │ [9 10 小王] [10 11 阿華] [11 12 小明]
   │ [12 🙅 Nobody]
   │ [13 ✅ Confirm]
@@ -1489,14 +1489,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
   │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
   │ 
-  │ 已選：6 號 🤖 大雄
+  │ 已選：6 號 🎲 大雄
   │ 
   │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
   │ 🐺 狼人：還在選…
   │ 
   │ ⏰ 限時 1 分（12:02:06 截止）
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 4 🤖 Pixel] [4 5 🤖 Nova]
-  │ [5 6 🤖 大雄 ✓] [6 7 🤖 小美] [7 8 🤖 阿福] [8 9 Amy]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 4 🎲 Pixel] [4 5 🎲 Nova]
+  │ [5 6 🎲 大雄 ✓] [6 7 🎲 小美] [7 8 🎲 阿福] [8 9 Amy]
   │ [9 10 小王] [10 11 阿華] [11 12 小明]
   │ [12 🙅 不選]
   │ [13 ✅ 確定]
@@ -1513,8 +1513,8 @@ boardless[1 小明]> :tap ✅ 確定
   │ 🐺 狼人：還在選…
   │ 
   │ ⏰ 限時 1 分（12:02:06 截止）
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 4 🤖 Pixel] [4 5 🤖 Nova]
-  │ [5 6 🤖 大雄] [6 7 🤖 小美] [7 8 🤖 阿福] [8 9 Amy]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 4 🎲 Pixel] [4 5 🎲 Nova]
+  │ [5 6 🎲 大雄] [6 7 🎲 小美] [7 8 🎲 阿福] [8 9 Amy]
   │ [9 10 小王] [10 11 阿華] [11 12 小明]
   │ [12 🙅 不選]
   │ [13 ✅ 確定]
@@ -1522,7 +1522,7 @@ boardless[1 小明]> :tap ✅ 確定
 boardless[1 小明]> # Night 2: the owner picks 8, and the rest of the pack follows and confirms (✓ in 👁); the owner's ✅ decides. The
 boardless[1 小明]> # witch's prompt comes when the wolves have decided; her antidote is gone (night 1), so she is asked about the poison
 boardless[1 小明]> # alone — and poisons the seer.
-boardless[1 小明]> :tap 8 🤖 阿福
+boardless[1 小明]> :tap 8 🎲 阿福
   · [game] 1000 g1 seat:12 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
 [1 小明] ✏️ #48: 🌙 第 2 夜
@@ -1558,8 +1558,8 @@ boardless[1 小明]> :tap ✅ 確定
   │ 🐺 狼人：已經決定了
   │ 
   │ ⏰ 限時 1 分（12:02:06 截止）
-  │ [1 1 🤖 Kiki] [2 2 🤖 Momo] [3 4 🤖 Pixel] [4 5 🤖 Nova]
-  │ [5 6 🤖 大雄] [6 7 🤖 小美] [7 8 🤖 阿福] [8 9 Amy]
+  │ [1 1 🎲 Kiki] [2 2 🎲 Momo] [3 4 🎲 Pixel] [4 5 🎲 Nova]
+  │ [5 6 🎲 大雄] [6 7 🎲 小美] [7 8 🎲 阿福] [8 9 Amy]
   │ [9 10 小王] [10 11 阿華] [11 12 小明]
   │ [12 🙅 不選]
   │ [13 ✅ 確定]
@@ -1656,8 +1656,8 @@ boardless[1 小明]> :tap 結束發言
   │ Picked: nobody yet
   │ 
   │ ⏰ 45 s to answer (closes at 12:01:51)
-  │ [1 2 🤖 Momo] [2 4 🤖 Pixel] [3 5 🤖 Nova]
-  │ [4 6 🤖 大雄] [5 7 🤖 小美] [6 9 Amy]
+  │ [1 2 🎲 Momo] [2 4 🎲 Pixel] [3 5 🎲 Nova]
+  │ [4 6 🎲 大雄] [5 7 🎲 小美] [6 9 Amy]
   │ [7 10 小王] [8 11 阿華] [9 12 小明]
   │ [10 🙅 Abstain]
   │ [11 ✅ Confirm]
@@ -1670,8 +1670,8 @@ boardless[1 小明]> :tap 結束發言
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:01:51 截止）
-  │ [1 2 🤖 Momo] [2 4 🤖 Pixel] [3 5 🤖 Nova]
-  │ [4 6 🤖 大雄] [5 7 🤖 小美] [6 9 Amy]
+  │ [1 2 🎲 Momo] [2 4 🎲 Pixel] [3 5 🎲 Nova]
+  │ [4 6 🎲 大雄] [5 7 🎲 小美] [6 9 Amy]
   │ [7 10 小王] [8 11 阿華] [9 12 小明]
   │ [10 🙅 棄票]
   │ [11 ✅ 確定]
@@ -1684,8 +1684,8 @@ boardless[1 小明]> :tap 結束發言
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:01:51 截止）
-  │ [1 2 🤖 Momo] [2 4 🤖 Pixel] [3 5 🤖 Nova]
-  │ [4 6 🤖 大雄] [5 7 🤖 小美] [6 9 Amy]
+  │ [1 2 🎲 Momo] [2 4 🎲 Pixel] [3 5 🎲 Nova]
+  │ [4 6 🎲 大雄] [5 7 🎲 小美] [6 9 Amy]
   │ [7 10 小王] [8 11 阿華] [9 12 小明]
   │ [10 🙅 棄票]
   │ [11 ✅ 確定]
@@ -1699,8 +1699,8 @@ boardless[1 小明]> :tap 結束發言
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:01:51 截止）
-  │ [1 2 🤖 Momo] [2 4 🤖 Pixel] [3 5 🤖 Nova]
-  │ [4 6 🤖 大雄] [5 7 🤖 小美] [6 9 Amy]
+  │ [1 2 🎲 Momo] [2 4 🎲 Pixel] [3 5 🎲 Nova]
+  │ [4 6 🎲 大雄] [5 7 🎲 小美] [6 9 Amy]
   │ [7 10 小王] [8 11 阿華] [9 12 小明]
   │ [10 🙅 棄票]
   │ [11 ✅ 確定]
@@ -1743,7 +1743,7 @@ boardless[1 小明]> :tap 結束發言
 [3 小王] ✏️ #55: 🗳️ 第 2 天放逐投票
 [2 阿華] ✏️ #56: 🗳️ 第 2 天放逐投票
 boardless[1 小明]> # The owner's vote decides between 6 and 12: 6 is voted out.
-boardless[1 小明]> :tap 6 🤖 大雄
+boardless[1 小明]> :tap 6 🎲 大雄
   · [game] 1000 g1 seat:12 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
 [1 小明] ✏️ #57: 🗳️ 第 2 天放逐投票
@@ -1776,14 +1776,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ Pick a player (or "🙅 Nobody"), then tap "✅ Confirm".
   │ What the pick does depends on your role: tap "👁 Show my role".
   │ 
-  │ Picked: #5 🤖 Nova
+  │ Picked: #5 🎲 Nova
   │ 
   │ 👁 stays up to date: wolves see their packmates’ picks, the witch who was attacked (while she has the antidote), the seer what the checks showed.
   │ 🐺 The wolves: still choosing…
   │ 
   │ ⏰ 1 min to answer (closes at 12:02:06)
-  │ [1 2 🤖 Momo] [2 4 🤖 Pixel] [3 5 🤖 Nova ✓]
-  │ [4 7 🤖 小美] [5 9 Amy] [6 10 小王]
+  │ [1 2 🎲 Momo] [2 4 🎲 Pixel] [3 5 🎲 Nova ✓]
+  │ [4 7 🎲 小美] [5 9 Amy] [6 10 小王]
   │ [7 11 阿華] [8 12 小明]
   │ [9 🙅 Nobody]
   │ [10 ✅ Confirm]
@@ -1794,14 +1794,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 選一位玩家（或「🙅 不選」），再按「✅ 確定」。
   │ 這一選是什麼意思，看你的身分：按「👁 看身分」。
   │ 
-  │ 已選：5 號 🤖 Nova
+  │ 已選：5 號 🎲 Nova
   │ 
   │ 👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。
   │ 🐺 狼人：還在選…
   │ 
   │ ⏰ 限時 1 分（12:02:06 截止）
-  │ [1 2 🤖 Momo] [2 4 🤖 Pixel] [3 5 🤖 Nova ✓]
-  │ [4 7 🤖 小美] [5 9 Amy] [6 10 小王]
+  │ [1 2 🎲 Momo] [2 4 🎲 Pixel] [3 5 🎲 Nova ✓]
+  │ [4 7 🎲 小美] [5 9 Amy] [6 10 小王]
   │ [7 11 阿華] [8 12 小明]
   │ [9 🙅 不選]
   │ [10 ✅ 確定]
@@ -1818,14 +1818,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 🐺 狼人：還在選…
   │ 
   │ ⏰ 限時 1 分（12:02:06 截止）
-  │ [1 2 🤖 Momo] [2 4 🤖 Pixel] [3 5 🤖 Nova]
-  │ [4 7 🤖 小美] [5 9 Amy] [6 10 小王]
+  │ [1 2 🎲 Momo] [2 4 🎲 Pixel] [3 5 🎲 Nova]
+  │ [4 7 🎲 小美] [5 9 Amy] [6 10 小王]
   │ [7 11 阿華] [8 12 小明]
   │ [9 🙅 不選]
   │ [10 ✅ 確定]
   │ [11 👁 看身分]
 boardless[1 小明]> # Night 3: the owner leads the pack to 5, the hunter, who shoots 4, the idiot, at dawn (a shot kills him like anyone).
-boardless[1 小明]> :tap 5 🤖 Nova
+boardless[1 小明]> :tap 5 🎲 Nova
   · [game] 1000 g1 seat:12 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
 [1 小明] ✏️ #60: 🌙 第 3 夜
@@ -1865,8 +1865,8 @@ boardless[1 小明]> :tap ✅ 確定
 [3 小王] 📨 #61 🔕
   │ 📊 第 3 天的結果
   │ 
-  │ 🌙 第 3 夜出局：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ 🌙 第 3 夜出局：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ [1 📜 本局紀錄]
 [4 Amy] ✏️ #15: 🐺 Werewolf｜table 1000
 [2 阿華] ✏️ #17: 🐺 狼人殺｜桌號 1000
@@ -1875,20 +1875,20 @@ boardless[1 小明]> :tap ✅ 確定
 [4 Amy] 📨 #62 🔕
   │ 📊 Day 3: what happened
   │ 
-  │ 🌙 Night 3: #5 🤖 Nova died
-  │ 💥 #5 🤖 Nova (the Hunter) shot #4 🤖 Pixel
+  │ 🌙 Night 3: #5 🎲 Nova died
+  │ 💥 #5 🎲 Nova (the Hunter) shot #4 🎲 Pixel
   │ [1 📜 Game record]
 [2 阿華] 📨 #63 🔕
   │ 📊 第 3 天的結果
   │ 
-  │ 🌙 第 3 夜出局：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ 🌙 第 3 夜出局：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ [1 📜 本局紀錄]
 [1 小明] 📨 #64 🔕
   │ 📊 第 3 天的結果
   │ 
-  │ 🌙 第 3 夜出局：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ 🌙 第 3 夜出局：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ [1 📜 本局紀錄]
 [4 Amy] 🗑 #23
 [2 阿華] 🗑 #25
@@ -1966,7 +1966,7 @@ boardless[1 小明]> :wait 90
   │ Picked: nobody yet
   │ 
   │ ⏰ 45 s to answer (closes at 12:03:21)
-  │ [1 2 🤖 Momo] [2 7 🤖 小美] [3 9 Amy]
+  │ [1 2 🎲 Momo] [2 7 🎲 小美] [3 9 Amy]
   │ [4 10 小王] [5 11 阿華] [6 12 小明]
   │ [7 🙅 Abstain]
   │ [8 ✅ Confirm]
@@ -1979,7 +1979,7 @@ boardless[1 小明]> :wait 90
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:03:21 截止）
-  │ [1 2 🤖 Momo] [2 7 🤖 小美] [3 9 Amy]
+  │ [1 2 🎲 Momo] [2 7 🎲 小美] [3 9 Amy]
   │ [4 10 小王] [5 11 阿華] [6 12 小明]
   │ [7 🙅 棄票]
   │ [8 ✅ 確定]
@@ -1992,7 +1992,7 @@ boardless[1 小明]> :wait 90
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:03:21 截止）
-  │ [1 2 🤖 Momo] [2 7 🤖 小美] [3 9 Amy]
+  │ [1 2 🎲 Momo] [2 7 🎲 小美] [3 9 Amy]
   │ [4 10 小王] [5 11 阿華] [6 12 小明]
   │ [7 🙅 棄票]
   │ [8 ✅ 確定]
@@ -2006,7 +2006,7 @@ boardless[1 小明]> :wait 90
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:03:21 截止）
-  │ [1 2 🤖 Momo] [2 7 🤖 小美] [3 9 Amy]
+  │ [1 2 🎲 Momo] [2 7 🎲 小美] [3 9 Amy]
   │ [4 10 小王] [5 11 阿華] [6 12 小明]
   │ [7 🙅 棄票]
   │ [8 ✅ 確定]
@@ -2036,14 +2036,14 @@ boardless[1 小明]> /table
   │ 
   │ ☀️ 第 3 天｜存活 6/12
   │ 
-  │  1 號 🤖 Kiki　💀
-  │  2 號 🤖 Momo　✅
-  │  3 號 🤖 Lulu　💀
-  │  4 號 🤖 Pixel　💀
-  │  5 號 🤖 Nova　💀 獵人
-  │  6 號 🤖 大雄　💀
-  │  7 號 🤖 小美　✅
-  │  8 號 🤖 阿福　💀
+  │  1 號 🎲 Kiki　💀
+  │  2 號 🎲 Momo　✅
+  │  3 號 🎲 Lulu　💀
+  │  4 號 🎲 Pixel　💀
+  │  5 號 🎲 Nova　💀 獵人
+  │  6 號 🎲 大雄　💀
+  │  7 號 🎲 小美　✅
+  │  8 號 🎲 阿福　💀
   │  9 號 Amy　✅
   │  10 號 小王　✅
   │  11 號 阿華　✅
@@ -2051,11 +2051,11 @@ boardless[1 小明]> /table
   │ 
   │ ☀️ 第 1 夜：平安夜
   │ 🗳️ 第 1 天：3、9 號平票 → PK
-  │ ⚖️ 第 1 天 PK：3 號 🤖 Lulu 被放逐
-  │ 💀 第 2 夜：1 號 🤖 Kiki、8 號 🤖 阿福
-  │ 🗳️ 第 2 天：6 號 🤖 大雄 被放逐
-  │ 💀 第 3 夜：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ ⚖️ 第 1 天 PK：3 號 🎲 Lulu 被放逐
+  │ 💀 第 2 夜：1 號 🎲 Kiki、8 號 🎲 阿福
+  │ 🗳️ 第 2 天：6 號 🎲 大雄 被放逐
+  │ 💀 第 3 夜：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ 
   │ 🗳️ 放逐投票中 5/6
   │ [1 🔔 提醒] [2 ⏭️ 略過]
@@ -2065,8 +2065,8 @@ boardless[1 小明]> /table
 [1 小明] 📨 #74 🔕
   │ 📊 第 3 天的結果
   │ 
-  │ 🌙 第 3 夜出局：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ 🌙 第 3 夜出局：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ [1 📜 本局紀錄]
 [1 小明] 🗑 #64
 [1 小明] 📨 #75
@@ -2078,7 +2078,7 @@ boardless[1 小明]> /table
   │ 已選：還沒有
   │ 
   │ ⏰ 限時 45 秒（12:03:21 截止）
-  │ [1 2 🤖 Momo] [2 7 🤖 小美] [3 9 Amy]
+  │ [1 2 🎲 Momo] [2 7 🎲 小美] [3 9 Amy]
   │ [4 10 小王] [5 11 阿華] [6 12 小明]
   │ [7 🙅 棄票]
   │ [8 ✅ 確定]
@@ -2111,7 +2111,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ If you have an ability to use now, tap a player; if not, tap "⏭️ Done".
   │ 
   │ ⏰ Closes at 12:03:36
-  │ [1 2 🤖 Momo] [2 7 🤖 小美] [3 10 小王]
+  │ [1 2 🎲 Momo] [2 7 🎲 小美] [3 10 小王]
   │ [4 11 阿華] [5 12 小明]
   │ [6 ⏭️ Done]
   │ [7 👁 Show my role]
@@ -2133,7 +2133,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ 🐺 狼人：還在選…
   │ 
   │ ⏰ 限時 1 分（12:03:36 截止）
-  │ [1 2 🤖 Momo] [2 7 🤖 小美] [3 10 小王]
+  │ [1 2 🎲 Momo] [2 7 🎲 小美] [3 10 小王]
   │ [4 11 阿華] [5 12 小明]
   │ [6 🙅 不選]
   │ [7 ✅ 確定]
@@ -2150,7 +2150,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ 🐺 狼人：還在選…
   │ 
   │ ⏰ 限時 1 分（12:03:36 截止）
-  │ [1 2 🤖 Momo] [2 7 🤖 小美] [3 10 小王]
+  │ [1 2 🎲 Momo] [2 7 🎲 小美] [3 10 小王]
   │ [4 11 阿華] [5 12 小明]
   │ [6 🙅 不選]
   │ [7 ✅ 確定]
@@ -2176,7 +2176,7 @@ boardless[1 小明]> :tap 10 小王
   │ 🐺 狼人：還在選…
   │ 
   │ ⏰ 限時 1 分（12:03:36 截止）
-  │ [1 2 🤖 Momo] [2 7 🤖 小美] [3 10 小王 ✓]
+  │ [1 2 🎲 Momo] [2 7 🎲 小美] [3 10 小王 ✓]
   │ [4 11 阿華] [5 12 小明]
   │ [6 🙅 不選]
   │ [7 ✅ 確定]
@@ -2196,7 +2196,7 @@ boardless[1 小明]> :tap 10 小王
   │ 🐺 狼人：還在選…
   │ 
   │ ⏰ 限時 1 分（12:03:36 截止）
-  │ [1 2 🤖 Momo] [2 7 🤖 小美] [3 10 小王 ✓]
+  │ [1 2 🎲 Momo] [2 7 🎲 小美] [3 10 小王 ✓]
   │ [4 11 阿華] [5 12 小明]
   │ [6 🙅 不選]
   │ [7 ✅ 確定]
@@ -2219,14 +2219,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 🌙 Night 4 · 5/12 alive
   │ 
-  │  #1 🤖 Kiki　💀
-  │  #2 🤖 Momo
-  │  #3 🤖 Lulu　💀
-  │  #4 🤖 Pixel　💀
-  │  #5 🤖 Nova　💀 Hunter
-  │  #6 🤖 大雄　💀
-  │  #7 🤖 小美
-  │  #8 🤖 阿福　💀
+  │  #1 🎲 Kiki　💀
+  │  #2 🎲 Momo
+  │  #3 🎲 Lulu　💀
+  │  #4 🎲 Pixel　💀
+  │  #5 🎲 Nova　💀 Hunter
+  │  #6 🎲 大雄　💀
+  │  #7 🎲 小美
+  │  #8 🎲 阿福　💀
   │  #9 Amy (you)　💀
   │  #10 小王
   │  #11 阿華
@@ -2234,11 +2234,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ ☀️ Night 1: nobody died
   │ 🗳️ Day 1: #3, #9 tied → a PK
-  │ ⚖️ Day 1 PK: #3 🤖 Lulu is exiled
-  │ 💀 Night 2: #1 🤖 Kiki, #8 🤖 阿福
-  │ 🗳️ Day 2: #6 🤖 大雄 is exiled
-  │ 💀 Night 3: #5 🤖 Nova
-  │ 💥 #5 🤖 Nova (the Hunter) shot #4 🤖 Pixel
+  │ ⚖️ Day 1 PK: #3 🎲 Lulu is exiled
+  │ 💀 Night 2: #1 🎲 Kiki, #8 🎲 阿福
+  │ 🗳️ Day 2: #6 🎲 大雄 is exiled
+  │ 💀 Night 3: #5 🎲 Nova
+  │ 💥 #5 🎲 Nova (the Hunter) shot #4 🎲 Pixel
   │ 🗳️ Day 3: #9 Amy is exiled
   │ 
   │ 🌙 Night falls: everyone makes their night move…
@@ -2248,14 +2248,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 🌙 第 4 夜｜存活 5/12
   │ 
-  │  1 號 🤖 Kiki　💀
-  │  2 號 🤖 Momo
-  │  3 號 🤖 Lulu　💀
-  │  4 號 🤖 Pixel　💀
-  │  5 號 🤖 Nova　💀 獵人
-  │  6 號 🤖 大雄　💀
-  │  7 號 🤖 小美
-  │  8 號 🤖 阿福　💀
+  │  1 號 🎲 Kiki　💀
+  │  2 號 🎲 Momo
+  │  3 號 🎲 Lulu　💀
+  │  4 號 🎲 Pixel　💀
+  │  5 號 🎲 Nova　💀 獵人
+  │  6 號 🎲 大雄　💀
+  │  7 號 🎲 小美
+  │  8 號 🎲 阿福　💀
   │  9 號 Amy　💀
   │  10 號 小王（你）
   │  11 號 阿華
@@ -2263,11 +2263,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ ☀️ 第 1 夜：平安夜
   │ 🗳️ 第 1 天：3、9 號平票 → PK
-  │ ⚖️ 第 1 天 PK：3 號 🤖 Lulu 被放逐
-  │ 💀 第 2 夜：1 號 🤖 Kiki、8 號 🤖 阿福
-  │ 🗳️ 第 2 天：6 號 🤖 大雄 被放逐
-  │ 💀 第 3 夜：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ ⚖️ 第 1 天 PK：3 號 🎲 Lulu 被放逐
+  │ 💀 第 2 夜：1 號 🎲 Kiki、8 號 🎲 阿福
+  │ 🗳️ 第 2 天：6 號 🎲 大雄 被放逐
+  │ 💀 第 3 夜：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ 🗳️ 第 3 天：9 號 Amy 被放逐
   │ 
   │ 🌙 天黑請閉眼：大家完成夜晚行動…
@@ -2277,14 +2277,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 🌙 第 4 夜｜存活 5/12
   │ 
-  │  1 號 🤖 Kiki　💀
-  │  2 號 🤖 Momo
-  │  3 號 🤖 Lulu　💀
-  │  4 號 🤖 Pixel　💀
-  │  5 號 🤖 Nova　💀 獵人
-  │  6 號 🤖 大雄　💀
-  │  7 號 🤖 小美
-  │  8 號 🤖 阿福　💀
+  │  1 號 🎲 Kiki　💀
+  │  2 號 🎲 Momo
+  │  3 號 🎲 Lulu　💀
+  │  4 號 🎲 Pixel　💀
+  │  5 號 🎲 Nova　💀 獵人
+  │  6 號 🎲 大雄　💀
+  │  7 號 🎲 小美
+  │  8 號 🎲 阿福　💀
   │  9 號 Amy　💀
   │  10 號 小王
   │  11 號 阿華（你）
@@ -2292,11 +2292,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ ☀️ 第 1 夜：平安夜
   │ 🗳️ 第 1 天：3、9 號平票 → PK
-  │ ⚖️ 第 1 天 PK：3 號 🤖 Lulu 被放逐
-  │ 💀 第 2 夜：1 號 🤖 Kiki、8 號 🤖 阿福
-  │ 🗳️ 第 2 天：6 號 🤖 大雄 被放逐
-  │ 💀 第 3 夜：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ ⚖️ 第 1 天 PK：3 號 🎲 Lulu 被放逐
+  │ 💀 第 2 夜：1 號 🎲 Kiki、8 號 🎲 阿福
+  │ 🗳️ 第 2 天：6 號 🎲 大雄 被放逐
+  │ 💀 第 3 夜：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ 🗳️ 第 3 天：9 號 Amy 被放逐
   │ 
   │ 🌙 天黑請閉眼：大家完成夜晚行動…
@@ -2306,14 +2306,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 🌙 第 4 夜｜存活 5/12
   │ 
-  │  1 號 🤖 Kiki　💀
-  │  2 號 🤖 Momo
-  │  3 號 🤖 Lulu　💀
-  │  4 號 🤖 Pixel　💀
-  │  5 號 🤖 Nova　💀 獵人
-  │  6 號 🤖 大雄　💀
-  │  7 號 🤖 小美
-  │  8 號 🤖 阿福　💀
+  │  1 號 🎲 Kiki　💀
+  │  2 號 🎲 Momo
+  │  3 號 🎲 Lulu　💀
+  │  4 號 🎲 Pixel　💀
+  │  5 號 🎲 Nova　💀 獵人
+  │  6 號 🎲 大雄　💀
+  │  7 號 🎲 小美
+  │  8 號 🎲 阿福　💀
   │  9 號 Amy　💀
   │  10 號 小王
   │  11 號 阿華
@@ -2321,11 +2321,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ ☀️ 第 1 夜：平安夜
   │ 🗳️ 第 1 天：3、9 號平票 → PK
-  │ ⚖️ 第 1 天 PK：3 號 🤖 Lulu 被放逐
-  │ 💀 第 2 夜：1 號 🤖 Kiki、8 號 🤖 阿福
-  │ 🗳️ 第 2 天：6 號 🤖 大雄 被放逐
-  │ 💀 第 3 夜：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ ⚖️ 第 1 天 PK：3 號 🎲 Lulu 被放逐
+  │ 💀 第 2 夜：1 號 🎲 Kiki、8 號 🎲 阿福
+  │ 🗳️ 第 2 天：6 號 🎲 大雄 被放逐
+  │ 💀 第 3 夜：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ 🗳️ 第 3 天：9 號 Amy 被放逐
   │ 
   │ 🌙 天黑請閉眼：大家完成夜晚行動…
@@ -2357,14 +2357,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 🏁 Game over · 4/12 alive
   │ 
-  │  #1 🤖 Kiki　💀 Seer
-  │  #2 🤖 Momo　Villager
-  │  #3 🤖 Lulu　💀 Villager
-  │  #4 🤖 Pixel　💀 Idiot
-  │  #5 🤖 Nova　💀 Hunter
-  │  #6 🤖 大雄　💀 Villager
-  │  #7 🤖 小美　Werewolf 🏆
-  │  #8 🤖 阿福　💀 Villager
+  │  #1 🎲 Kiki　💀 Seer
+  │  #2 🎲 Momo　Villager
+  │  #3 🎲 Lulu　💀 Villager
+  │  #4 🎲 Pixel　💀 Idiot
+  │  #5 🎲 Nova　💀 Hunter
+  │  #6 🎲 大雄　💀 Villager
+  │  #7 🎲 小美　Werewolf 🏆
+  │  #8 🎲 阿福　💀 Villager
   │  #9 Amy (you)　💀 Werewolf 🏆
   │  #10 小王　💀 Witch
   │  #11 阿華　Werewolf 🏆
@@ -2372,11 +2372,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ ☀️ Night 1: nobody died
   │ 🗳️ Day 1: #3, #9 tied → a PK
-  │ ⚖️ Day 1 PK: #3 🤖 Lulu is exiled
-  │ 💀 Night 2: #1 🤖 Kiki, #8 🤖 阿福
-  │ 🗳️ Day 2: #6 🤖 大雄 is exiled
-  │ 💀 Night 3: #5 🤖 Nova
-  │ 💥 #5 🤖 Nova (the Hunter) shot #4 🤖 Pixel
+  │ ⚖️ Day 1 PK: #3 🎲 Lulu is exiled
+  │ 💀 Night 2: #1 🎲 Kiki, #8 🎲 阿福
+  │ 🗳️ Day 2: #6 🎲 大雄 is exiled
+  │ 💀 Night 3: #5 🎲 Nova
+  │ 💥 #5 🎲 Nova (the Hunter) shot #4 🎲 Pixel
   │ 🗳️ Day 3: #9 Amy is exiled
   │ 💀 Night 4: #10 小王
   │ 
@@ -2386,14 +2386,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 🏁 遊戲結束｜存活 4/12
   │ 
-  │  1 號 🤖 Kiki　💀 預言家
-  │  2 號 🤖 Momo　平民
-  │  3 號 🤖 Lulu　💀 平民
-  │  4 號 🤖 Pixel　💀 白痴
-  │  5 號 🤖 Nova　💀 獵人
-  │  6 號 🤖 大雄　💀 平民
-  │  7 號 🤖 小美　狼人 🏆
-  │  8 號 🤖 阿福　💀 平民
+  │  1 號 🎲 Kiki　💀 預言家
+  │  2 號 🎲 Momo　平民
+  │  3 號 🎲 Lulu　💀 平民
+  │  4 號 🎲 Pixel　💀 白痴
+  │  5 號 🎲 Nova　💀 獵人
+  │  6 號 🎲 大雄　💀 平民
+  │  7 號 🎲 小美　狼人 🏆
+  │  8 號 🎲 阿福　💀 平民
   │  9 號 Amy　💀 狼人 🏆
   │  10 號 小王（你）　💀 女巫
   │  11 號 阿華　狼人 🏆
@@ -2401,11 +2401,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ ☀️ 第 1 夜：平安夜
   │ 🗳️ 第 1 天：3、9 號平票 → PK
-  │ ⚖️ 第 1 天 PK：3 號 🤖 Lulu 被放逐
-  │ 💀 第 2 夜：1 號 🤖 Kiki、8 號 🤖 阿福
-  │ 🗳️ 第 2 天：6 號 🤖 大雄 被放逐
-  │ 💀 第 3 夜：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ ⚖️ 第 1 天 PK：3 號 🎲 Lulu 被放逐
+  │ 💀 第 2 夜：1 號 🎲 Kiki、8 號 🎲 阿福
+  │ 🗳️ 第 2 天：6 號 🎲 大雄 被放逐
+  │ 💀 第 3 夜：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ 🗳️ 第 3 天：9 號 Amy 被放逐
   │ 💀 第 4 夜：10 號 小王
   │ 
@@ -2415,14 +2415,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 🏁 遊戲結束｜存活 4/12
   │ 
-  │  1 號 🤖 Kiki　💀 預言家
-  │  2 號 🤖 Momo　平民
-  │  3 號 🤖 Lulu　💀 平民
-  │  4 號 🤖 Pixel　💀 白痴
-  │  5 號 🤖 Nova　💀 獵人
-  │  6 號 🤖 大雄　💀 平民
-  │  7 號 🤖 小美　狼人 🏆
-  │  8 號 🤖 阿福　💀 平民
+  │  1 號 🎲 Kiki　💀 預言家
+  │  2 號 🎲 Momo　平民
+  │  3 號 🎲 Lulu　💀 平民
+  │  4 號 🎲 Pixel　💀 白痴
+  │  5 號 🎲 Nova　💀 獵人
+  │  6 號 🎲 大雄　💀 平民
+  │  7 號 🎲 小美　狼人 🏆
+  │  8 號 🎲 阿福　💀 平民
   │  9 號 Amy　💀 狼人 🏆
   │  10 號 小王　💀 女巫
   │  11 號 阿華（你）　狼人 🏆
@@ -2430,11 +2430,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ ☀️ 第 1 夜：平安夜
   │ 🗳️ 第 1 天：3、9 號平票 → PK
-  │ ⚖️ 第 1 天 PK：3 號 🤖 Lulu 被放逐
-  │ 💀 第 2 夜：1 號 🤖 Kiki、8 號 🤖 阿福
-  │ 🗳️ 第 2 天：6 號 🤖 大雄 被放逐
-  │ 💀 第 3 夜：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ ⚖️ 第 1 天 PK：3 號 🎲 Lulu 被放逐
+  │ 💀 第 2 夜：1 號 🎲 Kiki、8 號 🎲 阿福
+  │ 🗳️ 第 2 天：6 號 🎲 大雄 被放逐
+  │ 💀 第 3 夜：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ 🗳️ 第 3 天：9 號 Amy 被放逐
   │ 💀 第 4 夜：10 號 小王
   │ 
@@ -2444,14 +2444,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 🏁 遊戲結束｜存活 4/12
   │ 
-  │  1 號 🤖 Kiki　💀 預言家
-  │  2 號 🤖 Momo　平民
-  │  3 號 🤖 Lulu　💀 平民
-  │  4 號 🤖 Pixel　💀 白痴
-  │  5 號 🤖 Nova　💀 獵人
-  │  6 號 🤖 大雄　💀 平民
-  │  7 號 🤖 小美　狼人 🏆
-  │  8 號 🤖 阿福　💀 平民
+  │  1 號 🎲 Kiki　💀 預言家
+  │  2 號 🎲 Momo　平民
+  │  3 號 🎲 Lulu　💀 平民
+  │  4 號 🎲 Pixel　💀 白痴
+  │  5 號 🎲 Nova　💀 獵人
+  │  6 號 🎲 大雄　💀 平民
+  │  7 號 🎲 小美　狼人 🏆
+  │  8 號 🎲 阿福　💀 平民
   │  9 號 Amy　💀 狼人 🏆
   │  10 號 小王　💀 女巫
   │  11 號 阿華　狼人 🏆
@@ -2459,11 +2459,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ ☀️ 第 1 夜：平安夜
   │ 🗳️ 第 1 天：3、9 號平票 → PK
-  │ ⚖️ 第 1 天 PK：3 號 🤖 Lulu 被放逐
-  │ 💀 第 2 夜：1 號 🤖 Kiki、8 號 🤖 阿福
-  │ 🗳️ 第 2 天：6 號 🤖 大雄 被放逐
-  │ 💀 第 3 夜：5 號 🤖 Nova
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ ⚖️ 第 1 天 PK：3 號 🎲 Lulu 被放逐
+  │ 💀 第 2 夜：1 號 🎲 Kiki、8 號 🎲 阿福
+  │ 🗳️ 第 2 天：6 號 🎲 大雄 被放逐
+  │ 💀 第 3 夜：5 號 🎲 Nova
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ 🗳️ 第 3 天：9 號 Amy 被放逐
   │ 💀 第 4 夜：10 號 小王
   │ 
@@ -2514,23 +2514,23 @@ boardless[1 小明]> :tap 看復盤
   │ 📜 復盤｜狼人殺 1000
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
-  │ 好人陣營：1 號 🤖 Kiki（預言家）、2 號 🤖 Momo（平民）、3 號 🤖 Lulu（平民）、4 號 🤖 Pixel（白痴）、5 號 🤖 Nova（獵人）、6 號 🤖 大雄（平民）、8 號 🤖 阿福（平民）、10 號 小王（女巫）
-  │ 狼人陣營：7 號 🤖 小美（狼人）、9 號 Amy（狼人）、11 號 阿華（狼人）、12 號 小明（狼人）
+  │ 好人陣營：1 號 🎲 Kiki（預言家）、2 號 🎲 Momo（平民）、3 號 🎲 Lulu（平民）、4 號 🎲 Pixel（白痴）、5 號 🎲 Nova（獵人）、6 號 🎲 大雄（平民）、8 號 🎲 阿福（平民）、10 號 小王（女巫）
+  │ 狼人陣營：7 號 🎲 小美（狼人）、9 號 Amy（狼人）、11 號 阿華（狼人）、12 號 小明（狼人）
   │ 
   │ 🌙 第 1 夜：狼刀 10｜女巫救 10｜驗 7 = 狼
   │ ☀️ 第 1 天：3、9 號平票 → PK
-  │ ☀️ 第 1 天 PK：3 號 🤖 Lulu 被放逐（6 票）
+  │ ☀️ 第 1 天 PK：3 號 🎲 Lulu 被放逐（6 票）
   │ 🌙 第 2 夜：狼刀 8｜女巫毒 1｜驗 10 = 好人
-  │ ☀️ 第 2 天：6 號 🤖 大雄 被放逐（3 票）
+  │ ☀️ 第 2 天：6 號 🎲 大雄 被放逐（3 票）
   │ 🌙 第 3 夜：狼刀 5
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ ☀️ 第 3 天：9 號 Amy 被放逐（3 票）
   │ 🌙 第 4 夜：狼刀 10
   │ 
   │ ✨ 本局亮點
-  │ 🔮 預言家 1 號 🤖 Kiki：查驗 2 次，查到 1 隻狼
-  │ 🎯 最會投票：2 號 🤖 Momo（4 票裡 3 票投給狼人）
-  │ 🐺 活到最後的狼：7 號 🤖 小美、11 號 阿華、12 號 小明
+  │ 🔮 預言家 1 號 🎲 Kiki：查驗 2 次，查到 1 隻狼
+  │ 🎯 最會投票：2 號 🎲 Momo（4 票裡 3 票投給狼人）
+  │ 🐺 活到最後的狼：7 號 🎲 小美、11 號 阿華、12 號 小明
   │ 
   │ 📜 每一天誰投給誰、每一夜誰出局：按下面的「📜 本局紀錄」
   │ 
@@ -2542,23 +2542,23 @@ boardless[1 小明]> :tap 繼續
   │ 📜 復盤｜狼人殺 1000
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
-  │ 好人陣營：1 號 🤖 Kiki（預言家）、2 號 🤖 Momo（平民）、3 號 🤖 Lulu（平民）、4 號 🤖 Pixel（白痴）、5 號 🤖 Nova（獵人）、6 號 🤖 大雄（平民）、8 號 🤖 阿福（平民）、10 號 小王（女巫）
-  │ 狼人陣營：7 號 🤖 小美（狼人）、9 號 Amy（狼人）、11 號 阿華（狼人）、12 號 小明（狼人）
+  │ 好人陣營：1 號 🎲 Kiki（預言家）、2 號 🎲 Momo（平民）、3 號 🎲 Lulu（平民）、4 號 🎲 Pixel（白痴）、5 號 🎲 Nova（獵人）、6 號 🎲 大雄（平民）、8 號 🎲 阿福（平民）、10 號 小王（女巫）
+  │ 狼人陣營：7 號 🎲 小美（狼人）、9 號 Amy（狼人）、11 號 阿華（狼人）、12 號 小明（狼人）
   │ 
   │ 🌙 第 1 夜：狼刀 10｜女巫救 10｜驗 7 = 狼
   │ ☀️ 第 1 天：3、9 號平票 → PK
-  │ ☀️ 第 1 天 PK：3 號 🤖 Lulu 被放逐（6 票）
+  │ ☀️ 第 1 天 PK：3 號 🎲 Lulu 被放逐（6 票）
   │ 🌙 第 2 夜：狼刀 8｜女巫毒 1｜驗 10 = 好人
-  │ ☀️ 第 2 天：6 號 🤖 大雄 被放逐（3 票）
+  │ ☀️ 第 2 天：6 號 🎲 大雄 被放逐（3 票）
   │ 🌙 第 3 夜：狼刀 5
-  │ 💥 5 號 🤖 Nova（獵人）開槍帶走了 4 號 🤖 Pixel
+  │ 💥 5 號 🎲 Nova（獵人）開槍帶走了 4 號 🎲 Pixel
   │ ☀️ 第 3 天：9 號 Amy 被放逐（3 票）
   │ 🌙 第 4 夜：狼刀 10
   │ 
   │ ✨ 本局亮點
-  │ 🔮 預言家 1 號 🤖 Kiki：查驗 2 次，查到 1 隻狼
-  │ 🎯 最會投票：2 號 🤖 Momo（4 票裡 3 票投給狼人）
-  │ 🐺 活到最後的狼：7 號 🤖 小美、11 號 阿華、12 號 小明
+  │ 🔮 預言家 1 號 🎲 Kiki：查驗 2 次，查到 1 隻狼
+  │ 🎯 最會投票：2 號 🎲 Momo（4 票裡 3 票投給狼人）
+  │ 🐺 活到最後的狼：7 號 🎲 小美、11 號 阿華、12 號 小明
   │ 
   │ 📜 每一天誰投給誰、每一夜誰出局：按下面的「📜 本局紀錄」
   │ [1 📜 本局紀錄]
@@ -2566,14 +2566,14 @@ boardless[1 小明]> :tap 繼續
   │ 🐺 狼人殺｜桌號 1000
   │ 房主：小明　模式：線上
   │ 玩家 12 人（需要 6–12 人）
-  │  1 號 🤖 Kiki
-  │  2 號 🤖 Momo
-  │  3 號 🤖 Lulu
-  │  4 號 🤖 Pixel
-  │  5 號 🤖 Nova
-  │  6 號 🤖 大雄
-  │  7 號 🤖 小美
-  │  8 號 🤖 阿福
+  │  1 號 🎲 Kiki
+  │  2 號 🎲 Momo
+  │  3 號 🎲 Lulu
+  │  4 號 🎲 Pixel
+  │  5 號 🎲 Nova
+  │  6 號 🎲 大雄
+  │  7 號 🎲 小美
+  │  8 號 🎲 阿福
   │  9 號 Amy
   │  10 號 小王
   │  11 號 阿華
@@ -2585,7 +2585,7 @@ boardless[1 小明]> :tap 繼續
   │ 📜 本桌規則（和標準不同）：狼人自爆 不行
   │ ⏱️ 時限：夜晚 1 分・發言 1 分 30 秒・投票 45 秒・遺言 1 分
   │ 💬 線上牌桌：在這裡打的字會轉給同桌的人（能開語音更好）。
-  │ 上一局：🏆 7 號 🤖 小美、9 號 Amy、11 號 阿華、12 號 小明
+  │ 上一局：🏆 7 號 🎲 小美、9 號 Amy、11 號 阿華、12 號 小明
   │ 邀請朋友：輸入 /join 1000，或把邀請連結傳給他們。
   │ [1 ⚙️ 設定] [2 🔀 座位] [3 👥 玩家]
   │ [4 🔁 再來一局（12 人）] [5 📜 本局紀錄]

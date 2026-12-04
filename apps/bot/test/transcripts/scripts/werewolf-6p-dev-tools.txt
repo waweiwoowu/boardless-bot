@@ -21,10 +21,10 @@
 # The two-part night: the owner's first step is a suspect (👁: 你是女巫); the fake wolves picked 2, never the
 # shielded 1, so the antidote's step saves 2, and the poison's, on a night she saved, is only a guess.
 :tap 看身分
-:tap 3 🤖 小美
+:tap 3 🎲 小美
 :tap ✅ 確定
 :tap 看身分
-:tap 2 🤖 阿福
+:tap 2 🎲 阿福
 :tap ✅ 確定
 :tap 看身分
 :tap 🙅 不選
@@ -41,14 +41,14 @@
 :tap 關
 :tap 🛡️ 盾
 :edits off
-:tap 3 🤖 小美
+:tap 3 🎲 小美
 :tap ✅ 確定
 # 2 and 3 tie: the PK. The owner votes 2 out; 2's last words (a fake's step ends at once), then night 2.
-:tap 2 🤖 阿福
+:tap 2 🎲 阿福
 :tap ✅ 確定
 # Night 2: the antidote is spent, so its step is a guess (Q33); the wolves take 3 — again not the shielded 1.
 :tap 看身分
-:tap 3 🤖 小美
+:tap 3 🎲 小美
 :tap ✅ 確定
 :tap 看身分
 :tap 🙅 不選
@@ -63,5 +63,5 @@
 :tap 🔱 矛
 :edits off
 :tap 結束發言
-:tap 4 🤖 大雄
+:tap 4 🎲 大雄
 :tap ✅ 確定

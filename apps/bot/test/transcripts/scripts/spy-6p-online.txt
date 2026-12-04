@@ -26,10 +26,10 @@
 煮湯常常會放
 # The vote: table talk is relayed again.
 我覺得 3 號說得太籠統
-:tap 3 🤖 小美
+:tap 3 🎲 小美
 :tap ✅ 確定
 :as 2
-:tap 3 🤖 小美
+:tap 3 🎲 小美
 :tap ✅ 確定
 :tap 看復盤
 :tap 本局紀錄

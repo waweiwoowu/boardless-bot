@@ -82,11 +82,11 @@ describe('seats', () => {
     const s = store();
     const t = newTable(s);
     expect(s.seats.addHuman(t.id, 100, 10).seat_no).toBe(1);
-    expect(s.seats.addFake(t.id, '🤖 1', 11)).toMatchObject({
+    expect(s.seats.addFake(t.id, '🎲 1', 11)).toMatchObject({
       seat_no: 2,
       user_id: null,
       kind: 'fake',
-      fake_name: '🤖 1',
+      fake_name: '🎲 1',
       status: 'active',
     });
     expect(s.seats.addHuman(t.id, 200, 12).seat_no).toBe(3);
@@ -199,7 +199,7 @@ describe('games and the event log', () => {
     const g = newGame(s);
     s.games.addPlayers(g.id, 'toy', [
       {seat: 1, userId: 100, kind: 'human'},
-      {seat: 2, userId: null, kind: 'fake', fakeName: '🤖 阿福'},
+      {seat: 2, userId: null, kind: 'fake', fakeName: '🎲 阿福'},
     ]);
     s.games.completePlayers(
       g.id,
@@ -221,7 +221,7 @@ describe('games and the event log', () => {
       expect.objectContaining({
         seat_no: 2,
         kind: 'fake',
-        fake_name: '🤖 阿福', // a fake player has no user row: its name is kept here
+        fake_name: '🎲 阿福', // a fake player has no user row: its name is kept here
         won: 0,
         survived: 1,
         ended_at: 9000,
@@ -248,11 +248,11 @@ describe('games and the event log', () => {
     const g = newGame(s);
     s.games.addPlayers(g.id, 'toy', [
       {seat: 1, userId: 100, kind: 'human'},
-      {seat: 2, userId: null, kind: 'fake', fakeName: '🤖 阿福'},
+      {seat: 2, userId: null, kind: 'fake', fakeName: '🎲 阿福'},
     ]);
     s.games.swapPlayers(g.id, 1, 2);
     expect(s.games.players(g.id).map((p) => [p.seat_no, p.user_id, p.kind, p.fake_name])).toEqual([
-      [1, null, 'fake', '🤖 阿福'],
+      [1, null, 'fake', '🎲 阿福'],
       [2, 100, 'human', null],
     ]);
   });

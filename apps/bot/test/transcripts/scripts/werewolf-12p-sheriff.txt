@@ -56,17 +56,17 @@
 :tap 1 小明
 :tap ✅ Confirm
 :as 1
-:tap 9 🤖 Pixel
+:tap 9 🎲 Pixel
 :tap ✅ 確定
 :tap 看身分
 :auto on
 :wait 60
 # Day 2 (the knight was killed in the night): the sheriff's ballot counts 1.5 — 7, a werewolf, is voted out.
 :tap 結束發言
-:tap 9 🤖 Pixel
+:tap 9 🎲 Pixel
 :tap ✅ 確定
 # Night 3: the seer checks 11; then the owner takes the white wolf king's seat (/dev as 9: seat 1 plays on as a fake).
-:tap 11 🤖 Momo
+:tap 11 🎲 Momo
 :tap ✅ 確定
 :tap 看身分
 /dev as 9
@@ -75,7 +75,7 @@
 # hands the badge to Amy, and, taken (not poisoned), the hunter still shoots. The day is over: night 4.
 :tap 看身分
 /boom
-:tap 5 🤖 阿福
+:tap 5 🎲 阿福
 :tap 確定帶走
 /table
 # Day 4: Amy, the sheriff now, chooses where the speeches start, speaks last and votes with 1.5 — but the table votes
@@ -85,9 +85,9 @@
 :wait 60
 :tap clockwise
 :tap Done
-:tap 11 🤖 Momo
+:tap 11 🎲 Momo
 :tap ✅ Confirm
-:tap 1 🤖 Pixel
+:tap 1 🎲 Pixel
 :tap ✅ Confirm
 :edits on
 :tap Done

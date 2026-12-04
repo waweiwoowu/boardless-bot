@@ -778,7 +778,7 @@ export class TableService {
     const names = (outcome.winners ?? []).map((seat) => {
       const player = players.find((p) => p.seat_no === seat);
       const user = player?.user_id ? this.o.store.users.get(player.user_id) : undefined;
-      return copy.seat(seat, user ? displayName(user) : (player?.fake_name ?? '🤖'));
+      return copy.seat(seat, user ? displayName(user) : (player?.fake_name ?? '🎲'));
     });
     return names.length
       ? copy.lastWinners(names.join(lang === 'en' ? ', ' : '、'))
@@ -895,7 +895,7 @@ export class TableService {
     const user = userId === null ? undefined : store.users.get(userId);
     const lang = this.rt.langOf(user);
     const copy = tableCopy(lang);
-    const name = seat.kind === 'fake' ? (seat.fake_name ?? '🤖') : user ? displayName(user) : '?';
+    const name = seat.kind === 'fake' ? (seat.fake_name ?? '🎲') : user ? displayName(user) : '?';
     const playing = table.status === 'playing';
     store.transaction(() => {
       if (userId !== null) store.users.setActiveTable(userId, null);
