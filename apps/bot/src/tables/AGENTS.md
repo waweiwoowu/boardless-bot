@@ -1,7 +1,8 @@
 # apps/bot/src/tables — AGENTS.md
 
 `TableService` is a facade over its parts, as `GameRunner` is: each gets the shared context
-(`shared.ts`'s `TableParts`). N6's 🤖 menu is a part of its own (`ai/lobby.ts`), not a branch in `lobbyAction`.
+(`shared.ts`'s `TableParts`). N6b's 🤖 menu is a part of its own (`ai/lobby.ts`), not a branch in `lobbyAction`: its
+rules are in [`src/ai/AGENTS.md`](../ai/AGENTS.md#the-lobby-lobbyts).
 
 ## Map
 
@@ -16,7 +17,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **One active table per user:** `users.active_table_id` is set and cleared in the same transaction as the seat.
   Check: `tables.test.ts`, keeps a player at one table.
 - **A lobby's step moves on every seat change, and nothing else:** a join, a leave, a kick, an arrangement, fake
-  players — not menu navigation, not settings. During a game only the runner moves it; a seat leaving mid-game is
+  players, an AI player — not menu navigation, not settings. During a game only the runner moves it; a seat leaving mid-game is
   marked 🚪 and the step stays. Check: `tables.test.ts`, the step only moves on seat changes. Why: a stale "▶️
   開始遊戲（5 人）" can't start with six.
 - **Lobby seats are 1…N without gaps** (`seats.remove` renumbers); during a game they are frozen, and seats that left
@@ -100,6 +101,13 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   labelled by `GameUi.channel`). One message per player per second (a send per seat each), cut at 500 characters,
   masked in the log by the middleware. In person the router answers with its usual pointer. Check:
   `relay.test.ts`.
+- **AI seats hear table talk and talk back the same way** (N6b, Q85): during a game, what the route lets an AI seat
+  hear goes to it as news (`onAiTalk`, saying whether a person spoke), and an AI seat's words come back through
+  `aiSay` — online only, on the channel its request named and only while the game still routes it there, one a second
+  per seat, cut alike, as "💬 2 號 🤖 阿狼：……". Neither is stored or logged. Check: `ai.test.ts`, news, table talk
+  and an AI seat's words.
+- **Every lobby card at an online table with AI seats says they read the table's chat** (`aiReadsTalk`), so nobody
+  types there what they wouldn't say to the AI service. Check: `ai-lobby.test.ts`, seats AI players.
 - **👍 / 👎 for 誰是臥底's pair go to those who played it** (07 §5.5): at a finished table whose last game finished with
   a pair (`games.pair_id`), the post-game card of each of them says the words ("🔤 上一局的詞：牛奶／豆漿——好玩嗎？")
   and carries 👍 好玩 · 👎 不好玩 (`wp:<code>:<gameId>:u|d`, answered by state: the game must still be the table's
@@ -119,7 +127,8 @@ None of its own; the bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
 ## Tests
 
-`tables.test.ts` (the lobby, joining, leaving, the host's powers, public tables), `relay.test.ts` (table talk), and the
+`tables.test.ts` (the lobby, joining, leaving, the host's powers, public tables), `relay.test.ts` (table talk),
+`ai-lobby.test.ts` (the 🤖 menu), and the
 games' tables through the core in `avalon.test.ts`, `werewolf.test.ts`, `spy.test.ts` and `spy-themes.test.ts`; how to
 run them: [the bot's Tests](../../AGENTS.md#tests).
 

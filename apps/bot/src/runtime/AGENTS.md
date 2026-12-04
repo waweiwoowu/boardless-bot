@@ -1,6 +1,6 @@
 # apps/bot/src/runtime — AGENTS.md
 
-`GameRunner` is a facade over six parts: each gets the shared context (`live.ts`'s `Runtime`) instead of `this`,
+`GameRunner` is a facade over seven parts: each gets the shared context (`live.ts`'s `Runtime`) instead of `this`,
 and reaches the others through it. The bot and the tests see only the facade; a new concern is a new part, not a new
 branch in `runner.ts`.
 
@@ -146,6 +146,28 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   synchronously. Check: `spy-themes.test.ts`, ▶️ waits for one batch outside the handler.
 - **The word-pair source and its preparation** are `words/`'s: [`src/words/AGENTS.md`](../words/AGENTS.md).
 
+### AI seats
+
+- **An AI seat is an audience whose screens go to the AI service, never the outbox** (`ai.ts`, `AiView`; 0.2.0's N6b):
+  `tableContext` lists it in `ai`, not `audience`, and `request` builds what it reads with `@boardless/ai-protocol`'s
+  `actRequest` — exactly what a person in that seat would read, from its view and prompts through the game's own UI,
+  in the table's language (the host's, Q67). Asking the service, waiting and falling back are `src/ai/`'s
+  ([its guide](../ai/AGENTS.md)). Check: `ai.test.ts`, an AI seat in the runtime.
+- **What a dispatch announces to an AI seat is news** (`effects`, from the same views as a person's announcements →
+  the `onAiNews` option), never at the end: there `ended` (a finish or an early end, before the table service's
+  `onGameEnded`) gives `onAiEnded` the outcome and the record with every role, or neither for a game ended early.
+  Check: `ai.test.ts`, tells the seat what the game announced.
+- **Its moves are a person's** (`aiMove` → `move`): a press looked up in the seat's **current** prompt of that key,
+  typed text through the game's `parseText`, a command through its `command`, dispatched at the step it was asked at —
+  a step gone by is `stale`; a refusal carries the words the seat is told (the game's, as online) and `secret` as the
+  game marks it, so `src/ai/` logs nothing of it. Check: `ai.test.ts`, applies its moves as a person's.
+- **Its think time is drawn from the game's seed, the seat, the step and the attempt** (`think`), never its role: a
+  witch's AI isn't slower than a villager's, and a scripted run replays. Check: `ai.test.ts`, thinks for a time drawn
+  from the game's seed.
+- **A game's id on the wire is its row's and its start's** (`gameKey`: `37-<started_at in base 36>`), so a dev
+  database reset that reuses an id never hands the service another game's memory; a stored profile
+  (`spy.steady@1`) is named without its version (`profileId`).
+
 ### The role picture (🖼)
 
 - **The role card gets 🖼 beside 👁 when the seat's role has a picture** (`hasRoleImage`: every role has its
@@ -178,7 +200,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 ## Tests
 
 `runtime.test.ts` plays the toy game end to end — the step and snapshots, deadlines, recovery, the intro, fake players,
-the erasure hook — and `avalon.test.ts`, `werewolf.test.ts` and `spy.test.ts` play each game through the whole core;
+the erasure hook — `avalon.test.ts`, `werewolf.test.ts` and `spy.test.ts` play each game through the whole core, and
+`ai.test.ts` an AI seat (what it reads, its moves, its news);
 how to run them, the world and the golden transcripts: [the bot's Tests](../../AGENTS.md#tests).
 
 ## Read more
