@@ -475,6 +475,15 @@ export function tableCopy(lang: Lang) {
     gameEndedBoard: () => t('🏁 本局提前結束', '🏁 Ended early'),
     gameMissing: () => t('這局遊戲已經結束了。', 'That game is over.'),
 
+    // --- AI players (N6b): why a move of an AI seat wasn't applied, as its next request's news ----------------------
+    aiNotOffered: () =>
+      t(
+        '這個選項現在不能選：只能選這次列出的選項。',
+        "That option isn't offered now: pick one listed this time.",
+      ),
+    aiNoText: () => t('現在不能打字行動。', "Typed moves aren't read now."),
+    aiNoCommand: (name: string) => t(`現在沒有 /${name} 這個指令。`, `There is no /${name} now.`),
+
     // --- the owner's dev tools (16, dev only: 🎭 a pinned role, 矛盾 in Werewolf, 🔮 透視) -----------------------
     devButton: () => t('🧪 開發工具', '🧪 Dev tools'),
     /** What the owner's lobby card says is set: "🧪 開發：你會拿到 女巫｜🛡️ 開局：盾｜🔮 透視". */

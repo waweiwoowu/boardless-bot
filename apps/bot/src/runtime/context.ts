@@ -13,6 +13,16 @@ export interface Audience {
   host: boolean;
 }
 
+/**
+ * An AI seat (N6b, 04 §6): the AI service reads for it what a person in that seat would read, in the host's language
+ * (the table's), and plays it under its profile (`werewolf.steady@3`).
+ */
+export interface AiSeat {
+  seat: number;
+  profile: string;
+  lang: Lang;
+}
+
 /** After this long without a word from the host, any seated player may take the host's place (04 §9). */
 export const HOST_CLAIM_AFTER_MS = 10 * 60_000;
 
@@ -26,11 +36,18 @@ export interface TableContext {
   infos: SeatInfo[];
   /** The seats that get messages. */
   audience: Audience[];
+  /** The AI seats still seated: what the game tells them goes to the AI service, never the outbox. */
+  ai: AiSeat[];
 }
 
-/** A fake player's display name, or a human's (their `/name`, else their Telegram first name). */
+/** The name of a seat without a user, when it has none of its own: 🎲 a fake player's, 🤖 an AI player's. */
+export function nameless(kind: SeatRow['kind'], seatNo: number): string {
+  return `${kind === 'ai' ? '🤖' : '🎲'} ${seatNo}`;
+}
+
+/** A fake or AI player's display name, or a human's (their `/name`, else their Telegram first name). */
 export function seatName(seat: SeatRow, user: UserRow | undefined): string {
-  if (seat.kind === 'fake') return seat.fake_name ?? `🎲 ${seat.seat_no}`;
+  if (seat.kind !== 'human') return seat.fake_name ?? nameless(seat.kind, seat.seat_no);
   return user ? displayName(user) : String(seat.user_id);
 }
 
@@ -40,6 +57,11 @@ export function tableContext(store: Store, tableId: number, defaultLang: Lang): 
   const seats = store.seats.list(tableId);
   const infos: SeatInfo[] = [];
   const audience: Audience[] = [];
+  const ai: AiSeat[] = [];
+  const hostUser = store.users.get(table.host_user_id);
+  const hostLang = hostUser
+    ? langFor(hostUser.lang, hostUser.language_code, defaultLang)
+    : defaultLang;
   for (const seat of seats) {
     const user = seat.user_id === null ? undefined : store.users.get(seat.user_id);
     const host = seat.user_id !== null && seat.user_id === table.host_user_id;
@@ -58,9 +80,12 @@ export function tableContext(store: Store, tableId: number, defaultLang: Lang): 
         host,
       });
     }
+    if (seat.kind === 'ai' && seat.status !== 'left' && seat.ai_profile !== null) {
+      ai.push({seat: seat.seat_no, profile: seat.ai_profile, lang: hostLang});
+    }
   }
-  const hostSeenAt = store.users.get(table.host_user_id)?.last_seen_at ?? null;
-  return {table, seats, infos, audience, hostSeenAt};
+  const hostSeenAt = hostUser?.last_seen_at ?? null;
+  return {table, seats, infos, audience, ai, hostSeenAt};
 }
 
 /** Whether the host has been quiet long enough for someone else to take over (04 §9 "host goes missing"). */

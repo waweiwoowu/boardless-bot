@@ -471,7 +471,8 @@ export class Render {
    * prompts that closed (edited into their outcome, or deleted when the game says so), the sections, what happened
    * (announcements, then the review at the end), and the prompts that opened — new ones as new messages (they
    * buzz), changed ones edited in place. A phase change renews every prompt: the old buttons carry the old step.
-   * At the end the sections are retired as they are, so a rematch starts its own.
+   * At the end the sections are retired as they are, so a rematch starts its own. An AI seat is told what was
+   * announced to it, as news for its next request (`ai.ts`).
    */
   effects(
     live: LiveGame,
@@ -582,6 +583,7 @@ export class Render {
         );
       }
     }
+    this.rt.ai.effects(live, before, ctx, opts);
     if (held.size > 0) this.rt.intro.startOutro(ctx.table.id, held);
   }
 

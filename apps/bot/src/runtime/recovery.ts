@@ -3,7 +3,7 @@ import {errorText} from '../log.js';
 import type {GameRow} from '../store/games.js';
 import {displayName} from '../store/users.js';
 import {tableCopy} from '../tables/copy.js';
-import {tableContext} from './context.js';
+import {nameless, tableContext} from './context.js';
 import type {LiveGame, RunnerOptions, Runtime} from './live.js';
 
 /**
@@ -180,14 +180,14 @@ export class Recovery {
     }
   }
 
-  /** A past game's seats as they were played: the names from `game_players` (a fake player keeps its own). */
+  /** A past game's seats as they were played: the names from `game_players` (a fake or AI player keeps its own). */
   playedSeats(gameId: number): SeatInfo[] {
     const {store} = this.o;
     return store.games.players(gameId).map((p) => {
       const user = p.user_id === null ? undefined : store.users.get(p.user_id);
       const name =
-        p.kind === 'fake'
-          ? (p.fake_name ?? `🎲 ${p.seat_no}`)
+        p.kind !== 'human'
+          ? (p.fake_name ?? nameless(p.kind, p.seat_no))
           : user
             ? displayName(user)
             : String(p.user_id);

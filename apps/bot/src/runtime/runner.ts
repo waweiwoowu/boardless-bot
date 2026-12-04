@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import type {ActRequest, Move} from '@boardless/ai-protocol';
 import {
   deriveRng,
   isOpen,
@@ -17,6 +18,7 @@ import {errorText} from '../log.js';
 import {type UserRow} from '../store/users.js';
 import {tableCopy} from '../tables/copy.js';
 import {withoutButtons, type CallbackData} from '../transport/callback.js';
+import {AiView, type AiAsk, type AiMoveResult} from './ai.js';
 import {renderContext, tableContext} from './context.js';
 import type {Content, ContentRequest} from './content.js';
 import {Deadlines} from './deadlines.js';
@@ -35,6 +37,7 @@ import {
 } from './live.js';
 
 export type {DispatchResult, GameEnd, PressResult, RunnerOptions} from './live.js';
+export type {AiAsk, AiMoveResult} from './ai.js';
 export {INTRO_MS} from './intro-outro.js';
 
 const newSeed = (): string => randomBytes(16).toString('hex');
@@ -56,7 +59,7 @@ const actorName = (actor: Actor): string =>
  * This class is the facade: the pipeline, the presses and typed moves, the host's controls and what the bot asks of a
  * game. What a chat shows is in its parts (05 §3, N4), built here around one shared context ({@link Runtime}):
  * `render.ts` (the screens and a dispatch's effects), `intro-outro.ts`, `deadlines.ts`, `recovery.ts`,
- * `role-image.ts` and `dev.ts`.
+ * `role-image.ts`, `dev.ts` and `ai.ts` (what an AI seat reads, and its moves).
  */
 export class GameRunner {
   /**
@@ -75,6 +78,7 @@ export class GameRunner {
     this.rt.deadlines = new Deadlines(this.rt);
     this.rt.intro = new IntroOutro(this.rt);
     this.rt.render = new Render(this.rt);
+    this.rt.ai = new AiView(this.rt);
   }
 
   /** The game being played at a table, if any. */
@@ -300,6 +304,7 @@ export class GameRunner {
     });
     if (outcome) {
       this.o.log(`[game] ${table.code} g${gameId} over: ${outcome.reason}`);
+      this.rt.ai.ended(live, outcome);
       this.o.onGameEnded?.({tableId: table.id, gameId, aborted: null});
     } else {
       this.rt.deadlines.arm(live);
@@ -539,6 +544,7 @@ export class GameRunner {
       if (reason !== 'table_closed') this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
     }
     this.o.log(`[game] ${ctx.table.code} g${gameId} ended early: ${reason}`);
+    this.rt.ai.ended(live, null);
     this.o.onGameEnded?.({tableId: ctx.table.id, gameId, aborted: reason});
   }
 
@@ -881,6 +887,30 @@ export class GameRunner {
     const result = this.dispatch(gameId, {seat}, action, {now});
     if (result.ok) return 'acted';
     return result.reason === 'rejected' ? 'rejected' : 'stale';
+  }
+
+  /**
+   * The request for an AI seat now (N6b, 04 §5–§6): what a person in that seat would read, and the news since its last
+   * one. Undefined when the game is over or the seat isn't an AI seat.
+   */
+  aiRequest(gameId: number, seat: number, ask: AiAsk): ActRequest | undefined {
+    return this.rt.ai.request(gameId, seat, ask);
+  }
+
+  /** One move of an AI seat's answer, applied as a person's would be, at the step it was asked at (04 §7). */
+  aiMove(gameId: number, seat: number, step: number, move: Move, now: number): AiMoveResult {
+    return this.rt.ai.move(gameId, seat, step, move, now);
+  }
+
+  /** How long an AI seat thinks before its move lands: from the game's seed, never its role (04 §8). */
+  aiThink(
+    gameId: number,
+    seat: number,
+    step: number,
+    attempt: number,
+    range: [number, number],
+  ): number {
+    return this.rt.ai.think(gameId, seat, step, attempt, range);
   }
 
   /** Every seat's board as text, fake players' included: the golden transcripts' `:views`. */
