@@ -1,9 +1,11 @@
-# STAGING: the prod image on the TEST bot (@BoardlessTestBot), a rehearsal before a release (P7).
-# Start it with scripts\deploy\staging-up.bat: it checks the files below, builds, and waits until healthy.
+# STAGING: the prod images on the TEST bot (@BoardlessTestBot), a rehearsal before a release (P7): the bot and the AI
+# service beside it. Start them with scripts\deploy\staging-up.bat: it checks the files below, builds, and waits until
+# both are healthy.
 #
-# Its own compose project (`name:` below), so it never touches prod's container, image tag or database:
-#   container  boardless-staging-boardless-bot-1   (prod: boardless-boardless-bot-1)
-#   image      boardless-bot:candidate             (prod: boardless-bot:latest)
+# Its own compose project (`name:` below), so it never touches prod's containers, image tags or database:
+#   containers boardless-staging-boardless-bot-1   (prod: boardless-boardless-bot-1)
+#              boardless-staging-boardless-ai-1    (prod: boardless-boardless-ai-1)
+#   images     boardless-bot:candidate, boardless-ai:candidate   (prod: :latest)
 #   database   volume boardless-data-staging       (prod: boardless-data)
 # Keep it in step with docker-compose.yml: only the lines marked STAGING differ.
 #
@@ -36,6 +38,8 @@ services:
       HEALTH_PORT: '8090'
       DATA_DIR: /data
       ART_DIR: /art
+      # STAGING: its own AI service, below.
+      AI_SERVICE_URL: http://boardless-ai:8091
     volumes:
       # STAGING: its own database. The name differs from prod's volume too, so not even a project-name mix-up can
       # mount the prod database. It survives `down`, so the next build migrates it, as prod's will be.
@@ -47,6 +51,30 @@ services:
       - '127.0.0.1:18091:8090'
     # STAGING: never restart by itself. It shares the test token with the dev bot, so a restart (after a crash, a
     # reboot or a Docker Desktop restart) would knock the dev bot off, and 409s would loop.
+    restart: 'no'
+
+  boardless-ai:
+    build:
+      context: .
+      dockerfile: apps/ai/Dockerfile
+      args:
+        VERSION: ${BOT_VERSION:-}
+        REVISION: ${BOT_REVISION:-}
+    # STAGING: its own tag, as the bot's (staging-up.bat builds :candidate, also tagged :<version>-<sha>).
+    image: boardless-ai:${AI_IMAGE_TAG:-candidate}
+    # STAGING: copy .env.ai.staging.example to .env.ai.staging. Optional: without it, no LLM (the baselines need none).
+    env_file:
+      - path: .env.ai.staging
+        required: false
+    environment:
+      # STAGING: offers the baseline profiles (dev and staging only) and refuses the mock LLM, as prod.
+      APP_ENV: staging
+      TZ: Asia/Taipei
+      AI_PORT: '8091'
+    # STAGING: /health for this PC only, at http://127.0.0.1:18093/health. Prod's is 18092, the dev service's 8091.
+    ports:
+      - '127.0.0.1:18093:8091'
+    # STAGING: stopped with the bot, never back by itself.
     restart: 'no'
 
 volumes:

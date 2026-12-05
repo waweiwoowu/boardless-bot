@@ -1,6 +1,6 @@
-# PROD: the bot on the production token (@BoardlessBot), deployed with scripts\deploy\docker-up.bat
-# (docs/deployment.md). docker-compose.staging.yml runs the same image on the test bot, as a rehearsal
-# (scripts\deploy\staging-up.bat).
+# PROD: the bot on the production token (@BoardlessBot) and the AI service beside it (0.2.0's N7), deployed together
+# with scripts\deploy\docker-up.bat (docs/deployment.md). docker-compose.staging.yml runs the same images on the test
+# bot, as a rehearsal (scripts\deploy\staging-up.bat).
 # The project name is pinned, so the container keeps its name whatever this folder is called.
 name: boardless
 
@@ -29,6 +29,8 @@ services:
       # The role pictures: the repo's art/ folder (a folder per role; the pictures git-ignored), read-only — drop
       # pictures in and restart; no rebuild (docs/role-art.md).
       ART_DIR: /art
+      # The AI service below, by its name on compose's network. Down or restarting, its seats fall back.
+      AI_SERVICE_URL: http://boardless-ai:8091
     volumes:
       - boardless-data:/data
       - ./art:/art:ro
@@ -36,6 +38,32 @@ services:
     # not the LAN, and not 18080/18081, which another bot's containers already use.
     ports:
       - '127.0.0.1:18090:8090'
+    restart: unless-stopped
+
+  # The AI service (apps/ai): plays the AI seats the bot asks it for. No token, no database: what it remembers of a
+  # game is in memory, so a restart costs the games in flight their AI seats' memory, never a move.
+  boardless-ai:
+    build:
+      context: .
+      dockerfile: apps/ai/Dockerfile
+      args:
+        # The same build metadata as the bot's: one commit, two images.
+        VERSION: ${BOT_VERSION:-}
+        REVISION: ${BOT_REVISION:-}
+    # As the bot's: :latest is the image prod runs, :previous the one before (docker-up.bat moves both).
+    image: boardless-ai:${AI_IMAGE_TAG:-latest}
+    # Its own env file (copy .env.ai.production.example): the LLM, never the bot's token. Optional: without it the
+    # service runs with no LLM (prod offers no profile yet), and compose's other commands still work.
+    env_file:
+      - path: .env.ai.production
+        required: false
+    environment:
+      APP_ENV: prod
+      TZ: Asia/Taipei
+      AI_PORT: '8091'
+    # The bot reaches it on compose's network; this is /health for this PC only, at http://127.0.0.1:18092/health.
+    ports:
+      - '127.0.0.1:18092:8091'
     restart: unless-stopped
 
 volumes:

@@ -10,6 +10,8 @@
 # package.json's engines (.tasks/analysis/20261030_runtime-cves: 24.22.1 fixed CVE-2026-111497 and trusts no
 # eMudhra intermediate). A floating tag gave prod the fix only by a build's timing, and a copy of a tag in the local
 # image store wins over Docker Hub's: the launchers build with --pull.
+# The AI service's image (apps/ai/Dockerfile) has the same base and builder stages, line for line: built one after the
+# other, the second reuses the first's layers. Keep them equal.
 # ---- base: pnpm, the native toolchain and the workspace manifests ------------
 FROM node:24.22.2-trixie-slim AS base
 ENV PNPM_HOME=/pnpm
@@ -32,6 +34,7 @@ COPY packages/game-spy/package.json packages/game-spy/
 COPY packages/wordgen/package.json packages/wordgen/
 COPY packages/llm/package.json packages/llm/
 COPY packages/ai-protocol/package.json packages/ai-protocol/
+COPY apps/ai/package.json apps/ai/
 
 # ---- builder: every dependency + the tsc build (packages -> apps) -----------
 FROM base AS builder
