@@ -3,7 +3,8 @@
 AI players on the bot's side (0.2.0's N6b): the AI service's client, the profiles it offers, asking each AI seat for
 its move and falling back, and the host's 🤖 AI 玩家 menu. What an AI seat reads, and how its moves are applied, is the
 runtime's (`runtime/ai.ts`, [its guide](../runtime/AGENTS.md#ai-seats)); the contract both sides keep is
-[`packages/ai-protocol`](../../../../packages/ai-protocol/AGENTS.md); the service itself is N7's `apps/ai`. Design:
+[`packages/ai-protocol`](../../../../packages/ai-protocol/AGENTS.md); the service itself is N7's
+[`apps/ai`](../../../ai/AGENTS.md). Design:
 [04](../../../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md).
 
 ## Map
@@ -110,7 +111,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   (04 §5): an English host's table is read in English by every AI seat.
 - **Without an AI service nothing moves an AI seat:** a game recovered with AI seats after `AI_SERVICE_URL` was
   unset waits on them until its deadlines give their defaults (or the host's ⏭️). Keep the key set while such a game
-  runs.
+  runs: compose pins it in staging and prod (`http://boardless-ai:8091`), so only a dev `.env` can lose it.
 - **The bot's own:** [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
 ## Tests
