@@ -34,6 +34,7 @@ Ten players, one private chat each: 1 小明 (the owner, with the dev tools on),
 | `:wait <seconds>` | let time pass (deadlines fire) |
 | `:restart` | the bot restarts on the same database and chats: open games are recovered |
 | `:edits [on\|off]` | print edits in full (default) or one line each |
+| `:ai steady` | before any table: the bot starts again with an AI service, the tests' stub as a steady player (`test/helpers/ai-stub.ts`); from then on `:wait` moves the clock timer by timer, so an answer lands at its think time (N6b) |
 
 **Deterministic:** fixed seeds (`console-1`, …: the names they were recorded with), table codes (1000, 1001, …), the
 clock (2026-10-02 12:00 Taipei) and an outbox that delivers at once in a fixed order. Nothing printed may depend on
@@ -51,6 +52,7 @@ wall-clock time or randomness, or the transcripts flake.
 | `werewolf-6p-dev-tools` | six with the owner's dev tools (16): 🧪 pins 女巫, 🛡️ 盾, 🔮; on day 2 🔱 矛 |
 | `spy-6p` | 誰是臥底 at six in person: the category stepper, 🔮, a civilian out, a PK tied twice, the spy caught in a PK, 👍 (P6a) |
 | `spy-6p-online` | online: descriptions typed and relayed, one refused for its word, the vote's table talk |
+| `spy-6p-online-ai` | online with four AI players (N6b): seated from 🤖 AI 玩家, their descriptions and votes, table talk as their news, `/admin`'s results by role |
 | `toy-3p`, `toy-fakes` | the dev-only toy game: the framework, a restart mid-round, fake players |
 
 `werewolf-9p` and `werewolf-12p-online` turn P5's sheriff and self-destruct off in ⚙️, so they stay the core game.

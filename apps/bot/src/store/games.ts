@@ -56,6 +56,8 @@ export interface GamePlayerRow {
   survived: number | null;
   stats_json: string | null;
   ended_at: number | null;
+  /** The AI profile that played the seat, with its version (`werewolf.steady@3`, v7); null for anyone else. */
+  ai_profile: string | null;
 }
 
 export interface NewGame {
@@ -198,14 +200,23 @@ export class GameRepo {
       userId: number | null;
       kind: SeatKind;
       fakeName?: string | null;
+      aiProfile?: string | null;
     }>,
   ): void {
     const insert = this.db.prepare(
-      `INSERT INTO game_players (game_id, seat_no, user_id, kind, fake_name, game_type)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO game_players (game_id, seat_no, user_id, kind, fake_name, game_type, ai_profile)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     );
     for (const s of seats) {
-      insert.run(gameId, s.seat, s.userId, s.kind, s.fakeName ?? null, gameType);
+      insert.run(
+        gameId,
+        s.seat,
+        s.userId,
+        s.kind,
+        s.fakeName ?? null,
+        gameType,
+        s.aiProfile ?? null,
+      );
     }
   }
 
@@ -240,18 +251,25 @@ export class GameRepo {
 
   /** Swap who played two seats (the dev tools' `/dev as`). */
   swapPlayers(gameId: number, a: number, b: number): void {
+    type Who = {
+      user_id: number | null;
+      kind: SeatKind;
+      fake_name: string | null;
+      ai_profile: string | null;
+    };
     const [pa, pb] = [a, b].map((seat) =>
       this.db
         .prepare(
-          'SELECT user_id, kind, fake_name FROM game_players WHERE game_id = ? AND seat_no = ?',
+          'SELECT user_id, kind, fake_name, ai_profile FROM game_players WHERE game_id = ? AND seat_no = ?',
         )
         .get(gameId, seat),
-    ) as Array<{user_id: number | null; kind: SeatKind; fake_name: string | null} | undefined>;
+    ) as Array<Who | undefined>;
     if (!pa || !pb) throw new Error(`swapPlayers: game ${gameId} has no seat ${pa ? b : a}`);
     const put = this.db.prepare(
-      'UPDATE game_players SET user_id = ?, kind = ?, fake_name = ? WHERE game_id = ? AND seat_no = ?',
+      `UPDATE game_players SET user_id = ?, kind = ?, fake_name = ?, ai_profile = ?
+       WHERE game_id = ? AND seat_no = ?`,
     );
-    put.run(pb.user_id, pb.kind, pb.fake_name, gameId, a);
-    put.run(pa.user_id, pa.kind, pa.fake_name, gameId, b);
+    put.run(pb.user_id, pb.kind, pb.fake_name, pb.ai_profile, gameId, a);
+    put.run(pa.user_id, pa.kind, pa.fake_name, pa.ai_profile, gameId, b);
   }
 }

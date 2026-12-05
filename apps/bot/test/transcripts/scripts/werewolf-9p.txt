@@ -25,28 +25,28 @@
 :tap 看好了
 :tap 看身分
 :views
-:tap 🤖 Nova
+:tap 🎲 Nova
 :tap 看身分
 :tap ✅ 確定
 :wait 60
 # Day 1: the owner's vote is a tap, then ✅, the last: it reveals the vote — a tie, so 2 and 6 speak again and the
 # others vote between them.
 :tap 結束發言
-:tap 🤖 大雄
+:tap 🎲 大雄
 :tap ✅ 確定
-:tap 🤖 Momo
+:tap 🎲 Momo
 :tap ✅ 確定
 # Night 2: the fakes picked Kiki and wait for the owner's pick to confirm (no ✓ yet); the owner joins them.
 :tap 看身分
-:tap 🤖 Kiki
+:tap 🎲 Kiki
 :tap ✅ 確定
 :wait 60
 :tap 結束發言
-:tap 🤖 阿福
+:tap 🎲 阿福
 :tap ✅ 確定
 :tap 看身分
 :edits on
-:tap 🤖 大雄
+:tap 🎲 大雄
 :tap 看身分
 :tap ✅ 確定
 :wait 30

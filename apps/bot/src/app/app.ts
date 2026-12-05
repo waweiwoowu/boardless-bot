@@ -177,7 +177,8 @@ export class BoardlessApp {
       cb.ns === 'j' ||
       cb.ns === 'r' ||
       cb.ns === 'nm' ||
-      cb.ns === 'wp'
+      cb.ns === 'wp' ||
+      cb.ns === 'ai'
     ) {
       return this.o.tables.press(caller, cb, messageId);
     }

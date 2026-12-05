@@ -14,7 +14,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │         probe — config.ts, env.ts, log.ts: stdout, in dev also DATA_DIR/logs/dev-<date>.log)
   │
   ├─ app/           composition, the router and the gate
-  │    core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, app, metrics}: no grammY;
+  │    core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, ai?, app, metrics}: no grammY;
   │                   gamesFor: Avalon, Werewolf and 誰是臥底 in every profile, the toy game outside prod
   │    app.ts         BoardlessApp: the router — commands, typed input, buttons (the tests drive it too)
   │    access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
@@ -31,8 +31,9 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    intro-outro.ts the intro (role card first) and the outro (result, review, 📜)
   │    deadlines.ts   timers, the halfway reminder, the countdown       recovery.ts   boot recovery, replay, scrubEnded
   │    role-image.ts  🖼: the dealt picture, its slot and timer          dev.ts        矛盾's row, 🔮's lines
-  │    context.ts     a table's seats, names and audience                scheduler.ts  real / manual clock
+  │    context.ts     a table's seats, names, audience and AI seats      scheduler.ts  real / manual clock
   │    content.ts     the content sources a deal may need (P6: wordPair)
+  │    ai.ts          an AI seat (N6b): what it reads (a request of the contract), its news, its moves, its think time
   ├─ transport/     Outbox (the only way out), callback.ts (codec), transport.ts (interface), memory.ts
   ├─ telegram/      the ONLY folder that imports grammY (and index.ts)
   │    bot.ts         middleware (reach, log, caller + gate) → app; menus, profile, countApiCalls, installAutoRetry
@@ -46,6 +47,10 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    pool.ts        the word pool (P6b): every cell refilled in the background from the local LLMs, a theme's batch
   │    llm.ts         the local LLMs from WORDGEN_LLM_* (@boardless/llm's clients and FailoverLlm), the banner line,
   │                   the model check
+  ├─ ai/            AI players (N6b): the AI service's side of the bot
+  │    client.ts      HttpAiClient (AI_SERVICE_URL, built by index.ts only), TrackedAiClient (/health, /admin), AiError
+  │    profiles.ts    the AI profiles offered here, cached       players.ts  AiPlayers: ask, wait, fall back, the switch
+  │    lobby.ts       the host's 🤖 AI 玩家 menu: a part of the table service, the limits, the seats' names
   ├─ art/           role art: catalog.ts (ART_DIR read at boot, the report), pictures.ts (who gets which picture)
   ├─ stats/         StatsService: /stats, /top (08 §4–§5); rebuild.ts recomputes game_players from the logs
   ├─ ops/           the operator's side
@@ -58,7 +63,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ dev/           DevTools: fake players, /dev as, /dev role, /dev shield|spear, /dev god, the dv buttons (16) — built only
   │                 outside prod; prefs.ts: the owner's dev preferences (DATA_DIR/dev-prefs.json); lobby.ts: their
   │                 lobby half — fake players, /dev as, /dev role|shield|spear|god, 🧪's menu, what a deal gets
-  └─ store/         SQLite, the ONLY folder with SQL, importing nothing of the bot outside it: migrations (v6), users,
+  └─ store/         SQLite, the ONLY folder with SQL, importing nothing of the bot outside it: migrations (v7), users,
                     audit, tables, seats, games (+ events, players), ui-messages, stats (the read-only statistics
                     queries), word-pairs (誰是臥底's pairs — the list's, the LLM's, the custom themes' — games' pairs, ratings)
 ```
@@ -185,10 +190,21 @@ there).
   since the boot. Check: `bot-setup.test.ts`, countApiCalls.
 - **Maintenance mode** (`/admin pause`) **refuses `/new` and starting a game, in memory** (a restart ends it); joining
   and games in progress go on. `/admin end <code>` closes a table as `admin_closed`, audited. Check: `admin.test.ts`.
+- **`/admin ai off` switches AI players off, in memory** (Q70; a restart turns them on): no request goes to the AI
+  service, a seat the game waits on falls back at once (logged per turn), and no host can seat one more; audited
+  (`ai_on`, `ai_off`), and a button on the overview. The overview says whether the service answers, the AI seats
+  against `AI_MAX_SEATS`, and **each AI profile's results by role** (Q71: `stats.aiResults`, the AI seats of finished
+  games, a version apart from another); 🧠 marks 誰是臥底's word generator, 🤖 AI players. Check: `admin.test.ts`, AI
+  players in /admin.
 
 ### Words (`words/`)
 
 Beside the code: [`src/words/AGENTS.md`](src/words/AGENTS.md) (Claude Code loads it with any file there).
+
+### AI players (`ai/`)
+
+Beside the code: [`src/ai/AGENTS.md`](src/ai/AGENTS.md) (Claude Code loads it with any file there, and the contract's
+guide with it).
 
 ### Role art (`art/`)
 
@@ -206,7 +222,9 @@ Beside the code: [`src/art/AGENTS.md`](src/art/AGENTS.md) (Claude Code loads it 
   `ui_messages` and `users.active_table_id`; v3 `tables.public`; v4 `tables.art` and `games.art` — unused since the
   role-images redesign removed the art styles: nothing writes or reads them, they stay (additive); v5 `word_pairs`,
   `games.pair_id` (the pair a 誰是臥底 game was dealt) and `pair_ratings` (👍/👎 per player and game); v6
-  `word_pairs.theme` — a custom theme's pairs, which every query of the general deck leaves out.
+  `word_pairs.theme` — a custom theme's pairs, which every query of the general deck leaves out; v7 (N6b) AI seats:
+  `seats.ai_profile` and `game_players.ai_profile` (the profile and its version, `spy.steady@1`, for a seat of kind
+  `ai`, whose name is in `fake_name` — since v7 the name of any seat without a user).
 - **`game_events` is append-only** but for one documented exception: `games.rewrite()`, through a game's `scrub`
   (D10), inside the commit that resolves the secret. Check: `runtime.test.ts`, the erasure hook.
 - **`migrate()` refuses instead of guessing:** a database newer than the build (a rollback onto newer data) and a
@@ -225,7 +243,9 @@ Beside the code: [`src/art/AGENTS.md`](src/art/AGENTS.md) (Claude Code loads it 
 200 only while long polling is alive (`telegram: polling` and a successful `getUpdates` within 90 s), else 503 with
 `status: degraded`. The body names the build (`version`, `revision`) and its runtime (`node`, which CI's boot check
 compares with `.nvmrc`; the boot banner says it too), `appEnv`, the bot, `db.schemaVersion`, the open tables and games,
-the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`, and the metrics.
+the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`, `ai` (N6b: the
+switch, whether the AI service answers, its profiles, the AI seats against `AI_MAX_SEATS`; null without one — it never
+turns the status 503), and the metrics.
 Without a token it is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a dev host it
 listens on `127.0.0.1` only. Check: `health.test.ts`.
 
@@ -247,10 +267,10 @@ test/<file>.test.ts`.
   memory transport and a `ManualScheduler`, with fixed seeds and codes and an outbox that delivers at once. `say`,
   `tap` (by button label), `pressData`, `settle`, `texts`, `pinned`: a test reads like a player's chat. A second world
   on the same store and transport is the bot after a restart.
-- **The golden transcripts** ([`test/transcripts/`](test/transcripts/README.md), `transcripts.test.ts`): twelve scripts
-  played through the whole core by [`test/helpers/transcript.ts`](test/helpers/transcript.ts) — ten players, `:tap`,
-  `:as`, `:wait`, `:restart` — each printing every message, edit, pin and log line every player got, compared byte for
-  byte with its `.out` file. A change to what any player sees changes one: how to rewrite them is the root's
+- **The golden transcripts** ([`test/transcripts/`](test/transcripts/README.md), `transcripts.test.ts`): thirteen
+  scripts played through the whole core by [`test/helpers/transcript.ts`](test/helpers/transcript.ts) — ten players,
+  `:tap`, `:as`, `:wait`, `:restart`, `:ai` (a stub AI service) — each printing every message, edit, pin and log line
+  every player got, compared byte for byte with its `.out` file. A change to what any player sees changes one: how to rewrite them is the root's
   "Golden transcripts change only on purpose". The runner's seeds are `console-1`, `console-2`, … (the names from the
   removed console simulator): renaming them deals every script differently and changes every `.out` file.
 - **The offline bot** ([`test/helpers/offline-bot.ts`](test/helpers/offline-bot.ts)): `new Bot('TEST:TOKEN',
@@ -260,6 +280,10 @@ test/<file>.test.ts`.
 - **`bot.handleUpdate()` rethrows a handler error** as a `BotError`; long polling hands it to `bot.catch`. A test of
   that path calls `bot.errorHandler(err)` itself.
 - **Inject `log`, `now` and the scheduler** instead of spying on stdout or the clock.
+- **The AI service is a stub** ([`test/helpers/ai-stub.ts`](test/helpers/ai-stub.ts), `AiStub`), which the world
+  takes (`ai`, its debounce 0): a profile per game, every request checked against the contract and kept (`of(seat)`),
+  answers scripted per test (`firstOption` by default; `'hang'`; a failure; `down`), the transcripts' `steady`. No test
+  reaches a service: only `index.ts` builds `HttpAiClient`.
 
 ## Read more
 

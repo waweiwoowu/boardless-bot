@@ -1,19 +1,23 @@
 import type Database from 'better-sqlite3';
 
-export type SeatKind = 'human' | 'fake';
+/** A person (with a Telegram account), a dev-only fake player (🎲), or an AI player the AI service plays (🤖, v7). */
+export type SeatKind = 'human' | 'fake' | 'ai';
 export type SeatStatus = 'active' | 'left' | 'unreachable';
 
 /** A `seats` row (08 §2). */
 export interface SeatRow {
   table_id: number;
   seat_no: number;
-  /** NULL for a fake player (dev only). */
+  /** NULL for a seat without a person: a fake player (dev only) or an AI player. */
   user_id: number | null;
   kind: SeatKind;
+  /** The name of a seat without a user: a fake player's, or an AI player's (v7). */
   fake_name: string | null;
   status: SeatStatus;
   joined_at: number;
   left_at: number | null;
+  /** An AI seat's profile and its version, `werewolf.steady@3` (v7); null for every other seat. */
+  ai_profile: string | null;
 }
 
 /**
@@ -52,6 +56,23 @@ export class SeatRepo {
   /** Seat a dev-only fake player. */
   addFake(tableId: number, name: string, now: number): SeatRow {
     return this.add(tableId, {userId: null, kind: 'fake', fakeName: name}, now);
+  }
+
+  /** Seat an AI player: its name, and its profile with the version (`werewolf.steady@3`). */
+  addAi(tableId: number, name: string, profile: string, now: number): SeatRow {
+    return this.add(tableId, {userId: null, kind: 'ai', fakeName: name, aiProfile: profile}, now);
+  }
+
+  /** How many AI seats there are at open tables: the cap across the bot (Q70) counts them. */
+  countAi(): number {
+    return (
+      this.db
+        .prepare(
+          `SELECT count(*) AS n FROM seats s JOIN tables t ON t.id = s.table_id
+           WHERE s.kind = 'ai' AND s.status <> 'left' AND t.status <> 'closed'`,
+        )
+        .get() as {n: number}
+    ).n;
   }
 
   /** Empty a lobby seat: the row goes, and the seats after it move down one, so numbers stay 1…N. */
@@ -100,23 +121,32 @@ export class SeatRepo {
     const sb = this.get(tableId, b);
     if (!sa || !sb) throw new Error(`swapOccupants: no seat ${sa ? b : a} at table ${tableId}`);
     const put = this.db.prepare(
-      'UPDATE seats SET user_id = ?, kind = ?, fake_name = ?, status = ? WHERE table_id = ? AND seat_no = ?',
+      `UPDATE seats SET user_id = ?, kind = ?, fake_name = ?, status = ?, ai_profile = ?
+       WHERE table_id = ? AND seat_no = ?`,
     );
-    put.run(sb.user_id, sb.kind, sb.fake_name, sb.status, tableId, a);
-    put.run(sa.user_id, sa.kind, sa.fake_name, sa.status, tableId, b);
+    put.run(sb.user_id, sb.kind, sb.fake_name, sb.status, sb.ai_profile, tableId, a);
+    put.run(sa.user_id, sa.kind, sa.fake_name, sa.status, sa.ai_profile, tableId, b);
   }
 
   private add(
     tableId: number,
-    who: {userId: number | null; kind: SeatKind; fakeName: string | null},
+    who: {userId: number | null; kind: SeatKind; fakeName: string | null; aiProfile?: string},
     now: number,
   ): SeatRow {
     return this.db
       .prepare(
-        `INSERT INTO seats (table_id, seat_no, user_id, kind, fake_name, status, joined_at)
-         VALUES (?, (SELECT coalesce(max(seat_no), 0) + 1 FROM seats WHERE table_id = ?), ?, ?, ?, 'active', ?)
+        `INSERT INTO seats (table_id, seat_no, user_id, kind, fake_name, status, joined_at, ai_profile)
+         VALUES (?, (SELECT coalesce(max(seat_no), 0) + 1 FROM seats WHERE table_id = ?), ?, ?, ?, 'active', ?, ?)
          RETURNING *`,
       )
-      .get(tableId, tableId, who.userId, who.kind, who.fakeName, now) as SeatRow;
+      .get(
+        tableId,
+        tableId,
+        who.userId,
+        who.kind,
+        who.fakeName,
+        now,
+        who.aiProfile ?? null,
+      ) as SeatRow;
   }
 }

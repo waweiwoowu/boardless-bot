@@ -17,6 +17,10 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   `DEV_FAKE_PLAYERS=true` in prod.
 - **A fake seat moves through the same `dispatch`,** after a short delay, with the game's `autoplay` (once per phase
   for a game without one). Check: `runtime.test.ts`, fills seats with fake players.
+- **A fake player is 🎲, never 🤖** (🎲 阿福, 🎲 Nova…; a seat without a name `🎲 3`), which N6b's AI players are; the
+  owner adds them with `/dev fake <n>` or, in the lobby, from 🤖 AI 玩家's first button, 🎲 假玩家（測試）+1
+  (`ai:…:fk`: `addFakes`), there for the owner in dev even without an AI service. Check: `ai-lobby.test.ts`, without
+  an AI service.
 - **🎭, 矛盾 and 🔮 are built with the same guards:** `buildCore` makes the preferences (`DevPrefs`), the table service's
   `dev` and the runner's `devOwner` and `devSight` only alongside `DevTools`.
 - **The owner's preferences last until changed** (`dev/prefs.ts`): a role pinned per game, the 矛盾 狼人殺 games start

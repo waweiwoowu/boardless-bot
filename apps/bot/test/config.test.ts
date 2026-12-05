@@ -47,6 +47,11 @@ const KEYS = [
   'WORDGEN_POOL_TARGET',
   'HEARTBEAT_URL',
   'HEARTBEAT_INTERVAL_SECONDS',
+  'AI_SERVICE_URL',
+  'AI_TIMEOUT_MS',
+  'AI_MAX_CONCURRENT',
+  'AI_THINK_MS',
+  'AI_MAX_SEATS',
 ];
 
 let saved: Record<string, string | undefined>;
@@ -438,6 +443,64 @@ describe('loadConfig — the word generator (P6b): local LLMs only (Q50)', () =>
       }
       process.env.HEARTBEAT_URL = 'https://hc-ping.com/0f3c-secret';
       process.env.HEARTBEAT_INTERVAL_SECONDS = '120';
+    }
+  });
+});
+
+describe('loadConfig — AI players (0.2.0’s N6b): a local service only (Q69)', () => {
+  it('has no AI service by default, and the defaults of 04 §9', () => {
+    expect(loadConfig()).toMatchObject({
+      aiServiceUrl: undefined,
+      aiTimeoutMs: 30_000,
+      aiMaxConcurrent: 4,
+      aiThinkMs: [3_000, 9_000],
+      aiMaxSeats: 12,
+    });
+  });
+
+  it('reads the service’s address on this machine or network — a compose service’s name too — and its limits', () => {
+    for (const url of [
+      'http://127.0.0.1:18100',
+      'http://localhost:8100',
+      'http://192.168.1.10:8100',
+      'http://boardless-ai:8100',
+    ]) {
+      process.env.AI_SERVICE_URL = url;
+      expect(loadConfig().aiServiceUrl, url).toBe(url);
+    }
+    process.env.AI_TIMEOUT_MS = '20000';
+    process.env.AI_MAX_CONCURRENT = '2';
+    process.env.AI_THINK_MS = '1000 - 4000';
+    process.env.AI_MAX_SEATS = '30';
+    expect(loadConfig()).toMatchObject({
+      aiTimeoutMs: 20_000,
+      aiMaxConcurrent: 2,
+      aiThinkMs: [1_000, 4_000],
+      aiMaxSeats: 30,
+    });
+    process.env.AI_THINK_MS = '0';
+    expect(loadConfig().aiThinkMs).toEqual([0, 0]);
+  });
+
+  it('refuses an address that isn’t local, a think time backwards, and limits out of range', () => {
+    for (const url of ['https://ai.example.com', 'http://8.8.8.8:8100']) {
+      process.env.AI_SERVICE_URL = url;
+      expect(() => loadConfig(), url).toThrow(
+        /Invalid AI_SERVICE_URL: .* is not a local address — the AI service runs on this machine/,
+      );
+    }
+    delete process.env.AI_SERVICE_URL;
+    for (const [key, value] of [
+      ['AI_THINK_MS', '9000-3000'],
+      ['AI_THINK_MS', '3s-9s'],
+      ['AI_THINK_MS', '0-90000'],
+      ['AI_TIMEOUT_MS', '500'],
+      ['AI_MAX_CONCURRENT', '0'],
+      ['AI_MAX_SEATS', '0'],
+    ] as const) {
+      process.env[key] = value;
+      expect(() => loadConfig(), `${key}=${value}`).toThrow(new RegExp(`Invalid ${key}`));
+      delete process.env[key];
     }
   });
 });

@@ -129,17 +129,43 @@ before), as in P6a; with the LLMs down, games still start from what is stored.
 | `WORDGEN_LLM_FALLBACK_COOLDOWN_MS` | `60000` | How long a failed primary is skipped (1000–3600000). |
 | `WORDGEN_POOL_TARGET` | `10` | Pairs **nobody has been dealt yet** kept ready per category and difficulty — 16 × 3 cells — refilled in the background, the smallest cells first, once a cell falls below half (0–100; `0` stops the refills, custom themes still ask). |
 
+### AI players (0.2.0)
+
+**The AI service on this machine or network only** (Q69, as the LLMs are, Q50): the bot refuses to start with an
+address that isn't local (the same rule as the word generator's, above; a compose service's name such as
+`boardless-ai` counts). Unset ⇒ no AI players. Each AI seat the game waits on is asked for its move after every
+dispatch, outside any handler; with no move in time, after three refusals, or with the service down, the game's
+fallback plays its turn ([0.2.0's 04 §9](../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md#9-timing-and-failure)).
+
+| Key | Default | What it does |
+|---|---|---|
+| `AI_SERVICE_URL` | _(unset)_ | The AI service's root (`apps/ai`, from 0.2.0's N7): on this PC `http://127.0.0.1:<port>`, in compose `http://boardless-ai:<port>`. |
+| `AI_TIMEOUT_MS` | `30000` | How long the bot waits for one answer (1000–300000), and never past 5 s before the prompt's deadline. Then the fallback plays the turn. |
+| `AI_MAX_CONCURRENT` | `4` | Requests in flight at once across the bot (1–64): the LLM servers are the bottleneck. The rest wait, the seats a game waits on first. |
+| `AI_THINK_MS` | `3000-9000` | An AI seat's move lands this long after it was asked for, at the least: `min-max` ms (0–60000, one number for both), drawn per move from the game's seed — never by role, so no role thinks longer. |
+| `AI_MAX_SEATS` | `12` | AI seats at open tables across the bot at most (1–500; Q70: low at first, one person against eleven at one Werewolf table). A host's `+1` past it is refused with a popup. |
+
+**Who sees 🤖 AI 玩家:** the host of an **online** table whose game has an AI profile offered here — one that lists
+this `APP_ENV` in its `environments` (a profile on trial runs in dev or staging before prod). The bot asks the service
+for its profiles at boot and every 5 minutes after (30 s after a failure), and logs the list when it changes
+(`[ai] profiles: 3 offered here (spy.steady@1 …)`). **The owner's switch:** `/admin ai off` (or 🤖 關掉 AI 玩家 on
+`/admin`) stops every request at once — a seat the game waits on falls back, and no host can seat one more — until
+`/admin ai on` or a restart (it lives in memory, like maintenance mode). **The log** says when a seat was asked and
+answered, `[ai] 4821 g37 seat 3 asked (step 12)` and `answered in 812 ms`, never what it saw, picked or said.
+
 ## `/health`
 
 `GET /health` answers JSON — `status`, `version`, `revision`, `node` (the Node it runs on, `24.22.2`; CI's image boot
 checks it against `.nvmrc`), `appEnv`, `telegram`, `bot`, `lastPollSecAgo`,
 `db.schemaVersion`, `uptimeSec`, `tables` (`open`, `playing`), `games` (being played), `outbox` (`queued`,
 `inFlight`, `calls`, `failed`, `dropped`), `heartbeat` (P7: `lastOk`, `failures` in a row, `skipped` while unhealthy;
-null without `HEARTBEAT_URL`) and the in-process `metrics` (updates, handler errors, Telegram calls, errors, 429s, and
+null without `HEARTBEAT_URL`), `ai` (0.2.0: `enabled` — the owner's `/admin ai` —, `reachable`: null before any call to
+the AI service, false while its last call failed, `failing` (that failure's kind), `lastAnswer`, `profiles` offered
+here, `seats` against `maxSeats`; null without `AI_SERVICE_URL`) and the in-process `metrics` (updates, handler errors, Telegram calls, errors, 429s, and
 — P7 — `telegramErrorKinds`: the errors by kind, `<method> <code>: <description>` with its numbers as `#`, the most
 frequent first, at most 30 kinds and the rest as `other`; the log says each kind once per boot, `[telegram] first …`).
 Most are harmless and handled — `message is not modified`, `message to edit not found` (the outbox sends a fresh
 message) — and the kinds tell such a quirk from a fault (`403: Forbidden: bot was blocked by the user`, a network error).
 It is **200** only while the bot is long polling and a poll succeeded within 90 s, otherwise **503** with
-`status: "degraded"` — so Docker marks a deaf bot unhealthy. `telegram` is `disabled` (no token), `starting`,
+`status: "degraded"` — so Docker marks a deaf bot unhealthy; the AI service down never does (its seats fall back). `telegram` is `disabled` (no token), `starting`,
 `polling` or `stopped`.

@@ -1,0 +1,126 @@
+# apps/bot/src/ai — AGENTS.md
+
+AI players on the bot's side (0.2.0's N6b): the AI service's client, the profiles it offers, asking each AI seat for
+its move and falling back, and the host's 🤖 AI 玩家 menu. What an AI seat reads, and how its moves are applied, is the
+runtime's (`runtime/ai.ts`, [its guide](../runtime/AGENTS.md#ai-seats)); the contract both sides keep is
+[`packages/ai-protocol`](../../../../packages/ai-protocol/AGENTS.md); the service itself is N7's `apps/ai`. Design:
+[04](../../../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md).
+
+## Map
+
+Its files: the `ai/` lines of [the bot's layer map](../../AGENTS.md#layer-map-after-n3).
+
+## Rules
+
+A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`, that holds it.
+
+### The service
+
+- **Only `index.ts` builds the AI service's client** (`HttpAiClient`, from `AI_SERVICE_URL`: a local address only,
+  Q69, which `loadConfig` checks) and hands it to `buildCore`, which wraps it once in `TrackedAiClient`: the profiles'
+  cache and the AI players call through the same wrapper, so `/health` and `/admin` report one service (when it last
+  answered, the failure since). The tests pass a stub (`test/helpers/ai-stub.ts`). Check: `ai.test.ts`, the AI service
+  over HTTP. Why: the tests never reach a service.
+- **Every answer is checked against the contract, and a failure is a kind, never a body** (`AiError`: `timeout`,
+  `unreachable`, `refused` with its code, `invalid`; `failureKind` for a log line). Check: `ai.test.ts`, fails by kind,
+  never with what was sent or answered. Why: an answer may quote what a seat saw, and the owner reads the logs and
+  plays.
+- **No AI service, no AI players:** without `AI_SERVICE_URL`, `buildCore` builds neither the profiles nor `AiPlayers`;
+  a host sees no 🤖 (the owner, in dev, still sees it for 🎲 fake players) and `/health`'s `ai` is null. The AI service
+  down never turns `/health` 503: its seats fall back. Check: `ai-lobby.test.ts`, without an AI service;
+  `health.test.ts`.
+
+### The profiles (`profiles.ts`)
+
+- **The profiles are cached, asked outside any handler:** at boot (`index.ts`), then in the background whenever the
+  list is read stale — 5 minutes, 30 s after a failure — one call at a time; `refresh()` never rejects. A failure keeps
+  the last list and is logged once until a call succeeds; a change is logged with the ids and versions. Check:
+  `ai-lobby.test.ts`, the AI profiles' cache.
+- **Offered here: a profile that lists this `APP_ENV`** in its `environments`, whose id is its game's (`spy.steady`
+  for `spy`), and whose own name (after the dot) is at most 30 characters, since it rides in a button (`p_<name>`); a
+  longer one is left out with a log line. Check: the same `describe`. Why the environments: a profile on trial runs on
+  staging before prod.
+
+### Asking AI seats (`players.ts`)
+
+- **An AI seat is asked when the game waits on it, never in a handler:** the runner's `onAfterDispatch` (after every
+  dispatch, a start and a recovery) pokes each AI seat; a seat its game's `awaited` names gets one request, after a
+  250 ms debounce (one request for a burst of moves), in a place among `AI_MAX_CONCURRENT` requests in flight across
+  the bot — the seats a game waits on before news. Its answer lands after its think time (`AI_THINK_MS`, drawn by the
+  runtime's `think` from the game's seed, the seat, the step and the attempt: never its role), through the runner's
+  `aiMove`, at the step it was asked at. Check: `ai.test.ts`, asking AI seats for their moves.
+- **A turn always ends, by the game's `autoplay` when it must** (Q72: what a fake player would do, at most 8 moves):
+  no answer by `respondBy` (`AI_TIMEOUT_MS` from the request, or 5 s before the prompt's deadline when that comes
+  first, never under 1 s), refused three times (`AI_REFUSALS`), the service failing, or AI players switched off. A
+  refusal is news for the next request ("why"), and the seat is asked again. Check: the same `describe`, gives up at
+  respondBy; refused three times; the service down.
+- **"Nothing yet" is asked again only once what the seat sees changes** (a wolf waiting for its pack): `seen` is the
+  request without its news, ids and clock; until it changes the seat holds, then its fallback plays at `respondBy`.
+  Check: the same `describe`, asks again after "nothing yet". Why: an answer that leaves the seat waiting must not loop.
+- **News reaches a seat between its turns** (Q85): what a dispatch announced to it (the runner's `onAiNews`, from the
+  seat's views) and the table talk it may hear (the table service's `onAiTalk`) are kept, the last 100, for its next
+  request; when the game doesn't wait on it, news other than a refusal is a request of its own, after the decisions.
+  Its answer may only `say`, and its words go on the channel its request named through the table service's `aiSay`
+  (one a second, cut like a person's) — unprompted, only if a person talked or the game announced something since the
+  seat last spoke, so two AI seats alone fall silent; a step gone by drops them. Check: `ai.test.ts`, news, table talk
+  and an AI seat's words.
+- **The end is told to the service** (the runner's `onAiEnded`: the outcome and the record with every role, or
+  neither for a game ended early), and the game's seats are forgotten. Check: `ai.test.ts`, tells the service how the
+  game ended; of a game ended early.
+- **Everything here is in memory:** a restart asks every waiting seat again (the recovery's `onAfterDispatch`), and the
+  news kept is lost, like table talk. Check: `ai.test.ts`, asks every waiting seat again after a restart.
+- **The log says that a seat was asked and answered, never what it saw, picked or said** (04 §8):
+  `[ai] <code> g<game> seat <n> asked (step 4)` (or `told the news`), `answered in 812 ms`, `no answer in … ms`,
+  `the AI service failed (timeout)`, `…: its fallback plays this turn`. A refusal the game marks `secret` is never logged, nor its count, as
+  for a person's. Check: `ai.test.ts`, asks a seat the game waits on, once; whole games with AI seats. Why: the owner
+  reads the logs and plays.
+- **The owner's switch** (`setEnabled`, `/admin ai on|off`, Q70) **is in memory:** off, no request is sent — a seat the
+  game waits on falls back after its think time (one log line a turn), news is dropped, and no host can seat one more;
+  on again, each seat is asked at its next turn. A restart turns AI players on. Check: `admin.test.ts`, AI players in
+  /admin.
+
+### The lobby (`lobby.ts`)
+
+- **The host's 🤖 AI 玩家 is a part of the table service of its own** (`AiLobby`, as `dev/lobby.ts` is), on the host's
+  card at an **online** table whose game has profiles offered here: a `🤖 +1 <about>` per profile; in
+  dev the owner's menu starts with 🎲 假玩家（測試）+1, so fakes and AI players are added in one place. Its notes say
+  why it offers none (in person, switched off, none offered, the service down). Check: `ai-lobby.test.ts`, the host's
+  🤖 AI 玩家 menu.
+- **Its buttons are the bot's own namespace `ai`** (`ai:<code>:<step>:<arg>`: `menu`, `back`, `fk`, `p_<name>`),
+  **answered by state:** for the host, at their table, in the lobby or after a game; anyone else's press, another
+  table's or one mid-game has expired. Check: the same `describe`, is for the host alone.
+- **Each `+1` checks the limits then** (Q70): the game's most seats, `AI_MAX_SEATS` across the open tables
+  (`seats.countAi()`), and the switch — a popup when one is reached. The seat (`seats.addAi`: kind `ai`, its name, the
+  profile as `<id>@<version>`) and the step's move are one transaction, then the open menus and every card are redrawn
+  (`seatsChanged`, `refreshLobby`); the log line names the stored profile. Check: the same `describe`, refuses past the
+  table's seats and past the cap.
+- **An AI seat's name is the profile's next one** (`aiName`): its names in order, 🤖 first, the first the table doesn't
+  use; when each is taken, the same again with a number. It is never the host (👑 skips it), and leaves as any seat
+  does (👥 → 👢). Check: `ai-lobby.test.ts`, an AI seat's name; takes an AI seat away.
+- **AI players are online only** (Q68: they can't hear what is said aloud): no 🤖 at an in-person table, and a table
+  switched to 在場 after AI seats sat lists why on its card, and ▶️ refuses. Check: the same `describe`, isn't at an
+  in-person table.
+
+## Gotchas
+
+- **A seat's profile is stored with its version** (`seats.ai_profile`, `game_players.ai_profile`: `spy.steady@1`); a
+  request names it without (`profileId`), and `/admin`'s results keep each version apart (Q71). AI seats are never in
+  `/top`: they have no user.
+- **AI seats read in the host's language** (`tableContext`'s `ai`), since a request's `game.lang` is one per game
+  (04 §5): an English host's table is read in English by every AI seat.
+- **Without an AI service nothing moves an AI seat:** a game recovered with AI seats after `AI_SERVICE_URL` was
+  unset waits on them until its deadlines give their defaults (or the host's ⏭️). Keep the key set while such a game
+  runs.
+- **The bot's own:** [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
+
+## Tests
+
+`ai.test.ts` (the runtime's side, asking, the client over HTTP, news and words, whole games through the core),
+`ai-lobby.test.ts` (the 🤖 menu, the profiles' cache, the names), `admin.test.ts` (the switch, the results) and the
+golden transcript `spy-6p-online-ai` (`:ai steady`); how to run them: [the bot's Tests](../../AGENTS.md#tests).
+
+## Read more
+
+The rest of the bot: [`apps/bot/AGENTS.md`](../../AGENTS.md). The contract:
+[`packages/ai-protocol`](../../../../packages/ai-protocol/AGENTS.md). The design: [04 §5–§11](../../../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md), the plan's
+[N6b](../../../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md).

@@ -16,6 +16,8 @@ export type LobbyView =
   | {kind: 'close'}
   /** The owner's 🧪 dev menu (16, dev only), on their own card whether or not they host. */
   | {kind: 'dev'}
+  /** The host's 🤖 AI 玩家 menu (N6b, 04 §10): a +1 per AI profile, and the owner's 🎲 in dev. */
+  | {kind: 'ai'}
   /** A typed setting's question (6b: 🎨 自訂主題): the host's next text is its value. */
   | {kind: 'text'; field: number};
 
@@ -38,6 +40,16 @@ export interface LobbyDev {
   sight?: boolean;
 }
 
+/** The host's 🤖 menu (N6b, 04 §10): what it offers this reader now. Absent: no 🤖 button. */
+export interface LobbyAi {
+  /** The AI profiles offered for this game here: a +1 each, by its own name (after the dot) and its lobby line. */
+  profiles: Array<{name: string; about: string}>;
+  /** 🎲 假玩家（測試）+1: the owner's, in dev. */
+  fakes: boolean;
+  /** Lines under the menu: why there is no +1 (in person, switched off, none for this game), the service down. */
+  notes: string[];
+}
+
 export interface LobbyCardInput {
   ctx: TableContext;
   game: GameDef;
@@ -58,6 +70,10 @@ export interface LobbyCardInput {
   claim?: boolean;
   /** The owner's own card with the dev tools on (16): 🧪, and what they have set. Absent for everyone else. */
   dev?: LobbyDev;
+  /** The host's 🤖 menu (N6b): absent for everyone else, or with nothing to offer. */
+  ai?: LobbyAi;
+  /** What else keeps the table from starting, in words (N6b: AI seats at an in-person table). */
+  issues?: string[];
   /**
    * At a finished 誰是臥底 table, for a reader who played its last game: that game's pair, to rate 👍 / 👎 (07 §5.5),
    * and the reader's rating so far.
@@ -145,11 +161,14 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     // What the settings come to at this many players (Avalon: the roles and the team sizes).
     ...(game.ui.lobby?.(settings, infos.length, lang) ?? []),
     ...settingsIssues(game, settings, infos.length, table.mode, lang).map((i) => copy.issue(i)),
+    ...(input.issues ?? []).map((i) => copy.issue(i)),
   ];
   if (input.preparing) lines.push(copy.preparingLine());
   if (table.locked) lines.push(copy.locked());
   if (table.public) lines.push(copy.publicTable());
   if (table.mode === 'online') lines.push(copy.onlineTalk());
+  // Saying it (Q69): what is typed here reaches the AI service too.
+  if (table.mode === 'online' && ctx.ai.length > 0) lines.push(copy.aiReadsTalk());
   if (input.lastGame) lines.push(copy.lastGame(input.lastGame));
   if (input.rating) lines.push(copy.rateLine(input.rating.words));
   // The owner's dev tools (16): what the next deal gives them, said wherever they look at the table.
@@ -212,6 +231,12 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     data: encodeCallback({ns: 'dv', code: table.code, step: table.step, arg}),
   });
   const devRow = dev ? [[devBtn(copy.devButton(), 'menu')]] : [];
+  // The host's 🤖 menu (N6b): the bot's own namespace `ai`, answered by state.
+  const aiBtn = (label: string, arg: string): UiButton => ({
+    label,
+    data: encodeCallback({ns: 'ai', code: table.code, step: table.step, arg}),
+  });
+  const aiRow = input.ai ? [[aiBtn(copy.aiButton(), 'menu')]] : [];
 
   if (dev && view.kind === 'dev') {
     lines.push(
@@ -382,7 +407,10 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       if (target) {
         lines.push('', copy.playerMenu(copy.seat(target.seat, target.name)));
         const row = [
-          ...(target.fake ? [] : [btn(copy.makeHostButton(), `t${target.seat}`)]),
+          // A host is a person: no 👑 for a fake or an AI player.
+          ...(ctx.seats.find((s) => s.seat_no === target.seat)?.kind === 'human'
+            ? [btn(copy.makeHostButton(), `t${target.seat}`)]
+            : []),
           btn(copy.kickButton(), `k${target.seat}`, 'danger'),
         ];
         return {
@@ -392,6 +420,21 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
         };
       }
       break;
+    }
+    case 'ai': {
+      const ai = input.ai;
+      if (!ai) break;
+      const said = [...(ai.profiles.length ? [copy.aiMenu()] : []), ...ai.notes];
+      if (said.length) lines.push('', ...said);
+      return {
+        text: lines.join('\n'),
+        silent: true,
+        buttons: [
+          ...(ai.fakes ? [[aiBtn(copy.aiFakeButton(), 'fk')]] : []),
+          ...ai.profiles.map((p) => [aiBtn(copy.aiAddButton(p.about), `p_${p.name}`)]),
+          [aiBtn(copy.backButton(), 'back')],
+        ],
+      };
     }
     case 'dev':
       // Drawn above for the owner's card; anyone else's (the dev tools off) gets the main card.
@@ -426,6 +469,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       ],
       ...rateRow,
       ...(invite.length ? [invite] : []),
+      ...aiRow,
       [
         table.public ? btn(copy.privateButton(), 'priv') : btn(copy.publicButton(), 'pub'),
         table.locked ? btn(copy.unlockButton(), 'unlock') : btn(copy.lockButton(), 'lock'),

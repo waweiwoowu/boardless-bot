@@ -14,7 +14,8 @@ export interface Migration {
  * a new migration — and a database is never reset to fit the code. v1 came with P0 (users, audit), v2 with P1
  * (tables, seats, games, the event log, game players, UI messages), v3 with P2's live checks (a table can be public),
  * v4 with the two-account live check (the art styles' columns, unused since the role pictures), v5 with P6 (誰是臥底's
- * word pairs, the pair each game was dealt, the players' ratings), v6 with P6b (a custom theme's pairs, kept apart).
+ * word pairs, the pair each game was dealt, the players' ratings), v6 with P6b (a custom theme's pairs, kept apart),
+ * v7 with 0.2.0's N6b (AI seats and the profiles that play them).
  */
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -240,6 +241,21 @@ export const MIGRATIONS: readonly Migration[] = [
         -- dealt only to a table asking for that theme, never in the general deck, and the pool doesn't count it.
         ALTER TABLE word_pairs ADD COLUMN theme TEXT;
         CREATE INDEX word_pairs_theme ON word_pairs (theme) WHERE theme IS NOT NULL;
+      `),
+  },
+  {
+    version: 7,
+    name: 'AI seats',
+    up: (db) =>
+      db.exec(`
+        -- AI players (0.2.0's N6b, 04 §11): a seat the AI service plays, of kind 'ai' beside human and fake (kind has
+        -- no CHECK to rebuild). Its name is in fake_name, which is since v7 the name of any seat without a user.
+        -- ai_profile is the profile and its version, 'werewolf.steady@3': NULL for every other seat.
+        ALTER TABLE seats ADD COLUMN ai_profile TEXT;
+        CREATE INDEX seats_ai ON seats (table_id) WHERE kind = 'ai';
+        -- The same, kept with the game: each profile's results by role (/admin, Q71), never in /top (no user).
+        ALTER TABLE game_players ADD COLUMN ai_profile TEXT;
+        CREATE INDEX game_players_ai ON game_players (ai_profile) WHERE ai_profile IS NOT NULL;
       `),
   },
 ];

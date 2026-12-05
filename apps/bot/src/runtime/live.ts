@@ -1,3 +1,4 @@
+import type {GameEnd as AiGameEnd, News} from '@boardless/ai-protocol';
 import type {
   GameDef,
   GameEvent,
@@ -14,6 +15,7 @@ import type {GameRow} from '../store/games.js';
 import type {UiKind} from '../store/ui-messages.js';
 import type {UserRow} from '../store/users.js';
 import type {Outbox, Slot, Track} from '../transport/outbox.js';
+import type {AiView} from './ai.js';
 import {renderContext, type Audience, type TableContext} from './context.js';
 import type {ContentPrepare, ContentSources} from './content.js';
 import type {Deadlines} from './deadlines.js';
@@ -88,6 +90,13 @@ export interface RunnerOptions {
   content?: ContentSources;
   /** What a kind of content needs before a start (6b: a custom theme's batch), by kind: the runner's `prepare`. */
   prepare?: Readonly<Record<string, ContentPrepare>>;
+  /**
+   * What a dispatch announced to an AI seat (N6b), as news for its next request: the AI players (`src/ai/`) keep it.
+   * Never at the end, which is {@link onAiEnded}'s.
+   */
+  onAiNews?: (gameId: number, seat: number, news: News[]) => void;
+  /** A game with AI seats is over, finished or ended early: what the AI service is told (`POST /v1/games/:id/end`). */
+  onAiEnded?: (gameId: number, end: AiGameEnd) => void;
 }
 
 /** What the parts call back on the facade ({@link GameRunner}). */
@@ -108,6 +117,7 @@ export class Runtime {
   deadlines!: Deadlines;
   intro!: IntroOutro;
   render!: Render;
+  ai!: AiView;
 
   constructor(
     readonly o: RunnerOptions,

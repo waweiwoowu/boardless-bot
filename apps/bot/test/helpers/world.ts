@@ -8,6 +8,7 @@ import {openStore, type Store} from '../../src/store/database.js';
 import {langFor} from '../../src/copy/i18n.js';
 import {MemoryTransport, type MemoryMessage} from '../../src/transport/memory.js';
 import type {WordLlm} from '../../src/words/pool.js';
+import type {AiStub} from './ai-stub.js';
 import {OWNER_ID, testConfig} from './config.js';
 
 /** 2026-10-02 12:00 in Taipei. */
@@ -47,6 +48,8 @@ export interface WorldOptions {
   outro?: boolean;
   /** 誰是臥底's word generator (6b): a mock LLM — none by default, the static list only. */
   wordLlm?: WordLlm;
+  /** The AI service (N6b): a stub — none by default, so no AI players. Asked without a debounce. */
+  ai?: AiStub;
 }
 
 /**
@@ -76,9 +79,12 @@ export function world(opts: WorldOptions = {}) {
     outbox: {now: () => scheduler.now(), sleep: () => Promise.resolve()},
     ...(opts.backupDir ? {backupDir: opts.backupDir, build: '0.1.0+test'} : {}),
     ...(opts.wordLlm ? {wordLlm: opts.wordLlm} : {}),
+    ...(opts.ai ? {aiClient: opts.ai, aiDebounceMs: 0} : {}),
   });
   const transport = opts.transport ?? new MemoryTransport();
   core.outbox.attach(transport);
+  // As index.ts does at boot: the AI profiles, asked in the background (the first `settle` has them).
+  void core.ai?.profiles.refresh();
 
   const seen = (who: Person) =>
     core.store.users.seen(
@@ -96,10 +102,12 @@ export function world(opts: WorldOptions = {}) {
     };
   };
 
-  /** Run what is due (fake players, deadlines) and deliver everything queued, until nothing moves. */
+  /** Run what is due (fake players, deadlines, AI seats) and deliver everything queued, until nothing moves. */
   const settle = async (): Promise<void> => {
     for (let i = 0; i < 200; i++) {
       await core.outbox.drain();
+      // An AI seat's answer from the stub: a resolved promise, whose handlers run before the next macrotask.
+      await new Promise((resolve) => setImmediate(resolve));
       if (scheduler.runDue() === 0) {
         await core.outbox.drain();
         return;
@@ -151,9 +159,24 @@ export function world(opts: WorldOptions = {}) {
     return id == null ? undefined : core.store.tables.get(id);
   };
 
+  /** Move the clock on, running what falls due (AI seats' answers included), then settle. */
+  const advance = async (ms: number): Promise<void> => {
+    const until = scheduler.now() + ms;
+    // Step by step: an answer that arrives on the way sets a timer of its own inside the window.
+    for (;;) {
+      await settle();
+      const next = scheduler.nextAt();
+      if (next === undefined || next > until) break;
+      scheduler.advance(next - scheduler.now());
+    }
+    scheduler.advance(until - scheduler.now());
+    await settle();
+  };
+
   return {
     ...core,
     config,
+    advance,
     transport,
     scheduler,
     logs,

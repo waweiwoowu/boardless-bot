@@ -319,6 +319,11 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   property covering the request an AI seat would be sent; 1,015 tests. Nothing in the bot uses it yet. Merged as PR #63.
 - **The night's ⏰** (2026-12-03, `fix/werewolf-night-deadline`): the Werewolf leak N6a's secrecy test turned up, a
   one-part night stretched only for a witch still to act, now stretched for everyone once the wolves decide late.
+- **N6b** (2026-12-04, `feat/ai-seats`): the bot's side of AI players against a stub service — schema v7, an AI seat
+  rendered as an audience whose screens go to the AI service, asked when the game waits on it and played by the game's
+  fallback when it can't answer, its news and table talk (Q85), the host's 🤖 AI 玩家 with Q70's limits, `/admin ai`
+  and each profile's results (Q71), `/health`'s `ai`; fake players moved to 🎲; a thirteenth golden transcript;
+  1,058 tests.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
@@ -372,4 +377,5 @@ Node pin; **961** in 58 once the console was retired (0.2.0's N1: its eight test
 twelve golden transcripts moved into the bot's); **972** with the dependency rules (N3), the same after N4's split,
 which changed no test; **973** in 60 files with N5 (the view check's own test; `@boardless/llm` took 22 from
 wordgen and the bot); **1,015** in 64 with N6a (the contract's 37, the engine's one, the games' three, and rule 6 no
-longer skipped).
+longer skipped); **1,058** in 66 with N6b (`ai` 21, `ai-lobby` 11, `admin` 3, `config` 3, `store-tables` 2, `store`
+and `health` one each, and the thirteenth transcript).

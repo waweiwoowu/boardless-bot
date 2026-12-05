@@ -1,5 +1,6 @@
 import {Bot} from 'grammy';
 import {join} from 'node:path';
+import {HttpAiClient} from './ai/client.js';
 import {buildInfo, buildLabel, gitRevision, type BuildInfo} from './ops/build-info.js';
 import {loadConfig, type BotConfig} from './config.js';
 import {buildCore} from './app/core.js';
@@ -35,6 +36,16 @@ function envFileLine(env: EnvLoadResult, config: BotConfig): string {
     : 'none (the container env comes from compose)';
 }
 
+/** The banner's AI line (N6b): the service's address (local only, Q69) and its limits, or why there is none. */
+function aiLine(config: BotConfig): string {
+  if (!config.aiServiceUrl) return 'off (AI_SERVICE_URL unset): no AI players';
+  const [min, max] = config.aiThinkMs;
+  return (
+    `${config.aiServiceUrl}, ${config.aiTimeoutMs} ms an answer, ${config.aiMaxConcurrent} at once, ` +
+    `think ${min}-${max} ms`
+  );
+}
+
 /** The banner's heartbeat line: the monitor's host only — the URL's path is what lets anyone ping it. */
 function heartbeatLine(config: BotConfig): string {
   if (!config.heartbeatUrl) return 'off (HEARTBEAT_URL unset)';
@@ -66,6 +77,7 @@ function bootBanner(env: EnvLoadResult, config: BotConfig, build: BuildInfo): st
       `idle game end ${config.gameIdleAbortHours} h, outbox ${config.outboxMaxCallsPerSec}/s`,
     `  backups  : ${join(config.dataDir, 'backups')}, nightly from 04:00, kept ${config.backupKeepDays} days`,
     `  words    : ${wordLlmLine(config)}`,
+    `  ai       : ${aiLine(config)}`,
     `  heartbeat: ${heartbeatLine(config)}`,
   ].join('\n');
 }
@@ -122,6 +134,8 @@ async function main(): Promise<void> {
     build: buildLabel(build),
     startedAt: Date.now(),
     ...(wordLlm ? {wordLlm, wordPoolState: join(config.dataDir, 'word-pool.json')} : {}),
+    // The AI service (N6b), built here only: the tests hand the core a stub.
+    ...(config.aiServiceUrl ? {aiClient: new HttpAiClient(config.aiServiceUrl)} : {}),
   });
   const {store, metrics, runner, outbox, tables} = core;
   log(
@@ -132,6 +146,8 @@ async function main(): Promise<void> {
         .join(', ') || 'none'
     }` + (core.dev ? '; dev tools on (fake players, /dev)' : ''),
   );
+  // The AI profiles the AI service offers (N6b), asked now for the lobby's 🤖 menu, in the background.
+  void core.ai?.profiles.refresh();
   for (const {game, images} of core.assets.counts()) log(`images: ${game} ${images}`);
   // Role art from ART_DIR (20261012_role-images 04 §7): the roles with pictures, what is kept for later, what was left
   // out — files and folders, never seats.
@@ -177,6 +193,11 @@ async function main(): Promise<void> {
     maintenance: tables.isPaused(),
     lastBackupAt: core.backups?.list()[0]?.at ?? null,
   });
+  // AI players (N6b): the switch, the service, its profiles, the seats.
+  if (core.ai) {
+    const ai = core.ai;
+    health.state.ai = () => ai.status();
+  }
   log(`/health listening on ${healthHost(config) ?? '*'}:${config.healthPort}`);
 
   let bot: Bot<BotContext> | undefined;
@@ -201,6 +222,8 @@ async function main(): Promise<void> {
     if (bot) await bot.stop().catch(() => {});
     clearInterval(sweeps);
     runner.stop();
+    // AI seats' requests in flight are cancelled: a restart asks every waiting seat again.
+    core.ai?.stop();
     // The word pool's call in flight is cancelled, and nothing is written after the database closes.
     core.pool?.stop();
     // What was committed is in the database; give the messages already queued a moment to go out.

@@ -36,6 +36,17 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **`@boardless/ai-protocol`, the contract between the bot and the AI service** (`feat/ai-protocol`, N6a): requests and
   answers as zod schemas and as JSON Schema (`schema/v1.json`), what an AI seat sees (`observe()`), the answer's schema
   for an LLM, and the request in each game's secrecy property (`assertHidden`'s `see`). No player sees a difference.
+- **AI players, the bot's side** (`feat/ai-seats`, N6b): with an AI service (`AI_SERVICE_URL`, a local address only),
+  the host of an online table seats AI players from 🤖 AI 玩家 on the lobby card, a `🤖 +1` per AI profile offered in
+  this environment, up to the table's seats and `AI_MAX_SEATS` across the bot. An AI seat reads exactly what a person
+  in it would, in the host's language; it is asked for its move when the game waits on it, outside any handler, and
+  its move lands after a think time drawn from the game's seed, never its role. With no move in time, three refusals
+  or the service down, the game's fallback plays its turn. It hears table talk and may answer, but two AI seats alone
+  fall silent; every lobby card says the AI players read the chat. The owner's `/admin ai off` switches them off (in
+  memory); `/admin` shows the service, the seats and each profile's results by role; `/health` gains `ai`. The log
+  says when a seat was asked and answered, never what it saw, picked or said. **Schema v7** (`seats.ai_profile`,
+  `game_players.ai_profile`): a rollback can't cross it. A new key, `AI_MAX_SEATS` (12). Until N7's service runs,
+  `AI_SERVICE_URL` stays unset and nothing changes for players.
 
 ### Changed
 
@@ -114,6 +125,9 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **`GameRunner` and `TableService` split into parts (`refactor/runner-and-tables`, N4)** behind the same facades:
   `runtime/render.ts`, `intro-outro.ts`, `deadlines.ts`, `recovery.ts`, `role-image.ts`, `dev.ts`; `tables/menus.ts`,
   `host.ts`, `talk.ts`, `names.ts`, `dev/lobby.ts`, `words/ratings.ts`. Nothing a player sees changed.
+- **Fake players are 🎲, AI players 🤖** (N6b): the dev tools' fake players' names and a nameless seat's mark moved to
+  the die (dev only), and `/admin`'s word-generator line to 🧠. In dev the owner's 🤖 AI 玩家 menu adds fakes too
+  (🎲 假玩家（測試）+1), with or without an AI service.
 - **Each game's view in its own module (N5):** `src/view.ts` in 阿瓦隆, 狼人殺 and 誰是臥底, the view's type beside
   it: what a seat sees, and what an AI seat will be sent.
 - **A standing grant for coding sessions** (`docs/agent-grant`, G1 of the guides audit): `AGENTS.md`'s "Git workflow"

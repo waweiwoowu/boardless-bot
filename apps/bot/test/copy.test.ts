@@ -28,6 +28,7 @@ describe('the tables’ copy', () => {
       'channelTable',
       'stepDown',
       'stepUp',
+      'aiAddButton',
     ]);
     for (const [name, text] of all('en')) {
       expect(text, name).not.toMatch(cjk);

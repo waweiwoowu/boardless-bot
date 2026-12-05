@@ -18,6 +18,16 @@ export interface StandingRow {
   wins: number;
 }
 
+/** One AI profile's results in one role (Q71): finished games, and those won. */
+export interface ProfileResultRow {
+  /** With its version: `werewolf.steady@3`. */
+  ai_profile: string;
+  game_type: string;
+  role: string | null;
+  games: number;
+  wins: number;
+}
+
 /**
  * The statistics queries (08 §4, §5): a player's finished games, the people they play with most, and the
  * leaderboard among the people they have shared a table with (08 §6: nobody else's numbers). Only finished games
@@ -90,6 +100,23 @@ export class StatsRepo {
          LIMIT ?`,
       )
       .all(userId, userId, gameType, minGames, limit) as StandingRow[];
+  }
+
+  /**
+   * Each AI profile's results by role (Q71, 04 §11): the AI seats of finished games, a version apart from another —
+   * the numbers from real games, for the owner's `/admin`. A seat that left has no result, as a person's.
+   */
+  aiResults(): ProfileResultRow[] {
+    return this.db
+      .prepare(
+        `SELECT gp.ai_profile AS ai_profile, gp.game_type AS game_type, gp.role AS role,
+                count(*) AS games, coalesce(sum(gp.won), 0) AS wins
+         FROM game_players gp JOIN games g ON g.id = gp.game_id AND g.status = 'finished'
+         WHERE gp.ai_profile IS NOT NULL AND gp.won IS NOT NULL
+         GROUP BY gp.ai_profile, gp.game_type, gp.role
+         ORDER BY gp.ai_profile, games DESC, gp.role`,
+      )
+      .all() as ProfileResultRow[];
   }
 
   /** How many finished games of one kind the user has: for "you need 5 to be ranked". */

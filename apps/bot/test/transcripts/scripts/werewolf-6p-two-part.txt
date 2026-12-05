@@ -17,16 +17,16 @@
 :tap 看好了
 # The first part: the fakes picked and confirmed at once (the fake wolf 6 picked 3 and waits for the owner).
 :tap 看身分
-:tap 3 🤖 小美
+:tap 3 🎲 小美
 :tap 看身分
 # The owner takes the witch's seat; seat 1 plays on as a fake and confirms the pack's 3: the second part opens.
 /dev as 4
 /table
 :tap 看身分
-:tap 3 🤖 小美
+:tap 3 🎲 小美
 :tap ✅ 確定
 :tap 看身分
-:tap 5 🤖 Nova
+:tap 5 🎲 Nova
 :tap 看身分
 :tap ✅ 確定
 :tap 看身分

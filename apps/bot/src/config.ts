@@ -92,6 +92,20 @@ export interface BotConfig {
    */
   heartbeatUrl: string | undefined;
   heartbeatIntervalSeconds: number;
+  // --- AI players (0.2.0's N6b, 04 §9, §11) ---
+  /**
+   * The AI service's root (`apps/ai`, N7), on this machine or network only (Q69); unset ⇒ no AI players. A compose
+   * service's name (`http://boardless-ai:<port>`) counts as local.
+   */
+  aiServiceUrl: string | undefined;
+  /** How long the bot waits for one answer at most (and never past 5 s before the prompt's deadline). */
+  aiTimeoutMs: number;
+  /** Requests in flight to the AI service at once, across the bot; the rest queue, prompts before news. */
+  aiMaxConcurrent: number;
+  /** An AI seat's think time, drawn per move from `[min, max]` ms (04 §8: never by role). `AI_THINK_MS=3000-9000`. */
+  aiThinkMs: [number, number];
+  /** AI seats at open tables across the bot at most (Q70: low at first); a host is told when it is reached. */
+  aiMaxSeats: number;
 }
 
 /** Read one of a fixed set of values, failing loudly on a typo rather than silently picking a default. */
@@ -183,8 +197,14 @@ function isDriveRootedPath(p: string): boolean {
   return /^[\\/](?![\\/])/.test(p);
 }
 
-/** A local LLM server's base URL (http or https, an `isLocalHost` host: `@boardless/llm`), or undefined when unset. */
-function localUrlEnv(name: string): string | undefined {
+/**
+ * A local server's URL (http or https, an `isLocalHost` host: `@boardless/llm`), or undefined when unset: the local
+ * LLMs' (Q50) and the AI service's (Q69). `why` ends the refusal of an address that isn't local.
+ */
+function localUrlEnv(
+  name: string,
+  why = 'the word generator uses local LLMs only (a primary and a fallback on this network, Q50)',
+): string | undefined {
   const raw = process.env[name]?.trim();
   if (!raw) return undefined;
   let url: URL;
@@ -197,12 +217,29 @@ function localUrlEnv(name: string): string | undefined {
     throw new Error(`Invalid ${name}: expected an http:// or https:// URL, got "${raw}"`);
   }
   if (!isLocalHost(url.hostname)) {
-    throw new Error(
-      `Invalid ${name}: ${url.hostname} is not a local address — the word generator uses local LLMs only ` +
-        '(a primary and a fallback on this network, Q50)',
-    );
+    throw new Error(`Invalid ${name}: ${url.hostname} is not a local address — ${why}`);
   }
   return raw;
+}
+
+/** Two whole numbers `min-max` (or one, for both) within `[lo, hi]`, the first no greater than the second. */
+function rangeEnv(
+  name: string,
+  fallback: [number, number],
+  lo: number,
+  hi: number,
+): [number, number] {
+  const raw = process.env[name]?.trim();
+  if (raw === undefined || raw === '') return fallback;
+  const m = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(raw);
+  const min = m ? Number(m[1]) : Number.NaN;
+  const max = m ? Number(m[2] ?? m[1]) : Number.NaN;
+  if (!(min >= lo && max <= hi && min <= max)) {
+    throw new Error(
+      `Invalid ${name}: expected min-max, whole numbers from ${lo} to ${hi}, got "${raw}"`,
+    );
+  }
+  return [min, max];
 }
 
 /** One word-generator endpoint from its keys (`WORDGEN_LLM` or `WORDGEN_LLM_FALLBACK`): a URL needs its model. */
@@ -329,5 +366,13 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
     wordgenPoolTarget: intEnv('WORDGEN_POOL_TARGET', 10, 0, 100),
     heartbeatUrl: httpsUrlEnv('HEARTBEAT_URL'),
     heartbeatIntervalSeconds: intEnv('HEARTBEAT_INTERVAL_SECONDS', 60, 30, 3600),
+    aiServiceUrl: localUrlEnv(
+      'AI_SERVICE_URL',
+      'the AI service runs on this machine or network only (Q69)',
+    ),
+    aiTimeoutMs: intEnv('AI_TIMEOUT_MS', 30_000, 1_000, 300_000),
+    aiMaxConcurrent: intEnv('AI_MAX_CONCURRENT', 4, 1, 64),
+    aiThinkMs: rangeEnv('AI_THINK_MS', [3_000, 9_000], 0, 60_000),
+    aiMaxSeats: intEnv('AI_MAX_SEATS', 12, 1, 500),
   };
 }
