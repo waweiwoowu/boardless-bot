@@ -16,6 +16,7 @@
     "format:check": "prettier --check .",
     "docs:check": "node scripts/docs/check-links.mjs",
     "dev": "tsx watch --clear-screen=false apps/bot/src/index.ts",
+    "ai:dev": "tsx watch --clear-screen=false apps/ai/src/index.ts",
     "env:check": "node scripts/check/env-check.mjs",
     "db:reset": "tsx scripts/dev/db-reset.ts",
     "stats:rebuild": "tsx apps/bot/src/cli/stats-rebuild.ts",

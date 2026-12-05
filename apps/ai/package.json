@@ -1,0 +1,28 @@
+{
+  "name": "ai",
+  "version": "0.2.0",
+  "private": true,
+  "description": "The AI service: plays the bot's AI seats over @boardless/ai-protocol — the AI profiles, /v1/act, /health, the LLM providers, the arena.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@boardless/ai-protocol": "workspace:*",
+    "@boardless/engine": "workspace:*",
+    "@boardless/llm": "workspace:*",
+    "dotenv": "^18.0.5"
+  },
+  "devDependencies": {
+    "vite": "^8.3.2",
+    "vitest": "^5.0.3"
+  }
+}

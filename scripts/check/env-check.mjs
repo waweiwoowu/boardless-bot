@@ -18,6 +18,10 @@ const PAIRS = [
   ['.env', '.env.example'],
   ['.env.staging', '.env.staging.example'],
   ['.env.production', '.env.production.example'],
+  // The AI service's own files (apps/ai): never the bot's, which hold its token.
+  ['.env.ai', '.env.ai.example'],
+  ['.env.ai.staging', '.env.ai.staging.example'],
+  ['.env.ai.production', '.env.ai.production.example'],
 ];
 
 /** The KEY names of the `KEY=value` lines of a dotenv file; comments and blank lines are skipped. */

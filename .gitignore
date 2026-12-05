@@ -30,6 +30,9 @@ data/
 !.env.example
 !.env.staging.example
 !.env.production.example
+!.env.ai.example
+!.env.ai.staging.example
+!.env.ai.production.example
 config/
 
 # Claude Code: personal notes and settings stay on each PC (the shared ones are CLAUDE.md and .claude/settings.json)
