@@ -210,6 +210,39 @@ export function arenaPlayers(
   };
 }
 
+export interface ArenaRun extends Omit<ArenaGame, 'seats' | 'seed'> {
+  /** Who sits, in order before each game's shuffle ({@link seatMix}). */
+  seats: readonly ArenaSeat[];
+  games: number;
+  /** Game `n` (from 1) plays seed `<seed>-<n>`, its seats shuffled by it. */
+  seed: string;
+  /** After each game: its record, or why it failed. */
+  onGame?: (n: number, done: GameRecord | Error) => void;
+}
+
+/** A run of games, one after the other; a game that fails is named, and the run goes on. */
+export async function runArena(
+  run: ArenaRun,
+): Promise<{records: GameRecord[]; failed: Array<{seed: string; error: string}>}> {
+  const {games, seed: base, onGame, seats: order, ...table} = run;
+  const records: GameRecord[] = [];
+  const failed: Array<{seed: string; error: string}> = [];
+  for (let n = 1; n <= games; n++) {
+    const seed = `${base}-${n}`;
+    const seats = deriveRng(seed, 'seats').shuffle(order);
+    try {
+      const record = await playGame({...table, seats, seed});
+      records.push(record);
+      onGame?.(n, record);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      failed.push({seed, error: error.message});
+      onGame?.(n, error);
+    }
+  }
+  return {records, failed};
+}
+
 interface Turn {
   step: number;
   attempt: number;

@@ -44,6 +44,19 @@ export function serviceImportsTheBot(tree: Map<string, string>): string[] {
   return out;
 }
 
+/** The entry points: they alone build an LLM's clients (the root's rule: so no test reaches a server). */
+const ENTRY_POINTS = new Set(['src/index.ts', 'src/arena/cli.ts']);
+
+/** A file that isn't an entry point and builds an LLM's clients: `buildLlm`, the OpenAI SDK, `FailoverLlm`. */
+export function buildsClients(tree: Map<string, string>): string[] {
+  return [...tree]
+    .filter(([file]) => !ENTRY_POINTS.has(file))
+    .filter(([, text]) =>
+      /\bbuildLlm\s*\(|\bnew FailoverLlm\b|\bopenAiEndpoint\s*\(|from\s+['"]openai['"]/.test(text),
+    )
+    .map(([file]) => `${file} builds an LLM's clients`);
+}
+
 function sources(dir: string, base = ''): Map<string, string> {
   const out = new Map<string, string>();
   for (const name of readdirSync(dir)) {
@@ -72,6 +85,12 @@ describe('the AI service’s dependency rules, on the real tree', () => {
     expect(tree.size).toBeGreaterThan(5);
     expect(serviceImportsTheBot(tree)).toEqual([]);
   });
+
+  it('builds an LLM’s clients in its entry points only: the service’s and the arena’s', () => {
+    const tree = sources(src);
+    expect(buildsClients(tree)).toEqual([]);
+    for (const entry of ENTRY_POINTS) expect(tree.get(entry)).toMatch(/\bbuildLlm\s*\(/);
+  });
 });
 
 describe('the rules, on a planted tree (each one fires)', () => {
@@ -99,5 +118,18 @@ describe('the rules, on a planted tree (each one fires)', () => {
       'src/core/b.ts imports better-sqlite3',
       'src/c.ts imports ../../bot/src/log.js, outside apps/ai',
     ]);
+  });
+
+  it('an LLM’s clients', () => {
+    expect(
+      buildsClients(
+        new Map([
+          ['src/index.ts', 'const llm = buildLlm(config, opts);'],
+          ['src/core/a.ts', 'const llm = buildLlm(config, opts);'],
+          ['src/b.ts', "import OpenAI from 'openai';"],
+          ['src/c.ts', 'import {buildLlm, type LlmProvider} from "@boardless/llm";'],
+        ]),
+      ),
+    ).toEqual(["src/core/a.ts builds an LLM's clients", "src/b.ts builds an LLM's clients"]);
   });
 });
