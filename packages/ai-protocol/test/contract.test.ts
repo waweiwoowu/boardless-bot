@@ -164,6 +164,10 @@ describe('the other messages', () => {
       llms: [{model: 'm', ok: true}],
     };
     expect(Health.parse({...health, prompt: 'a secret'})).toEqual(health);
+    // N7: what runs and which LLM provider, optional (a field added: a minor change).
+    const named = {...health, node: '24.22.2', appEnv: 'staging', provider: 'openai'};
+    expect(Health.parse(named)).toEqual(named);
+    expect(Health.safeParse({...health, appEnv: 'production'}).success).toBe(false);
     expect(ErrorResponse.parse({error: 'busy', detail: 'a secret'})).toEqual({error: 'busy'});
     expect(ErrorResponse.safeParse({error: 'seat 4 is a wolf'}).success).toBe(false);
   });

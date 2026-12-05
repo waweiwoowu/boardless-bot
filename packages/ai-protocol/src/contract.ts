@@ -221,7 +221,16 @@ export const Health = z.object({
   status: z.enum(['ok', 'degraded']),
   version: z.string(),
   revision: z.string().optional(),
+  node: z
+    .string()
+    .optional()
+    .describe('the Node it runs on: CI’s boot check compares it with .nvmrc'),
+  appEnv: z.enum(['dev', 'staging', 'prod']).optional(),
   games: z.int().min(0).describe('the games it remembers'),
+  provider: z
+    .string()
+    .optional()
+    .describe('the LLM provider its config names (openai, mock); absent: none'),
   llms: z.array(z.object({model: z.string(), ok: z.boolean()})).describe('[]: none configured'),
 });
 export type Health = z.infer<typeof Health>;
