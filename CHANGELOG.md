@@ -47,6 +47,17 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   says when a seat was asked and answered, never what it saw, picked or said. **Schema v7** (`seats.ai_profile`,
   `game_players.ai_profile`): a rollback can't cross it. A new key, `AI_MAX_SEATS` (12). Until N7's service runs,
   `AI_SERVICE_URL` stays unset and nothing changes for players.
+- **The AI service, `apps/ai`** (`feat/ai-service`, N7): the process that plays AI seats, its own image
+  (`boardless-ai`) beside the bot's in compose, deployed, tagged and rolled back with it by the launchers. It offers a
+  **baseline** AI player per game (each game's fake-player moves, read from what the seat sees) in dev and staging
+  only, so prod's hosts see no 🤖 until N8's first LLM player. Its LLM is its own config's (`AI_LLM_*` in its own
+  `.env.ai*`, never the bot's file): `openai`, a server on this network only, in every environment, or `mock`, dev
+  only. Each seat's memory is its own and in memory only; its log says ids, profiles, times and tokens, never what a
+  seat saw or the LLM wrote. Compose pins the bot's `AI_SERVICE_URL` (`http://boardless-ai:8091`), so it leaves the
+  staging and prod templates; the AI service's `/health` is on `127.0.0.1:18092` (prod) and `:18093` (staging).
+  **The arena** (`pnpm --filter ai arena`) plays AI players in whole games without the bot and reports their numbers.
+  **`@boardless/llm`** gains the providers, `think` per call and the tokens a call cost. CI builds and boots both
+  images, the bot reaching the AI service.
 
 ### Changed
 
