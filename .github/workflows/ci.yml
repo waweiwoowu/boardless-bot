@@ -1,6 +1,7 @@
 # CI: one job, `verify`, whose first step plans the run from the files it changes (.github/scripts/ci-plan.mjs) and
-# whose other steps run only what the plan asks for: the prod image's build (in the background) and boot, the install,
-# build, typecheck, tests and Prettier. Nothing here needs a secret: no bot token, no LLM, no push to any registry.
+# whose other steps run only what the plan asks for: the prod images' builds (the bot's and the AI service's, in the
+# background) and boot, the install, build, typecheck, tests and Prettier. Nothing here needs a secret: no bot token,
+# no LLM, no push to any registry.
 # The repo is private, so every Actions minute counts against the account's monthly allowance, and GitHub bills each
 # job rounded up to a whole minute: one job instead of three saves a minute or two on every run. The planner fails
 # open: a manual run, no diff, an unknown file, a git error or a crash all mean "check everything". What each changed
@@ -51,9 +52,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/ci-plan.mjs
 
-      # Started before the install so that its ~50 s overlap the Node checks; "Finish the image" waits for it.
+      # Started before the install so that the builds overlap the Node checks; "Finish the images" waits for them.
       - id: image
-        name: Start the image build (in the background)
+        name: Start the images' builds (in the background)
         if: steps.plan.outputs.image == 'true'
         run: bash .github/scripts/image.sh start
 
@@ -62,7 +63,7 @@ jobs:
       - if: steps.plan.outputs.node == 'true'
         uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc # the image's Node, to the patch (apps/bot/Dockerfile's FROM)
+          node-version-file: .nvmrc # the images' Node, to the patch (the FROM lines of both Dockerfiles)
           cache: pnpm
       - id: install
         if: steps.plan.outputs.node == 'true'
@@ -92,7 +93,7 @@ jobs:
         if: ${{ !cancelled() && steps.plan.outputs.guard == 'true' }}
         run: node --test .claude/hooks/git-guard.test.mjs
 
-      - name: Finish the image, boot it and read /health
+      - name: Finish the images, boot them and read both /health
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}
         run: bash .github/scripts/image.sh finish
 
