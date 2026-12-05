@@ -1,13 +1,16 @@
 import {Profile} from '@boardless/ai-protocol';
 import type {AppEnv} from '@boardless/llm';
 import type {CatalogEntry} from './core/player.js';
+import {AVALON_BASELINE} from './games/avalon/baseline.js';
+import {SPY_BASELINE} from './games/spy/baseline.js';
+import {WEREWOLF_BASELINE} from './games/werewolf/baseline.js';
 
 /**
  * The catalog (0.2.0's 03 §5): which AI players exist, for which game, in which environments. A profile is offered
  * where its `environments` list this service's `APP_ENV`, and one that needs an LLM only when the config names one;
  * the bot offers what it lists, in its own environment (Q70).
  */
-export const PROFILES: CatalogEntry[] = [];
+export const PROFILES: CatalogEntry[] = [SPY_BASELINE, AVALON_BASELINE, WEREWOLF_BASELINE];
 
 /** The bot carries a profile's own name in a button (`p_<name>`): at most this long. */
 const NAME_MAX = 30;

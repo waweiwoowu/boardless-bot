@@ -32,9 +32,21 @@ importers:
       '@boardless/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@boardless/game-avalon':
+        specifier: workspace:*
+        version: link:../../packages/game-avalon
+      '@boardless/game-spy':
+        specifier: workspace:*
+        version: link:../../packages/game-spy
+      '@boardless/game-werewolf':
+        specifier: workspace:*
+        version: link:../../packages/game-werewolf
       '@boardless/llm':
         specifier: workspace:*
         version: link:../../packages/llm
+      '@boardless/wordgen':
+        specifier: workspace:*
+        version: link:../../packages/wordgen
       dotenv:
         specifier: ^18.0.5
         version: 18.0.5

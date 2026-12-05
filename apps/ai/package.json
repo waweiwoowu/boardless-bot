@@ -18,7 +18,11 @@
   "dependencies": {
     "@boardless/ai-protocol": "workspace:*",
     "@boardless/engine": "workspace:*",
+    "@boardless/game-avalon": "workspace:*",
+    "@boardless/game-spy": "workspace:*",
+    "@boardless/game-werewolf": "workspace:*",
     "@boardless/llm": "workspace:*",
+    "@boardless/wordgen": "workspace:*",
     "dotenv": "^18.0.5"
   },
   "devDependencies": {
