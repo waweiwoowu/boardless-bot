@@ -24,6 +24,20 @@ export interface LlmRequest {
   temperature?: number;
   max_tokens?: number;
   response_format?: JsonSchemaFormat;
+  /**
+   * Let the model think before it answers, for this call only (Q83): sent as Qwen3's
+   * `chat_template_kwargs.enable_thinking`, over the endpoint's own setting. Unset: the endpoint's setting (thinking
+   * off for Qwen3: `OpenAiServer.disableThinking`). Never a field of the body itself.
+   */
+  think?: boolean;
+}
+
+/** What a server says a completion cost, in its own words (OpenAI's `usage`); each part only when it reports it. */
+export interface CompletionUsage {
+  prompt_tokens?: number | null;
+  completion_tokens?: number | null;
+  prompt_tokens_details?: {cached_tokens?: number | null} | null;
+  completion_tokens_details?: {reasoning_tokens?: number | null} | null;
 }
 
 /** The part of a completion a caller reads. */
@@ -34,6 +48,8 @@ export interface LlmCompletion {
     message: {content?: string | null};
     finish_reason?: string | null;
   }>;
+  /** What it cost (`usageOf` reads it). */
+  usage?: CompletionUsage | null;
 }
 
 /** Per-call options. `signal` cancels the HTTP request (a custom theme's wait, the bot shutting down). */
@@ -242,12 +258,30 @@ function send(
   request: LlmRequest,
   opts?: LlmCallOptions,
 ): Promise<LlmCompletion> {
+  // `think` is ours, not the server's: it becomes the template's switch, over the endpoint's own.
+  const {think, ...body} = request;
+  const extraBody = think === undefined ? endpoint.extraBody : thinking(endpoint.extraBody, think);
   return Promise.resolve(
     endpoint.client.chat.completions.create(
-      {...request, model: endpoint.model, ...endpoint.extraBody},
+      {...body, model: endpoint.model, ...extraBody},
       opts?.signal ? {signal: opts.signal} : undefined,
     ),
   );
+}
+
+/** An endpoint's extra body fields with Qwen3's thinking switched for one call (01 L18; Q83's `think`). */
+function thinking(
+  extraBody: Record<string, unknown> | undefined,
+  on: boolean,
+): Record<string, unknown> {
+  const kwargs = extraBody?.chat_template_kwargs;
+  return {
+    ...extraBody,
+    chat_template_kwargs: {
+      ...(typeof kwargs === 'object' && kwargs !== null ? kwargs : {}),
+      enable_thinking: on,
+    },
+  };
 }
 
 /** The fallback is the last resort: if it fails too, report both endpoints so the log shows the whole story. */
