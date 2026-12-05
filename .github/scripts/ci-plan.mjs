@@ -52,9 +52,13 @@ const FORMATTER = new Set([
   '.gitattributes',
   '.editorconfig',
 ]);
-// How the image is built: the build arguments come from image-tag.mjs, outside the image's context.
+// How the images are built: the build arguments come from image-tag.mjs, outside their context. `image` is both images,
+// the bot's and the AI service's (0.2.0's N7): they share the context and the builder stage, which builds every package,
+// so a file that changes one's build changes the other's but for apps/bot and apps/ai, and building the second after
+// the first reuses the shared layers.
 const IMAGE_BUILD = new Set([
   'apps/bot/Dockerfile',
+  'apps/ai/Dockerfile',
   '.dockerignore',
   'scripts/deploy/image-tag.mjs',
 ]);
@@ -67,9 +71,9 @@ const isDoc = (f) => f.endsWith('.md') || f.startsWith('.tasks/');
  */
 const TYPECHECKED_SCRIPTS = /^scripts\/(?:.+\.ts|tsconfig\.json)$/;
 const SCRIPTS_READER = 'bot';
-/** No check reads them: the launchers (scripts/<purpose>/*.bat) and the env templates. */
+/** No check reads them: the launchers (scripts/<purpose>/*.bat) and the env templates (.env.ai.staging.example too). */
 const readByNothing = (f) =>
-  /^scripts\/(?:[\w-]+\/)*[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)?\.example$/.test(f);
+  /^scripts\/(?:[\w-]+\/)*[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)*\.example$/.test(f);
 /** The git guard and its tests (node --test, no install): a change runs them, and Prettier on the files. */
 const isGuard = (f) => f.startsWith('.claude/hooks/');
 /** Only Prettier reads them: the other scripts, the compose files, Claude Code's shared settings and skills. */
@@ -258,7 +262,7 @@ function describe(plan) {
   if (plan.tests) parts.push(`tests: ${plan.tests}`);
   if (plan.format === 'all') parts.push('Prettier on every file');
   if (plan.format === 'files') parts.push(`Prettier on ${plan.formatFiles.length} file(s)`);
-  if (plan.image) parts.push('the image');
+  if (plan.image) parts.push('the images');
   if (plan.guard) parts.push("the git guard's tests");
   return parts.length ? parts.join(' · ') : 'nothing to check';
 }

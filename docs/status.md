@@ -11,7 +11,7 @@ own section to [history.md](history.md); nothing else repeats what is here. How 
 | | Now | Read from |
 |---|---|---|
 | Current release | **`v0.1.0`** (2026-11-02, on `0f6c444`): 阿瓦隆, 狼人殺 and 誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it ([release notes](release-notes/v0.1.0.md)) | `git tag`, [CHANGELOG.md](../CHANGELOG.md) |
-| The open cycle | **`0.2.0`**, opened 2026-11-03 (PR #36): every `package.json` reads `0.2.0` (all nine, `packages/ai-protocol` since N6a). It restructures the repository for two contributors ([CONTRIBUTING.md](../CONTRIBUTING.md); the owner builds alone since 2026-12-02), then adds **AI players** in their own service, `apps/ai` ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8) | the manifests |
+| The open cycle | **`0.2.0`**, opened 2026-11-03 (PR #36): every `package.json` reads `0.2.0` (all ten, `packages/ai-protocol` since N6a, `apps/ai` since N7). It restructures the repository for two contributors ([CONTRIBUTING.md](../CONTRIBUTING.md); the owner builds alone since 2026-12-02), then adds **AI players** in their own service, `apps/ai` ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8) | the manifests |
 | Its last pre-release | **`v0.2.0-alpha.1`** (2026-11-04, on `150b22f`): the restructure, N1–N5 — the console retired, the guides set for two contributors, the layout grouped, the two big classes split into parts, the views checked and in their own modules, `@boardless/llm`. Nothing a player sees | `git tag`, [releasing.md](releasing.md#current-release-and-the-cycle) |
 | The next tag | `v0.2.0-alpha.2`, after N6–N7: AI seats end to end, dev and staging only | [releasing.md](releasing.md#current-release-and-the-cycle) |
 
@@ -29,7 +29,7 @@ All on the owner's PC.
 
 | Gate | Now | Read from |
 |---|---|---|
-| The local gate | green on `feat/ai-seats` at `e7a6138` on 2026-12-04 (N6b): build, typecheck, test (**1,058 passed** in 66 files), format:check, docs:check, each exit 0. On `main`, last read at `d76180d` on 2026-11-23 (973 passed, 1 skipped) | the gate's exit codes |
+| The local gate | green on `feat/ai-service` at `61ab64f` on 2026-12-05 (N7): build, typecheck, test (**1,160 passed** in 79 files), format:check, docs:check, the planner's and the git guard's tests, each exit 0. On `main`, last read at `d76180d` on 2026-11-23 (973 passed, 1 skipped) | the gate's exit codes |
 | CI (`verify`) | the last run **#89**, 2026-11-23, the push of PR #51's merge to `main`: success. A docs-only change starts no run; `pnpm docs:check` is local only | `gh run list` |
 | CI's minutes | the re-measurement of [20261102](../.tasks/analysis/20261102_ci-actions-minutes/00_overview.md) (Q53–Q58), due 2026-11-16, **not done**: its `records/` has nothing after 2026-11-02 | that folder's `records/` |
 
@@ -41,7 +41,7 @@ All on the owner's PC.
 | The external heartbeat | **off** (`HEARTBEAT_URL` unset): P7's H4–H5 deferred by the owner, 2026-11-02 | the boot banner (`heartbeat`) |
 | Maintenance mode | **off** | `/health` (`maintenance`) |
 | The invite gate (whitelist) | **off**, nobody blocked | the boot banner (`telegram`) |
-| AI players | **none**: prod runs `0.2.0-alpha.1`, from before N6b. From N6b on, none without `AI_SERVICE_URL`, and the owner's `/admin ai off` switches them off (in memory) | [deployment.md](deployment.md#ai-players-020) |
+| AI players | **none**: prod runs `0.2.0-alpha.1`, from before N6b, and no `boardless-ai` container. From N7's deploy on, the AI service runs beside the bot but offers no profile in prod until N8's first; the owner's `/admin ai off` switches them off (in memory) | [deployment.md](deployment.md#ai-players-020), `docker ps` |
 | The dev tools | **absent** in prod by two guards (`buildCore` doesn't build them, `loadConfig` refuses `DEV_FAKE_PLAYERS=true`) | the code, [AGENTS.md](../AGENTS.md#things-easy-to-get-wrong) |
 
 ## Next
@@ -50,8 +50,10 @@ All on the owner's PC.
    owner builds them alone, 20261103's Q83–Q85 decided on 2026-12-02 ([its overview](../.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md)).
    PR #62 merged the decisions; **N6a merged** (PR #63, `packages/ai-protocol`: nothing a player sees), and the
    Werewolf ⏰ leak it found is fixed (PR #64). **N6b merged** (PR #66, 2026-12-05: the bot's side of AI
-   players against a stub service, schema v7; nothing a player sees until `AI_SERVICE_URL` is set). **Next:** N7,
-   the AI service, then `v0.2.0-alpha.2`; N8, the first LLM player in prod.
+   players against a stub service, schema v7; nothing a player sees until `AI_SERVICE_URL` is set). **N7 built**
+   (2026-12-05, `feat/ai-service`: the AI service `apps/ai`, its baselines in dev and staging, the arena, its image
+   beside the bot's; its PR to review). **Next:** staging's AI check, then `v0.2.0-alpha.2`; N8, the first LLM player
+   in prod.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).

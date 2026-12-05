@@ -32,15 +32,20 @@ describe('.dockerignore', () => {
       '.tasks/x/00_overview.md',
       '.github/workflows/ci.yml',
       'apps/bot/test/app.test.ts',
+      'apps/ai/test/arena.test.ts',
       'packages/game-avalon/test/rules.test.ts',
       'apps/bot/test/transcripts/golden/avalon-5p.out',
       'art/avalon/roles/merlin/.gitkeep',
       'docs/role-art.md',
       'packages/engine/AGENTS.md',
+      'apps/ai/AGENTS.md',
       'README.md',
       'scripts/deploy/image-tag.mjs',
       'docker-compose.yml',
+      'docker-compose.staging.yml',
       '.env.production',
+      '.env.ai.production',
+      '.env.ai.staging.example',
       'data/boardless.db',
     ])
       assert.equal(out(f), true, f);
@@ -50,6 +55,9 @@ describe('.dockerignore', () => {
       'apps/bot/src/app/app.ts',
       'apps/bot/Dockerfile',
       'apps/bot/package.json',
+      'apps/ai/src/index.ts',
+      'apps/ai/Dockerfile',
+      'apps/ai/package.json',
       'packages/engine/src/contract.ts',
       'packages/game-avalon/assets/manifest.json',
       'packages/wordgen/src/pairs.zh-TW.json',
@@ -127,35 +135,38 @@ describe('what a changed file costs (05 §3.2)', () => {
       assert.equal(p.tests, '', f);
     }
   });
-  it('how the image is built: the image', () => {
+  it('how the images are built: the images', () => {
     assert.deepEqual(
-      ['apps/bot/Dockerfile', '.dockerignore', 'scripts/deploy/image-tag.mjs'].map((f) => [
-        f,
-        plan(f).image,
-        plan(f).tests,
-      ]),
+      [
+        'apps/bot/Dockerfile',
+        'apps/ai/Dockerfile',
+        '.dockerignore',
+        'scripts/deploy/image-tag.mjs',
+      ].map((f) => [f, plan(f).image, plan(f).tests]),
       [
         ['apps/bot/Dockerfile', true, ''],
+        ['apps/ai/Dockerfile', true, ''],
         ['.dockerignore', true, ''],
         ['scripts/deploy/image-tag.mjs', true, ''],
       ],
     );
+    assert.equal(plan('apps/ai/Dockerfile').reason, 'the images');
     assert.deepEqual(plan('scripts/deploy/image-tag.mjs').formatFiles, [
       'scripts/deploy/image-tag.mjs',
     ]);
   });
-  it('a package’s source: tests, Prettier on the file, the image', () => {
-    const p = plan('apps/bot/src/app/app.ts');
-    assert.equal(p.full, false);
-    assert.notEqual(p.tests, '');
-    assert.deepEqual(
-      [p.format, p.formatFiles, p.image],
-      ['files', ['apps/bot/src/app/app.ts'], true],
-    );
+  it('a package’s source: tests, Prettier on the file, the images', () => {
+    for (const f of ['apps/bot/src/app/app.ts', 'apps/ai/src/index.ts']) {
+      const p = plan(f);
+      assert.equal(p.full, false, f);
+      assert.notEqual(p.tests, '', f);
+      assert.deepEqual([p.format, p.formatFiles, p.image], ['files', [f], true], f);
+    }
   });
-  it('a package’s tests or its golden transcripts: tests, but not the image', () => {
+  it('a package’s tests or its golden transcripts: tests, but not the images', () => {
     for (const f of [
       'apps/bot/test/app.test.ts',
+      'apps/ai/test/arena.test.ts',
       'apps/bot/test/transcripts/golden/avalon-5p.out',
     ]) {
       const p = plan(f);
@@ -185,13 +196,21 @@ describe('what a changed file costs (05 §3.2)', () => {
         'scripts/deploy/staging-up.bat',
         '.env.example',
         '.env.staging.example',
+        '.env.ai.staging.example',
+        '.env.ai.production.example',
       ).reason,
       'nothing to check',
     );
-    const p = plan('docker-compose.yml', 'scripts/check/env-check.mjs', '.claude/settings.json');
+    const p = plan(
+      'docker-compose.yml',
+      'docker-compose.staging.yml',
+      'scripts/check/env-check.mjs',
+      '.claude/settings.json',
+    );
     assert.deepEqual([p.full, p.tests, p.format, p.image], [false, '', 'files', false]);
     assert.deepEqual(p.formatFiles, [
       'docker-compose.yml',
+      'docker-compose.staging.yml',
       'scripts/check/env-check.mjs',
       '.claude/settings.json',
     ]);
@@ -275,31 +294,39 @@ describe('the affected packages (05 §3.3)', () => {
   const tests = (...files) => [plan(...files).tests, plan(...files).filters];
   it('a package: its own tests and every dependent’s', () => {
     assert.deepEqual(tests('apps/bot/src/app/app.ts'), ['bot', '--filter bot']);
+    // The AI service (0.2.0's N7): no package depends on it, as on the bot.
+    assert.deepEqual(tests('apps/ai/src/index.ts'), ['ai', '--filter ai']);
     assert.deepEqual(tests('packages/wordgen/src/pick.ts'), [
-      '@boardless/wordgen bot',
-      '--filter @boardless/wordgen --filter bot',
+      '@boardless/wordgen ai bot',
+      '--filter @boardless/wordgen --filter ai --filter bot',
     ]);
-    assert.deepEqual(tests('packages/game-spy/test/rules.test.ts')[0], '@boardless/game-spy bot');
+    assert.deepEqual(
+      tests('packages/game-spy/test/rules.test.ts')[0],
+      '@boardless/game-spy ai bot',
+    );
   });
   it('the engine: every package but wordgen and llm, which don’t use it; with llm, all, without filters', () => {
     assert.equal(
       tests('packages/engine/src/contract.ts')[0],
-      '@boardless/ai-protocol @boardless/engine @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf bot',
+      '@boardless/ai-protocol @boardless/engine @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf ai bot',
     );
     // The games test that a request hides what they hide, and the bot's architecture test its rule 6 (0.2.0's N6a).
     assert.equal(
       tests('packages/ai-protocol/src/observe.ts')[0],
-      '@boardless/ai-protocol @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf bot',
+      '@boardless/ai-protocol @boardless/game-avalon @boardless/game-spy @boardless/game-werewolf ai bot',
     );
-    // llm's dependents are wordgen and the bot (0.2.0's N5): with the engine's, every package.
-    assert.equal(tests('packages/llm/src/failover.ts')[0], '@boardless/llm @boardless/wordgen bot');
+    // llm's dependents are wordgen, the bot (0.2.0's N5) and the AI service (N7): with the engine's, every package.
+    assert.equal(
+      tests('packages/llm/src/failover.ts')[0],
+      '@boardless/llm @boardless/wordgen ai bot',
+    );
     assert.deepEqual(tests('packages/engine/src/contract.ts', 'packages/llm/src/failover.ts'), [
       'all',
       '',
     ]);
     assert.equal(
       tests('packages/game-avalon/src/rules.ts', 'packages/wordgen/src/x.ts')[0],
-      '@boardless/game-avalon @boardless/wordgen bot',
+      '@boardless/game-avalon @boardless/wordgen ai bot',
     );
   });
   it('a registered test input: its readers and their dependents', () => {
@@ -385,6 +412,8 @@ describe('the workspace and ci.yml', () => {
     const byName = Object.fromEntries(repo.packages.map((p) => [p.name, p]));
     assert.equal(byName.bot.dir, 'apps/bot');
     assert.ok(byName.bot.deps.includes('@boardless/engine'));
+    assert.equal(byName.ai.dir, 'apps/ai');
+    assert.ok(byName.ai.deps.includes('@boardless/ai-protocol'));
     assert.deepEqual(byName['@boardless/engine'].deps, []);
     assert.ok(byName['@boardless/game-avalon'].deps.includes('@boardless/engine'));
   });

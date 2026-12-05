@@ -2,10 +2,12 @@
 
 All configuration is environment variables. Templates: [`.env.example`](../.env.example) (dev, the test bot),
 [`.env.staging.example`](../.env.staging.example) (Docker, the test bot) and
-[`.env.production.example`](../.env.production.example) (Docker, `@BoardlessBot`); `pnpm env:check` compares each
-env file with its template, by key name. **Never commit `.env*`** — only
-the `*.example` templates. The source of truth for parsing and defaults is
-[`apps/bot/src/config.ts`](../apps/bot/src/config.ts).
+[`.env.production.example`](../.env.production.example) (Docker, `@BoardlessBot`); the AI service (0.2.0's N7) has
+its own three, [`.env.ai.example`](../.env.ai.example), [`.env.ai.staging.example`](../.env.ai.staging.example) and
+[`.env.ai.production.example`](../.env.ai.production.example) ([below](#the-ai-service-020)). `pnpm env:check` compares
+each env file with its template, by key name. **Never commit `.env*`** — only the `*.example` templates. The source of
+truth for parsing and defaults is [`apps/bot/src/config.ts`](../apps/bot/src/config.ts), and for the AI service
+[`apps/ai/src/config.ts`](../apps/ai/src/config.ts).
 
 ## Where the env comes from
 
@@ -20,6 +22,9 @@ the `*.example` templates. The source of truth for parsing and defaults is
   `<repo>\data`.
 - The first log lines name the env file, the root and every resolved path, and never a token — so a wrong file
   shows at a glance, even when the boot then fails.
+- **The AI service reads its own file**, never `.env`: `.env.ai` on this machine (`AI_ENV_FILE` names another), and in
+  Docker compose's `.env.ai.staging` or `.env.ai.production` — optional: without one it runs with no LLM. The bot's
+  token never reaches it.
 
 ## Profiles: dev, staging, prod
 
@@ -60,8 +65,10 @@ It **warns** on the remaining crossovers: `APP_ENV=dev` with `DATA_DIR=/data` on
 `DATA_DIR` other than the `/data` volume, a test bot with `WHITELIST_ENABLED=false`, a token with no
 `OWNER_TELEGRAM_ID`, a word-generator primary with no fallback, and a model a server doesn't list.
 
-`pnpm env:check` compares `.env` and `.env.production` and `.env.staging` with their templates **by key
-name**, never values: a key the template has but the file lacks fails the check.
+`pnpm env:check` compares `.env`, `.env.production` and `.env.staging`, and the AI service's `.env.ai`,
+`.env.ai.staging` and `.env.ai.production`, with their templates **by key name**, never values: a key the template has
+but the file lacks fails the check; a key the file has and the template doesn't (`AI_SERVICE_URL` in a staging or prod
+file, from before compose pinned it) is only reported.
 
 ## Environment variables
 
@@ -139,7 +146,7 @@ fallback plays its turn ([0.2.0's 04 §9](../.tasks/analysis/20261103_restructur
 
 | Key | Default | What it does |
 |---|---|---|
-| `AI_SERVICE_URL` | _(unset)_ | The AI service's root (`apps/ai`, from 0.2.0's N7): on this PC `http://127.0.0.1:<port>`, in compose `http://boardless-ai:<port>`. |
+| `AI_SERVICE_URL` | _(unset)_ | The AI service's root (`apps/ai`, from 0.2.0's N7): on this PC `http://127.0.0.1:8091` (`pnpm ai:dev`). In staging and prod compose pins it to `http://boardless-ai:8091`, the service beside the bot, so their env files don't hold it. |
 | `AI_TIMEOUT_MS` | `30000` | How long the bot waits for one answer (1000–300000), and never past 5 s before the prompt's deadline. Then the fallback plays the turn. |
 | `AI_MAX_CONCURRENT` | `4` | Requests in flight at once across the bot (1–64): the LLM servers are the bottleneck. The rest wait, the seats a game waits on first. |
 | `AI_THINK_MS` | `3000-9000` | An AI seat's move lands this long after it was asked for, at the least: `min-max` ms (0–60000, one number for both), drawn per move from the game's seed — never by role, so no role thinks longer. |
@@ -152,6 +159,33 @@ for its profiles at boot and every 5 minutes after (30 s after a failure), and l
 `/admin`) stops every request at once — a seat the game waits on falls back, and no host can seat one more — until
 `/admin ai on` or a restart (it lives in memory, like maintenance mode). **The log** says when a seat was asked and
 answered, `[ai] 4821 g37 seat 3 asked (step 12)` and `answered in 812 ms`, never what it saw, picked or said.
+
+### The AI service (0.2.0)
+
+The process that plays the AI seats (`apps/ai`, N7; [its guide](../apps/ai/AGENTS.md)) has its own env file and keys,
+never the bot's: `.env.ai` on this machine, `.env.ai.staging` and `.env.ai.production` in Docker (optional: without
+one, no LLM). It **refuses to start**, one line naming the key, on a value it can't read, an `openai` server that isn't
+a local address **in any environment** (the rule above, Q50, Q69), the fallback too, a URL without its model or a model
+without its URL, a fallback without a primary, and the `mock` provider in staging or prod.
+
+| Key | Default | What it does |
+|---|---|---|
+| `APP_ENV` | `dev` | `dev`, `staging` or `prod`: which profiles are offered (each lists its environments), whether `note` (an answer's reason) reaches the bot (dev only, Q73), whether `mock` is allowed (dev only). Compose pins it. |
+| `AI_PORT` | `8091` | `/v1/*` and `/health`: on `127.0.0.1` in dev, every interface in the container; compose publishes `/health` on `127.0.0.1:18092` (prod) or `127.0.0.1:18093` (staging), and pins it. |
+| `AI_ENV_FILE` | `.env.ai` | A different env file for a host run (absolute or repo-relative); a missing one it names is an error. |
+| `AI_LLM_PROVIDER` | _(unset)_ | `openai` (an OpenAI-compatible server on this network), `mock` (made-up answers fitted to the answer's schema, from a seed: dev and the arena only) or unset: no LLM, and only the profiles that need none are offered (the baselines). |
+| `AI_LLM_BASE_URL`, `AI_LLM_MODEL` | _(unset)_ | For `openai`: the primary server and its model (the owner's: `http://192.168.1.10:8000/v1`, `local-chat`). The boot asks each server's `/models` and warns about a name it doesn't list. |
+| `AI_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |
+| `AI_LLM_DISABLE_THINKING` | `true` | Sends Qwen3's `enable_thinking: false` by default; a profile may ask to think for one call, with an answer schema only (Q83). |
+| `AI_LLM_FALLBACK_BASE_URL`, `…_MODEL`, `…_API_KEY`, `…_DISABLE_THINKING` | _(unset)_, `not-needed`, `true` | The second local server (the owner's `http://192.168.1.11:8000/v1`), which takes over while the primary fails; without one the boot warns. |
+| `AI_LLM_TIMEOUT_MS` | `30000` | One call's timeout (1000–600000). A request's own `respondBy` cuts it shorter. |
+| `AI_LLM_FALLBACK_COOLDOWN_MS` | `60000` | How long a failed primary is skipped (1000–3600000). |
+
+**Its `/health`** answers JSON — `protocol`, `status`, `version`, `revision`, `node` (CI's image boot checks it against
+`.nvmrc`, as the bot's), `appEnv`, `games` (the games it remembers), `provider` (absent: no LLM), and `llms` (each
+model and whether it answered at the last probe, once a minute) — always with **200**: `status` is `degraded` while a
+configured LLM answers on no endpoint, and the profiles that need none still play. **Its log** says ids, profiles,
+times and tokens (`[act] <id> spy.baseline: answered in 3 ms`), never a view, a move, the LLM's words or a role.
 
 ## `/health`
 

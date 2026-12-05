@@ -1,17 +1,21 @@
 @echo off
 REM ---------------------------------------------------------------------------
-REM Staging: run the prod Docker image on the TEST bot (@BoardlessTestBot), as a
-REM rehearsal before a release or a deploy (docs\deployment.md).
+REM Staging: run the prod Docker images on the TEST bot (@BoardlessTestBot), as
+REM a rehearsal before a release or a deploy (docs\deployment.md): the bot and
+REM the AI service beside it.
 REM   scripts\deploy\staging-up.bat         build this working tree as
-REM                                         boardless-bot:candidate (also
-REM                                         tagged <version>-<sha>, the tag to
-REM                                         deploy), and run it
-REM   scripts\deploy\staging-up.bat <tag>   run an image that already exists,
+REM                                         boardless-bot and boardless-ai
+REM                                         :candidate (also tagged
+REM                                         <version>-<sha>, the tag to
+REM                                         deploy), and run them
+REM   scripts\deploy\staging-up.bat <tag>   run images that already exist,
 REM                                         no build
-REM It is its own compose project, boardless-staging: .env.staging,
+REM It is its own compose project, boardless-staging: .env.staging and
+REM .env.ai.staging (optional: without it the AI service has no LLM),
 REM APP_ENV=staging and its own database volume, boardless-data-staging. It
-REM never touches the prod container, the prod image tag (:latest) or the prod
-REM database. Health: http://127.0.0.1:18091/health (this PC only).
+REM never touches the prod containers, the prod image tags (:latest) or the prod
+REM database. Health: http://127.0.0.1:18091/health (the bot) and
+REM http://127.0.0.1:18093/health (the AI service), this PC only.
 REM
 REM Staging uses the dev bot's TEST token, and one token allows one polling
 REM process: this script refuses to start while scripts\dev\dev.bat is
@@ -23,11 +27,16 @@ REM ---------------------------------------------------------------------------
 setlocal
 cd /d "%~dp0..\.."
 set IMAGE=boardless-bot
+set AI_IMAGE=boardless-ai
 set COMPOSE=docker compose -p boardless-staging -f docker-compose.staging.yml
 
 if not exist ".env.staging" (
   echo [staging] Missing .env.staging - copy .env.staging.example and fill it in: the TEST bot's token.
   exit /b 1
+)
+if not exist ".env.ai.staging" (
+  echo [staging] No .env.ai.staging: the AI service runs without an LLM - the baselines need none. To give it
+  echo [staging] one, copy .env.ai.staging.example to .env.ai.staging.
 )
 
 REM The dev bot answers /health on 127.0.0.1:8090. On the shared TEST token, starting staging would knock it off.
@@ -56,13 +65,14 @@ if not defined BOT_BUILD_TAG (
 )
 echo %BOT_REVISION% | findstr /c:"-dirty" >nul
 if not errorlevel 1 (
-  echo [staging] WARNING: the working tree has uncommitted changes, so this image is tagged %BOT_BUILD_TAG%
-  echo [staging] and is not a commit you can check out again. Rehearse a committed build before a release.
+  echo [staging] WARNING: the working tree has uncommitted changes, so these images are tagged %BOT_BUILD_TAG%
+  echo [staging] and are not a commit you can check out again. Rehearse a committed build before a release.
 )
 set TAG=%BOT_BUILD_TAG%
-REM Always build :candidate from this tree. BOT_IMAGE_TAG picks an existing image only for a manual run.
+REM Always build :candidate from this tree. BOT_IMAGE_TAG and AI_IMAGE_TAG pick existing images only for a manual run.
 set BOT_IMAGE_TAG=candidate
-echo [staging] Building %IMAGE%:candidate, also tagged %TAG% ...
+set AI_IMAGE_TAG=candidate
+echo [staging] Building %IMAGE%:candidate and %AI_IMAGE%:candidate, also tagged %TAG% ...
 REM --pull: a copy of the base tag in the local image store would otherwise win over Docker Hub's, however old.
 %COMPOSE% build --pull
 if errorlevel 1 (
@@ -70,6 +80,7 @@ if errorlevel 1 (
   exit /b 1
 )
 docker tag %IMAGE%:candidate %IMAGE%:%TAG%
+docker tag %AI_IMAGE%:candidate %AI_IMAGE%:%TAG%
 goto up
 
 :have_tag
@@ -81,25 +92,44 @@ if errorlevel 1 (
   exit /b 1
 )
 set BOT_IMAGE_TAG=%TAG%
+REM A tag from before the AI service (0.2.0-alpha.2) has no AI image: the AI service runs :candidate, if there is one.
+set AI_IMAGE_TAG=%TAG%
+docker image inspect %AI_IMAGE%:%TAG% >nul 2>&1
+if errorlevel 1 (
+  set AI_IMAGE_TAG=candidate
+  echo [staging] There is no %AI_IMAGE%:%TAG%: the AI service runs %AI_IMAGE%:candidate.
+)
 
 :up
-echo [staging] Starting %IMAGE%:%BOT_IMAGE_TAG% on the TEST bot, then waiting until the container is healthy...
-%COMPOSE% up -d --no-build --wait --wait-timeout 180
+set SERVICES=
+docker image inspect %AI_IMAGE%:%AI_IMAGE_TAG% >nul 2>&1
 if errorlevel 1 (
-  echo [staging] The container never became healthy. Its log:
-  %COMPOSE% logs --no-log-prefix --tail 40
+  echo [staging] There is no %AI_IMAGE%:%AI_IMAGE_TAG%: only the bot starts, with no AI players.
+  set SERVICES=boardless-bot
+)
+echo [staging] Starting %IMAGE%:%BOT_IMAGE_TAG% on the TEST bot, then waiting until the containers are healthy...
+%COMPOSE% up -d --no-build --wait --wait-timeout 180 %SERVICES%
+if errorlevel 1 (
+  echo [staging] A container never became healthy. The logs:
+  %COMPOSE% logs --tail 40
   exit /b 1
 )
 
 echo.
-echo [staging] Up and healthy. The boot log:
-%COMPOSE% logs --no-log-prefix
+echo [staging] Up and healthy. The boot logs:
+%COMPOSE% logs
 echo.
-echo [staging] /health:
+echo [staging] The bot's /health:
 curl -s http://127.0.0.1:18091/health
 echo.
+if not defined SERVICES (
+  echo [staging] The AI service's /health:
+  curl -s http://127.0.0.1:18093/health
+  echo.
+)
 echo.
-echo [staging] Now on the test bot: /new, a short game played to the end, /stats. Steps: docs\deployment.md
-echo [staging] If the rehearsal passes, deploy this exact image to prod:  scripts\deploy\docker-up.bat %TAG%
+echo [staging] Now on the test bot: /new, a short game played to the end, /stats; an online table with AI seats
+echo [staging] from the host's AI players menu. Steps: docs\deployment.md
+echo [staging] If the rehearsal passes, deploy these exact images to prod:  scripts\deploy\docker-up.bat %TAG%
 echo [staging] Logs: %COMPOSE% logs -f
 echo [staging] Stop: %COMPOSE% down   - before you start scripts\dev\dev.bat again

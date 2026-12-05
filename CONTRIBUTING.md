@@ -18,7 +18,7 @@ is how a change gets in, how to set up, and what holds when someone else joins; 
 | The engine and the games | `packages/engine/**`, `packages/game-*/**`, `packages/wordgen/**` | the owner | — (a change to a view type is announced: AI players read views) |
 | Repo-wide | CI, Docker, `scripts/`, the guides, releases, deploys | the owner | — |
 
-`packages/llm` is there since the 0.2.0 plan's N5 and `packages/ai-protocol` since N6a; `apps/ai` arrives with N7.
+`packages/llm` is there since the 0.2.0 plan's N5, `packages/ai-protocol` since N6a and `apps/ai` since N7.
 `apps/ai` and `apps/bot` share packages only, never each other's files. [`.github/CODEOWNERS`](.github/CODEOWNERS) says the same for GitHub.
 
 ## How a change gets in
@@ -70,8 +70,10 @@ for the right reviewer; it can't require one.
    ([docs/development.md](docs/development.md)). Without `WORDGEN_LLM_*` your bot deals 誰是臥底 from the static word list
    and hides 🎨 自訂主題, as the bot does whenever the LLMs are unset.
 5. **An LLM to develop AI players against** (Q81, Q83; from N7): an OpenAI-compatible server on your own PC or network,
-   in the AI service's env, or its `mock` provider. Every environment accepts a local address only; before a profile
-   reaches prod, the owner runs the arena on prod's model (Q82).
+   in the AI service's own `.env.ai` (copy `.env.ai.example`), or its `mock` provider. Every environment accepts a local
+   address only; before a profile reaches prod, the owner runs the arena on prod's model (Q82). `pnpm ai:dev` runs the
+   service, and `AI_SERVICE_URL=http://127.0.0.1:8091` in `.env` gives your bot's online tables 🤖 AI 玩家
+   ([apps/ai's guide](apps/ai/AGENTS.md)).
 6. **Pictures:** not in git (Q78 B). Your bot shows the placeholders until you copy pictures into your own `art/`
    folders — which is also how you see your art in a game before delivering it ([docs/role-art.md](docs/role-art.md)).
 7. **Claude Code**, if you use it: the guides load by themselves (`CLAUDE.md`, and each package's when you work there,

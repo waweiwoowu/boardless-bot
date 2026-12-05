@@ -324,6 +324,11 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   fallback when it can't answer, its news and table talk (Q85), the host's 🤖 AI 玩家 with Q70's limits, `/admin ai`
   and each profile's results (Q71), `/health`'s `ai`; fake players moved to 🎲; a thirteenth golden transcript;
   1,058 tests. Merged as PR #66.
+- **N7** (2026-12-05, `feat/ai-service`): the AI service, `apps/ai` — `@boardless/llm`'s providers (`openai` local
+  only in every environment, `mock` in dev only; `think` per call, tried on both servers: with an answer schema only),
+  the server and its profiles, a baseline player per game (dev and staging), the arena and its first numbers (the
+  baselines: 0 refused in 150 games), its image `boardless-ai` beside the bot's in compose and the launchers, CI
+  building and booting both images; 1,160 tests.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
@@ -378,4 +383,5 @@ twelve golden transcripts moved into the bot's); **972** with the dependency rul
 which changed no test; **973** in 60 files with N5 (the view check's own test; `@boardless/llm` took 22 from
 wordgen and the bot); **1,015** in 64 with N6a (the contract's 37, the engine's one, the games' three, and rule 6 no
 longer skipped); **1,058** in 66 with N6b (`ai` 21, `ai-lobby` 11, `admin` 3, `config` 3, `store-tables` 2, `store`
-and `health` one each, and the thirteenth transcript).
+and `health` one each, and the thirteenth transcript); **1,160** in 79 with N7 (`llm`'s 23 in four new files and the AI
+service's 79 in nine).

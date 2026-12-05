@@ -547,11 +547,23 @@
         "revision": {
           "type": "string"
         },
+        "node": {
+          "description": "the Node it runs on: CI’s boot check compares it with .nvmrc",
+          "type": "string"
+        },
+        "appEnv": {
+          "type": "string",
+          "enum": ["dev", "staging", "prod"]
+        },
         "games": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
           "description": "the games it remembers"
+        },
+        "provider": {
+          "description": "the LLM provider its config names (openai, mock); absent: none",
+          "type": "string"
         },
         "llms": {
           "type": "array",

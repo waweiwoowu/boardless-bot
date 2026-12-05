@@ -27,8 +27,9 @@ here: [docs/history.md](docs/history.md).
   against it.** `references/another-bot` is the owner's live bot and our template for infrastructure,
   conventions and process: copy what the reuse map
   ([01 §7](.tasks/analysis/20261002_party-game-telegram-bot/01_reference-project-analysis.md)) says into our own tree.
-- **Secrets never enter git, docs, logs or chats:** `.env`, `.env.production`, `.env.staging`, bot tokens, `data/`
-  and database files. Only the `*.example` templates are committed. A token that leaks anywhere is revoked in
+- **Secrets never enter git, docs, logs or chats:** `.env`, `.env.production`, `.env.staging`, the AI service's
+  `.env.ai`, `.env.ai.staging` and `.env.ai.production`, bot tokens, `data/` and database files. Only the `*.example`
+  templates are committed. A token that leaks anywhere is revoked in
   @BotFather (`/revoke`) at once.
 - **Identity is the Telegram `from.id`**, never a typed name; nicknames are display only. The owner is
   `OWNER_TELEGRAM_ID`; the host is a per-table role (P1).
@@ -41,6 +42,8 @@ here: [docs/history.md](docs/history.md).
 ```
 apps/bot           the process: grammY adapter (private chats only) → app router → TableService (lobby, seats, host
                    powers) → GameRunner.dispatch() (synchronous) → SQLite (event log, snapshots) → Outbox → Bot API
+apps/ai            the AI service (N7): plays the bot's AI seats over HTTP, its profiles' players (the baselines, the
+                   LLM players), the arena; no token, no database
 packages/engine    game contract (decide / evolve / view / prompts / deadlines), seeded RNG, test kit,
                    speech turns, typed game commands, the content hook, the toy game
 packages/game-avalon  阿瓦隆: pure rules + views + zh-TW/en screens
@@ -92,6 +95,8 @@ pnpm --filter bot exec vitest run -t "<test name>"      # tests matching a name
 pnpm format           # prettier --write .   (pnpm format:check = --check ., what CI runs)
 pnpm docs:check       # the Markdown's links, anchors and cited headings (local only: CI doesn't run it)
 pnpm dev              # the bot in watch mode on the test bot (scripts\dev\dev.bat checks .env and builds first)
+pnpm ai:dev           # the AI service in watch mode, on .env.ai (N7; the bot finds it with AI_SERVICE_URL)
+pnpm --filter ai arena -- --game werewolf   # AI players in whole games, no bot (its options: apps/ai/AGENTS.md)
 pnpm env:check        # env files vs their *.example templates, by key name only
 pnpm db:reset         # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
 pnpm stats:rebuild    # recompute every finished game's statistics from its event log
@@ -108,7 +113,8 @@ endings: `pnpm format` fixes it.
 
 **The gate** is **build + typecheck + test + Prettier** (no ESLint), plus **`pnpm docs:check`**, which CI doesn't run:
 run it all locally before pushing. **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request
-and push to `main` and boots the image without a token to check `/health`; its job, `verify`, runs only what the
+and push to `main` and boots both images (the bot's without a token, the AI service's without an LLM, the one reaching
+the other) to check each `/health`; its job, `verify`, runs only what the
 changed files can affect (`.github/scripts/ci-plan.mjs`: docs start no run, but `docs/role-art.md` and `art/` do) and
 doesn't check again a merge whose tree its pull request's run verified, so wait for that run before merging
 ([docs/development.md](docs/development.md#ci)).
@@ -124,12 +130,12 @@ Separate databases and tokens: **dev** runs on the host, on a test bot (`.env`, 
 |---|---|
 | Production bot | `@BoardlessBot` (token in `.env.production` only) |
 | Test bot | `@BoardlessTestBot` (token in `.env`; who shares it: the hard rules) |
-| `/health` | dev `http://localhost:8090/health` (loopback only), prod `http://127.0.0.1:18090/health`, staging `127.0.0.1:18091` — **not** 8080/18080/18081, which another bot already uses on the owner's PC |
+| `/health` | dev `http://localhost:8090/health` (loopback only), prod `http://127.0.0.1:18090/health`, staging `127.0.0.1:18091` — **not** 8080/18080/18081, which another bot already uses on the owner's PC. The AI service's (N7): dev `127.0.0.1:8091`, prod `127.0.0.1:18092`, staging `127.0.0.1:18093`; the bot reaches it in compose at `http://boardless-ai:8091` |
 | Inbound ports | none (long polling) |
 | Database | `DATA_DIR/boardless.db` (SQLite, WAL): dev `.\data\`, prod the `boardless-data` volume at `/data`; nightly backups in `DATA_DIR/backups` |
 | Node | **24.22.2**, to the patch (where it is set and when it moves: [the rule](#things-easy-to-get-wrong)); the banner and `/health`'s `node` say which runs |
-| LLM (誰是臥底's word generator, P6b) | **local only** ([the rule](#things-easy-to-get-wrong)): primary `http://192.168.1.10:8000/v1`, fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off: [`packages/llm`](packages/llm/AGENTS.md)); `WORDGEN_LLM_*`; optional — unset = the static list only |
-| Docker | image `boardless-bot:<version>-<sha>` (`:latest` = prod, `:previous` = the one before; a tagged build also by its tag, `boardless-bot:0.1.0-alpha.4`, for `scripts\deploy\docker-up.bat <name>`); compose project `boardless`; volume `boardless-data` |
+| LLM (誰是臥底's word generator, P6b) | **local only** ([the rule](#things-easy-to-get-wrong)): primary `http://192.168.1.10:8000/v1`, fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off: [`packages/llm`](packages/llm/AGENTS.md)); `WORDGEN_LLM_*`; optional — unset = the static list only. The AI service's LLM players (N7–N8): the same servers, `AI_LLM_*` in its own `.env.ai*` |
+| Docker | images `boardless-bot` and `boardless-ai`, one commit's two, each `:<version>-<sha>` (`:latest` = prod, `:previous` = the one before; a tagged build also by its tag, `boardless-bot:0.1.0-alpha.4`, for `scripts\deploy\docker-up.bat <name>`); compose project `boardless`; volume `boardless-data` (the bot's: the AI service keeps nothing) |
 
 ## Git workflow
 
@@ -253,10 +259,12 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
 - **Golden transcripts change only on purpose** (`apps/bot/test/transcripts/`): after an intended change,
   `UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts`, then review the diff like code. Why: it
   is every message every player got.
-- **An LLM never decides game state.** It supplies 誰是臥底's word pairs, which code validates; games run from the pool
-  or the static list when it is down. **The LLMs are local only** (Q50; Q69 for AI players): `loadConfig` refuses a
-  base URL that isn't a local address, so no prompt, a table's custom theme included, leaves the network; only
-  `index.ts` builds their clients, so the tests never reach one. **Never log a word an LLM wrote, nor a theme.**
+- **An LLM never decides game state.** It supplies 誰是臥底's word pairs, which code validates, and an AI player's
+  moves, which the bot checks as a press; games run from the pool or the static list when it is down, and an AI seat's
+  fallback plays its turn. **The LLMs are local only** (Q50; Q69 for AI players): each process's `loadConfig` refuses a
+  base URL that isn't a local address, in every environment, so no prompt, a table's custom theme included, leaves the
+  network; only the entry points build their clients (the bot's `index.ts`, the AI service's and its arena's), so the
+  tests never reach one. **Never log a word an LLM wrote, nor a theme, nor what an AI seat saw.**
 - **Table talk is relayed, never stored or logged** (04 §8): at an online table, text a seated player sends that the
   game doesn't read goes to the others the game's `talk` names. In person, people talk out loud.
 - **Dev-only features** (fake players, `/dev`, the toy game, the owner's 🎭, 矛盾 and 🔮) are structurally absent in
@@ -267,10 +275,10 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
   a change's packages and their dependents, from the manifests; nothing else tells it that `role-art.test.ts` reads
   `art/` and `docs/role-art.md`, so unregistered, the test doesn't run when only that file changes.
 - **The Node is pinned to the patch, in three places that move together**
-  ([20261030_runtime-cves](.tasks/analysis/20261030_runtime-cves/00_overview.md)): `.nvmrc` (CI's), both `FROM` lines
-  of `apps/bot/Dockerfile` (`node:24.22.2-trixie-slim`), and `engines` in `package.json` when the minimum moves
-  (`>=24.22.1`; `.npmrc`'s `engine-strict` makes pnpm refuse an older Node). Check: CI's image boot fails when
-  `/health`'s `node` differs from `.nvmrc`. Bump the pin at each Node security release; never install "the LTS"
+  ([20261030_runtime-cves](.tasks/analysis/20261030_runtime-cves/00_overview.md)): `.nvmrc` (CI's), the `FROM` lines
+  of both Dockerfiles, `apps/bot/Dockerfile`'s and `apps/ai/Dockerfile`'s (`node:24.22.2-trixie-slim`, two each), and
+  `engines` in `package.json` when the minimum moves (`>=24.22.1`; `.npmrc`'s `engine-strict` makes pnpm refuse an
+  older Node). Check: CI's image boot fails when either image's `/health` says a `node` other than `.nvmrc`'s. Bump the pin at each Node security release; never install "the LTS"
   ([docs/development.md](docs/development.md)). The launchers build with `--pull`: a copy of a tag in the local image
   store beats Docker Hub's.
 - **Role pictures: the folder is the role** (`art/<game>/roles/<role>/`; [docs/role-art.md](docs/role-art.md)). Check:

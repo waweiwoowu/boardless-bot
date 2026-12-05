@@ -24,6 +24,40 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  apps/ai:
+    dependencies:
+      '@boardless/ai-protocol':
+        specifier: workspace:*
+        version: link:../../packages/ai-protocol
+      '@boardless/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
+      '@boardless/game-avalon':
+        specifier: workspace:*
+        version: link:../../packages/game-avalon
+      '@boardless/game-spy':
+        specifier: workspace:*
+        version: link:../../packages/game-spy
+      '@boardless/game-werewolf':
+        specifier: workspace:*
+        version: link:../../packages/game-werewolf
+      '@boardless/llm':
+        specifier: workspace:*
+        version: link:../../packages/llm
+      '@boardless/wordgen':
+        specifier: workspace:*
+        version: link:../../packages/wordgen
+      dotenv:
+        specifier: ^18.0.5
+        version: 18.0.5
+    devDependencies:
+      vite:
+        specifier: ^8.3.2
+        version: 8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15)
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@24.19.1)(vite@8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15))
+
   apps/bot:
     dependencies:
       '@boardless/ai-protocol':

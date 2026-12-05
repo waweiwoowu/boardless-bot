@@ -1,31 +1,40 @@
 @echo off
 REM ---------------------------------------------------------------------------
-REM Deploy Boardless to the PROD container on THIS machine (no registry;
-REM docs\deployment.md).
+REM Deploy Boardless to the PROD containers on THIS machine (no registry;
+REM docs\deployment.md): the bot and the AI service beside it, one commit's
+REM two images.
 REM   scripts\deploy\docker-up.bat         build this working tree as the
-REM                                        image boardless-bot:<version>-<sha>,
-REM                                        then deploy it
-REM   scripts\deploy\docker-up.bat <tag>   deploy an image that already exists,
+REM                                        images boardless-bot and
+REM                                        boardless-ai:<version>-<sha>, then
+REM                                        deploy them
+REM   scripts\deploy\docker-up.bat <tag>   deploy images that already exist,
 REM                                        with no build: the <version>-<sha>
 REM                                        that was rehearsed on the test bot, or
 REM                                        previous to roll back
 REM :latest is always the image prod runs. Before moving it, this keeps the
-REM outgoing image as :previous. Then it waits until the container is healthy
-REM (long polling has started) and prints http://127.0.0.1:18090/health.
+REM outgoing image as :previous. Then it waits until the containers are healthy
+REM (the bot long polling) and prints http://127.0.0.1:18090/health and the AI
+REM service's http://127.0.0.1:18092/health.
 REM
-REM Reads .env.production and keeps the database in the named volume
-REM boardless-data. The container runs on the PRODUCTION token (@BoardlessBot),
-REM so the dev bot (the TEST token) can keep running alongside it.
+REM Reads .env.production (the bot) and .env.ai.production (the AI service,
+REM optional: without it the service has no LLM), and keeps the database in the
+REM named volume boardless-data. The bot runs on the PRODUCTION token
+REM (@BoardlessBot), so the dev bot (the TEST token) can keep running alongside.
 REM Deploy between game sessions: a rules change can end games in flight.
 REM Logs:  docker compose logs -f     Stop:  docker compose down
 REM ---------------------------------------------------------------------------
 setlocal
 cd /d "%~dp0..\.."
 set IMAGE=boardless-bot
+set AI_IMAGE=boardless-ai
 
 if not exist ".env.production" (
   echo [docker] Missing .env.production - copy .env.production.example and fill it in.
   exit /b 1
+)
+if not exist ".env.ai.production" (
+  echo [docker] No .env.ai.production: the AI service runs without an LLM. To give it one, copy
+  echo [docker] .env.ai.production.example to .env.ai.production.
 )
 
 if not "%~1"=="" goto have_tag
@@ -41,12 +50,13 @@ if not defined BOT_BUILD_TAG (
 )
 echo %BOT_REVISION% | findstr /c:"-dirty" >nul
 if not errorlevel 1 (
-  echo [docker] WARNING: the working tree has uncommitted changes, so this image is tagged %BOT_BUILD_TAG%
-  echo [docker] and is not a commit you can check out again. Deploy a committed build when you can.
+  echo [docker] WARNING: the working tree has uncommitted changes, so these images are tagged %BOT_BUILD_TAG%
+  echo [docker] and are not a commit you can check out again. Deploy a committed build when you can.
 )
 set TAG=%BOT_BUILD_TAG%
 set BOT_IMAGE_TAG=%TAG%
-echo [docker] Building %IMAGE%:%TAG% ...
+set AI_IMAGE_TAG=%TAG%
+echo [docker] Building %IMAGE%:%TAG% and %AI_IMAGE%:%TAG% ...
 REM --pull: a copy of the base tag in the local image store would otherwise win over Docker Hub's, however old.
 docker compose build --pull
 if errorlevel 1 (
@@ -65,33 +75,60 @@ if errorlevel 1 (
 )
 
 :deploy
-REM Tag by image id, not by name: with "previous" as the tag, moving :previous first must not change what we deploy.
-set NEW_ID=
-set CUR_ID=
-for /f %%i in ('docker image inspect -f "{{.Id}}" %IMAGE%:%TAG%') do set NEW_ID=%%i
-for /f %%i in ('docker image inspect -f "{{.Id}}" %IMAGE%:latest 2^>nul') do set CUR_ID=%%i
-if defined CUR_ID if not "%CUR_ID%"=="%NEW_ID%" (
-  docker tag %CUR_ID% %IMAGE%:previous
-  echo [docker] The image prod ran until now is kept as %IMAGE%:previous.
+call :retag %IMAGE% %TAG%
+REM A tag from before the AI service (0.2.0-alpha.2) has no AI image: the AI service keeps the one it runs.
+set AI_TAGGED=
+docker image inspect %AI_IMAGE%:%TAG% >nul 2>&1
+if not errorlevel 1 (
+  call :retag %AI_IMAGE% %TAG%
+  set AI_TAGGED=1
 )
-docker tag %NEW_ID% %IMAGE%:latest
+if not defined AI_TAGGED echo [docker] There is no %AI_IMAGE%:%TAG%: the AI service keeps the image it runs.
+set SERVICES=
+docker image inspect %AI_IMAGE%:latest >nul 2>&1
+if errorlevel 1 (
+  echo [docker] There is no %AI_IMAGE%:latest at all: only the bot starts, with no AI players.
+  set SERVICES=boardless-bot
+)
 set HAS_PREVIOUS=
 docker image inspect %IMAGE%:previous >nul 2>&1 && set HAS_PREVIOUS=1
 set BOT_IMAGE_TAG=latest
-echo [docker] Deploying %IMAGE%:%TAG% as :latest, then waiting until the container is healthy...
-docker compose up -d --no-build --wait --wait-timeout 180
+set AI_IMAGE_TAG=latest
+echo [docker] Deploying %TAG% as :latest, then waiting until the containers are healthy...
+docker compose up -d --no-build --wait --wait-timeout 180 %SERVICES%
 if errorlevel 1 (
-  echo [docker] The container never became healthy. Its log:
-  docker compose logs --no-log-prefix --tail 40
+  echo [docker] A container never became healthy. The logs:
+  docker compose logs --tail 40
   if defined HAS_PREVIOUS echo [docker] Roll back with:  scripts\deploy\docker-up.bat previous
   exit /b 1
 )
 
 echo.
-echo [docker] Up and healthy. /health:
+echo [docker] Up and healthy. The bot's /health:
 curl -s http://127.0.0.1:18090/health
 echo.
+if not defined SERVICES (
+  echo [docker] The AI service's /health:
+  curl -s http://127.0.0.1:18092/health
+  echo.
+)
 echo.
-echo [docker] Deployed %IMAGE%:%TAG%.
+echo [docker] Deployed %TAG%.
 if defined HAS_PREVIOUS echo [docker] Roll back with:  scripts\deploy\docker-up.bat previous
 echo [docker] Logs: docker compose logs -f
+exit /b 0
+
+REM ---- :retag <image> <tag> --------------------------------------------------
+REM Points <image>:latest at <image>:<tag>, keeping the outgoing :latest as :previous. By image id, not by name: with
+REM "previous" as the tag, moving :previous first must not change what is deployed.
+:retag
+set NEW_ID=
+set CUR_ID=
+for /f %%i in ('docker image inspect -f "{{.Id}}" %1:%2') do set NEW_ID=%%i
+for /f %%i in ('docker image inspect -f "{{.Id}}" %1:latest 2^>nul') do set CUR_ID=%%i
+if defined CUR_ID if not "%CUR_ID%"=="%NEW_ID%" (
+  docker tag %CUR_ID% %1:previous
+  echo [docker] The image prod ran until now is kept as %1:previous.
+)
+docker tag %NEW_ID% %1:latest
+exit /b 0

@@ -9,15 +9,15 @@ reference environment; the code is cross-platform and ships in a Linux Docker im
   (`corepack enable`; the repo pins pnpm through `packageManager`). Older Nodes have CVE-2026-111497, the Brotli
   decoder's remote code execution, and trust eMudhra's compromised intermediates: pnpm refuses them (`engines` with
   `engine-strict` in `.npmrc`, `ERR_PNPM_UNSUPPORTED_ENGINE`). Install a 24.x from `https://nodejs.org/dist/`, not
-  "the LTS", which is 26 since 2026-10-28. Moving the pin means `.nvmrc`, both `FROM` lines in `apps/bot/Dockerfile`,
-  and `engines` if the minimum moves.
+  "the LTS", which is 26 since 2026-10-28. Moving the pin means `.nvmrc`, the two `FROM` lines in each Dockerfile
+  (`apps/bot/Dockerfile` and, since 0.2.0's N7, `apps/ai/Dockerfile`), and `engines` if the minimum moves.
 - **A C++ toolchain for better-sqlite3**, which compiles its native addon during `pnpm install`: on Windows the
   Visual Studio Build Tools with "Desktop development with C++", and Python 3. The owner's PC has both (VS 2022
   Build Tools).
 - **The libraries** are the newest majors, with no fallback needed (the Q13 trial, P0): TypeScript 7.0, vitest 5 (+ vite 8
   as its peer), better-sqlite3 13, dotenv 18, grammY 1.46 + auto-retry 2, Prettier 3.9, tsx 4.23; since P1 also zod 4.6
   (game settings) and fast-check 4.10 (property tests). The image installs `python3 make g++` for better-sqlite3.
-- **Docker Desktop**, only to build and run the production image.
+- **Docker Desktop**, only to build and run the production images.
 - **The test bot's token** (below). Never the production one: a token allows one polling process, and a second
   process on the same token gets HTTP 409.
 
@@ -182,7 +182,16 @@ pnpm db:reset --dry-run      # list the dev database files; without --dry-run, d
 pnpm stats:rebuild           # recompute every finished game's statistics from its event log
 pnpm art:check --list        # the role pictures in art/: the boot's report, then every folder's pictures
 curl.exe -s http://localhost:8090/health
+pnpm ai:dev                  # the AI service in watch mode, on .env.ai (0.2.0's N7; 127.0.0.1:8091)
+pnpm --filter ai arena -- --game werewolf --games 50   # AI players in whole games, no bot: the numbers per profile
 ```
+
+**AI players in dev** (0.2.0): copy `.env.ai.example` to `.env.ai` (its LLM is optional: the baselines need none), run
+`pnpm ai:dev` beside `pnpm dev`, and set `AI_SERVICE_URL=http://127.0.0.1:8091` in `.env`: an online table's host then
+has 🤖 AI 玩家, with each game's baseline (and 🎲 fake players for the owner). **The arena** plays whole games with no
+bot, Telegram or database — the profiles of a `--mix` against each other, `fake` players too, on the mock LLM or the
+local ones (`--llm mock|openai`) — and prints each profile's wins by side and role, its refusals and fallbacks, its
+answers' times and tokens; its options and rules: [apps/ai's guide](../apps/ai/AGENTS.md#the-arena-arena).
 
 **Formatting:** run Prettier before finishing a change to a `.ts`/`.mjs`/`.json`/`.yml` file. Markdown is left alone
 on purpose. If `format:check` names a file you didn't touch, your copy has Windows line endings: `pnpm format` fixes
@@ -219,6 +228,9 @@ packages built).
 | bot · `load` | P7's load test (14 C11): ten tables at once — four 狼人殺 of twelve, three 阿瓦隆 of ten, three 誰是臥底 of eight, every seat a person played by the runner's `autoplay` after a think time — against a transport like Telegram's (an 80 ms round trip, a 429 costing a second above 30 calls in a second), on one manual clock the driver moves to the next thing due: every game ends, no 429, nothing failed or dropped, at most 25 calls in a second, and how long a player waits for their buttons (`test/helpers/load.ts`; `LOAD_REPORT=1` prints the numbers) |
 | bot · `ai`, `ai-lobby` | 0.2.0's N6b, against a stub AI service: what an AI seat reads (a request of the contract, in the host's language, never a person's seat) and its moves applied as a person's (a press, typed text, a refusal and why, a stale step), its think time from the seed; asking a seat the game waits on once, the fallback at `respondBy`, after three refusals and with the service down, "nothing yet" asked again only on a change, `AI_MAX_CONCURRENT`, the news and the game's end told, a restart; the client over HTTP (failures by kind, never a body); table talk as news, an AI seat's words relayed and two AI seats alone falling silent (Q85); whole online games of 誰是臥底 and 狼人殺 with AI seats; the host's 🤖 menu (the profiles offered here, the names, 👢, the limits and `AI_MAX_SEATS`, host only, in person refused, the owner's 🎲 without a service), the profiles' cache (the environments, a name too long, a failure kept quiet) |
 | bot · `transcripts` | the golden transcripts ([above](#golden-transcripts)): thirteen scripts played through the core, every player's chat compared byte for byte with its `.out` file |
+| llm · `provider`, `think`, `usage`, `mock` | 0.2.0's N7: the providers a config names (`openai` local only in every environment, `mock` in dev only, none), `think` per call, the tokens a server reports, the mock fitted to a schema from a seed |
+| ai · `config`, `catalog`, `service`, `server`, `architecture` | 0.2.0's N7, the AI service: its own env file and the boot's refusals; the profiles offered per environment; an answer checked against the contract, `note` in dev only and never logged, an id answered once, a newer request cancelling the one before, `respondBy`, each seat's own memory forgotten at the end or after a quiet day; the HTTP server, refusals by code; its dependency rules (no app imports another; LLM clients in its entry points only) |
+| ai · `baselines`, `arena`, `arena-smoke`, `llm-player` | each game's baseline in whole games over many tables, beside fake players, by seed, and one request at a time (after a refusal, waiting for the pack, 誰是臥底's words); the arena's table (the bot's fallback rules, news, talk, tokens, names, content) and its report and command line, the generic LLM player on the mock LLM; what the model reads and how its answer is read |
 
 The table is a map, not a count: how many tests there are is what `pnpm -r test` prints (961 in 58 files after
 0.2.0's N1); how the number grew is in [history.md](history.md#the-test-count). Each package's `AGENTS.md` keeps its
@@ -247,9 +259,9 @@ plans the run from the changed files, and the other steps run only what it asks 
 | Change | What runs |
 |---|---|
 | Only Markdown or `.tasks/` (but `docs/role-art.md` and `art/`) | nothing: no run starts |
-| A package (`packages/*`, `apps/*`) | `pnpm build` and `pnpm typecheck` (every package), the tests of that package and of every package that depends on it, Prettier on the changed files, and the image when the file goes into it |
+| A package (`packages/*`, `apps/*`) | `pnpm build` and `pnpm typecheck` (every package), the tests of that package and of every package that depends on it, Prettier on the changed files, and the images when the file goes into them |
 | `docs/role-art.md`, `art/` | the bot's tests (`role-art.test.ts` reads them) |
-| `apps/bot/Dockerfile`, `.dockerignore`, `scripts/deploy/image-tag.mjs` | the image |
+| `apps/bot/Dockerfile`, `apps/ai/Dockerfile`, `.dockerignore`, `scripts/deploy/image-tag.mjs` | the images |
 | The formatter's config (`.prettierrc.json`, `.prettierignore`, `.gitignore`, `.gitattributes`) | Prettier on every file |
 | `scripts/**/*.ts`, `scripts/tsconfig.json` | the build, the typecheck (which covers `scripts/`) and the bot's tests (`db-reset.ts` imports the bot) |
 | `scripts/**/*.bat`, `.env*.example` | nothing (no check reads them); a run still starts, for a minute |
@@ -258,11 +270,17 @@ plans the run from the changed files, and the other steps run only what it asks 
 | The toolchain (`package.json`, the lockfile, `tsconfig.base.json`, `.github/`) or a file the planner doesn't know | everything, with the planner's own tests and the git guard's |
 | A merge whose tree its pull request's run already verified | nothing more: the log says *"already passed verify on its PR"* |
 
-**The image:** the job builds `apps/bot/Dockerfile` from the committed tree in the background while the Node checks run,
-with the version and revision `docker-up.bat` would pass. Then it boots the image once with no token in the prod
-profile and checks that `/health` answers for that build with the schema migrated. That catches what only the slim
-image can get wrong: a runtime import of a devDependency, a file the Dockerfile doesn't copy, the native addon. The
-typecheck, the tests, Prettier and the image all report even when one of them fails, so one run lists every problem.
+**The images** (`.github/scripts/image.sh`): the job builds both, `apps/bot/Dockerfile` then `apps/ai/Dockerfile`,
+from the committed tree in the background while the Node checks run, with the version and revision `docker-up.bat`
+would pass; the second reuses the first's layers, since both Dockerfiles share their `base` and `builder` stages (a
+warning when they drift apart). Then it boots both in the prod profile on a network of their own: the AI service with
+no LLM, under compose's name `boardless-ai`, and the bot with no token, pointed at it. It checks that each `/health`
+answers for that build on `.nvmrc`'s Node, the bot's with the schema migrated, and that the bot reached the AI service
+(the two images of one commit speak the same protocol). That catches what only the slim images can get wrong: a
+runtime import of a devDependency, a file a Dockerfile doesn't copy, the native addon. The typecheck, the tests,
+Prettier and the images all report even when one of them fails, so one run lists every problem. To run it on this PC
+beside prod: `IMAGE_HEALTH_PORT`, `IMAGE_AI_HEALTH_PORT` and `IMAGE_CONTAINER` move it off 18090, 18092 and the
+names `bot` and `bot-ai`, with `RUNNER_TEMP` a scratch folder.
 
 - **A full run:** Actions → CI → Run workflow, on any branch. A manual run always runs everything.
 - **What a change would run:** `node .github/scripts/ci-plan.mjs --base origin/main --head HEAD`. The planner's tests
@@ -372,5 +390,9 @@ pnpm db:reset                # delete them (stop the bot first); refuses unless 
   (P6).
 - `packages/ai-protocol` — the contract between the bot and the AI service, and what an AI seat sees of a game
   ([`packages/ai-protocol/AGENTS.md`](../packages/ai-protocol/AGENTS.md)).
+- `packages/llm` — the LLM plumbing: `FailoverLlm`, the providers (`openai`, `mock`), `isLocalHost`
+  ([`packages/llm/AGENTS.md`](../packages/llm/AGENTS.md)).
+- `apps/ai` — the AI service (0.2.0's N7): plays the bot's AI seats, its profiles' players, the arena
+  ([`apps/ai/AGENTS.md`](../apps/ai/AGENTS.md)).
 - `scripts/` — by purpose: `dev/` (`dev.bat`, `db-reset.ts`), `deploy/` (`docker-up.bat`, `staging-up.bat`,
   `image-tag.mjs`), `check/` (`env-check.mjs`); one line each in [`scripts/README.md`](../scripts/README.md).

@@ -1,7 +1,9 @@
 # Deployment
 
-Production runs as one Docker container on the owner's PC, on the **production** bot `@BoardlessBot`, with its
-database in the named volume `boardless-data`. There is no registry: images are built locally and kept by tag.
+Production runs as two Docker containers on the owner's PC, one compose project: the bot, on the **production** bot
+`@BoardlessBot`, with its database in the named volume `boardless-data`; and beside it, from 0.2.0's N7, the AI
+service that plays its AI seats (`boardless-ai`: no token, no database, [AI players](#ai-players-020)). Both images
+come from one commit and deploy together. There is no registry: images are built locally and kept by tag.
 
 ## Once: the production token and `.env.production`
 
@@ -10,6 +12,9 @@ database in the named volume `boardless-data`. There is no registry: images are 
 2. **Bot Settings → Allow Groups → Turn off** (the bot plays in private chats only; confirmed off on both bots).
 3. `Copy-Item .env.production.example .env.production`, then fill in `TELEGRAM_BOT_TOKEN` (the new token) and
    `OWNER_TELEGRAM_ID`. It is git-ignored; the token goes nowhere else. Check it with `pnpm env:check`.
+4. **The AI service's `.env.ai.production`** (0.2.0), optional: `Copy-Item .env.ai.production.example
+   .env.ai.production` when it should have an LLM (N8's players). Without it the service runs with none, which offers
+   no profile in prod yet, and the launcher says so.
 
 The bot sets its own name, descriptions and command menus at boot.
 
@@ -21,20 +26,22 @@ deploy that changes a game's rules (its `rules_version`) ends that game in fligh
 notice, rather than guess.
 
 ```powershell
-scripts\deploy\docker-up.bat            # build this working tree as boardless-bot:<version>-<sha>, then deploy it
-scripts\deploy\docker-up.bat <tag>      # deploy an image that already exists (a rehearsed build, a release tag), no build
-scripts\deploy\docker-up.bat previous   # roll back to the image prod ran before
+scripts\deploy\docker-up.bat            # build this working tree as boardless-bot and boardless-ai:<version>-<sha>, then deploy them
+scripts\deploy\docker-up.bat <tag>      # deploy images that already exist (a rehearsed build, a release tag), no build
+scripts\deploy\docker-up.bat previous   # roll back to the images prod ran before
 ```
 
 What it does:
 
-1. Checks `.env.production` exists.
+1. Checks `.env.production` exists, and says so when `.env.ai.production` doesn't (the AI service then has no LLM).
 2. Without a tag: works out `<version>-<sha>` (`node scripts\deploy\image-tag.mjs`; `-dirty` when the working tree has
-   uncommitted changes — deploy a committed build when you can) and builds `boardless-bot:<version>-<sha>`.
-3. Keeps the image prod ran until now as `boardless-bot:previous`, points `:latest` at the new one, and starts it
-   with `docker compose up` (project `boardless`).
-4. **Waits until the container is healthy** — the bot is long polling — for up to 3 minutes, then prints `/health`.
-   If it never gets there, it prints the container's log and the rollback command.
+   uncommitted changes — deploy a committed build when you can) and builds both images under it,
+   `boardless-bot:<version>-<sha>` and `boardless-ai:<version>-<sha>` (the second reuses the first's layers).
+3. For each image, keeps the one prod ran until now as `:previous` and points `:latest` at the new one. A tag from
+   before the AI service (`0.2.0-alpha.1` and older) has no `boardless-ai` image: the AI service keeps the one it runs,
+   and with none at all only the bot starts. Then `docker compose up` (project `boardless`).
+4. **Waits until both containers are healthy** — the bot is long polling, the AI service answers — for up to 3
+   minutes, then prints both `/health`. If one never gets there, it prints the logs and the rollback command.
 
 `:latest` is always the image prod runs, so a plain `docker compose up -d` never changes the version.
 
@@ -45,28 +52,34 @@ own database, before anyone at a game night sees it. Rehearse every release ther
 or a migration.
 
 Once: `Copy-Item .env.staging.example .env.staging` and fill in the **test** bot's token (the one in `.env`) and
-`OWNER_TELEGRAM_ID`; `pnpm env:check` compares it with its template.
+`OWNER_TELEGRAM_ID`; `pnpm env:check` compares it with its template. The AI service's `.env.ai.staging` is optional
+(`.env.ai.staging.example`): staging's baseline AI players need no LLM.
 
 ```powershell
-scripts\deploy\staging-up.bat           # build this working tree as boardless-bot:candidate (and :<version>-<sha>), run it
-scripts\deploy\staging-up.bat <tag>     # run an image that already exists, no build
+scripts\deploy\staging-up.bat           # build this working tree as boardless-bot and boardless-ai:candidate (and :<version>-<sha>), run them
+scripts\deploy\staging-up.bat <tag>     # run images that already exist, no build
 docker compose -f docker-compose.staging.yml logs -f
-docker compose -f docker-compose.staging.yml down       # stop it; add -v to delete the staging database
+docker compose -f docker-compose.staging.yml down       # stop both; add -v to delete the staging database
 ```
 
 What it does:
 
 1. Checks `.env.staging` exists, and **refuses while the dev bot runs** (something answers on `127.0.0.1:8090`): the
    two share the test token, and a token allows one poller (the second gets HTTP 409).
-2. Without a tag: builds `boardless-bot:candidate` and names it `<version>-<sha>` too (`-dirty` is warned about).
-3. Starts it as its own compose project, `boardless-staging` — `APP_ENV=staging`, the volume `boardless-data-staging`,
-   `/health` on `127.0.0.1:18091` — and waits until it is healthy, then prints its boot log and `/health`. It never
-   touches prod's container, `:latest` or `boardless-data`, and it never restarts by itself (a restart would knock the
-   dev bot off).
+2. Without a tag: builds both images as `:candidate` and names them `<version>-<sha>` too (`-dirty` is warned about).
+   With a tag from before the AI service, the AI service runs `boardless-ai:candidate`, or with none only the bot
+   starts.
+3. Starts them as their own compose project, `boardless-staging` — `APP_ENV=staging`, the volume
+   `boardless-data-staging`, the bot's `/health` on `127.0.0.1:18091` and the AI service's on `127.0.0.1:18093` — and
+   waits until both are healthy, then prints the boot logs and both `/health`. It never touches prod's containers,
+   `:latest` or `boardless-data`, and they never restart by themselves (a restart would knock the dev bot off).
 
 **The rehearsal:** on the test bot, `/new`, a short game played to the end (fake players are off in staging: a second
 phone, or a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
-`-dirty`. If it passes, **deploy that exact image** — `scripts\deploy\docker-up.bat <version>-<sha>` — not a new build. Stop
+`-dirty`, and the AI service's `starting boardless-ai <version>+<sha> (env=staging, …)`. From 0.2.0, an **online**
+table with AI seats too: the host's 🤖 AI 玩家 offers the three games' baselines, and a game with them plays to the end
+([AI players](#ai-players-020)). If it passes, **deploy those exact images** — `scripts\deploy\docker-up.bat
+<version>-<sha>` — not a new build. Stop
 staging before you start `scripts\dev\dev.bat` again. Staging's database survives `down`, so the next build migrates it as
 prod's will be migrated: a migration is rehearsed too.
 
@@ -83,6 +96,9 @@ docker tag boardless-bot:0.1.0-c0db0cb boardless-bot:0.1.0-alpha.4       # name 
 scripts\deploy\docker-up.bat 0.1.0-alpha.4                                      # deploy it by name (no build)
 ```
 
+From `v0.2.0-alpha.2` a build is two images: name both, `docker tag boardless-ai:<version>-<sha>
+boardless-ai:<the tag's name>` too.
+
 The release procedure does this after the rehearsal on the test bot ([releasing.md](releasing.md#the-procedure-release-vxyz)). The builds
 of the alphas so far — **named on this PC since 2026-10-06** (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`): alpha.1
 `0.1.0-d08020e`, alpha.2 `0.1.0-9d7c717`, alpha.3 `0.1.0-2f78849`, alpha.4 `0.1.0-c0db0cb`. **alpha.5** (the role
@@ -97,8 +113,9 @@ PR's merge commit and rehearsed on staging, named `boardless-bot:0.1.0` before i
 
 ```powershell
 curl.exe -s http://127.0.0.1:18090/health      # this PC only; "status":"ok" and the version/revision you deployed
-docker compose logs -f                         # the boot banner, then one line per message
-docker compose ps                              # "healthy" once long polling runs
+curl.exe -s http://127.0.0.1:18092/health      # the AI service's: the same version/revision, its LLMs
+docker compose logs -f                         # the boot banners, then one line per message (and per AI answer)
+docker compose ps                              # "healthy" once long polling runs, and once the AI service answers
 ```
 
 The boot banner's first line names the build (`starting boardless 0.1.0+3f1c2ab (env=prod, …)`); the database line
@@ -133,14 +150,18 @@ unset.
 ## Stop, restart, roll back
 
 ```powershell
-docker compose down              # stop and remove the container; the boardless-data volume (the database) stays
+docker compose down              # stop and remove both containers; the boardless-data volume (the database) stays
 docker compose up -d             # start :latest again
-scripts\deploy\docker-up.bat previous   # the image before the last deploy
+docker compose restart boardless-ai     # the AI service alone: its seats fall back meanwhile, then play on
+scripts\deploy\docker-up.bat previous   # the images before the last deploy
 scripts\deploy\docker-up.bat 0.1.0-alpha.3   # a named build (above)
 ```
 
 **`previous` is whatever ran before the last deploy** — not necessarily the last release: after a deploy from a
-branch it is that branch's build. To go back to a known release, deploy it by name.
+branch it is that branch's build. To go back to a known release, deploy it by name. Rolling back to a build from before
+the AI service keeps the AI service's current image running beside it, which that bot doesn't ask (it has no AI side
+before N6b); `docker compose stop boardless-ai` if you like. The AI service keeps nothing on disk, so its own rollback
+loses only the memory of the games in flight, which the bot's next request makes up for.
 
 **A named build from before 2026-10-28 runs a vulnerable Node** (24.21.0 or 24.22.0: alpha.1–alpha.6 and their
 `0.1.0-<sha>` tags) — CVE-2026-111497 in the Brotli decoder, and trust in eMudhra's compromised intermediates
@@ -188,23 +209,29 @@ word the LLM wrote, nor a table's custom theme.
 
 ## AI players (0.2.0)
 
-The bot's side of AI players came with N6b; the AI service that plays them is N7's `apps/ai`, an image and a compose
-service of its own. Before the first deploy of an N6b build:
+The bot's side of AI players came with N6b; the AI service that plays them is N7's `apps/ai`
+([its guide](../apps/ai/AGENTS.md)), an image and a compose service of its own, `boardless-ai`, deployed with the bot
+by the same launchers. Before the first deploy of a 0.2.0 build (`v0.2.0-alpha.2` on, from prod's `v0.2.0-alpha.1`):
 
-1. **Add the `AI_*` keys** to `.env.production` from `.env.production.example` (`pnpm env:check` names the five
-   missing), **with `AI_SERVICE_URL` left unset** until the AI service runs: without it the bot runs as before — no 🤖
-   on a host's lobby card, `/health`'s `ai` null.
-2. **Schema v7** (the AI seats' migration): the deploy moves the volume v6 → v7, so the image before can't start on it
-   afterwards (above). `/admin backup` first.
+1. **Add the `AI_*` keys** to `.env.production` from `.env.production.example` (`pnpm env:check` names the four
+   missing). **`AI_SERVICE_URL` is not one:** compose pins it to `http://boardless-ai:8091`, the service on its
+   network, in staging and prod (a value in the env file is ignored, and `env:check` only reports it).
+2. **`.env.ai.production`**, optional ([above](#once-the-production-token-and-envproduction)): prod offers no AI profile
+   until N8's first one lists `prod`, and the baselines are dev and staging's, so the service needs no LLM yet.
+3. **Schema v7** (N6b's migration, the AI seats): the deploy moves the volume v6 → v7, so the image before can't start
+   on it afterwards (above). `/admin backup` first.
 
-Once the AI service runs, `AI_SERVICE_URL` names it (a local address only: the bot refuses any other at boot), and the
-boot logs `[ai] profiles: N offered here (…)`. Only the profiles that list `prod` are offered in prod; until one does,
-nobody sees 🤖. `/admin` shows whether the service answers, the AI seats against `AI_MAX_SEATS` and each profile's
-results by role; **`/admin ai off`** stops every request at once, its seats played by their fallback, until `/admin ai
-on` or the next restart. The service down never fails `/health` (its seats fall back), but **keep `AI_SERVICE_URL` set
-while a game with AI seats runs**: a bot restarted without it leaves those seats to their deadlines' defaults. The log
-says when a seat was asked and answered, never what it saw, picked or said
-([configuration](configuration.md#ai-players-020)).
+The bot asks the service for its profiles at boot, and logs `[ai] profiles: N offered here (…)`. Only the profiles
+that list `prod` are offered in prod; until one does, nobody sees 🤖. `/admin` shows whether the service answers, the
+AI seats against `AI_MAX_SEATS` and each profile's results by role; **`/admin ai off`** stops every request at once,
+its seats played by their fallback, until `/admin ai on` or the next restart. The service down or restarting never
+fails the bot's `/health` (its seats fall back, and play on once it answers again); the service's own log says ids,
+profiles, times and tokens. Neither log says what a seat saw, picked or said
+([configuration](configuration.md#the-ai-service-020)).
+
+**Staging's AI check** (each release from `v0.2.0-alpha.2`): an online 誰是臥底 with two people and four AI seats, an
+online Werewolf with nine seats and seven AI seats, `docker compose -p boardless-staging -f docker-compose.staging.yml
+restart boardless-ai` mid-game (the seats fall back, then play on), and both `/health` (18091 and 18093).
 
 ## Role pictures
 
@@ -260,5 +287,6 @@ It replays each finished game from its first event and rewrites only `game_playe
 
 The dev bot (`scripts\dev\dev.bat`, the test bot's token, `localhost:8090`) and the prod container (`@BoardlessBot`,
 `127.0.0.1:18090`) run side by side: different tokens, ports and databases. Staging (`127.0.0.1:18091`) shares the
-dev bot's token, so it runs instead of the dev bot, never beside it. Another bot's containers keep
-`18080`/`18081` and its dev bot `8080`.
+dev bot's token, so it runs instead of the dev bot, never beside it. The AI services have ports of their own too: dev
+`pnpm ai:dev` on `127.0.0.1:8091`, prod `127.0.0.1:18092`, staging `127.0.0.1:18093` — each bot reaches its own. The
+another bot's containers keep `18080`/`18081` and its dev bot `8080`.
