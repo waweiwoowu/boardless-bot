@@ -323,7 +323,7 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   rendered as an audience whose screens go to the AI service, asked when the game waits on it and played by the game's
   fallback when it can't answer, its news and table talk (Q85), the host's 🤖 AI 玩家 with Q70's limits, `/admin ai`
   and each profile's results (Q71), `/health`'s `ai`; fake players moved to 🎲; a thirteenth golden transcript;
-  1,058 tests.
+  1,058 tests. Merged as PR #66.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,

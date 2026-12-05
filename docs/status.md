@@ -49,9 +49,9 @@ All on the owner's PC.
 1. **AI players** ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)): the
    owner builds them alone, 20261103's Q83–Q85 decided on 2026-12-02 ([its overview](../.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md)).
    PR #62 merged the decisions; **N6a merged** (PR #63, `packages/ai-protocol`: nothing a player sees), and the
-   Werewolf ⏰ leak it found is fixed (PR #64). **N6b built** (2026-12-04, `feat/ai-seats`: the bot's side of AI
-   players against a stub service, schema v7; its PR to review). **Next:** N7, the AI service, then
-   `v0.2.0-alpha.2`; N8, the first LLM player in prod.
+   Werewolf ⏰ leak it found is fixed (PR #64). **N6b merged** (PR #66, 2026-12-05: the bot's side of AI
+   players against a stub service, schema v7; nothing a player sees until `AI_SERVICE_URL` is set). **Next:** N7,
+   the AI service, then `v0.2.0-alpha.2`; N8, the first LLM player in prod.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).
