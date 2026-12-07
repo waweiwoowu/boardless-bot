@@ -64,7 +64,8 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   turn (its thinking first, then a description, a vote or a guess), and its prompt files are
   `apps/ai/prompts/spy/`. Offered in dev and staging with an LLM (`.env.ai.staging` names it), not in prod until its
   live check (Q82). **The arena** reports 誰是臥底's own numbers (votes that found the other side, abstentions, rounds,
-  the 白板's guesses) and plays games at once (`--parallel`).
+  the 白板's guesses) and plays games at once (`--parallel`). The AI service's env templates set `AI_LLM_TIMEOUT_MS` to
+  15 s, half the bot's wait: at 30 s, a primary that hung used all of it, and the fallback server never answered in time.
 
 ### Changed
 

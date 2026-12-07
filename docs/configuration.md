@@ -178,7 +178,7 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 | `AI_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |
 | `AI_LLM_DISABLE_THINKING` | `true` | Sends Qwen3's `enable_thinking: false` by default; a profile may ask to think for one call, with an answer schema only (Q83). |
 | `AI_LLM_FALLBACK_BASE_URL`, `…_MODEL`, `…_API_KEY`, `…_DISABLE_THINKING` | _(unset)_, `not-needed`, `true` | The second local server (the owner's `http://192.168.1.11:8000/v1`), which takes over while the primary fails; without one the boot warns. |
-| `AI_LLM_TIMEOUT_MS` | `30000` | One call's timeout (1000–600000). A request's own `respondBy` cuts it shorter. |
+| `AI_LLM_TIMEOUT_MS` | `30000` | One call's timeout (1000–600000). A request's own `respondBy` cuts it shorter. The templates say `15000`: keep it well under the bot's `AI_TIMEOUT_MS`, which sets `respondBy`, or a primary that hangs uses the whole wait and the fallback server never answers in time (N8's arena, 2026-12-07). |
 | `AI_LLM_FALLBACK_COOLDOWN_MS` | `60000` | How long a failed primary is skipped (1000–3600000). |
 
 **Its profiles** (each offered in the environments it lists, and one that needs an LLM only with one):

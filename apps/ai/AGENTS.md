@@ -160,6 +160,9 @@ pnpm --filter ai arena -- --game spy --mix "steady:3 baseline:3" --llm openai --
   after `"vote":` until its tokens ran out (4 votes in 46, N8); as `{type: 'integer', enum}`, none in 88. The generic
   player's `answerSchema` still asks for options as strings.
 - **The arena's `--mix` reads commas or spaces:** PowerShell splits an unquoted `llm:4,baseline:2` into two words.
+- **`AI_LLM_TIMEOUT_MS` stays well under the bot's `AI_TIMEOUT_MS`** (the templates: 15 s against 30 s): the bot's
+  wait is the request's `respondBy`, which cancels the call, and a cancel never goes to the fallback. At 30 s, a primary
+  that hung used the whole wait (N8's arena: once in about 700 answers at three games at once).
 - **With `--parallel`, `--verbose`'s times are off:** the service's clock is the request's, and two games' clocks
   interleave; the report's times are wall times.
 - **A fake player in the arena is the game's `autoplay`, as the bot's dev tools play it;** the arena has no Telegram, no
