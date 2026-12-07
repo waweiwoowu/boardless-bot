@@ -328,11 +328,19 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   only in every environment, `mock` in dev only; `think` per call, tried on both servers: with an answer schema only),
   the server and its profiles, a baseline player per game (dev and staging), the arena and its first numbers (the
   baselines: 0 refused in 150 games), its image `boardless-ai` beside the bot's in compose and the launchers, CI
-  building and booting both images; 1,160 tests.
+  building and booting both images; 1,160 tests. Merged as PR #68 (2026-12-07).
+- **Staging's AI check** (2026-12-07, the owner, with one person): 誰是臥底 and Werewolf online with AI seats, the AI
+  service restarted and then stopped for 65 s mid-game, the seats falling back and playing on. It found a fallback that
+  self-destructed a wolf: fixed the same day, an AI seat's fallback never self-destructs (PR #69); 1,163 tests.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
 the contract between the bot and the AI service (above).
+
+**`v0.2.0-alpha.2`** (2026-12-07), AI seats end to end: N6–N7, the guides audit and Werewolf's two fixes. Tagged on
+`835a11e`, a GitHub pre-release, rehearsed on staging and deployed to prod the same day as `boardless-bot` and
+`boardless-ai:0.2.0-alpha.2` (`0.2.0-835a11e`); prod's database moved to schema 7. Prod offers no AI profile yet, so its
+players see only Werewolf's ⏰ fix. **Next, then:** N8, the first LLM player (誰是臥底, `feat/ai-spy-llm`).
 
 **The guides audit** ([20261120_agent-guides-and-git-grant](../.tasks/analysis/20261120_agent-guides-and-git-grant/00_overview.md),
 from 2026-11-20; Q1–Q13 decided that day, PR #46–#47): shorter, truer guides, loaded where they are needed, and a
@@ -384,4 +392,5 @@ which changed no test; **973** in 60 files with N5 (the view check's own test; `
 wordgen and the bot); **1,015** in 64 with N6a (the contract's 37, the engine's one, the games' three, and rule 6 no
 longer skipped); **1,058** in 66 with N6b (`ai` 21, `ai-lobby` 11, `admin` 3, `config` 3, `store-tables` 2, `store`
 and `health` one each, and the thirteenth transcript); **1,160** in 79 with N7 (`llm`'s 23 in four new files and the AI
-service's 79 in nine).
+service's 79 in nine); **1,163** with the fallback's fix (Werewolf's, the bot's and the arena's one each), as tagged
+`v0.2.0-alpha.2`.
