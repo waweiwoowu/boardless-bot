@@ -223,8 +223,9 @@ by the same launchers. Before the first deploy of a 0.2.0 build (`v0.2.0-alpha.2
 3. **Schema v7** (N6b's migration, the AI seats): the deploy moves the volume v6 → v7, so the image before can't start
    on it afterwards (above). `/admin backup` first.
 
-The bot asks the service for its profiles at boot, and logs `[ai] profiles: N offered here (…)`. Only the profiles
-that list `prod` are offered in prod; until one does, nobody sees 🤖. `/admin` shows whether the service answers, the
+The bot asks the service for its profiles at boot, and logs `[ai] profiles: N offered here (…)` when the list changes
+(none offered is no change: no line). Only the profiles that list `prod` are offered in prod; until one does, nobody
+sees 🤖, and `/health`'s `ai` says `profiles: 0`. `/admin` shows whether the service answers, the
 AI seats against `AI_MAX_SEATS` and each profile's results by role; **`/admin ai off`** stops every request at once,
 its seats played by their fallback, until `/admin ai on` or the next restart. The service down or restarting never
 fails the bot's `/health` (its seats fall back, and play on once it answers again); the service's own log says ids,
