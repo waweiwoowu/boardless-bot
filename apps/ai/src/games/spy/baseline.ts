@@ -20,8 +20,8 @@ import {
  * then), then ✅; a 白板 voted out never guesses. It proves the plumbing; it doesn't try to win.
  */
 
-/** Lines that fit any word, as the game's fake players say them. */
-const LINES = {
+/** Lines that fit any word, as the game's fake players say them (and the LLM player when its own won't do). */
+export const NEUTRAL_LINES = {
   zh: [
     '這個很常見',
     '大家應該都看過',
@@ -50,7 +50,7 @@ export const spyBaseline: AiPlayer = {
       case 'describe': {
         if (request.game.mode !== 'online') return {moves: [press(prompt, 'x')]};
         // Never a line that says the seat's own word: the game would refuse it.
-        const lines = LINES[request.game.lang].filter(
+        const lines = NEUTRAL_LINES[request.game.lang].filter(
           (l) => view.myWord === null || !l.includes(view.myWord),
         );
         return lines.length > 0

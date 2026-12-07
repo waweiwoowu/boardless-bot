@@ -43,6 +43,28 @@ describe('the arena’s smoke, on the mock LLM', () => {
     expect(reportText(numbers)).toContain(`${game}.llm: ${3 * llmSeats} seats`);
   });
 
+  it('plays 誰是臥底 with its LLM player (N8), every answer read, nothing refused', async () => {
+    const {def} = ARENA_GAMES.spy!;
+    const players = arenaPlayers(arenaEntries(), {llm: mockLlm(11)});
+    const seats = seatMix(
+      [
+        {player: 'spy.steady', count: 4},
+        {player: 'spy.baseline', count: 2},
+      ],
+      players.profiles,
+    );
+    const {records, failed} = await runArena({def, seats, games: 4, seed: 'smoke-steady', players});
+    expect(failed).toEqual([]);
+    const steady = report(records).players.find((p) => p.player === 'spy.steady')!;
+    expect(steady.seats).toBe(16);
+    expect(steady.requests).toBeGreaterThan(0);
+    expect(steady.failures).toBe(0);
+    expect(steady.refused).toBe(0);
+    expect(steady.fallbacks).toBe(0);
+    // The mock's "mock", a line it says as it votes, reaches the table.
+    expect(steady.says).toBeGreaterThan(0);
+  });
+
   it('plays games at once with --parallel, the same records in game order', async () => {
     const {def} = ARENA_GAMES.spy!;
     const run = (parallel: number) => {
