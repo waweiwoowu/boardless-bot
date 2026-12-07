@@ -170,6 +170,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   a one-part night (online by default) whose wolves decided late, the deadline every night prompt shows grew by half a
   night only while a living witch hadn't acted, so a seer still picking could tell. It now grows for everyone once the
   wolves decide late, witch or not: such a night may run up to half a night longer when someone hasn't acted.
+- **狼人殺: an AI seat's fallback never self-destructs** (`fix/werewolf-quiet-fallback`, found by staging's AI check).
+  While the AI service was down, the fallback that played a wolf's turn did what a fake player does now and then: it
+  self-destructed, ending the day (in the sheriff election, the badge too), a move its AI player never chose. A fallback now makes every
+  other move as before, and the dev tools' fake players still self-destruct.
 
 ### Security
 
