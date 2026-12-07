@@ -57,6 +57,8 @@ WORKDIR /app
 
 COPY --from=prod-deps --chown=node:node /app /app
 COPY --from=builder --chown=node:node /app/apps/ai/dist apps/ai/dist
+# The LLM players' prompt files (N8), read at boot from beside dist/: plain text, so .dockerignore keeps them.
+COPY --from=builder --chown=node:node /app/apps/ai/prompts apps/ai/prompts
 # The service imports the workspace packages built (their package.json `exports` point at dist/): the contract, the
 # engine and the games (an AI player reads its game's views; the arena plays them), the LLM plumbing, and wordgen
 # (the arena's word pairs).
