@@ -182,6 +182,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **`/boom` and `/duel` are typed too** (`commands`): no wolf-only or knight-only button (06 §9). Every refusal that
   would say a role is secret, and the self-destruct's has the same words for a wolf at the wrong moment as for anyone
   else.
+- **An AI seat's fallback never self-destructs** (`autoplay` with `playsFor: 'fallback'`): a fake wolf does now and
+  then, in the campaign and the day's speeches, but a fallback stands in for an AI player who didn't choose, and a
+  self-destruct ends the day and kills the wolf. Every other move is a fake's, the knight's duel too. Check:
+  `full.test.ts`, self-destruct. Why: staging's AI check, with the AI service stopped, lost a wolf and the badge to it.
 - **A self-destruct is allowed while the day talks or elects** (not in the exile vote, nor at a step): the wolf dies
   without last words, its step comes (the white wolf king's take; the same step for every boom), and the day ends; in
   the election it loses the badge (or `campaignBoom: next_day` defers the election once, keeping its candidates).

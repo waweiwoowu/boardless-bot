@@ -111,7 +111,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 - **The arena plays whole games by the bot's rules, through `AiService.act`:** the requests the bot would send
   (`actRequest`), the game's own clock (the service's `now` is the request's, so `respondBy` is the real limit), three
-  refusals and the fallback plays the turn (8 moves at most), the bot's refusal words, news kept 100 deep, a seat that
+  refusals and the fallback plays the turn (8 moves at most, the game's `autoplay` told it is a fallback: a fake seat's
+  is a fake's), the bot's refusal words, news kept 100 deep, a seat that
   answered "not yet" held until what it sees changes, a seat's words relayed where the game's `talk` routes them.
   Check: `arena.test.ts`.
 - **A seed replays a run:** game n plays `<seed>-n`, its seats shuffled by that seed, the mock LLM seeded from it. A game

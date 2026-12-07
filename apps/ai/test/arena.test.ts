@@ -1,5 +1,5 @@
 import type {ActRequest} from '@boardless/ai-protocol';
-import type {GameDef} from '@boardless/engine';
+import type {AutoplayFor, GameDef} from '@boardless/engine';
 import {avalonGame} from '@boardless/game-avalon';
 import {spyGame} from '@boardless/game-spy';
 import {STATIC_PAIRS} from '@boardless/wordgen';
@@ -67,6 +67,40 @@ describe('a turn always ends', () => {
     const asks = new Map<number, number>();
     for (const r of sent) asks.set(r.step, (asks.get(r.step) ?? 0) + 1);
     expect(Math.max(...asks.values())).toBeLessThanOrEqual(3);
+  });
+
+  it('plays an AI seat’s fallback as one, a fake player as a fake: the game’s autoplay is told which', async () => {
+    const told = new Map<number, Set<AutoplayFor | undefined>>();
+    const inner = spy.module;
+    const def = {
+      ...spy,
+      module: {
+        ...inner,
+        autoplay: (state, seat, rng, playsFor) => {
+          told.set(seat, (told.get(seat) ?? new Set()).add(playsFor));
+          return inner.autoplay!(state, seat, rng, playsFor);
+        },
+      },
+    } as GameDef;
+    const {players} = recording([
+      {profile: profile('spy.test', ['dev']), player: {act: () => ({})}},
+    ]);
+    const seats = seatMix(
+      [
+        {player: 'spy.test', count: 3},
+        {player: 'fake', count: 3},
+      ],
+      players.profiles,
+    );
+    const record = await playGame({def, seats, seed: 'plays-for', players});
+    expect(record.outcome).toBeDefined();
+    const kinds = record.seats.map((s) => s.kind);
+    for (const [seat, as] of told) {
+      expect([...as]).toEqual([kinds[seat - 1] === 'ai' ? 'fallback' : 'fake']);
+    }
+    expect(new Set([...told.values()].flatMap((as) => [...as]))).toEqual(
+      new Set(['fallback', 'fake']),
+    );
   });
 
   it('three refusals in a turn and its fallback plays it; each refusal is news, in the bot’s words', async () => {

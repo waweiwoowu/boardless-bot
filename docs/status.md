@@ -22,14 +22,14 @@ All on the owner's PC.
 | Host | Now | Read from |
 |---|---|---|
 | **prod** (`@BoardlessBot`) | `boardless-bot:latest` = `0.2.0-alpha.1` (also `:0.2.0-150b22f` and `:candidate`, one image), deployed 2026-11-04, the container last started 2026-11-16. `/health` 200: `version 0.2.0`, `revision 150b22f`, `node 24.22.2`, `appEnv prod`, schema 6, `telegram: polling`, last backup 2026-11-23 04:00 (Taipei). `:previous` is `0.1.0` | `docker ps`, `docker images boardless-bot`, `docker inspect`, `curl http://127.0.0.1:18090/health` |
-| **staging** (`@BoardlessTestBot`) | down, as between rehearsals: nothing answers on 18091 | `curl http://127.0.0.1:18091/health` |
+| **staging** (`@BoardlessTestBot`) | up on 2026-12-07 for staging's AI check, on `3e968ee` (N7's merge): `boardless-bot` and `boardless-ai`, schema 7, the three baselines offered; down between rehearsals | `curl http://127.0.0.1:18091/health`, `:18093/health` |
 | **dev** (`@BoardlessTestBot`) | not running: nothing answers on 8090. The owner's dev and staging take turns on the test bot | `curl http://localhost:8090/health` |
 
 ## Gates
 
 | Gate | Now | Read from |
 |---|---|---|
-| The local gate | green on `feat/ai-service` at `61ab64f` on 2026-12-05 (N7): build, typecheck, test (**1,160 passed** in 79 files), format:check, docs:check, the planner's and the git guard's tests, each exit 0. On `main`, last read at `d76180d` on 2026-11-23 (973 passed, 1 skipped) | the gate's exit codes |
+| The local gate | green on `fix/werewolf-quiet-fallback` at `82d8cea` on 2026-12-07: build, typecheck, test (**1,163 passed** in 79 files), format:check, docs:check, each exit 0. On `feat/ai-service` at `61ab64f` on 2026-12-05 (N7): 1,160 passed. On `main`, last read at `d76180d` on 2026-11-23 (973 passed, 1 skipped) | the gate's exit codes |
 | CI (`verify`) | the last run **#89**, 2026-11-23, the push of PR #51's merge to `main`: success. A docs-only change starts no run; `pnpm docs:check` is local only | `gh run list` |
 | CI's minutes | the re-measurement of [20261102](../.tasks/analysis/20261102_ci-actions-minutes/00_overview.md) (Q53–Q58), due 2026-11-16, **not done**: its `records/` has nothing after 2026-11-02 | that folder's `records/` |
 
@@ -50,10 +50,11 @@ All on the owner's PC.
    owner builds them alone, 20261103's Q83–Q85 decided on 2026-12-02 ([its overview](../.tasks/analysis/20261103_restructure-and-ai-players/00_overview.md)).
    PR #62 merged the decisions; **N6a merged** (PR #63, `packages/ai-protocol`: nothing a player sees), and the
    Werewolf ⏰ leak it found is fixed (PR #64). **N6b merged** (PR #66, 2026-12-05: the bot's side of AI
-   players against a stub service, schema v7; nothing a player sees until `AI_SERVICE_URL` is set). **N7 built**
-   (2026-12-05, `feat/ai-service`: the AI service `apps/ai`, its baselines in dev and staging, the arena, its image
-   beside the bot's; its PR to review). **Next:** staging's AI check, then `v0.2.0-alpha.2`; N8, the first LLM player
-   in prod.
+   players against a stub service, schema v7; nothing a player sees until `AI_SERVICE_URL` is set). **N7 merged**
+   (PR #68, 2026-12-07: the AI service `apps/ai`, its baselines in dev and staging, the arena, its image beside the
+   bot's). **Staging's AI check passed** on 2026-12-07 with one person (a second person at the table not seen yet); its
+   finding, a fallback that self-destructed a wolf, is fixed on `fix/werewolf-quiet-fallback`. **Next:** that PR, then
+   `v0.2.0-alpha.2`; N8, the first LLM player in prod.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).

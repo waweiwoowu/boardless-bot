@@ -224,6 +224,14 @@ export interface DevDeal {
  */
 export type DevStance = 'shield' | 'spear';
 
+/**
+ * Whom {@link GameModule.autoplay} plays for: **`fake`**, the dev tools' fake player, or **`fallback`**, an AI seat's turn
+ * that its AI player didn't play (0.2.0's Q72: no answer in time, refused three times, the AI service down or switched
+ * off). A fallback stands in for a player who didn't choose, so it never makes a move a player makes only of their own
+ * accord (Werewolf's self-destruct); what it does play is the fake player's.
+ */
+export type AutoplayFor = 'fake' | 'fallback';
+
 export interface GameModule<State, Action, Event extends GameEvent, Settings, View> {
   /** `avalon`, `werewolf`, `spy` (`toy` in dev). */
   readonly id: string;
@@ -330,8 +338,11 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
    * receiver learns the sender is on that channel.
    */
   talk?(state: State, seat: Seat): {channel: string; to: Seat[]} | null;
-  /** A fake player's move (dev); without it, fake players pick a random option of a random open prompt. */
-  autoplay?(state: State, seat: Seat, rng: Rng): Action | undefined;
+  /**
+   * A fake player's move (dev), or an AI seat's fallback ({@link AutoplayFor}; `fake` when not given); without it, both
+   * pick a random option of a random open prompt.
+   */
+  autoplay?(state: State, seat: Seat, rng: Rng, playsFor?: AutoplayFor): Action | undefined;
   /**
    * The roles a deal at this count hands out, repeats included, in the game's order — public, like the lobby's roles
    * line; undefined when these settings don't work at this count. The dev tools' 🎭 offers them ({@link DevDeal.pins}).

@@ -9,6 +9,7 @@ export {
   reject,
   type Actor,
   type ArtName,
+  type AutoplayFor,
   type Command,
   type Deadline,
   type DevDeal,

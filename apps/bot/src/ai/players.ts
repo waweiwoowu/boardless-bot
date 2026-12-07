@@ -504,7 +504,10 @@ export class AiPlayers {
     if (this.o.say?.(st.tableId, st.seat, text, channel)) st.heard = false;
   }
 
-  /** The game's `autoplay` plays the seat's turn (Q72): what a fake player would do. */
+  /**
+   * The game's `autoplay` plays the seat's turn as a fallback (Q72): what a fake player would do, but for a move a
+   * player makes only of their own accord (Werewolf's self-destruct; the engine's `AutoplayFor`).
+   */
   private fallback(st: SeatState): void {
     const where = this.o.runner.where(st.gameId);
     if (!where) return this.forget(st);
@@ -512,7 +515,8 @@ export class AiPlayers {
     st.stage = 'apply';
     try {
       for (let n = 0; n < FALLBACK_MOVES && this.due(st); n++) {
-        const result = this.o.runner.autoplay(st.gameId, st.seat, n, this.o.scheduler.now());
+        const now = this.o.scheduler.now();
+        const result = this.o.runner.autoplay(st.gameId, st.seat, n, now, 'fallback');
         if (result === 'idle' || result === 'stale') break;
         if (this.o.runner.where(st.gameId)?.step !== st.step) break;
       }
