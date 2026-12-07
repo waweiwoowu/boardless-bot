@@ -43,6 +43,25 @@ describe('the arena’s smoke, on the mock LLM', () => {
     expect(reportText(numbers)).toContain(`${game}.llm: ${3 * llmSeats} seats`);
   });
 
+  it('plays games at once with --parallel, the same records in game order', async () => {
+    const {def} = ARENA_GAMES.spy!;
+    const run = (parallel: number) => {
+      const players = arenaPlayers(arenaEntries());
+      return runArena({
+        def,
+        seats: seatMix([{player: 'spy.baseline', count: 6}], players.profiles),
+        games: 5,
+        seed: 'parallel',
+        players,
+        parallel,
+      });
+    };
+    const one = await run(1);
+    const three = await run(3);
+    expect(three.records.map((r) => r.seed)).toEqual(one.records.map((r) => r.seed));
+    expect(three.records.map((r) => r.outcome)).toEqual(one.records.map((r) => r.outcome));
+  });
+
   it('shuffles the seats per game, by its seed, and names the games it couldn’t play', async () => {
     const {def} = ARENA_GAMES.spy!;
     const players = arenaPlayers(arenaEntries());
@@ -102,6 +121,48 @@ describe('the arena’s report', () => {
     expect(text).toContain('avalon: 4 games, 1 failed (report-9)');
     expect(text).toContain('avalon.baseline: 20 seats');
     expect(text).toContain('fake: 8 seats');
+    expect(numbers.measures).toBeUndefined();
+  });
+
+  it('adds 誰是臥底’s own numbers: whose votes found the other side, the rounds, the 白板’s guesses', async () => {
+    const {def} = ARENA_GAMES.spy!;
+    const players = arenaPlayers(arenaEntries());
+    const seats = seatMix([{player: 'spy.baseline', count: 8}], players.profiles);
+    const {records} = await runArena({
+      def,
+      seats,
+      games: 12,
+      seed: 'measures',
+      players,
+      settings: {blank: true, blankGuess: true},
+    });
+    const numbers = report(records);
+    const game = numbers.measures!;
+    expect(game.rounds!.of).toBe(12);
+    expect(game.rounds!.n / 12).toBeGreaterThanOrEqual(1);
+    expect(game['the blank guessed right']!.n).toBe(0); // the baseline never guesses
+    const own = numbers.players[0]!.measures!;
+    // Every ballot cast is counted once: as an abstention, or on one side.
+    const ballots = records.reduce(
+      (a, r) =>
+        a +
+        (
+          r.final as {reveals: Array<{voters: number[]; ballots: Array<number | null>}>}
+        ).reveals.reduce(
+          (b, v) => b + v.voters.filter((s) => typeof v.ballots[s - 1] === 'number').length,
+          0,
+        ),
+      0,
+    );
+    expect(own.abstained!.of).toBe(ballots);
+    expect(
+      own.abstained!.n +
+        own['civilian votes on the spies']!.of +
+        own['spy votes on a civilian']!.of,
+    ).toBe(ballots);
+    const text = reportText(numbers);
+    expect(text).toMatch(/the game: rounds \d\.\d · first voted out was a spy \d+\/\d+/);
+    expect(text).toMatch(/ {2}civilian votes on the spies \d+\/\d+ \(\d+\.\d%\)/);
   });
 });
 
@@ -135,7 +196,9 @@ describe('the arena’s command line', () => {
       llm: 'openai',
       think: false,
       answerMs: 60_000,
+      parallel: 1,
     });
+    expect(parseArenaArgs(['--game', 'spy', '--parallel', '3']).parallel).toBe(3);
     // PowerShell hands an unquoted list over with spaces.
     expect(parseArenaArgs(['--game', 'spy', '--mix', 'llm:2 baseline:4']).mix).toHaveLength(2);
   });
@@ -162,6 +225,9 @@ describe('the arena’s command line', () => {
     expect(fails('--game', 'spy', '--lang', 'fr')).toThrow('--lang is zh or en');
     expect(fails('--game', 'spy', '--answer-ms', '10')).toThrow(
       '--answer-ms takes a whole number ≥ 1000',
+    );
+    expect(fails('--game', 'spy', '--parallel', '0')).toThrow(
+      '--parallel takes a whole number ≥ 1',
     );
     expect(fails('--game', 'spy', '--colour')).toThrow();
   });

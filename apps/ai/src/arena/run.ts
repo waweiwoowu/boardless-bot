@@ -217,31 +217,42 @@ export interface ArenaRun extends Omit<ArenaGame, 'seats' | 'seed'> {
   games: number;
   /** Game `n` (from 1) plays seed `<seed>-<n>`, its seats shuffled by it. */
   seed: string;
-  /** After each game: its record, or why it failed. */
+  /**
+   * Games played at once (default 1): a real LLM answers several seats at a time. Each game is still one seat at a
+   * time, and the records come in game order; the mock's draws interleave, so a mock run repeats at the same number.
+   */
+  parallel?: number;
+  /** After each game, as it ends: its record, or why it failed. */
   onGame?: (n: number, done: GameRecord | Error) => void;
 }
 
-/** A run of games, one after the other; a game that fails is named, and the run goes on. */
+/** A run of games; a game that fails is named, and the run goes on. */
 export async function runArena(
   run: ArenaRun,
 ): Promise<{records: GameRecord[]; failed: Array<{seed: string; error: string}>}> {
-  const {games, seed: base, onGame, seats: order, ...table} = run;
-  const records: GameRecord[] = [];
-  const failed: Array<{seed: string; error: string}> = [];
-  for (let n = 1; n <= games; n++) {
-    const seed = `${base}-${n}`;
-    const seats = deriveRng(seed, 'seats').shuffle(order);
-    try {
-      const record = await playGame({...table, seats, seed});
-      records.push(record);
-      onGame?.(n, record);
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      failed.push({seed, error: error.message});
-      onGame?.(n, error);
+  const {games, seed: base, onGame, seats: order, parallel = 1, ...table} = run;
+  const done: Array<GameRecord | {seed: string; error: string}> = [];
+  let next = 1;
+  const play = async (): Promise<void> => {
+    for (let n = next++; n <= games; n = next++) {
+      const seed = `${base}-${n}`;
+      const seats = deriveRng(seed, 'seats').shuffle(order);
+      try {
+        const record = await playGame({...table, seats, seed});
+        done[n - 1] = record;
+        onGame?.(n, record);
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        done[n - 1] = {seed, error: error.message};
+        onGame?.(n, error);
+      }
     }
-  }
-  return {records, failed};
+  };
+  await Promise.all(Array.from({length: Math.max(1, Math.min(parallel, games))}, play));
+  return {
+    records: done.filter((d): d is GameRecord => 'outcome' in d),
+    failed: done.filter((d): d is {seed: string; error: string} => 'error' in d),
+  };
 }
 
 interface Turn {

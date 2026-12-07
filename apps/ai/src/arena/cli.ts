@@ -51,6 +51,7 @@ async function main(): Promise<void> {
     `[arena] ${args.game}, ${args.players} seats (${args.mix.map((m) => `${m.player}:${m.count}`).join(', ')}), ${args.games} games from seed ${args.seed}`,
   );
   const started = Date.now();
+  let finished = 0;
   const {records, failed} = await runArena({
     def,
     seats,
@@ -60,9 +61,13 @@ async function main(): Promise<void> {
     settings: args.settings,
     lang: args.lang,
     answerMs: args.answerMs,
+    parallel: args.parallel,
     onGame: (n, done) => {
+      finished += 1;
       if (done instanceof Error) log(`[arena] game ${n} failed: ${done.message}`);
-      else if (n % 10 === 0 || n === args.games) log(`[arena] ${n}/${args.games} games`);
+      else if (finished % 10 === 0 || finished === args.games) {
+        log(`[arena] ${finished}/${args.games} games`);
+      }
     },
   });
   const numbers = report(records);
