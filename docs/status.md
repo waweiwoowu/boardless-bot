@@ -54,7 +54,12 @@ All on the owner's PC.
    (PR #68, 2026-12-07: the AI service `apps/ai`, its baselines in dev and staging, the arena, its image beside the
    bot's). **Staging's AI check passed** on 2026-12-07 with one person (a second person at the table not seen yet); its
    finding, a fallback that self-destructed a wolf, is fixed (PR #69). **`v0.2.0-alpha.2` is in prod** (2026-12-07).
-   **Next:** N8, the first LLM player (誰是臥底, `feat/ai-spy-llm`), then `v0.2.0-alpha.3`.
+   **N8's first game built** (2026-12-07, `feat/ai-spy-llm`): `spy.steady`, 誰是臥底's LLM player, in dev and
+   staging, its arena numbers on prod's model in the folder's
+   [`records/`](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-spy-arena.md). **Next:** its pull
+   request; a live check on staging with friends (staging needs `.env.ai.staging`); the owner's answer to 20261103's
+   Q86, the bar its numbers must clear (open: as the spy and in time, not yet under the recommendation); then `prod`
+   in its environments (prod needs `.env.ai.production`) and `v0.2.0-alpha.3`.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).

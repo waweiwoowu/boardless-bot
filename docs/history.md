@@ -332,6 +332,11 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
 - **Staging's AI check** (2026-12-07, the owner, with one person): 誰是臥底 and Werewolf online with AI seats, the AI
   service restarted and then stopped for 65 s mid-game, the seats falling back and playing on. It found a fallback that
   self-destructed a wolf: fixed the same day, an AI seat's fallback never self-destructs (PR #69); 1,163 tests.
+- **N8, 誰是臥底** (2026-12-07, `feat/ai-spy-llm`): `spy.steady`, the first LLM player — one question a turn in a
+  schema of its own, its thinking first and kept for its next turn, a fact sheet from its seat's view, prompt files in
+  `apps/ai/prompts/spy/`, the moves and the word check in code — in dev and staging; the arena's numbers for 誰是臥底
+  and `--parallel`; its numbers against the baseline on prod's model in the analysis folder's `records/`; 1,186 tests.
+  `prod` waits for a live check on staging with friends (Q82).
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
@@ -393,4 +398,5 @@ wordgen and the bot); **1,015** in 64 with N6a (the contract's 37, the engine's 
 longer skipped); **1,058** in 66 with N6b (`ai` 21, `ai-lobby` 11, `admin` 3, `config` 3, `store-tables` 2, `store`
 and `health` one each, and the thirteenth transcript); **1,160** in 79 with N7 (`llm`'s 23 in four new files and the AI
 service's 79 in nine); **1,163** with the fallback's fix (Werewolf's, the bot's and the arena's one each), as tagged
-`v0.2.0-alpha.2`.
+`v0.2.0-alpha.2`; **1,186** in 80 with N8's 誰是臥底 (`spy-llm` 19 in a new file, the arena's smoke 3, the catalog
+one).
