@@ -61,7 +61,8 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   same.
 - **The optional hooks:** `parseText` (typed input: an action, a `Rejection` saying why the text can't be used, or
   undefined when it isn't for the game); `autoplay` (a fake player's move: return nothing once the seat has done its
-  part, or fakes loop); `secret` (an event whose payload is masked in logs and history); `scrub` (the D10 erasure:
+  part, or fakes loop; told by `playsFor` when it is an AI seat's fallback instead, which never makes a move a player
+  makes only of their own accord: Werewolf's self-destruct); `secret` (an event whose payload is masked in logs and history); `scrub` (the D10 erasure:
   earlier events to rewrite when these are appended); `scrubEnded` (R26: the same for a game ended early, whose
   resolution never comes, run in the commit that ends it and once at boot for games ended before, so it returns nothing
   for a clean log); `stats`. Check: `toy.test.ts`, autoplay; `testkit.test.ts`, a game's scrub; the bot's

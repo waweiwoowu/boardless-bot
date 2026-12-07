@@ -50,11 +50,12 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   the bot — the seats a game waits on before news. Its answer lands after its think time (`AI_THINK_MS`, drawn by the
   runtime's `think` from the game's seed, the seat, the step and the attempt: never its role), through the runner's
   `aiMove`, at the step it was asked at. Check: `ai.test.ts`, asking AI seats for their moves.
-- **A turn always ends, by the game's `autoplay` when it must** (Q72: what a fake player would do, at most 8 moves):
-  no answer by `respondBy` (`AI_TIMEOUT_MS` from the request, or 5 s before the prompt's deadline when that comes
+- **A turn always ends, by the game's `autoplay` when it must** (Q72: what a fake player would do, at most 8 moves,
+  played as a fallback — `runner.autoplay(…, 'fallback')`, so never a move a player makes only of their own accord, as
+  Werewolf's self-destruct): no answer by `respondBy` (`AI_TIMEOUT_MS` from the request, or 5 s before the prompt's deadline when that comes
   first, never under 1 s), refused three times (`AI_REFUSALS`), the service failing, or AI players switched off. A
   refusal is news for the next request ("why"), and the seat is asked again. Check: the same `describe`, gives up at
-  respondBy; refused three times; the service down.
+  respondBy; refused three times; the service down; plays its fallback as one.
 - **"Nothing yet" is asked again only once what the seat sees changes** (a wolf waiting for its pack): `seen` is the
   request without its news, ids and clock; until it changes the seat holds, then its fallback plays at `respondBy`.
   Check: the same `describe`, asks again after "nothing yet". Why: an answer that leaves the seat waiting must not loop.
