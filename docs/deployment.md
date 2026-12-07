@@ -106,7 +106,9 @@ pictures) is `0.1.0-8f74ea6` and **alpha.6** (誰是臥底; the tag is on `5378e
 `0.1.0-d73d7ce` — if `docker images` doesn't list them by name yet: `docker tag boardless-bot:0.1.0-8f74ea6
 boardless-bot:0.1.0-alpha.5`, the same for alpha.6. **`v0.1.0`**, the first release, is the image built from its release
 PR's merge commit and rehearsed on staging, named `boardless-bot:0.1.0` before its deploy. **`v0.2.0-alpha.1`** (the
-0.2.0 restructure, 2026-11-04) is `0.2.0-150b22f`, named `boardless-bot:0.2.0-alpha.1` before its deploy. Releases are tagged with
+0.2.0 restructure, 2026-11-04) is `0.2.0-150b22f`, named `boardless-bot:0.2.0-alpha.1` before its deploy.
+**`v0.2.0-alpha.2`** (AI seats, 2026-12-07), the first of two images, is `0.2.0-835a11e`, named
+`boardless-bot:0.2.0-alpha.2` and `boardless-ai:0.2.0-alpha.2` before its deploy. Releases are tagged with
 `git tag -a` (alpha.1–6 are lightweight tags; re-creating them would rewrite pushed tags).
 
 ## Check it
@@ -221,8 +223,9 @@ by the same launchers. Before the first deploy of a 0.2.0 build (`v0.2.0-alpha.2
 3. **Schema v7** (N6b's migration, the AI seats): the deploy moves the volume v6 → v7, so the image before can't start
    on it afterwards (above). `/admin backup` first.
 
-The bot asks the service for its profiles at boot, and logs `[ai] profiles: N offered here (…)`. Only the profiles
-that list `prod` are offered in prod; until one does, nobody sees 🤖. `/admin` shows whether the service answers, the
+The bot asks the service for its profiles at boot, and logs `[ai] profiles: N offered here (…)` when the list changes
+(none offered is no change: no line). Only the profiles that list `prod` are offered in prod; until one does, nobody
+sees 🤖, and `/health`'s `ai` says `profiles: 0`. `/admin` shows whether the service answers, the
 AI seats against `AI_MAX_SEATS` and each profile's results by role; **`/admin ai off`** stops every request at once,
 its seats played by their fallback, until `/admin ai on` or the next restart. The service down or restarting never
 fails the bot's `/health` (its seats fall back, and play on once it answers again); the service's own log says ids,
