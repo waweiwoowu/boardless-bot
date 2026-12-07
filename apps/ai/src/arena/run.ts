@@ -15,6 +15,7 @@ import {
   isOpen,
   isRejection,
   type Actor,
+  type AutoplayFor,
   type GameDef,
   type GameEvent,
   type Lang,
@@ -398,13 +399,17 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
     return refusal ? {refused: ui.rejection(refusal, lang)} : 'ok';
   };
 
-  /** The game's `autoplay` plays the seat's turn — a fake player's, or the fallback's — at most 8 moves in one go. */
+  /**
+   * The game's `autoplay` plays the seat's turn — a fake player's, or an AI seat's fallback, as the bot's does (never a
+   * self-destruct) — at most 8 moves in one go.
+   */
   const autoplay = (seat: Seat): number => {
     const at = step;
+    const playsFor: AutoplayFor = seatOf(seat).kind === 'ai' ? 'fallback' : 'fake';
     let applied = 0;
     while (applied < FALLBACK_MOVES && step === at && waiting().includes(seat)) {
       const action = module.autoplay
-        ? module.autoplay(state, seat, rng)
+        ? module.autoplay(state, seat, rng, playsFor)
         : rng.pick(
             rng.pick(module.prompts(state, seat).filter(isOpen)).options.filter((o) => !o.aside),
           ).action;

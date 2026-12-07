@@ -5,6 +5,7 @@ import {
   isOpen,
   isRejection,
   type Actor,
+  type AutoplayFor,
   type DevDeal,
   type DevStance,
   type GameDef,
@@ -863,14 +864,16 @@ export class GameRunner {
   }
 
   /**
-   * A fake player's move (dev): the game's `autoplay`, else a random option of a random open prompt, drawn from the
-   * game's seed so a dev game replays — dispatched like any seat's move.
+   * A fake player's move (dev), or an AI seat's fallback (`playsFor`, the engine's `AutoplayFor`): the game's
+   * `autoplay`, else a random option of a random open prompt, drawn from the game's seed so a dev game replays —
+   * dispatched like any seat's move.
    */
   autoplay(
     gameId: number,
     seat: number,
     attempt: number,
     now: number,
+    playsFor: AutoplayFor = 'fake',
   ): 'acted' | 'idle' | 'rejected' | 'stale' {
     const live = this.rt.live.get(gameId);
     if (!live) return 'stale';
@@ -878,7 +881,7 @@ export class GameRunner {
     const rng = deriveRng(live.game.seed, `fake:${seat}:${live.seq}:${attempt}`);
     let action: unknown;
     if (module.autoplay) {
-      action = module.autoplay(live.state, seat, rng);
+      action = module.autoplay(live.state, seat, rng, playsFor);
     } else {
       const prompts = module.prompts(live.state, seat).filter(isOpen);
       if (prompts.length > 0)

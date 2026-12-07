@@ -1,5 +1,5 @@
 import {ActRequest, PROTOCOL} from '@boardless/ai-protocol';
-import type {GameDef} from '@boardless/engine';
+import type {AutoplayFor, GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
@@ -221,6 +221,32 @@ describe('asking AI seats for their moves (04 §9)', () => {
     expect(votes(w)).toBe('0');
     await w.advance(9_000);
     expect(votes(w)).toBe('1');
+  });
+
+  it('plays its fallback as one, and a fake player as a fake: the game’s autoplay is told which (Werewolf: no boom)', async () => {
+    const told: Array<AutoplayFor | undefined> = [];
+    const inner = toyGame.module;
+    const toy = {
+      ...toyGame,
+      module: {
+        ...inner,
+        autoplay: (state, seat, rng, playsFor) => {
+          told.push(playsFor);
+          return inner.autoplay!(state, seat, rng, playsFor);
+        },
+      },
+    } as GameDef;
+    const stub = new AiStub();
+    stub.down = true;
+    const {w, gameId, ai} = await served(stub, {games: [toy]});
+    await w.advance(9_000);
+    expect(votes(w)).toBe('1');
+    expect(told.length).toBeGreaterThan(0);
+    expect(new Set(told)).toEqual(new Set(['fallback']));
+    // The dev tools' fake player: the runner's default.
+    told.length = 0;
+    w.runner.autoplay(gameId, ai, 0, w.scheduler.now());
+    expect(told).toEqual(['fake']);
   });
 
   it('asks again after “nothing yet” only once what the seat sees changes, else falls back at respondBy', async () => {
