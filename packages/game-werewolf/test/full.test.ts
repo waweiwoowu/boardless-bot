@@ -1,4 +1,4 @@
-import {isOpen, isRejection} from '@boardless/engine';
+import {createRng, isOpen, isRejection, speakerOf, type AutoplayFor} from '@boardless/engine';
 import {describe, expect, it} from 'vitest';
 import {ROLE_DEFS, type RoleId} from '../src/roles.js';
 import {werewolfRules, type WerewolfEvent, type WerewolfState} from '../src/rules.js';
@@ -419,6 +419,33 @@ describe('self-destruct (06 §5)', () => {
     expect(take.state.deaths.at(-1)).toMatchObject({seat: 3, cause: 'take'});
     expect(take.state.step).toMatchObject({seat: 3, lastWords: false});
     expect(werewolfRules.view(take.state, {seat: 3}).ability).toBe('shoot');
+  });
+
+  it('is never an AI seat’s fallback, though a fake player makes it now and then (Q72; staging’s AI check)', () => {
+    /** Seat 7, a werewolf, has the floor: each speaker before it ends their speech. */
+    const floorTo7 = (start: WerewolfState) => {
+      let s = start;
+      for (let at = speakerOf(s.speeches!); at !== 7 && at !== null; at = speakerOf(s.speeches!)) {
+        s = play(s, {seat: at}, {type: 'endSpeech'}).state;
+      }
+      expect(speakerOf(s.speeches!)).toBe(7);
+      return s;
+    };
+    const day = floorTo7(dayOne());
+    const campaign = floorTo7(enlist(electionDay().state, [1, 7]).state);
+    for (const s of [day, campaign]) {
+      const moves = (playsFor?: AutoplayFor) =>
+        new Set(
+          Array.from(
+            {length: 400},
+            (_, i) => werewolfRules.autoplay!(s, 7, createRng(`boom-${i}`), playsFor)?.type,
+          ),
+        );
+      expect(moves()).toContain('boom');
+      expect(moves('fake')).toEqual(moves());
+      expect(moves('fallback')).not.toContain('boom');
+      expect(moves('fallback')).toContain('endSpeech');
+    }
   });
 });
 

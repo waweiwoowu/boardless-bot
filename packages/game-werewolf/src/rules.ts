@@ -8,6 +8,7 @@ import {
   startTurns,
   turnDeadline,
   turnsDone,
+  type AutoplayFor,
   type Command,
   type Deadline,
   type DevStance,
@@ -3154,8 +3155,11 @@ function fakeNightPick(state: WerewolfState, seat: Seat, task: NightTask, rng: R
   }
 }
 
-/** A fake speaker's turn (dev): the knight duels now and then, a werewolf seldom self-destructs, else the speech ends. */
-function fakeSpeech(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction {
+/**
+ * A fake speaker's turn (dev): the knight duels now and then, a werewolf seldom self-destructs (never as a fallback),
+ * else the speech ends.
+ */
+function fakeSpeech(state: WerewolfState, seat: Seat, rng: Rng, fallback: boolean): WerewolfAction {
   const role = state.roles[seat - 1]!;
   const def = ROLE_DEFS[role];
   if (duelWindow(state) && def.duel && !state.duels.some((d) => d.seat === seat)) {
@@ -3165,7 +3169,7 @@ function fakeSpeech(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction 
       return {type: 'duel', target: lure ?? rng.pick(others)};
     }
   }
-  if (state.settings.boom && def.boom !== null && isExile(state.speeches!.kind)) {
+  if (!fallback && state.settings.boom && def.boom !== null && isExile(state.speeches!.kind)) {
     if (rng.int(100) < 3) return {type: 'boom'};
   }
   return {type: 'endSpeech'};
@@ -3180,8 +3184,17 @@ function fakeSpeech(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction 
  * Nothing once the seat has done its part. The owner's spear (16) changes whom a fake aims at, never how often it acts:
  * the pack's kill, a check, the poison, a shot or a take, a duel, a ballot and the badge go to that seat whenever they
  * can (`spearFor`); the guard and the antidote never cover it.
+ *
+ * As an AI seat's fallback (`playsFor: 'fallback'`) a werewolf never self-destructs: the seat's AI player didn't
+ * choose it, and it ends the day, swallows the badge in the election and kills the wolf. The rest plays as a fake.
  */
-function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | undefined {
+function autoplay(
+  state: WerewolfState,
+  seat: Seat,
+  rng: Rng,
+  playsFor: AutoplayFor = 'fake',
+): WerewolfAction | undefined {
+  const fallback = playsFor === 'fallback';
   switch (state.stage) {
     case 'night': {
       const night = state.tonight;
@@ -3254,14 +3267,14 @@ function autoplay(state: WerewolfState, seat: Seat, rng: Rng): WerewolfAction | 
         if (!candidatesOf(state).includes(seat)) return undefined;
         if (state.election!.leaving[seat - 1]) return {type: 'confirm'};
         if (speakerOf(round) !== seat) return undefined;
-        // A werewolf candidate now and then self-destructs to swallow the badge (自爆吞警徽).
+        // A werewolf candidate now and then self-destructs to swallow the badge (自爆吞警徽): a fake, never a fallback.
         const role = state.roles[seat - 1]!;
-        if (state.settings.boom && ROLE_DEFS[role].boom !== null && rng.int(100) < 5) {
+        if (!fallback && state.settings.boom && ROLE_DEFS[role].boom !== null && rng.int(100) < 5) {
           return {type: 'boom'};
         }
         return rng.int(100) < 8 ? {type: 'leave'} : {type: 'endSpeech'};
       }
-      return speakerOf(round) === seat ? fakeSpeech(state, seat, rng) : undefined;
+      return speakerOf(round) === seat ? fakeSpeech(state, seat, rng, fallback) : undefined;
     }
     case 'vote': {
       const vote = state.vote;
