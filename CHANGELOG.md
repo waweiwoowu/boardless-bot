@@ -58,6 +58,13 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   **The arena** (`pnpm --filter ai arena`) plays AI players in whole games without the bot and reports their numbers.
   **`@boardless/llm`** gains the providers, `think` per call and the tokens a call cost. CI builds and boots both
   images, the bot reaching the AI service.
+- **誰是臥底's first LLM player, `spy.steady`** (`feat/ai-spy-llm`, N8): it works out from the others' descriptions
+  whether it holds the odd word, describes its own without saying it, votes for the seat that fits least and, as the
+  白板, guesses the civilians' word. It reads a fact sheet built from what its seat sees, asks the local LLM one thing a
+  turn (its thinking first, then a description, a vote or a guess), and its prompt files are
+  `apps/ai/prompts/spy/`. Offered in dev and staging with an LLM (`.env.ai.staging` names it), not in prod until its
+  live check (Q82). **The arena** reports 誰是臥底's own numbers (votes that found the other side, abstentions, rounds,
+  the 白板's guesses) and plays games at once (`--parallel`).
 
 ### Changed
 

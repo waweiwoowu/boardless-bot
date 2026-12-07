@@ -52,8 +52,9 @@ own database, before anyone at a game night sees it. Rehearse every release ther
 or a migration.
 
 Once: `Copy-Item .env.staging.example .env.staging` and fill in the **test** bot's token (the one in `.env`) and
-`OWNER_TELEGRAM_ID`; `pnpm env:check` compares it with its template. The AI service's `.env.ai.staging` is optional
-(`.env.ai.staging.example`): staging's baseline AI players need no LLM.
+`OWNER_TELEGRAM_ID`; `pnpm env:check` compares it with its template. The AI service's `.env.ai.staging`
+(`.env.ai.staging.example`) is optional for the baselines, which need no LLM, and needed for `spy.steady`, 誰是臥底's
+LLM player (N8), which staging offers only with the local LLMs.
 
 ```powershell
 scripts\deploy\staging-up.bat           # build this working tree as boardless-bot and boardless-ai:candidate (and :<version>-<sha>), run them
@@ -77,8 +78,8 @@ What it does:
 **The rehearsal:** on the test bot, `/new`, a short game played to the end (fake players are off in staging: a second
 phone, or a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
 `-dirty`, and the AI service's `starting boardless-ai <version>+<sha> (env=staging, …)`. From 0.2.0, an **online**
-table with AI seats too: the host's 🤖 AI 玩家 offers the three games' baselines, and a game with them plays to the end
-([AI players](#ai-players-020)). If it passes, **deploy those exact images** — `scripts\deploy\docker-up.bat
+table with AI seats too: the host's 🤖 AI 玩家 offers the three games' baselines (and 誰是臥底's `spy.steady` when
+`.env.ai.staging` names the LLMs), and a game with them plays to the end ([AI players](#ai-players-020)). If it passes, **deploy those exact images** — `scripts\deploy\docker-up.bat
 <version>-<sha>` — not a new build. Stop
 staging before you start `scripts\dev\dev.bat` again. Staging's database survives `down`, so the next build migrates it as
 prod's will be migrated: a migration is rehearsed too.
@@ -219,7 +220,8 @@ by the same launchers. Before the first deploy of a 0.2.0 build (`v0.2.0-alpha.2
    missing). **`AI_SERVICE_URL` is not one:** compose pins it to `http://boardless-ai:8091`, the service on its
    network, in staging and prod (a value in the env file is ignored, and `env:check` only reports it).
 2. **`.env.ai.production`**, optional ([above](#once-the-production-token-and-envproduction)): prod offers no AI profile
-   until N8's first one lists `prod`, and the baselines are dev and staging's, so the service needs no LLM yet.
+   until N8's first one, `spy.steady`, lists `prod` (after its live check on staging), and the baselines are dev and
+   staging's, so the service needs no LLM yet. Once `spy.steady` lists `prod`, it does.
 3. **Schema v7** (N6b's migration, the AI seats): the deploy moves the volume v6 → v7, so the image before can't start
    on it afterwards (above). `/admin backup` first.
 
