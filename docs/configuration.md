@@ -173,13 +173,20 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 | `APP_ENV` | `dev` | `dev`, `staging` or `prod`: which profiles are offered (each lists its environments), whether `note` (an answer's reason) reaches the bot (dev only, Q73), whether `mock` is allowed (dev only). Compose pins it. |
 | `AI_PORT` | `8091` | `/v1/*` and `/health`: on `127.0.0.1` in dev, every interface in the container; compose publishes `/health` on `127.0.0.1:18092` (prod) or `127.0.0.1:18093` (staging), and pins it. |
 | `AI_ENV_FILE` | `.env.ai` | A different env file for a host run (absolute or repo-relative); a missing one it names is an error. |
-| `AI_LLM_PROVIDER` | _(unset)_ | `openai` (an OpenAI-compatible server on this network), `mock` (made-up answers fitted to the answer's schema, from a seed: dev and the arena only) or unset: no LLM, and only the profiles that need none are offered (the baselines). |
+| `AI_LLM_PROVIDER` | _(unset)_ | `openai` (an OpenAI-compatible server on this network), `mock` (made-up answers fitted to the answer's schema, from a seed: dev and the arena only) or unset: no LLM, and only the profiles that need none are offered (the baselines, not `spy.steady`). |
 | `AI_LLM_BASE_URL`, `AI_LLM_MODEL` | _(unset)_ | For `openai`: the primary server and its model (the owner's: `http://192.168.1.10:8000/v1`, `local-chat`). The boot asks each server's `/models` and warns about a name it doesn't list. |
 | `AI_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |
 | `AI_LLM_DISABLE_THINKING` | `true` | Sends Qwen3's `enable_thinking: false` by default; a profile may ask to think for one call, with an answer schema only (Q83). |
 | `AI_LLM_FALLBACK_BASE_URL`, `…_MODEL`, `…_API_KEY`, `…_DISABLE_THINKING` | _(unset)_, `not-needed`, `true` | The second local server (the owner's `http://192.168.1.11:8000/v1`), which takes over while the primary fails; without one the boot warns. |
-| `AI_LLM_TIMEOUT_MS` | `30000` | One call's timeout (1000–600000). A request's own `respondBy` cuts it shorter. |
+| `AI_LLM_TIMEOUT_MS` | `30000` | One call's timeout (1000–600000). A request's own `respondBy` cuts it shorter. The templates say `15000`: keep it well under the bot's `AI_TIMEOUT_MS`, which sets `respondBy`, or a primary that hangs uses the whole wait and the fallback server never answers in time (N8's arena, 2026-12-07). |
 | `AI_LLM_FALLBACK_COOLDOWN_MS` | `60000` | How long a failed primary is skipped (1000–3600000). |
+
+**Its profiles** (each offered in the environments it lists, and one that needs an LLM only with one):
+
+| Profile | Game | Where | Needs an LLM |
+|---|---|---|---|
+| `spy.baseline`, `avalon.baseline`, `werewolf.baseline` | each game: its fake players' moves, for testing | dev, staging | no |
+| `spy.steady` | 誰是臥底: reads the descriptions, describes without its word, hunts the spy (N8) | dev, staging, until its live check takes it to prod (Q82) | yes |
 
 **Its `/health`** answers JSON — `protocol`, `status`, `version`, `revision`, `node` (CI's image boot checks it against
 `.nvmrc`, as the bot's), `appEnv`, `games` (the games it remembers), `provider` (absent: no LLM), and `llms` (each

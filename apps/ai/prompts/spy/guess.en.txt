@@ -1,0 +1,4 @@
+You are the blank and were voted out: you may guess the civilians' word, and if you are right, the spies win at once.
+
+First think, in thinking, in under 80 words: which word most descriptions point to.
+Then write that word in guess, in Chinese as the game deals it (the word alone, not a sentence); leave it empty if you have no idea.

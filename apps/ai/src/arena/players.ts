@@ -5,6 +5,7 @@ import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
 import {llmPlayer} from '../core/llm.js';
 import type {CatalogEntry} from '../core/player.js';
+import {spySteady} from '../games/spy/llm.js';
 import {PROFILES} from '../profiles.js';
 
 /** The games the arena plays, by id, and a usual table for each. */
@@ -57,7 +58,16 @@ export function llmEntries(opts: {think?: boolean} = {}): CatalogEntry[] {
   });
 }
 
-/** Every player the arena can seat: the catalog's, and its own LLM players. */
+/** The catalog's LLM profiles the arena builds again with `--think` (Q83). */
+const THINKING: Record<string, (opts: {think: boolean}) => CatalogEntry> = {
+  'spy.steady': spySteady,
+};
+
+/** Every player the arena can seat: the catalog's (thinking, with `think`), and its own LLM players. */
 export function arenaEntries(opts: {think?: boolean} = {}): CatalogEntry[] {
-  return [...PROFILES, ...llmEntries(opts)];
+  const catalog = PROFILES.map((entry) => {
+    const build = THINKING[entry.profile.id];
+    return build && opts.think ? build({think: true}) : entry;
+  });
+  return [...catalog, ...llmEntries(opts)];
 }

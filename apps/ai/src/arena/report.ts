@@ -1,11 +1,12 @@
 import {addUsage, type Usage} from '@boardless/llm';
+import {addMeasures, MEASURES, type Measure} from './measures.js';
 import type {ArenaSeat, GameRecord} from './run.js';
 
 /**
  * The arena's numbers (0.2.0's 04 §12), per player — an AI profile, or `fake` — over a run's games: how often it won,
  * by side and by role; what its seats did (moves, refusals, turns left to the fallback, failures, words); how long an
- * answer took; what the LLM read and wrote. A game's own numbers (誰是臥底's rounds, the Assassin's hits, the votes that
- * hit a wolf) come with N8's players, from each record's `final` view.
+ * answer took; what the LLM read and wrote; and the game's own numbers (`measures.ts`: 誰是臥底's since N8), per player
+ * and per game.
  */
 
 export interface Tally {
@@ -30,6 +31,8 @@ export interface PlayerNumbers {
   /** An answer's wall time, ms: undefined without one. */
   ms?: {median: number; p95: number; max: number};
   usage?: Usage;
+  /** The game's own numbers for this player's seats, where the game has some. */
+  measures?: Record<string, Measure>;
 }
 
 export interface Report {
@@ -40,6 +43,8 @@ export interface Report {
   /** Commands a game, deadlines among them. */
   commands: number;
   deadlines: number;
+  /** The game's own numbers over the run, where the game has some. */
+  measures?: Record<string, Measure>;
   players: PlayerNumbers[];
 }
 
@@ -60,12 +65,15 @@ function quantile(sorted: readonly number[], q: number): number {
 export function report(records: readonly GameRecord[]): Report {
   const players = new Map<string, PlayerNumbers & {all: number[]}>();
   const ends: Record<string, number> = {};
+  const measures: Record<string, Measure> = {};
   let commands = 0;
   let deadlines = 0;
   for (const r of records) {
     ends[r.outcome.reason] = (ends[r.outcome.reason] ?? 0) + 1;
     commands += r.commands;
     deadlines += r.deadlines;
+    const measured = MEASURES[r.game]?.(r);
+    if (measured) addMeasures(measures, measured.game);
     r.seats.forEach((seat, i) => {
       const key = playerOf(seat);
       let p = players.get(key);
@@ -104,6 +112,8 @@ export function report(records: readonly GameRecord[]): Report {
       p.all.push(...s.ms);
       const usage = addUsage(p.usage, s.usage);
       if (usage) p.usage = usage;
+      const own = measured?.seats[i];
+      if (own) addMeasures((p.measures ??= {}), own);
     });
   }
   const n = Math.max(records.length, 1);
@@ -113,6 +123,7 @@ export function report(records: readonly GameRecord[]): Report {
     ends,
     commands: commands / n,
     deadlines: deadlines / n,
+    ...(Object.keys(measures).length > 0 ? {measures} : {}),
     players: [...players.values()].map(({all, ...p}) => {
       if (all.length === 0) return p;
       const sorted = [...all].sort((a, b) => a - b);
@@ -133,6 +144,14 @@ const tallies = (t: Record<string, Tally>): string =>
     .sort((a, b) => b[1].seats - a[1].seats)
     .map(([k, v]) => `${k} ${v.seats} · ${pct(v.wins, v.seats)}`)
     .join('   ');
+const measureLine = (m: Record<string, Measure>): string =>
+  Object.entries(m)
+    .map(([k, v]) =>
+      v.mean
+        ? `${k} ${v.of === 0 ? '–' : (v.n / v.of).toFixed(1)}`
+        : `${k} ${num(v.n)}/${num(v.of)} (${pct(v.n, v.of)})`,
+    )
+    .join(' · ');
 
 /** The report as the command line prints it. */
 export function reportText(r: Report, failed: readonly string[] = []): string {
@@ -143,6 +162,7 @@ export function reportText(r: Report, failed: readonly string[] = []): string {
       .map(([k, v]) => `${k} ${v}`)
       .join(' · ')}`,
     `a game: ${r.commands.toFixed(1)} commands, ${r.deadlines.toFixed(1)} of them deadlines`,
+    ...(r.measures ? [`the game: ${measureLine(r.measures)}`] : []),
   ];
   for (const p of r.players) {
     lines.push(
@@ -150,6 +170,7 @@ export function reportText(r: Report, failed: readonly string[] = []): string {
       `${p.player}: ${p.seats} seats, won ${pct(p.wins, p.seats)}`,
       `  by side: ${tallies(p.byTeam)}`,
       `  by role: ${tallies(p.byRole)}`,
+      ...(p.measures ? [`  ${measureLine(p.measures)}`] : []),
     );
     if (p.player === 'fake') {
       lines.push(`  moves ${num(p.autoplayed)}`);

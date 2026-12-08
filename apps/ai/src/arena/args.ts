@@ -16,6 +16,8 @@ export interface ArenaArgs {
   llm: 'none' | 'mock' | 'openai';
   think: boolean;
   answerMs: number;
+  /** Games played at once. */
+  parallel: number;
   out?: string;
   verbose: boolean;
 }
@@ -32,6 +34,7 @@ export const USAGE = `pnpm --filter ai arena -- --game spy|avalon|werewolf [opti
   --llm none|mock|openai   the LLM: none, the mock, or AI_LLM_* from .env.ai (default none)
   --think            let the LLM player think first (Q83)
   --answer-ms N      an answer's time (default 60000)
+  --parallel N       games played at once (default 1; a real LLM answers several seats at a time)
   --out FILE         also write the report as JSON, with these arguments
   --verbose          the service's log lines`;
 
@@ -56,6 +59,7 @@ export function parseArenaArgs(argv: readonly string[]): ArenaArgs {
       llm: {type: 'string', default: 'none'},
       think: {type: 'boolean', default: false},
       'answer-ms': {type: 'string', default: '60000'},
+      parallel: {type: 'string', default: '1'},
       out: {type: 'string'},
       verbose: {type: 'boolean', default: false},
     },
@@ -103,6 +107,7 @@ export function parseArenaArgs(argv: readonly string[]): ArenaArgs {
     llm,
     think: values.think,
     answerMs: whole('answer-ms', values['answer-ms'], 1000),
+    parallel: whole('parallel', values.parallel, 1),
     ...(values.out === undefined ? {} : {out: values.out}),
     verbose: values.verbose,
   };

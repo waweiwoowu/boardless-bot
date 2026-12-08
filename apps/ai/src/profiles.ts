@@ -3,6 +3,7 @@ import type {AppEnv} from '@boardless/llm';
 import type {CatalogEntry} from './core/player.js';
 import {AVALON_BASELINE} from './games/avalon/baseline.js';
 import {SPY_BASELINE} from './games/spy/baseline.js';
+import {spySteady} from './games/spy/llm.js';
 import {WEREWOLF_BASELINE} from './games/werewolf/baseline.js';
 
 /**
@@ -10,7 +11,12 @@ import {WEREWOLF_BASELINE} from './games/werewolf/baseline.js';
  * where its `environments` list this service's `APP_ENV`, and one that needs an LLM only when the config names one;
  * the bot offers what it lists, in its own environment (Q70).
  */
-export const PROFILES: CatalogEntry[] = [SPY_BASELINE, AVALON_BASELINE, WEREWOLF_BASELINE];
+export const PROFILES: CatalogEntry[] = [
+  SPY_BASELINE,
+  spySteady(),
+  AVALON_BASELINE,
+  WEREWOLF_BASELINE,
+];
 
 /** The bot carries a profile's own name in a button (`p_<name>`): at most this long. */
 const NAME_MAX = 30;

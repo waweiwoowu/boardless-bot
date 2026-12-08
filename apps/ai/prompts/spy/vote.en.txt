@@ -1,0 +1,5 @@
+Time to vote.
+
+First think, in thinking, in under 80 words: which side you are probably on; whose descriptions don't fit the majority's; whom your side should vote out.
+Then put the seat you vote for in vote (only one listed above), or 0 to abstain.
+say is a line for the table as you vote, under 15 words, or empty; never your word.

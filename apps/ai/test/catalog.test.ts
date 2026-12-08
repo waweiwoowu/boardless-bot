@@ -67,4 +67,16 @@ describe('the profiles this build offers', () => {
     expect(ids('prod', true)).toEqual([]);
     for (const p of new Catalog(PROFILES, 'dev', false).profiles) expect(p.method).toBe('baseline');
   });
+
+  it('誰是臥底’s LLM player (N8) with an LLM, in dev and staging until its live check (Q82)', () => {
+    expect(ids('dev', true)).toContain('spy.steady');
+    expect(ids('staging', true)).toEqual([
+      'spy.baseline',
+      'spy.steady',
+      'avalon.baseline',
+      'werewolf.baseline',
+    ]);
+    expect(ids('staging', false)).not.toContain('spy.steady');
+    expect(ids('prod', true)).not.toContain('spy.steady');
+  });
 });

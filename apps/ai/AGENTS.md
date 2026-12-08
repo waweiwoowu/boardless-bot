@@ -24,18 +24,24 @@ src/core/
   player.ts        AiPlayer, PlayerContext, Decision, CatalogEntry: what an AI player is
   memory.ts        Memories: per game and seat, the last 200 news, forgotten at the end or after a quiet day
   policy.ts        what the baselines share: the prompt that waits, a press, a pick then ✅, the moves after a refusal
-  llm.ts           llmPlayer: the generic LLM player (the arena's for now): the request as two messages, the answer's
+  llm.ts           llmPlayer: the generic LLM player (the arena's): the request as two messages, the answer's
                    schema from its options
+  prompts.ts       loadPrompts: a game's prompt files, both languages, read when its player loads
 src/games/<game>/
   baseline.ts      <game>.baseline: the game's autoplay behind the contract, read from the seat's view
+src/games/spy/
+  llm.ts           spy.steady (N8): its schema per task (thinking first), the moves made of the answer
+  facts.ts         the fact sheet the model reads, from the seat's view
+prompts/<game>/    an LLM player's prompt files: <name>.<lang>.txt (spy: system, describe, pk, retry, vote, guess)
 src/arena/
   run.ts           the arena's table: whole games by the bot's rules, its players asked through AiService
   players.ts       the games' tables and the arena's own LLM profiles (<game>.llm, dev only, never in the catalog)
-  report.ts        the numbers per player        args.ts  the command line        cli.ts  its entry point
+  report.ts        the numbers per player        measures.ts  a game's own numbers (誰是臥底's)
+  args.ts          the command line              cli.ts  its entry point
 Dockerfile         the AI image: the bot's base and builder stages, its own prod-deps and runner
 ```
 
-A new game's player goes in `src/games/<game>/`, its prompt files (N8) in `apps/ai/prompts/<game>/`
+A new game's player goes in `src/games/<game>/`, its prompt files in `apps/ai/prompts/<game>/`
 ([the root's placement table](../../AGENTS.md#architecture)).
 
 ## Rules
@@ -92,7 +98,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   an id twice. Check: `catalog.test.ts`, Catalog.
 - **A profile starts in dev and staging, and reaches prod after its numbers:** its arena numbers against the baseline on
   prod's model, then a live check on staging with friends (Q82, N8). The baselines are dev and staging's, as fake
-  players are. Check: `catalog.test.ts`, the profiles this build offers. A change to how a profile plays is a new
+  players are; `spy.steady` is on trial there (N8). Check: `catalog.test.ts`, the profiles this build offers. A change to how a profile plays is a new
   `version`, which the bot stores with each seat and `/admin`'s results keep apart (Q71).
 - **A player reads the request, never the state:** what a person in that seat would see (04 §6). It answers moves, or
   none ("not yet": the bot asks again once what the seat sees changes), `say`, and `note` in dev; legality is the
@@ -100,10 +106,18 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   profile, so a run repeats.
 - **The baselines are each game's `autoplay` over the view** (`core/policy.ts`): what a fake player does, from the
   prompts; after a refusal, only what the prompt offers; nothing for news alone. Check: `baselines.test.ts`.
-- **An LLM player asks with the request's options as the answer's schema** (`answerSchema`: structured outputs, the
-  options as enums), thinks only with that schema (Q83, the trial in [the llm guide](../../packages/llm/AGENTS.md#rules)),
-  asks for the reason first in dev only, and reads only moves, words and the reason. What it sends the model is the
-  request and the seat's news, nothing else. Check: `llm-player.test.ts`.
+- **An LLM player asks in a schema whose choices are the request's options** (structured outputs, the options as
+  enums), thinks only with that schema (Q83, the trial in [the llm guide](../../packages/llm/AGENTS.md#rules)), and
+  sends the model the request, the seat's news and its own memory, nothing else. The generic one uses `answerSchema`
+  and asks for the reason first in dev only. Check: `llm-player.test.ts`.
+- **A game's own player (N8) asks one thing a turn, in a schema of its own:** `thinking` first in every environment
+  (the local model writes no reasoning of its own under a schema), then the task's fields; the code makes the moves
+  (the vote's ✅) and checks the words (never the seat's own word: asked once more, then a neutral line). Its thinking
+  reaches the bot as `note` in dev only (Q73), and stays in `memory.data` for its next turn. Check:
+  `spy-llm.test.ts`.
+- **Its prompt files are plain text, read at boot:** `prompts/<game>/<name>.<lang>.txt`, both languages, a missing or
+  empty one refused when the player's module loads; the model-facing words are in them, the fact sheet in code. Check:
+  `spy-llm.test.ts`, the prompt files. Why: a `.md` is a doc to CI's `paths`, its planner and `.dockerignore`.
 - **An LLM decides nothing the code doesn't check** (the root's rule): the service checks its answer against the
   contract, and the bot each option against the seat's prompts, as for a press.
 
@@ -121,14 +135,17 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **Its LLM is the service's, local only:** `--llm openai` reads `AI_LLM_*` from `.env.ai` under dev's rules, `--llm
   mock` the mock; none by default.
 - **The report, per player** (a profile, or the fake players): seats, wins by side and by role, answers, failures,
-  moves, refusals, fallback turns, words, an answer's time (median, p95, max), tokens. `--out` writes it as JSON with the
-  arguments; the exit code is 1 when a game failed, 2 on a wrong argument. Check: `arena-smoke.test.ts`, the arena's
-  report.
+  moves, refusals, fallback turns, words, an answer's time (median, p95, max), tokens, and the game's own numbers
+  (`measures.ts`, from each game's end: 誰是臥底's votes that found the other side, abstentions, rounds, the first seat
+  out, the 白板's guesses). `--out` writes it as JSON with the arguments; the exit code is 1 when a game failed, 2 on a
+  wrong argument. Check: `arena-smoke.test.ts`, the arena's report.
+- **`--parallel N` plays N games at once,** each one seat at a time, the records in game order. Check:
+  `arena-smoke.test.ts`, plays games at once.
 
 ```
 pnpm ai:dev                                             the service in watch mode, on .env.ai (pnpm build first)
 pnpm --filter ai arena -- --game werewolf --games 50     the baselines, at the game's usual table
-pnpm --filter ai arena -- --game spy --mix llm:4,baseline:2 --llm openai --think --out <file>.json
+pnpm --filter ai arena -- --game spy --mix "steady:3 baseline:3" --llm openai --parallel 3 --out <file>.json
 ```
 
 ## Gotchas
@@ -137,9 +154,17 @@ pnpm --filter ai arena -- --game spy --mix llm:4,baseline:2 --llm openai --think
   reuses the first's layers. Keep them equal (CI warns when they drift): a new workspace package adds its manifest to
   both. The runner copies the `dist/` of each package the service imports, and a new one needs its `COPY`; CI boots the
   image to catch a miss.
-- **`.dockerignore` leaves out every `**/*.md`:** prompt files under `apps/ai/prompts/` (N8) need a
-  `!apps/ai/prompts/**` line, and a `COPY` in the runner.
+- **The prompt files are `.txt`, and the runner copies `apps/ai/prompts`:** a `.md` there would be left out by
+  `.dockerignore` and by CI's `paths`, and a test that reads it wouldn't run.
+- **Ask for a seat as an integer, never a string enum:** asked for `"3"`, the fallback server (`.149`) wrote whitespace
+  after `"vote":` until its tokens ran out (4 votes in 46, N8); as `{type: 'integer', enum}`, none in 88. The generic
+  player's `answerSchema` still asks for options as strings.
 - **The arena's `--mix` reads commas or spaces:** PowerShell splits an unquoted `llm:4,baseline:2` into two words.
+- **`AI_LLM_TIMEOUT_MS` stays well under the bot's `AI_TIMEOUT_MS`** (the templates: 15 s against 30 s): the bot's
+  wait is the request's `respondBy`, which cancels the call, and a cancel never goes to the fallback. At 30 s, a primary
+  that hung used the whole wait (N8's arena: once in about 700 answers at three games at once).
+- **With `--parallel`, `--verbose`'s times are off:** the service's clock is the request's, and two games' clocks
+  interleave; the report's times are wall times.
 - **A fake player in the arena is the game's `autoplay`, as the bot's dev tools play it;** the arena has no Telegram, no
   database and no outbox, so its timings are the players', not the bot's.
 
@@ -154,8 +179,10 @@ pnpm --filter ai arena -- --game spy --mix llm:4,baseline:2 --llm openai --think
 - `baselines.test.ts`: whole games of each game's baseline over many tables, beside fake players, and one request at a
   time.
 - `arena.test.ts` (the table's rules) and `arena-smoke.test.ts`: each game with the generic LLM player on the mock LLM,
-  the baseline and a fake player; the report and the command line. `llm-player.test.ts`: what the model reads and how
-  its answer is read.
+  the baseline and a fake player, `spy.steady` on the mock; the report, 誰是臥底's own numbers, `--parallel` and the
+  command line. `llm-player.test.ts`: what the generic model reads and how its answer is read.
+- `spy-llm.test.ts`: `spy.steady` over real requests (captured from baseline games): the prompt files, the fact sheet
+  and its secrecy, each task's schema and moves, the word never said, the 白板's guess, `note` and memory.
 
 ## Read more
 
