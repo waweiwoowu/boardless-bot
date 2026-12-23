@@ -31,6 +31,8 @@ export interface PlayerNumbers {
   byRole: Record<string, Tally>;
   requests: number;
   failures: number;
+  /** Its failures by reason: the player's error's name, `cancelled`, or the service's code. */
+  failedBy: Record<string, number>;
   moves: number;
   refused: number;
   fallbacks: number;
@@ -130,6 +132,7 @@ export function report(records: readonly GameRecord[]): Report {
           byRole: {},
           requests: 0,
           failures: 0,
+          failedBy: {},
           moves: 0,
           refused: 0,
           fallbacks: 0,
@@ -151,6 +154,8 @@ export function report(records: readonly GameRecord[]): Report {
       const s = r.bySeat[i]!;
       p.requests += s.requests;
       p.failures += s.failures;
+      for (const [why, n] of Object.entries(s.failedBy))
+        p.failedBy[why] = (p.failedBy[why] ?? 0) + n;
       p.moves += s.moves;
       p.refused += s.refused;
       p.fallbacks += s.fallbacks;
@@ -202,6 +207,10 @@ const timesLine = (t: Record<string, Times>): string =>
     .sort((a, b) => b[1].n - a[1].n)
     .map(([k, v]) => `${k} ${ms(v.median)} · ${ms(v.p95)} (${num(v.n)})`)
     .join('   ');
+const failedLine = (by: Record<string, number>): string => {
+  const parts = Object.entries(by).sort((x, y) => y[1] - x[1]);
+  return parts.length === 0 ? '' : ` (${parts.map(([k, n]) => `${k} ${num(n)}`).join(', ')})`;
+};
 const measureLine = (m: Record<string, Measure>): string =>
   Object.entries(m)
     .map(([k, v]) =>
@@ -235,7 +244,7 @@ export function reportText(r: Report, failed: readonly string[] = []): string {
       continue;
     }
     lines.push(
-      `  answers ${num(p.requests)}, failed ${num(p.failures)} · moves ${num(p.moves)}, refused ${num(p.refused)} (${pct(p.refused, p.moves + p.refused)}) · fallback turns ${num(p.fallbacks)} (${num(p.autoplayed)} moves) · words ${num(p.says)}${p.says > 0 ? ` (${num(p.chars / p.says)} characters each)` : ''}`,
+      `  answers ${num(p.requests)}, failed ${num(p.failures)}${failedLine(p.failedBy)} · moves ${num(p.moves)}, refused ${num(p.refused)} (${pct(p.refused, p.moves + p.refused)}) · fallback turns ${num(p.fallbacks)} (${num(p.autoplayed)} moves) · words ${num(p.says)}${p.says > 0 ? ` (${num(p.chars / p.says)} characters each)` : ''}`,
     );
     if (p.ms) {
       lines.push(

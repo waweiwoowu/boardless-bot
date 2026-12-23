@@ -132,6 +132,8 @@ describe('a turn always ends', () => {
     expect(record.outcome).toBeDefined();
     expect(seat1(record).failures).toBeGreaterThan(0);
     expect(seat1(record).fallbacks).toBe(seat1(record).failures);
+    // By reason: the error's name, never what it says.
+    expect(seat1(record).failedBy).toEqual({Error: seat1(record).failures});
     expect(seat1(record).requests).toBe(0);
     expect(
       lines.some((l) => /\[act\] arena-broken:1:\d+:1 spy\.test: failed \(Error\)/.test(l)),

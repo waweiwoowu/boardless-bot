@@ -272,6 +272,19 @@ describe('the arena’s report', () => {
       0,
     );
     expect(own['seer checks on a wolf']!.of).toBe(checks);
+    // Every god seat once (9 seats: the seer, the witch, the hunter), and each death counted once at most.
+    expect(own['a god killed by night']!.of).toBe(12 * 3);
+    expect(own['a god exiled']!.of).toBe(12 * 3);
+    expect(own['a god killed by night']!.n + own['a god exiled']!.n).toBeLessThanOrEqual(12 * 3);
+    const poisons = records.reduce(
+      (a, r) =>
+        a +
+        (r.final as {nights: Array<{poison: number}>}).nights.filter((n) => n.poison > 0).length,
+      0,
+    );
+    expect(own['witch poisons on a wolf']?.of ?? 0).toBe(poisons);
+    expect(game['the seer killed by night']!.of).toBe(12);
+    expect(game['the night the seer died']!.of).toBe(game['the seer killed by night']!.n);
     expect(reportText(numbers)).toMatch(/the game: days \d\.\d · first exiled was a wolf \d+\/\d+/);
   });
 });

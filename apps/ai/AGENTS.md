@@ -149,13 +149,14 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `baselines.test.ts`, plays the same game again from the same seed.
 - **Its LLM is the service's, local only:** `--llm openai` reads `AI_LLM_*` from `.env.ai` under dev's rules, `--llm
   mock` the mock; none by default.
-- **The report, per player** (a profile, or the fake players): seats, wins by side and by role, answers, failures,
-  moves, refusals, fallback turns, words, an answer's time (median, p95, max; and by the seat's role and by the prompt
+- **The report, per player** (a profile, or the fake players): seats, wins by side and by role, answers, failures
+  (by reason: the player's error's name, `cancelled` or the service's code, never what the error says), moves, refusals, fallback turns, words, an answer's time (median, p95, max; and by the seat's role and by the prompt
   answered, since N8's second round: a role slower than the others shows past the think time, R39), tokens, and the
   game's own numbers (`measures.ts`, from each game's end: 誰是臥底's votes that found the other side, abstentions,
   rounds, the first seat out, the 白板's guesses; 狼人殺's good votes on a wolf and wolf votes on a good player,
-  abstentions, wolves exiled, the seer's checks and the shots on a wolf, days, the first exiled and the sheriff), and
-  the characters a spoken line takes. `--out` writes it as JSON with the arguments; the exit code is 1 when a game
+  abstentions, wolves exiled, the seer's checks, the witch's poisons and the shots on a wolf, a god killed by night or
+  exiled, days, the first exiled, the sheriff, the seer killed by night and which night), and the characters a spoken
+  line takes. `--out` writes it as JSON with the arguments; the exit code is 1 when a game
   failed, 2 on a wrong argument. Check: `arena-smoke.test.ts`, the arena's report.
 - **`--parallel N` plays N games at once,** each one seat at a time, the records in game order. Check:
   `arena-smoke.test.ts`, plays games at once.
