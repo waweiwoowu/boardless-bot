@@ -1,7 +1,7 @@
 It's your turn to describe.
 
-First think, in thinking, in under 30 words: from the descriptions so far, are you probably a civilian or a spy, and why; what the civilians' word may be.
-In side, your judgement: civilian (probably a civilian), spy (probably a spy) or unsure (can't tell yet).
+First think, in thinking, in under 30 words: which descriptions may fit a similar word better than yours (which word); what the civilians' word may be.
+In side, your judgement: unsure if nobody has described yet; spy if most descriptions fit a similar word better than yours; civilian if only one or two do and the rest clearly fit your word; unsure if you can't tell.
 In civilians, the civilians' word: your own word if you judged civilian or unsure; if spy, the majority's word as you guess it, in Chinese as the game deals it.
 In description, one sentence that describes the word in civilians, under 15 words:
 - If spy, check each trait first: the civilians' word surely has it; if it may belong only to your word, pick another.
