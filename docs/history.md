@@ -345,6 +345,9 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   civilians' word before it describes, never says a word it guessed, and thinks shorter; English lines no longer cut at
   40 characters; the arena times answers by role and by prompt. 3,686 answers on prod's model, none failed; two of
   Q86's four met and two at the edge ([records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-spy-steady-v2.md)); 1,193 tests.
+  Merged as PR #74; the owner read **Q86** as cleared the same day. **Version 2's live check** on staging passed too
+  (the owner alone with five `spy.steady@2` seats, three games): 46 answers, none failed, a p95 of 4.5 s, no secret in
+  a log line.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,

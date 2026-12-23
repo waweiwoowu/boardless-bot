@@ -63,7 +63,8 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   votes for the seat that fits least and, as the 白板, guesses the civilians' word. It reads a fact sheet built from what its seat sees, asks the local LLM one thing a
   turn (its thinking first, then a description, a vote or a guess), and its prompt files are
   `apps/ai/prompts/spy/`. Offered in dev and staging with an LLM (`.env.ai.staging` names it), not in prod until its
-  arena numbers clear 20261103 Q86's bar (its live check on staging passed on 2026-12-23). **The arena** reports 誰是臥底's own numbers (votes that found the other side, abstentions, rounds,
+  arena numbers clear 20261103 Q86's bar: version 2's were read as clearing it on 2026-12-23, and its live check on
+  staging passed that day, as version 1's had. **The arena** reports 誰是臥底's own numbers (votes that found the other side, abstentions, rounds,
   the 白板's guesses) and plays games at once (`--parallel`). The AI service's env templates set `AI_LLM_TIMEOUT_MS` to
   15 s, half the bot's wait: at 30 s, a primary that hung used all of it, and the fallback server never answered in time.
   **Its second round, version 2** (`feat/ai-spy-steady-v2`): before a description it names its side and the
