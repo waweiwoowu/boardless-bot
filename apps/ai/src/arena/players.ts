@@ -6,6 +6,7 @@ import {werewolfGame} from '@boardless/game-werewolf';
 import {llmPlayer} from '../core/llm.js';
 import type {CatalogEntry} from '../core/player.js';
 import {spySteady} from '../games/spy/llm.js';
+import {werewolfSteady} from '../games/werewolf/llm.js';
 import {PROFILES} from '../profiles.js';
 
 /** The games the arena plays, by id, and a usual table for each. */
@@ -61,6 +62,7 @@ export function llmEntries(opts: {think?: boolean} = {}): CatalogEntry[] {
 /** The catalog's LLM profiles the arena builds again with `--think` (Q83). */
 const THINKING: Record<string, (opts: {think: boolean}) => CatalogEntry> = {
   'spy.steady': spySteady,
+  'werewolf.steady': werewolfSteady,
 };
 
 /** Every player the arena can seat: the catalog's (thinking, with `think`), and its own LLM players. */

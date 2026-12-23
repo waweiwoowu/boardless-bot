@@ -77,6 +77,30 @@ describe('the arena’s smoke, on the mock LLM', () => {
     for (const d of steadys) expect(NEUTRAL_LINES.zh).toContain(d.text);
   });
 
+  it('plays 狼人殺 with its LLM player (N8), every answer read, nothing refused', async () => {
+    const {def} = ARENA_GAMES.werewolf!;
+    const players = arenaPlayers(arenaEntries(), {llm: mockLlm(13)});
+    const seats = seatMix(
+      [
+        {player: 'werewolf.steady', count: 5},
+        {player: 'werewolf.baseline', count: 4},
+      ],
+      players.profiles,
+    );
+    const {records, failed} = await runArena({def, seats, games: 4, seed: 'smoke-ww', players});
+    expect(failed).toEqual([]);
+    const steady = report(records).players.find((p) => p.player === 'werewolf.steady')!;
+    expect(steady.seats).toBe(20);
+    expect(steady.requests).toBeGreaterThan(0);
+    expect(steady.failures).toBe(0);
+    expect(steady.refused).toBe(0);
+    expect(steady.fallbacks).toBe(0);
+    // Its speeches are said: the mock writes "mock" in every field.
+    expect(steady.says).toBeGreaterThan(0);
+    expect(steady.chars).toBe(4 * steady.says);
+    expect(reportText(report(records))).toMatch(/words \d+ \(4 characters each\)/);
+  });
+
   it('plays games at once with --parallel, the same records in game order', async () => {
     const {def} = ARENA_GAMES.spy!;
     const run = (parallel: number) => {
