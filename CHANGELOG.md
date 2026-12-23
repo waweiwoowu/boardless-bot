@@ -82,6 +82,11 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   **The arena** reports 狼人殺's own numbers (good votes on a wolf, wolf votes on a good player, abstentions, wolves
   exiled, the seer's checks, the shots, days, whether the first exiled was a wolf and the sheriff good) and the
   characters a spoken line takes.
+  **Its second round, version 2** (`feat/ai-werewolf-steady-v2`): a short thinking before a spoken line and a
+  shorter line, so a speech comes in time; a dying hunter or wolf king shoots the seat its last exile vote judged a
+  wolf; a wolf claims a villager and follows the table, claiming the seer only to counter a seer who named it, and
+  the pack's kill goes to a seer who claimed. The arena counts a failure by its reason, and 狼人殺's gods killed by
+  night or exiled, the witch's poisons and the night the seer died.
 
 ### Changed
 

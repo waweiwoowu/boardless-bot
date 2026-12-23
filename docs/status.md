@@ -1,6 +1,6 @@
 # Status
 
-**Last checked 2026-12-24**, on `feat/ai-werewolf-llm`, cut from `main` at `76d93e1` (PR #77's merge; `v0.2.0-alpha.3`, on `d5187cb`, is what runs). The one page that says what is true now: the
+**Last checked 2026-12-24**, on `feat/ai-werewolf-steady-v2`, cut from `main` at `3276df6` (PR #78's merge; `v0.2.0-alpha.3`, on `d5187cb`, is what runs). The one page that says what is true now: the
 release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it can be
 read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds its
 own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
@@ -70,8 +70,12 @@ All on the owner's PC.
    (`feat/ai-werewolf-llm`, 2026-12-23): `werewolf.steady`, 狼人殺's LLM player, in dev and staging
    ([the records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-arena.md)): clean and a
    better good player, but a speech's p95 past 9 s and its wolf exiled more often than the baseline's, so Q86 isn't
-   cleared yet. **Next:** its pull request, then Q86 on its numbers (a second round, or a reading of the
-   speeches' time), the owner's, before its live check (the plan's §5); `v0.2.0` can come at any time.
+   cleared yet. Merged as PR #78; **its second round is built** (`feat/ai-werewolf-steady-v2`, version 2,
+   [the records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-steady-v2.md)): clean, its
+   speeches in time (p95 6.3–6.8 s), a vote at twelve seats and the badge at the edge, a better good player whose side
+   wins more; its wolf's side wins more than the baseline's but its wolves are exiled more (49.5% against 33.3%).
+   **Next:** its pull request, then Q86 on version 2's numbers, the owner's, before its live check (the plan's §5);
+   `v0.2.0` can come at any time.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).
