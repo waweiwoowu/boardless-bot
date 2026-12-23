@@ -72,6 +72,16 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   by which descriptions fit a similar word better, and doesn't abstain for being unsure; a shorter thinking and fact
   sheet. An English table's lines are no longer cut at 40 characters. The arena times answers by the seat's role and
   by prompt.
+- **狼人殺's first LLM player, `werewolf.steady`** (`feat/ai-werewolf-llm`, N8): rules play its night (the pack's kill
+  follows a packmate's pick, the seer checks the seat it suspects, the witch saves at her first chance, the guard
+  guards the sheriff) and the local LLM its day: the sheriff candidates' and the day's speeches, with what the seat
+  says it is (the seer always the seer; a wolf a good role in play, or nothing), the last words, the votes, the
+  witch's poison from the second night, the hunter's or wolf king's shot and the badge. It reads a fact sheet built
+  from what its seat sees and what it heard day by day, asks one thing a turn (its thinking first), and its prompt
+  files are `apps/ai/prompts/werewolf/`. Offered with an LLM in dev and staging; prod after its live check on staging.
+  **The arena** reports 狼人殺's own numbers (good votes on a wolf, wolf votes on a good player, abstentions, wolves
+  exiled, the seer's checks, the shots, days, whether the first exiled was a wolf and the sheriff good) and the
+  characters a spoken line takes.
 
 ### Changed
 

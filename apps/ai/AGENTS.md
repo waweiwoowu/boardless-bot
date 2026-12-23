@@ -33,12 +33,17 @@ src/games/spy/
   llm.ts           spy.steady (N8): its schema per task (thinking first; then its side and the civilians' word
                    before a description, since version 2), the moves made of the answer
   facts.ts         the fact sheet the model reads, from the seat's view
+src/games/werewolf/
+  llm.ts           werewolf.steady (N8): the code plays the night, the model speaks, votes, poisons, shoots and
+                   passes the badge, one schema a task (thinking first; a speech's claim from its role's list)
+  facts.ts         the fact sheet, from the seat's view, and what it heard, filed by day (heardOf)
 prompts/<game>/    an LLM player's prompt files: <name>.<lang>.txt (spy: system, describe, describe-blank, pk,
-                   retry, vote, guess)
+                   retry, vote, guess; werewolf: system, speech, campaign, pk, last-words, vote, sheriff-vote,
+                   poison, badge)
 src/arena/
   run.ts           the arena's table: whole games by the bot's rules, its players asked through AiService
   players.ts       the games' tables and the arena's own LLM profiles (<game>.llm, dev only, never in the catalog)
-  report.ts        the numbers per player        measures.ts  a game's own numbers (誰是臥底's)
+  report.ts        the numbers per player        measures.ts  a game's own numbers (誰是臥底's, 狼人殺's)
   args.ts          the command line              cli.ts  its entry point
 Dockerfile         the AI image: the bot's base and builder stages, its own prod-deps and runner
 ```
@@ -101,7 +106,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **A profile starts in dev and staging, and reaches prod after its numbers:** its arena numbers against the baseline on
   prod's model clear 20261103 Q86's bar, then a live check on staging (the owner with AI seats, friends when they
   can; Q82, N8), and then its `environments` list `prod`. The baselines are dev and staging's, as fake players are;
-  `spy.steady` is in prod since version 2 (N8, 2026-12-23). Check: `catalog.test.ts`, the profiles this build offers. A change to how a profile plays is a new
+  `spy.steady` is in prod since version 2 (N8, 2026-12-23); `werewolf.steady` is dev and staging's until its live
+  check. Check: `catalog.test.ts`, the profiles this build offers. A change to how a profile plays is a new
   `version`, which the bot stores with each seat and `/admin`'s results keep apart (Q71).
 - **A player reads the request, never the state:** what a person in that seat would see (04 §6). It answers moves, or
   none ("not yet": the bot asks again once what the seat sees changes), `say`, and `note` in dev; legality is the
@@ -117,7 +123,13 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   (the local model writes no reasoning of its own under a schema), then the task's fields; the code makes the moves
   (the vote's ✅) and checks the words (never the seat's own word, nor a word it says it guessed — 誰是臥底's
   civilians' word: asked once more, then a neutral line). Its thinking reaches the bot as `note` in dev only (Q73),
-  and stays in `memory.data` for its next turn. Check: `spy-llm.test.ts`.
+  and stays in `memory.data` for its next turn. Check: `spy-llm.test.ts`, `werewolf-llm.test.ts`.
+- **狼人殺's player asks the model only for words and judgements:** a speech (with a claim from its own role's list:
+  the seer's is always the seer, a wolf's a good role in play or none), the votes, the witch's poison from night 2, the
+  hunter's shot, the badge. The code plays the rest from the view and its memory: the pack's kill (a mate's pick
+  first), the seer's check (the seat it judged a wolf), the witch's save at the first chance the rules allow, the
+  guard, the enlisting, the direction. A speech is cut back to its last full sentence under the line's limit. Check:
+  `werewolf-llm.test.ts`. Why: a night has one right move the view tells, and the model's time is the day's.
 - **Its prompt files are plain text, read at boot:** `prompts/<game>/<name>.<lang>.txt`, both languages, a missing or
   empty one refused when the player's module loads; the model-facing words are in them, the fact sheet in code. Check:
   `spy-llm.test.ts`, the prompt files. Why: a `.md` is a doc to CI's `paths`, its planner and `.dockerignore`.
@@ -141,8 +153,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   moves, refusals, fallback turns, words, an answer's time (median, p95, max; and by the seat's role and by the prompt
   answered, since N8's second round: a role slower than the others shows past the think time, R39), tokens, and the
   game's own numbers (`measures.ts`, from each game's end: 誰是臥底's votes that found the other side, abstentions,
-  rounds, the first seat out, the 白板's guesses). `--out` writes it as JSON with the arguments; the exit code is 1
-  when a game failed, 2 on a wrong argument. Check: `arena-smoke.test.ts`, the arena's report.
+  rounds, the first seat out, the 白板's guesses; 狼人殺's good votes on a wolf and wolf votes on a good player,
+  abstentions, wolves exiled, the seer's checks and the shots on a wolf, days, the first exiled and the sheriff), and
+  the characters a spoken line takes. `--out` writes it as JSON with the arguments; the exit code is 1 when a game
+  failed, 2 on a wrong argument. Check: `arena-smoke.test.ts`, the arena's report.
 - **`--parallel N` plays N games at once,** each one seat at a time, the records in game order. Check:
   `arena-smoke.test.ts`, plays games at once.
 
@@ -150,6 +164,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 pnpm ai:dev                                             the service in watch mode, on .env.ai (pnpm build first)
 pnpm --filter ai arena -- --game werewolf --games 50     the baselines, at the game's usual table
 pnpm --filter ai arena -- --game spy --mix "steady:3 baseline:3" --llm openai --parallel 3 --out <file>.json
+pnpm --filter ai arena -- --game werewolf --mix "steady:5 baseline:4" --llm openai --parallel 3 --out <file>.json
 ```
 
 ## Gotchas
@@ -183,11 +198,15 @@ pnpm --filter ai arena -- --game spy --mix "steady:3 baseline:3" --llm openai --
 - `baselines.test.ts`: whole games of each game's baseline over many tables, beside fake players, and one request at a
   time.
 - `arena.test.ts` (the table's rules) and `arena-smoke.test.ts`: each game with the generic LLM player on the mock LLM,
-  the baseline and a fake player, `spy.steady` on the mock; the report, 誰是臥底's own numbers, `--parallel` and the
-  command line. `llm-player.test.ts`: what the generic model reads and how its answer is read.
+  the baseline and a fake player, `spy.steady` and `werewolf.steady` on the mock; the report, 誰是臥底's and 狼人殺's
+  own numbers, `--parallel` and the command line. `llm-player.test.ts`: what the generic model reads and how its answer is read.
 - `spy-llm.test.ts`: `spy.steady` over real requests (captured from baseline games): the prompt files, the fact sheet
   and its secrecy, each task's schema and moves, the word never said (its own, or the civilians' it guessed), its
   side, the 白板's prompt and guess, `note` and memory.
+- `werewolf-llm.test.ts`: `werewolf.steady` over requests captured from baseline games: the prompt files, the fact
+  sheet and its secrecy (a wolf its pack, the seer its checks, a night death's cause hidden), what it heard filed by
+  day, each task's schema and moves (a speech's claim and its cut, the votes and what they judged, the last words and
+  the shot, the badge), the night's rules, memory, `note`, a table in person.
 
 ## Read more
 
