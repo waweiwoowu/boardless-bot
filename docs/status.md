@@ -60,7 +60,11 @@ All on the owner's PC.
    passed on staging** (2026-12-23, the owner with AI seats:
    [the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-spy-live-check.md)), and 20261103's
    Q86 is decided (A): the arena's bar its numbers must clear before `prod`, which its spy and its slow answers don't
-   yet. **Next:** `spy.steady`'s second round, then `prod` in its environments and `v0.2.0-alpha.3`.
+   yet. **Its second round is built** (`feat/ai-spy-steady-v2`, version 2,
+   [the records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-spy-steady-v2.md)): clean and a
+   better civilian, in time at six seats; at eight seats 9.1 s against 9 s, and its spy 28.8% against the baseline's
+   29.2%. **Next:** the owner reads Q86 on those two, the live check of version 2 on staging, then `prod` in its
+   environments and `v0.2.0-alpha.3`.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).
