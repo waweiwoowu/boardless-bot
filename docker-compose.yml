@@ -53,7 +53,7 @@ services:
     # As the bot's: :latest is the image prod runs, :previous the one before (docker-up.bat moves both).
     image: boardless-ai:${AI_IMAGE_TAG:-latest}
     # Its own env file (copy .env.ai.production.example): the LLM, never the bot's token. Optional: without it the
-    # service runs with no LLM (prod offers no profile yet), and compose's other commands still work.
+    # service runs with no LLM (then prod offers no profile: spy.steady needs one), and compose's other commands work.
     env_file:
       - path: .env.ai.production
         required: false

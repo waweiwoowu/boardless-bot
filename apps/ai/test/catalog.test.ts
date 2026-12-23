@@ -60,15 +60,15 @@ describe('the profiles this build offers', () => {
   const ids = (env: 'dev' | 'staging' | 'prod', llm: boolean) =>
     new Catalog(PROFILES, env, llm).profiles.map((p) => p.id);
 
-  it('a baseline per game, in dev and staging, needing no LLM; none in prod yet', () => {
+  it('a baseline per game, in dev and staging, needing no LLM; none in prod', () => {
     const baselines = ['spy.baseline', 'avalon.baseline', 'werewolf.baseline'];
     expect(ids('dev', false)).toEqual(baselines);
     expect(ids('staging', false)).toEqual(baselines);
-    expect(ids('prod', true)).toEqual([]);
+    expect(ids('prod', false)).toEqual([]);
     for (const p of new Catalog(PROFILES, 'dev', false).profiles) expect(p.method).toBe('baseline');
   });
 
-  it('誰是臥底’s LLM player (N8) with an LLM, in dev and staging until its live check (Q82)', () => {
+  it('誰是臥底’s LLM player (N8) with an LLM, in prod since its numbers and live check (Q82, Q86)', () => {
     expect(ids('dev', true)).toContain('spy.steady');
     expect(ids('staging', true)).toEqual([
       'spy.baseline',
@@ -77,6 +77,7 @@ describe('the profiles this build offers', () => {
       'werewolf.baseline',
     ]);
     expect(ids('staging', false)).not.toContain('spy.steady');
-    expect(ids('prod', true)).not.toContain('spy.steady');
+    expect(ids('prod', true)).toEqual(['spy.steady']);
+    expect(ids('prod', false)).toEqual([]);
   });
 });

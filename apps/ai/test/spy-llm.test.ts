@@ -457,10 +457,10 @@ describe('the player', () => {
     expect(llm.calls).toHaveLength(0);
   });
 
-  it('is spy.steady: an LLM player in dev and staging', () => {
+  it('is spy.steady: an LLM player in every environment', () => {
     const {profile, needsLlm} = spySteady();
     expect(profile).toMatchObject({id: 'spy.steady', game: 'spy', method: 'llm', version: 2});
-    expect(profile.environments).toEqual(['dev', 'staging']);
+    expect(profile.environments).toEqual(['dev', 'staging', 'prod']);
     expect(needsLlm).toBe(true);
     expect(new Set(profile.names).size).toBe(profile.names.length);
   });

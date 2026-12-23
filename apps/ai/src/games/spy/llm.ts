@@ -367,7 +367,8 @@ async function ask(
 }
 
 /**
- * The profile: offered with an LLM, in dev and staging until its numbers and a live check take it to prod (Q82).
+ * The profile: offered with an LLM, in every environment: in prod since its arena numbers cleared 20261103 Q86's
+ * bar and its live check on staging passed (Q82; N8, 2026-12-23).
  * Version 2: N8's second round (its side and the civilians' word before a description, a shorter thinking and fact
  * sheet).
  */
@@ -391,7 +392,7 @@ export const SPY_STEADY_PROFILE: Profile = {
   ],
   about: {zh: 'LLM 玩家：看描述找臥底', en: 'LLM player: reads the descriptions, hunts the spy'},
   method: 'llm',
-  environments: ['dev', 'staging'],
+  environments: ['dev', 'staging', 'prod'],
 };
 
 export function spySteady(opts: SpyLlmOptions = {}): CatalogEntry {
