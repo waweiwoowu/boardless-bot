@@ -360,6 +360,14 @@ the contract between the bot and the AI service (above).
 `boardless-ai:0.2.0-alpha.2` (`0.2.0-835a11e`); prod's database moved to schema 7. Prod offers no AI profile yet, so its
 players see only Werewolf's ⏰ fix. **Next, then:** N8, the first LLM player (誰是臥底, `feat/ai-spy-llm`).
 
+**`v0.2.0-alpha.3`** (2026-12-23), 誰是臥底's first LLM player in prod: N8's first game, `spy.steady` version 2, and
+the arena's measures. Tagged on `d5187cb`, a GitHub pre-release, its images booted on staging and deployed to prod
+the same day as `boardless-bot` and `boardless-ai:0.2.0-alpha.3` (`0.2.0-d5187cb`); no migration, and only the AI
+service changed since alpha.2. The deploy gave prod's AI service its LLM (`.env.ai.production`), so the host of an
+online 誰是臥底 table sees 🤖. Its first game in prod the same evening, the owner and five `spy.steady` seats: 10
+answers, none failed, every move inside the think time, no secret in a log line. **Next, then:** `v0.2.0`, or first
+the next game's LLM player (狼人殺).
+
 **The guides audit** ([20261120_agent-guides-and-git-grant](../.tasks/analysis/20261120_agent-guides-and-git-grant/00_overview.md),
 from 2026-11-20; Q1–Q13 decided that day, PR #46–#47): shorter, truer guides, loaded where they are needed, and a
 written grant for sessions, with no runtime code changed.
@@ -412,4 +420,4 @@ longer skipped); **1,058** in 66 with N6b (`ai` 21, `ai-lobby` 11, `admin` 3, `c
 and `health` one each, and the thirteenth transcript); **1,160** in 79 with N7 (`llm`'s 23 in four new files and the AI
 service's 79 in nine); **1,163** with the fallback's fix (Werewolf's, the bot's and the arena's one each), as tagged
 `v0.2.0-alpha.2`; **1,186** in 80 with N8's 誰是臥底 (`spy-llm` 19 in a new file, the arena's smoke 3, the catalog
-one); **1,193** with its second round (`spy-llm` 7).
+one); **1,193** with its second round (`spy-llm` 7), as tagged `v0.2.0-alpha.3`.
