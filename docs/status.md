@@ -22,7 +22,7 @@ All on the owner's PC.
 | Host | Now | Read from |
 |---|---|---|
 | **prod** (`@BoardlessBot`) | `0.2.0-alpha.2` in two containers, deployed 2026-12-07 17:36 (Taipei): `boardless-bot:latest` and `boardless-ai:latest`, each also `:0.2.0-835a11e`, `:0.2.0-alpha.2` and `:candidate` (one image each). The bot's `/health` 200: `version 0.2.0`, `revision 835a11e`, `node 24.22.2`, `appEnv prod`, schema 7 (migrated from 6 at that boot), `telegram: polling`, `ai` reachable with 0 profiles; the AI service's (18092): `status ok`, `appEnv prod`, no LLM. Last backup: the nightly of 2026-12-07 04:00, the last on schema 6 (no `/admin backup` before the deploy). The bot's `:previous` is `0.2.0-alpha.1`, which can't start on schema 7: a rollback needs that backup; the AI service has no `:previous` | `docker ps`, `docker images boardless-bot`, `docker images boardless-ai`, the boot log, `curl http://127.0.0.1:18090/health`, `:18092/health`, `ls /data/backups` |
-| **staging** (`@BoardlessTestBot`) | down, as between rehearsals: nothing answers on 18091. Up on 2026-12-07 for staging's AI check (`3e968ee`), then the rehearsal of `835a11e`, whose build is the release's (`:candidate`) | `curl http://127.0.0.1:18091/health`, `docker images` |
+| **staging** (`@BoardlessTestBot`) | up since 2026-12-23 19:27 (Taipei) for `spy.steady` version 2's live check, on `19f29a6` (the merged `main`'s tree, PR #74), both images `:candidate`: the bot's `/health` `ok` (schema 7, 0 handler or Telegram errors), the AI service's (18093) `ok` with both LLMs answering. Before: 2026-12-07 for staging's AI check and the rehearsal of `835a11e`; 2026-12-23 for N8's first live check (`c0f9292`) | `curl http://127.0.0.1:18091/health`, `docker images` |
 | **dev** (`@BoardlessTestBot`) | not running: nothing answers on 8090. The owner's dev and staging take turns on the test bot | `curl http://localhost:8090/health` |
 
 ## Gates
@@ -63,8 +63,9 @@ All on the owner's PC.
    yet. **Its second round is built** (`feat/ai-spy-steady-v2`, version 2,
    [the records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-spy-steady-v2.md)): clean and a
    better civilian, in time at six seats; at eight seats 9.1 s against 9 s, and its spy 28.8% against the baseline's
-   29.2%. **Next:** the owner reads Q86 on those two, the live check of version 2 on staging, then `prod` in its
-   environments and `v0.2.0-alpha.3`.
+   29.2%. Merged as PR #74; the owner read Q86 as cleared the same day, and **version 2's live check passed on staging**
+   ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-spy-steady-v2-live-check.md)).
+   **Next:** `prod` in `spy.steady`'s environments, then `v0.2.0-alpha.3`.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).
