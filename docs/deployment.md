@@ -12,9 +12,9 @@ come from one commit and deploy together. There is no registry: images are built
 2. **Bot Settings → Allow Groups → Turn off** (the bot plays in private chats only; confirmed off on both bots).
 3. `Copy-Item .env.production.example .env.production`, then fill in `TELEGRAM_BOT_TOKEN` (the new token) and
    `OWNER_TELEGRAM_ID`. It is git-ignored; the token goes nowhere else. Check it with `pnpm env:check`.
-4. **The AI service's `.env.ai.production`** (0.2.0), optional: `Copy-Item .env.ai.production.example
-   .env.ai.production` when it should have an LLM (N8's players). Without it the service runs with none, which offers
-   no profile in prod yet, and the launcher says so.
+4. **The AI service's `.env.ai.production`** (0.2.0): `Copy-Item .env.ai.production.example .env.ai.production`,
+   for its LLM (N8's players: `spy.steady` in prod). Without it the service runs with none and offers no profile in
+   prod, and the launcher says so.
 
 The bot sets its own name, descriptions and command menus at boot.
 
@@ -219,15 +219,16 @@ by the same launchers. Before the first deploy of a 0.2.0 build (`v0.2.0-alpha.2
 1. **Add the `AI_*` keys** to `.env.production` from `.env.production.example` (`pnpm env:check` names the four
    missing). **`AI_SERVICE_URL` is not one:** compose pins it to `http://boardless-ai:8091`, the service on its
    network, in staging and prod (a value in the env file is ignored, and `env:check` only reports it).
-2. **`.env.ai.production`**, optional ([above](#once-the-production-token-and-envproduction)): prod offers no AI profile
-   until N8's first one, `spy.steady`, lists `prod` (after its live check on staging), and the baselines are dev and
-   staging's, so the service needs no LLM yet. Once `spy.steady` lists `prod`, it does.
+2. **`.env.ai.production`** ([above](#once-the-production-token-and-envproduction)): prod's one AI profile is
+   `spy.steady` (N8's first, in prod since `v0.2.0-alpha.3`), which needs an LLM; the baselines are dev and staging's.
+   Without the file the service runs with no LLM and prod offers no profile. A deploy recreates `boardless-ai`, so it
+   reads the file as it is then.
 3. **Schema v7** (N6b's migration, the AI seats): the deploy moves the volume v6 → v7, so the image before can't start
    on it afterwards (above). `/admin backup` first.
 
 The bot asks the service for its profiles at boot, and logs `[ai] profiles: N offered here (…)` when the list changes
-(none offered is no change: no line). Only the profiles that list `prod` are offered in prod; until one does, nobody
-sees 🤖, and `/health`'s `ai` says `profiles: 0`. `/admin` shows whether the service answers, the
+(none offered is no change: no line). Only the profiles that list `prod` are offered in prod (`spy.steady`, with an LLM); with none offered,
+nobody sees 🤖, and `/health`'s `ai` says `profiles: 0`. `/admin` shows whether the service answers, the
 AI seats against `AI_MAX_SEATS` and each profile's results by role; **`/admin ai off`** stops every request at once,
 its seats played by their fallback, until `/admin ai on` or the next restart. The service down or restarting never
 fails the bot's `/health` (its seats fall back, and play on once it answers again); the service's own log says ids,
