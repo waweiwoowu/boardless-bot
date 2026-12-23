@@ -336,7 +336,11 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   schema of its own, its thinking first and kept for its next turn, a fact sheet from its seat's view, prompt files in
   `apps/ai/prompts/spy/`, the moves and the word check in code — in dev and staging; the arena's numbers for 誰是臥底
   and `--parallel`; its numbers against the baseline on prod's model in the analysis folder's `records/`; 1,186 tests.
-  `prod` waits for a live check on staging with friends (Q82).
+  Merged as PR #72 (2026-12-08).
+- **N8's live check** (2026-12-23, staging, the owner alone with one and then five `spy.steady` seats): 84 answers,
+  none failed, each within 9 s, no secret in a log line. It found a Docker network of another project covering the
+  LAN, which cut every container off from the LLMs (20261103 R56); the fallback played on. **Q86** decided (A) the same
+  day: `spy.steady` takes a second round before `prod`.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
