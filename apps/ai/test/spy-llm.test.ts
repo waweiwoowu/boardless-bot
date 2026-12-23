@@ -14,8 +14,15 @@ import {Memories} from '../src/core/memory.js';
 import type {AiPlayer, PlayerContext} from '../src/core/player.js';
 import {loadPrompts, PROMPTS_DIR} from '../src/core/prompts.js';
 import {NEUTRAL_LINES, spyBaseline} from '../src/games/spy/baseline.js';
-import {factSheet} from '../src/games/spy/facts.js';
-import {LIMITS, spyLlmPlayer, spyMessages, spySteady} from '../src/games/spy/llm.js';
+import {factSheet, TALK_KEPT} from '../src/games/spy/facts.js';
+import {
+  LIMITS,
+  PROMPT_NAMES,
+  SIDES,
+  spyLlmPlayer,
+  spyMessages,
+  spySteady,
+} from '../src/games/spy/llm.js';
 
 // 誰是臥底's LLM player (N8, spy.steady): what the model reads, the schema it answers in, the moves made of its answer.
 // Real requests, captured from arena games the baseline plays; the mock LLM, scripted: no test reaches a server.
@@ -87,14 +94,20 @@ const scripted = (...answers: Array<Record<string, unknown>>): MockLlm =>
 
 const schemaOf = (req: LlmRequest) =>
   req.response_format!.json_schema.schema as {
-    properties: Record<string, {type: string; enum?: number[]; maxLength?: number}>;
+    properties: Record<string, {type: string; enum?: Array<number | string>; maxLength?: number}>;
     required: string[];
   };
 
+const PROMPTS = loadPrompts('spy', PROMPT_NAMES);
+const blankTable = {players: 8, settings: {blank: true, blankGuess: true}};
+const worded = (key: string) => (r: ActRequest) =>
+  keyed(key)(r) && !(r.view as unknown as SpyView).amBlank;
+const blanked = (key: string) => (r: ActRequest) =>
+  keyed(key)(r) && (r.view as unknown as SpyView).amBlank;
+
 describe('the prompt files', () => {
   it('reads each of a game’s prompts in both languages, and names a file that is missing or empty', () => {
-    const prompts = loadPrompts('spy', ['system', 'describe', 'pk', 'retry', 'vote', 'guess']);
-    for (const p of Object.values(prompts)) {
+    for (const p of Object.values(PROMPTS)) {
       expect(p.zh.length).toBeGreaterThan(10);
       expect(p.en.length).toBeGreaterThan(10);
       // English but for the game's own name.
@@ -136,6 +149,35 @@ describe('what the model reads', () => {
     expect(sheet).toContain(`【還在場：${view.alive.filter(Boolean).length} 人】`);
   });
 
+  it('names each seat once, where it is in or out, and by its number on every other line', async () => {
+    const [{request, view}] = await capture(
+      (r) => keyed('vote')(r) && (r.view as unknown as SpyView).round >= 3,
+    );
+    const sheet = factSheet(request, [{kind: 'talk', from: 2, channel: 'table', text: '嗨'}]);
+    // Its own seat once more, on the line that says who it is.
+    for (const {seat, name} of request.seats) {
+      expect(sheet.split(name)).toHaveLength(seat === request.seat ? 3 : 2);
+    }
+    const said = sheet.split('\n').filter((line) => /^ {2}\d+ 號(（你）)?：/.test(line));
+    // Every description, and the one line of talk.
+    expect(said).toHaveLength(view.descriptions.length + 1);
+    expect(sheet).toContain('  2 號：嗨');
+  });
+
+  it('keeps the table’s last talk only', async () => {
+    const [{request}] = await capture(keyed('vote'));
+    const heard = Array.from({length: TALK_KEPT + 3}, (_, i) => ({
+      kind: 'talk' as const,
+      from: 2,
+      channel: 'table',
+      text: `第${i + 1}句`,
+    }));
+    const sheet = factSheet(request, heard);
+    expect(sheet).toContain(`第${TALK_KEPT + 3}句`);
+    expect(sheet).toContain('第4句');
+    expect(sheet).not.toContain('第3句');
+  });
+
   it('never the other side’s word, nor a side the table didn’t reveal', async () => {
     const seen = await capture(keyed('vote'), {settings: {reveal: false}});
     for (const {request, view, words} of seen) {
@@ -159,11 +201,11 @@ describe('what the model reads', () => {
     ctx.memory.data['spy.thought'] = '我大概是平民';
     const refused: ActRequest = {...request, news: [{kind: 'refused', text: '不行'}]};
     const [system, user] = spyMessages(refused, ctx, 'vote', ['可以投：…']);
-    expect(system!.content).toBe(loadPrompts('spy', ['system']).system.zh);
+    expect(system!.content).toBe(PROMPTS.system.zh);
     expect(user!.content).toContain('我覺得 3 號怪怪的');
     expect(user!.content).toContain('【你上次的想法】\n我大概是平民');
     expect(user!.content).toContain('（你上一步沒有被接受：不行）');
-    expect(user!.content).toContain(loadPrompts('spy', ['vote']).vote.zh);
+    expect(user!.content).toContain(PROMPTS.vote.zh);
     expect(user!.content.endsWith('可以投：…')).toBe(true);
   });
 
@@ -177,15 +219,24 @@ describe('what the model reads', () => {
 });
 
 describe('a description', () => {
-  it('asks for its thinking first, then one short line, and types it', async () => {
-    const [{request}] = await capture(keyed('describe'));
-    const llm = scripted({thinking: '多半是平民', description: '  夏天常見  '});
+  it('asks for its thinking, its side and the civilians’ word first, then one short line, and types it', async () => {
+    const [{request}] = await capture(worded('describe'));
+    const llm = scripted({
+      thinking: '多半是平民',
+      side: 'civilian',
+      civilians: '西瓜',
+      description: '  夏天常見  ',
+    });
     const decision = await spyLlmPlayer().act(request, context(llm));
     expect(decision.moves).toEqual([{text: '夏天常見'}]);
     const [call] = llm.calls;
     const schema = schemaOf(call!);
-    expect(schema.required).toEqual(['thinking', 'description']);
+    expect(schema.required).toEqual(['thinking', 'side', 'civilians', 'description']);
+    expect(schema.properties.thinking!.maxLength).toBe(LIMITS.thinking);
+    expect(schema.properties.side).toEqual({type: 'string', enum: [...SIDES]});
+    expect(schema.properties.civilians!.maxLength).toBe(LIMITS.civilians);
     expect(schema.properties.description!.maxLength).toBe(LIMITS.description);
+    expect(call!.messages[1]!.content).toContain(PROMPTS.describe.zh);
     expect(call!.temperature).toBe(0.8);
     expect(call!.think).toBeUndefined();
     expect(decision.note).toBe('多半是平民');
@@ -193,18 +244,16 @@ describe('a description', () => {
   });
 
   it('never says its own word: asked once more, then a line that fits any word', async () => {
-    const [{request, view}] = await capture(
-      (r) => keyed('describe')(r) && !(r.view as unknown as SpyView).amBlank,
-    );
+    const [{request, view}] = await capture(worded('describe'));
     const word = view.myWord!;
     const again = scripted(
-      {thinking: 'a', description: `就是${word}啦`},
-      {thinking: 'b', description: '很常見'},
+      {thinking: 'a', side: 'unsure', civilians: word, description: `就是${word}啦`},
+      {thinking: 'b', side: 'unsure', civilians: word, description: '很常見'},
     );
     expect((await spyLlmPlayer().act(request, context(again))).moves).toEqual([{text: '很常見'}]);
-    expect(again.calls[1]!.messages[1]!.content).toContain(loadPrompts('spy', ['retry']).retry.zh);
+    expect(again.calls[1]!.messages[1]!.content).toContain(PROMPTS.retry.zh);
 
-    const stubborn = scripted({thinking: 'a', description: `${word}`});
+    const stubborn = scripted({thinking: 'a', side: 'unsure', civilians: '', description: word});
     const decision = await spyLlmPlayer().act(request, context(stubborn));
     expect(stubborn.calls).toHaveLength(2);
     const [move] = decision.moves ?? [];
@@ -212,22 +261,56 @@ describe('a description', () => {
     expect((move as {text: string}).text).not.toContain(word);
   });
 
+  it('never says the civilians’ word it guessed: whoever says a word doesn’t hold it', async () => {
+    const [{request}] = await capture(worded('describe'));
+    const llm = scripted(
+      {thinking: '我多半是臥底', side: 'spy', civilians: '麵包', description: '麵包店買得到'},
+      {thinking: '換一個', side: 'spy', civilians: '麵包', description: '早餐常吃'},
+    );
+    expect((await spyLlmPlayer().act(request, context(llm))).moves).toEqual([{text: '早餐常吃'}]);
+    expect(llm.calls).toHaveLength(2);
+    // One character guessed is too short to check: it would be in too many lines.
+    const short = scripted({
+      thinking: 'x',
+      side: 'unsure',
+      civilians: '車',
+      description: '車上看到',
+    });
+    expect((await spyLlmPlayer().act(request, context(short))).moves).toEqual([{text: '車上看到'}]);
+    expect(short.calls).toHaveLength(1);
+  });
+
+  it('a 白板 is asked the civilians’ word and a line, never a side, in a prompt of its own', async () => {
+    const [{request}] = await capture(blanked('describe'), blankTable);
+    const llm = scripted({thinking: '大概是水果', civilians: '蘋果', description: '有甜有酸'});
+    expect((await spyLlmPlayer().act(request, context(llm))).moves).toEqual([{text: '有甜有酸'}]);
+    expect(schemaOf(llm.calls[0]!).required).toEqual(['thinking', 'civilians', 'description']);
+    const user = llm.calls[0]!.messages[1]!.content;
+    expect(user).toContain(PROMPTS['describe-blank'].zh);
+    expect(user).not.toContain(PROMPTS.describe.zh);
+  });
+
   it('in a PK, is told it is in one', async () => {
     const [{request}] = await capture(
       (r) => keyed('describe')(r) && (r.view as unknown as SpyView).turns?.kind === 'pk',
     );
-    const llm = scripted({thinking: 'a', description: '我真的是平民'});
+    const llm = scripted({
+      thinking: 'a',
+      side: 'civilian',
+      civilians: '',
+      description: '我真的是平民',
+    });
     await spyLlmPlayer().act(request, context(llm));
-    expect(llm.calls[0]!.messages[1]!.content).toContain(loadPrompts('spy', ['pk']).pk.zh);
+    expect(llm.calls[0]!.messages[1]!.content).toContain(PROMPTS.pk.zh);
   });
 });
 
 describe('a vote', () => {
   it('picks one of the prompt’s seats (an integer, or 0) and confirms it, saying a line', async () => {
-    const [{request}] = await capture(keyed('vote'));
+    const [{request}] = await capture(worded('vote'));
     const prompt = request.prompts.find((p) => p.key === 'vote')!;
     const seats = prompt.options.filter((o) => /^[1-9]/.test(o.arg)).map((o) => Number(o.arg));
-    const llm = scripted({thinking: 'x', vote: seats[0], say: '投他'});
+    const llm = scripted({thinking: 'x', side: 'civilian', vote: seats[0], say: '投他'});
     const decision = await spyLlmPlayer().act(request, context(llm));
     expect(decision.moves).toEqual([
       {prompt: 'vote', option: String(seats[0])},
@@ -235,23 +318,31 @@ describe('a vote', () => {
     ]);
     expect(decision.say).toBe('投他');
     const schema = schemaOf(llm.calls[0]!);
-    expect(schema.required).toEqual(['thinking', 'vote', 'say']);
+    expect(schema.required).toEqual(['thinking', 'side', 'vote', 'say']);
     expect(schema.properties.vote).toEqual({type: 'integer', enum: [...seats, 0]});
     expect(llm.calls[0]!.temperature).toBe(0.3);
   });
 
-  it('never says its own word, and fails on a vote not offered', async () => {
-    const [{request, view}] = await capture(
-      (r) => keyed('vote')(r) && !(r.view as unknown as SpyView).amBlank,
-    );
-    const leak = scripted({thinking: 'x', vote: 0, say: `我的是${view.myWord}`});
+  it('a 白板 is asked no side', async () => {
+    const [{request}] = await capture(blanked('vote'), blankTable);
+    const llm = scripted({thinking: 'x', vote: 0, say: ''});
+    await spyLlmPlayer().act(request, context(llm));
+    expect(schemaOf(llm.calls[0]!).required).toEqual(['thinking', 'vote', 'say']);
+  });
+
+  it('never says its own word nor the one it guessed, and fails on a vote not offered', async () => {
+    const [{request, view}] = await capture(worded('vote'));
+    const leak = scripted({thinking: 'x', side: 'spy', vote: 0, say: `我的是${view.myWord}`});
     const decision = await spyLlmPlayer().act(request, context(leak));
     expect(decision.say).toBeUndefined();
     expect(decision.moves).toEqual([
       {prompt: 'vote', option: '0'},
       {prompt: 'vote', option: 'ok'},
     ]);
-    const wrong = scripted({thinking: 'x', vote: request.seat, say: ''});
+    const ctx = context(scripted({thinking: 'x', side: 'spy', vote: 0, say: '大家都說麵包'}));
+    ctx.memory.data['spy.judged'] = {side: 'spy', civilians: '麵包'};
+    expect((await spyLlmPlayer().act(request, ctx)).say).toBeUndefined();
+    const wrong = scripted({thinking: 'x', side: 'spy', vote: request.seat, say: ''});
     await expect(spyLlmPlayer().act(request, context(wrong))).rejects.toBeInstanceOf(
       LlmAnswerError,
     );
@@ -272,10 +363,8 @@ describe('a vote', () => {
 });
 
 describe('the 白板’s guess', () => {
-  const blank = {players: 8, settings: {blank: true, blankGuess: true}};
-
   it('types the word it guesses, or passes', async () => {
-    const [{request}] = await capture(keyed('guess'), blank);
+    const [{request}] = await capture(keyed('guess'), blankTable);
     const llm = scripted({thinking: 'x', guess: ' 蘋果 '});
     expect((await spyLlmPlayer().act(request, context(llm))).moves).toEqual([{text: '蘋果'}]);
     expect(schemaOf(llm.calls[0]!).properties.guess!.maxLength).toBe(LIMITS.guess);
@@ -286,10 +375,7 @@ describe('the 白板’s guess', () => {
   });
 
   it('a 白板 is told it has no word', async () => {
-    const [{request}] = await capture(
-      (r) => keyed('describe')(r) && (r.view as unknown as SpyView).amBlank,
-      blank,
-    );
+    const [{request}] = await capture(blanked('describe'), blankTable);
     const sheet = factSheet(request, []);
     expect(sheet).toContain('你是白板：你沒有詞');
     expect(sheet).toContain('8 人・');
@@ -307,16 +393,38 @@ describe('the player', () => {
   });
 
   it('keeps its thinking for its next turn, and sends it as note in dev only', async () => {
-    const [{request}] = await capture(keyed('vote'));
-    const ctx = context(scripted({thinking: '三號最可疑', vote: 0, say: ''}), 'staging');
+    const [{request}] = await capture(worded('vote'));
+    const ctx = context(
+      scripted({thinking: '三號最可疑', side: 'civilian', vote: 0, say: ''}),
+      'staging',
+    );
     const decision = await spyLlmPlayer().act(request, ctx);
     expect(decision.note).toBeUndefined();
     expect(ctx.memory.data['spy.thought']).toBe('三號最可疑');
   });
 
+  it('shows its next turn the side and the civilians’ word it judged, a vote keeping the word', async () => {
+    const [{request: describing}] = await capture(worded('describe'));
+    const ctx = context(
+      scripted(
+        {thinking: '大家說的都是早餐', side: 'spy', civilians: '麵包', description: '早上吃'},
+        {thinking: '還是覺得是臥底', side: 'unsure', vote: 0, say: ''},
+      ),
+    );
+    await spyLlmPlayer().act(describing, ctx);
+    expect(ctx.memory.data['spy.judged']).toEqual({side: 'spy', civilians: '麵包'});
+    const [, user] = spyMessages(describing, ctx, 'vote');
+    expect(user!.content).toContain(
+      '【你上次的想法】\n大家說的都是早餐\n你的判斷：多半是臥底；平民的詞：「麵包」',
+    );
+    const [{request: voting}] = await capture(worded('vote'));
+    await spyLlmPlayer().act(voting, ctx);
+    expect(ctx.memory.data['spy.judged']).toEqual({side: 'unsure', civilians: '麵包'});
+  });
+
   it('thinks only when its profile says so, with a larger budget', async () => {
     const [{request}] = await capture(keyed('vote'));
-    const llm = scripted({thinking: 'x', vote: 0, say: ''});
+    const llm = scripted({thinking: 'x', side: 'unsure', vote: 0, say: ''});
     await spyLlmPlayer({think: true}).act(request, context(llm));
     expect(llm.calls[0]!.think).toBe(true);
     expect(llm.calls[0]!.max_tokens).toBe(3000);
@@ -334,7 +442,7 @@ describe('the player', () => {
 
   it('is spy.steady: an LLM player in dev and staging', () => {
     const {profile, needsLlm} = spySteady();
-    expect(profile).toMatchObject({id: 'spy.steady', game: 'spy', method: 'llm', version: 1});
+    expect(profile).toMatchObject({id: 'spy.steady', game: 'spy', method: 'llm', version: 2});
     expect(profile.environments).toEqual(['dev', 'staging']);
     expect(needsLlm).toBe(true);
     expect(new Set(profile.names).size).toBe(profile.names.length);

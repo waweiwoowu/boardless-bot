@@ -1,9 +1,11 @@
+import type {SpyView} from '@boardless/game-spy';
 import {buildLlm} from '@boardless/llm';
 import {describe, expect, it} from 'vitest';
 import {parseArenaArgs} from '../src/arena/args.js';
 import {ARENA_GAMES, arenaEntries} from '../src/arena/players.js';
 import {report, reportText} from '../src/arena/report.js';
 import {arenaPlayers, runArena, seatMix, type GameRecord} from '../src/arena/run.js';
+import {NEUTRAL_LINES} from '../src/games/spy/baseline.js';
 
 // The arena's smoke (04 §12): a few games of each game with the generic LLM player on the mock LLM, beside the
 // baseline and a fake player — nothing crashes, nothing stalls, the numbers add up. CI runs it with every test.
@@ -61,8 +63,18 @@ describe('the arena’s smoke, on the mock LLM', () => {
     expect(steady.failures).toBe(0);
     expect(steady.refused).toBe(0);
     expect(steady.fallbacks).toBe(0);
-    // The mock's "mock", a line it says as it votes, reaches the table.
-    expect(steady.says).toBeGreaterThan(0);
+    // The mock writes "mock" in every field: its guess of the civilians' word, its description and its line. A line
+    // that says the word it guessed marks the seat, so every description is a neutral one and no line is said
+    // (arena.test.ts relays a line).
+    expect(steady.says).toBe(0);
+    const steadys = records.flatMap((r) =>
+      (r.final as SpyView).descriptions.filter((d) => {
+        const seat = r.seats[d.seat - 1]!;
+        return seat.kind === 'ai' && seat.profile === 'spy.steady';
+      }),
+    );
+    expect(steadys.length).toBeGreaterThan(0);
+    for (const d of steadys) expect(NEUTRAL_LINES.zh).toContain(d.text);
   });
 
   it('plays games at once with --parallel, the same records in game order', async () => {

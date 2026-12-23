@@ -1,4 +1,9 @@
 It's your turn to describe.
 
-First think, in thinking, in under 80 words: from the descriptions so far, are you probably a civilian, a spy or the blank, and why; what the civilians' word may be; how much to give away this time. If you are probably a spy, describe the civilians' word.
-Then write one sentence in description, under 15 words: never your word, and nothing someone already said.
+First think, in thinking, in under 30 words: from the descriptions so far, are you probably a civilian or a spy, and why; what the civilians' word may be.
+In side, your judgement: civilian (probably a civilian), spy (probably a spy) or unsure (can't tell yet).
+In civilians, the civilians' word: your own word if you judged civilian or unsure; if spy, the majority's word as you guess it, in Chinese as the game deals it.
+In description, one sentence that describes the word in civilians, under 15 words:
+- If spy, check each trait first: the civilians' word surely has it; if it may belong only to your word, pick another.
+- If unsure, a trait that isn't too specific, one a similar word may share.
+- Never your word or the civilians' word, and nothing someone already said.

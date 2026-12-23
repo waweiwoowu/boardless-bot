@@ -155,7 +155,7 @@ fallback plays its turn ([0.2.0's 04 §9](../.tasks/analysis/20261103_restructur
 **Who sees 🤖 AI 玩家:** the host of an **online** table whose game has an AI profile offered here — one that lists
 this `APP_ENV` in its `environments` (a profile on trial runs in dev or staging before prod). The bot asks the service
 for its profiles at boot and every 5 minutes after (30 s after a failure), and logs the list when it changes
-(`[ai] profiles: 3 offered here (spy.steady@1 …)`). **The owner's switch:** `/admin ai off` (or 🤖 關掉 AI 玩家 on
+(`[ai] profiles: 3 offered here (spy.steady@2 …)`). **The owner's switch:** `/admin ai off` (or 🤖 關掉 AI 玩家 on
 `/admin`) stops every request at once — a seat the game waits on falls back, and no host can seat one more — until
 `/admin ai on` or a restart (it lives in memory, like maintenance mode). **The log** says when a seat was asked and
 answered, `[ai] 4821 g37 seat 3 asked (step 12)` and `answered in 812 ms`, never what it saw, picked or said.

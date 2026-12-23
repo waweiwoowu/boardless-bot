@@ -15,33 +15,73 @@ import {factSheet, spyView} from './facts.js';
  * the 白板's guess. The code makes the moves from that answer — the vote's ✅, a description never saying the seat's
  * word, words never naming it — and the game decides, as for a person.
  *
+ * Version 2 (N8's second round, Q86): before a description the model names its side (`side`: civilian, spy or
+ * unsure; the 白板 knows its own) and the civilians' word as it guesses it (`civilians`), and then describes that word:
+ * the step version 1's spy skipped, describing its own word with a trait only that word has. A description that says
+ * the civilians' word it guessed is asked again, as one that says its own: whoever says a word doesn't hold it. A vote
+ * names its side too, before the seat.
+ *
  * Its thinking is asked for in every environment: an answer the model reasons before is a better one, and the local
  * model writes no reasoning of its own under a schema (N7's trial). It reaches the bot as `note` in dev only (Q73), is
- * never logged or stored, and is shown to the seat on its next turn from its memory (its own, gone with the game), so
- * what it worked out about its side carries over. News alone gets no answer: it talks only as it votes.
+ * never logged or stored, and is shown to the seat on its next turn from its memory (its own, gone with the game), with
+ * the side and the word it last judged, so what it worked out carries over. News alone gets no answer: it talks only
+ * as it votes.
  */
 
-const PROMPTS = loadPrompts('spy', ['system', 'describe', 'pk', 'retry', 'vote', 'guess']);
+export const PROMPT_NAMES = [
+  'system',
+  'describe',
+  'describe-blank',
+  'pk',
+  'retry',
+  'vote',
+  'guess',
+] as const;
 
-/** Where the seat's memory keeps its last thinking, shown to it on its next turn. */
+const PROMPTS = loadPrompts('spy', PROMPT_NAMES);
+
+/** Where the seat's memory keeps its last thinking, and the side and word it last judged, shown on its next turn. */
 const THOUGHT = 'spy.thought';
+const JUDGED = 'spy.judged';
 
-/** The longest each field may be, in characters (the schema holds the model to them). */
-export const LIMITS = {thinking: 300, description: 40, say: 40, guess: 20} as const;
+/**
+ * The longest each field may be, in characters (the schema holds the model to them). The thinking is 200 since
+ * version 2 (300 before): the side and the word are fields of their own now, and a long vote's thinking was the slow
+ * answer at eight seats.
+ */
+export const LIMITS = {thinking: 200, civilians: 20, description: 40, say: 40, guess: 20} as const;
+
+/** What a seat with a word judges its side to be. */
+export const SIDES = ['civilian', 'spy', 'unsure'] as const;
+export type Side = (typeof SIDES)[number];
+
+/** The side and the civilians' word a seat last judged: its memory's, for its next turn. */
+interface Judged {
+  side?: Side;
+  civilians?: string;
+}
+
+/** A guessed word this short isn't checked against a description: one character is in too many lines. */
+const GUESS_CHECKED = 2;
 
 export interface SpyLlmOptions {
   /** Let the model think first too (Q83), with the answer's schema as always. Default off. */
   think?: boolean;
 }
 
-type Task = 'describe' | 'vote' | 'guess';
+type Task = 'describe' | 'describe-blank' | 'vote' | 'guess';
 
 /**
  * One field of the answer's schema. A seat is an integer: asked for as a string enum (`"3"`), the fallback server
  * wrote whitespace after `"vote":` until it ran out of tokens, 4 votes in 46 (the model wants a bare number, and the
  * grammar allows it only whitespace).
  */
-type Field = {type: 'string'; maxLength?: number} | {type: 'integer'; enum: number[]};
+type Field =
+  | {type: 'string'; maxLength?: number}
+  | {type: 'string'; enum: string[]}
+  | {type: 'integer'; enum: number[]};
+
+const SIDE_FIELD: Field = {type: 'string', enum: [...SIDES]};
 
 /** The model's answer to one task, its thinking first, and what it cost. */
 interface Asked {
@@ -80,24 +120,29 @@ async function describe(
 ): Promise<Decision> {
   const view = spyView(request);
   const lang = request.game.lang;
-  const fits = (text: string): boolean =>
-    text !== '' && (view.myWord === null || !mentions(text, view.myWord));
-  const fields = {description: {type: 'string', maxLength: LIMITS.description}} as const;
+  const fits = (text: string, guessed: string): boolean =>
+    text !== '' && !saysAWord(text, view.myWord, guessed);
+  // Its side and the civilians' word first (the 白板 knows its side), then the line that describes that word.
+  const task = view.amBlank ? 'describe-blank' : 'describe';
+  const fields: Record<string, Field> = {
+    ...(view.amBlank ? {} : {side: SIDE_FIELD}),
+    civilians: {type: 'string', maxLength: LIMITS.civilians},
+    description: {type: 'string', maxLength: LIMITS.description},
+  };
   const extra = view.turns?.kind === 'pk' ? [PROMPTS.pk[lang]] : [];
-  const first = await ask(request, ctx, opts, 'describe', fields, extra);
+  const first = await ask(request, ctx, opts, task, fields, extra);
   let text = clip(first.answer.description, DESCRIBE_MAX);
+  let guessed = clip(first.answer.civilians, LIMITS.civilians);
   let usage = first.usage;
   const thoughts = [first.thinking];
-  if (!fits(text)) {
-    // Once more, told why; then a line that fits any word, never the seat's.
-    const again = await ask(request, ctx, opts, 'describe', fields, [
-      ...extra,
-      PROMPTS.retry[lang],
-    ]);
+  if (!fits(text, guessed)) {
+    // Once more, told why; then a line that fits any word, never the seat's nor the one it guessed.
+    const again = await ask(request, ctx, opts, task, fields, [...extra, PROMPTS.retry[lang]]);
     usage = addUsage(usage, again.usage);
     thoughts.push(again.thinking);
     text = clip(again.answer.description, DESCRIBE_MAX);
-    if (!fits(text)) text = NEUTRAL_LINES[lang].find(fits) ?? '';
+    guessed = clip(again.answer.civilians, LIMITS.civilians) || guessed;
+    if (!fits(text, guessed)) text = NEUTRAL_LINES[lang].find((line) => fits(line, guessed)) ?? '';
   }
   const moves: Move[] = text === '' ? [press(prompt, 'x')] : [{text}];
   return decided(moves, {ctx, thoughts, usage});
@@ -129,6 +174,7 @@ async function vote(
     opts,
     'vote',
     {
+      ...(view.amBlank ? {} : {side: SIDE_FIELD}),
       vote: {type: 'integer', enum: choices},
       say: {type: 'string', maxLength: LIMITS.say},
     },
@@ -141,12 +187,11 @@ async function vote(
   const moves: Move[] = has(prompt, 'ok')
     ? [press(prompt, pick), press(prompt, 'ok')]
     : [press(prompt, pick)];
-  // Words only where the game lets the seat talk now, and never its own word.
+  // Words only where the game lets the seat talk now, and never a word it holds or guessed.
   const said = clip(asked.answer.say, LIMITS.say);
+  const guessed = judgedOf(ctx.memory.data).civilians ?? '';
   const say =
-    request.talk && said !== '' && (view.myWord === null || !mentions(said, view.myWord))
-      ? said
-      : undefined;
+    request.talk && said !== '' && !saysAWord(said, view.myWord, guessed) ? said : undefined;
   return decided(moves, {ctx, thoughts: [asked.thinking], usage: asked.usage, say});
 }
 
@@ -178,6 +223,20 @@ function decided(
   };
 }
 
+/**
+ * Whether a line says the seat's word or the civilians' word it guessed. Either marks the seat: nobody may say the word
+ * they hold, so whoever says one holds another.
+ */
+function saysAWord(text: string, myWord: string | null, guessed: string): boolean {
+  return (
+    (myWord !== null && mentions(text, myWord)) ||
+    ([...guessed].length >= GUESS_CHECKED && mentions(text, guessed))
+  );
+}
+
+const judgedOf = (data: Readonly<Record<string, unknown>>): Judged =>
+  (data[JUDGED] ?? {}) as Judged;
+
 /** A field's text, trimmed and cut to `max`; '' for anything else. */
 function clip(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max).trim() : '';
@@ -192,12 +251,10 @@ export function spyMessages(
 ): ChatMessage[] {
   const lang = request.game.lang;
   const refused = request.news.findLast((n) => n.kind === 'refused');
-  const thought = ctx.memory.data[THOUGHT];
+  const last = lastThought(ctx.memory.data, lang);
   const user = [
     factSheet(request, ctx.memory.news),
-    ...(typeof thought === 'string' && thought !== ''
-      ? [(lang === 'zh' ? '【你上次的想法】\n' : '[What you thought last time]\n') + thought]
-      : []),
+    ...(last === '' ? [] : [last]),
     ...(refused?.kind === 'refused'
       ? [
           lang === 'zh'
@@ -212,6 +269,34 @@ export function spyMessages(
     {role: 'system', content: PROMPTS.system[lang]},
     {role: 'user', content: user},
   ];
+}
+
+const SIDE_WORDS: Readonly<Record<Side, Readonly<Record<'zh' | 'en', string>>>> = {
+  civilian: {zh: '多半是平民', en: 'probably a civilian'},
+  spy: {zh: '多半是臥底', en: 'probably a spy'},
+  unsure: {zh: '還看不出來', en: 'not sure yet'},
+};
+
+/** What it thought on its last turn, and the side and word it judged then: '' before its first. */
+function lastThought(data: Readonly<Record<string, unknown>>, lang: 'zh' | 'en'): string {
+  const zh = lang === 'zh';
+  const kept = data[THOUGHT];
+  const thought = typeof kept === 'string' ? kept : '';
+  const judged = judgedOf(data);
+  const parts = [
+    ...(judged.side ? [SIDE_WORDS[judged.side][lang]] : []),
+    ...(judged.civilians
+      ? [zh ? `平民的詞：「${judged.civilians}」` : `the civilians' word: "${judged.civilians}"`]
+      : []),
+  ];
+  if (thought === '' && parts.length === 0) return '';
+  const judgement =
+    parts.length === 0
+      ? ''
+      : (zh ? '你的判斷：' : 'Your judgement: ') + parts.join(zh ? '；' : '; ');
+  return [zh ? '【你上次的想法】' : '[What you thought last time]', thought, judgement]
+    .filter((line) => line !== '')
+    .join('\n');
 }
 
 /** The answer's schema: the thinking first, then the task's fields, all required (the local model skips the rest). */
@@ -262,15 +347,24 @@ async function ask(
   const thinking = typeof record.thinking === 'string' ? record.thinking.trim() : '';
   // Kept for the seat's next turn: its own, in memory only, gone with the game (04 §8).
   if (thinking !== '') ctx.memory.data[THOUGHT] = thinking;
+  const judged: Judged = {...judgedOf(ctx.memory.data)};
+  if (SIDES.includes(record.side as Side)) judged.side = record.side as Side;
+  const civilians = clip(record.civilians, LIMITS.civilians);
+  if (civilians !== '') judged.civilians = civilians;
+  ctx.memory.data[JUDGED] = judged;
   const usage = usageOf(completion);
   return {answer: record, thinking, ...(usage ? {usage} : {})};
 }
 
-/** The profile: offered with an LLM, in dev and staging until its numbers and a live check take it to prod (Q82). */
+/**
+ * The profile: offered with an LLM, in dev and staging until its numbers and a live check take it to prod (Q82).
+ * Version 2: N8's second round (its side and the civilians' word before a description, a shorter thinking and fact
+ * sheet).
+ */
 export const SPY_STEADY_PROFILE: Profile = {
   id: 'spy.steady',
   game: 'spy',
-  version: 1,
+  version: 2,
   names: [
     '小晴',
     '阿哲',
