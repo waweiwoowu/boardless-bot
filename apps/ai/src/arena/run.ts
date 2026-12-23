@@ -85,8 +85,9 @@ export interface SeatRecord {
   fallbacks: number;
   /** Moves the game's `autoplay` made for the seat: its fallback's, or a fake player's. */
   autoplayed: number;
-  /** Its words relayed (`say`). */
+  /** Its words relayed (`say`), and their characters in all: a speech's length (04 §12). */
   says: number;
+  chars: number;
   /** Each answer's wall time, ms. */
   ms: number[];
   /** The same times by the key of the prompt each answer was for. */
@@ -341,6 +342,7 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
     fallbacks: 0,
     autoplayed: 0,
     says: 0,
+    chars: 0,
     ms: [],
     msByPrompt: {},
   }));
@@ -491,6 +493,7 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
     (record.msByPrompt[promptWaiting(request)?.key ?? 'news'] ??= []).push(took);
     if (answer.say !== undefined && request.talk && relay(seat, request.talk.channel, answer.say)) {
       record.says += 1;
+      record.chars += [...answer.say].length;
     }
     for (const m of answer.moves) {
       const moved = move(seat, request.step, m);

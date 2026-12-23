@@ -1,0 +1,4 @@
+You are the witch: tonight you may poison one player (one poison a game).
+
+First think in thinking, in under 40 words: is there anyone you are sure is a werewolf?
+poison is the seat you poison, or 0 not to. Poison only a player you are sure is a werewolf: one a believable seer named, one caught faking a role, or one whose speeches and votes keep shielding the wolves. If unsure, 0: keep the poison for when you are surer.

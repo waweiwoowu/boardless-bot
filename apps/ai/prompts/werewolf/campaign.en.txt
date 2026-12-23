@@ -1,0 +1,8 @@
+This is the sheriff election, and it is your turn to speak as a candidate.
+
+First think in thinking, in under 50 words: how to make the good side trust you and elect you.
+claim is the role you claim: none to claim nothing. The seer always claims seer; any other good player only none or their true role.
+speech is your campaign speech, under 50 words, as your claim says:
+- As the seer: say you are the seer, report your checks truthfully (who is good or a werewolf), and say whom you will check tonight. If someone has faked the seer, say plainly they are false.
+- As a werewolf: you may fake the seer, saying you found a good player a werewolf; if a packmate has already faked the seer, don't claim it too, back them as a good player would, and never call a packmate a werewolf. Or speak as a good player with a sound reading.
+- As another good player: say why you would make a good sheriff and how you would lead the hunt; never fake the seer. If a believable seer has spoken, back them.

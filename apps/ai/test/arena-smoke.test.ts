@@ -77,6 +77,30 @@ describe('the arena’s smoke, on the mock LLM', () => {
     for (const d of steadys) expect(NEUTRAL_LINES.zh).toContain(d.text);
   });
 
+  it('plays 狼人殺 with its LLM player (N8), every answer read, nothing refused', async () => {
+    const {def} = ARENA_GAMES.werewolf!;
+    const players = arenaPlayers(arenaEntries(), {llm: mockLlm(13)});
+    const seats = seatMix(
+      [
+        {player: 'werewolf.steady', count: 5},
+        {player: 'werewolf.baseline', count: 4},
+      ],
+      players.profiles,
+    );
+    const {records, failed} = await runArena({def, seats, games: 4, seed: 'smoke-ww', players});
+    expect(failed).toEqual([]);
+    const steady = report(records).players.find((p) => p.player === 'werewolf.steady')!;
+    expect(steady.seats).toBe(20);
+    expect(steady.requests).toBeGreaterThan(0);
+    expect(steady.failures).toBe(0);
+    expect(steady.refused).toBe(0);
+    expect(steady.fallbacks).toBe(0);
+    // Its speeches are said: the mock writes "mock" in every field.
+    expect(steady.says).toBeGreaterThan(0);
+    expect(steady.chars).toBe(4 * steady.says);
+    expect(reportText(report(records))).toMatch(/words \d+ \(4 characters each\)/);
+  });
+
   it('plays games at once with --parallel, the same records in game order', async () => {
     const {def} = ARENA_GAMES.spy!;
     const run = (parallel: number) => {
@@ -209,6 +233,46 @@ describe('the arena’s report', () => {
     const text = reportText(numbers);
     expect(text).toMatch(/the game: rounds \d\.\d · first voted out was a spy \d+\/\d+/);
     expect(text).toMatch(/ {2}civilian votes on the spies \d+\/\d+ \(\d+\.\d%\)/);
+  });
+
+  it('adds 狼人殺’s own numbers: whose exile votes found the other side, the wolves exiled, the seer’s checks', async () => {
+    const {def} = ARENA_GAMES.werewolf!;
+    const players = arenaPlayers(arenaEntries());
+    const seats = seatMix([{player: 'werewolf.baseline', count: 9}], players.profiles);
+    const {records} = await runArena({def, seats, games: 12, seed: 'ww-measures', players});
+    const numbers = report(records);
+    const game = numbers.measures!;
+    expect(game.days!.of).toBe(12);
+    expect(game['first exiled was a wolf']!.of).toBeLessThanOrEqual(12);
+    const own = numbers.players[0]!.measures!;
+    type Final = {
+      reveals: Array<{kind: string; voters: number[]; ballots: Array<number | null>}>;
+      nights: Array<{check: unknown}>;
+    };
+    // Every exile ballot cast is counted once: as an abstention, or on one side.
+    const ballots = records.reduce(
+      (a, r) =>
+        a +
+        (r.final as Final).reveals
+          .filter((v) => v.kind === 'day' || v.kind === 'pk')
+          .reduce(
+            (b, v) => b + v.voters.filter((s) => typeof v.ballots[s - 1] === 'number').length,
+            0,
+          ),
+      0,
+    );
+    expect(own.abstained!.of).toBe(ballots);
+    expect(
+      own.abstained!.n + own['good votes on a wolf']!.of + own['wolf votes on a good player']!.of,
+    ).toBe(ballots);
+    // Every wolf seat once; every night's check once.
+    expect(own['a wolf exiled']!.of).toBe(12 * 3);
+    const checks = records.reduce(
+      (a, r) => a + (r.final as Final).nights.filter((n) => n.check !== null).length,
+      0,
+    );
+    expect(own['seer checks on a wolf']!.of).toBe(checks);
+    expect(reportText(numbers)).toMatch(/the game: days \d\.\d · first exiled was a wolf \d+\/\d+/);
   });
 });
 

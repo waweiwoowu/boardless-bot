@@ -5,6 +5,7 @@ import {AVALON_BASELINE} from './games/avalon/baseline.js';
 import {SPY_BASELINE} from './games/spy/baseline.js';
 import {spySteady} from './games/spy/llm.js';
 import {WEREWOLF_BASELINE} from './games/werewolf/baseline.js';
+import {werewolfSteady} from './games/werewolf/llm.js';
 
 /**
  * The catalog (0.2.0's 03 §5): which AI players exist, for which game, in which environments. A profile is offered
@@ -16,6 +17,7 @@ export const PROFILES: CatalogEntry[] = [
   spySteady(),
   AVALON_BASELINE,
   WEREWOLF_BASELINE,
+  werewolfSteady(),
 ];
 
 /** The bot carries a profile's own name in a button (`p_<name>`): at most this long. */

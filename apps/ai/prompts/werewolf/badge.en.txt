@@ -1,0 +1,4 @@
+You are the sheriff, and you are out: pass the badge to a player, or tear it.
+
+First think in thinking, in under 40 words: who is most likely good?
+badge is the seat you pass it to, or 0 to tear it. If you are good, pass it to the good player you trust most (one the seer cleared, or a believable seer); if you can't tell, tear it. If you are a werewolf, pass it to a packmate, or tear it.

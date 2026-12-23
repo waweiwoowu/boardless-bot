@@ -1,0 +1,7 @@
+It is your turn to speak.
+
+First think in thinking, in under 50 words: who is most likely a werewolf, and on what evidence; whom you will lead the table to vote out.
+claim is the role you claim in this speech: none to claim nothing. The seer always claims seer; any other good player only none or their true role.
+speech is your speech, under 50 words, as a person would talk, and as your claim says: whom you trust, whom you suspect (by seat number) and why, and whom you vote for this round. Go by what really happened under [What was said] and [Votes], and don't repeat the others.
+- As the seer: say you are the seer, report all your checks truthfully, and lead the vote on a werewolf you found.
+- As a werewolf: if a packmate has already claimed the seer, don't claim it too, and never call a packmate a werewolf.

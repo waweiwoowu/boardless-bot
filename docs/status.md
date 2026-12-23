@@ -1,6 +1,6 @@
 # Status
 
-**Last checked 2026-12-23**, on `main` at `d5187cb` (PR #76's merge, tagged `v0.2.0-alpha.3`). The one page that says what is true now: the
+**Last checked 2026-12-24**, on `feat/ai-werewolf-llm`, cut from `main` at `76d93e1` (PR #77's merge; `v0.2.0-alpha.3`, on `d5187cb`, is what runs). The one page that says what is true now: the
 release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it can be
 read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds its
 own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
@@ -13,7 +13,7 @@ own section to [history.md](history.md); nothing else repeats what is here. How 
 | Current release | **`v0.1.0`** (2026-11-02, on `0f6c444`): 阿瓦隆, 狼人殺 and 誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it ([release notes](release-notes/v0.1.0.md)) | `git tag`, [CHANGELOG.md](../CHANGELOG.md) |
 | The open cycle | **`0.2.0`**, opened 2026-11-03 (PR #36): every `package.json` reads `0.2.0` (all ten, `packages/ai-protocol` since N6a, `apps/ai` since N7). It restructures the repository for two contributors ([CONTRIBUTING.md](../CONTRIBUTING.md); the owner builds alone since 2026-12-02), then adds **AI players** in their own service, `apps/ai` ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8) | the manifests |
 | Its last pre-release | **`v0.2.0-alpha.3`** (2026-12-23, on `d5187cb`, a GitHub pre-release): 誰是臥底's first LLM player, `spy.steady` version 2, in prod — N8's first game. Only the AI service changed since alpha.2. Before it, `v0.2.0-alpha.2` (2026-12-07, on `835a11e`): AI seats end to end, N6–N7; `v0.2.0-alpha.1` (2026-11-04, on `150b22f`): the restructure, N1–N5 | `git tag`, `gh release view v0.2.0-alpha.3`, [releasing.md](releasing.md#current-release-and-the-cycle) |
-| The next tag | **`v0.2.0`**, whose condition is met now that N8's first game is in prod; or first `v0.2.0-alpha.4`, the next game's LLM player (狼人殺, N8's order). The owner's choice | [releasing.md](releasing.md#current-release-and-the-cycle) |
+| The next tag | **`v0.2.0`**, whose condition is met now that N8's first game is in prod; or first `v0.2.0-alpha.4`, the next game's LLM player (狼人殺, N8's order: `werewolf.steady`, built, in dev and staging until its numbers clear Q86 and its live check passes). The owner's choice | [releasing.md](releasing.md#current-release-and-the-cycle) |
 
 ## Hosts
 
@@ -66,8 +66,12 @@ All on the owner's PC.
    29.2%. Merged as PR #74; the owner read Q86 as cleared the same day, and **version 2's live check passed on staging**
    ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-spy-steady-v2-live-check.md)).
    **`spy.steady` lists `prod`** (PR #76), and **`v0.2.0-alpha.3` is in prod** (2026-12-23): its first game there
-   the same evening, the owner and five `spy.steady` seats, 10 answers, none failed. **Next:** `v0.2.0`, or first the
-   next game's LLM player (狼人殺), the owner's choice (the plan's §5).
+   the same evening, the owner and five `spy.steady` seats, 10 answers, none failed. **N8's second game is built**
+   (`feat/ai-werewolf-llm`, 2026-12-23): `werewolf.steady`, 狼人殺's LLM player, in dev and staging
+   ([the records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-arena.md)): clean and a
+   better good player, but a speech's p95 past 9 s and its wolf exiled more often than the baseline's, so Q86 isn't
+   cleared yet. **Next:** its pull request, then Q86 on its numbers (a second round, or a reading of the
+   speeches' time), the owner's, before its live check (the plan's §5); `v0.2.0` can come at any time.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).

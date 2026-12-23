@@ -53,8 +53,8 @@ or a migration.
 
 Once: `Copy-Item .env.staging.example .env.staging` and fill in the **test** bot's token (the one in `.env`) and
 `OWNER_TELEGRAM_ID`; `pnpm env:check` compares it with its template. The AI service's `.env.ai.staging`
-(`.env.ai.staging.example`) is optional for the baselines, which need no LLM, and needed for `spy.steady`, 誰是臥底's
-LLM player (N8), which staging offers only with the local LLMs.
+(`.env.ai.staging.example`) is optional for the baselines, which need no LLM, and needed for N8's LLM players, 誰是臥底's
+`spy.steady` and 狼人殺's `werewolf.steady`, which staging offers only with the local LLMs.
 
 ```powershell
 scripts\deploy\staging-up.bat           # build this working tree as boardless-bot and boardless-ai:candidate (and :<version>-<sha>), run them
@@ -78,7 +78,7 @@ What it does:
 **The rehearsal:** on the test bot, `/new`, a short game played to the end (fake players are off in staging: a second
 phone, or a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
 `-dirty`, and the AI service's `starting boardless-ai <version>+<sha> (env=staging, …)`. From 0.2.0, an **online**
-table with AI seats too: the host's 🤖 AI 玩家 offers the three games' baselines (and 誰是臥底's `spy.steady` when
+table with AI seats too: the host's 🤖 AI 玩家 offers the three games' baselines (and N8's `spy.steady` and `werewolf.steady` when
 `.env.ai.staging` names the LLMs), and a game with them plays to the end ([AI players](#ai-players-020)). If it passes, **deploy those exact images** — `scripts\deploy\docker-up.bat
 <version>-<sha>` — not a new build. Stop
 staging before you start `scripts\dev\dev.bat` again. Staging's database survives `down`, so the next build migrates it as

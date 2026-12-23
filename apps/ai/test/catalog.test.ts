@@ -75,9 +75,17 @@ describe('the profiles this build offers', () => {
       'spy.steady',
       'avalon.baseline',
       'werewolf.baseline',
+      'werewolf.steady',
     ]);
     expect(ids('staging', false)).not.toContain('spy.steady');
     expect(ids('prod', true)).toEqual(['spy.steady']);
     expect(ids('prod', false)).toEqual([]);
+  });
+
+  it('狼人殺’s LLM player (N8) with an LLM, in dev and staging until its numbers and live check', () => {
+    expect(ids('dev', true)).toContain('werewolf.steady');
+    expect(ids('staging', true)).toContain('werewolf.steady');
+    expect(ids('dev', false)).not.toContain('werewolf.steady');
+    expect(ids('prod', true)).not.toContain('werewolf.steady');
   });
 });

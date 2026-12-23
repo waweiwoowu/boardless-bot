@@ -35,7 +35,9 @@ export interface PlayerNumbers {
   refused: number;
   fallbacks: number;
   autoplayed: number;
+  /** Its words relayed, and their characters in all (a speech's length, 04 §12). */
   says: number;
+  chars: number;
   /** An answer's wall time, ms: undefined without one. */
   ms?: Times;
   /**
@@ -133,6 +135,7 @@ export function report(records: readonly GameRecord[]): Report {
           fallbacks: 0,
           autoplayed: 0,
           says: 0,
+          chars: 0,
           all: [],
           byRoleMs: new Map(),
           byPromptMs: new Map(),
@@ -153,6 +156,7 @@ export function report(records: readonly GameRecord[]): Report {
       p.fallbacks += s.fallbacks;
       p.autoplayed += s.autoplayed;
       p.says += s.says;
+      p.chars += s.chars;
       p.all.push(...s.ms);
       if (result?.role !== undefined) push(p.byRoleMs, result.role, s.ms);
       for (const [key, ms] of Object.entries(s.msByPrompt)) push(p.byPromptMs, key, ms);
@@ -231,7 +235,7 @@ export function reportText(r: Report, failed: readonly string[] = []): string {
       continue;
     }
     lines.push(
-      `  answers ${num(p.requests)}, failed ${num(p.failures)} · moves ${num(p.moves)}, refused ${num(p.refused)} (${pct(p.refused, p.moves + p.refused)}) · fallback turns ${num(p.fallbacks)} (${num(p.autoplayed)} moves) · words ${num(p.says)}`,
+      `  answers ${num(p.requests)}, failed ${num(p.failures)} · moves ${num(p.moves)}, refused ${num(p.refused)} (${pct(p.refused, p.moves + p.refused)}) · fallback turns ${num(p.fallbacks)} (${num(p.autoplayed)} moves) · words ${num(p.says)}${p.says > 0 ? ` (${num(p.chars / p.says)} characters each)` : ''}`,
     );
     if (p.ms) {
       lines.push(
