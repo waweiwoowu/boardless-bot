@@ -355,6 +355,11 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   the badge — in dev and staging; the arena's numbers for 狼人殺 and a line's characters. 6,942 answers on prod's
   model, 4 failed; a better good player, but not yet in time for a speech nor as good a wolf as the silent baseline
   ([records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-arena.md)); 1,224 tests.
+- **N8, 狼人殺's second round** (2026-12-24, `feat/ai-werewolf-steady-v2`): `werewolf.steady` version 2 — a short
+  thinking before a spoken line, the hunter's shot by rule, a wolf that claims a villager — and the arena's failures
+  by reason and how the gods die. 6,951 answers on prod's model, none failed; its speeches in time, a better good
+  player whose side wins more; its wolf's side wins more than the baseline's but is exiled more
+  ([records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-steady-v2.md)); 1,225 tests.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,

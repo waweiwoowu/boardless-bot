@@ -1,5 +1,5 @@
 import {TEAM_OF, type SpyView} from '@boardless/game-spy';
-import {isWolf, type WerewolfView} from '@boardless/game-werewolf';
+import {isWolf, ROLE_DEFS, type WerewolfView} from '@boardless/game-werewolf';
 import type {GameRecord} from './run.js';
 
 /**
@@ -75,8 +75,10 @@ export function spyMeasures(record: GameRecord): GameMeasures {
 /**
  * 狼人殺 (N8): how well a seat's exile votes find the other side — a good seat's on a werewolf, a wolf's on a good
  * player — and how often it abstained; how often a wolf was exiled (the wolf's own measure: it lasts by passing as
- * good); the seer's checks that found a werewolf; a good shooter's shots on one. Per game: the days it lasted, whether
- * the first seat exiled was a werewolf, and whether the sheriff elected was good.
+ * good); the seer's checks that found a werewolf; a good shooter's shots on one; the witch's poisons on one; a god's
+ * death, by night or exiled (the second round: the 屠邊 the good side loses by). Per game: the days it lasted, whether
+ * the first seat exiled was a werewolf, whether the sheriff elected was good, and whether the seer was killed by night,
+ * and which night.
  */
 export function werewolfMeasures(record: GameRecord): GameMeasures {
   const view = record.final as WerewolfView;
@@ -103,21 +105,37 @@ export function werewolfMeasures(record: GameRecord): GameMeasures {
       if (wolf(voter) !== wolf(choice)) m[key]!.n += 1;
     }
   }
+  const deathOf = (seat: number) => view.deaths.find((d) => d.seat === seat);
+  const byNight = (seat: number): boolean => {
+    const d = deathOf(seat);
+    return d !== undefined && (d.cause === 'wolves' || d.cause === 'poison');
+  };
   roles.forEach((role, i) => {
     const m = seats[i];
-    if (!m) return;
+    if (!m || role === undefined) return;
     if (isWolf(role)) {
-      const exiled = view.deaths.some((d) => d.seat === i + 1 && d.cause === 'exile');
-      m['a wolf exiled'] = rate(exiled ? 1 : 0, 1);
+      m['a wolf exiled'] = rate(deathOf(i + 1)?.cause === 'exile' ? 1 : 0, 1);
+    } else if (ROLE_DEFS[role].side === 'god') {
+      m['a god killed by night'] = rate(byNight(i + 1) ? 1 : 0, 1);
+      m['a god exiled'] = rate(deathOf(i + 1)?.cause === 'exile' ? 1 : 0, 1);
     }
   });
+  const witch = roles.indexOf('witch') + 1;
   for (const n of view.nights ?? []) {
+    const poisoned = n.poison > 0 ? seats[witch - 1] : undefined;
+    if (poisoned) {
+      const hit = (poisoned['witch poisons on a wolf'] ??= rate(0, 0));
+      hit.of += 1;
+      if (wolf(n.poison)) hit.n += 1;
+    }
     const m = n.check ? seats[n.check.seer - 1] : undefined;
     if (!n.check || !m) continue;
     const found = (m['seer checks on a wolf'] ??= rate(0, 0));
     found.of += 1;
     if (wolf(n.check.target)) found.n += 1;
   }
+  const seer = roles.indexOf('seer') + 1;
+  const seerDeath = seer > 0 && byNight(seer) ? deathOf(seer) : undefined;
   for (const shot of view.shots) {
     const m = seats[shot.seat - 1];
     if (!m || wolf(shot.seat)) continue;
@@ -138,6 +156,8 @@ export function werewolfMeasures(record: GameRecord): GameMeasures {
         sheriff !== null && !wolf(sheriff) ? 1 : 0,
         sheriff === null ? 0 : 1,
       ),
+      'the seer killed by night': rate(seerDeath ? 1 : 0, seer > 0 ? 1 : 0),
+      'the night the seer died': {n: seerDeath?.night ?? 0, of: seerDeath ? 1 : 0, mean: true},
     },
     seats,
   };

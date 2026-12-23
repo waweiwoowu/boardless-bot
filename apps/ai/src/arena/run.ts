@@ -28,9 +28,9 @@ import {addUsage, type LlmProvider, type Usage} from '@boardless/llm';
 import {STATIC_PAIRS} from '@boardless/wordgen';
 import type {AiPlayer, CatalogEntry} from '../core/player.js';
 import {waiting as promptWaiting} from '../core/policy.js';
-import type {Log} from '../log.js';
+import {errorName, type Log} from '../log.js';
 import {Catalog} from '../profiles.js';
-import {AiService} from '../service.js';
+import {AiService, ServiceError} from '../service.js';
 
 /**
  * The arena's table (0.2.0's 04 §12): whole games on the engine, in process — no bot, no Telegram, no HTTP — every
@@ -48,7 +48,15 @@ import {AiService} from '../service.js';
 /** Who plays a seat: an AI profile, or the dev tools' fake player (the game's `autoplay`). */
 export type ArenaSeat = {kind: 'ai'; profile: string; name: string} | {kind: 'fake'; name: string};
 
-/** The AI seats' side: the service's `act` and `end`, and what each answer cost. */
+/** A request the service failed, and why: the player's error's name, `cancelled`, or the service's code. */
+export class ArenaFailure extends Error {
+  constructor(readonly reason: string) {
+    super('failed: ' + reason);
+    this.name = 'ArenaFailure';
+  }
+}
+
+/** The AI seats' side: the service's `act` and `end`, and what each answer cost (a failure: an {@link ArenaFailure}). */
 export interface ArenaPlayers {
   /** The profiles it offers. */
   readonly profiles: readonly Profile[];
@@ -75,9 +83,10 @@ export interface ArenaGame {
 
 /** One seat's part in a game. */
 export interface SeatRecord {
-  /** Requests answered, and failed (refused by the service, or its player failed: the fallback played). */
+  /** Requests answered, and failed (refused by the service, or its player failed: the fallback played), by reason. */
   requests: number;
   failures: number;
+  failedBy: Record<string, number>;
   /** Its moves applied, and refused (each one news for its next request). */
   moves: number;
   refused: number;
@@ -180,12 +189,19 @@ export function arenaPlayers(
   opts: {llm?: LlmProvider; log?: Log} = {},
 ): ArenaPlayers {
   const usage = new Map<string, Usage>();
+  const reasons = new Map<string, string>();
   const counted = entries.map((entry): CatalogEntry => {
     const player: AiPlayer = {
       async act(request, ctx) {
-        const decision = await entry.player.act(request, ctx);
-        if (decision.usage) usage.set(request.id, decision.usage);
-        return decision;
+        try {
+          const decision = await entry.player.act(request, ctx);
+          if (decision.usage) usage.set(request.id, decision.usage);
+          return decision;
+        } catch (err) {
+          // Its name only, as the service logs it: never what the error says.
+          reasons.set(request.id, ctx.signal?.aborted ? 'cancelled' : errorName(err));
+          throw err;
+        }
       },
     };
     return {...entry, player};
@@ -207,8 +223,14 @@ export function arenaPlayers(
         const answer = await service.act(request);
         const cost = usage.get(request.id);
         return cost ? {answer, usage: cost} : {answer};
+      } catch (err) {
+        const code = err instanceof ServiceError ? err.code : errorName(err);
+        throw new ArenaFailure(
+          reasons.get(request.id) ?? (code === 'failed' ? 'not of the contract' : code),
+        );
       } finally {
         usage.delete(request.id);
+        reasons.delete(request.id);
       }
     },
     end: (end) => service.end(end),
@@ -337,6 +359,7 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
   const records: SeatRecord[] = numbers.map(() => ({
     requests: 0,
     failures: 0,
+    failedBy: {},
     moves: 0,
     refused: 0,
     fallbacks: 0,
@@ -480,8 +503,10 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
       const got = await players.act(request);
       answer = got.answer;
       record.usage = addUsage(record.usage, got.usage);
-    } catch {
+    } catch (err) {
+      const reason = err instanceof ArenaFailure ? err.reason : errorName(err);
       record.failures += 1;
+      record.failedBy[reason] = (record.failedBy[reason] ?? 0) + 1;
       record.fallbacks += 1;
       turn.fallback = true;
       return;

@@ -246,20 +246,21 @@ describe('a speech', () => {
     const [call] = llm.calls;
     const schema = schemaOf(call!);
     expect(schema.required).toEqual(['thinking', 'claim', 'speech']);
-    expect(schema.properties.thinking!.maxLength).toBe(LIMITS.thinking);
+    // A line to say: a short thinking (version 2: a speech's time).
+    expect(schema.properties.thinking!.maxLength).toBe(LIMITS.spokenThinking.zh);
     expect(schema.properties.speech!.maxLength).toBe(LINE_LIMITS.zh);
     expect(call!.messages[1]!.content).toContain(PROMPTS.speech.zh);
     expect(call!.temperature).toBe(0.7);
     expect(decision.note).toBe('4 號可疑');
   });
 
-  it('the seer always claims the seer; another good seat its own role or none; a wolf any good role', async () => {
+  it('the seer always claims the seer; another good seat its own role or none; a wolf none, a villager or the seer', async () => {
     const [{view: seer}] = await capture(speaking('day', (r) => r === 'seer'));
     expect(claimsFor(seer)).toEqual(['seer']);
     const [{view: villager}] = await capture(speaking('day', (r) => r === 'villager'));
     expect(claimsFor(villager)).toEqual(['none', 'villager']);
     const [{request, view: wolf}] = await capture(speaking('day', isWolfRole));
-    expect(claimsFor(wolf)).toEqual(['none', 'seer', 'witch', 'hunter', 'villager']);
+    expect(claimsFor(wolf)).toEqual(['none', 'villager', 'seer']);
     const llm = scripted({thinking: 'x', claim: 'seer', speech: '我是預言家，查殺 2 號。'});
     const ctx = context(llm);
     await werewolfLlmPlayer().act(request, ctx);
@@ -317,6 +318,7 @@ describe('a vote', () => {
     expect(schema.properties.vote).toEqual({type: 'integer', enum: [...seats, 0]});
     const living = view.alive.flatMap((a, i) => (a && i + 1 !== request.seat ? [i + 1] : []));
     expect(schema.properties.wolf).toEqual({type: 'integer', enum: [...living, 0]});
+    expect(schema.properties.thinking!.maxLength).toBe(LIMITS.thinking);
     expect(call.temperature).toBe(0.3);
     expect(ctx.memory.data['werewolf.read']).toEqual({wolf: seats[0]});
   });
@@ -367,18 +369,42 @@ describe('a death, the badge', () => {
     const target = prompt.options.find(
       (o) => /^[1-9]/.test(o.arg) && o.arg !== String(request.seat),
     )!;
-    const llm = scripted({thinking: 'x', words: '我是獵人，帶走他。', shoot: Number(target.arg)});
-    const decision = await werewolfLlmPlayer().act(request, context(llm));
-    expect(schemaOf(llm.calls[0]!).required).toEqual(['thinking', 'words', 'shoot']);
+    // The shot is a rule (version 2): the seat it last judged a wolf; the model writes the last words only.
+    const llm = scripted({thinking: 'x', words: '我是獵人，帶走他。'});
+    const ctx = context(llm);
+    ctx.memory.data['werewolf.read'] = {wolf: Number(target.arg)};
+    const decision = await werewolfLlmPlayer().act(request, ctx);
+    expect(schemaOf(llm.calls[0]!).required).toEqual(['thinking', 'words']);
+    expect(schemaOf(llm.calls[0]!).properties.thinking!.maxLength).toBe(LIMITS.spokenThinking.zh);
+    expect(llm.calls[0]!.messages[1]!.content).toContain(`你會開槍帶走 ${target.arg} 號。`);
     expect(decision.say).toBe('我是獵人，帶走他。');
     expect(decision.moves).toEqual([
       {prompt: 'death', option: target.arg},
       {prompt: 'death', option: 'ok'},
     ]);
-    const holds = scripted({thinking: 'x', words: '我是好人', shoot: 0});
-    expect((await werewolfLlmPlayer().act(request, context(holds))).moves).toEqual([
-      {prompt: 'death', option: 'x'},
+    // Without a judgement (or one no longer a target): no shot.
+    const holds = scripted({thinking: 'x', words: '我是好人'});
+    const decided = await werewolfLlmPlayer().act(request, context(holds));
+    expect(decided.moves).toEqual([{prompt: 'death', option: 'x'}]);
+    expect(holds.calls[0]!.messages[1]!.content).not.toContain('你會開槍帶走');
+  });
+
+  it('a dying hunter without last words shoots by rule, asking nothing', async () => {
+    const [{request}] = await capture(
+      (r, v) => keyed('death')(r) && v.ability === 'shoot' && v.step?.lastWords === false,
+    );
+    const prompt = request.prompts.find((p) => p.key === 'death')!;
+    const target = prompt.options.find(
+      (o) => /^[1-9]/.test(o.arg) && o.arg !== String(request.seat),
+    )!;
+    const llm = new MockLlm();
+    const ctx = context(llm);
+    ctx.memory.data['werewolf.read'] = {wolf: Number(target.arg)};
+    expect((await werewolfLlmPlayer().act(request, ctx)).moves).toEqual([
+      {prompt: 'death', option: target.arg},
+      {prompt: 'death', option: 'ok'},
     ]);
+    expect(llm.calls).toHaveLength(0);
   });
 
   it('a death without last words nor a shot passes, asking nothing', async () => {
@@ -565,7 +591,7 @@ describe('the player', () => {
       id: 'werewolf.steady',
       game: 'werewolf',
       method: 'llm',
-      version: 1,
+      version: 2,
     });
     expect(profile.environments).toEqual(['dev', 'staging']);
     expect(needsLlm).toBe(true);

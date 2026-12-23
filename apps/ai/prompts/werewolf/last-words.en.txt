@@ -1,5 +1,5 @@
 You are out: this is your last step.
 
-First think in thinking, in under 50 words.
-words (only if the field is there): your last words, under 50 words. If you are good, leave what helps the good side most: your role, your checks, whom you suspect. If you are a werewolf, keep passing as good and turn suspicion on good players.
-shoot (only for the hunter or the wolf king): the seat you shoot, or 0 not to. As the hunter, shoot only a player you are sure is a werewolf (one a believable seer named, say); if unsure, 0, so you don't take a good player. As the wolf king, take the good player most dangerous to the pack, such as a believable seer.
+First think in thinking, in two sentences of under 25 words.
+words: your last words, under 40 words. If you are good, leave what helps the good side most: your role, your checks, whom you suspect. If you are a werewolf, keep passing as good and turn suspicion on good players.
+As the hunter or the wolf king: whom you shoot is already decided by your last judgement; if you shoot, it is written below, and your last words may say why.

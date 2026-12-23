@@ -125,11 +125,15 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   civilians' word: asked once more, then a neutral line). Its thinking reaches the bot as `note` in dev only (Q73),
   and stays in `memory.data` for its next turn. Check: `spy-llm.test.ts`, `werewolf-llm.test.ts`.
 - **狼人殺's player asks the model only for words and judgements:** a speech (with a claim from its own role's list:
-  the seer's is always the seer, a wolf's a good role in play or none), the votes, the witch's poison from night 2, the
-  hunter's shot, the badge. The code plays the rest from the view and its memory: the pack's kill (a mate's pick
-  first), the seer's check (the seat it judged a wolf), the witch's save at the first chance the rules allow, the
-  guard, the enlisting, the direction. A speech is cut back to its last full sentence under the line's limit. Check:
-  `werewolf-llm.test.ts`. Why: a night has one right move the view tells, and the model's time is the day's.
+  the seer's is always the seer, a wolf's none, a villager or the seer, its prompts saying a villager and the seer only
+  to counter a seer that named it), last words, the votes (an exile vote also names the seat it judges a wolf, or a
+  wolf's next kill), the witch's poison from night 2, the badge. The code plays the rest from the view and its memory:
+  the pack's kill (a mate's pick first), the seer's check and a dying hunter's shot (the seat it last judged a wolf),
+  the witch's save at the first chance the rules allow, the guard, the enlisting, the direction. Before a spoken line
+  its thinking is short (80 characters, 160 in English), and the line is cut back to its last full sentence under its
+  limit. Check: `werewolf-llm.test.ts`. Why: a night has one right move the view tells; a shot asked at the step found a
+  wolf 4 times in 17 where the votes found one more than half the time; and a speech's time is the bar's (20261103
+  Q86).
 - **Its prompt files are plain text, read at boot:** `prompts/<game>/<name>.<lang>.txt`, both languages, a missing or
   empty one refused when the player's module loads; the model-facing words are in them, the fact sheet in code. Check:
   `spy-llm.test.ts`, the prompt files. Why: a `.md` is a doc to CI's `paths`, its planner and `.dockerignore`.
@@ -149,13 +153,14 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `baselines.test.ts`, plays the same game again from the same seed.
 - **Its LLM is the service's, local only:** `--llm openai` reads `AI_LLM_*` from `.env.ai` under dev's rules, `--llm
   mock` the mock; none by default.
-- **The report, per player** (a profile, or the fake players): seats, wins by side and by role, answers, failures,
-  moves, refusals, fallback turns, words, an answer's time (median, p95, max; and by the seat's role and by the prompt
+- **The report, per player** (a profile, or the fake players): seats, wins by side and by role, answers, failures
+  (by reason: the player's error's name, `cancelled` or the service's code, never what the error says), moves, refusals, fallback turns, words, an answer's time (median, p95, max; and by the seat's role and by the prompt
   answered, since N8's second round: a role slower than the others shows past the think time, R39), tokens, and the
   game's own numbers (`measures.ts`, from each game's end: 誰是臥底's votes that found the other side, abstentions,
   rounds, the first seat out, the 白板's guesses; 狼人殺's good votes on a wolf and wolf votes on a good player,
-  abstentions, wolves exiled, the seer's checks and the shots on a wolf, days, the first exiled and the sheriff), and
-  the characters a spoken line takes. `--out` writes it as JSON with the arguments; the exit code is 1 when a game
+  abstentions, wolves exiled, the seer's checks, the witch's poisons and the shots on a wolf, a god killed by night or
+  exiled, days, the first exiled, the sheriff, the seer killed by night and which night), and the characters a spoken
+  line takes. `--out` writes it as JSON with the arguments; the exit code is 1 when a game
   failed, 2 on a wrong argument. Check: `arena-smoke.test.ts`, the arena's report.
 - **`--parallel N` plays N games at once,** each one seat at a time, the records in game order. Check:
   `arena-smoke.test.ts`, plays games at once.
@@ -205,8 +210,8 @@ pnpm --filter ai arena -- --game werewolf --mix "steady:5 baseline:4" --llm open
   side, the 白板's prompt and guess, `note` and memory.
 - `werewolf-llm.test.ts`: `werewolf.steady` over requests captured from baseline games: the prompt files, the fact
   sheet and its secrecy (a wolf its pack, the seer its checks, a night death's cause hidden), what it heard filed by
-  day, each task's schema and moves (a speech's claim and its cut, the votes and what they judged, the last words and
-  the shot, the badge), the night's rules, memory, `note`, a table in person.
+  day, each task's schema and moves (a speech's claim and its cut, a spoken line's short thinking, the votes and what
+  they judged, the last words, the shot by rule, the badge), the night's rules, memory, `note`, a table in person.
 
 ## Read more
 
