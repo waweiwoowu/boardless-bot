@@ -1,6 +1,6 @@
 import type {ActPrompt, ActRequest, Move, Profile} from '@boardless/ai-protocol';
 import type {Rng} from '@boardless/engine';
-import {isWolf, TEAM_OF, type RoleId, type WerewolfView} from '@boardless/game-werewolf';
+import {isWolf, type RoleId, type WerewolfView} from '@boardless/game-werewolf';
 import {addUsage, usageOf, type ChatMessage, type Usage} from '@boardless/llm';
 import {LlmAnswerError} from '../../core/llm.js';
 import type {AiPlayer, CatalogEntry, Decision, PlayerContext} from '../../core/player.js';
@@ -20,8 +20,8 @@ import {factSheet, HEARD_KEPT, heardOf, werewolfView, type Heard, type Kept} fro
 
 /**
  * 狼人殺's first LLM player (0.2.0's N8, 04 §13): `werewolf.steady`. As 04 §13 has it, rules play the night and an LLM
- * the day: the model writes the speeches (the sheriff candidates' and the day's, a PK's), the votes, the last words
- * and the shot of a dying hunter or wolf king, the badge's heir, and the witch's poison; each in a schema of its own,
+ * the day: the model writes the speeches (the sheriff candidates' and the day's, a PK's), the votes, the last words,
+ * the badge's heir, and the witch's poison; each in a schema of its own,
  * its thinking first, over a fact sheet built from the seat's view and what it heard (`facts.ts`), with its prompt
  * files (`apps/ai/prompts/werewolf/`). The code makes the moves from that answer — a vote's ✅, the end of a speech,
  * a shot's 💥 — and the game decides, as for a person.
@@ -32,13 +32,13 @@ import {factSheet, HEARD_KEPT, heardOf, werewolfView, type Heard, type Kept} fro
  * chance and asks the model before a poison (from the second night); the guard leaves the first night empty, then
  * guards the sheriff. The first night, with nothing said yet, is at random, as a person's would be. **The rest is
  * rules too:** the seer always runs for sheriff, anyone else three times in ten; a candidate never withdraws; the
- * speeches' direction is at random; it never self-destructs nor duels (⚡ waits on nobody).
+ * speeches' direction is at random; it never self-destructs nor duels (⚡ waits on nobody); since version 2, a dying
+ * hunter or wolf king shoots the seat its last exile vote judged (`death`).
  *
  * **What a seat says it is** is a field of a speech's answer (`claim`): the seer says it is the seer, always; any other
- * good seat its own role, or nothing; a wolf any good role in play, or nothing. It stays in the seat's memory, so its
- * next speech holds to it. What a seat
- * heard, day by day, and what it said itself are kept in its memory too (the request carries news once), with the
- * witch's potions.
+ * good seat its own role, or nothing; a wolf a villager, nothing, or the seer only to counter a seer that named it. It
+ * stays in the seat's memory, so its next speech holds to it. What a seat heard, day by day, and what it said itself
+ * are kept in its memory too (the request carries news once), with the witch's potions.
  *
  * Its thinking reaches the bot as `note` in dev only (Q73), is never logged or stored, and is shown to the seat on its
  * next turn, with what it last judged. News alone gets no answer.
@@ -63,8 +63,12 @@ const THOUGHT = 'werewolf.thought';
 const KEPT = 'werewolf.kept';
 const READ = 'werewolf.read';
 
-/** The thinking's limit, in characters: a speech's answer is the longest, and its time is the bar's (Q86). */
-export const LIMITS = {thinking: 200} as const;
+/**
+ * The thinking's limit, in characters. Before a spoken line it is short (version 2): the line says the reasoning
+ * itself, and a speech's answer, the longest, set version 1's p95 past the bar's 9 s (Q86): its prompts ask for two
+ * sentences, the schema stops it at this many characters.
+ */
+export const LIMITS = {thinking: 200, spokenThinking: {zh: 80, en: 160}} as const;
 
 /**
  * A speech or last words, by the table's language: its prompt asks for under 80 characters in Chinese, under 50 words
@@ -308,15 +312,18 @@ function enlist({view, prompt, ctx}: Turn): Decision {
 /**
  * The roles a seat may say it is: the seer its own, always (a seer that hides lets a wolf's claim stand: the first
  * watched game's seer called itself a villager while two wolves claimed the seer); any other good seat its own, or
- * nothing; a wolf any good role in play, or nothing.
+ * nothing; a wolf nothing, a villager or the seer, its prompts saying a villager, and the seer only to counter a seer
+ * that named it. In 30 mixed games on one seed, version 1's wolves claimed nothing or the seer, never another god, and
+ * those that claimed nothing were exiled 15 times in 33; a fake seer planned by the pack (version 2's first draft) 14
+ * times in 27, 11 of them on day 1; a wolf that claimed a villager (version 2) 14 times in 41.
  */
 export function claimsFor(view: WerewolfView): string[] {
   const role = view.myRole;
   if (!role) return [NO_CLAIM];
   if (role === 'seer') return [role];
   if (!isWolf(role)) return [NO_CLAIM, role];
-  const good = [...new Set(view.inPlay.filter((r) => TEAM_OF[r] === 'good'))];
-  return [NO_CLAIM, ...good];
+  const inPlay = new Set(view.inPlay);
+  return [NO_CLAIM, ...(['villager', 'seer'] as const).filter((r) => inPlay.has(r))];
 }
 
 async function speech(turn: Turn): Promise<Decision> {
@@ -395,28 +402,38 @@ async function vote(turn: Turn): Promise<Decision> {
   return decided(pickThenOk(prompt, pick), turn, [asked]);
 }
 
-/** A dying seat's step: its last words, and the shot of a hunter or wolf king (else ⏭️). */
+/**
+ * A dying seat's step: its last words (the model's), and the shot of a hunter or wolf king, by rule since version 2:
+ * the seat it last judged a wolf (a wolf king: the pack's kill it last named), if it is still a target; else none.
+ * Version 1 asked the model at the step, and its hunters found a wolf 4 times in 17 where their votes found one more
+ * than half the time.
+ */
 async function death(turn: Turn): Promise<Decision> {
-  const {view, prompt, request, kept} = turn;
+  const {view, prompt, request, kept, ctx} = turn;
   const me = request.seat;
   if (view.step?.seat !== me) return {moves: [press(prompt, 'x')]};
   const shoots = view.ability === 'shoot' || view.ability === 'take';
   if (view.aim !== null) return {moves: [press(prompt, shoots && has(prompt, 'ok') ? 'ok' : 'x')]};
   const speaks = view.step.lastWords && request.talk !== null;
-  if (!shoots && !speaks) return {moves: [press(prompt, 'x')]};
-  const lang = request.game.lang;
-  const targets = [...seatOptions(prompt).filter((s) => s !== me), 0];
-  const asked = await ask(turn, 'last-words', {
-    ...(speaks ? {words: {type: 'string', maxLength: LINE_LIMITS[lang]}} : {}),
-    ...(shoots ? {shoot: {type: 'integer', enum: targets}} : {}),
-  });
-  const words = speaks ? sentences(asked.answer.words, LINE_LIMITS[lang]) : '';
-  const say = speaks && words !== '' ? words : undefined;
-  if (say !== undefined) said(kept, view.day, me, request.talk!.channel, say);
-  const shot = shoots ? seatOf(asked.answer.shoot, targets) : 0;
+  const read = readOf(ctx.memory.data);
+  const aim = isWolf(view.myRole ?? undefined) ? read.kill : read.wolf;
+  const shot =
+    shoots && aim !== undefined && aim !== me && seatOptions(prompt).includes(aim) ? aim : 0;
   // The aim, then 💥: the second press is looked up once the first has offered it.
   const moves: Move[] =
     shot > 0 ? [press(prompt, shot), press(prompt, 'ok')] : [press(prompt, 'x')];
+  if (!speaks) return {moves};
+  const lang = request.game.lang;
+  const zh = lang === 'zh';
+  const asked = await ask(
+    turn,
+    'last-words',
+    {words: {type: 'string', maxLength: LINE_LIMITS[lang]}},
+    shot > 0 ? [zh ? `你會開槍帶走 ${shot} 號。` : `You shoot #${shot}.`] : [],
+  );
+  const words = sentences(asked.answer.words, LINE_LIMITS[lang]);
+  const say = words !== '' ? words : undefined;
+  if (say !== undefined) said(kept, view.day, me, request.talk!.channel, say);
   return decided(moves, turn, [asked], say);
 }
 
@@ -555,10 +572,13 @@ function lastThought(
 }
 
 /** The answer's schema: the thinking first, then the task's fields, all required (the local model skips the rest). */
-export function werewolfSchema(fields: Readonly<Record<string, Field>>): Record<string, unknown> {
+export function werewolfSchema(
+  fields: Readonly<Record<string, Field>>,
+  thinking: number = LIMITS.thinking,
+): Record<string, unknown> {
   return {
     type: 'object',
-    properties: {thinking: {type: 'string', maxLength: LIMITS.thinking}, ...fields},
+    properties: {thinking: {type: 'string', maxLength: thinking}, ...fields},
     required: ['thinking', ...Object.keys(fields)],
     additionalProperties: false,
   };
@@ -580,7 +600,17 @@ async function ask(
       messages: werewolfMessages(request, ctx, task, extra),
       response_format: {
         type: 'json_schema',
-        json_schema: {name: task.replace('-', '_'), strict: true, schema: werewolfSchema(fields)},
+        json_schema: {
+          name: task.replace('-', '_'),
+          strict: true,
+          schema: werewolfSchema(
+            fields,
+            // A line to say: a short thinking; a shot alone (a hunter without last words): the whole.
+            'speech' in fields || 'words' in fields
+              ? LIMITS.spokenThinking[request.game.lang]
+              : LIMITS.thinking,
+          ),
+        },
       },
       temperature: SPOKEN.includes(task) ? 0.7 : 0.3,
       max_tokens: opts.think ? 3000 : 800,
@@ -614,7 +644,7 @@ async function ask(
 export const WEREWOLF_STEADY_PROFILE: Profile = {
   id: 'werewolf.steady',
   game: 'werewolf',
-  version: 1,
+  version: 2,
   names: [
     '阿月',
     '小森',

@@ -3,4 +3,4 @@ Now vote to exile one player.
 First think in thinking, in under 50 words: who is most likely a werewolf, and on what evidence.
 vote is the seat you vote for (only one listed below), or 0 to abstain. If you are good, vote for the likeliest werewolf and abstain rarely: when only one player claims the seer (nobody counter-claims) and they named a werewolf, vote for that player, and don't turn on the seer because the one they named called them a fake. If you are a werewolf, never vote for a packmate; vote with the majority for a good player, without standing out.
 wolf (good players only): the seat you think most likely a werewolf, or 0 if you can't tell.
-kill (werewolves only): the good player the pack should kill tonight: a believable seer, a god who has come out, or whoever leads the hunt; or 0 for no opinion.
+kill (werewolves only): the good player the pack should kill tonight: a player who claims the seer and isn't a packmate, while one lives; otherwise a god who has come out, or whoever leads the hunt; or 0 for no opinion.

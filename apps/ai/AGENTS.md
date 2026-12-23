@@ -125,11 +125,15 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   civilians' word: asked once more, then a neutral line). Its thinking reaches the bot as `note` in dev only (Q73),
   and stays in `memory.data` for its next turn. Check: `spy-llm.test.ts`, `werewolf-llm.test.ts`.
 - **狼人殺's player asks the model only for words and judgements:** a speech (with a claim from its own role's list:
-  the seer's is always the seer, a wolf's a good role in play or none), the votes, the witch's poison from night 2, the
-  hunter's shot, the badge. The code plays the rest from the view and its memory: the pack's kill (a mate's pick
-  first), the seer's check (the seat it judged a wolf), the witch's save at the first chance the rules allow, the
-  guard, the enlisting, the direction. A speech is cut back to its last full sentence under the line's limit. Check:
-  `werewolf-llm.test.ts`. Why: a night has one right move the view tells, and the model's time is the day's.
+  the seer's is always the seer, a wolf's none, a villager or the seer, its prompts saying a villager and the seer only
+  to counter a seer that named it), last words, the votes (an exile vote also names the seat it judges a wolf, or a
+  wolf's next kill), the witch's poison from night 2, the badge. The code plays the rest from the view and its memory:
+  the pack's kill (a mate's pick first), the seer's check and a dying hunter's shot (the seat it last judged a wolf),
+  the witch's save at the first chance the rules allow, the guard, the enlisting, the direction. Before a spoken line
+  its thinking is short (80 characters, 160 in English), and the line is cut back to its last full sentence under its
+  limit. Check: `werewolf-llm.test.ts`. Why: a night has one right move the view tells; a shot asked at the step found a
+  wolf 4 times in 17 where the votes found one more than half the time; and a speech's time is the bar's (20261103
+  Q86).
 - **Its prompt files are plain text, read at boot:** `prompts/<game>/<name>.<lang>.txt`, both languages, a missing or
   empty one refused when the player's module loads; the model-facing words are in them, the fact sheet in code. Check:
   `spy-llm.test.ts`, the prompt files. Why: a `.md` is a doc to CI's `paths`, its planner and `.dockerignore`.
@@ -206,8 +210,8 @@ pnpm --filter ai arena -- --game werewolf --mix "steady:5 baseline:4" --llm open
   side, the 白板's prompt and guess, `note` and memory.
 - `werewolf-llm.test.ts`: `werewolf.steady` over requests captured from baseline games: the prompt files, the fact
   sheet and its secrecy (a wolf its pack, the seer its checks, a night death's cause hidden), what it heard filed by
-  day, each task's schema and moves (a speech's claim and its cut, the votes and what they judged, the last words and
-  the shot, the badge), the night's rules, memory, `note`, a table in person.
+  day, each task's schema and moves (a speech's claim and its cut, a spoken line's short thinking, the votes and what
+  they judged, the last words, the shot by rule, the badge), the night's rules, memory, `note`, a table in person.
 
 ## Read more
 
