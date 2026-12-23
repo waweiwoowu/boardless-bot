@@ -66,6 +66,11 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   arena numbers clear 20261103 Q86's bar (its live check on staging passed on 2026-12-23). **The arena** reports 誰是臥底's own numbers (votes that found the other side, abstentions, rounds,
   the 白板's guesses) and plays games at once (`--parallel`). The AI service's env templates set `AI_LLM_TIMEOUT_MS` to
   15 s, half the bot's wait: at 30 s, a primary that hung used all of it, and the fallback server never answered in time.
+  **Its second round, version 2** (`feat/ai-spy-steady-v2`): before a description it names its side and the
+  civilians' word as it guesses it, then describes that word, and it never says a word it guessed; it judges its side
+  by which descriptions fit a similar word better, and doesn't abstain for being unsure; a shorter thinking and fact
+  sheet. An English table's lines are no longer cut at 40 characters. The arena times answers by the seat's role and
+  by prompt.
 
 ### Changed
 

@@ -8,14 +8,17 @@ import {compositionLine, roleName, type SpyView} from '@boardless/game-spy';
  * it), every description by round, every vote revealed, what the table said — instead of the screens, which repeat
  * the descriptions three times (the board's section, the record, the news). Nothing here that the seat's own view and
  * request don't hold.
+ *
+ * Each seat's name is in it once, where it is in or out; every other line names a seat by its number alone (since
+ * `spy.steady`'s version 2: at eight seats the names were a tenth of the sheet, and the sheet grows each round).
  */
 
 /** The seat's view of the request: a 誰是臥底 request carries a `SpyView`. */
 export const spyView = (request: Pick<ActRequest, 'view'>): SpyView =>
   request.view as unknown as SpyView;
 
-/** The table's talk the seat heard, newest last: the last {@link TALK_KEPT}. */
-export const TALK_KEPT = 20;
+/** The table's talk the seat heard, newest last: the last {@link TALK_KEPT} (20 before `spy.steady`'s version 2). */
+export const TALK_KEPT = 12;
 
 export function factSheet(request: ActRequest, heard: readonly News[]): string {
   const view = spyView(request);
@@ -25,9 +28,12 @@ export function factSheet(request: ActRequest, heard: readonly News[]): string {
   const name = (seat: number): string =>
     request.seats.find((s) => s.seat === seat)?.name ?? t(`${seat} 號`, `#${seat}`);
   const me = request.seat;
+  const you = (seat: number): string => (seat === me ? t('（你）', ' (you)') : '');
+  /** A seat with its name: where it is in or out. */
   const who = (seat: number): string =>
-    t(`${seat} 號 ${name(seat)}`, `#${seat} ${name(seat)}`) +
-    (seat === me ? t('（你）', ' (you)') : '');
+    t(`${seat} 號 ${name(seat)}`, `#${seat} ${name(seat)}`) + you(seat);
+  /** A seat by its number: everywhere else. */
+  const num = (seat: number): string => t(`${seat} 號`, `#${seat}`) + you(seat);
   const kindOf = (round: number, kind: 'round' | 'pk'): string =>
     kind === 'pk'
       ? t(`第 ${round} 輪 PK`, `Round ${round}, PK`)
@@ -108,7 +114,7 @@ export function factSheet(request: ActRequest, heard: readonly News[]): string {
       }
       const said =
         d.text === null ? t('（沒有描述）', '(no description)') : t(`「${d.text}」`, `"${d.text}"`);
-      lines.push(`  ${who(d.seat)}${t('：', ': ')}${said}`);
+      lines.push(`  ${num(d.seat)}${t('：', ': ')}${said}`);
     }
   }
 
@@ -127,7 +133,7 @@ export function factSheet(request: ActRequest, heard: readonly News[]): string {
       });
       const result =
         r.out !== null
-          ? t(`${who(r.out)}出局`, `${who(r.out)} out`)
+          ? t(`${num(r.out)}出局`, `${num(r.out)} out`)
           : r.top.length > 1 && r.kind === 'round'
             ? t(
                 `${r.top.map((x) => `${x} 號`).join('、')}平票，PK`,
@@ -144,8 +150,8 @@ export function factSheet(request: ActRequest, heard: readonly News[]): string {
     const g = view.guess;
     lines.push(
       t(
-        `【白板猜詞】${who(g.seat)}猜「${g.text ?? ''}」，${g.right ? '猜中了' : '沒猜中'}`,
-        `[The blank's guess] ${who(g.seat)} guessed "${g.text ?? ''}": ${g.right ? 'right' : 'wrong'}`,
+        `【白板猜詞】${num(g.seat)}猜「${g.text ?? ''}」，${g.right ? '猜中了' : '沒猜中'}`,
+        `[The blank's guess] ${num(g.seat)} guessed "${g.text ?? ''}": ${g.right ? 'right' : 'wrong'}`,
       ),
     );
   }
@@ -155,7 +161,7 @@ export function factSheet(request: ActRequest, heard: readonly News[]): string {
     .slice(-TALK_KEPT);
   if (talk.length > 0) {
     lines.push(t('【桌上的聊天】', '[Table talk]'));
-    for (const n of talk) lines.push(`  ${who(n.from)}${t('：', ': ')}${n.text}`);
+    for (const n of talk) lines.push(`  ${num(n.from)}${t('：', ': ')}${n.text}`);
   }
   return lines.join('\n');
 }

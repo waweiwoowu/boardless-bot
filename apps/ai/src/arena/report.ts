@@ -5,13 +5,21 @@ import type {ArenaSeat, GameRecord} from './run.js';
 /**
  * The arena's numbers (0.2.0's 04 §12), per player — an AI profile, or `fake` — over a run's games: how often it won,
  * by side and by role; what its seats did (moves, refusals, turns left to the fallback, failures, words); how long an
- * answer took; what the LLM read and wrote; and the game's own numbers (`measures.ts`: 誰是臥底's since N8), per player
- * and per game.
+ * answer took, in all, by the seat's role and by the prompt it answered; what the LLM read and wrote; and the game's
+ * own numbers (`measures.ts`: 誰是臥底's since N8), per player and per game.
  */
 
 export interface Tally {
   seats: number;
   wins: number;
+}
+
+/** Answers' wall times, ms: how many, their median, p95 and max. */
+export interface Times {
+  n: number;
+  median: number;
+  p95: number;
+  max: number;
 }
 
 export interface PlayerNumbers {
@@ -29,7 +37,13 @@ export interface PlayerNumbers {
   autoplayed: number;
   says: number;
   /** An answer's wall time, ms: undefined without one. */
-  ms?: {median: number; p95: number; max: number};
+  ms?: Times;
+  /**
+   * The same by the seat's role and by the prompt answered: whether one role's answers take longer than another's,
+   * which a think time shorter than them would show (R39), and which question is the slow one.
+   */
+  msByRole?: Record<string, Times>;
+  msByPrompt?: Record<string, Times>;
   usage?: Usage;
   /** The game's own numbers for this player's seats, where the game has some. */
   measures?: Record<string, Measure>;
@@ -62,8 +76,36 @@ function quantile(sorted: readonly number[], q: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]!;
 }
 
+function times(all: readonly number[]): Times {
+  const sorted = [...all].sort((a, b) => a - b);
+  return {
+    n: sorted.length,
+    median: quantile(sorted, 0.5),
+    p95: quantile(sorted, 0.95),
+    max: sorted.at(-1)!,
+  };
+}
+
+/** Each key's times, the keys with none left out; undefined when none has any. */
+function timesBy(by: ReadonlyMap<string, number[]>): Record<string, Times> | undefined {
+  const entries = [...by].filter(([, all]) => all.length > 0);
+  return entries.length === 0
+    ? undefined
+    : Object.fromEntries(entries.map(([key, all]) => [key, times(all)]));
+}
+
+const push = (into: Map<string, number[]>, key: string, ms: readonly number[]): void => {
+  into.set(key, [...(into.get(key) ?? []), ...ms]);
+};
+
+type Gathering = PlayerNumbers & {
+  all: number[];
+  byRoleMs: Map<string, number[]>;
+  byPromptMs: Map<string, number[]>;
+};
+
 export function report(records: readonly GameRecord[]): Report {
-  const players = new Map<string, PlayerNumbers & {all: number[]}>();
+  const players = new Map<string, Gathering>();
   const ends: Record<string, number> = {};
   const measures: Record<string, Measure> = {};
   let commands = 0;
@@ -92,6 +134,8 @@ export function report(records: readonly GameRecord[]): Report {
           autoplayed: 0,
           says: 0,
           all: [],
+          byRoleMs: new Map(),
+          byPromptMs: new Map(),
         };
         players.set(key, p);
       }
@@ -110,6 +154,8 @@ export function report(records: readonly GameRecord[]): Report {
       p.autoplayed += s.autoplayed;
       p.says += s.says;
       p.all.push(...s.ms);
+      if (result?.role !== undefined) push(p.byRoleMs, result.role, s.ms);
+      for (const [key, ms] of Object.entries(s.msByPrompt)) push(p.byPromptMs, key, ms);
       const usage = addUsage(p.usage, s.usage);
       if (usage) p.usage = usage;
       const own = measured?.seats[i];
@@ -124,12 +170,15 @@ export function report(records: readonly GameRecord[]): Report {
     commands: commands / n,
     deadlines: deadlines / n,
     ...(Object.keys(measures).length > 0 ? {measures} : {}),
-    players: [...players.values()].map(({all, ...p}) => {
+    players: [...players.values()].map(({all, byRoleMs, byPromptMs, ...p}) => {
       if (all.length === 0) return p;
-      const sorted = [...all].sort((a, b) => a - b);
+      const byRole = timesBy(byRoleMs);
+      const byPrompt = timesBy(byPromptMs);
       return {
         ...p,
-        ms: {median: quantile(sorted, 0.5), p95: quantile(sorted, 0.95), max: sorted.at(-1)!},
+        ms: times(all),
+        ...(byRole ? {msByRole: byRole} : {}),
+        ...(byPrompt ? {msByPrompt: byPrompt} : {}),
       };
     }),
   };
@@ -143,6 +192,11 @@ const tallies = (t: Record<string, Tally>): string =>
   Object.entries(t)
     .sort((a, b) => b[1].seats - a[1].seats)
     .map(([k, v]) => `${k} ${v.seats} · ${pct(v.wins, v.seats)}`)
+    .join('   ');
+const timesLine = (t: Record<string, Times>): string =>
+  Object.entries(t)
+    .sort((a, b) => b[1].n - a[1].n)
+    .map(([k, v]) => `${k} ${ms(v.median)} · ${ms(v.p95)} (${num(v.n)})`)
     .join('   ');
 const measureLine = (m: Record<string, Measure>): string =>
   Object.entries(m)
@@ -182,6 +236,8 @@ export function reportText(r: Report, failed: readonly string[] = []): string {
     if (p.ms) {
       lines.push(
         `  an answer: median ${ms(p.ms.median)}, p95 ${ms(p.ms.p95)}, max ${ms(p.ms.max)}`,
+        ...(p.msByRole ? [`    by role, median · p95: ${timesLine(p.msByRole)}`] : []),
+        ...(p.msByPrompt ? [`    by prompt, median · p95: ${timesLine(p.msByPrompt)}`] : []),
       );
     }
     if (p.usage) {

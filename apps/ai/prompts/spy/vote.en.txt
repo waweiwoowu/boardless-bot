@@ -1,5 +1,6 @@
 Time to vote.
 
-First think, in thinking, in under 80 words: which side you are probably on; whose descriptions don't fit the majority's; whom your side should vote out.
-Then put the seat you vote for in vote (only one listed above), or 0 to abstain.
-say is a line for the table as you vote, under 15 words, or empty; never your word.
+First think, in thinking, in under 30 words: which side you are probably on; whose descriptions don't fit the majority's; whom your side should vote out.
+In side, your judgement by rule 1: civilian, spy or unsure (the blank has no such field).
+In vote, the seat you vote for (only one listed above), or 0 to abstain. Don't abstain because you are unsure: vote for whoever's description fits the majority's word least, even by a little; when everyone abstains, a spy's single vote puts a civilian out. As a spy or the blank, vote for a civilian, never for someone who may be on your side.
+say is a line for the table as you vote, under 15 words, or empty; never your word or the civilians' word.

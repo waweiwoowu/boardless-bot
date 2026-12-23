@@ -30,9 +30,11 @@ src/core/
 src/games/<game>/
   baseline.ts      <game>.baseline: the game's autoplay behind the contract, read from the seat's view
 src/games/spy/
-  llm.ts           spy.steady (N8): its schema per task (thinking first), the moves made of the answer
+  llm.ts           spy.steady (N8): its schema per task (thinking first; then its side and the civilians' word
+                   before a description, since version 2), the moves made of the answer
   facts.ts         the fact sheet the model reads, from the seat's view
-prompts/<game>/    an LLM player's prompt files: <name>.<lang>.txt (spy: system, describe, pk, retry, vote, guess)
+prompts/<game>/    an LLM player's prompt files: <name>.<lang>.txt (spy: system, describe, describe-blank, pk,
+                   retry, vote, guess)
 src/arena/
   run.ts           the arena's table: whole games by the bot's rules, its players asked through AiService
   players.ts       the games' tables and the arena's own LLM profiles (<game>.llm, dev only, never in the catalog)
@@ -112,9 +114,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   and asks for the reason first in dev only. Check: `llm-player.test.ts`.
 - **A game's own player (N8) asks one thing a turn, in a schema of its own:** `thinking` first in every environment
   (the local model writes no reasoning of its own under a schema), then the task's fields; the code makes the moves
-  (the vote's ✅) and checks the words (never the seat's own word: asked once more, then a neutral line). Its thinking
-  reaches the bot as `note` in dev only (Q73), and stays in `memory.data` for its next turn. Check:
-  `spy-llm.test.ts`.
+  (the vote's ✅) and checks the words (never the seat's own word, nor a word it says it guessed — 誰是臥底's
+  civilians' word: asked once more, then a neutral line). Its thinking reaches the bot as `note` in dev only (Q73),
+  and stays in `memory.data` for its next turn. Check: `spy-llm.test.ts`.
 - **Its prompt files are plain text, read at boot:** `prompts/<game>/<name>.<lang>.txt`, both languages, a missing or
   empty one refused when the player's module loads; the model-facing words are in them, the fact sheet in code. Check:
   `spy-llm.test.ts`, the prompt files. Why: a `.md` is a doc to CI's `paths`, its planner and `.dockerignore`.
@@ -135,10 +137,11 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **Its LLM is the service's, local only:** `--llm openai` reads `AI_LLM_*` from `.env.ai` under dev's rules, `--llm
   mock` the mock; none by default.
 - **The report, per player** (a profile, or the fake players): seats, wins by side and by role, answers, failures,
-  moves, refusals, fallback turns, words, an answer's time (median, p95, max), tokens, and the game's own numbers
-  (`measures.ts`, from each game's end: 誰是臥底's votes that found the other side, abstentions, rounds, the first seat
-  out, the 白板's guesses). `--out` writes it as JSON with the arguments; the exit code is 1 when a game failed, 2 on a
-  wrong argument. Check: `arena-smoke.test.ts`, the arena's report.
+  moves, refusals, fallback turns, words, an answer's time (median, p95, max; and by the seat's role and by the prompt
+  answered, since N8's second round: a role slower than the others shows past the think time, R39), tokens, and the
+  game's own numbers (`measures.ts`, from each game's end: 誰是臥底's votes that found the other side, abstentions,
+  rounds, the first seat out, the 白板's guesses). `--out` writes it as JSON with the arguments; the exit code is 1
+  when a game failed, 2 on a wrong argument. Check: `arena-smoke.test.ts`, the arena's report.
 - **`--parallel N` plays N games at once,** each one seat at a time, the records in game order. Check:
   `arena-smoke.test.ts`, plays games at once.
 
@@ -182,7 +185,8 @@ pnpm --filter ai arena -- --game spy --mix "steady:3 baseline:3" --llm openai --
   the baseline and a fake player, `spy.steady` on the mock; the report, 誰是臥底's own numbers, `--parallel` and the
   command line. `llm-player.test.ts`: what the generic model reads and how its answer is read.
 - `spy-llm.test.ts`: `spy.steady` over real requests (captured from baseline games): the prompt files, the fact sheet
-  and its secrecy, each task's schema and moves, the word never said, the 白板's guess, `note` and memory.
+  and its secrecy, each task's schema and moves, the word never said (its own, or the civilians' it guessed), its
+  side, the 白板's prompt and guess, `note` and memory.
 
 ## Read more
 

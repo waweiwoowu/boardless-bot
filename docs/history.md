@@ -341,6 +341,10 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   none failed, each within 9 s, no secret in a log line. It found a Docker network of another project covering the
   LAN, which cut every container off from the LLMs (20261103 R56); the fallback played on. **Q86** decided (A) the same
   day: `spy.steady` takes a second round before `prod`.
+- **N8's second round** (2026-12-23, `feat/ai-spy-steady-v2`): `spy.steady` version 2 names its side and the
+  civilians' word before it describes, never says a word it guessed, and thinks shorter; English lines no longer cut at
+  40 characters; the arena times answers by role and by prompt. 3,686 answers on prod's model, none failed; two of
+  Q86's four met and two at the edge ([records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-spy-steady-v2.md)); 1,193 tests.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
@@ -403,4 +407,4 @@ longer skipped); **1,058** in 66 with N6b (`ai` 21, `ai-lobby` 11, `admin` 3, `c
 and `health` one each, and the thirteenth transcript); **1,160** in 79 with N7 (`llm`'s 23 in four new files and the AI
 service's 79 in nine); **1,163** with the fallback's fix (Werewolf's, the bot's and the arena's one each), as tagged
 `v0.2.0-alpha.2`; **1,186** in 80 with N8's 誰是臥底 (`spy-llm` 19 in a new file, the arena's smoke 3, the catalog
-one).
+one); **1,193** with its second round (`spy-llm` 7).

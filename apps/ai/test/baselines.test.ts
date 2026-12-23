@@ -165,7 +165,14 @@ describe('the baselines, in whole games', () => {
   it('plays the same game again from the same seed', async () => {
     for (const game of Object.keys(GAMES)) {
       const table = {game, players: game === 'spy' ? 6 : 9};
-      const strip = (r: GameRecord) => ({...r, bySeat: r.bySeat.map(({ms: _ms, ...rest}) => rest)});
+      // Wall times differ from run to run; which prompts were answered doesn't.
+      const strip = (r: GameRecord) => ({
+        ...r,
+        bySeat: r.bySeat.map(({ms: _ms, msByPrompt, ...rest}) => ({
+          ...rest,
+          asked: Object.fromEntries(Object.entries(msByPrompt).map(([k, v]) => [k, v.length])),
+        })),
+      });
       const [a, b] = await Promise.all([play(table, 1, 'again'), play(table, 1, 'again')]);
       expect(strip(b.records[0]!)).toEqual(strip(a.records[0]!));
       expect(b.asked.map((x) => x.answer)).toEqual(a.asked.map((x) => x.answer));

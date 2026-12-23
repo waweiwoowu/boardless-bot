@@ -1,9 +1,11 @@
+import type {SpyView} from '@boardless/game-spy';
 import {buildLlm} from '@boardless/llm';
 import {describe, expect, it} from 'vitest';
 import {parseArenaArgs} from '../src/arena/args.js';
 import {ARENA_GAMES, arenaEntries} from '../src/arena/players.js';
 import {report, reportText} from '../src/arena/report.js';
 import {arenaPlayers, runArena, seatMix, type GameRecord} from '../src/arena/run.js';
+import {NEUTRAL_LINES} from '../src/games/spy/baseline.js';
 
 // The arena's smoke (04 §12): a few games of each game with the generic LLM player on the mock LLM, beside the
 // baseline and a fake player — nothing crashes, nothing stalls, the numbers add up. CI runs it with every test.
@@ -61,8 +63,18 @@ describe('the arena’s smoke, on the mock LLM', () => {
     expect(steady.failures).toBe(0);
     expect(steady.refused).toBe(0);
     expect(steady.fallbacks).toBe(0);
-    // The mock's "mock", a line it says as it votes, reaches the table.
-    expect(steady.says).toBeGreaterThan(0);
+    // The mock writes "mock" in every field: its guess of the civilians' word, its description and its line. A line
+    // that says the word it guessed marks the seat, so every description is a neutral one and no line is said
+    // (arena.test.ts relays a line).
+    expect(steady.says).toBe(0);
+    const steadys = records.flatMap((r) =>
+      (r.final as SpyView).descriptions.filter((d) => {
+        const seat = r.seats[d.seat - 1]!;
+        return seat.kind === 'ai' && seat.profile === 'spy.steady';
+      }),
+    );
+    expect(steadys.length).toBeGreaterThan(0);
+    for (const d of steadys) expect(NEUTRAL_LINES.zh).toContain(d.text);
   });
 
   it('plays games at once with --parallel, the same records in game order', async () => {
@@ -137,11 +149,23 @@ describe('the arena’s report', () => {
     expect(Object.values(baseline.byRole).reduce((a, t) => a + t.wins, 0)).toBe(baseline.wins);
     expect(baseline.ms!.median).toBeLessThanOrEqual(baseline.ms!.p95);
     expect(baseline.ms!.p95).toBeLessThanOrEqual(baseline.ms!.max);
+    // Every answer's time once by its seat's role, and once by the prompt it answered.
+    expect(baseline.ms!.n).toBe(baseline.requests);
+    const count = (t: Record<string, {n: number}>) => Object.values(t).reduce((a, x) => a + x.n, 0);
+    expect(count(baseline.msByRole!)).toBe(baseline.requests);
+    expect(count(baseline.msByPrompt!)).toBe(baseline.requests);
+    expect(Object.keys(baseline.msByRole!).every((role) => role in baseline.byRole)).toBe(true);
+    expect(baseline.msByPrompt).not.toHaveProperty('news');
+    const fake = numbers.players.find((p) => p.player === 'fake')!;
+    expect(fake.ms).toBeUndefined();
+    expect(fake.msByRole).toBeUndefined();
     const wins = records.reduce((a, r) => a + r.outcome.winners.length, 0);
     expect(numbers.players.reduce((a, p) => a + p.wins, 0)).toBe(wins);
     const text = reportText(numbers, ['report-9']);
     expect(text).toContain('avalon: 4 games, 1 failed (report-9)');
     expect(text).toContain('avalon.baseline: 20 seats');
+    expect(text).toContain('    by role, median · p95: ');
+    expect(text).toContain('    by prompt, median · p95: ');
     expect(text).toContain('fake: 8 seats');
     expect(numbers.measures).toBeUndefined();
   });
