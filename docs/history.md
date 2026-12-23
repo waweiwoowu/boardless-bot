@@ -350,6 +350,11 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   a log line.
 - **`spy.steady` in prod** (2026-12-23, `feat/ai-spy-steady-prod`): its environments list `prod`, where it is offered
   with the AI service's LLM; the baselines stay dev and staging's. It reaches prod's players with `v0.2.0-alpha.3`.
+- **N8, 狼人殺** (2026-12-23, `feat/ai-werewolf-llm`): `werewolf.steady`, rules by night and the LLM by day —
+  speeches with what the seat says it is, last words, votes that carry the night's judgement, the poison, the shot,
+  the badge — in dev and staging; the arena's numbers for 狼人殺 and a line's characters. 6,942 answers on prod's
+  model, 4 failed; a better good player, but not yet in time for a speech nor as good a wolf as the silent baseline
+  ([records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-arena.md)); 1,224 tests.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
@@ -420,4 +425,5 @@ longer skipped); **1,058** in 66 with N6b (`ai` 21, `ai-lobby` 11, `admin` 3, `c
 and `health` one each, and the thirteenth transcript); **1,160** in 79 with N7 (`llm`'s 23 in four new files and the AI
 service's 79 in nine); **1,163** with the fallback's fix (Werewolf's, the bot's and the arena's one each), as tagged
 `v0.2.0-alpha.2`; **1,186** in 80 with N8's 誰是臥底 (`spy-llm` 19 in a new file, the arena's smoke 3, the catalog
-one); **1,193** with its second round (`spy-llm` 7), as tagged `v0.2.0-alpha.3`.
+one); **1,193** with its second round (`spy-llm` 7), as tagged `v0.2.0-alpha.3`; **1,224** in 81 with N8's 狼人殺
+(`werewolf-llm` 28 in a new file, the arena's smoke 2, the catalog one).
