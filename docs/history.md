@@ -348,6 +348,8 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   Merged as PR #74; the owner read **Q86** as cleared the same day. **Version 2's live check** on staging passed too
   (the owner alone with five `spy.steady@2` seats, three games): 46 answers, none failed, a p95 of 4.5 s, no secret in
   a log line.
+- **`spy.steady` in prod** (2026-12-23, `feat/ai-spy-steady-prod`): its environments list `prod`, where it is offered
+  with the AI service's LLM; the baselines stay dev and staging's. It reaches prod's players with `v0.2.0-alpha.3`.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,

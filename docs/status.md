@@ -65,7 +65,8 @@ All on the owner's PC.
    better civilian, in time at six seats; at eight seats 9.1 s against 9 s, and its spy 28.8% against the baseline's
    29.2%. Merged as PR #74; the owner read Q86 as cleared the same day, and **version 2's live check passed on staging**
    ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-spy-steady-v2-live-check.md)).
-   **Next:** `prod` in `spy.steady`'s environments, then `v0.2.0-alpha.3`.
+   **`spy.steady` lists `prod`** (`feat/ai-spy-steady-prod`). **Next:** `release v0.2.0-alpha.3`, its rehearsal on
+   staging and the deploy, which recreates the AI service with `.env.ai.production`'s LLM.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).
