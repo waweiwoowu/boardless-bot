@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import type {ActRequest, Profile} from '@boardless/ai-protocol';
 import {deriveRng} from '@boardless/engine';
-import type {SpyView} from '@boardless/game-spy';
+import {DESCRIBE_MAX, type SpyView} from '@boardless/game-spy';
 import {MockLlm, type LlmRequest, type MockScript} from '@boardless/llm';
 import {describe, expect, it} from 'vitest';
 import {arenaPlayers, playGame, seatMix} from '../src/arena/run.js';
@@ -17,6 +17,7 @@ import {NEUTRAL_LINES, spyBaseline} from '../src/games/spy/baseline.js';
 import {factSheet, TALK_KEPT} from '../src/games/spy/facts.js';
 import {
   LIMITS,
+  LINE_LIMITS,
   PROMPT_NAMES,
   SIDES,
   spyLlmPlayer,
@@ -235,7 +236,7 @@ describe('a description', () => {
     expect(schema.properties.thinking!.maxLength).toBe(LIMITS.thinking);
     expect(schema.properties.side).toEqual({type: 'string', enum: [...SIDES]});
     expect(schema.properties.civilians!.maxLength).toBe(LIMITS.civilians);
-    expect(schema.properties.description!.maxLength).toBe(LIMITS.description);
+    expect(schema.properties.description!.maxLength).toBe(LINE_LIMITS.zh.description);
     expect(call!.messages[1]!.content).toContain(PROMPTS.describe.zh);
     expect(call!.temperature).toBe(0.8);
     expect(call!.think).toBeUndefined();
@@ -278,6 +279,22 @@ describe('a description', () => {
     });
     expect((await spyLlmPlayer().act(request, context(short))).moves).toEqual([{text: '車上看到'}]);
     expect(short.calls).toHaveLength(1);
+  });
+
+  it('at an English table, lines as long as the English prompts ask, within the game’s limit', async () => {
+    const line = 'It keeps you warm when you go out on a cold winter day.';
+    const [{request}] = await capture(worded('describe'), {lang: 'en'});
+    const llm = scripted({thinking: 'x', side: 'unsure', civilians: '', description: line});
+    expect((await spyLlmPlayer().act(request, context(llm))).moves).toEqual([{text: line}]);
+    expect(schemaOf(llm.calls[0]!).properties.description!.maxLength).toBe(
+      LINE_LIMITS.en.description,
+    );
+    expect(LINE_LIMITS.en.description).toBeGreaterThan(line.length);
+    expect(LINE_LIMITS.en.description).toBeLessThanOrEqual(DESCRIBE_MAX);
+    const [{request: voting}] = await capture(worded('vote'), {lang: 'en'});
+    const voted = scripted({thinking: 'x', side: 'civilian', vote: 0, say: ''});
+    await spyLlmPlayer().act(voting, context(voted));
+    expect(schemaOf(voted.calls[0]!).properties.say!.maxLength).toBe(LINE_LIMITS.en.say);
   });
 
   it('a 白板 is asked the civilians’ word and a line, never a side, in a prompt of its own', async () => {

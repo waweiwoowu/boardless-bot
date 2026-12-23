@@ -49,7 +49,17 @@ const JUDGED = 'spy.judged';
  * version 2 (300 before): the side and the word are fields of their own now, and a long vote's thinking was the slow
  * answer at eight seats.
  */
-export const LIMITS = {thinking: 200, civilians: 20, description: 40, say: 40, guess: 20} as const;
+export const LIMITS = {thinking: 200, civilians: 20, guess: 20} as const;
+
+/**
+ * A line the table reads, by the table's language, as long as its prompt asks for and some (under 20 characters in
+ * Chinese, under 15 words in English), within the game's `DESCRIBE_MAX`. One limit of 40 for both cut every English
+ * description mid-sentence, until N8's second round watched an English table.
+ */
+export const LINE_LIMITS = {
+  zh: {description: 40, say: 40},
+  en: {description: 90, say: 80},
+} as const;
 
 /** What a seat with a word judges its side to be. */
 export const SIDES = ['civilian', 'spy', 'unsure'] as const;
@@ -127,7 +137,7 @@ async function describe(
   const fields: Record<string, Field> = {
     ...(view.amBlank ? {} : {side: SIDE_FIELD}),
     civilians: {type: 'string', maxLength: LIMITS.civilians},
-    description: {type: 'string', maxLength: LIMITS.description},
+    description: {type: 'string', maxLength: LINE_LIMITS[lang].description},
   };
   const extra = view.turns?.kind === 'pk' ? [PROMPTS.pk[lang]] : [];
   const first = await ask(request, ctx, opts, task, fields, extra);
@@ -176,7 +186,7 @@ async function vote(
     {
       ...(view.amBlank ? {} : {side: SIDE_FIELD}),
       vote: {type: 'integer', enum: choices},
-      say: {type: 'string', maxLength: LIMITS.say},
+      say: {type: 'string', maxLength: LINE_LIMITS[lang].say},
     },
     [listed],
   );
@@ -188,7 +198,7 @@ async function vote(
     ? [press(prompt, pick), press(prompt, 'ok')]
     : [press(prompt, pick)];
   // Words only where the game lets the seat talk now, and never a word it holds or guessed.
-  const said = clip(asked.answer.say, LIMITS.say);
+  const said = clip(asked.answer.say, LINE_LIMITS[lang].say);
   const guessed = judgedOf(ctx.memory.data).civilians ?? '';
   const say =
     request.talk && said !== '' && !saysAWord(said, view.myWord, guessed) ? said : undefined;
