@@ -137,11 +137,23 @@ describe('the arena’s report', () => {
     expect(Object.values(baseline.byRole).reduce((a, t) => a + t.wins, 0)).toBe(baseline.wins);
     expect(baseline.ms!.median).toBeLessThanOrEqual(baseline.ms!.p95);
     expect(baseline.ms!.p95).toBeLessThanOrEqual(baseline.ms!.max);
+    // Every answer's time once by its seat's role, and once by the prompt it answered.
+    expect(baseline.ms!.n).toBe(baseline.requests);
+    const count = (t: Record<string, {n: number}>) => Object.values(t).reduce((a, x) => a + x.n, 0);
+    expect(count(baseline.msByRole!)).toBe(baseline.requests);
+    expect(count(baseline.msByPrompt!)).toBe(baseline.requests);
+    expect(Object.keys(baseline.msByRole!).every((role) => role in baseline.byRole)).toBe(true);
+    expect(baseline.msByPrompt).not.toHaveProperty('news');
+    const fake = numbers.players.find((p) => p.player === 'fake')!;
+    expect(fake.ms).toBeUndefined();
+    expect(fake.msByRole).toBeUndefined();
     const wins = records.reduce((a, r) => a + r.outcome.winners.length, 0);
     expect(numbers.players.reduce((a, p) => a + p.wins, 0)).toBe(wins);
     const text = reportText(numbers, ['report-9']);
     expect(text).toContain('avalon: 4 games, 1 failed (report-9)');
     expect(text).toContain('avalon.baseline: 20 seats');
+    expect(text).toContain('    by role, median · p95: ');
+    expect(text).toContain('    by prompt, median · p95: ');
     expect(text).toContain('fake: 8 seats');
     expect(numbers.measures).toBeUndefined();
   });

@@ -27,6 +27,7 @@ import {
 import {addUsage, type LlmProvider, type Usage} from '@boardless/llm';
 import {STATIC_PAIRS} from '@boardless/wordgen';
 import type {AiPlayer, CatalogEntry} from '../core/player.js';
+import {waiting as promptWaiting} from '../core/policy.js';
 import type {Log} from '../log.js';
 import {Catalog} from '../profiles.js';
 import {AiService} from '../service.js';
@@ -88,6 +89,8 @@ export interface SeatRecord {
   says: number;
   /** Each answer's wall time, ms. */
   ms: number[];
+  /** The same times by the key of the prompt each answer was for. */
+  msByPrompt: Record<string, number[]>;
   usage?: Usage;
 }
 
@@ -339,6 +342,7 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
     autoplayed: 0,
     says: 0,
     ms: [],
+    msByPrompt: {},
   }));
   const news = new Map<Seat, News[]>();
   const turns = new Map<Seat, Turn>();
@@ -481,7 +485,10 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
       return;
     }
     record.requests += 1;
-    record.ms.push(performance.now() - started);
+    const took = performance.now() - started;
+    record.ms.push(took);
+    // The arena asks a seat only when the game waits on it: a prompt is always there.
+    (record.msByPrompt[promptWaiting(request)?.key ?? 'news'] ??= []).push(took);
     if (answer.say !== undefined && request.talk && relay(seat, request.talk.channel, answer.say)) {
       record.says += 1;
     }

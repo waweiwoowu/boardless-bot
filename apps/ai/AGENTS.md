@@ -135,10 +135,11 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **Its LLM is the service's, local only:** `--llm openai` reads `AI_LLM_*` from `.env.ai` under dev's rules, `--llm
   mock` the mock; none by default.
 - **The report, per player** (a profile, or the fake players): seats, wins by side and by role, answers, failures,
-  moves, refusals, fallback turns, words, an answer's time (median, p95, max), tokens, and the game's own numbers
-  (`measures.ts`, from each game's end: 誰是臥底's votes that found the other side, abstentions, rounds, the first seat
-  out, the 白板's guesses). `--out` writes it as JSON with the arguments; the exit code is 1 when a game failed, 2 on a
-  wrong argument. Check: `arena-smoke.test.ts`, the arena's report.
+  moves, refusals, fallback turns, words, an answer's time (median, p95, max; and by the seat's role and by the prompt
+  answered, since N8's second round: a role slower than the others shows past the think time, R39), tokens, and the
+  game's own numbers (`measures.ts`, from each game's end: 誰是臥底's votes that found the other side, abstentions,
+  rounds, the first seat out, the 白板's guesses). `--out` writes it as JSON with the arguments; the exit code is 1
+  when a game failed, 2 on a wrong argument. Check: `arena-smoke.test.ts`, the arena's report.
 - **`--parallel N` plays N games at once,** each one seat at a time, the records in game order. Check:
   `arena-smoke.test.ts`, plays games at once.
 
