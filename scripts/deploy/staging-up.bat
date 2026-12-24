@@ -107,6 +107,21 @@ if errorlevel 1 (
   echo [staging] There is no %AI_IMAGE%:%AI_IMAGE_TAG%: only the bot starts, with no AI players.
   set SERVICES=boardless-bot
 )
+REM The settings that .env.staging or .env.ai.staging lacks, by name, as docker-up.bat checks prod's. Here it only says
+REM so: on the test bot a missing setting does no harm.
+set ENV_CHECK=..\dev-kit\skills\env-update\env-update.mjs
+set MISSING=
+if exist "%ENV_CHECK%" (
+  node "%ENV_CHECK%" check .env.staging %IMAGE%:%BOT_IMAGE_TAG%
+  if errorlevel 3 if not errorlevel 4 set MISSING=1
+  if not defined SERVICES if exist ".env.ai.staging" (
+    node "%ENV_CHECK%" check .env.ai.staging %AI_IMAGE%:%AI_IMAGE_TAG%
+    if errorlevel 3 if not errorlevel 4 set MISSING=1
+  )
+) else (
+  echo [staging] The env files are not checked for missing settings: there is no dev-kit beside this folder.
+)
+if defined MISSING echo [staging] The rehearsal goes on without them.
 echo [staging] Starting %IMAGE%:%BOT_IMAGE_TAG% on the TEST bot, then waiting until the containers are healthy...
 %COMPOSE% up -d --no-build --wait --wait-timeout 180 %SERVICES%
 if errorlevel 1 (

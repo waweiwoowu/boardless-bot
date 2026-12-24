@@ -37,13 +37,23 @@ What it does:
 2. Without a tag: works out `<version>-<sha>` (`node scripts\deploy\image-tag.mjs`; `-dirty` when the working tree has
    uncommitted changes — deploy a committed build when you can) and builds both images under it,
    `boardless-bot:<version>-<sha>` and `boardless-ai:<version>-<sha>` (the second reuses the first's layers).
-3. For each image, keeps the one prod ran until now as `:previous` and points `:latest` at the new one. A tag from
+3. **Stops when `.env.production` or `.env.ai.production` lacks a setting** that this build's templates have, and names
+   it (below).
+4. For each image, keeps the one prod ran until now as `:previous` and points `:latest` at the new one. A tag from
    before the AI service (`0.2.0-alpha.1` and older) has no `boardless-ai` image: the AI service keeps the one it runs,
    and with none at all only the bot starts. Then `docker compose up` (project `boardless`).
-4. **Waits until both containers are healthy** — the bot is long polling, the AI service answers — for up to 3
+5. **Waits until both containers are healthy** — the bot is long polling, the AI service answers — for up to 3
    minutes, then prints both `/health`. If one never gets there, it prints the logs and the rollback command.
 
 `:latest` is always the image prod runs, so a plain `docker compose up -d` never changes the version.
+
+**When a setting is missing,** prod runs on as it was. Type `/env-update` in Claude Code, in this repo: it shows what it
+would add, and writes it after your yes. Then deploy again. The launcher compares each file, by key name, with the
+template of the commit its image was built from, whatever is checked out. A setting you don't want counts as there once
+it is in the file with a `#` in front (`pnpm env:check` still names it). A rollback (`docker-up.bat previous`) goes on
+and only names what is missing. A tag with no `boardless-ai` image asks about `.env.production` only. The comparing is a
+script in the owner's `dev-kit` repo, beside this one; without it, both launchers say that nothing was checked and go
+on.
 
 ## Rehearse on staging first
 
@@ -70,7 +80,8 @@ What it does:
 2. Without a tag: builds both images as `:candidate` and names them `<version>-<sha>` too (`-dirty` is warned about).
    With a tag from before the AI service, the AI service runs `boardless-ai:candidate`, or with none only the bot
    starts.
-3. Starts them as their own compose project, `boardless-staging` — `APP_ENV=staging`, the volume
+3. Names the settings that `.env.staging` or `.env.ai.staging` lacks, as a [deploy](#deploy) does, and goes on.
+4. Starts them as their own compose project, `boardless-staging` — `APP_ENV=staging`, the volume
    `boardless-data-staging`, the bot's `/health` on `127.0.0.1:18091` and the AI service's on `127.0.0.1:18093` — and
    waits until both are healthy, then prints the boot logs and both `/health`. It never touches prod's containers,
    `:latest` or `boardless-data`, and they never restart by themselves (a restart would knock the dev bot off).

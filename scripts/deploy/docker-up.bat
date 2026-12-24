@@ -15,6 +15,8 @@ REM :latest is always the image prod runs. Before moving it, this keeps the
 REM outgoing image as :previous. Then it waits until the containers are healthy
 REM (the bot long polling) and prints http://127.0.0.1:18090/health and the AI
 REM service's http://127.0.0.1:18092/health.
+REM Before all that it stops when .env.production or .env.ai.production lacks
+REM a setting that the image's own template has, and names it.
 REM
 REM Reads .env.production (the bot) and .env.ai.production (the AI service,
 REM optional: without it the service has no LLM), and keeps the database in the
@@ -75,15 +77,37 @@ if errorlevel 1 (
 )
 
 :deploy
-call :retag %IMAGE% %TAG%
 REM A tag from before the AI service (0.2.0-alpha.2) has no AI image: the AI service keeps the one it runs.
 set AI_TAGGED=
-docker image inspect %AI_IMAGE%:%TAG% >nul 2>&1
-if not errorlevel 1 (
-  call :retag %AI_IMAGE% %TAG%
-  set AI_TAGGED=1
+docker image inspect %AI_IMAGE%:%TAG% >nul 2>&1 && set AI_TAGGED=1
+REM The settings: the script behind /env-update, in the dev-kit repo beside this one, compares .env.production with the
+REM template of the commit the bot's image was built from, and .env.ai.production, when there is one, with that of the
+REM AI service's image. It names what is missing, never a value, and answers 3. Without an answer the deploy goes on.
+REM So does a rollback: those images ran with these files.
+set ENV_CHECK=..\dev-kit\skills\env-update\env-update.mjs
+set MISSING=
+if exist "%ENV_CHECK%" (
+  node "%ENV_CHECK%" check .env.production %IMAGE%:%TAG%
+  if errorlevel 3 if not errorlevel 4 set MISSING=1
+  if defined AI_TAGGED if exist ".env.ai.production" (
+    node "%ENV_CHECK%" check .env.ai.production %AI_IMAGE%:%TAG%
+    if errorlevel 3 if not errorlevel 4 set MISSING=1
+  )
+) else (
+  echo [docker] The env files are not checked for missing settings: there is no dev-kit beside this folder.
 )
-if not defined AI_TAGGED echo [docker] There is no %AI_IMAGE%:%TAG%: the AI service keeps the image it runs.
+if defined MISSING if /i "%TAG%"=="previous" (
+  echo [docker] A roll-back goes on without them.
+) else (
+  echo [docker] Nothing is deployed: prod runs on as it was.
+  exit /b 1
+)
+call :retag %IMAGE% %TAG%
+if defined AI_TAGGED (
+  call :retag %AI_IMAGE% %TAG%
+) else (
+  echo [docker] There is no %AI_IMAGE%:%TAG%: the AI service keeps the image it runs.
+)
 set SERVICES=
 docker image inspect %AI_IMAGE%:latest >nul 2>&1
 if errorlevel 1 (
