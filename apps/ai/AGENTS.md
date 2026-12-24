@@ -27,6 +27,8 @@ src/core/
   policy.ts        what the baselines share: the prompt that waits, a press, a pick then ✅, the moves after a refusal
   llm.ts           llmPlayer: the generic LLM player (the arena's): the request as two messages, the answer's
                    schema from its options
+  ask.ts           askTask: one thing asked of the model in a schema (its thinking first), as each game's own player
+                   asks; what its words are cut with (clip, sentences)
   prompts.ts       loadPrompts: a game's prompt files, both languages, read when its player loads
 src/games/<game>/
   baseline.ts      <game>.baseline: the game's autoplay behind the contract, read from the seat's view

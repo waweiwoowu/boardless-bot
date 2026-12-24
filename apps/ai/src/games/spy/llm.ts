@@ -1,6 +1,7 @@
 import type {ActPrompt, ActRequest, Move, Profile} from '@boardless/ai-protocol';
 import {DESCRIBE_MAX, mentions} from '@boardless/game-spy';
-import {addUsage, usageOf, type ChatMessage, type Usage} from '@boardless/llm';
+import {addUsage, type ChatMessage, type Usage} from '@boardless/llm';
+import {askTask, clip, taskSchema, type Asked, type Field} from '../../core/ask.js';
 import {LlmAnswerError} from '../../core/llm.js';
 import type {AiPlayer, CatalogEntry, Decision, PlayerContext} from '../../core/player.js';
 import {has, press, seatOptions, waiting} from '../../core/policy.js';
@@ -81,24 +82,7 @@ export interface SpyLlmOptions {
 
 type Task = 'describe' | 'describe-blank' | 'vote' | 'guess';
 
-/**
- * One field of the answer's schema. A seat is an integer: asked for as a string enum (`"3"`), the fallback server
- * wrote whitespace after `"vote":` until it ran out of tokens, 4 votes in 46 (the model wants a bare number, and the
- * grammar allows it only whitespace).
- */
-type Field =
-  | {type: 'string'; maxLength?: number}
-  | {type: 'string'; enum: string[]}
-  | {type: 'integer'; enum: number[]};
-
 const SIDE_FIELD: Field = {type: 'string', enum: [...SIDES]};
-
-/** The model's answer to one task, its thinking first, and what it cost. */
-interface Asked {
-  answer: Record<string, unknown>;
-  thinking: string;
-  usage?: Usage;
-}
 
 export function spyLlmPlayer(opts: SpyLlmOptions = {}): AiPlayer {
   return {
@@ -247,11 +231,6 @@ function saysAWord(text: string, myWord: string | null, guessed: string): boolea
 const judgedOf = (data: Readonly<Record<string, unknown>>): Judged =>
   (data[JUDGED] ?? {}) as Judged;
 
-/** A field's text, trimmed and cut to `max`; '' for anything else. */
-function clip(value: unknown, max: number): string {
-  return typeof value === 'string' ? value.trim().slice(0, max).trim() : '';
-}
-
 /** What the model reads for a task: the system prompt, then the fact sheet, a refusal, the task and its extras. */
 export function spyMessages(
   request: ActRequest,
@@ -309,16 +288,6 @@ function lastThought(data: Readonly<Record<string, unknown>>, lang: 'zh' | 'en')
     .join('\n');
 }
 
-/** The answer's schema: the thinking first, then the task's fields, all required (the local model skips the rest). */
-export function spySchema(fields: Readonly<Record<string, Field>>): Record<string, unknown> {
-  return {
-    type: 'object',
-    properties: {thinking: {type: 'string', maxLength: LIMITS.thinking}, ...fields},
-    required: ['thinking', ...Object.keys(fields)],
-    additionalProperties: false,
-  };
-}
-
 async function ask(
   request: ActRequest,
   ctx: PlayerContext,
@@ -327,34 +296,15 @@ async function ask(
   fields: Readonly<Record<string, Field>>,
   extra: readonly string[] = [],
 ): Promise<Asked> {
-  if (!ctx.llm) throw new Error('this player needs an LLM');
-  const completion = await ctx.llm.complete(
-    {
-      messages: spyMessages(request, ctx, task, extra),
-      response_format: {
-        type: 'json_schema',
-        json_schema: {name: task, strict: true, schema: spySchema(fields)},
-      },
-      // A description wants some variety; a vote and a guess, the likeliest answer.
-      temperature: task === 'describe' ? 0.8 : 0.3,
-      max_tokens: opts.think ? 3000 : 800,
-      ...(opts.think === undefined ? {} : {think: opts.think}),
-    },
-    {signal: ctx.signal},
-  );
-  const content = completion.choices[0]?.message.content;
-  if (!content?.trim()) throw new LlmAnswerError('the model answered nothing');
-  let answer: unknown;
-  try {
-    answer = JSON.parse(content);
-  } catch {
-    throw new LlmAnswerError('the model’s answer is not JSON');
-  }
-  if (typeof answer !== 'object' || answer === null || Array.isArray(answer)) {
-    throw new LlmAnswerError('the model’s answer is not an object');
-  }
-  const record = answer as Record<string, unknown>;
-  const thinking = typeof record.thinking === 'string' ? record.thinking.trim() : '';
+  const asked = await askTask(ctx, {
+    name: task,
+    messages: spyMessages(request, ctx, task, extra),
+    schema: taskSchema(fields, LIMITS.thinking),
+    // A description wants some variety; a vote and a guess, the likeliest answer.
+    temperature: task === 'describe' ? 0.8 : 0.3,
+    think: opts.think,
+  });
+  const {answer: record, thinking} = asked;
   // Kept for the seat's next turn: its own, in memory only, gone with the game (04 §8).
   if (thinking !== '') ctx.memory.data[THOUGHT] = thinking;
   const judged: Judged = {...judgedOf(ctx.memory.data)};
@@ -362,8 +312,7 @@ async function ask(
   const civilians = clip(record.civilians, LIMITS.civilians);
   if (civilians !== '') judged.civilians = civilians;
   ctx.memory.data[JUDGED] = judged;
-  const usage = usageOf(completion);
-  return {answer: record, thinking, ...(usage ? {usage} : {})};
+  return asked;
 }
 
 /**
