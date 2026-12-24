@@ -1,6 +1,6 @@
 {
   "name": "@boardless/ai-protocol",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "The contract between the bot and the AI service (0.2.0's N6a): the requests and the answers as zod schemas, what an AI seat sees of a game (observe), the answer's JSON Schema, and the whole contract exported as JSON Schema.",
   "type": "module",

@@ -1,6 +1,6 @@
 # Status
 
-**Last checked 2026-12-25**, on `main` at `98c35f7` (PR #93's merge); prod runs `8064263`, tagged `v0.2.0`, since
+**Last checked 2026-12-25**, on `main` at `7ca0393` (PR #94's merge); prod runs `8064263`, tagged `v0.2.0`, since
 01:59 (Taipei) that day. The one page that says what is true
 now: the release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it
 can be read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds
@@ -13,7 +13,7 @@ its own section to [history.md](history.md); nothing else repeats what is here. 
 |---|---|---|
 | Current release | **`v0.2.0`** (2026-12-25, on `8064263`): AI players 🤖 at an online table, an LLM player for each of the three games, in a service of their own beside the bot ([release notes](release-notes/v0.2.0.md)). Before it, `v0.1.0` (2026-11-02, on `0f6c444`; [release notes](release-notes/v0.1.0.md)) | `git tag`, `gh release list`, [CHANGELOG.md](../CHANGELOG.md) |
 | Its pre-releases | `v0.2.0-alpha.1` … `v0.2.0-alpha.5` ([the table](releasing.md#current-release-and-the-cycle)); the last has no GitHub release | `git tag`, `gh release list` |
-| The next cycle | not open: every `package.json` reads `0.2.0` (all ten) until the owner asks for step C, which opens `0.3.0`; its scope is theirs to choose | the manifests, [releasing.md](releasing.md#the-procedure-release-vxyz) |
+| The open cycle | **`0.3.0`**, opened 2026-12-25 (step C): every `package.json` reads `0.3.0` (all ten); no tag yet, and its scope is the owner's to choose (Next, 1) | the manifests, [releasing.md](releasing.md#current-release-and-the-cycle) |
 
 ## Hosts
 
@@ -29,8 +29,8 @@ All on the owner's PC.
 
 | Gate | Now | Read from |
 |---|---|---|
-| `land check` | `PASS` on `main`'s tree at `98c35f7` (`b31514da95`, run on PR #93's branch before its merge), 2026-12-25: build, typecheck, test (**1,332 passed** in 84 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
-| CI (`verify`) | **switched off** on GitHub since 2026-12-24, to save Actions minutes, until 2027-01-01 (Next, 4). Until then the owner runs `land check origin/<branch>` on another person's pull request. Once on, it runs for those and by hand, not for the owner's and not after a merge. The last run, **#121**, 2026-12-24: PR #86's merge (`027fcdb`), success | `gh workflow list --all`, `gh run list` |
+| `land check` | `PASS` on `main`'s tree at `7ca0393` (`8f6ac71335`, run on PR #94's branch before its merge), 2026-12-25: build, typecheck, test (**1,332 passed** in 84 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
+| CI (`verify`) | **switched off** on GitHub since 2026-12-24, to save Actions minutes, until 2027-01-01 (Next, 5). Until then the owner runs `land check origin/<branch>` on another person's pull request. Once on, it runs for those and by hand, not for the owner's and not after a merge. The last run, **#121**, 2026-12-24: PR #86's merge (`027fcdb`), success | `gh workflow list --all`, `gh run list` |
 
 ## Switches (prod)
 
@@ -45,14 +45,16 @@ All on the owner's PC.
 
 ## Next
 
-1. **The 0.2.0 analysis's page** republished from the owner's main account (step 47 of
+1. **`0.3.0`'s scope** (the owner), then its analysis folder and plan. To choose from: 3 and 4 below, and
+   [the first plan's later backlog](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#later-backlog).
+2. **The 0.2.0 analysis's page** republished from the owner's main account (step 47 of
    [its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)'s §5); `v0.2.0-alpha.5`'s GitHub release,
    a pre-release, if wanted.
-2. **The AI players' next version:** a remark that names a seat and an AI, with no question in it, gets 「對，我是 AI」 too
+3. **The AI players' next version:** a remark that names a seat and an AI, with no question in it, gets 「對，我是 AI」 too
    ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3-live-check.md)); and a table of
    several people with AI players, not played yet.
-3. **Still open from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people, and 20261002's Q6 confirmed in a real
+4. **Still open from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people, and 20261002's Q6 confirmed in a real
    game; real role art (白痴 not drawn yet: `art/werewolf/roles/idiot/` is empty); the friends' check of their notes;
    P7's H6 and H9, after the release (H4–H5 deferred); 20261002's Q34–Q35 (the dev tools' choices).
-4. **CI on again, from 2027-01-01** (the owner): `gh workflow enable ci.yml`, then one run by hand on `main`,
+5. **CI on again, from 2027-01-01** (the owner): `gh workflow enable ci.yml`, then one run by hand on `main`,
    `gh workflow run ci.yml --ref main`, since the workflow as it is now has never run on GitHub.
