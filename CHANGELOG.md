@@ -212,6 +212,9 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   times, tokens, failures), and a single answer in dev only; the bot logs nothing of an AI seat, its moves included,
   while whom the game waits on is a secret, nor which seats were told the news, and sums the game's AI seats up in one
   line at its end. People's own lines are as before.
+- **阿瓦隆: the log no longer names the AI player who is the Assassin** (`feat/ai-avalon-llm`). During the
+  assassination the bot waits on one seat, and its lines said which. It now logs nothing of an AI seat there, as at
+  狼人殺's night, and the host's 🔔 answers without a count. A person's own pick is still logged with their seat.
 
 ### Security
 

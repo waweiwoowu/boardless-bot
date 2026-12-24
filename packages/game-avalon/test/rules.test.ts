@@ -1019,6 +1019,24 @@ describe('the assassination', () => {
     expect(decide(s, {seat: 2}, {type: 'assassinate'})).toEqual({rejected: 'no_target'});
   });
 
+  it('is the one stage whose awaited seat is a secret: the 🔔’s count and the log would name the Assassin', () => {
+    expect(avalonRules.waitSecret!(assassinTime())).toBe(true);
+    let s = dealt(FIVE, {leader: 1});
+    const stages = new Map<string, boolean>();
+    const see = () => stages.set(s.stage, avalonRules.waitSecret!(s));
+    see();
+    for (const seat of [1, 3]) s = play(s, {seat: 1}, {type: 'toggle', seat}).state;
+    s = play(s, {seat: 1}, {type: 'propose'}).state;
+    see();
+    for (const seat of [1, 2, 3, 4, 5]) s = play(s, {seat}, {type: 'vote', approve: true}).state;
+    see();
+    expect([...stages]).toEqual([
+      ['team', false],
+      ['vote', false],
+      ['quest', false],
+    ]);
+  });
+
   it('names Merlin: evil wins; anyone else: good wins', () => {
     const s = assassinTime();
     const hit = play(
