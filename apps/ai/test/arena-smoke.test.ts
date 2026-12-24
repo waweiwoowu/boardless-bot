@@ -1,3 +1,4 @@
+import type {AvalonView} from '@boardless/game-avalon';
 import type {SpyView} from '@boardless/game-spy';
 import {buildLlm} from '@boardless/llm';
 import {describe, expect, it} from 'vitest';
@@ -191,7 +192,37 @@ describe('the arena’s report', () => {
     expect(text).toContain('    by role, median · p95: ');
     expect(text).toContain('    by prompt, median · p95: ');
     expect(text).toContain('fake: 8 seats');
-    expect(numbers.measures).toBeUndefined();
+  });
+
+  it('adds 阿瓦隆’s own numbers: votes that were right, clean teams, the quests, the Assassin’s hits', async () => {
+    const {def} = ARENA_GAMES.avalon!;
+    const players = arenaPlayers(arenaEntries());
+    const seats = seatMix([{player: 'avalon.baseline', count: 7}], players.profiles);
+    const {records} = await runArena({def, seats, games: 20, seed: 'av-measures', players});
+    const numbers = report(records);
+    const game = numbers.measures!;
+    const finals = records.map((r) => r.final as AvalonView);
+    const sum = (of: (v: AvalonView) => number) => finals.reduce((a, v) => a + of(v), 0);
+    expect(game['quests won by good']).toEqual({
+      n: sum((v) => v.quests.filter((q) => q.success).length),
+      of: sum((v) => v.quests.length),
+    });
+    // Every failed quest's team could fail.
+    expect(game['teams sent that could fail']!.n).toBeGreaterThanOrEqual(
+      sum((v) => v.quests.filter((q) => !q.success).length),
+    );
+    expect(game.proposals).toEqual({n: sum((v) => v.proposals.length), of: 20, mean: true});
+    const calls = finals.filter((v) => v.assassination !== null);
+    const hits = {n: calls.filter((v) => v.assassination!.hit).length, of: calls.length};
+    expect(calls.length).toBeGreaterThan(0);
+    expect(game['the Assassin’s hits on Merlin']).toEqual(hits);
+    const own = numbers.players[0]!.measures!;
+    expect(own['the Assassin’s hits on Merlin']).toEqual(hits);
+    expect(own['Merlin found by the Assassin']).toEqual(hits);
+    // Every vote on a round's first four proposals is counted once, for one side.
+    expect(own['good votes that were right']!.of + own['evil votes for its side']!.of).toBe(
+      sum((v) => 7 * v.proposals.filter((p) => p.votes !== null && p.attempt < 5).length),
+    );
   });
 
   it('adds 誰是臥底’s own numbers: whose votes found the other side, the rounds, the 白板’s guesses', async () => {
