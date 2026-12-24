@@ -16,6 +16,10 @@ Heading for `0.3.0` (opened 2026-12-25): every `package.json` reads `0.3.0` from
   `staging-up.bat` only names what staging's files lack. The comparing is a script in the owner's `dev-kit` repo, beside
   this one; without it, both launchers say that nothing was checked and go on
   ([docs/deployment.md](docs/deployment.md#deploy)).
+- **The chat analysed, and a plan to make it easier** (`docs/chat-ux-analysis`): what a player gets today, measured on a
+  simulated phone; the game as one card that is always the last message; 🎮 換遊戲; shorter menus and words. Nothing in
+  the bot changes yet: it waits for the owner's seven answers
+  ([20261225_chat-ux](.tasks/analysis/20261225_chat-ux/00_overview.md)).
 
 ## [0.2.0] - 2026-12-25
 
