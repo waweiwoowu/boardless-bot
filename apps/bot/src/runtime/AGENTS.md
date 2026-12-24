@@ -161,6 +161,10 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   typed text through the game's `parseText`, a command through its `command`, dispatched at the step it was asked at —
   a step gone by is `stale`; a refusal carries the words the seat is told (the game's, as online) and `secret` as the
   game marks it, so `src/ai/` logs nothing of it. Check: `ai.test.ts`, applies its moves as a person's.
+- **Its own moves aren't logged while whom the game awaits is a secret** (`dispatch`'s `hushed`: Werewolf's night), nor
+  a refusal there; a person's are, as ever. Check: `ai.test.ts`, names no AI seat between nightfall and dawn. Why: AI
+  seats move on the bot's clock, so with decoys on a wolf still picks and confirms apart, where the others do both at
+  once, and the witch moves last.
 - **Its think time is drawn from the game's seed, the seat, the step and the attempt** (`think`), never its role: a
   witch's AI isn't slower than a villager's, and a scripted run replays. Check: `ai.test.ts`, thinks for a time drawn
   from the game's seed.

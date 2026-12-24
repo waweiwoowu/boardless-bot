@@ -1,5 +1,5 @@
 import {ActRequest, PROTOCOL} from '@boardless/ai-protocol';
-import type {AutoplayFor, GameDef} from '@boardless/engine';
+import {reject, type AutoplayFor, type GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
@@ -343,6 +343,83 @@ describe('asking AI seats for their moves (04 §9)', () => {
   });
 });
 
+describe('the log tells no AI seat’s role (04 §8)', () => {
+  /** The toy game with some of its rules replaced. */
+  const toyWith = (over: Partial<typeof toyGame.module>): GameDef =>
+    ({...toyGame, module: {...toyGame.module, ...over}}) as GameDef;
+  /** Every line that names the seat, as either part of the bot writes it. */
+  const naming = (w: World, seat: number) =>
+    w.logs.filter((l) => new RegExp(`seat[: ]${seat}\\b`).test(l));
+  const secretFirstRound = toyWith({waitSecret: (state) => state.round === 1});
+
+  it('names no AI seat while whom the game waits on is a secret; its totals come at the end', async () => {
+    const stub = new AiStub();
+    const {w, gameId, ai} = await served(stub, {games: [secretFirstRound]});
+    await w.advance(9_000);
+    expect(votes(w)).toBe('1');
+    expect(naming(w, ai)).toEqual([]);
+    // A person's move there is logged as before.
+    await w.tap(ming, '1');
+    await w.tap(hua, '2');
+    expect(w.logs.filter((l) => /seat:\d+ -> Voted/.test(l))).toHaveLength(2);
+    // The next round is public again.
+    await w.advance(9_000);
+    expect(naming(w, ai)).toHaveLength(3); // asked, answered, voted
+    w.runner.abort(gameId, 'host_ended', w.scheduler.now());
+    expect(aiLines(w).at(-1)).toBe(
+      `[ai] 4821 g${gameId} AI seats: 2 asked, the slowest answer in 0 ms, 0 past the think time; ` +
+        'fallback turns: 0; 0 told the news, 0 without an answer',
+    );
+  });
+
+  it('logs a failure there at the end only, counted by reason', async () => {
+    const stub = new AiStub();
+    stub.down = true;
+    const {w, gameId, ai} = await served(stub, {games: [secretFirstRound]});
+    await w.advance(9_000);
+    expect(votes(w)).toBe('1');
+    expect(aiLines(w)).toEqual([]);
+    expect(naming(w, ai)).toEqual([]);
+    w.runner.abort(gameId, 'host_ended', w.scheduler.now());
+    expect(aiLines(w)).toEqual([
+      expect.stringMatching(/ AI seats: 1 asked, .*; fallback turns: 1 \(failed 1\); /),
+    ]);
+  });
+
+  it('keeps an answer asked for in secret out of the log when it comes after the stage', async () => {
+    const stub = new AiStub();
+    stub.answer = () => 'hang';
+    const {w, gameId, ai, step} = await served(stub, {games: [secretFirstRound]});
+    const timeout = {type: 'timeout', round: 1};
+    w.runner.dispatch(gameId, 'system', timeout, {now: w.scheduler.now(), step: step()});
+    await w.settle();
+    // The first round's request runs out in the second, which is public: only the second's is logged.
+    await w.advance(30_000);
+    expect(stub.requests.map((r) => r.step)).toEqual([expect.any(Number), step()]);
+    expect(naming(w, ai)).toEqual([`[ai] 4821 g${gameId} seat ${ai} asked (step ${step()})`]);
+  });
+
+  it('says nothing more of a seat refused secretly at that step: asking it again would tell (S6)', async () => {
+    let seat = 0;
+    const {decide} = toyGame.module;
+    const toy = toyWith({
+      decide: (state, command, rng) =>
+        typeof command.actor === 'object' && command.actor.seat === seat
+          ? reject('no', {}, true)
+          : decide(state, command, rng),
+    });
+    const stub = new AiStub();
+    const {w, gameId, ai, step} = await served(stub, {games: [toy]});
+    seat = ai;
+    await w.advance(40_000);
+    expect(stub.requests).toHaveLength(3);
+    expect(naming(w, ai)).toEqual([
+      `[ai] 4821 g${gameId} seat ${ai} asked (step ${step()})`,
+      `[ai] 4821 g${gameId} seat ${ai} answered in 0 ms`,
+    ]);
+  });
+});
+
 describe('the AI service over HTTP (ai/client.ts)', () => {
   const request = (): ActRequest => ({
     protocol: PROTOCOL,
@@ -471,9 +548,10 @@ describe('news, table talk and an AI seat’s words (04 §7, §9, Q85)', () => {
     expect(told.news).toEqual([
       {kind: 'talk', from: huaSeat, channel: 'table', text: '你投了什麼？'},
     ]);
-    expect(aiLines(w)).toContain(
-      `[ai] 4821 g${gameId} seat ${ai} told the news (step ${told.step})`,
-    );
+    // Unlogged: talk goes where a game's channels route it, so who was told would name a team.
+    expect(aiLines(w).filter((l) => l.includes(`(step ${told.step})`))).toEqual([
+      `[ai] 4821 g${gameId} seat ${ai} asked (step ${told.step})`,
+    ]);
     // Its words wait for its think time, then go to the people like anyone's table talk.
     await w.advance(9_000);
     expect(w.last(ming)).toBe(`💬 ${ai} 號 🤖 阿狼：我投了 1`);
@@ -563,7 +641,12 @@ describe('whole games with AI seats, through the core (N6b)', () => {
   const games = [spyGame as GameDef, werewolfGame as GameDef, toyGame as GameDef];
 
   /** 小明 alone with AI players at an online table of this game, started; then played until it ends. */
-  async function play(command: string, profile: string, names: string[]) {
+  async function play(
+    command: string,
+    profile: string,
+    names: string[],
+    settings: Record<string, unknown> = {},
+  ) {
     const stub = new AiStub();
     stub.answer = steady;
     const w = world({codes: ['4821'], games, ai: stub});
@@ -574,6 +657,12 @@ describe('whole games with AI seats, through the core (N6b)', () => {
     const table = w.tableOf(ming)!;
     for (const name of names)
       w.store.seats.addAi(table.id, `🤖 ${name}`, profile, w.scheduler.now());
+    const lobby = JSON.parse(w.store.tables.get(table.id)!.settings_json) as object;
+    w.store.tables.setSettings(
+      table.id,
+      JSON.stringify({...lobby, ...settings}),
+      w.scheduler.now(),
+    );
     await w.say(ming, '/go');
     const gameId = w.runner.gameOf(table.id)!;
     // 小明 never moves: the timers give their defaults. The AI seats answer as they're asked.
@@ -600,7 +689,8 @@ describe('whole games with AI seats, through the core (N6b)', () => {
       }),
     ]);
     // The AI seats played their own turns: nothing fell back, and nothing they wrote is in the log.
-    expect(aiLines(w).filter((l) => l.includes('fallback'))).toEqual([]);
+    expect(aiLines(w).filter((l) => l.includes('its fallback plays'))).toEqual([]);
+    expect(aiLines(w).at(-1)).toContain('; fallback turns: 0; ');
     expect(w.logs.join(' ')).not.toMatch(/這個很常見/);
     // Each player row keeps its profile, for its results (Q71).
     const players = w.store.games.players(gameId);
@@ -610,17 +700,10 @@ describe('whole games with AI seats, through the core (N6b)', () => {
     expect(players.find((p) => p.user_id === ming.id)!.ai_profile).toBeNull();
   });
 
+  const EIGHT = ['阿狼', '小安', '阿福', '小美', '阿傑', '小英', '阿德', '小芳'];
+
   it('plays an online 狼人殺 with one person and eight AI seats to its end', async () => {
-    const {w, stub, gameId} = await play('/new 狼人殺', 'werewolf.steady@1', [
-      '阿狼',
-      '小安',
-      '阿福',
-      '小美',
-      '阿傑',
-      '小英',
-      '阿德',
-      '小芳',
-    ]);
+    const {w, stub, gameId} = await play('/new 狼人殺', 'werewolf.steady@1', EIGHT);
     expect(w.store.games.get(gameId)!.status).toBe('finished');
     expect(stub.ends).toHaveLength(1);
     expect(stub.ends[0]!.outcome!.results).toHaveLength(9);
@@ -629,8 +712,43 @@ describe('whole games with AI seats, through the core (N6b)', () => {
     // The log names events and timings only.
     for (const line of aiLines(w)) {
       expect(line).toMatch(
-        /^\[ai\] 4821 g\d+ seat \d+ (asked|told the news|answered in|no answer|refused|made no move|the AI service)/,
+        /^\[ai\] 4821 g\d+ (seat \d+ (asked|answered in|no answer|refused|made no move|the AI service)|AI seats: )/,
       );
     }
   });
+
+  it.each([false, true])(
+    'names no AI seat between nightfall and dawn in 狼人殺’s log (夜晚大家都點: %s)',
+    async (decoys) => {
+      const {w, stub, gameId} = await play('/new 狼人殺', 'werewolf.steady@1', EIGHT, {decoys});
+      expect(w.store.games.get(gameId)!.status).toBe('finished');
+      const table = w.store.games.get(gameId)!.table_id;
+      const ais = new Set(
+        w.store.seats
+          .list(table)
+          .filter((s) => s.kind === 'ai')
+          .map((s) => s.seat_no),
+      );
+      let night = false;
+      const named = {night: [] as string[], day: 0};
+      for (const line of w.logs) {
+        if (/ started: werewolf| system -> (ElectionBegan|DawnBroke)| over: /.test(line)) {
+          night = line.includes(' started: ');
+        }
+        const seat = Number(/ seat[: ](\d+) /.exec(line)?.[1]);
+        if (ais.has(seat)) {
+          if (night) named.night.push(line);
+          else named.day += 1;
+        }
+        if (/NightFell/.test(line)) night = true;
+      }
+      expect(named.night).toEqual([]);
+      expect(named.day).toBeGreaterThan(0);
+      // They did act there: asked, the decoys too.
+      const asked = new Set(
+        stub.requests.filter((r) => r.prompts.some((p) => p.key === 'night')).map((r) => r.seat),
+      );
+      expect(asked.size).toBeGreaterThan(decoys ? 7 : 2);
+    },
+  );
 });

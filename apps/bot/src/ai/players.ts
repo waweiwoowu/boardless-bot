@@ -69,6 +69,8 @@ interface Flight {
   request: ActRequest;
   /** The game waited on the seat when it was asked: a decision, with its fallback. Else news (Q85). */
   decides: boolean;
+  /** Its lines stay out of the log, whenever its answer comes: news, or asked while the seat was `hushed`. */
+  quiet: boolean;
   askedAt: number;
   controller: AbortController;
   timer: unknown;
@@ -95,7 +97,7 @@ interface SeatState {
   step: number;
   attempt: number;
   refusals: number;
-  /** A refusal at this step was a secret (04 §8): nothing about its refusals is logged, as for a person's. */
+  /** A refusal at this step was a secret (04 §8): nothing more of the seat is logged at it, as for a person's. */
   secretRefused: boolean;
   /** The fallback plays the rest of this step (no answer in time, refused too often, the service down or off). */
   fallback: boolean;
@@ -110,18 +112,38 @@ interface SeatState {
   flight: Flight | undefined;
 }
 
+/** Why a fallback played a turn. */
+type FallbackReason = 'off' | 'failed' | 'no answer' | 'refused' | 'no move' | 'error';
+
+/** What a game's AI seats came to, whole: one log line at its end, when every role is public. */
+interface GameTally {
+  code: string;
+  asked: number;
+  /** News-only requests (Q85), and those that got no answer. */
+  told: number;
+  unheard: number;
+  /** The slowest answer to a decision, and how many came after the seat's think time (R54). */
+  slowestMs: number;
+  late: number;
+  /** Turns a fallback played, by reason. */
+  fallbacks: Map<FallbackReason, number>;
+}
+
 /**
  * AI players (0.2.0's N6b, 04 §7–§9): after every dispatch, each AI seat the game waits on is asked for its move —
  * after a debounce, outside any handler, one request per seat at a time and at most `maxConcurrent` across the bot —
  * and its answer lands after its think time, through the runner's `aiMove` like a person's press. A seat with no move by
  * `respondBy`, refused three times, or whose service is down or switched off, is played that turn by the game's
- * `autoplay` (Q72). The log says that a seat was asked and answered, with timings: never what it saw, picked or said.
+ * `autoplay` (Q72). The log says that a seat the table can see is awaited was asked and answered, with timings: never
+ * what it saw, picked or said, and nothing of a seat whose line would tell its role (`hushed`, 04 §8). A game's totals
+ * come at its end.
  */
 export class AiPlayers {
   private readonly seats = new Map<string, SeatState>();
   /** Seats waiting for a place among the requests in flight, in order. */
   private queue: SeatState[] = [];
   private inFlight = 0;
+  private readonly tallies = new Map<number, GameTally>();
   /** The owner's switch (`/admin ai off`, Q70), in memory: a restart turns AI players on again. */
   private off = false;
 
@@ -165,6 +187,7 @@ export class AiPlayers {
   /** A game with AI seats is over (the runner's `onAiEnded`): its seats are forgotten, and the service told. */
   ended(gameId: number, end: GameEnd): void {
     for (const st of [...this.seats.values()]) if (st.gameId === gameId) this.forget(st);
+    this.sumUp(gameId);
     if (!this.enabled) return;
     void this.o.client.end(end).catch((err: unknown) => {
       this.o.log(
@@ -292,10 +315,7 @@ export class AiPlayers {
       else this.ask(st);
       return;
     }
-    if (!this.enabled && !st.fallback) {
-      st.fallback = true;
-      this.line(st, 'AI players are off: its fallback plays this turn');
-    }
+    if (!this.enabled && !st.fallback) this.toFallback(st, 'off', 'AI players are off');
     // Nothing changed since it answered (a wolf waiting for its pack): its hold, if any, still runs.
     if (st.idle !== undefined && st.news.length === 0 && this.sees(st) === st.idle) return;
     this.clearHold(st);
@@ -361,6 +381,7 @@ export class AiPlayers {
     const flight: Flight = {
       request,
       decides,
+      quiet: !decides || this.hushed(st),
       askedAt: now,
       controller: new AbortController(),
       timer: undefined,
@@ -374,10 +395,10 @@ export class AiPlayers {
       () => this.timedOut(st, flight),
       request.respondBy - now,
     );
-    this.line(
-      st,
-      decides ? `asked (step ${request.step})` : `told the news (step ${request.step})`,
-    );
+    const tally = this.tally(st);
+    if (decides) tally.asked += 1;
+    else tally.told += 1;
+    this.line(st, `asked (step ${request.step})`, flight);
     void this.o.client
       .act(request, flight.controller.signal)
       .then(
@@ -391,7 +412,8 @@ export class AiPlayers {
     if (flight.done) return;
     this.settle(st, flight);
     const now = this.o.scheduler.now();
-    this.line(st, `answered in ${now - flight.askedAt} ms`);
+    const took = now - flight.askedAt;
+    this.line(st, `answered in ${took} ms`, flight);
     const {request} = flight;
     const think = this.o.runner.aiThink(
       st.gameId,
@@ -400,6 +422,11 @@ export class AiPlayers {
       st.attempt - 1,
       this.o.thinkMs,
     );
+    if (flight.decides) {
+      const tally = this.tally(st);
+      tally.slowestMs = Math.max(tally.slowestMs, took);
+      if (took > think) tally.late += 1;
+    }
     const at = Math.max(now, Math.min(flight.askedAt + think, request.respondBy));
     this.later(st, at - now, () => this.apply(st, flight, answer));
   }
@@ -408,11 +435,10 @@ export class AiPlayers {
     if (flight.done) return;
     this.settle(st, flight);
     if (!flight.decides) {
-      this.line(st, `the AI service failed (${failureKind(err)})`);
+      this.tally(st).unheard += 1;
       return this.poke(st);
     }
-    this.line(st, `the AI service failed (${failureKind(err)}): its fallback plays this turn`);
-    st.fallback = true;
+    this.toFallback(st, 'failed', `the AI service failed (${failureKind(err)})`, flight);
     const think = this.o.runner.aiThink(
       st.gameId,
       st.seat,
@@ -432,11 +458,10 @@ export class AiPlayers {
     this.release(flight);
     const waited = this.o.scheduler.now() - flight.askedAt;
     if (!flight.decides) {
-      this.line(st, `no answer in ${waited} ms`);
+      this.tally(st).unheard += 1;
       return this.poke(st);
     }
-    this.line(st, `no answer in ${waited} ms: its fallback plays this turn`);
-    st.fallback = true;
+    this.toFallback(st, 'no answer', `no answer in ${waited} ms`, flight);
     this.fallback(st);
   }
 
@@ -468,7 +493,8 @@ export class AiPlayers {
       }
     } catch (err) {
       // A game's own failure (a bug): the turn goes to the fallback, and the timer that called this survives.
-      this.line(st, `its move failed: ${errorText(err)}`);
+      this.bug(st, `move failed: ${errorText(err)}`);
+      this.count(st, 'error');
       st.fallback = true;
     }
     st.stage = undefined;
@@ -479,12 +505,9 @@ export class AiPlayers {
       st.refusals += 1;
       st.secretRefused ||= refused.secret;
       this.news(st.gameId, st.seat, [{kind: 'refused', text: refused.text}]);
+      // A secret refusal isn't logged for a person either: its seat would say who is good (S6; `hushed`).
       if (st.refusals >= AI_REFUSALS) {
-        st.fallback = true;
-        // A secret refusal isn't logged for a person either: its seat would say who is good (S6).
-        if (!st.secretRefused) {
-          this.line(st, `refused ${AI_REFUSALS} times: its fallback plays this turn`);
-        }
+        this.toFallback(st, 'refused', `refused ${AI_REFUSALS} times`);
       }
     } else if (flight.decides) {
       // "Nothing yet", or moves that left it waiting: asked again once what it sees changes, else its fallback.
@@ -521,7 +544,7 @@ export class AiPlayers {
         if (this.o.runner.where(st.gameId)?.step !== st.step) break;
       }
     } catch (err) {
-      this.line(st, `its fallback failed: ${errorText(err)}`);
+      this.bug(st, `fallback failed: ${errorText(err)}`);
     }
     st.stage = undefined;
     if (!this.seats.has(st.key)) return;
@@ -536,8 +559,7 @@ export class AiPlayers {
       () => {
         st.hold = undefined;
         if (st.stage !== undefined || !this.due(st)) return;
-        this.line(st, 'made no move in time: its fallback plays this turn');
-        st.fallback = true;
+        this.toFallback(st, 'no move', 'made no move in time');
         st.idle = undefined;
         this.poke(st);
       },
@@ -592,10 +614,77 @@ export class AiPlayers {
     this.seats.delete(st.key);
   }
 
-  /** One log line: who and what, never what the seat saw, picked or said (04 §8). */
-  private line(st: SeatState, what: string): void {
-    const code = this.o.store.tables.get(st.tableId)?.code ?? '?';
-    this.o.log(`[ai] ${code} g${st.gameId} seat ${st.seat} ${what}`);
+  // --- the log (04 §8) -------------------------------------------------------------------------------------------
+
+  /**
+   * Whether a line about the seat would tell its role now: while whom the game waits on is a secret (Werewolf's
+   * night), when being asked, how often and how long the answer takes each name one; and for the rest of a step at
+   * which a move of its was refused secretly, when asking it again would say so.
+   */
+  private hushed(st: SeatState): boolean {
+    return st.secretRefused || this.o.runner.waitSecret(st.tableId);
+  }
+
+  /**
+   * One log line: who and what, never what the seat saw, picked or said; none while the seat is `hushed`, nor for a
+   * `quiet` request, whose answer may come once the secret stage is over.
+   */
+  private line(st: SeatState, what: string, flight?: Flight): void {
+    if (flight?.quiet || this.hushed(st)) return;
+    this.o.log(`[ai] ${this.code(st)} g${st.gameId} seat ${st.seat} ${what}`);
+  }
+
+  /** The seat's fallback plays the rest of this step: counted, and logged unless the line would tell a role. */
+  private toFallback(st: SeatState, reason: FallbackReason, what: string, flight?: Flight): void {
+    st.fallback = true;
+    this.count(st, reason);
+    this.line(st, `${what}: its fallback plays this turn`, flight);
+  }
+
+  /** A game's own failure: always logged, without the seat while it is `hushed`. */
+  private bug(st: SeatState, what: string): void {
+    const who = this.hushed(st) ? "an AI seat's" : `seat ${st.seat} its`;
+    this.o.log(`[ai] ${this.code(st)} g${st.gameId} ${who} ${what}`);
+  }
+
+  private code(st: SeatState): string {
+    return this.o.store.tables.get(st.tableId)?.code ?? '?';
+  }
+
+  private count(st: SeatState, reason: FallbackReason): void {
+    const {fallbacks} = this.tally(st);
+    fallbacks.set(reason, (fallbacks.get(reason) ?? 0) + 1);
+  }
+
+  private tally(st: SeatState): GameTally {
+    let tally = this.tallies.get(st.gameId);
+    if (!tally) {
+      tally = {
+        code: this.code(st),
+        asked: 0,
+        told: 0,
+        unheard: 0,
+        slowestMs: 0,
+        late: 0,
+        fallbacks: new Map(),
+      };
+      this.tallies.set(st.gameId, tally);
+    }
+    return tally;
+  }
+
+  /** The game's one line about all its AI seats, now that it is over: what the log left out while it ran is in it. */
+  private sumUp(gameId: number): void {
+    const t = this.tallies.get(gameId);
+    if (!t) return;
+    this.tallies.delete(gameId);
+    const turns = [...t.fallbacks.values()].reduce((a, b) => a + b, 0);
+    const why = [...t.fallbacks].map(([reason, n]) => `${reason} ${n}`).join(', ');
+    this.o.log(
+      `[ai] ${t.code} g${gameId} AI seats: ${t.asked} asked, the slowest answer in ${t.slowestMs} ms, ` +
+        `${t.late} past the think time; fallback turns: ${turns}${turns > 0 ? ` (${why})` : ''}; ` +
+        `${t.told} told the news, ${t.unheard} without an answer`,
+    );
   }
 }
 

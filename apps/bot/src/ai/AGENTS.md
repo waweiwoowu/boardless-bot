@@ -72,10 +72,20 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **Everything here is in memory:** a restart asks every waiting seat again (the recovery's `onAfterDispatch`), and the
   news kept is lost, like table talk. Check: `ai.test.ts`, asks every waiting seat again after a restart.
 - **The log says that a seat was asked and answered, never what it saw, picked or said** (04 §8):
-  `[ai] <code> g<game> seat <n> asked (step 4)` (or `told the news`), `answered in 812 ms`, `no answer in … ms`,
-  `the AI service failed (timeout)`, `…: its fallback plays this turn`. A refusal the game marks `secret` is never logged, nor its count, as
-  for a person's. Check: `ai.test.ts`, asks a seat the game waits on, once; whole games with AI seats. Why: the owner
-  reads the logs and plays.
+  `[ai] <code> g<game> seat <n> asked (step 4)`, `answered in 812 ms`, `no answer in … ms`,
+  `the AI service failed (timeout)`, `…: its fallback plays this turn`. Check: `ai.test.ts`, asks a seat the game waits
+  on, once; whole games with AI seats. Why: the owner reads the logs and plays.
+- **A seat whose line would tell its role has none** (`hushed`): while whom the game waits on is a secret (its
+  `waitSecret`: Werewolf's night, the answer that comes after it too), and for the rest of a step at which a move of
+  its was refused secretly. News is never logged by seat. The runner leaves out the seat's own moves there too
+  ([its guide](../runtime/AGENTS.md#ai-seats)); a game's own failure (a bug) is logged without the seat. Check:
+  `ai.test.ts`, the log tells no AI seat's role; names no AI seat between nightfall and dawn, with decoys off and on.
+  Why: who is asked at night, how often and how long it takes named the wolves and the witch (staging, 2026-12-24);
+  being asked again tells a secret refusal; and who hears table talk is a team where a channel routes it.
+- **What was left out comes at the game's end,** when every role is public, in one line (`sumUp`):
+  `[ai] <code> g<game> AI seats: 84 asked, the slowest answer in 6519 ms, 0 past the think time; fallback turns: 2
+  (failed 1, no answer 1); 150 told the news, 0 without an answer`. Until then `/health` and `/admin` say that the
+  service fails. Check: `ai.test.ts`, logs a failure there at the end only.
 - **The owner's switch** (`setEnabled`, `/admin ai on|off`, Q70) **is in memory:** off, no request is sent — a seat the
   game waits on falls back after its think time (one log line a turn), news is dropped, and no host can seat one more;
   on again, each seat is asked at its next turn. A restart turns AI players on. Check: `admin.test.ts`, AI players in

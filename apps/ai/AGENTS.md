@@ -23,6 +23,7 @@ src/health-check.ts  the Docker probe        log.ts, build-info.ts
 src/core/
   player.ts        AiPlayer, PlayerContext, Decision, CatalogEntry: what an AI player is
   memory.ts        Memories: per game and seat, the last 200 news, forgotten at the end or after a quiet day
+  tally.ts         Tally: what a profile answered in one game, its line in the log at the end; times.ts, the quantiles
   policy.ts        what the baselines share: the prompt that waits, a press, a pick then ✅, the moves after a refusal
   llm.ts           llmPlayer: the generic LLM player (the arena's): the request as two messages, the answer's
                    schema from its options
@@ -88,10 +89,14 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **A refusal is a code, never what was sent:** `invalid` 400 (a body over 2 MiB or not JSON, a path or method it
   doesn't serve), `unknown_profile` 404 (a profile not offered here), `busy` 503, `failed` 500. Check: `server.test.ts`,
   refuses by code.
-- **The log says ids, profiles, times and tokens; never a view, a prompt, a move, the LLM's words, a note or a role**
-  (04 §8): `[act] <id> <profile>: answered in 812 ms, 1234+56 tokens`, `cancelled after …`, `failed (<the error's
-  name>)`, `[end] <game>: forgotten`. Check: `service.test.ts`, carries the note in dev only, and never logs it, a say or
-  a move; fails a player that throws, logging the error's name. Why: the owner reads the logs and plays.
+- **The log never holds a view, a prompt, a move, the LLM's words, a note or a role** (04 §8). Check: `service.test.ts`,
+  carries the note in dev only, and never logs it, a say or a move. Why: the owner reads the logs and plays.
+- **Outside dev, nothing of a single answer is logged either: a game's totals come at its end** (`Tally`), one line a
+  profile, `[end] <game> <profile>: 202 answered (41 by the LLM: median 2852 ms, p95 …, max …; 86018+4059 tokens, 2665
+  in at most), 1 failed (TimeoutError 1), 0 cancelled`; a game the service never heard the end of has none. In dev each
+  answer has its line too (`[act] <id> <profile>: answered in 812 ms, 1234+56 tokens`), so don't read that log while
+  playing. A failing LLM server is `FailoverLlm`'s line, which names no game. Check: `service.test.ts`, its log outside
+  dev names no seat. Why: Gotchas, the witch's tokens.
 - **`/health` is names and states:** the build, its Node (CI compares it with `.nvmrc`), `APP_ENV`, the LLM provider,
   each model and whether it answered at the last probe, the games it remembers; `degraded` while a configured LLM has
   no endpoint that answers — the profiles that need none still play, and the container stays healthy (its probe asks
@@ -189,6 +194,10 @@ pnpm --filter ai arena -- --game werewolf --mix "steady:5 baseline:4" --llm open
   that hung used the whole wait (N8's arena: once in about 700 answers at three games at once).
 - **With `--parallel`, `--verbose`'s times are off:** the service's clock is the request's, and two games' clocks
   interleave; the report's times are wall times.
+- **The witch's tokens:** on staging (2026-12-24) each answer's line named roles without a word of them: at night only
+  狼人殺's witch asks the LLM, so her answer took 2.5 s and had tokens where every other seat's took a few ms; in the first
+  vote the wolves' prompts were some 30 tokens longer than a villager's, the witch's some 25. A time, a token count
+  or a failure per seat is a role.
 - **A fake player in the arena is the game's `autoplay`, as the bot's dev tools play it;** the arena has no Telegram, no
   database and no outbox, so its timings are the players', not the bot's.
 

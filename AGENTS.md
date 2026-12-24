@@ -236,7 +236,8 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
   (`v:4821:37:*`) and text typed at a playing table or at any online table are masked; a rejection a game marks
   `secret` isn't logged at all. **The event types a seat's dispatch appends are logged with its seat**, so neither they
   nor a system move's event count may name a role (Werewolf's guide: one `NightMove`, `DefaultsApplied`,
-  `AbilityOpened`, `Aimed`).
+  `AbilityOpened`, `Aimed`). **An AI seat's time, tokens, failures or number of requests name one too:** neither
+  process logs them by seat where they could; a game's totals come at its end.
 - **`dispatch()` is synchronous:** no `await` between reading state and committing its events. **Every message leaves
   through the outbox, after the commit** ("commit, then send"): never the Bot API from a handler or a service, but for
   a button's answer, which comes from the dispatch result. **Never await network or LLM work in a grammY handler.**

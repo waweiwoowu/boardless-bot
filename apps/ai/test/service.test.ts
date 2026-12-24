@@ -1,7 +1,7 @@
 import {ActResponse, Health, PROTOCOL, Profiles, type GameEnd} from '@boardless/ai-protocol';
 import {describe, expect, it} from 'vitest';
 import type {AiPlayer, Decision, PlayerContext} from '../src/core/player.js';
-import {Memories} from '../src/core/memory.js';
+import {Memories, MEMORY_TTL_MS} from '../src/core/memory.js';
 import {ServiceError} from '../src/service.js';
 import {profile, serviceWith, stubProvider, toyRequest} from './helpers.js';
 
@@ -91,13 +91,79 @@ describe('AiService: an answer', () => {
     expect(lines).toEqual([expect.stringMatching(/: failed \(TypeError\) after \d+ ms$/)]);
   });
 
-  it('logs the tokens a decision cost', async () => {
+  it('logs the tokens a decision cost, in dev', async () => {
     const player: AiPlayer = {
       act: () => ({moves: [], usage: {input: 900, output: 40, cached: 512, reasoning: 12}}),
     };
     const {service, lines} = serviceWith(player);
     await service.act(toyRequest());
     expect(lines[0]).toMatch(/answered in \d+ ms, 900\+40 tokens, 512 cached, 12 thinking$/);
+  });
+});
+
+describe('AiService: its log outside dev names no seat (04 §8)', () => {
+  /** Seat 2 asks the LLM (狼人殺's witch at night), seat 3 fails, seat 4 answers by code. */
+  const roles: AiPlayer = {
+    act: (request) => {
+      if (request.seat === 3) throw new TypeError('seat 3 is the seer');
+      return request.seat === 2
+        ? {moves: [], usage: {input: 900 + request.step, output: 40}}
+        : {moves: []};
+    },
+  };
+
+  it('logs nothing of an answer or a failure while the game runs, and the game’s totals at its end', async () => {
+    for (const appEnv of ['staging', 'prod'] as const) {
+      let now = 1_000;
+      const {service, lines} = serviceWith(roles, {appEnv, now: () => (now += 5)});
+      for (const step of [1, 2]) {
+        for (const seat of [2, 3, 4]) await codeOf(service.act(toyRequest({seat, step})));
+      }
+      expect(lines).toEqual([]);
+      service.end(end('g1'));
+      expect(lines).toEqual([
+        expect.stringMatching(
+          /^\[end\] g1 toy\.scripted: 4 answered \(2 by the LLM: median \d+ ms, p95 \d+ ms, max \d+ ms; 1803\+80 tokens, 902 in at most\), 2 failed \(TypeError 2\), 0 cancelled$/,
+        ),
+        '[end] g1: forgotten',
+      ]);
+      expect(lines.join('\n')).not.toMatch(/seat|seer|g1:\d/);
+    }
+  });
+
+  it('keeps one game’s totals from another’s, and drops those of a game it forgot', async () => {
+    let now = 0;
+    const {service, lines} = serviceWith(roles, {appEnv: 'prod', now: () => now});
+    await service.act(toyRequest({seat: 4, game: 'g1'}));
+    await service.act(toyRequest({seat: 4, game: 'g2'}));
+    service.end(end('g2'));
+    expect(lines).toEqual([
+      '[end] g2 toy.scripted: 1 answered, 0 failed, 0 cancelled',
+      '[end] g2: forgotten',
+    ]);
+    // g1 never ended here (the bot was down at its end): a day later it is forgotten, with its totals.
+    now = MEMORY_TTL_MS + 1;
+    await service.act(toyRequest({seat: 4, game: 'g3'}));
+    lines.length = 0;
+    service.end(end('g1'));
+    expect(lines).toEqual([]);
+  });
+
+  it('counts a request cancelled by the game’s end in no later line', async () => {
+    const player: AiPlayer = {
+      act: (_r, ctx) =>
+        new Promise<Decision>((_resolve, reject) => {
+          ctx.signal.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    };
+    const {service, lines} = serviceWith(player, {appEnv: 'staging'});
+    const pending = service.act(toyRequest());
+    service.end(end('g1'));
+    expect(await codeOf(pending)).toBe('failed');
+    expect(lines).toEqual([
+      '[end] g1 toy.scripted: 0 answered, 0 failed, 0 cancelled',
+      '[end] g1: forgotten',
+    ]);
   });
 });
 

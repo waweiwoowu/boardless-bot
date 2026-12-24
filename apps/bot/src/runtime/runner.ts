@@ -244,6 +244,12 @@ export class GameRunner {
     const table = store.tables.get(live.game.table_id)!;
     if (opts.step !== undefined && opts.step !== table.step) return {ok: false, reason: 'stale'};
     const who = actorName(actor);
+    // An AI seat's own move while whom the game awaits is a secret (Werewolf's night) has no line: the seats move on
+    // the bot's clock, so who moves, when and how often tells a wolf or the witch, even with decoys on (04 §8).
+    const hushed =
+      typeof actor === 'object' &&
+      Boolean(module.waitSecret?.(live.state)) &&
+      store.seats.get(table.id, actor.seat)?.kind === 'ai';
     const decided = module.decide(
       live.state,
       {actor, now: opts.now, action},
@@ -253,7 +259,7 @@ export class GameRunner {
       // A rejection can give a secret away ("good can only play Success"): then it isn't logged at all (S6). Its
       // seat would say who is good, and even without one it would follow the presser's own tap line; unlogged, a
       // refused secret press looks like any stale tap.
-      if (!decided.secret) {
+      if (!decided.secret && !hushed) {
         this.o.log(`[game] ${table.code} g${gameId} ${who} rejected (${decided.rejected})`);
       }
       return {ok: false, reason: 'rejected', rejection: decided};
@@ -291,9 +297,11 @@ export class GameRunner {
     live.seq = fromSeq + decided.length;
     live.phase = phase;
     // One line per dispatch: who, and which event types — never a payload (S6).
-    this.o.log(
-      `[game] ${table.code} g${gameId} ${who} -> ${decided.map((e) => e.type).join(', ')}`,
-    );
+    if (!hushed) {
+      this.o.log(
+        `[game] ${table.code} g${gameId} ${who} -> ${decided.map((e) => e.type).join(', ')}`,
+      );
+    }
     if (outcome) {
       // Over before every card was read (a short game): those chats get their board first, so the end edits it.
       this.rt.intro.endIntro(gameId);

@@ -203,6 +203,13 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   While the AI service was down, the fallback that played a wolf's turn did what a fake player does now and then: it
   self-destructed, ending the day (in the sheriff election, the badge too), a move its AI player never chose. A fallback now makes every
   other move as before, and the dev tools' fake players still self-destruct.
+- **The logs no longer tell an AI player's role** (`fix/ai-log-role-tells`, found by `werewolf.steady`'s live check on
+  staging). No line held a role, but the owner, who plays and reads the logs, could work one out: at 狼人殺's night
+  only the witch's answer took seconds and had tokens, a wolf's prompt was longer than a villager's, and who was asked,
+  and how often, showed who acts, with 夜晚大家都點 on too. The AI service now logs a game's totals at its end (answers,
+  times, tokens, failures), and a single answer in dev only; the bot logs nothing of an AI seat, its moves included,
+  while whom the game waits on is a secret, nor which seats were told the news, and sums the game's AI seats up in one
+  line at its end. People's own lines are as before.
 
 ### Security
 

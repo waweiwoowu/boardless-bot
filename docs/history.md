@@ -360,6 +360,9 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   by reason and how the gods die. 6,951 answers on prod's model, none failed; its speeches in time, a better good
   player whose side wins more; its wolf's side wins more than the baseline's but is exiled more
   ([records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-steady-v2.md)); 1,225 tests.
+- **The AI log's role tells** (2026-12-24, `fix/ai-log-role-tells`): version 2's live check on staging played clean (150
+  answers, none failed) but its logs named the witch and the wolves by times, tokens and who was asked; both processes
+  now keep that to one line at the game's end; 1,234 tests.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,

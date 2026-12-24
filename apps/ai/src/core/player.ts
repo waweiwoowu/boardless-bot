@@ -31,7 +31,7 @@ export interface Decision {
   moves?: Move[];
   say?: string;
   note?: string;
-  /** The LLM's tokens, for the log line and the arena. */
+  /** The LLM's tokens, for the game's line in the log and the arena. */
   usage?: Usage;
 }
 

@@ -12,6 +12,7 @@ import type {AppEnv, LlmProvider} from '@boardless/llm';
 import type {BuildInfo} from './build-info.js';
 import {Memories} from './core/memory.js';
 import type {AiPlayer} from './core/player.js';
+import {Tally, tokensOf} from './core/tally.js';
 import {errorName, type Log} from './log.js';
 import type {Catalog} from './profiles.js';
 
@@ -44,12 +45,16 @@ const MIN_WAIT_MS = 1000;
  * The AI service's work, behind its HTTP server (0.2.0's 04 §5–§9): the profiles offered here, one seat's answer, a
  * game's end, `/health`. Each request goes to the player of its profile with that seat's memory alone (04 §8); an
  * answer is checked against the contract and its `note` dropped outside dev (Q73). A request sent again with the same
- * id gets the same answer; a newer one for the same seat cancels the one before (the bot stopped waiting for it). Its
- * log lines say ids, profiles, times and tokens: never a view, a move, a word or a role.
+ * id gets the same answer; a newer one for the same seat cancels the one before (the bot stopped waiting for it).
+ *
+ * Its log says what a game's profiles answered once the game is over ({@link Tally}): never a view, a move, a word or a
+ * role, and outside dev nothing of a single answer, whose time, tokens or failure can name its seat's role.
  */
 export class AiService {
   readonly memories: Memories;
   private readonly answers = new Map<string, {at: number; answer: Promise<ActResponse>}>();
+  /** What each profile answered, per game it plays: logged and forgotten at the game's end. */
+  private readonly tallies = new Map<string, Map<string, Tally>>();
   /** The request in flight per seat (`game:seat`). */
   private readonly inFlight = new Map<string, {id: string; controller: AbortController}>();
   private readonly stopping = new AbortController();
@@ -111,7 +116,7 @@ export class AiService {
     player: AiPlayer,
     signal: AbortSignal | undefined,
   ): Promise<ActResponse> {
-    const {now, log, appEnv} = this.opts;
+    const {now, appEnv} = this.opts;
     const seatKey = `${request.game.id}:${request.seat}`;
     // The bot asks one request per seat at a time: a newer one means it stopped waiting for the one before.
     this.inFlight.get(seatKey)?.controller.abort();
@@ -129,8 +134,13 @@ export class AiService {
     ]);
     const memory = this.memories.of(request.game.id, request.seat);
     this.memories.hear(memory, request.news);
+    // Held until the answer is in: a game that ends meanwhile has had its line.
+    const tally = this.tallyOf(request.game.id, request.profile);
     const started = now();
-    const line = `[act] ${request.id} ${request.profile}`;
+    // One answer's line, in dev only: the owner reads staging's and prod's log, and plays there.
+    const line = (what: string): void => {
+      if (appEnv === 'dev') this.opts.log(`[act] ${request.id} ${request.profile}: ${what}`);
+    };
     try {
       const decision = await player.act(request, {
         memory,
@@ -147,42 +157,65 @@ export class AiService {
         ...(decision.note === undefined || appEnv !== 'dev' ? {} : {note: decision.note}),
       });
       if (!parsed.success) {
-        log(`${line}: the player's answer is not of the contract (${now() - started} ms)`);
+        tally.failed('not of the contract');
+        line(`the player's answer is not of the contract (${now() - started} ms)`);
         throw new ServiceError('failed');
       }
-      const u = decision.usage;
-      const tokens = u
-        ? `, ${u.input}+${u.output} tokens` +
-          (u.cached === undefined ? '' : `, ${u.cached} cached`) +
-          (u.reasoning === undefined ? '' : `, ${u.reasoning} thinking`)
-        : '';
-      log(`${line}: answered in ${now() - started} ms${tokens}`);
+      const {usage} = decision;
+      const ms = now() - started;
+      tally.answered(ms, usage);
+      line(`answered in ${ms} ms${usage ? `, ${tokensOf(usage)}` : ''}`);
       return parsed.data;
     } catch (err) {
       if (err instanceof ServiceError) throw err;
-      log(
-        done.aborted
-          ? `${line}: cancelled after ${now() - started} ms`
-          : `${line}: failed (${errorName(err)}) after ${now() - started} ms`,
-      );
+      if (done.aborted) {
+        tally.cancelled();
+        line(`cancelled after ${now() - started} ms`);
+      } else {
+        tally.failed(errorName(err));
+        line(`failed (${errorName(err)}) after ${now() - started} ms`);
+      }
       throw new ServiceError('failed');
     } finally {
       if (this.inFlight.get(seatKey)?.id === request.id) this.inFlight.delete(seatKey);
     }
   }
 
-  /** A game is over: every seat's memory of it goes, and a request still running for it is cancelled. */
+  /**
+   * A game is over: what its profiles answered is logged, every seat's memory of it goes, and a request still running
+   * for it is cancelled.
+   */
   end(end: GameEnd): void {
     const game = end.game.id;
     for (const [key, flight] of this.inFlight) {
       if (key.startsWith(`${game}:`)) flight.controller.abort();
     }
+    for (const [profile, tally] of this.tallies.get(game) ?? []) {
+      this.opts.log(`[end] ${game} ${profile}: ${tally.toString()}`);
+    }
+    this.tallies.delete(game);
     if (this.memories.forget(game)) this.opts.log(`[end] ${game}: forgotten`);
   }
 
   /** The process is stopping: cancel everything in flight. */
   stop(): void {
     this.stopping.abort();
+  }
+
+  /** This profile's tally in this game. One whose game the memories dropped (quiet for a day) goes too, unlogged. */
+  private tallyOf(game: string, profile: string): Tally {
+    let byProfile = this.tallies.get(game);
+    if (!byProfile) {
+      for (const id of this.tallies.keys()) if (!this.memories.has(id)) this.tallies.delete(id);
+      byProfile = new Map();
+      this.tallies.set(game, byProfile);
+    }
+    let tally = byProfile.get(profile);
+    if (!tally) {
+      tally = new Tally();
+      byProfile.set(profile, tally);
+    }
+    return tally;
   }
 
   private prune(): void {

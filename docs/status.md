@@ -1,6 +1,6 @@
 # Status
 
-**Last checked 2026-12-24**, on `feat/ai-werewolf-steady-v2`, cut from `main` at `3276df6` (PR #78's merge; `v0.2.0-alpha.3`, on `d5187cb`, is what runs). The one page that says what is true now: the
+**Last checked 2026-12-24**, on `fix/ai-log-role-tells`, cut from `main` at `82cc3d4` (PR #79's merge; `v0.2.0-alpha.3`, on `d5187cb`, is what runs). The one page that says what is true now: the
 release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it can be
 read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds its
 own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
@@ -22,7 +22,7 @@ All on the owner's PC.
 | Host | Now | Read from |
 |---|---|---|
 | **prod** (`@BoardlessBot`) | `0.2.0-alpha.3` in two containers, deployed 2026-12-23 21:25 (Taipei): `boardless-bot:latest` and `boardless-ai:latest`, each also `:0.2.0-d5187cb`, `:0.2.0-alpha.3` and `:candidate` (one image each, the ones staging built). The bot's `/health` 200: `version 0.2.0`, `revision d5187cb`, `node 24.22.2`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 1 profile; the AI service's (18092): `status ok`, `appEnv prod`, both LLMs `ok`. Last backup: the nightly of 2026-12-23 04:00. `:previous` is `0.2.0-alpha.2` for both images, on the same schema: a rollback needs no backup | `docker ps`, `docker images boardless-bot`, `docker images boardless-ai`, the boot log, `curl http://127.0.0.1:18090/health`, `:18092/health`, `ls /data/backups` |
-| **staging** (`@BoardlessTestBot`) | down, as between rehearsals: nothing answers on 18091. Last up on 2026-12-23 21:20 (Taipei) for the rehearsal of `d5187cb`, whose build is alpha.3's (both images booted healthy, both `/health` `ok`); before that the same day for N8's two live checks (`c0f9292`, `19f29a6`) | `curl http://127.0.0.1:18091/health`, `docker images` |
+| **staging** (`@BoardlessTestBot`) | up since 2026-12-24 07:22 (Taipei) on `a2f1d6d`, the tree of `main` at `82cc3d4`, for `werewolf.steady` version 2's live check: both `/health` `ok`, 5 profiles offered. It hasn't the log fix of `fix/ai-log-role-tells` yet | `docker ps`, `curl http://127.0.0.1:18091/health`, `:18093/health` |
 | **dev** (`@BoardlessTestBot`) | not running: nothing answers on 8090. The owner's dev and staging take turns on the test bot | `curl http://localhost:8090/health` |
 
 ## Gates
@@ -74,8 +74,10 @@ All on the owner's PC.
    [the records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-steady-v2.md)): clean, its
    speeches in time (p95 6.3–6.8 s), a vote at twelve seats and the badge at the edge, a better good player whose side
    wins more; its wolf's side wins more than the baseline's but its wolves are exiled more (49.5% against 33.3%).
-   **Next:** its pull request, then Q86 on version 2's numbers, the owner's, before its live check (the plan's §5);
-   `v0.2.0` can come at any time.
+   Merged as PR #79. **Its live check on staging** (2026-12-24, three games, 150 answers, none failed) found that the
+   logs told the AI seats' roles by their times, tokens and who was asked; fixed on `fix/ai-log-role-tells`.
+   **Next:** that pull request, then one game on staging with the fix to finish the live check (the plan's §5 step 37),
+   then `prod` for `werewolf.steady` and `v0.2.0-alpha.4`; `v0.2.0` can come at any time.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).

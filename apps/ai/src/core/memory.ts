@@ -56,6 +56,11 @@ export class Memories {
     if (memory.news.length > NEWS_KEPT) memory.news.splice(0, memory.news.length - NEWS_KEPT);
   }
 
+  /** Whether it remembers this game. */
+  has(game: string): boolean {
+    return this.games.has(game);
+  }
+
   /** The game is over: every seat's memory goes. */
   forget(game: string): boolean {
     return this.games.delete(game);
