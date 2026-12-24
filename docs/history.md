@@ -380,8 +380,11 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
 - **`avalon.steady`'s live check** (2026-12-24, staging on the branch's build, the owner alone with seven
   `avalon.steady@1` seats): one online game at eight seats, passed on what the logs show — 460 answers, 64 of them the
   LLM's, none failed, none late, a p95 of 4.2 s, no line naming an AI seat during the assassination
-  ([record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-avalon-live-check.md)). Played before
-  **Q86** was read on its numbers.
+  ([record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-avalon-live-check.md)). Merged as PR #86,
+  and the owner read **Q86** as cleared the same day, one slow ten-seat run of three counted as met.
+- **`avalon.steady` in prod** (2026-12-24, `feat/ai-avalon-steady-prod`): its environments list `prod`, so each game has
+  an LLM player there, offered with the AI service's LLM; the baselines stay dev and staging's; 1,275 tests. It reaches
+  prod's players with `v0.2.0-alpha.5`.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
