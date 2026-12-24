@@ -48,9 +48,9 @@ All on the owner's PC.
 1. **`0.3.0`'s scope** (the owner). An easier chat is analysed and planned, phases U0–U7, and waits for its Q1–Q7, Q7
    being this scope ([20261225_chat-ux](../.tasks/analysis/20261225_chat-ux/00_overview.md)). Also to choose from: 3 and 4
    below, and [the first plan's later backlog](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#later-backlog).
-2. **Two pages, from the owner's main account:** the 0.2.0 analysis's republished (step 47 of
-   [its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)'s §5), the chat analysis's published for
-   the first time. `v0.2.0-alpha.5`'s GitHub release, a pre-release, if wanted.
+2. **The 0.2.0 analysis's page** republished from the owner's main account (step 47 of
+   [its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)'s §5); `v0.2.0-alpha.5`'s GitHub release,
+   a pre-release, if wanted.
 3. **The AI players' next version:** a remark that names a seat and an AI, with no question in it, gets 「對，我是 AI」 too
    ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3-live-check.md)); and a table of
    several people with AI players, not played yet.
