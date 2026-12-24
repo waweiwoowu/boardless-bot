@@ -111,8 +111,9 @@ PR's merge commit and rehearsed on staging, named `boardless-bot:0.1.0` before i
 **`v0.2.0-alpha.2`** (AI seats, 2026-12-07), the first of two images, is `0.2.0-835a11e`, named
 `boardless-bot:0.2.0-alpha.2` and `boardless-ai:0.2.0-alpha.2` before its deploy. **`v0.2.0-alpha.3`** (誰是臥底's
 first LLM player in prod, 2026-12-23) is `0.2.0-d5187cb`, named `boardless-bot:0.2.0-alpha.3` and
-`boardless-ai:0.2.0-alpha.3` before its deploy. Releases are tagged with
-`git tag -a` (alpha.1–6 are lightweight tags; re-creating them would rewrite pushed tags).
+`boardless-ai:0.2.0-alpha.3` before its deploy. **`v0.2.0-alpha.4`** (狼人殺's first LLM player in prod, 2026-12-24) is
+`0.2.0-e7d3719`, named `boardless-bot:0.2.0-alpha.4` and `boardless-ai:0.2.0-alpha.4` before its deploy.
+Releases are tagged with `git tag -a` (alpha.1–6 are lightweight tags; re-creating them would rewrite pushed tags).
 
 ## Check it
 
@@ -222,7 +223,7 @@ by the same launchers. Before the first deploy of a 0.2.0 build (`v0.2.0-alpha.2
    missing). **`AI_SERVICE_URL` is not one:** compose pins it to `http://boardless-ai:8091`, the service on its
    network, in staging and prod (a value in the env file is ignored, and `env:check` only reports it).
 2. **`.env.ai.production`** ([above](#once-the-production-token-and-envproduction)): prod's AI profiles are
-   N8's, `spy.steady` (since `v0.2.0-alpha.3`) and `werewolf.steady` (from `v0.2.0-alpha.4`), which need an LLM; the
+   N8's, `spy.steady` (since `v0.2.0-alpha.3`) and `werewolf.steady` (since `v0.2.0-alpha.4`), which need an LLM; the
    baselines are dev and staging's.
    Without the file the service runs with no LLM and prod offers no profile. A deploy recreates `boardless-ai`, so it
    reads the file as it is then.

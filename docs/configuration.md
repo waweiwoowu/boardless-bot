@@ -190,7 +190,7 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 |---|---|---|---|
 | `spy.baseline`, `avalon.baseline`, `werewolf.baseline` | each game: its fake players' moves, for testing | dev, staging | no |
 | `spy.steady` | 誰是臥底: reads the descriptions, describes without its word, hunts the spy (N8) | dev, staging and prod (since `v0.2.0-alpha.3`: its arena numbers cleared 20261103 Q86, then its live check; Q82) | yes |
-| `werewolf.steady` | 狼人殺: rules play its night, the LLM its speeches, votes, poison, shot and badge (N8) | dev, staging and prod (from `v0.2.0-alpha.4`: its arena numbers cleared 20261103 Q86, then its live check; Q82) | yes |
+| `werewolf.steady` | 狼人殺: rules play its night, the LLM its speeches, votes, poison, shot and badge (N8) | dev, staging and prod (since `v0.2.0-alpha.4`: its arena numbers cleared 20261103 Q86, then its live check; Q82) | yes |
 
 **Its `/health`** answers JSON — `protocol`, `status`, `version`, `revision`, `node` (CI's image boot checks it against
 `.nvmrc`, as the bot's), `appEnv`, `games` (the games it remembers), `provider` (absent: no LLM), and `llms` (each

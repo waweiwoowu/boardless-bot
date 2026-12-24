@@ -369,8 +369,8 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   ([record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-steady-v2-live-check.md)). The
   owner read **Q86** as cleared the same day, the wolf's half by its side's wins. Merged as PR #81.
 - **`werewolf.steady` in prod** (2026-12-24, `feat/ai-werewolf-steady-prod`): its environments list `prod`, where it is
-  offered beside `spy.steady` with the AI service's LLM; the baselines stay dev and staging's; 1,235 tests. It reaches
-  prod's players with `v0.2.0-alpha.4`.
+  offered beside `spy.steady` with the AI service's LLM; the baselines stay dev and staging's; 1,235 tests. Merged as
+  PR #82; it reached prod's players with `v0.2.0-alpha.4`.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
@@ -388,6 +388,13 @@ service changed since alpha.2. The deploy gave prod's AI service its LLM (`.env.
 online 誰是臥底 table sees 🤖. Its first game in prod the same evening, the owner and five `spy.steady` seats: 10
 answers, none failed, every move inside the think time, no secret in a log line. **Next, then:** `v0.2.0`, or first
 the next game's LLM player (狼人殺).
+
+**`v0.2.0-alpha.4`** (2026-12-24), 狼人殺's first LLM player in prod: N8's second game, `werewolf.steady` version 2, and
+the logs that no longer tell an AI seat's role (PR #80). Tagged on `e7d3719`, a GitHub pre-release, its images built and
+run on staging and deployed to prod the same morning as `boardless-bot` and `boardless-ai:0.2.0-alpha.4`
+(`0.2.0-e7d3719`); no migration and no env key. The host of an online 狼人殺 table sees 🤖 too; only 阿瓦隆 offers none in
+prod. Its first game there wasn't played yet when this was written. **Next, then:** `v0.2.0`, or first 阿瓦隆's LLM
+player.
 
 **The guides audit** ([20261120_agent-guides-and-git-grant](../.tasks/analysis/20261120_agent-guides-and-git-grant/00_overview.md),
 from 2026-11-20; Q1–Q13 decided that day, PR #46–#47): shorter, truer guides, loaded where they are needed, and a
@@ -442,4 +449,6 @@ and `health` one each, and the thirteenth transcript); **1,160** in 79 with N7 (
 service's 79 in nine); **1,163** with the fallback's fix (Werewolf's, the bot's and the arena's one each), as tagged
 `v0.2.0-alpha.2`; **1,186** in 80 with N8's 誰是臥底 (`spy-llm` 19 in a new file, the arena's smoke 3, the catalog
 one); **1,193** with its second round (`spy-llm` 7), as tagged `v0.2.0-alpha.3`; **1,224** in 81 with N8's 狼人殺
-(`werewolf-llm` 28 in a new file, the arena's smoke 2, the catalog one).
+(`werewolf-llm` 28 in a new file, the arena's smoke 2, the catalog one); **1,225** with its second round; **1,234** with
+the logs' fix (the service's 3, the bot's 6); **1,235** with `werewolf.steady` in prod (the catalog one), as tagged
+`v0.2.0-alpha.4`.
