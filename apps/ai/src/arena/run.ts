@@ -60,7 +60,7 @@ export class ArenaFailure extends Error {
 export interface ArenaPlayers {
   /** The profiles it offers. */
   readonly profiles: readonly Profile[];
-  act(request: ActRequest): Promise<{answer: ActResponse; usage?: Usage}>;
+  act(request: ActRequest): Promise<{answer: ActResponse; usage?: Usage; missed?: string}>;
   end(end: GameEnd): void;
 }
 
@@ -87,6 +87,8 @@ export interface SeatRecord {
   requests: number;
   failures: number;
   failedBy: Record<string, number>;
+  /** Answers its player gave without the LLM it asked (`Decision.missed`), by why. */
+  missedBy: Record<string, number>;
   /** Its moves applied, and refused (each one news for its next request). */
   moves: number;
   refused: number;
@@ -189,6 +191,7 @@ export function arenaPlayers(
   opts: {llm?: LlmProvider; log?: Log} = {},
 ): ArenaPlayers {
   const usage = new Map<string, Usage>();
+  const missed = new Map<string, string>();
   const reasons = new Map<string, string>();
   const counted = entries.map((entry): CatalogEntry => {
     const player: AiPlayer = {
@@ -196,6 +199,7 @@ export function arenaPlayers(
         try {
           const decision = await entry.player.act(request, ctx);
           if (decision.usage) usage.set(request.id, decision.usage);
+          if (decision.missed !== undefined) missed.set(request.id, decision.missed);
           return decision;
         } catch (err) {
           // Its name only, as the service logs it: never what the error says.
@@ -222,7 +226,12 @@ export function arenaPlayers(
       try {
         const answer = await service.act(request);
         const cost = usage.get(request.id);
-        return cost ? {answer, usage: cost} : {answer};
+        const why = missed.get(request.id);
+        return {
+          answer,
+          ...(cost ? {usage: cost} : {}),
+          ...(why === undefined ? {} : {missed: why}),
+        };
       } catch (err) {
         const code = err instanceof ServiceError ? err.code : errorName(err);
         throw new ArenaFailure(
@@ -230,6 +239,7 @@ export function arenaPlayers(
         );
       } finally {
         usage.delete(request.id);
+        missed.delete(request.id);
         reasons.delete(request.id);
       }
     },
@@ -360,6 +370,7 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
     requests: 0,
     failures: 0,
     failedBy: {},
+    missedBy: {},
     moves: 0,
     refused: 0,
     fallbacks: 0,
@@ -503,6 +514,9 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
       const got = await players.act(request);
       answer = got.answer;
       record.usage = addUsage(record.usage, got.usage);
+      if (got.missed !== undefined) {
+        record.missedBy[got.missed] = (record.missedBy[got.missed] ?? 0) + 1;
+      }
     } catch (err) {
       const reason = err instanceof ArenaFailure ? err.reason : errorName(err);
       record.failures += 1;

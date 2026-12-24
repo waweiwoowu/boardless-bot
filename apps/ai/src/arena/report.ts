@@ -26,6 +26,8 @@ export interface PlayerNumbers {
   failures: number;
   /** Its failures by reason: the player's error's name, `cancelled`, or the service's code. */
   failedBy: Record<string, number>;
+  /** Its answers without the LLM it asked, by why: the player played on (阿瓦隆's). */
+  missedBy: Record<string, number>;
   moves: number;
   refused: number;
   fallbacks: number;
@@ -111,6 +113,7 @@ export function report(records: readonly GameRecord[]): Report {
           requests: 0,
           failures: 0,
           failedBy: {},
+          missedBy: {},
           moves: 0,
           refused: 0,
           fallbacks: 0,
@@ -134,6 +137,8 @@ export function report(records: readonly GameRecord[]): Report {
       p.failures += s.failures;
       for (const [why, n] of Object.entries(s.failedBy))
         p.failedBy[why] = (p.failedBy[why] ?? 0) + n;
+      for (const [why, n] of Object.entries(s.missedBy))
+        p.missedBy[why] = (p.missedBy[why] ?? 0) + n;
       p.moves += s.moves;
       p.refused += s.refused;
       p.fallbacks += s.fallbacks;
@@ -189,6 +194,10 @@ const failedLine = (by: Record<string, number>): string => {
   const parts = Object.entries(by).sort((x, y) => y[1] - x[1]);
   return parts.length === 0 ? '' : ` (${parts.map(([k, n]) => `${k} ${num(n)}`).join(', ')})`;
 };
+const missedLine = (by: Record<string, number>): string => {
+  const n = Object.values(by).reduce((a, b) => a + b, 0);
+  return n === 0 ? '' : `, without the LLM ${num(n)}${failedLine(by)}`;
+};
 const measureLine = (m: Record<string, Measure>): string =>
   Object.entries(m)
     .map(([k, v]) =>
@@ -222,7 +231,7 @@ export function reportText(r: Report, failed: readonly string[] = []): string {
       continue;
     }
     lines.push(
-      `  answers ${num(p.requests)}, failed ${num(p.failures)}${failedLine(p.failedBy)} · moves ${num(p.moves)}, refused ${num(p.refused)} (${pct(p.refused, p.moves + p.refused)}) · fallback turns ${num(p.fallbacks)} (${num(p.autoplayed)} moves) · words ${num(p.says)}${p.says > 0 ? ` (${num(p.chars / p.says)} characters each)` : ''}`,
+      `  answers ${num(p.requests)}, failed ${num(p.failures)}${failedLine(p.failedBy)}${missedLine(p.missedBy)} · moves ${num(p.moves)}, refused ${num(p.refused)} (${pct(p.refused, p.moves + p.refused)}) · fallback turns ${num(p.fallbacks)} (${num(p.autoplayed)} moves) · words ${num(p.says)}${p.says > 0 ? ` (${num(p.chars / p.says)} characters each)` : ''}`,
     );
     if (p.ms) {
       lines.push(

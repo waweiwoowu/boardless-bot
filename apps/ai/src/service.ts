@@ -161,10 +161,13 @@ export class AiService {
         line(`the player's answer is not of the contract (${now() - started} ms)`);
         throw new ServiceError('failed');
       }
-      const {usage} = decision;
+      const {usage, missed} = decision;
       const ms = now() - started;
-      tally.answered(ms, usage);
-      line(`answered in ${ms} ms${usage ? `, ${tokensOf(usage)}` : ''}`);
+      tally.answered(ms, usage, missed);
+      line(
+        `answered in ${ms} ms${usage ? `, ${tokensOf(usage)}` : ''}` +
+          (missed === undefined ? '' : `, without the LLM (${missed})`),
+      );
       return parsed.data;
     } catch (err) {
       if (err instanceof ServiceError) throw err;

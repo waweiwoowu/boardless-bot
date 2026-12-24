@@ -13,10 +13,13 @@ export class Tally {
   private usage: Usage | undefined;
   private longest = 0;
   private readonly failures = new Map<string, number>();
+  /** Answers a player gave without the LLM it asked, by why: its failure's name, or `Late`. */
+  private readonly misses = new Map<string, number>();
   private cancels = 0;
 
-  answered(ms: number, usage: Usage | undefined): void {
+  answered(ms: number, usage: Usage | undefined, missed?: string): void {
     this.answers += 1;
+    if (missed !== undefined) this.misses.set(missed, (this.misses.get(missed) ?? 0) + 1);
     if (!usage) return;
     this.llmMs.push(ms);
     this.usage = addUsage(this.usage, usage);
@@ -34,11 +37,15 @@ export class Tally {
 
   /** `202 answered (41 by the LLM: median 2852 ms, …; 86018+4059 tokens, …), 1 failed (TimeoutError 1), 0 cancelled`. */
   toString(): string {
-    const failed = [...this.failures.values()].reduce((a, b) => a + b, 0);
-    const reasons = [...this.failures].map(([reason, n]) => `${reason} ${n}`).join(', ');
+    const counted = (by: ReadonlyMap<string, number>, what: string): string => {
+      const n = [...by.values()].reduce((a, b) => a + b, 0);
+      const reasons = [...by].map(([reason, count]) => `${reason} ${count}`).join(', ');
+      return `${n} ${what}${n > 0 ? ` (${reasons})` : ''}`;
+    };
     return (
       `${this.answers} answered${this.llm()}, ` +
-      `${failed} failed${failed > 0 ? ` (${reasons})` : ''}, ${this.cancels} cancelled`
+      (this.misses.size > 0 ? `${counted(this.misses, 'played without the LLM')}, ` : '') +
+      `${counted(this.failures, 'failed')}, ${this.cancels} cancelled`
     );
   }
 
