@@ -114,7 +114,8 @@ describe('the arena’s smoke, on the mock LLM', () => {
     );
     const {records, failed} = await runArena({def, seats, games: 6, seed: 'smoke-av', players});
     expect(failed).toEqual([]);
-    const steady = report(records).players.find((p) => p.player === 'avalon.steady')!;
+    const numbers = report(records);
+    const steady = numbers.players.find((p) => p.player === 'avalon.steady')!;
     expect(steady.seats).toBe(24);
     expect(steady.failures).toBe(0);
     expect(steady.refused).toBe(0);
@@ -123,6 +124,14 @@ describe('the arena’s smoke, on the mock LLM', () => {
     // Its lines are said: the mock writes "mock" in every field.
     expect(steady.says).toBeGreaterThan(0);
     expect(steady.chars).toBe(4 * steady.says);
+    // The answers that asked the LLM are timed apart: every team and some of the votes, no quest card.
+    const {team, vote, assassin, ...rest} = steady.llmByPrompt!;
+    expect(rest).toEqual({});
+    expect(team!.n).toBe(steady.msByPrompt!.team!.n);
+    expect(vote!.n).toBeLessThan(steady.msByPrompt!.vote!.n);
+    expect(steady.llmMs!.n).toBe(team!.n + vote!.n + (assassin?.n ?? 0));
+    expect(numbers.players.find((p) => p.player === 'avalon.baseline')!.llmMs).toBeUndefined();
+    expect(reportText(numbers)).toContain(`  the LLM’s, ${steady.llmMs!.n} of them: median `);
   });
 
   it('counts what 阿瓦隆’s LLM player missed: the model down, its moves played without a word', async () => {
@@ -137,6 +146,8 @@ describe('the arena’s smoke, on the mock LLM', () => {
     const [steady] = numbers.players;
     expect(steady).toMatchObject({failures: 0, fallbacks: 0, refused: 0, says: 0});
     expect(steady!.missedBy.TypeError).toBeGreaterThan(0);
+    // One it asked and didn't get is timed with the LLM's too: a late line took its time.
+    expect(steady!.llmMs!.n).toBe(steady!.missedBy.TypeError);
     expect(reportText(numbers)).toMatch(/failed 0, without the LLM (\d+) \(TypeError \1\) · moves/);
   });
 

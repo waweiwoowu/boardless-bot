@@ -43,6 +43,12 @@ export interface PlayerNumbers {
    */
   msByRole?: Record<string, Times>;
   msByPrompt?: Record<string, Times>;
+  /**
+   * The answers that asked the LLM alone, all and by prompt: a player whose code plays most turns at once has a p95 of
+   * next to nothing otherwise (Q86's "in time").
+   */
+  llmMs?: Times;
+  llmByPrompt?: Record<string, Times>;
   usage?: Usage;
   /** The game's own numbers for this player's seats, where the game has some. */
   measures?: Record<string, Measure>;
@@ -86,6 +92,7 @@ type Gathering = PlayerNumbers & {
   all: number[];
   byRoleMs: Map<string, number[]>;
   byPromptMs: Map<string, number[]>;
+  byPromptLlm: Map<string, number[]>;
 };
 
 export function report(records: readonly GameRecord[]): Report {
@@ -123,6 +130,7 @@ export function report(records: readonly GameRecord[]): Report {
           all: [],
           byRoleMs: new Map(),
           byPromptMs: new Map(),
+          byPromptLlm: new Map(),
         };
         players.set(key, p);
       }
@@ -148,6 +156,7 @@ export function report(records: readonly GameRecord[]): Report {
       p.all.push(...s.ms);
       if (result?.role !== undefined) push(p.byRoleMs, result.role, s.ms);
       for (const [key, ms] of Object.entries(s.msByPrompt)) push(p.byPromptMs, key, ms);
+      for (const [key, ms] of Object.entries(s.llmByPrompt)) push(p.byPromptLlm, key, ms);
       const usage = addUsage(p.usage, s.usage);
       if (usage) p.usage = usage;
       const own = measured?.seats[i];
@@ -162,15 +171,17 @@ export function report(records: readonly GameRecord[]): Report {
     commands: commands / n,
     deadlines: deadlines / n,
     ...(Object.keys(measures).length > 0 ? {measures} : {}),
-    players: [...players.values()].map(({all, byRoleMs, byPromptMs, ...p}) => {
+    players: [...players.values()].map(({all, byRoleMs, byPromptMs, byPromptLlm, ...p}) => {
       if (all.length === 0) return p;
       const byRole = timesBy(byRoleMs);
       const byPrompt = timesBy(byPromptMs);
+      const llm = timesBy(byPromptLlm);
       return {
         ...p,
         ms: times(all),
         ...(byRole ? {msByRole: byRole} : {}),
         ...(byPrompt ? {msByPrompt: byPrompt} : {}),
+        ...(llm ? {llmMs: times([...byPromptLlm.values()].flat()), llmByPrompt: llm} : {}),
       };
     }),
   };
@@ -238,6 +249,12 @@ export function reportText(r: Report, failed: readonly string[] = []): string {
         `  an answer: median ${ms(p.ms.median)}, p95 ${ms(p.ms.p95)}, max ${ms(p.ms.max)}`,
         ...(p.msByRole ? [`    by role, median · p95: ${timesLine(p.msByRole)}`] : []),
         ...(p.msByPrompt ? [`    by prompt, median · p95: ${timesLine(p.msByPrompt)}`] : []),
+        ...(p.llmMs && p.llmByPrompt
+          ? [
+              `  the LLM’s, ${num(p.llmMs.n)} of them: median ${ms(p.llmMs.median)}, p95 ${ms(p.llmMs.p95)}, max ${ms(p.llmMs.max)}`,
+              `    by prompt, median · p95: ${timesLine(p.llmByPrompt)}`,
+            ]
+          : []),
       );
     }
     if (p.usage) {

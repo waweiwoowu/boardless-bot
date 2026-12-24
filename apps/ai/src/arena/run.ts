@@ -103,6 +103,8 @@ export interface SeatRecord {
   ms: number[];
   /** The same times by the key of the prompt each answer was for. */
   msByPrompt: Record<string, number[]>;
+  /** Of those, the answers that asked the LLM, whether or not it came: the others are code, at once. */
+  llmByPrompt: Record<string, number[]>;
   usage?: Usage;
 }
 
@@ -379,6 +381,7 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
     chars: 0,
     ms: [],
     msByPrompt: {},
+    llmByPrompt: {},
   }));
   const news = new Map<Seat, News[]>();
   const turns = new Map<Seat, Turn>();
@@ -510,9 +513,11 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
     news.delete(seat);
     const started = performance.now();
     let answer: ActResponse;
+    let asksLlm: boolean;
     try {
       const got = await players.act(request);
       answer = got.answer;
+      asksLlm = got.usage !== undefined || got.missed !== undefined;
       record.usage = addUsage(record.usage, got.usage);
       if (got.missed !== undefined) {
         record.missedBy[got.missed] = (record.missedBy[got.missed] ?? 0) + 1;
@@ -529,7 +534,9 @@ export async function playGame(game: ArenaGame): Promise<GameRecord> {
     const took = performance.now() - started;
     record.ms.push(took);
     // The arena asks a seat only when the game waits on it: a prompt is always there.
-    (record.msByPrompt[promptWaiting(request)?.key ?? 'news'] ??= []).push(took);
+    const key = promptWaiting(request)?.key ?? 'news';
+    (record.msByPrompt[key] ??= []).push(took);
+    if (asksLlm) (record.llmByPrompt[key] ??= []).push(took);
     if (answer.say !== undefined && request.talk && relay(seat, request.talk.channel, answer.say)) {
       record.says += 1;
       record.chars += [...answer.say].length;
