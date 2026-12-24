@@ -80,7 +80,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   this test runs when `apps/ai` changes ([09 N3](../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
 - **It listens on `127.0.0.1` in dev and on every interface in the container:** compose publishes its `/health` on
   `127.0.0.1:18092` (prod) or `:18093` (staging), and the bot reaches it on compose's network at
-  `http://boardless-ai:8091`, which compose pins. Check: the image's boot in CI (`.github/scripts/image.sh`).
+  `http://boardless-ai:8091`, which compose pins. Check: the image's boot in CI (`.github/scripts/image.sh`). The
+  owner's pull requests don't get it, and `land check` starts both images on one localhost, so there a miss shows first
+  in [the staging rehearsal](../../docs/deployment.md#rehearse-on-staging-first).
 
 ### Answering a seat (`service.ts`, `server.ts`)
 
@@ -207,9 +209,9 @@ pnpm --filter ai arena -- --game avalon --mix "steady:4 baseline:3" --llm openai
 ## Gotchas
 
 - **The Dockerfile's `base` and `builder` stages are the bot's, line for line:** built one after the other, the second
-  reuses the first's layers. Keep them equal (CI warns when they drift): a new workspace package adds its manifest to
-  both. The runner copies the `dist/` of each package the service imports, and a new one needs its `COPY`; CI boots the
-  image to catch a miss.
+  reuses the first's layers. Keep them equal (`ci-plan.test.mjs` fails when they differ): a new workspace package adds
+  its manifest to both. The runner copies the `dist/` of each package the service imports, and a new one needs its
+  `COPY`; `land check` and CI start the image to catch a miss.
 - **The prompt files are `.txt`, and the runner copies `apps/ai/prompts`:** a `.md` there would be left out by
   `.dockerignore` and by CI's `paths`, and a test that reads it wouldn't run.
 - **Ask for a seat as an integer, never a string enum:** asked for `"3"`, the fallback server (`.149`) wrote whitespace

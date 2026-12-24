@@ -73,7 +73,7 @@ append events → commit), and messages go out **afterwards** through an outbox;
 | anything else in the bot | the folder of its kind ([the layer map](apps/bot/AGENTS.md#layer-map-after-n3)) |
 | a role picture | `art/<game>/roles/<role>/` |
 | repo tooling | `scripts/<purpose>/` (`.ts` typechecked; `.mjs` for what runs before `pnpm install`) |
-| CI | `.github/` |
+| CI, or a new check | `.github/`, and [`land`'s gate](docs/development.md#ci), or the owner's pull requests never run it |
 | a design or a plan | `.tasks/analysis/<date>_<slug>/` |
 
 **Words** (03 §3): **the bot** is the Telegram process, never a player. A **player** fills a seat; a **person** is a
@@ -92,8 +92,8 @@ pnpm typecheck        # tsc across workspaces, tests and scripts/ included
 pnpm -r test          # every package's vitest suite (pnpm test is the same)
 pnpm --filter bot exec vitest run test/<file>.test.ts   # one test file
 pnpm --filter bot exec vitest run -t "<test name>"      # tests matching a name
-pnpm format           # prettier --write .   (pnpm format:check = --check ., what CI runs)
-pnpm docs:check       # the Markdown's links, anchors and cited headings (local only: CI doesn't run it)
+pnpm format           # prettier --write .   (pnpm format:check = --check ., what the gate runs)
+pnpm docs:check       # the Markdown's links, anchors and cited headings (in the gate; CI doesn't run it)
 pnpm dev              # the bot in watch mode on the test bot (scripts\dev\dev.bat checks .env and builds first)
 pnpm ai:dev           # the AI service in watch mode, on .env.ai (N7; the bot finds it with AI_SERVICE_URL)
 pnpm --filter ai arena -- --game werewolf   # AI players in whole games, no bot (its options: apps/ai/AGENTS.md)
@@ -111,13 +111,19 @@ everything else is LF.
 ignored on purpose (Prettier would pad every table). If `format:check` names a file you didn't touch, its copy has CRLF
 endings: `pnpm format` fixes it.
 
-**The gate** is **build + typecheck + test + Prettier** (no ESLint), plus **`pnpm docs:check`**, which CI doesn't run:
-run it all locally before pushing. **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request
-and push to `main` and boots both images (the bot's without a token, the AI service's without an LLM, the one reaching
-the other) to check each `/health`; its job, `verify`, runs only what the
-changed files can affect (`.github/scripts/ci-plan.mjs`: docs start no run, but `docs/role-art.md` and `art/` do) and
-doesn't check again a merge whose tree its pull request's run verified, so wait for that run before merging
-([docs/development.md](docs/development.md#ci)).
+**The gate** is **build + typecheck + test + Prettier** (no ESLint), plus **`pnpm docs:check`**. It is green before a
+branch is pushed ([docs/development.md](docs/development.md#ci)):
+
+- **The owner's branches: `land check`**, on the owner's PC. With everything committed,
+  `node ../dev-kit/land/land.mjs check` runs the whole gate on the branch merged into GitHub's
+  newest `main`, in a clean Linux container, and builds and starts both images (the bot's without a token, the AI
+  service's without an LLM, the one reaching the other), in about a minute. Its last line, `PASS`, goes in the pull
+  request, which gets no run on GitHub.
+- **Anyone else's: the gate's commands, then CI** ([`ci.yml`](.github/workflows/ci.yml)) on the pull request: its job,
+  `verify`, runs only what the changed files can affect (`.github/scripts/ci-plan.mjs`: docs start no run, but
+  `docs/role-art.md` and `art/` do), never `pnpm docs:check`, and boots both images.
+
+Nothing runs on GitHub after a merge.
 
 ## Environments
 
@@ -153,18 +159,20 @@ branches cut from an up-to-date `main`.
   `telegram`, `bot`, `dev`, `scripts`, `analysis`, `release`, `deps`, `guides` (the `AGENTS.md` and `CLAUDE.md` files),
   `agent` (`.claude/`), and for 0.2.0's AI players `ai`, `ai-protocol`, `llm`, `art`.
 - **Pull requests:** to `main`, with the template, reviewed by a person (the other contributor; the owner while they work
-  alone) and merged by its author, a person, after a green `verify`: a merge commit, never a squash or a rebase (GitHub
-  has both switched off here), so each phase's commits stay readable ([CONTRIBUTING.md](CONTRIBUTING.md)).
+  alone) and merged by its author, a person, after `land check`'s `PASS` (the owner's) or a green `verify` (anyone
+  else's): a merge commit, never a squash or a rebase (GitHub has both switched off here), so each phase's commits stay
+  readable ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ### What a session may do with git: the standing grant
 
 A session **may always** work on a branch of its own: create it from an up-to-date `main`, commit on it, merge its own
-sub-branches into it, and push it when it hands over and after the changes a review asks for. It needs no permission in
-the prompt. It may **never**: commit to, merge into or push `main` (its one move there is `git pull --ff-only`); create
-or push a tag; publish a GitHub release; merge a pull request; force-push; skip a hook; amend a pushed commit; rewrite
-history; delete a remote branch; change a setting on GitHub; deploy (`scripts\deploy\`, `docker compose`); or commit a
-secret (`.env*`, a token, `data/`). Those stay with people even when a prompt asks for one — a pull request's author
-merges it, the rest is the owner's ([CONTRIBUTING.md](CONTRIBUTING.md)) — and the session prints the command for them.
+sub-branches into it, push it and open its pull request when it hands over, and push again after the changes a review
+asks for. It needs no permission in the prompt. It may **never**: commit to, merge into or push `main` (its one move
+there is `git pull --ff-only`); create or push a tag; publish a GitHub release; merge a pull request; force-push; skip a
+hook; amend a pushed commit; rewrite history; delete a remote branch; change a setting on GitHub; deploy
+(`scripts\deploy\`, `docker compose`); or commit a secret (`.env*`, a token, `data/`). Those stay with people even when
+a prompt asks for one — a pull request's author merges it, the rest is the owner's
+([CONTRIBUTING.md](CONTRIBUTING.md)) — and the session prints the command for them.
 In Claude Code the git guard and `.claude/settings.json`'s deny rules block them
 ([docs/development.md](docs/development.md#the-git-guard)); neither is a lock: the reviewer is the last word.
 
@@ -188,15 +196,15 @@ In Claude Code the git guard and `.claude/settings.json`'s deny rules block them
    if something it says changed, a phase's line in `docs/history.md`, and every doc or guide the change made wrong.
 6. **Ends every turn** with the live state (the branch, its commits ahead of `origin/main`, anything uncommitted) and
    what the person it works for does next, as numbered steps, the last one the next prompt.
-7. **Hands over** a finished branch: `git fetch origin`, and if `origin/main` moved, merges it in and runs the gate
-   again; pushes it (`git push -u origin <branch>`); prints the pull request's title and description in two fenced
-   blocks, the description with plain paths, not relative links (a pull request doesn't resolve them); saves the
-   description to a file; and gives the one command that opens the pull request, `gh pr create --base main --head
-   <branch> --title "…" --body-file <the file's full path>`. People then review, merge and deploy.
+7. **Hands over** a finished branch: runs [the gate](#build--test--format) on it once more (on the owner's PC
+   `land check`, which merges it into the newest `main` by itself; elsewhere the commands, with `origin/main` merged in
+   if it moved); once it is green, pushes the branch (`git push -u origin <branch>`) and opens the pull request:
+   `gh pr create --base main --head <branch> --title "…" --body-file <file>`, the description a file in its scratchpad,
+   with plain paths, not relative links (a pull request doesn't resolve them). People then review, merge and deploy.
 
-A pull request's description has the template's five parts: **summary; commits; verification** (what ran, what did
-not and why); **what the deploy needs** (a migration, an env key, an image, or nothing); **what is left**. A session's
-commits keep their `Co-Authored-By` trailer.
+A pull request's description has the template's five parts: **summary; commits; verification** (`land check`'s last
+line, what else ran, what did not and why); **what the deploy needs** (a migration, an env key, an image, or nothing);
+**what is left**. A session's commits keep their `Co-Authored-By` trailer.
 
 ## Versioning & releases
 
@@ -272,14 +280,15 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
   prod, behind two independent guards (`buildCore` doesn't build them, `loadConfig` refuses `DEV_FAKE_PLAYERS=true`);
   a game honours them only through its contract. A person's role is never on another chat's screen, dev or not.
 - **A test that reads a file outside its own package is registered in CI's planner** (`TEST_INPUTS` in
-  `.github/scripts/ci-plan.mjs`), and Markdown a test reads is let back into `ci.yml`'s `paths` filters. Why: CI tests
+  `.github/scripts/ci-plan.mjs`), and Markdown a test reads is let back into `ci.yml`'s `paths` filter. Why: CI tests
   a change's packages and their dependents, from the manifests; nothing else tells it that `role-art.test.ts` reads
   `art/` and `docs/role-art.md`, so unregistered, the test doesn't run when only that file changes.
 - **The Node is pinned to the patch, in three places that move together**
   ([20261030_runtime-cves](.tasks/analysis/20261030_runtime-cves/00_overview.md)): `.nvmrc` (CI's), the `FROM` lines
   of both Dockerfiles, `apps/bot/Dockerfile`'s and `apps/ai/Dockerfile`'s (`node:24.22.2-trixie-slim`, two each), and
   `engines` in `package.json` when the minimum moves (`>=24.22.1`; `.npmrc`'s `engine-strict` makes pnpm refuse an
-  older Node). Check: CI's image boot fails when either image's `/health` says a `node` other than `.nvmrc`'s. Bump the pin at each Node security release; never install "the LTS"
+  older Node). Check: `land check` and CI start both images and fail when a `/health` says a `node` other than
+  `.nvmrc`'s. Bump the pin at each Node security release; never install "the LTS"
   ([docs/development.md](docs/development.md)). The launchers build with `--pull`: a copy of a tag in the local image
   store beats Docker Hub's.
 - **Role pictures: the folder is the role** (`art/<game>/roles/<role>/`; [docs/role-art.md](docs/role-art.md)). Check:

@@ -10,7 +10,7 @@ each app's and package's guide loads when a session reads or edits a file there.
 ## Working in a session
 
 - **A phase's prompt is one line:** `proceed with <phase> in <plan file>`. That is the whole instruction: branching,
-  committing and pushing the session's own branch need no more permission
+  committing, pushing the session's own branch and opening its pull request need no more permission
   ([`AGENTS.md`, the standing grant](AGENTS.md#git-workflow)).
 - **Start from the remote** (the grant's step 2). The session-start git snapshot is stale: live output wins.
 - **End every turn with the live state and the next steps:** the branch, its commits ahead of `origin/main` and anything
@@ -18,8 +18,9 @@ each app's and package's guide loads when a session reads or edits a file there.
 - **A block by the git guard is a reason to stop and ask**, never to spell the command another way. It errs toward
   blocking: a `git switch` and a commit in one command count as on `main`, so switch in one call and commit in the next.
 - **`release vX.Y.Z`** (or `release vX.Y.Z-alpha.N`) →
-  [docs/releasing.md](docs/releasing.md#the-procedure-release-vxyz): the file edits on `chore/release-vX.Y.Z`, committed
-  and pushed; the merge, the tag, the GitHub release and the deploy stay the owner's.
+  [docs/releasing.md](docs/releasing.md#the-procedure-release-vxyz): the file edits on `chore/release-vX.Y.Z`,
+  committed, checked and opened as a pull request; the merge, the tag, the GitHub release and the deploy stay the
+  owner's.
 - **`/analysis`** (`.claude/skills/analysis/`) starts or updates an analysis folder and publishes its page. Personal
   notes go in `CLAUDE.local.md`, personal settings in `.claude/settings.local.json` (both git-ignored).
 
