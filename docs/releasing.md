@@ -25,8 +25,16 @@ deploy stay the owner's.
 ## Current release and the cycle
 
 Which release is current, the open cycle and what runs in prod: **[status.md](status.md)**, which a release's step 6
-updates. The tables record each cycle's tags. `0.2.0` was opened on 2026-11-03 (step C, PR #36), every `package.json`
-reading `0.2.0` through its pre-releases (Q80, [the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)):
+updates. The tables record each cycle's tags. **`0.3.0` is open** since 2026-12-25 (step C), every `package.json` reading
+`0.3.0` through its pre-releases. Its scope is not chosen yet; its plan then names the milestones here:
+
+| Tag | Milestone | Plan phase |
+|---|---|---|
+| `v0.3.0-alpha.1`… | The end of each phase of its plan | not planned yet |
+| `v0.3.0` | The scope the owner chooses, after a staging rehearsal of both images | — |
+
+`0.2.0`'s tags. It was opened on 2026-11-03 (step C, PR #36), every `package.json` reading `0.2.0` through its
+pre-releases (Q80, [the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)):
 
 | Tag | Milestone | Plan phase |
 |---|---|---|

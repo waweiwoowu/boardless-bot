@@ -1,6 +1,6 @@
 {
   "name": "@boardless/engine",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "The game framework: the GameModule and GameUi contracts, the seeded RNG, UI and seat helpers, the test kit, and the dev-only toy game.",
   "type": "module",

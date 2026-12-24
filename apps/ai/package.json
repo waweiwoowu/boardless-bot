@@ -1,6 +1,6 @@
 {
   "name": "ai",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "The AI service: plays the bot's AI seats over @boardless/ai-protocol — the AI profiles, /v1/act, /health, the LLM providers, the arena.",
   "type": "module",

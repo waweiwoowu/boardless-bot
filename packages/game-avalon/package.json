@@ -1,6 +1,6 @@
 {
   "name": "@boardless/game-avalon",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "阿瓦隆 (The Resistance: Avalon): the rules as a pure decider, the views and prompts, and the 繁體中文/English screens.",
   "type": "module",

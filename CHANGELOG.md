@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+Heading for `0.3.0` (opened 2026-12-25): every `package.json` reads `0.3.0` from here on; its scope is not chosen yet.
+
 ## [0.2.0] - 2026-12-25
 
 **AI players at an online table, one for each game.** A host seats them from 🤖 AI 玩家; they run in a service of their
