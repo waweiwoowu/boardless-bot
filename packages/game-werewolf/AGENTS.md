@@ -110,8 +110,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   deadlines and ⏭️.
 - **A host's night skip is told at dawn without its seats** (the view's `hostSkips`: "⏭️ 房主略過了夜晚"), and its
   question says what it does: a pick made stands; the witch still gets her turn.
-- **With decoys off (online), the log's tap lines show who acts at night:** the owner turns 🌙 夜晚大家都點 on at an
-  online table they play at (Q19; off stays the online default).
+- **With decoys off (online), the log's tap lines show which people act at night:** the owner turns 🌙 夜晚大家都點 on
+  at an online table they play at with other people (Q19; off stays the online default). AI seats have no line at
+  night, decoys or not ([the bot's `ai/`](../../apps/bot/src/ai/AGENTS.md#asking-ai-seats-playersts)).
 - **A night death's cause is hidden until the end** (06 §4): views carry the seats, `cause: null`; the poisoned hunter
   learns he can't shoot in his own popup only.
 - **A 同守同救 death is told** in `nightActions`, and the guard's and the witch's 👁 say the rule while it can bite

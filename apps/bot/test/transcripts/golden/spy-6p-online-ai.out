@@ -636,27 +636,19 @@ boardless[1 小明]> :wait 10
   · [game] 1000 g1 seat:2 -> VoteCast
   · [game] 1000 g1 seat:2 -> VoteConfirmed
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 2 told the news (step 13)
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 2 answered in 0 ms
   · [game] 1000 g1 seat:1 -> VoteCast
   · [game] 1000 g1 seat:1 -> VoteConfirmed
-  · [ai] 1000 g1 seat 1 told the news (step 13)
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 1 answered in 0 ms
   · [game] 1000 g1 seat:3 -> VoteCast
   · [game] 1000 g1 seat:3 -> VoteConfirmed
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 3 told the news (step 13)
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 3 answered in 0 ms
   · [game] 1000 g1 seat:4 -> VoteCast
   · [game] 1000 g1 seat:4 -> VoteConfirmed
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 4 told the news (step 13)
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 4 answered in 0 ms
 (10 s later)
 boardless[1 小明]> :tap 1 🤖
   · [game] 1000 g1 seat:6 -> VoteCast
@@ -932,6 +924,7 @@ boardless[1 小明]> :tap 3 🤖
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:6 -> VoteConfirmed, VotesRevealed, GameOver
   · [game] 1000 g1 over: spies_out
+  · [ai] 1000 g1 AI seats: 14 asked, the slowest answer in 0 ms, 0 past the think time; fallback turns: 0; 4 told the news, 0 without an answer
   💬 toast: ✅ 已確定
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
