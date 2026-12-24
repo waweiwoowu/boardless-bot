@@ -362,7 +362,12 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   ([records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-steady-v2.md)); 1,225 tests.
 - **The AI log's role tells** (2026-12-24, `fix/ai-log-role-tells`): version 2's live check on staging played clean (150
   answers, none failed) but its logs named the witch and the wolves by times, tokens and who was asked; both processes
-  now keep that to one line at the game's end; 1,234 tests.
+  now keep that to one line at the game's end; 1,234 tests. Merged as PR #80.
+- **`werewolf.steady` version 2's live check** (2026-12-24, staging, the owner alone with eight `werewolf.steady@2`
+  seats): passed on a game with that fix — 48 answers, none failed, a p95 of 5.7 s, no line naming an AI seat between
+  nightfall and dawn
+  ([record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-steady-v2-live-check.md)). The
+  owner read **Q86** as cleared the same day, the wolf's half by its side's wins. **Next, then:** `prod`.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
