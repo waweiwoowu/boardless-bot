@@ -233,8 +233,9 @@ The bot asks the service for its profiles at boot, and logs `[ai] profiles: N of
 nobody sees 🤖, and `/health`'s `ai` says `profiles: 0`. `/admin` shows whether the service answers, the
 AI seats against `AI_MAX_SEATS` and each profile's results by role; **`/admin ai off`** stops every request at once,
 its seats played by their fallback, until `/admin ai on` or the next restart. The service down or restarting never
-fails the bot's `/health` (its seats fall back, and play on once it answers again); the service's own log says ids,
-profiles, times and tokens. Neither log says what a seat saw, picked or said
+fails the bot's `/health` (its seats fall back, and play on once it answers again). Each log sums a game's AI seats up
+at its end (the bot's `[ai] … AI seats: …`, the service's `[end] …`: answers, times, tokens, failures, fallback turns);
+neither says what a seat saw, picked or said, nor, while a game runs, anything that tells its role
 ([configuration](configuration.md#the-ai-service-020)).
 
 **Staging's AI check** (each release from `v0.2.0-alpha.2`): an online 誰是臥底 with two people and four AI seats, an

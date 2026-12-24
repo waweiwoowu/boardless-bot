@@ -275,8 +275,9 @@ wolves, in `packages/game-werewolf/assets/roles/`). Adding pictures: [role-art.m
   say a role (a wolf's tie, the witch's wait, a /boom or /duel without the role) isn't logged, a typed /boom or
   /duel shows as "(command at a playing table)", opening ⚡ 發動技能 is "seat 3 → AbilityOpened" for anyone, and an aim
   at a death step is "seat 5 → Aimed" for anyone; the host's 🔔 at night logs no count. With 夜晚大家都點 off (online), only the players who act have a night
-  prompt, so the owner reading the logs could tell who acted at night: **at a table the owner plays at online, turn
-  🌙 夜晚大家都點 on** (the owner's decision, Q19 — off stays the online default).
+  prompt, so the owner reading the logs could tell which people acted at night: **at a table the owner plays at online
+  with other people, turn 🌙 夜晚大家都點 on** (the owner's decision, Q19 — off stays the online default). An AI
+  player's night leaves no line at all, on or off: what the log says of the AI players' night comes at the game's end.
 
 ## Commands at a Werewolf table
 

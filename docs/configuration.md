@@ -158,7 +158,10 @@ for its profiles at boot and every 5 minutes after (30 s after a failure), and l
 (`[ai] profiles: 3 offered here (spy.steady@2 …)`). **The owner's switch:** `/admin ai off` (or 🤖 關掉 AI 玩家 on
 `/admin`) stops every request at once — a seat the game waits on falls back, and no host can seat one more — until
 `/admin ai on` or a restart (it lives in memory, like maintenance mode). **The log** says when a seat was asked and
-answered, `[ai] 4821 g37 seat 3 asked (step 12)` and `answered in 812 ms`, never what it saw, picked or said.
+answered, `[ai] 4821 g37 seat 3 asked (step 12)` and `answered in 812 ms`, never what it saw, picked or said; nothing
+of it at Werewolf's night, where being asked would tell its role. One line at the game's end has the totals, the
+night's too: `[ai] 4821 g37 AI seats: 84 asked, the slowest answer in 6519 ms, 0 past the think time; fallback turns: 0;
+150 told the news, 0 without an answer`.
 
 ### The AI service (0.2.0)
 
@@ -192,8 +195,11 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 **Its `/health`** answers JSON — `protocol`, `status`, `version`, `revision`, `node` (CI's image boot checks it against
 `.nvmrc`, as the bot's), `appEnv`, `games` (the games it remembers), `provider` (absent: no LLM), and `llms` (each
 model and whether it answered at the last probe, once a minute) — always with **200**: `status` is `degraded` while a
-configured LLM answers on no endpoint, and the profiles that need none still play. **Its log** says ids, profiles,
-times and tokens (`[act] <id> spy.baseline: answered in 3 ms`), never a view, a move, the LLM's words or a role.
+configured LLM answers on no endpoint, and the profiles that need none still play. **Its log** has one line a profile at
+each game's end: how many answers, how many the LLM gave, their times and tokens, the failures by reason
+(`[end] 37-my0rkp6q spy.steady: 46 answered (23 by the LLM: median 2983 ms, …), 0 failed, 0 cancelled`); never a view, a
+move, the LLM's words or a role. A single answer's line (`[act] …`) is dev's only, since its time and tokens can tell a
+role; a failing LLM server is logged at once.
 
 ## `/health`
 
