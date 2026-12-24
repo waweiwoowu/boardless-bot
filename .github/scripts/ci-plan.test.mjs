@@ -436,12 +436,11 @@ describe('the workspace and ci.yml', () => {
     for (const input of TEST_INPUTS)
       for (const reader of input.readers) assert.ok(names.has(reader), reader);
   });
-  it('filters docs exactly as WORKFLOW_PATHS, on both events', () => {
+  it('filters docs exactly as WORKFLOW_PATHS, on pull requests', () => {
     const lists = [...workflow.matchAll(/^\s*paths:\s*(\[.*\])\s*$/gm)].map((m) =>
       JSON.parse(m[1].replace(/'/g, '"')),
     );
-    assert.equal(lists.length, 2);
-    for (const list of lists) assert.deepEqual(list, WORKFLOW_PATHS);
+    assert.deepEqual(lists, [WORKFLOW_PATHS]);
   });
   it('reads no plan output the planner doesn’t write', () => {
     const used = new Set([...workflow.matchAll(/steps\.plan\.outputs\.(\w+)/g)].map((m) => m[1]));

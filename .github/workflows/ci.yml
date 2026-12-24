@@ -1,55 +1,53 @@
-# CI: one job, `verify`, whose first step plans the run from the files it changes (.github/scripts/ci-plan.mjs) and
-# whose other steps run only what the plan asks for: the prod images' builds (the bot's and the AI service's, in the
-# background) and boot, the install, build, typecheck, tests and Prettier. Nothing here needs a secret: no bot token,
-# no LLM, no push to any registry.
+# CI, for other people's pull requests and by hand: one job, `verify`, whose first step plans the run from the files it
+# changes (.github/scripts/ci-plan.mjs) and whose other steps run only what the plan asks for: the prod images' builds
+# (the bot's and the AI service's, in the background) and boot, the install, build, typecheck, tests and Prettier.
+# Nothing here needs a secret: no bot token, no LLM, no push to any registry.
+# The owner's pull requests are checked on the owner's PC instead, since 2026-12-24, so they spend no Actions minutes:
+# `land check` (docs/development.md, CI) merges the branch into GitHub's newest main in a copy of its own and runs
+# every check below on the result, whatever the change, the build and boot of both images included. It runs a list of
+# its own, not this file: a check added here goes in that list too (in dev-kit: land/gates/boardless-bot.sh, or the
+# .mjs beside it for a question to a booted image).
+# Nothing runs after a merge: of 58 such runs, 2026-10-02 to 12-24, three failed, all on one flaky test. main gets a
+# full check before each tag instead, `land check main` (docs/releasing.md).
 # The repo is private, so every Actions minute counts against the account's monthly allowance, and GitHub bills each
 # job rounded up to a whole minute: one job instead of three saves a minute or two on every run. The planner fails
 # open: a manual run, no diff, an unknown file, a git error or a crash all mean "check everything". What each changed
 # file costs, and why: .tasks/analysis/20261102_ci-actions-minutes/05_target-design.md.
-# Pure docs start no run at all (the `paths` filters). Two Markdown paths are code: role-art.test.ts reads
+# Pure docs start no run at all (the `paths` filter). Two Markdown paths are code: role-art.test.ts reads
 # docs/role-art.md and art/ (its README, CREDITS and folders).
 # No check can be required: GitHub Free can't protect a private repository's branch (the API answers 403), so a
-# workflow that doesn't start leaves nothing waiting. If checks ever become required, remove both `paths` filters: a
+# workflow that doesn't start leaves nothing waiting. If checks ever become required, remove the `paths` filter: a
 # required check whose workflow never starts stays "Expected" forever.
 name: CI
 
-# Later patterns win: docs are left out, then the two docs a test reads are let back in. Both lists must equal
+# Later patterns win: docs are left out, then the two docs a test reads are let back in. The list must equal
 # WORKFLOW_PATHS in ci-plan.mjs (its test checks).
 on:
   pull_request:
-    paths: ['**', '!**/*.md', '!.tasks/**', 'docs/role-art.md', 'art/**']
-  push:
-    branches: [main]
     paths: ['**', '!**/*.md', '!.tasks/**', 'docs/role-art.md', 'art/**']
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A new push to a PR cancels its older run. Push runs are grouped by commit, so none waits behind or cancels another:
-# in one shared group GitHub keeps a single pending run and cancels the one before it, and each push run checks only
-# what its own push changed.
+# A new push to a PR cancels its older run. A manual run is grouped by its commit, so it cancels no PR's run.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
   verify:
+    # Not the owner's pull requests: `land check` has checked them (the top of this file). A skipped job bills nothing.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login != github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 10 # a full run takes ~2.5 minutes: a hung step bills no more than this
-    permissions:
-      contents: read
-      actions: read # the planner looks up whether a merge's tree was verified on its PR
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2 # a PR's test merge with its base, a merge with its first parent (the planner fetches `before`)
+          fetch-depth: 2 # a PR's test merge and the base it merged into, which the planner compares
 
-      # On a merge it first asks whether the PR's run verified this very tree (the last two steps): then it skips.
       - id: plan
         name: Plan the run
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/ci-plan.mjs
 
       # Started before the install so that the builds overlap the Node checks; "Finish the images" waits for them.
@@ -96,23 +94,3 @@ jobs:
       - name: Finish the images, boot them and read both /health
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}
         run: bash .github/scripts/image.sh finish
-
-      # Last, and only when everything before passed: this PR run verified its tree, GitHub's test merge of the PR into
-      # its base. If the base doesn't move before the merge, the merge commit has the same tree, and the merge's run
-      # finds this artifact and checks nothing more. Not actions/cache: a PR's cache is scoped to its merge ref, which
-      # main can't read. overwrite: a re-run attempt of this run uploads it again.
-      - id: tree
-        name: Name the verified tree
-        if: github.event_name == 'pull_request'
-        run: |
-          echo "hash=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
-          echo "$GITHUB_SHA" > "$RUNNER_TEMP/verified-tree.txt"
-      - name: Record the verified tree
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v7
-        with:
-          name: verified-tree-${{ steps.tree.outputs.hash }}
-          path: ${{ runner.temp }}/verified-tree.txt
-          retention-days: 14
-          compression-level: 0
-          overwrite: true
