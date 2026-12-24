@@ -1,11 +1,11 @@
+import {failsNeeded, isEvil, type AvalonView} from '@boardless/game-avalon';
 import {TEAM_OF, type SpyView} from '@boardless/game-spy';
 import {isWolf, ROLE_DEFS, type WerewolfView} from '@boardless/game-werewolf';
 import type {GameRecord} from './run.js';
 
 /**
  * A game's own numbers in the arena's report (0.2.0's 04 §12), read from each game's record — its omniscient view at
- * the end, every role told — per seat and per game. 誰是臥底's first (N8), then 狼人殺's; Avalon's come with its
- * player.
+ * the end, every role told — per seat and per game. 誰是臥底's first (N8), then 狼人殺's and 阿瓦隆's.
  */
 
 /** A count out of a whole: `n` of `of` (a rate), or a sum over `of` games (a mean, `mean: true`). */
@@ -163,9 +163,63 @@ export function werewolfMeasures(record: GameRecord): GameMeasures {
   };
 }
 
+/**
+ * 阿瓦隆 (N8): how often a good seat's vote was right — for a team that couldn't fail, against one that could — and an
+ * evil one's for its side; how often a good leader's team couldn't fail; whether the Assassin found Merlin, counted
+ * for both seats. A team can fail with as many evil players on it as the quest needs Fails. A quest's fifth proposal
+ * isn't counted among the votes: good approves whatever it is, or evil wins. Per game: the quests good won, the
+ * teams sent that could fail, and the proposals.
+ */
+export function avalonMeasures(record: GameRecord): GameMeasures {
+  const view = record.final as AvalonView;
+  const roles = view.roles ?? [];
+  const evil = (seat: number): boolean => {
+    const role = roles[seat - 1];
+    return role !== undefined && isEvil(role);
+  };
+  const canFail = (team: readonly number[], round: number): boolean =>
+    team.filter(evil).length >= failsNeeded(view.players, round);
+  const seats = record.seats.map(() => ({})) as Array<Record<string, Measure>>;
+  const add = (seat: number, key: string, hit: boolean): void => {
+    const m = seats[seat - 1];
+    if (!m) return;
+    const sum = (m[key] ??= rate(0, 0));
+    sum.of += 1;
+    if (hit) sum.n += 1;
+  };
+  for (const p of view.proposals) {
+    const bad = canFail(p.team, p.round);
+    if (!evil(p.leader)) add(p.leader, 'good leaders’ teams that couldn’t fail', !bad);
+    if (p.attempt >= 5) continue;
+    (p.votes ?? []).forEach((vote, i) => {
+      if (vote === null) return;
+      if (evil(i + 1)) add(i + 1, 'evil votes for its side', vote === bad);
+      else add(i + 1, 'good votes that were right', vote !== bad);
+    });
+  }
+  const call = view.assassination;
+  if (call) {
+    add(roles.indexOf('merlin') + 1, 'Merlin found by the Assassin', call.hit);
+    add(call.assassin, 'the Assassin’s hits on Merlin', call.hit);
+  }
+  return {
+    game: {
+      'quests won by good': rate(view.quests.filter((q) => q.success).length, view.quests.length),
+      'teams sent that could fail': rate(
+        view.quests.filter((q) => canFail(q.team, q.round)).length,
+        view.quests.length,
+      ),
+      proposals: {n: view.proposals.length, of: 1, mean: true},
+      'the Assassin’s hits on Merlin': rate(call?.hit ? 1 : 0, call ? 1 : 0),
+    },
+    seats,
+  };
+}
+
 /** Each game's own numbers, by its id. */
 export const MEASURES: Readonly<Record<string, (record: GameRecord) => GameMeasures>> = {
   spy: spyMeasures,
+  avalon: avalonMeasures,
   werewolf: werewolfMeasures,
 };
 

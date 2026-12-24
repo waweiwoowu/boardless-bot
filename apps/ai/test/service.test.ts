@@ -131,6 +131,19 @@ describe('AiService: its log outside dev names no seat (04 §8)', () => {
     }
   });
 
+  it('counts apart an answer whose player went on without the LLM: its name, never what it said', async () => {
+    const player: AiPlayer = {act: () => ({moves: [], missed: 'TimeoutError'})};
+    const {service, lines} = serviceWith(player, {appEnv: 'prod'});
+    for (const step of [1, 2]) await service.act(toyRequest({step}));
+    service.end(end('g1'));
+    expect(lines[0]).toBe(
+      '[end] g1 toy.scripted: 2 answered, 2 played without the LLM (TimeoutError 2), 0 failed, 0 cancelled',
+    );
+    const dev = serviceWith(player);
+    await dev.service.act(toyRequest());
+    expect(dev.lines[0]).toMatch(/: answered in \d+ ms, without the LLM \(TimeoutError\)$/);
+  });
+
   it('keeps one game’s totals from another’s, and drops those of a game it forgot', async () => {
     let now = 0;
     const {service, lines} = serviceWith(roles, {appEnv: 'prod', now: () => now});

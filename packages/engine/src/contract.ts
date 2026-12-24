@@ -303,7 +303,7 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   remove?(state: State, seat: Seat): Action | undefined;
   /**
    * Whether whom the game awaits is a secret now (Werewolf's night: who still has a move to make would say who has a
-   * role). Then the host's board keeps 🔔 and ⏭️ for the whole phase, whoever is awaited; 🔔 answers without a
+   * role; Avalon's assassination: it is the Assassin). Then the host's board keeps 🔔 and ⏭️ for the whole phase, whoever is awaited; 🔔 answers without a
    * count; and a ⏭️ with nothing left to skip looks like one that skipped (the review before P6, F2). `awaited` still
    * tells the runtime whom a reminder goes to. Default: never.
    */

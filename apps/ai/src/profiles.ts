@@ -2,6 +2,7 @@ import {Profile} from '@boardless/ai-protocol';
 import type {AppEnv} from '@boardless/llm';
 import type {CatalogEntry} from './core/player.js';
 import {AVALON_BASELINE} from './games/avalon/baseline.js';
+import {avalonSteady} from './games/avalon/llm.js';
 import {SPY_BASELINE} from './games/spy/baseline.js';
 import {spySteady} from './games/spy/llm.js';
 import {WEREWOLF_BASELINE} from './games/werewolf/baseline.js';
@@ -16,6 +17,7 @@ export const PROFILES: CatalogEntry[] = [
   SPY_BASELINE,
   spySteady(),
   AVALON_BASELINE,
+  avalonSteady(),
   WEREWOLF_BASELINE,
   werewolfSteady(),
 ];

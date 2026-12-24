@@ -1293,6 +1293,9 @@ export const avalonRules: GameModule<
   deadlines,
   skip,
   awaited,
+  // Who names Merlin is a secret inside the evil team until the end: the host's 🔔 counts nobody then, and an AI seat's
+  // lines in the log stop.
+  waitSecret: (state) => state.stage === 'assassin',
   talk,
   // A departed seat is recorded (Q22): its result isn't counted, and a departed Assassin's call passes on.
   // A game ended early: its record shows every role, as at the end (no winner, so no outcome). Quest cards stay out of

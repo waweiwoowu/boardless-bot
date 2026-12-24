@@ -371,6 +371,17 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
 - **`werewolf.steady` in prod** (2026-12-24, `feat/ai-werewolf-steady-prod`): its environments list `prod`, where it is
   offered beside `spy.steady` with the AI service's LLM; the baselines stay dev and staging's; 1,235 tests. Merged as
   PR #82; it reached prod's players with `v0.2.0-alpha.4`.
+- **N8, 阿瓦隆** (2026-12-24, `feat/ai-avalon-llm`): `avalon.steady`, rules for the team, the vote and the card and
+  the LLM for the talk and the Assassin's pick, in dev and staging. The model that talks is never told the seat's role,
+  and a move waits 12 s at most for its words. The arena gains 阿瓦隆's numbers, the answers played without the LLM and the
+  LLM's own times; the bot's log no longer names an AI Assassin during the assassination. 10,308 answers on prod's
+  model, none failed, 5 moves without their words; better than the baseline on each side at the same tables
+  ([records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-avalon-arena.md)); 1,275 tests.
+- **`avalon.steady`'s live check** (2026-12-24, staging on the branch's build, the owner alone with seven
+  `avalon.steady@1` seats): one online game at eight seats, passed on what the logs show — 460 answers, 64 of them the
+  LLM's, none failed, none late, a p95 of 4.2 s, no line naming an AI seat during the assassination
+  ([record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-avalon-live-check.md)). Played before
+  **Q86** was read on its numbers.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
@@ -452,4 +463,5 @@ service's 79 in nine); **1,163** with the fallback's fix (Werewolf's, the bot's 
 one); **1,193** with its second round (`spy-llm` 7), as tagged `v0.2.0-alpha.3`; **1,224** in 81 with N8's 狼人殺
 (`werewolf-llm` 28 in a new file, the arena's smoke 2, the catalog one); **1,225** with its second round; **1,234** with
 the logs' fix (the service's 3, the bot's 6); **1,235** with `werewolf.steady` in prod (the catalog one), as tagged
-`v0.2.0-alpha.4`.
+`v0.2.0-alpha.4`; **1,275** in 83 with N8's 阿瓦隆 (`avalon-llm` 22 and `avalon-rules` 11 in two new
+files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one each).

@@ -1,7 +1,8 @@
 import type {ActPrompt, ActRequest, Move, Profile} from '@boardless/ai-protocol';
 import type {Rng} from '@boardless/engine';
 import {isWolf, type RoleId, type WerewolfView} from '@boardless/game-werewolf';
-import {addUsage, usageOf, type ChatMessage, type Usage} from '@boardless/llm';
+import {addUsage, type ChatMessage, type Usage} from '@boardless/llm';
+import {askTask, sentences, taskSchema, type Asked, type Field} from '../../core/ask.js';
 import {LlmAnswerError} from '../../core/llm.js';
 import type {AiPlayer, CatalogEntry, Decision, PlayerContext} from '../../core/player.js';
 import {
@@ -100,19 +101,6 @@ export interface WerewolfLlmOptions {
 }
 
 type Task = Exclude<(typeof PROMPT_NAMES)[number], 'system' | 'pk'>;
-
-/** One field of the answer's schema; a seat is an integer, never a string enum (the service's guide, Gotchas). */
-type Field =
-  | {type: 'string'; maxLength?: number}
-  | {type: 'string'; enum: string[]}
-  | {type: 'integer'; enum: number[]};
-
-/** The model's answer to one task, its thinking first, and what it cost. */
-interface Asked {
-  answer: Record<string, unknown>;
-  thinking: string;
-  usage?: Usage;
-}
 
 /** What a turn hands the tasks: the request, its view, the seat's context and memory. */
 interface Turn {
@@ -490,26 +478,6 @@ function decided(moves: Move[], turn: Turn, asked: readonly Asked[], say?: strin
   };
 }
 
-/** A field's text, trimmed and cut to `max`; '' for anything else. */
-function clip(value: unknown, max: number): string {
-  return typeof value === 'string' ? value.trim().slice(0, max).trim() : '';
-}
-
-/** Where a sentence ends, in either language. */
-const SENTENCE_END = /[。！？!?…]|\.(?=\s|$)/g;
-
-/**
- * Words the table hears, trimmed: within `max`, and when they reach it (the model wrote on until the schema stopped
- * it), cut back to the last sentence that ends past a third of them; else as they are.
- */
-export function sentences(value: unknown, max: number): string {
-  const text = clip(value, max);
-  if (text.length < max - 1) return text;
-  let end = -1;
-  for (const m of text.matchAll(SENTENCE_END)) end = m.index + m[0].length;
-  return end > max / 3 ? text.slice(0, end).trim() : text;
-}
-
 /** What the model reads for a task: the system prompt, then the fact sheet, its last turn, a refusal, the task. */
 export function werewolfMessages(
   request: ActRequest,
@@ -571,19 +539,6 @@ function lastThought(
     .join('\n');
 }
 
-/** The answer's schema: the thinking first, then the task's fields, all required (the local model skips the rest). */
-export function werewolfSchema(
-  fields: Readonly<Record<string, Field>>,
-  thinking: number = LIMITS.thinking,
-): Record<string, unknown> {
-  return {
-    type: 'object',
-    properties: {thinking: {type: 'string', maxLength: thinking}, ...fields},
-    required: ['thinking', ...Object.keys(fields)],
-    additionalProperties: false,
-  };
-}
-
 /** Words the table hears want some variety; a pick, the likeliest answer. */
 const SPOKEN: readonly Task[] = ['speech', 'campaign', 'last-words'];
 
@@ -594,47 +549,19 @@ async function ask(
   extra: readonly string[] = [],
 ): Promise<Asked> {
   const {request, ctx, opts} = turn;
-  if (!ctx.llm) throw new Error('this player needs an LLM');
-  const completion = await ctx.llm.complete(
-    {
-      messages: werewolfMessages(request, ctx, task, extra),
-      response_format: {
-        type: 'json_schema',
-        json_schema: {
-          name: task.replace('-', '_'),
-          strict: true,
-          schema: werewolfSchema(
-            fields,
-            // A line to say: a short thinking; a shot alone (a hunter without last words): the whole.
-            'speech' in fields || 'words' in fields
-              ? LIMITS.spokenThinking[request.game.lang]
-              : LIMITS.thinking,
-          ),
-        },
-      },
-      temperature: SPOKEN.includes(task) ? 0.7 : 0.3,
-      max_tokens: opts.think ? 3000 : 800,
-      ...(opts.think === undefined ? {} : {think: opts.think}),
-    },
-    {signal: ctx.signal},
-  );
-  const content = completion.choices[0]?.message.content;
-  if (!content?.trim()) throw new LlmAnswerError('the model answered nothing');
-  let answer: unknown;
-  try {
-    answer = JSON.parse(content);
-  } catch {
-    throw new LlmAnswerError('the model’s answer is not JSON');
-  }
-  if (typeof answer !== 'object' || answer === null || Array.isArray(answer)) {
-    throw new LlmAnswerError('the model’s answer is not an object');
-  }
-  const record = answer as Record<string, unknown>;
-  const thinking = typeof record.thinking === 'string' ? record.thinking.trim() : '';
+  // A line to say: a short thinking; a pick alone: the whole.
+  const spoken = 'speech' in fields || 'words' in fields;
+  const thinking = spoken ? LIMITS.spokenThinking[request.game.lang] : LIMITS.thinking;
+  const asked = await askTask(ctx, {
+    name: task.replace('-', '_'),
+    messages: werewolfMessages(request, ctx, task, extra),
+    schema: taskSchema(fields, thinking),
+    temperature: SPOKEN.includes(task) ? 0.7 : 0.3,
+    think: opts.think,
+  });
   // Kept for the seat's next turn: its own, in memory only, gone with the game (04 §8).
-  if (thinking !== '') ctx.memory.data[THOUGHT] = thinking;
-  const usage = usageOf(completion);
-  return {answer: record, thinking, ...(usage ? {usage} : {})};
+  if (asked.thinking !== '') ctx.memory.data[THOUGHT] = asked.thinking;
+  return asked;
 }
 
 /**

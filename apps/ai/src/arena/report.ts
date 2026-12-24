@@ -26,6 +26,8 @@ export interface PlayerNumbers {
   failures: number;
   /** Its failures by reason: the player's error's name, `cancelled`, or the service's code. */
   failedBy: Record<string, number>;
+  /** Its answers without the LLM it asked, by why: the player played on (阿瓦隆's). */
+  missedBy: Record<string, number>;
   moves: number;
   refused: number;
   fallbacks: number;
@@ -41,6 +43,12 @@ export interface PlayerNumbers {
    */
   msByRole?: Record<string, Times>;
   msByPrompt?: Record<string, Times>;
+  /**
+   * The answers that asked the LLM alone, all and by prompt: a player whose code plays most turns at once has a p95 of
+   * next to nothing otherwise (Q86's "in time").
+   */
+  llmMs?: Times;
+  llmByPrompt?: Record<string, Times>;
   usage?: Usage;
   /** The game's own numbers for this player's seats, where the game has some. */
   measures?: Record<string, Measure>;
@@ -84,6 +92,7 @@ type Gathering = PlayerNumbers & {
   all: number[];
   byRoleMs: Map<string, number[]>;
   byPromptMs: Map<string, number[]>;
+  byPromptLlm: Map<string, number[]>;
 };
 
 export function report(records: readonly GameRecord[]): Report {
@@ -111,6 +120,7 @@ export function report(records: readonly GameRecord[]): Report {
           requests: 0,
           failures: 0,
           failedBy: {},
+          missedBy: {},
           moves: 0,
           refused: 0,
           fallbacks: 0,
@@ -120,6 +130,7 @@ export function report(records: readonly GameRecord[]): Report {
           all: [],
           byRoleMs: new Map(),
           byPromptMs: new Map(),
+          byPromptLlm: new Map(),
         };
         players.set(key, p);
       }
@@ -134,6 +145,8 @@ export function report(records: readonly GameRecord[]): Report {
       p.failures += s.failures;
       for (const [why, n] of Object.entries(s.failedBy))
         p.failedBy[why] = (p.failedBy[why] ?? 0) + n;
+      for (const [why, n] of Object.entries(s.missedBy))
+        p.missedBy[why] = (p.missedBy[why] ?? 0) + n;
       p.moves += s.moves;
       p.refused += s.refused;
       p.fallbacks += s.fallbacks;
@@ -143,6 +156,7 @@ export function report(records: readonly GameRecord[]): Report {
       p.all.push(...s.ms);
       if (result?.role !== undefined) push(p.byRoleMs, result.role, s.ms);
       for (const [key, ms] of Object.entries(s.msByPrompt)) push(p.byPromptMs, key, ms);
+      for (const [key, ms] of Object.entries(s.llmByPrompt)) push(p.byPromptLlm, key, ms);
       const usage = addUsage(p.usage, s.usage);
       if (usage) p.usage = usage;
       const own = measured?.seats[i];
@@ -157,15 +171,17 @@ export function report(records: readonly GameRecord[]): Report {
     commands: commands / n,
     deadlines: deadlines / n,
     ...(Object.keys(measures).length > 0 ? {measures} : {}),
-    players: [...players.values()].map(({all, byRoleMs, byPromptMs, ...p}) => {
+    players: [...players.values()].map(({all, byRoleMs, byPromptMs, byPromptLlm, ...p}) => {
       if (all.length === 0) return p;
       const byRole = timesBy(byRoleMs);
       const byPrompt = timesBy(byPromptMs);
+      const llm = timesBy(byPromptLlm);
       return {
         ...p,
         ms: times(all),
         ...(byRole ? {msByRole: byRole} : {}),
         ...(byPrompt ? {msByPrompt: byPrompt} : {}),
+        ...(llm ? {llmMs: times([...byPromptLlm.values()].flat()), llmByPrompt: llm} : {}),
       };
     }),
   };
@@ -188,6 +204,10 @@ const timesLine = (t: Record<string, Times>): string =>
 const failedLine = (by: Record<string, number>): string => {
   const parts = Object.entries(by).sort((x, y) => y[1] - x[1]);
   return parts.length === 0 ? '' : ` (${parts.map(([k, n]) => `${k} ${num(n)}`).join(', ')})`;
+};
+const missedLine = (by: Record<string, number>): string => {
+  const n = Object.values(by).reduce((a, b) => a + b, 0);
+  return n === 0 ? '' : `, without the LLM ${num(n)}${failedLine(by)}`;
 };
 const measureLine = (m: Record<string, Measure>): string =>
   Object.entries(m)
@@ -222,13 +242,19 @@ export function reportText(r: Report, failed: readonly string[] = []): string {
       continue;
     }
     lines.push(
-      `  answers ${num(p.requests)}, failed ${num(p.failures)}${failedLine(p.failedBy)} · moves ${num(p.moves)}, refused ${num(p.refused)} (${pct(p.refused, p.moves + p.refused)}) · fallback turns ${num(p.fallbacks)} (${num(p.autoplayed)} moves) · words ${num(p.says)}${p.says > 0 ? ` (${num(p.chars / p.says)} characters each)` : ''}`,
+      `  answers ${num(p.requests)}, failed ${num(p.failures)}${failedLine(p.failedBy)}${missedLine(p.missedBy)} · moves ${num(p.moves)}, refused ${num(p.refused)} (${pct(p.refused, p.moves + p.refused)}) · fallback turns ${num(p.fallbacks)} (${num(p.autoplayed)} moves) · words ${num(p.says)}${p.says > 0 ? ` (${num(p.chars / p.says)} characters each)` : ''}`,
     );
     if (p.ms) {
       lines.push(
         `  an answer: median ${ms(p.ms.median)}, p95 ${ms(p.ms.p95)}, max ${ms(p.ms.max)}`,
         ...(p.msByRole ? [`    by role, median · p95: ${timesLine(p.msByRole)}`] : []),
         ...(p.msByPrompt ? [`    by prompt, median · p95: ${timesLine(p.msByPrompt)}`] : []),
+        ...(p.llmMs && p.llmByPrompt
+          ? [
+              `  the LLM’s, ${num(p.llmMs.n)} of them: median ${ms(p.llmMs.median)}, p95 ${ms(p.llmMs.p95)}, max ${ms(p.llmMs.max)}`,
+              `    by prompt, median · p95: ${timesLine(p.llmByPrompt)}`,
+            ]
+          : []),
       );
     }
     if (p.usage) {

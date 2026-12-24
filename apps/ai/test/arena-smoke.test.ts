@@ -1,3 +1,4 @@
+import type {AvalonView} from '@boardless/game-avalon';
 import type {SpyView} from '@boardless/game-spy';
 import {buildLlm} from '@boardless/llm';
 import {describe, expect, it} from 'vitest';
@@ -101,6 +102,55 @@ describe('the arena’s smoke, on the mock LLM', () => {
     expect(reportText(report(records))).toMatch(/words \d+ \(4 characters each\)/);
   });
 
+  it('plays 阿瓦隆 with its LLM player (N8), every answer read, nothing refused', async () => {
+    const {def} = ARENA_GAMES.avalon!;
+    const players = arenaPlayers(arenaEntries(), {llm: mockLlm(17)});
+    const seats = seatMix(
+      [
+        {player: 'avalon.steady', count: 4},
+        {player: 'avalon.baseline', count: 3},
+      ],
+      players.profiles,
+    );
+    const {records, failed} = await runArena({def, seats, games: 6, seed: 'smoke-av', players});
+    expect(failed).toEqual([]);
+    const numbers = report(records);
+    const steady = numbers.players.find((p) => p.player === 'avalon.steady')!;
+    expect(steady.seats).toBe(24);
+    expect(steady.failures).toBe(0);
+    expect(steady.refused).toBe(0);
+    expect(steady.fallbacks).toBe(0);
+    expect(steady.missedBy).toEqual({});
+    // Its lines are said: the mock writes "mock" in every field.
+    expect(steady.says).toBeGreaterThan(0);
+    expect(steady.chars).toBe(4 * steady.says);
+    // The answers that asked the LLM are timed apart: every team and some of the votes, no quest card.
+    const {team, vote, assassin, ...rest} = steady.llmByPrompt!;
+    expect(rest).toEqual({});
+    expect(team!.n).toBe(steady.msByPrompt!.team!.n);
+    expect(vote!.n).toBeLessThan(steady.msByPrompt!.vote!.n);
+    expect(steady.llmMs!.n).toBe(team!.n + vote!.n + (assassin?.n ?? 0));
+    expect(numbers.players.find((p) => p.player === 'avalon.baseline')!.llmMs).toBeUndefined();
+    expect(reportText(numbers)).toContain(`  the LLM’s, ${steady.llmMs!.n} of them: median `);
+  });
+
+  it('counts what 阿瓦隆’s LLM player missed: the model down, its moves played without a word', async () => {
+    const {def} = ARENA_GAMES.avalon!;
+    const down = mockLlm(17);
+    down.llm.complete = () => Promise.reject(new TypeError('fetch failed'));
+    const players = arenaPlayers(arenaEntries(), {llm: down});
+    const seats = seatMix([{player: 'avalon.steady', count: 7}], players.profiles);
+    const {records, failed} = await runArena({def, seats, games: 2, seed: 'down-av', players});
+    expect(failed).toEqual([]);
+    const numbers = report(records);
+    const [steady] = numbers.players;
+    expect(steady).toMatchObject({failures: 0, fallbacks: 0, refused: 0, says: 0});
+    expect(steady!.missedBy.TypeError).toBeGreaterThan(0);
+    // One it asked and didn't get is timed with the LLM's too: a late line took its time.
+    expect(steady!.llmMs!.n).toBe(steady!.missedBy.TypeError);
+    expect(reportText(numbers)).toMatch(/failed 0, without the LLM (\d+) \(TypeError \1\) · moves/);
+  });
+
   it('plays games at once with --parallel, the same records in game order', async () => {
     const {def} = ARENA_GAMES.spy!;
     const run = (parallel: number) => {
@@ -191,7 +241,37 @@ describe('the arena’s report', () => {
     expect(text).toContain('    by role, median · p95: ');
     expect(text).toContain('    by prompt, median · p95: ');
     expect(text).toContain('fake: 8 seats');
-    expect(numbers.measures).toBeUndefined();
+  });
+
+  it('adds 阿瓦隆’s own numbers: votes that were right, clean teams, the quests, the Assassin’s hits', async () => {
+    const {def} = ARENA_GAMES.avalon!;
+    const players = arenaPlayers(arenaEntries());
+    const seats = seatMix([{player: 'avalon.baseline', count: 7}], players.profiles);
+    const {records} = await runArena({def, seats, games: 20, seed: 'av-measures', players});
+    const numbers = report(records);
+    const game = numbers.measures!;
+    const finals = records.map((r) => r.final as AvalonView);
+    const sum = (of: (v: AvalonView) => number) => finals.reduce((a, v) => a + of(v), 0);
+    expect(game['quests won by good']).toEqual({
+      n: sum((v) => v.quests.filter((q) => q.success).length),
+      of: sum((v) => v.quests.length),
+    });
+    // Every failed quest's team could fail.
+    expect(game['teams sent that could fail']!.n).toBeGreaterThanOrEqual(
+      sum((v) => v.quests.filter((q) => !q.success).length),
+    );
+    expect(game.proposals).toEqual({n: sum((v) => v.proposals.length), of: 20, mean: true});
+    const calls = finals.filter((v) => v.assassination !== null);
+    const hits = {n: calls.filter((v) => v.assassination!.hit).length, of: calls.length};
+    expect(calls.length).toBeGreaterThan(0);
+    expect(game['the Assassin’s hits on Merlin']).toEqual(hits);
+    const own = numbers.players[0]!.measures!;
+    expect(own['the Assassin’s hits on Merlin']).toEqual(hits);
+    expect(own['Merlin found by the Assassin']).toEqual(hits);
+    // Every vote on a round's first four proposals is counted once, for one side.
+    expect(own['good votes that were right']!.of + own['evil votes for its side']!.of).toBe(
+      sum((v) => 7 * v.proposals.filter((p) => p.votes !== null && p.attempt < 5).length),
+    );
   });
 
   it('adds 誰是臥底’s own numbers: whose votes found the other side, the rounds, the 白板’s guesses', async () => {

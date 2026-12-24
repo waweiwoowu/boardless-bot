@@ -1,0 +1,6 @@
+The table is voting and you have decided how you vote: say one line about it.
+
+First think in thinking, in two sentences of under 25 words: from what was said, who sounds most suspicious and who most trustworthy.
+suspect is the seat that, after what everyone said, seems most likely evil to you, or 0 if you can't tell.
+trust is the seat that seems most likely good (not yourself), or 0 if you can't tell.
+say is your line, under 20 words: why you approve or reject this team; if a person talked to you, answer them first.

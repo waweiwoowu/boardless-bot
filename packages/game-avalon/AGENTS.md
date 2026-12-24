@@ -113,6 +113,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `assassin` tells that seat itself during the assassination, and everyone once the game is over; the stand-in's 👁 says
   so. Check: `rules.test.ts`, a departed Assassin's call passed on. Why: the evil team never learns which of them is the
   Assassin.
+- **Whom the assassination waits on is a secret** (`waitSecret`, the engine's): the host's 🔔 counts nobody then, and the
+  log has no line of an AI seat. Check: `rules.test.ts`, the one stage whose awaited seat is a secret; the bot's
+  `ai.test.ts`, names no AI seat in 阿瓦隆's log. Why: `[ai] … seat 6 asked` was the Assassin. A person's own
+  `TargetChanged` line still names their seat.
 - **The evil channel (05 §8):** at an online table, during the assassination an evil player's typed text reaches the
   evil team only (Oberon included: it has just shown itself), labelled 😈; good players still talk to everyone. The
   assassination's call, the same text for everyone with 👁 for the evil team, says so aloud online. Check:

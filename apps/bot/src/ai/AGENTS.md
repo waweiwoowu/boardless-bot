@@ -76,10 +76,11 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   `the AI service failed (timeout)`, `…: its fallback plays this turn`. Check: `ai.test.ts`, asks a seat the game waits
   on, once; whole games with AI seats. Why: the owner reads the logs and plays.
 - **A seat whose line would tell its role has none** (`hushed`): while whom the game waits on is a secret (its
-  `waitSecret`: Werewolf's night, the answer that comes after it too), and for the rest of a step at which a move of
+  `waitSecret`: Werewolf's night, Avalon's assassination, the answer that comes after it too), and for the rest of a step at which a move of
   its was refused secretly. News is never logged by seat. The runner leaves out the seat's own moves there too
   ([its guide](../runtime/AGENTS.md#ai-seats)); a game's own failure (a bug) is logged without the seat. Check:
-  `ai.test.ts`, the log tells no AI seat's role; names no AI seat between nightfall and dawn, with decoys off and on.
+  `ai.test.ts`, the log tells no AI seat's role; names no AI seat between nightfall and dawn, with decoys off and on;
+  nor once 阿瓦隆's assassination waits on one.
   Why: who is asked at night, how often and how long it takes named the wolves and the witch (staging, 2026-12-24);
   being asked again tells a secret refusal; and who hears table talk is a team where a channel routes it.
 - **What was left out comes at the game's end,** when every role is public, in one line (`sumUp`):

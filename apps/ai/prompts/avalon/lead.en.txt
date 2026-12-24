@@ -1,0 +1,6 @@
+You are the leader this time, and your team is set: tell the table why you send these players.
+
+First think in thinking, in two sentences of under 25 words: from what was said, who sounds most suspicious and who most trustworthy.
+suspect is the seat that, after what everyone said, seems most likely evil to you, or 0 if you can't tell.
+trust is the seat that seems most likely good (not yourself), or 0 if you can't tell.
+say is your line, under 25 words: why you send these players; if there is somebody you suspect, say who and why.

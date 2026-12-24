@@ -74,6 +74,7 @@ describe('the profiles this build offers', () => {
       'spy.baseline',
       'spy.steady',
       'avalon.baseline',
+      'avalon.steady',
       'werewolf.baseline',
       'werewolf.steady',
     ]);
@@ -87,6 +88,12 @@ describe('the profiles this build offers', () => {
     expect(ids('staging', true)).toContain('werewolf.steady');
     expect(ids('dev', false)).not.toContain('werewolf.steady');
     expect(ids('prod', false)).not.toContain('werewolf.steady');
+  });
+
+  it('阿瓦隆’s LLM player (N8) with an LLM, in dev and staging until its numbers and live check (Q82)', () => {
+    expect(ids('dev', true)).toContain('avalon.steady');
+    expect(ids('dev', false)).not.toContain('avalon.steady');
+    expect(ids('prod', true)).not.toContain('avalon.steady');
   });
 
   it('in prod the LLM players that cleared their checks, and nothing else', () => {

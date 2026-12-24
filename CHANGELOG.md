@@ -89,6 +89,16 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   night or exiled, the witch's poisons and the night the seer died. Its numbers were read as clearing 20261103 Q86's
   bar on 2026-12-24, and its live check on staging passed that day, once the logs told no role (Fixed, below), so it lists
   `prod` (`feat/ai-werewolf-steady-prod`): the host of an online 狼人殺 there sees 🤖 too.
+- **阿瓦隆's first LLM player, `avalon.steady`** (`feat/ai-avalon-llm`, N8): rules pick its team, its vote, its quest
+  card and the Lady's pick, from every evil team its seat's knowledge allows, weighed by the quests, the votes and the
+  leaders; the local LLM reads the table's talk, says whom it suspects and trusts, puts the decision in words and, as
+  the Assassin, names Merlin. The model that talks is never told the seat's role, so no line can let it slip. A move
+  waits 12 s at most for its words, then plays without them. Asked whether it is an AI, it says yes. Its prompt files
+  are `apps/ai/prompts/avalon/`. Offered with an LLM in dev and staging, where its live check passed on 2026-12-24;
+  prod once the owner reads its numbers against 20261103 Q86's bar. **The arena** reports 阿瓦隆's own numbers (good
+  votes that were right, teams that could fail, evil votes for its side, the Assassin's hits, quests won, proposals),
+  the answers played without the LLM, and the LLM's own answers timed apart; the AI service's line at a game's end
+  counts the first too.
 
 ### Changed
 
@@ -212,6 +222,9 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   times, tokens, failures), and a single answer in dev only; the bot logs nothing of an AI seat, its moves included,
   while whom the game waits on is a secret, nor which seats were told the news, and sums the game's AI seats up in one
   line at its end. People's own lines are as before.
+- **阿瓦隆: the log no longer names the AI player who is the Assassin** (`feat/ai-avalon-llm`). During the
+  assassination the bot waits on one seat, and its lines said which. It now logs nothing of an AI seat there, as at
+  狼人殺's night, and the host's 🔔 answers without a count. A person's own pick is still logged with their seat.
 
 ### Security
 

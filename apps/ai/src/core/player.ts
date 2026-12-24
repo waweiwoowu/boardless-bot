@@ -33,6 +33,11 @@ export interface Decision {
   note?: string;
   /** The LLM's tokens, for the game's line in the log and the arena. */
   usage?: Usage;
+  /**
+   * The LLM failed, or was late, and the player played on without it: the failure's name (never what it says), counted
+   * apart from the answers that failed, so a server that is down doesn't look like a quiet player.
+   */
+  missed?: string;
 }
 
 /** One AI profile and the player behind it. */

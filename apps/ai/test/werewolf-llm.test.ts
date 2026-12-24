@@ -5,6 +5,7 @@ import {MockLlm, type LlmRequest, type MockScript} from '@boardless/llm';
 import {describe, expect, it} from 'vitest';
 import {ARENA_GAMES} from '../src/arena/players.js';
 import {arenaPlayers, playGame, seatMix} from '../src/arena/run.js';
+import {sentences} from '../src/core/ask.js';
 import {LlmAnswerError} from '../src/core/llm.js';
 import {Memories} from '../src/core/memory.js';
 import type {AiPlayer, PlayerContext} from '../src/core/player.js';
@@ -17,7 +18,6 @@ import {
   LINE_LIMITS,
   NEUTRAL_SPEECHES,
   PROMPT_NAMES,
-  sentences,
   werewolfLlmPlayer,
   werewolfMessages,
   werewolfSteady,

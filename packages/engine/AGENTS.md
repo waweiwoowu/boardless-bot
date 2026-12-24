@@ -123,9 +123,9 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   mind (an Avalon vote). The UI's
   `skipText` words ⏭️ for the host's confirmation, from the host's view. Check: the bot's `avalon.test.ts`, the host's
   🔔 and ⏭️.
-- **When whom the game awaits is a secret, `waitSecret(state)` says so** (Q21; Werewolf's night): the host's 🔔 and ⏭️
-  then stay all phase, 🔔 gives no count, and a ⏭️ with nobody left looks like one that skipped; `awaited` still steers
-  the reminders. `skipAfter(state)` is ⏭️'s grace (the shortest night plus 30 s); the bot also lets it through 20 s
+- **When whom the game awaits is a secret, `waitSecret(state)` says so** (Q21; Werewolf's night, Avalon's
+  assassination): the host's 🔔 and ⏭️ then stay all phase, 🔔 gives no count, a ⏭️ with nobody left looks like one that
+  skipped, and the log has no line of an AI seat; `awaited` still steers the reminders. `skipAfter(state)` is ⏭️'s grace (the shortest night plus 30 s); the bot also lets it through 20 s
   after a 🔔 of the same phase. Check: the bot's `werewolf.test.ts`, the host's 🔔 and ⏭️ alike all night. Why: who still
   has a move to make would say who has a role.
 - **`leave(state, seat)` records a seat that left the table** (Q22): the system dispatches it at once, so the log has it

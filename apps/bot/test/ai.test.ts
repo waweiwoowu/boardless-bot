@@ -1,6 +1,7 @@
 import {ActRequest, PROTOCOL} from '@boardless/ai-protocol';
 import {reject, type AutoplayFor, type GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
+import {avalonGame, isEvil, type AvalonView} from '@boardless/game-avalon';
 import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
 import {describe, expect, it} from 'vitest';
@@ -638,7 +639,7 @@ describe('news, table talk and an AI seat’s words (04 §7, §9, Q85)', () => {
 });
 
 describe('whole games with AI seats, through the core (N6b)', () => {
-  const games = [spyGame as GameDef, werewolfGame as GameDef, toyGame as GameDef];
+  const games = [spyGame, werewolfGame, avalonGame, toyGame] as GameDef[];
 
   /** 小明 alone with AI players at an online table of this game, started; then played until it ends. */
   async function play(
@@ -646,9 +647,10 @@ describe('whole games with AI seats, through the core (N6b)', () => {
     profile: string,
     names: string[],
     settings: Record<string, unknown> = {},
+    answer = steady,
   ) {
     const stub = new AiStub();
-    stub.answer = steady;
+    stub.answer = answer;
     const w = world({codes: ['4821'], games, ai: stub});
     await w.say(ming, command);
     await w.tap(ming, '設定');
@@ -751,4 +753,30 @@ describe('whole games with AI seats, through the core (N6b)', () => {
       expect(asked.size).toBeGreaterThan(decoys ? 7 : 2);
     },
   );
+
+  it('names no AI seat in 阿瓦隆’s log once the assassination waits on one: it is the Assassin', async () => {
+    // Good's three quests: every team is approved, every card a Success; then the Assassin names someone.
+    const {w, stub, gameId} = await play(
+      '/new 阿瓦隆',
+      'avalon.steady@1',
+      EIGHT.slice(0, 6),
+      {},
+      (r) => {
+        const [prompt] = r.prompts;
+        if (prompt?.key !== 'team') return steady(r);
+        const view = r.view as unknown as AvalonView;
+        const team = Array.from({length: view.sizes[view.round - 1]!}, (_, i) => String(i + 1));
+        return {moves: [...team, 'ok'].map((option) => ({prompt: 'team', option}))};
+      },
+    );
+    expect(w.store.games.get(gameId)!.status).toBe('finished');
+    const calls = stub.requests.filter((r) => r.prompts.some((p) => p.key === 'assassin'));
+    expect(calls.map((r) => isEvil((r.view as unknown as AvalonView).myRole!))).toEqual([true]);
+    const from = w.logs.findIndex((l) => l.includes('AssassinationStarted'));
+    expect(from).toBeGreaterThan(0);
+    const assassin = calls[0]!.seat;
+    const naming = (l: string) => new RegExp(`seat[: ]${assassin}\\b`).test(l);
+    expect(w.logs.slice(from + 1).filter(naming)).toEqual([]);
+    expect(w.logs.slice(0, from).filter(naming).length).toBeGreaterThan(0);
+  });
 });

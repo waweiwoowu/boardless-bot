@@ -119,7 +119,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   open prompt of that key, whose line then reads "⏳ 剩 5 秒（…截止）" while the record still matches the deadline — a
   re-arm after a move keeps it, a moved deadline drops it. Silent edits, every prompt with the line alike. Check:
   `avalon.test.ts`, counts down (Q30).
-- **While whom the game awaits is a secret** (its `waitSecret`: Werewolf's night; Q21), **the host's 🔔 and ⏭️ stay the
+- **While whom the game awaits is a secret** (its `waitSecret`: Werewolf's night, Avalon's assassination; Q21), **the host's 🔔 and ⏭️ stay the
   whole phase**: 🔔 answers "已提醒還沒確定的玩家" and logs no count (nor does the halfway reminder's line), and a ⏭️
   with nobody left answers like one that skipped (`skip` returns ok, nothing dispatched). **⏭️'s grace**
   (`skipAfter`): before it the table service answers when it can (`skipTooSoon`) — unless a 🔔 of the same step is at

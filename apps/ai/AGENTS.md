@@ -27,6 +27,8 @@ src/core/
   policy.ts        what the baselines share: the prompt that waits, a press, a pick then ✅, the moves after a refusal
   llm.ts           llmPlayer: the generic LLM player (the arena's): the request as two messages, the answer's
                    schema from its options
+  ask.ts           askTask: one thing asked of the model in a schema (its thinking first), as each game's own player
+                   asks; what its words are cut with (clip, sentences)
   prompts.ts       loadPrompts: a game's prompt files, both languages, read when its player loads
 src/games/<game>/
   baseline.ts      <game>.baseline: the game's autoplay behind the contract, read from the seat's view
@@ -38,13 +40,19 @@ src/games/werewolf/
   llm.ts           werewolf.steady (N8): the code plays the night, the model speaks, votes, poisons, shoots and
                    passes the badge, one schema a task (thinking first; a speech's claim from its role's list)
   facts.ts         the fact sheet, from the seat's view, and what it heard, filed by day (heardOf)
+src/games/avalon/
+  llm.ts           avalon.steady (N8): the code plays; the model says a line for the move, and names Merlin
+  rules.ts         the team, the vote, the card, the Lady's pick (TUNING), from the seat's belief
+  belief.ts        beliefOf: every evil team the seat's knowledge allows, weighed by the public record (HABITS);
+                   merlinOdds, for the Assassin
+  facts.ts         the public record as a fact sheet, never the seat's role; what it heard (heardOf)
 prompts/<game>/    an LLM player's prompt files: <name>.<lang>.txt (spy: system, describe, describe-blank, pk,
                    retry, vote, guess; werewolf: system, speech, campaign, pk, last-words, vote, sheriff-vote,
-                   poison, badge)
+                   poison, badge; avalon: system, lead, vote, assassin-system, assassin)
 src/arena/
   run.ts           the arena's table: whole games by the bot's rules, its players asked through AiService
   players.ts       the games' tables and the arena's own LLM profiles (<game>.llm, dev only, never in the catalog)
-  report.ts        the numbers per player        measures.ts  a game's own numbers (誰是臥底's, 狼人殺's)
+  report.ts        the numbers per player        measures.ts  each game's own numbers
   args.ts          the command line              cli.ts  its entry point
 Dockerfile         the AI image: the bot's base and builder stages, its own prod-deps and runner
 ```
@@ -93,7 +101,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   carries the note in dev only, and never logs it, a say or a move. Why: the owner reads the logs and plays.
 - **Outside dev, nothing of a single answer is logged either: a game's totals come at its end** (`Tally`), one line a
   profile, `[end] <game> <profile>: 202 answered (41 by the LLM: median 2852 ms, p95 …, max …; 86018+4059 tokens, 2665
-  in at most), 1 failed (TimeoutError 1), 0 cancelled`; a game the service never heard the end of has none. In dev each
+  in at most), 1 failed (TimeoutError 1), 0 cancelled`, with `3 played without the LLM (Late 3)` when moves went
+  without their words; a game the service never heard the end of has none. In dev each
   answer has its line too (`[act] <id> <profile>: answered in 812 ms, 1234+56 tokens`), so don't read that log while
   playing. A failing LLM server is `FailoverLlm`'s line, which names no game. Check: `service.test.ts`, its log outside
   dev names no seat. Why: Gotchas, the witch's tokens.
@@ -139,6 +148,20 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   limit. Check: `werewolf-llm.test.ts`. Why: a night has one right move the view tells; a shot asked at the step found a
   wolf 4 times in 17 where the votes found one more than half the time; and a speech's time is the bar's (20261103
   Q86).
+- **阿瓦隆's player asks the model for words, never for a move but the Assassin's pick:** the code decides the team, the
+  vote, the card and the Lady's pick (`rules.ts`), then the model reads the talk, names whom it suspects and trusts
+  (the seat's next belief counts both a little) and says a line for the decision. **It is never told the seat's role:**
+  its messages are the public record, what was said and the plan (`planFor`: whom to suspect and trust aloud, as a
+  servant could), so a new fact in them must be public too. A leader speaks for its team; a voter 35 times in a
+  hundred, whatever its role, or when a person named its seat; nobody for a quest card or the Lady. Check:
+  `avalon-llm.test.ts`, `avalon-rules.test.ts`. Why: a role the model doesn't hold can't slip out in a line, or in
+  a prompt's length.
+- **A move waits 12 s at most for its words** (阿瓦隆's): a line that fails or takes longer is dropped, the move plays, and the
+  answer says what it went without (`Decision.missed`, an error's name or `Late`), counted apart from a failure by the
+  tally and the arena. Check: `avalon-llm.test.ts`; `service.test.ts`. Why: Q86's "clean" would read 0 failed with the
+  LLM down.
+- **An AI player asked whether it is an AI says yes** (阿瓦隆's prompts and `deniesAi`, which drops a line that says
+  otherwise, as `tellsRole` and `votesOtherwise` drop a role named and the other vote). Check: `avalon-llm.test.ts`.
 - **Its prompt files are plain text, read at boot:** `prompts/<game>/<name>.<lang>.txt`, both languages, a missing or
   empty one refused when the player's module loads; the model-facing words are in them, the fact sheet in code. Check:
   `spy-llm.test.ts`, the prompt files. Why: a `.md` is a doc to CI's `paths`, its planner and `.dockerignore`.
@@ -158,15 +181,18 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `baselines.test.ts`, plays the same game again from the same seed.
 - **Its LLM is the service's, local only:** `--llm openai` reads `AI_LLM_*` from `.env.ai` under dev's rules, `--llm
   mock` the mock; none by default.
-- **The report, per player** (a profile, or the fake players): seats, wins by side and by role, answers, failures
-  (by reason: the player's error's name, `cancelled` or the service's code, never what the error says), moves, refusals, fallback turns, words, an answer's time (median, p95, max; and by the seat's role and by the prompt
-  answered, since N8's second round: a role slower than the others shows past the think time, R39), tokens, and the
-  game's own numbers (`measures.ts`, from each game's end: 誰是臥底's votes that found the other side, abstentions,
-  rounds, the first seat out, the 白板's guesses; 狼人殺's good votes on a wolf and wolf votes on a good player,
-  abstentions, wolves exiled, the seer's checks, the witch's poisons and the shots on a wolf, a god killed by night or
-  exiled, days, the first exiled, the sheriff, the seer killed by night and which night), and the characters a spoken
-  line takes. `--out` writes it as JSON with the arguments; the exit code is 1 when a game
-  failed, 2 on a wrong argument. Check: `arena-smoke.test.ts`, the arena's report.
+- **The report, per player** (a profile, or the fake players): seats, wins by side and by role, answers, failures (by
+  reason: the player's error's name, `cancelled` or the service's code, never what the error says), moves, refusals,
+  fallback turns, words, an answer's time (median, p95, max; and by the seat's role and by the prompt answered: a role
+  slower than the others shows past the think time, R39), the answers that asked the LLM timed apart (a vote the code
+  plays alone takes no time and hides the slow ones), tokens, and the game's own numbers (`measures.ts`, from each
+  game's end: 誰是臥底's votes that found the other side, abstentions, rounds, the first seat out, the 白板's guesses; 狼人殺's
+  good votes on a wolf and wolf votes on a good player, abstentions, wolves exiled, the seer's checks, the witch's
+  poisons and the shots on a wolf, a god killed by night or exiled, days, the first exiled, the sheriff, the seer
+  killed by night and which night; 阿瓦隆's good votes that were right, good leaders' clean teams, evil votes for its
+  side, the Assassin's hits, quests won, proposals), the answers played without the LLM, and the characters a spoken
+  line takes. `--out` writes it as JSON with the arguments; the exit code is 1 when a game failed, 2 on a wrong
+  argument. Check: `arena-smoke.test.ts`, the arena's report.
 - **`--parallel N` plays N games at once,** each one seat at a time, the records in game order. Check:
   `arena-smoke.test.ts`, plays games at once.
 
@@ -175,6 +201,7 @@ pnpm ai:dev                                             the service in watch mod
 pnpm --filter ai arena -- --game werewolf --games 50     the baselines, at the game's usual table
 pnpm --filter ai arena -- --game spy --mix "steady:3 baseline:3" --llm openai --parallel 3 --out <file>.json
 pnpm --filter ai arena -- --game werewolf --mix "steady:5 baseline:4" --llm openai --parallel 3 --out <file>.json
+pnpm --filter ai arena -- --game avalon --mix "steady:4 baseline:3" --llm openai --parallel 3 --out <file>.json
 ```
 
 ## Gotchas
@@ -212,8 +239,8 @@ pnpm --filter ai arena -- --game werewolf --mix "steady:5 baseline:4" --llm open
 - `baselines.test.ts`: whole games of each game's baseline over many tables, beside fake players, and one request at a
   time.
 - `arena.test.ts` (the table's rules) and `arena-smoke.test.ts`: each game with the generic LLM player on the mock LLM,
-  the baseline and a fake player, `spy.steady` and `werewolf.steady` on the mock; the report, 誰是臥底's and 狼人殺's
-  own numbers, `--parallel` and the command line. `llm-player.test.ts`: what the generic model reads and how its answer is read.
+  the baseline and a fake player, each `steady` player on the mock; the report, each game's own numbers, `--parallel`
+  and the command line. `llm-player.test.ts`: what the generic model reads and how its answer is read.
 - `spy-llm.test.ts`: `spy.steady` over real requests (captured from baseline games): the prompt files, the fact sheet
   and its secrecy, each task's schema and moves, the word never said (its own, or the civilians' it guessed), its
   side, the 白板's prompt and guess, `note` and memory.
@@ -221,6 +248,10 @@ pnpm --filter ai arena -- --game werewolf --mix "steady:5 baseline:4" --llm open
   sheet and its secrecy (a wolf its pack, the seer its checks, a night death's cause hidden), what it heard filed by
   day, each task's schema and moves (a speech's claim and its cut, a spoken line's short thinking, the votes and what
   they judged, the last words, the shot by rule, the badge), the night's rules, memory, `note`, a table in person.
+- `avalon-rules.test.ts`: the belief against tables counted by hand, and each rule (the team, the vote, Merlin's and
+  evil's cover, the card, the Lady). `avalon-llm.test.ts`: `avalon.steady` over requests captured from baseline games:
+  the prompt files, the same messages whatever the role, the plan, who speaks, the lines dropped, a model down or late,
+  the Assassin's pick and the code's in its place, memory, `note`.
 
 ## Read more
 
