@@ -383,8 +383,8 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   ([record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-avalon-live-check.md)). Merged as PR #86,
   and the owner read **Q86** as cleared the same day, one slow ten-seat run of three counted as met.
 - **`avalon.steady` in prod** (2026-12-24, `feat/ai-avalon-steady-prod`): its environments list `prod`, so each game has
-  an LLM player there, offered with the AI service's LLM; the baselines stay dev and staging's; 1,275 tests. It reaches
-  prod's players with `v0.2.0-alpha.5`.
+  an LLM player there, offered with the AI service's LLM; the baselines stay dev and staging's; 1,275 tests. Merged as
+  PR #88; it reached prod's players with `v0.2.0-alpha.5`.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
@@ -410,6 +410,13 @@ run on staging and deployed to prod the same morning as `boardless-bot` and `boa
 prod. Its first game there the same morning, the owner and eight `werewolf.steady` seats: 51 answers, none failed, no
 turn to the fallback, one vote 0.2 s past the think time's top, no line naming an AI seat between nightfall and dawn.
 **Next, then:** `v0.2.0`, or first 阿瓦隆's LLM player.
+
+**`v0.2.0-alpha.5`** (2026-12-24), 阿瓦隆's first LLM player in prod: N8's third and last game, `avalon.steady` version 1,
+and a log that no longer names an AI Assassin (PR #86). Tagged on `72ab473`, its images built and booted on staging, where
+no game was played on them, and deployed to prod the same evening as `boardless-bot` and `boardless-ai:0.2.0-alpha.5`
+(`0.2.0-72ab473`); no migration and no env key. Each of the three games now has an LLM player in prod. Its first game there
+wasn't played yet when this was written. **Next, then:** an AI player that says it is one in the other two games, or
+`v0.2.0`.
 
 **The guides audit** ([20261120_agent-guides-and-git-grant](../.tasks/analysis/20261120_agent-guides-and-git-grant/00_overview.md),
 from 2026-11-20; Q1–Q13 decided that day, PR #46–#47): shorter, truer guides, loaded where they are needed, and a
@@ -467,4 +474,5 @@ one); **1,193** with its second round (`spy-llm` 7), as tagged `v0.2.0-alpha.3`;
 (`werewolf-llm` 28 in a new file, the arena's smoke 2, the catalog one); **1,225** with its second round; **1,234** with
 the logs' fix (the service's 3, the bot's 6); **1,235** with `werewolf.steady` in prod (the catalog one), as tagged
 `v0.2.0-alpha.4`; **1,275** in 83 with N8's 阿瓦隆 (`avalon-llm` 22 and `avalon-rules` 11 in two new
-files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one each).
+files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one each), as tagged
+`v0.2.0-alpha.5`.
