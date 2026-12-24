@@ -6,10 +6,16 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-Heading for `0.2.0` (the owner's decision Q80, 2026-11-03): the console retired and the repository restructured for two
-contributors, then AI players a host can seat at an online table, then the first LLM-driven ones — an `-alpha.N` tag
-after each, until `release v0.2.0` closes this section. Every `package.json` reads `0.2.0` from here on
-([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
+## [0.2.0] - 2026-12-25
+
+**AI players at an online table, one for each game.** A host seats them from 🤖 AI 玩家; they run in a service of their
+own beside the bot (`apps/ai`, a second image), on the owner's local LLMs, and see exactly what a person in their seat
+would: `spy.steady` for 誰是臥底, `werewolf.steady` for 狼人殺, `avalon.steady` for 阿瓦隆. Asked by a person, they
+say they are AI. Before them the cycle retired the console simulator and restructured the repository for two
+contributors, which no player sees. It rolls up the five pre-releases `v0.2.0-alpha.1` … `v0.2.0-alpha.5` and, since
+alpha.5, version 3 of 誰是臥底's and 狼人殺's players
+([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)). Release notes:
+[docs/release-notes/v0.2.0.md](docs/release-notes/v0.2.0.md).
 
 ### Added
 
@@ -916,5 +922,6 @@ pictures, nightly backups, the owner's `/admin`, staging and an external heartbe
 - **🔀's 🎲 隨機 and ↩️ 重來 work.** Both had been on the seat menu since P1 but answered "這個按鈕已過期": 🎲 now shuffles
   the seats, ↩️ starts the tapped order over (P3's live checks).
 
-[Unreleased]: https://github.com/waweiwoowu/boardless-bot/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/waweiwoowu/boardless-bot/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.2.0
 [0.1.0]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.1.0

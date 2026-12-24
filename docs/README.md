@@ -36,6 +36,10 @@ on one page, **[status.md](status.md)**, each fact with where it was read. How t
 
 Newest first; per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+- [**v0.2.0**](release-notes/v0.2.0.md) — 2026-12-25, AI players: the host of an online table seats 🤖 in 阿瓦隆,
+  狼人殺 and 誰是臥底, played by a service of its own on the owner's local LLMs. It rolls up `v0.2.0-alpha.1` (the
+  restructure, N1–N5), `-alpha.2` (AI seats, N6–N7), `-alpha.3` (誰是臥底's LLM player), `-alpha.4` (狼人殺's) and
+  `-alpha.5` (阿瓦隆's).
 - [**v0.1.0**](release-notes/v0.1.0.md) — 2026-11-02, the first release: 阿瓦隆, 狼人殺 and 誰是臥底, in person or
   online, with statistics, role pictures and the operations to run it. The whole plan (P0–P7); it rolls up the
   pre-releases `v0.1.0-alpha.1` (Avalon, P2), `-alpha.2` (Avalon complete, P3), `-alpha.3` (Werewolf, P4), `-alpha.4`
