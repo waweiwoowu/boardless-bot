@@ -549,14 +549,14 @@ describe('the assassination', () => {
 });
 
 describe('the profile', () => {
-  it('keeps its thinking to dev, and is offered in dev and staging until its numbers and live check', async () => {
+  it('keeps its thinking to dev, and is offered in every environment', async () => {
     const [{request}] = await capture((r, v) => keyed('team')(r) && !v.draft?.length);
     const got = await avalonLlmPlayer().act(request, context(line(), {appEnv: 'staging'}));
     expect(got.say).toBeDefined();
     expect(got).not.toHaveProperty('note');
     const {profile, needsLlm} = avalonSteady();
     expect(profile).toMatchObject({id: 'avalon.steady', version: 1, method: 'llm'});
-    expect(profile.environments).toEqual(['dev', 'staging']);
+    expect(profile.environments).toEqual(['dev', 'staging', 'prod']);
     expect(needsLlm).toBe(true);
     expect(new Set(profile.names).size).toBeGreaterThanOrEqual(10);
   });

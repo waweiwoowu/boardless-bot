@@ -13,7 +13,7 @@ come from one commit and deploy together. There is no registry: images are built
 3. `Copy-Item .env.production.example .env.production`, then fill in `TELEGRAM_BOT_TOKEN` (the new token) and
    `OWNER_TELEGRAM_ID`. It is git-ignored; the token goes nowhere else. Check it with `pnpm env:check`.
 4. **The AI service's `.env.ai.production`** (0.2.0): `Copy-Item .env.ai.production.example .env.ai.production`,
-   for its LLM (N8's players: `spy.steady` and `werewolf.steady` in prod). Without it the service runs with none and
+   for its LLM (N8's players: `spy.steady`, `werewolf.steady` and `avalon.steady` in prod). Without it the service runs with none and
    offers no profile in prod, and the launcher says so.
 
 The bot sets its own name, descriptions and command menus at boot.
@@ -223,16 +223,16 @@ by the same launchers. Before the first deploy of a 0.2.0 build (`v0.2.0-alpha.2
    missing). **`AI_SERVICE_URL` is not one:** compose pins it to `http://boardless-ai:8091`, the service on its
    network, in staging and prod (a value in the env file is ignored, and `env:check` only reports it).
 2. **`.env.ai.production`** ([above](#once-the-production-token-and-envproduction)): prod's AI profiles are
-   N8's, `spy.steady` (since `v0.2.0-alpha.3`) and `werewolf.steady` (since `v0.2.0-alpha.4`), which need an LLM; the
-   baselines are dev and staging's.
+   N8's, `spy.steady` (since `v0.2.0-alpha.3`), `werewolf.steady` (since `v0.2.0-alpha.4`) and `avalon.steady` (from
+   `v0.2.0-alpha.5`), which need an LLM; the baselines are dev and staging's.
    Without the file the service runs with no LLM and prod offers no profile. A deploy recreates `boardless-ai`, so it
    reads the file as it is then.
 3. **Schema v7** (N6b's migration, the AI seats): the deploy moves the volume v6 → v7, so the image before can't start
    on it afterwards (above). `/admin backup` first.
 
 The bot asks the service for its profiles at boot, and logs `[ai] profiles: N offered here (…)` when the list changes
-(none offered is no change: no line). Only the profiles that list `prod` are offered in prod (`spy.steady` and
-`werewolf.steady`, with an LLM); with none offered, nobody sees 🤖, and `/health`'s `ai` says `profiles: 0`. `/admin` shows whether the service answers, the
+(none offered is no change: no line). Only the profiles that list `prod` are offered in prod (`spy.steady`,
+`werewolf.steady` and `avalon.steady`, with an LLM); with none offered, nobody sees 🤖, and `/health`'s `ai` says `profiles: 0`. `/admin` shows whether the service answers, the
 AI seats against `AI_MAX_SEATS` and each profile's results by role; **`/admin ai off`** stops every request at once,
 its seats played by their fallback, until `/admin ai on` or the next restart. The service down or restarting never
 fails the bot's `/health` (its seats fall back, and play on once it answers again). Each log sums a game's AI seats up

@@ -1,7 +1,7 @@
 # Status
 
-**Last checked 2026-12-24**, on `chore/checks-on-this-pc`, cut from `main` at `027fcdb` (PR #86's merge,
-`avalon.steady`, not in prod yet: prod runs `e7d3719`, tagged `v0.2.0-alpha.4`). The one page that says what is true
+**Last checked 2026-12-24**, on `feat/ai-avalon-steady-prod`, cut from `main` at `9c9b2d0` (PR #87's merge; prod runs
+`e7d3719`, tagged `v0.2.0-alpha.4`, without `avalon.steady`). The one page that says what is true
 now: the release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it
 can be read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds
 its own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
@@ -14,7 +14,7 @@ its own section to [history.md](history.md); nothing else repeats what is here. 
 | Current release | **`v0.1.0`** (2026-11-02, on `0f6c444`): 阿瓦隆, 狼人殺 and 誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it ([release notes](release-notes/v0.1.0.md)) | `git tag`, [CHANGELOG.md](../CHANGELOG.md) |
 | The open cycle | **`0.2.0`**, opened 2026-11-03 (PR #36): every `package.json` reads `0.2.0` (all ten, `packages/ai-protocol` since N6a, `apps/ai` since N7). It restructures the repository for two contributors ([CONTRIBUTING.md](../CONTRIBUTING.md); the owner builds alone since 2026-12-02), then adds **AI players** in their own service, `apps/ai` ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8) | the manifests |
 | Its last pre-release | **`v0.2.0-alpha.4`** (2026-12-24, on `e7d3719`, a GitHub pre-release): 狼人殺's first LLM player, `werewolf.steady` version 2, in prod — N8's second game — and logs that no longer tell an AI seat's role (PR #80, the bot's and the AI service's). Before it, `v0.2.0-alpha.3` (2026-12-23, on `d5187cb`): 誰是臥底's, `spy.steady` version 2, N8's first game; `v0.2.0-alpha.2` (2026-12-07, on `835a11e`): AI seats end to end, N6–N7; `v0.2.0-alpha.1` (2026-11-04, on `150b22f`): the restructure, N1–N5 | `git tag`, `gh release view v0.2.0-alpha.4`, [releasing.md](releasing.md#current-release-and-the-cycle) |
-| The next tag | **`v0.2.0`**, whose condition is met now that N8's first game is in prod; or first `v0.2.0-alpha.5`, the last game's LLM player (阿瓦隆, N8's order: `avalon.steady`, merged as PR #86, its live check passed, in dev and staging until its numbers are read against Q86). The owner's choice | [releasing.md](releasing.md#current-release-and-the-cycle) |
+| The next tag | **`v0.2.0`**, whose condition is met now that N8's first game is in prod; or first `v0.2.0-alpha.5`, the last game's LLM player (阿瓦隆, N8's order: `avalon.steady`, whose environments list `prod` since `feat/ai-avalon-steady-prod`, 2026-12-24). The owner's choice: `v0.2.0-alpha.5` first | [releasing.md](releasing.md#current-release-and-the-cycle) |
 
 ## Hosts
 
@@ -30,7 +30,7 @@ All on the owner's PC.
 
 | Gate | Now | Read from |
 |---|---|---|
-| `land check` | `PASS` on `main` at `027fcdb`, 2026-12-24: build, typecheck, test (**1,275 passed** in 83 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
+| `land check` | `PASS` on `main`'s tree at `9c9b2d0` (`473ef4a4c7`, run on PR #87's branch before its merge), 2026-12-24: build, typecheck, test (**1,275 passed** in 83 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
 | CI (`verify`) | **switched off** on GitHub since 2026-12-24, to save Actions minutes, until 2027-01-01 (Next, 4). Until then the owner runs `land check origin/<branch>` on another person's pull request. Once on, it runs for those and by hand, not for the owner's and not after a merge. The last run, **#121**, 2026-12-24: PR #86's merge (`027fcdb`), success | `gh workflow list --all`, `gh run list` |
 
 ## Switches (prod)
@@ -86,7 +86,9 @@ All on the owner's PC.
    leader's p95 11.1 s in the slow one, why isn't known). **Its live check passed on staging** the same day, on the
    branch's build: one game at eight seats, no LLM answer failed or late
    ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-avalon-live-check.md)). Merged as
-   PR #86. **Next:** Q86 on its numbers, the owner's (the plan's §5); `v0.2.0` can come at any time.
+   PR #86. The owner read Q86 as cleared the same day, and **`avalon.steady` lists `prod`**
+   (`feat/ai-avalon-steady-prod`). **Next:** `release v0.2.0-alpha.5`, its rehearsal on staging and the deploy, which
+   takes PR #86's log fix (the Assassin's seat) to prod too; `v0.2.0` can come at any time.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).
