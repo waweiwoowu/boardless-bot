@@ -78,7 +78,7 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   says it is (the seer always the seer; a wolf a good role in play, or nothing), the last words, the votes, the
   witch's poison from the second night, the hunter's or wolf king's shot and the badge. It reads a fact sheet built
   from what its seat sees and what it heard day by day, asks one thing a turn (its thinking first), and its prompt
-  files are `apps/ai/prompts/werewolf/`. Offered with an LLM in dev and staging; prod after its live check on staging.
+  files are `apps/ai/prompts/werewolf/`. Offered with an LLM in dev and staging.
   **The arena** reports 狼人殺's own numbers (good votes on a wolf, wolf votes on a good player, abstentions, wolves
   exiled, the seer's checks, the shots, days, whether the first exiled was a wolf and the sheriff good) and the
   characters a spoken line takes.
@@ -86,7 +86,8 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
   shorter line, so a speech comes in time; a dying hunter or wolf king shoots the seat its last exile vote judged a
   wolf; a wolf claims a villager and follows the table, claiming the seer only to counter a seer who named it, and
   the pack's kill goes to a seer who claimed. The arena counts a failure by its reason, and 狼人殺's gods killed by
-  night or exiled, the witch's poisons and the night the seer died.
+  night or exiled, the witch's poisons and the night the seer died. Its numbers were read as clearing 20261103 Q86's
+  bar on 2026-12-24, and its live check on staging passed that day, once the logs told no role (Fixed, below).
 
 ### Changed
 
