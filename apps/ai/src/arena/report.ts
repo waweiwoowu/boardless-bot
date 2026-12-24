@@ -1,4 +1,5 @@
 import {addUsage, type Usage} from '@boardless/llm';
+import {times, type Times} from '../core/times.js';
 import {addMeasures, MEASURES, type Measure} from './measures.js';
 import type {ArenaSeat, GameRecord} from './run.js';
 
@@ -12,14 +13,6 @@ import type {ArenaSeat, GameRecord} from './run.js';
 export interface Tally {
   seats: number;
   wins: number;
-}
-
-/** Answers' wall times, ms: how many, their median, p95 and max. */
-export interface Times {
-  n: number;
-  median: number;
-  p95: number;
-  max: number;
 }
 
 export interface PlayerNumbers {
@@ -73,21 +66,6 @@ function tally(into: Record<string, Tally>, key: string | undefined, won: boolea
   const t = (into[key] ??= {seats: 0, wins: 0});
   t.seats += 1;
   if (won) t.wins += 1;
-}
-
-/** The value at `q` (0–1) of sorted numbers. */
-function quantile(sorted: readonly number[], q: number): number {
-  return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]!;
-}
-
-function times(all: readonly number[]): Times {
-  const sorted = [...all].sort((a, b) => a - b);
-  return {
-    n: sorted.length,
-    median: quantile(sorted, 0.5),
-    p95: quantile(sorted, 0.95),
-    max: sorted.at(-1)!,
-  };
 }
 
 /** Each key's times, the keys with none left out; undefined when none has any. */
