@@ -389,7 +389,8 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   2, asked by a person, dodged, and twice in 64 asks 狼人殺's said it was a person; now the seat that was asked says yes in its
   next line, once (72 of 72 on prod's model). Version 2's eight arena runs again: 10,399 answers, 2 failed when both LLM
   servers did, and the same play
-  ([records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3.md)); 1,332 tests.
+  ([records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3.md)); 1,332 tests. Merged as
+  PR #90 (2026-12-25), and the owner read **Q86** as cleared for `werewolf.steady` 3 the same day.
 
 **`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
