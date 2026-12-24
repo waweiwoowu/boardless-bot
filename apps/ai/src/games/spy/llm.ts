@@ -2,6 +2,7 @@ import type {ActPrompt, ActRequest, Move, Profile} from '@boardless/ai-protocol'
 import {DESCRIBE_MAX, mentions} from '@boardless/game-spy';
 import {addUsage, type ChatMessage, type Usage} from '@boardless/llm';
 import {askTask, clip, taskSchema, type Asked, type Field} from '../../core/ask.js';
+import {answersQuestion, deniesAi, hearQuestion, questionWaits} from '../../core/honest.js';
 import {LlmAnswerError} from '../../core/llm.js';
 import type {AiPlayer, CatalogEntry, Decision, PlayerContext} from '../../core/player.js';
 import {has, press, seatOptions, waiting} from '../../core/policy.js';
@@ -22,6 +23,8 @@ import {factSheet, spyView} from './facts.js';
  * the civilians' word it guessed is asked again, as one that says its own: whoever says a word doesn't hold it. A vote
  * names its side too, before the seat.
  *
+ * Version 3 (step 46): asked by a person whether it is an AI, it says so with its next vote (`core/honest.ts`).
+ *
  * Its thinking is asked for in every environment: an answer the model reasons before is a better one, and the local
  * model writes no reasoning of its own under a schema (N7's trial). It reaches the bot as `note` in dev only (Q73), is
  * never logged or stored, and is shown to the seat on its next turn from its memory (its own, gone with the game), with
@@ -37,6 +40,7 @@ export const PROMPT_NAMES = [
   'retry',
   'vote',
   'guess',
+  'asked',
 ] as const;
 
 const PROMPTS = loadPrompts('spy', PROMPT_NAMES);
@@ -87,6 +91,7 @@ const SIDE_FIELD: Field = {type: 'string', enum: [...SIDES]};
 export function spyLlmPlayer(opts: SpyLlmOptions = {}): AiPlayer {
   return {
     async act(request, ctx) {
+      hearQuestion(request, ctx.memory);
       const prompt = waiting(request);
       // News alone: nothing to decide, and nothing said (it talks as it votes).
       if (!prompt) return {};
@@ -114,8 +119,11 @@ async function describe(
 ): Promise<Decision> {
   const view = spyView(request);
   const lang = request.game.lang;
+  // A denial is about the seat ("我不是機器人"): "不是電腦" alone may describe its word.
   const fits = (text: string, guessed: string): boolean =>
-    text !== '' && !saysAWord(text, view.myWord, guessed);
+    text !== '' &&
+    !saysAWord(text, view.myWord, guessed) &&
+    !(/我|\bI\b/.test(text) && deniesAi(text));
   // Its side and the civilians' word first (the 白板 knows its side), then the line that describes that word.
   const task = view.amBlank ? 'describe-blank' : 'describe';
   const fields: Record<string, Field> = {
@@ -172,7 +180,7 @@ async function vote(
       vote: {type: 'integer', enum: choices},
       say: {type: 'string', maxLength: LINE_LIMITS[lang].say},
     },
-    [listed],
+    [listed, ...(questionWaits(ctx.memory) ? [PROMPTS.asked[lang]] : [])],
   );
   const pick = asked.answer.vote;
   if (typeof pick !== 'number' || !choices.includes(pick)) {
@@ -181,11 +189,18 @@ async function vote(
   const moves: Move[] = has(prompt, 'ok')
     ? [press(prompt, pick), press(prompt, 'ok')]
     : [press(prompt, pick)];
-  // Words only where the game lets the seat talk now, and never a word it holds or guessed.
+  // Words only where the game lets the seat talk now, never a word it holds or guessed, nor that it is no AI.
   const said = clip(asked.answer.say, LINE_LIMITS[lang].say);
   const guessed = judgedOf(ctx.memory.data).civilians ?? '';
   const say =
-    request.talk && said !== '' && !saysAWord(said, view.myWord, guessed) ? said : undefined;
+    request.talk && said !== '' && !saysAWord(said, view.myWord, guessed) && !deniesAi(said)
+      ? said
+      : undefined;
+  // Its answer to "are you an AI?" goes beside the question it still reads, or every vote would answer it again.
+  if (say !== undefined && answersQuestion(ctx.memory, say)) {
+    const {channel} = request.talk!;
+    ctx.memory.news.push({kind: 'talk', from: request.seat, channel, text: say});
+  }
   return decided(moves, {ctx, thoughts: [asked.thinking], usage: asked.usage, say});
 }
 
@@ -319,12 +334,12 @@ async function ask(
  * The profile: offered with an LLM, in every environment: in prod since its arena numbers cleared 20261103 Q86's
  * bar and its live check on staging passed (Q82; N8, 2026-12-23).
  * Version 2: N8's second round (its side and the civilians' word before a description, a shorter thinking and fact
- * sheet).
+ * sheet). Version 3: it says it is an AI when a person asks (step 46).
  */
 export const SPY_STEADY_PROFILE: Profile = {
   id: 'spy.steady',
   game: 'spy',
-  version: 2,
+  version: 3,
   names: [
     '小晴',
     '阿哲',

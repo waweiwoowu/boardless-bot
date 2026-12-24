@@ -88,7 +88,7 @@ export function clip(value: unknown, max: number): string {
 }
 
 /** Where a sentence ends, in either language. */
-const SENTENCE_END = /[。！？!?…]|\.(?=\s|$)/g;
+export const SENTENCE_END = /[。！？!?…]|\.(?=\s|$)/g;
 
 /**
  * Words the table hears, trimmed: within `max`, and when they reach it (the model wrote on until the schema stopped
