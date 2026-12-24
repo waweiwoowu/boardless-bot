@@ -78,14 +78,18 @@ describe('the profiles this build offers', () => {
       'werewolf.steady',
     ]);
     expect(ids('staging', false)).not.toContain('spy.steady');
-    expect(ids('prod', true)).toEqual(['spy.steady']);
+    expect(ids('prod', true)).toContain('spy.steady');
     expect(ids('prod', false)).toEqual([]);
   });
 
-  it('狼人殺’s LLM player (N8) with an LLM, in dev and staging until its numbers and live check', () => {
+  it('狼人殺’s LLM player (N8) with an LLM, in prod since its numbers and live check (Q82, Q86)', () => {
     expect(ids('dev', true)).toContain('werewolf.steady');
     expect(ids('staging', true)).toContain('werewolf.steady');
     expect(ids('dev', false)).not.toContain('werewolf.steady');
-    expect(ids('prod', true)).not.toContain('werewolf.steady');
+    expect(ids('prod', false)).not.toContain('werewolf.steady');
+  });
+
+  it('in prod the LLM players that cleared their checks, and nothing else', () => {
+    expect(ids('prod', true)).toEqual(['spy.steady', 'werewolf.steady']);
   });
 });

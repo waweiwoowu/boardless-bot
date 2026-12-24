@@ -585,7 +585,7 @@ describe('the player', () => {
     expect(llm.calls).toHaveLength(0);
   });
 
-  it('is werewolf.steady: an LLM player in dev and staging', () => {
+  it('is werewolf.steady: an LLM player in every environment', () => {
     const {profile, needsLlm} = werewolfSteady();
     expect(profile).toMatchObject({
       id: 'werewolf.steady',
@@ -593,7 +593,7 @@ describe('the player', () => {
       method: 'llm',
       version: 2,
     });
-    expect(profile.environments).toEqual(['dev', 'staging']);
+    expect(profile.environments).toEqual(['dev', 'staging', 'prod']);
     expect(needsLlm).toBe(true);
     expect(new Set(profile.names).size).toBe(profile.names.length);
     expect(profile.names.length).toBeGreaterThanOrEqual(11);
