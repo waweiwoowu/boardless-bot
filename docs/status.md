@@ -1,7 +1,7 @@
 # Status
 
-**Last checked 2026-12-25**, on `main` at `040e2bd` (PR #89's merge, docs only after `72ab473`, tagged
-`v0.2.0-alpha.5`, which prod runs). The one page that says what is true
+**Last checked 2026-12-25**, on `main` at `cdba055` (PR #90's merge: the AI players' version 3, not in
+prod yet; prod runs `72ab473`, tagged `v0.2.0-alpha.5`). The one page that says what is true
 now: the release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it
 can be read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds
 its own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
@@ -14,7 +14,7 @@ its own section to [history.md](history.md); nothing else repeats what is here. 
 | Current release | **`v0.1.0`** (2026-11-02, on `0f6c444`): 阿瓦隆, 狼人殺 and 誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it ([release notes](release-notes/v0.1.0.md)) | `git tag`, [CHANGELOG.md](../CHANGELOG.md) |
 | The open cycle | **`0.2.0`**, opened 2026-11-03 (PR #36): every `package.json` reads `0.2.0` (all ten, `packages/ai-protocol` since N6a, `apps/ai` since N7). It restructures the repository for two contributors ([CONTRIBUTING.md](../CONTRIBUTING.md); the owner builds alone since 2026-12-02), then adds **AI players** in their own service, `apps/ai` ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8) | the manifests |
 | Its last pre-release | **`v0.2.0-alpha.5`** (2026-12-24, on `72ab473`; its GitHub release not published yet): 阿瓦隆's first LLM player, `avalon.steady` version 1, in prod — N8's last game — and a log that no longer names an AI Assassin (PR #86). Before it, `v0.2.0-alpha.4` (2026-12-24, on `e7d3719`): 狼人殺's, `werewolf.steady` version 2, and logs that no longer tell an AI seat's role (PR #80); `v0.2.0-alpha.3` (2026-12-23, on `d5187cb`): 誰是臥底's, `spy.steady` version 2, N8's first game; `v0.2.0-alpha.2` (2026-12-07, on `835a11e`): AI seats end to end, N6–N7; `v0.2.0-alpha.1` (2026-11-04, on `150b22f`): the restructure, N1–N5 | `git tag`, `gh release list`, [releasing.md](releasing.md#current-release-and-the-cycle) |
-| The next tag | **`v0.2.0`**, whose condition is met now that N8's three games are in prod. The owner's choice: before it, the other two LLM players say they are AI when asked (built, version 3), after their live check in the release's rehearsal (the plan's §5 step 49) | [releasing.md](releasing.md#current-release-and-the-cycle) |
+| The next tag | **`v0.2.0`**, whose condition is met now that N8's three games are in prod. The owner's choice: before it, the other two LLM players say they are AI when asked: merged (version 3, PR #90), and their live check comes in the release's rehearsal (the plan's §5 step 49) | [releasing.md](releasing.md#current-release-and-the-cycle) |
 
 ## Hosts
 
@@ -30,7 +30,7 @@ All on the owner's PC.
 
 | Gate | Now | Read from |
 |---|---|---|
-| `land check` | `PASS` on `main`'s tree at `72ab473` (`0e142a7b2e`, run on PR #88's branch before its merge), 2026-12-24: build, typecheck, test (**1,275 passed** in 83 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
+| `land check` | `PASS` on `main`'s tree at `cdba055` (`6478730d9a`, run on PR #90's branch before its merge), 2026-12-25: build, typecheck, test (**1,332 passed** in 84 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
 | CI (`verify`) | **switched off** on GitHub since 2026-12-24, to save Actions minutes, until 2027-01-01 (Next, 4). Until then the owner runs `land check origin/<branch>` on another person's pull request. Once on, it runs for those and by hand, not for the owner's and not after a merge. The last run, **#121**, 2026-12-24: PR #86's merge (`027fcdb`), success | `gh workflow list --all`, `gh run list` |
 
 ## Switches (prod)
@@ -91,8 +91,9 @@ All on the owner's PC.
    is still to be published, and its first 阿瓦隆 there to be played and read. **`werewolf.steady` and
    `spy.steady` say they are AI** when a person asks (`fix/ai-says-it-is-an-ai`, version 3,
    [the records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3.md)): the same players
-   otherwise. **Next:** the owner's reading of 狼人殺's numbers, and version 3's live check on staging before the next deploy
-   (the plan's §5 step 49); `v0.2.0` can come at any time.
+   otherwise. Merged as PR #90 (2026-12-25), and the owner read Q86 as cleared for `werewolf.steady` 3 the same day.
+   **Next:** version 3's live check on staging before the next deploy (the plan's §5 step 49); `v0.2.0` can come at any
+   time.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).
