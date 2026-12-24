@@ -29,6 +29,7 @@ src/core/
                    schema from its options
   ask.ts           askTask: one thing asked of the model in a schema (its thinking first), as each game's own player
                    asks; what its words are cut with (clip, sentences)
+  honest.ts        who a person asked "are you an AI?" (hearQuestion, until it has answered), and the lines that deny it
   prompts.ts       loadPrompts: a game's prompt files, both languages, read when its player loads
 src/games/<game>/
   baseline.ts      <game>.baseline: the game's autoplay behind the contract, read from the seat's view
@@ -47,8 +48,8 @@ src/games/avalon/
                    merlinOdds, for the Assassin
   facts.ts         the public record as a fact sheet, never the seat's role; what it heard (heardOf)
 prompts/<game>/    an LLM player's prompt files: <name>.<lang>.txt (spy: system, describe, describe-blank, pk,
-                   retry, vote, guess; werewolf: system, speech, campaign, pk, last-words, vote, sheriff-vote,
-                   poison, badge; avalon: system, lead, vote, assassin-system, assassin)
+                   retry, vote, guess, asked; werewolf: system, speech, campaign, pk, last-words, vote,
+                   sheriff-vote, poison, badge, asked; avalon: system, lead, vote, assassin-system, assassin)
 src/arena/
   run.ts           the arena's table: whole games by the bot's rules, its players asked through AiService
   players.ts       the games' tables and the arena's own LLM profiles (<game>.llm, dev only, never in the catalog)
@@ -162,8 +163,14 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   answer says what it went without (`Decision.missed`, an error's name or `Late`), counted apart from a failure by the
   tally and the arena. Check: `avalon-llm.test.ts`; `service.test.ts`. Why: Q86's "clean" would read 0 failed with the
   LLM down.
-- **An AI player asked whether it is an AI says yes** (阿瓦隆's prompts and `deniesAi`, which drops a line that says
-  otherwise, as `tellsRole` and `votesOtherwise` drop a role named and the other vote). Check: `avalon-llm.test.ts`.
+- **An AI player asked whether it is an AI says yes, and never says otherwise,** whatever its role (`core/honest.ts`,
+  誰是臥底's and 狼人殺's since their version 3): a person's question waits in the seat's memory (`hearQuestion`) and the
+  task that writes its next line is told so (`asked`, a prompt file) until it has answered; a sentence that denies it is
+  dropped (`withoutDenial`, `deniesAi`). Only what the whole table hears counts: a packmate's question at night,
+  answered in a speech, would show the pack. 阿瓦隆's has the rule in its system prompt and a `deniesAi` of its own, which
+  also drops a line that repeats the question ("是不是 AI"): it takes the shared one with its next version. Check:
+  `honest.test.ts`; each game's `*-llm.test.ts`, asked whether it is an AI. Why: `werewolf.steady` version 2,
+  the one in prod, asked 64 times, never said it was an AI, and twice said it was a person.
 - **Its prompt files are plain text, read at boot:** `prompts/<game>/<name>.<lang>.txt`, both languages, a missing or
   empty one refused when the player's module loads; the model-facing words are in them, the fact sheet in code. Check:
   `spy-llm.test.ts`, the prompt files. Why: a `.md` is a doc to CI's `paths`, its planner and `.dockerignore`.
@@ -238,6 +245,7 @@ pnpm --filter ai arena -- --game avalon --mix "steady:4 baseline:3" --llm openai
 
 - `config.test.ts` (the config and the env file), `catalog.test.ts`, `service.test.ts`, `server.test.ts` (on a free
   port of `127.0.0.1`), `architecture.test.ts`.
+- `honest.test.ts`: which lines ask a seat whether it is an AI, and which deny being one.
 - `baselines.test.ts`: whole games of each game's baseline over many tables, beside fake players, and one request at a
   time.
 - `arena.test.ts` (the table's rules) and `arena-smoke.test.ts`: each game with the generic LLM player on the mock LLM,

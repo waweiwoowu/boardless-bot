@@ -231,6 +231,10 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 - **阿瓦隆: the log no longer names the AI player who is the Assassin** (`feat/ai-avalon-llm`). During the
   assassination the bot waits on one seat, and its lines said which. It now logs nothing of an AI seat there, as at
   狼人殺's night, and the host's 🔔 answers without a count. A person's own pick is still logged with their seat.
+- **誰是臥底's and 狼人殺's AI players say they are AI when a person asks** (`fix/ai-says-it-is-an-ai`): `spy.steady` and
+  `werewolf.steady` are version 3. Version 2 never said yes: it dodged, suspected the person who asked and, twice in
+  64 asks of 狼人殺's, said it was a person. Now the seat that was asked answers 「對，我是 AI」 in its next line, once,
+  whatever its role, and a sentence that denies it never reaches the table. 阿瓦隆's already said so.
 
 ### Security
 

@@ -379,6 +379,71 @@ describe('a vote', () => {
   });
 });
 
+describe('asked whether it is an AI', () => {
+  it('is told a person asked it, as it votes, until it has answered; it reads its answer then', async () => {
+    expect(PROMPTS.system.zh).toContain('「對，我是 AI」');
+    expect(PROMPTS.system.en).toContain("Yes, I'm an AI");
+    const [{request}] = await capture(worded('vote'));
+    const from = request.seats.find((s) => s.seat !== request.seat)!.seat;
+    const asked: ActRequest = {
+      ...request,
+      seats: request.seats.map((s) => (s.seat === from ? {...s, kind: 'human' as const} : s)),
+      news: [{kind: 'talk', from, channel: 'table', text: `${request.seat} 號你是真人嗎？`}],
+    };
+    const llm = scripted({thinking: 'x', side: 'civilian', vote: 0, say: '對，我是 AI，投他'});
+    const ctx = context(llm);
+    const user = (call: number) => llm.calls[call]!.messages.at(-1)!.content;
+    // The question comes with news alone; the vote after it is told.
+    await spyLlmPlayer().act({...asked, prompts: []}, ctx);
+    for (const _ of [0, 1]) await spyLlmPlayer().act({...request, news: []}, ctx);
+    expect(user(0)).toContain(PROMPTS.asked.zh);
+    expect(user(1)).not.toContain(PROMPTS.asked.zh);
+    expect(user(1)).toContain('對，我是 AI，投他');
+    // A description is about the word alone.
+    const [{request: turn}] = await capture(worded('describe'));
+    const line = scripted({
+      thinking: 'x',
+      side: 'unsure',
+      civilians: '',
+      description: '很多人每天用',
+    });
+    await spyLlmPlayer().act({...turn, seats: asked.seats, news: asked.news}, context(line));
+    expect(line.calls[0]!.messages.at(-1)!.content).not.toContain(PROMPTS.asked.zh);
+  });
+
+  it('never says otherwise: a vote goes without the line that denies it', async () => {
+    const [{request}] = await capture(worded('vote'));
+    const act = (say: string) =>
+      spyLlmPlayer().act(
+        request,
+        context(scripted({thinking: 'x', side: 'civilian', vote: 0, say})),
+      );
+    const denied = await act('我是真人啦');
+    expect(denied.say).toBeUndefined();
+    expect(denied.moves).toHaveLength(2);
+    expect((await act('對，我是 AI，投他')).say).toBe('對，我是 AI，投他');
+  });
+
+  it('a description that denies it is asked again; one of a thing that is no computer is not', async () => {
+    const [{request}] = await capture(worded('describe'));
+    const answer = (description: string) => ({
+      thinking: 'x',
+      side: 'unsure',
+      civilians: '',
+      description,
+    });
+    const llm = scripted(answer('我是真人'), answer('很多人每天用'));
+    const again = await spyLlmPlayer().act(request, context(llm));
+    expect(llm.calls).toHaveLength(2);
+    expect(again.moves).toEqual([{text: '很多人每天用'}]);
+    const thing = scripted(answer('不是電腦，但也能上網'));
+    expect((await spyLlmPlayer().act(request, context(thing))).moves).toEqual([
+      {text: '不是電腦，但也能上網'},
+    ]);
+    expect(thing.calls).toHaveLength(1);
+  });
+});
+
 describe('the 白板’s guess', () => {
   it('types the word it guesses, or passes', async () => {
     const [{request}] = await capture(keyed('guess'), blankTable);
@@ -459,7 +524,7 @@ describe('the player', () => {
 
   it('is spy.steady: an LLM player in every environment', () => {
     const {profile, needsLlm} = spySteady();
-    expect(profile).toMatchObject({id: 'spy.steady', game: 'spy', method: 'llm', version: 2});
+    expect(profile).toMatchObject({id: 'spy.steady', game: 'spy', method: 'llm', version: 3});
     expect(profile.environments).toEqual(['dev', 'staging', 'prod']);
     expect(needsLlm).toBe(true);
     expect(new Set(profile.names).size).toBe(profile.names.length);

@@ -1,7 +1,7 @@
 # Status
 
-**Last checked 2026-12-24**, on `main` at `72ab473` (PR #88's merge, tagged `v0.2.0-alpha.5`, which prod
-runs). The one page that says what is true
+**Last checked 2026-12-25**, on `main` at `040e2bd` (PR #89's merge, docs only after `72ab473`, tagged
+`v0.2.0-alpha.5`, which prod runs). The one page that says what is true
 now: the release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it
 can be read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds
 its own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
@@ -14,7 +14,7 @@ its own section to [history.md](history.md); nothing else repeats what is here. 
 | Current release | **`v0.1.0`** (2026-11-02, on `0f6c444`): 阿瓦隆, 狼人殺 and 誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it ([release notes](release-notes/v0.1.0.md)) | `git tag`, [CHANGELOG.md](../CHANGELOG.md) |
 | The open cycle | **`0.2.0`**, opened 2026-11-03 (PR #36): every `package.json` reads `0.2.0` (all ten, `packages/ai-protocol` since N6a, `apps/ai` since N7). It restructures the repository for two contributors ([CONTRIBUTING.md](../CONTRIBUTING.md); the owner builds alone since 2026-12-02), then adds **AI players** in their own service, `apps/ai` ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8) | the manifests |
 | Its last pre-release | **`v0.2.0-alpha.5`** (2026-12-24, on `72ab473`; its GitHub release not published yet): 阿瓦隆's first LLM player, `avalon.steady` version 1, in prod — N8's last game — and a log that no longer names an AI Assassin (PR #86). Before it, `v0.2.0-alpha.4` (2026-12-24, on `e7d3719`): 狼人殺's, `werewolf.steady` version 2, and logs that no longer tell an AI seat's role (PR #80); `v0.2.0-alpha.3` (2026-12-23, on `d5187cb`): 誰是臥底's, `spy.steady` version 2, N8's first game; `v0.2.0-alpha.2` (2026-12-07, on `835a11e`): AI seats end to end, N6–N7; `v0.2.0-alpha.1` (2026-11-04, on `150b22f`): the restructure, N1–N5 | `git tag`, `gh release list`, [releasing.md](releasing.md#current-release-and-the-cycle) |
-| The next tag | **`v0.2.0`**, whose condition is met now that N8's three games are in prod. The owner's choice: before it, the other two LLM players say they are AI when asked (the plan's §5 step 46) | [releasing.md](releasing.md#current-release-and-the-cycle) |
+| The next tag | **`v0.2.0`**, whose condition is met now that N8's three games are in prod. The owner's choice: before it, the other two LLM players say they are AI when asked (built, version 3), after their live check in the release's rehearsal (the plan's §5 step 49) | [releasing.md](releasing.md#current-release-and-the-cycle) |
 
 ## Hosts
 
@@ -88,8 +88,11 @@ All on the owner's PC.
    ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-avalon-live-check.md)). Merged as
    PR #86. The owner read Q86 as cleared the same day, and **`avalon.steady` lists `prod`**
    (PR #88): **`v0.2.0-alpha.5` is in prod** (2026-12-24), with PR #86's log fix (the Assassin's seat). Its GitHub release
-   is still to be published, and its first 阿瓦隆 there to be played and read. **Next:** `werewolf.steady` and
-   `spy.steady` say they are AI when a person asks (the plan's §5 step 46); `v0.2.0` can come at any time.
+   is still to be published, and its first 阿瓦隆 there to be played and read. **`werewolf.steady` and
+   `spy.steady` say they are AI** when a person asks (`fix/ai-says-it-is-an-ai`, version 3,
+   [the records](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3.md)): the same players
+   otherwise. **Next:** the owner's reading of 狼人殺's numbers, and version 3's live check on staging before the next deploy
+   (the plan's §5 step 49); `v0.2.0` can come at any time.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).

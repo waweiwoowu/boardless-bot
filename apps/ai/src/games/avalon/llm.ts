@@ -397,7 +397,10 @@ export function tellsRole(text: string): boolean {
   );
 }
 
-/** Whether a line says the seat is no AI: its prompt has it say yes, and it never tells a person otherwise. */
+/**
+ * Whether a line says the seat is no AI: its prompt has it say yes, and it never tells a person otherwise. Its own until
+ * its next version takes `core/honest.ts`'s, which leaves "是不是 AI" alone: what a profile says is its version's.
+ */
 export function deniesAi(text: string): boolean {
   return (
     /(?:我|才|又|並|絕對)?不是\s*(?:AI|人工智慧|機器人|電腦)|我(?:就|才|當然|真的)?是(?:真人|人類|活人)/i.test(

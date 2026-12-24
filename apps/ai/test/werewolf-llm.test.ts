@@ -298,6 +298,101 @@ describe('a speech', () => {
   });
 });
 
+describe('asked whether it is an AI', () => {
+  const day = async () => (await capture(speaking('day')))[0].request;
+  const human = (r: ActRequest, from: number): ActRequest['seats'] =>
+    r.seats.map((s) => (s.seat === from ? {...s, kind: 'human' as const} : s));
+  const someone = (r: ActRequest) => r.seats.find((s) => s.seat !== r.seat)!.seat;
+  const asking = (r: ActRequest, over: {channel?: string; text?: string} = {}): ActRequest => ({
+    ...r,
+    seats: human(r, someone(r)),
+    news: [
+      ...r.news,
+      {
+        kind: 'talk',
+        from: someone(r),
+        channel: over.channel ?? 'speech',
+        text: over.text ?? `${r.seat} 號你是 AI 嗎？`,
+      },
+    ],
+  });
+  const speech = {thinking: 'x', claim: 'none', speech: '對，我是 AI。我投 4 號。'};
+  const told = (llm: MockLlm, call = 0) =>
+    llm.calls[call]!.messages.at(-1)!.content.includes(PROMPTS.asked.zh);
+
+  it('is told a person asked it, until it has answered', async () => {
+    const request = await day();
+    const ctx = context(scripted(speech));
+    const llm = ctx.llm as MockLlm;
+    await werewolfLlmPlayer().act(asking(request), ctx);
+    expect(told(llm)).toBe(true);
+    await werewolfLlmPlayer().act({...request, news: []}, ctx);
+    expect(told(llm, 1)).toBe(false);
+  });
+
+  it('is asked still when the question came with news alone, or its answer denied it', async () => {
+    const request = await day();
+    const denied = {...speech, speech: '我是真人。我投 4 號。'};
+    const ctx = context(scripted(denied, speech));
+    const llm = ctx.llm as MockLlm;
+    await werewolfLlmPlayer().act({...asking(request), prompts: []}, ctx);
+    expect(llm.calls).toHaveLength(0);
+    for (const call of [0, 1]) {
+      await werewolfLlmPlayer().act({...request, news: []}, ctx);
+      expect(told(llm, call)).toBe(true);
+    }
+  });
+
+  it('is not told so when another seat was asked, by an AI player, or where the table can’t hear', async () => {
+    const request = await day();
+    const other = request.seats.find(
+      (s) => s.seat !== request.seat && s.seat !== someone(request),
+    )!;
+    for (const not of [
+      request,
+      asking(request, {text: `${other.seat} 號你是 AI 嗎？`}),
+      {...asking(request), seats: request.seats},
+      // The pack's night: answered in a speech, it would show who asked, and so the pack.
+      asking(request, {channel: 'wolves'}),
+      asking(request, {channel: 'dead'}),
+    ]) {
+      const llm = scripted(speech);
+      await werewolfLlmPlayer().act(not, context(llm));
+      expect(told(llm)).toBe(false);
+    }
+  });
+
+  it('its prompts have every role say so, a wolf too, and hold the question against nobody', () => {
+    expect(PROMPTS.system.zh).toContain('「對，我是 AI」');
+    expect(PROMPTS.system.zh).toContain('狼人也一樣');
+    expect(PROMPTS.system.zh).toContain('隊友在狼隊私聊裡問的，發言時絕不回答');
+    expect(PROMPTS.system.en).toContain("Yes, I'm an AI");
+    expect(PROMPTS.system.en).toContain('a werewolf too');
+    // Version 2's speeches were asked for "as a person would talk".
+    expect(PROMPTS.speech.zh).not.toContain('真人');
+    expect(PROMPTS.speech.en).not.toContain('as a person');
+  });
+
+  it('never says otherwise: the sentence that denies it is left out of a speech and of last words', async () => {
+    const [{request}] = await capture(speaking('day'));
+    const answer = (speech: string) => scripted({thinking: 'x', claim: 'none', speech});
+    const act = (speech: string) => werewolfLlmPlayer().act(request, context(answer(speech)));
+    expect((await act('我是真人。我懷疑 4 號，這輪投 4 號。')).say).toBe(
+      '我懷疑 4 號，這輪投 4 號。',
+    );
+    expect((await act('我才不是機器人')).say).toBe(NEUTRAL_SPEECHES.zh);
+    expect((await act('對，我是 AI。我投 4 號。')).say).toBe('對，我是 AI。我投 4 號。');
+
+    const [dying] = await capture(
+      (r, v) => keyed('death')(r) && v.step?.seat === r.seat && v.step.lastWords === true,
+    );
+    const last = (words: string) =>
+      werewolfLlmPlayer().act(dying.request, context(scripted({thinking: 'x', words})));
+    expect((await last('我是真人。4 號是狼。')).say).toBe('4 號是狼。');
+    expect((await last('我是真人')).say).toBeUndefined();
+  });
+});
+
 describe('a vote', () => {
   it('an exile vote: one of the prompt’s seats but its own (an integer, or 0), confirmed; a good seat names its wolf', async () => {
     const [{request, view}] = await capture((r, v) => voting('day')(r, v) && v.myTeam === 'good');
@@ -591,7 +686,7 @@ describe('the player', () => {
       id: 'werewolf.steady',
       game: 'werewolf',
       method: 'llm',
-      version: 2,
+      version: 3,
     });
     expect(profile.environments).toEqual(['dev', 'staging', 'prod']);
     expect(needsLlm).toBe(true);

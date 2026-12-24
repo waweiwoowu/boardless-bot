@@ -3,6 +3,7 @@ import type {Rng} from '@boardless/engine';
 import {isWolf, type RoleId, type WerewolfView} from '@boardless/game-werewolf';
 import {addUsage, type ChatMessage, type Usage} from '@boardless/llm';
 import {askTask, sentences, taskSchema, type Asked, type Field} from '../../core/ask.js';
+import {answersQuestion, hearQuestion, questionWaits, withoutDenial} from '../../core/honest.js';
 import {LlmAnswerError} from '../../core/llm.js';
 import type {AiPlayer, CatalogEntry, Decision, PlayerContext} from '../../core/player.js';
 import {
@@ -41,6 +42,9 @@ import {factSheet, HEARD_KEPT, heardOf, werewolfView, type Heard, type Kept} fro
  * stays in the seat's memory, so its next speech holds to it. What a seat heard, day by day, and what it said itself
  * are kept in its memory too (the request carries news once), with the witch's potions.
  *
+ * **Asked by a person whether it is an AI,** it says so in its next line, a wolf too, since version 3 (step 46,
+ * `core/honest.ts`): version 2, asked 64 times, never said so, and twice said it was a person.
+ *
  * Its thinking reaches the bot as `note` in dev only (Q73), is never logged or stored, and is shown to the seat on its
  * next turn, with what it last judged. News alone gets no answer.
  */
@@ -55,6 +59,7 @@ export const PROMPT_NAMES = [
   'sheriff-vote',
   'poison',
   'badge',
+  'asked',
 ] as const;
 
 const PROMPTS = loadPrompts('werewolf', PROMPT_NAMES);
@@ -100,7 +105,7 @@ export interface WerewolfLlmOptions {
   think?: boolean;
 }
 
-type Task = Exclude<(typeof PROMPT_NAMES)[number], 'system' | 'pk'>;
+type Task = Exclude<(typeof PROMPT_NAMES)[number], 'system' | 'pk' | 'asked'>;
 
 /** What a turn hands the tasks: the request, its view, the seat's context and memory. */
 interface Turn {
@@ -163,6 +168,7 @@ function keep(view: WerewolfView, request: ActRequest, ctx: PlayerContext): Kept
   const kept = (ctx.memory.data[KEPT] ??= {heard: [], potions: []}) as KeptData;
   kept.heard.push(...heardOf(view, request.news));
   if (kept.heard.length > HEARD_KEPT) kept.heard.splice(0, kept.heard.length - HEARD_KEPT);
+  hearQuestion(request, ctx.memory);
   return kept;
 }
 
@@ -330,17 +336,22 @@ async function speech(turn: Turn): Promise<Decision> {
       claim: {type: 'string', enum: claimsFor(view)},
       speech: {type: 'string', maxLength: LINE_LIMITS[lang]},
     },
-    pk ? [PROMPTS.pk[lang]] : [],
+    [...(pk ? [PROMPTS.pk[lang]] : []), ...askedIfAi(turn)],
   );
   const claim = asked.answer.claim;
   if (typeof claim === 'string' && claim !== NO_CLAIM && claimsFor(view).includes(claim)) {
     kept.claim = claim as RoleId;
   }
-  const text = sentences(asked.answer.speech, LINE_LIMITS[lang]) || NEUTRAL_SPEECHES[lang];
+  const text =
+    withoutDenial(sentences(asked.answer.speech, LINE_LIMITS[lang])) || NEUTRAL_SPEECHES[lang];
   const say = request.talk ? text : undefined;
-  if (say !== undefined) said(kept, view.day, me, request.talk!.channel, say);
+  if (say !== undefined) said(turn, say);
   return decided([press(prompt, 'x')], turn, [asked], say);
 }
+
+/** What a spoken line's task is told while a person's question whether it is an AI waits. */
+const askedIfAi = ({ctx, request}: Turn): string[] =>
+  questionWaits(ctx.memory) ? [PROMPTS.asked[request.game.lang]] : [];
 
 async function vote(turn: Turn): Promise<Decision> {
   const {view, prompt, request, ctx} = turn;
@@ -417,11 +428,14 @@ async function death(turn: Turn): Promise<Decision> {
     turn,
     'last-words',
     {words: {type: 'string', maxLength: LINE_LIMITS[lang]}},
-    shot > 0 ? [zh ? `你會開槍帶走 ${shot} 號。` : `You shoot #${shot}.`] : [],
+    [
+      ...(shot > 0 ? [zh ? `你會開槍帶走 ${shot} 號。` : `You shoot #${shot}.`] : []),
+      ...askedIfAi(turn),
+    ],
   );
-  const words = sentences(asked.answer.words, LINE_LIMITS[lang]);
+  const words = withoutDenial(sentences(asked.answer.words, LINE_LIMITS[lang]));
   const say = words !== '' ? words : undefined;
-  if (say !== undefined) said(kept, view.day, me, request.talk!.channel, say);
+  if (say !== undefined) said(turn, say);
   return decided(moves, turn, [asked], say);
 }
 
@@ -457,10 +471,11 @@ function seatOf(value: unknown, choices: readonly number[]): number {
   return value;
 }
 
-/** What the seat said itself, kept beside what it heard. */
-function said(kept: KeptData, day: number, seat: number, channel: string, text: string): void {
-  kept.heard.push({day, seat, channel, text});
+/** What the seat said itself, kept beside what it heard; it may answer whether it is an AI. */
+function said({view, request, kept, ctx}: Turn, text: string): void {
+  kept.heard.push({day: view.day, seat: request.seat, channel: request.talk!.channel, text});
   if (kept.heard.length > HEARD_KEPT) kept.heard.splice(0, kept.heard.length - HEARD_KEPT);
+  answersQuestion(ctx.memory, text);
 }
 
 /** The decision: its moves and words, its thinking as `note` in dev only (Q73), what it cost. */
@@ -567,11 +582,12 @@ async function ask(
 /**
  * The profile: offered with an LLM, in every environment: in prod since its arena numbers cleared 20261103 Q86's bar
  * and its live check on staging passed (Q82; N8, 2026-12-24).
+ * Version 3: it says it is an AI when a person asks (step 46).
  */
 export const WEREWOLF_STEADY_PROFILE: Profile = {
   id: 'werewolf.steady',
   game: 'werewolf',
-  version: 2,
+  version: 3,
   names: [
     '阿月',
     '小森',
