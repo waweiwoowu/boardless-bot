@@ -1,7 +1,7 @@
 # Status
 
-**Last checked 2026-12-25**, on `main` at `8064263` (PR #92's merge), tagged `v0.2.0`, which prod runs since 01:59
-(Taipei) that day. The one page that says what is true
+**Last checked 2026-12-25**, on `main` at `98c35f7` (PR #93's merge); prod runs `8064263`, tagged `v0.2.0`, since
+01:59 (Taipei) that day. The one page that says what is true
 now: the release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it
 can be read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds
 its own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
@@ -21,7 +21,7 @@ All on the owner's PC.
 
 | Host | Now | Read from |
 |---|---|---|
-| **prod** (`@BoardlessBot`) | `0.2.0` in two containers, deployed 2026-12-25 01:59 (Taipei): `boardless-bot:latest` and `boardless-ai:latest`, each also `:0.2.0`, `:0.2.0-8064263` and `:candidate` (one image each, the ones rehearsed on staging). The bot's `/health` 200: `version 0.2.0`, `revision 8064263`, `node 24.22.2`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 3 profiles; the AI service's (18092): `status ok`, `appEnv prod`, both LLMs `ok`; 0 handler or Telegram errors, no table opened yet. Last backup: the nightly of 2026-12-24 04:00. `:previous` is `0.2.0-alpha.5` for both images, on the same schema: a rollback needs no backup, but `spy.steady` and `werewolf.steady` go back to version 2 | `docker ps`, `docker images boardless-bot`, `docker images boardless-ai`, the boot log, `curl http://127.0.0.1:18090/health` (`lastBackup` too), `:18092/health` |
+| **prod** (`@BoardlessBot`) | `0.2.0` in two containers, deployed 2026-12-25 01:59 (Taipei): `boardless-bot:latest` and `boardless-ai:latest`, each also `:0.2.0`, `:0.2.0-8064263` and `:candidate` (one image each, the ones rehearsed on staging). The bot's `/health` 200: `version 0.2.0`, `revision 8064263`, `node 24.22.2`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 3 profiles; the AI service's (18092): `status ok`, `appEnv prod`, both LLMs `ok`; 0 handler or Telegram errors after its first game, a 阿瓦隆. Last backup: the nightly of 2026-12-24 04:00. `:previous` is `0.2.0-alpha.5` for both images, on the same schema: a rollback needs no backup, but `spy.steady` and `werewolf.steady` go back to version 2 | `docker ps`, `docker images boardless-bot`, `docker images boardless-ai`, the boot log, `curl http://127.0.0.1:18090/health` (`lastBackup` too), `:18092/health` |
 | **staging** (`@BoardlessTestBot`) | down, as between rehearsals: nothing answers on 18091. Last up on 2026-12-25 from 01:25 (Taipei), on `v0.2.0`'s two images, for its rehearsal and version 3's live check: two games of 狼人殺 and two of 誰是臥底 ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3-live-check.md)) | `curl http://127.0.0.1:18091/health`, its containers' logs before they were removed |
 | **dev** (`@BoardlessTestBot`) | not running: nothing answers on 8090. The owner's dev and staging take turns on the test bot | `curl http://localhost:8090/health` |
 
@@ -29,7 +29,7 @@ All on the owner's PC.
 
 | Gate | Now | Read from |
 |---|---|---|
-| `land check` | `PASS` on `main`'s tree at `8064263` (`7e36001413`, run on PR #92's branch before its merge), 2026-12-25: build, typecheck, test (**1,332 passed** in 84 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
+| `land check` | `PASS` on `main`'s tree at `98c35f7` (`b31514da95`, run on PR #93's branch before its merge), 2026-12-25: build, typecheck, test (**1,332 passed** in 84 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
 | CI (`verify`) | **switched off** on GitHub since 2026-12-24, to save Actions minutes, until 2027-01-01 (Next, 4). Until then the owner runs `land check origin/<branch>` on another person's pull request. Once on, it runs for those and by hand, not for the owner's and not after a merge. The last run, **#121**, 2026-12-24: PR #86's merge (`027fcdb`), success | `gh workflow list --all`, `gh run list` |
 
 ## Switches (prod)
@@ -40,14 +40,14 @@ All on the owner's PC.
 | The external heartbeat | **off** (`HEARTBEAT_URL` unset): P7's H4–H5 deferred by the owner, 2026-11-02 | the boot banner (`heartbeat`) |
 | Maintenance mode | **off** | `/health` (`maintenance`) |
 | The invite gate (whitelist) | **off**, nobody blocked | the boot banner (`telegram`) |
-| AI players | **on, `spy.steady@3`, `avalon.steady@1` and `werewolf.steady@3` offered**: the AI service runs beside the bot with its LLM (`.env.ai.production`: `local-chat` at `.152`, fallback `.149`, 15 s a call), so the host of any online table sees 🤖. At most 12 AI seats across the bot. 誰是臥底's first game with them, 2026-12-23: 10 answers, none failed; 狼人殺's, 2026-12-24: 51 answers, none failed (both with version 2); 阿瓦隆's not played yet. The owner's `/admin ai off` switches them off (in memory) | the bot's `/health` (`ai`), the AI service's boot banner (`llm`, `profiles`) and `/health` (`llms`) |
+| AI players | **on, `spy.steady@3`, `avalon.steady@1` and `werewolf.steady@3` offered**: the AI service runs beside the bot with its LLM (`.env.ai.production`: `local-chat` at `.152`, fallback `.149`, 15 s a call), so the host of any online table sees 🤖. At most 12 AI seats across the bot. 誰是臥底's first game with them, 2026-12-23: 10 answers, none failed; 狼人殺's, 2026-12-24: 51 answers, none failed (both with version 2); 阿瓦隆's, 2026-12-25: 37 answers, none failed. The owner's `/admin ai off` switches them off (in memory) | the bot's `/health` (`ai`), the AI service's boot banner (`llm`, `profiles`) and `/health` (`llms`) |
 | The dev tools | **absent** in prod by two guards (`buildCore` doesn't build them, `loadConfig` refuses `DEV_FAKE_PLAYERS=true`) | the code, [AGENTS.md](../AGENTS.md#things-easy-to-get-wrong) |
 
 ## Next
 
-1. **Prod's first 阿瓦隆 with AI seats,** played and read (step 48 of
-   [the 0.2.0 plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)'s §5); its page
-   republished from the owner's main account (step 47); `v0.2.0-alpha.5`'s GitHub release, a pre-release, if wanted.
+1. **The 0.2.0 analysis's page** republished from the owner's main account (step 47 of
+   [its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)'s §5); `v0.2.0-alpha.5`'s GitHub release,
+   a pre-release, if wanted.
 2. **The AI players' next version:** a remark that names a seat and an AI, with no question in it, gets 「對，我是 AI」 too
    ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3-live-check.md)); and a table of
    several people with AI players, not played yet.

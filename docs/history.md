@@ -461,8 +461,9 @@ of 狼人殺 and two of 誰是臥底, the owner alone with AI seats, 101 LLM ans
 chat that had a line left said they were AI
 ([record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3-live-check.md)). Tagged on `8064263`, a
 GitHub release, and deployed to prod the same night as `boardless-bot` and `boardless-ai:0.2.0` (`0.2.0-8064263`), the
-rehearsed images; no migration and no env key since alpha.5. **Still open:** prod's first 阿瓦隆 with AI seats; a table of
-several people with AI players; and what `v0.1.0` left (above).
+rehearsed images; no migration and no env key since alpha.5. Prod's first 阿瓦隆 with AI seats the same night, the owner and
+six `avalon.steady` seats: 37 LLM answers, none failed, no move without its words, no line naming an AI seat during the
+assassination. **Still open:** a table of several people with AI players; and what `v0.1.0` left (above).
 
 ## The test count
 
