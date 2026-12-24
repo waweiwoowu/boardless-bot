@@ -13,7 +13,7 @@ its own section to [history.md](history.md); nothing else repeats what is here. 
 |---|---|---|
 | Current release | **`v0.2.0`** (2026-12-25, on `8064263`): AI players 🤖 at an online table, an LLM player for each of the three games, in a service of their own beside the bot ([release notes](release-notes/v0.2.0.md)). Before it, `v0.1.0` (2026-11-02, on `0f6c444`; [release notes](release-notes/v0.1.0.md)) | `git tag`, `gh release list`, [CHANGELOG.md](../CHANGELOG.md) |
 | Its pre-releases | `v0.2.0-alpha.1` … `v0.2.0-alpha.5` ([the table](releasing.md#current-release-and-the-cycle)); the last has no GitHub release | `git tag`, `gh release list` |
-| The open cycle | **`0.3.0`**, opened 2026-12-25 (step C): every `package.json` reads `0.3.0` (all ten); no tag yet, and its scope is the owner's to choose (Next, 1) | the manifests, [releasing.md](releasing.md#current-release-and-the-cycle) |
+| The open cycle | **`0.3.0`**, opened 2026-12-25 (step C): every `package.json` reads `0.3.0` (all ten); no tag yet; its scope is an easier chat (Next, 1) | the manifests, [releasing.md](releasing.md#current-release-and-the-cycle) |
 
 ## Hosts
 
@@ -45,9 +45,9 @@ All on the owner's PC.
 
 ## Next
 
-1. **`0.3.0`'s scope** (the owner). An easier chat is analysed and planned, phases U0–U7, and waits for its Q1–Q7, Q7
-   being this scope ([20261225_chat-ux](../.tasks/analysis/20261225_chat-ux/00_overview.md)). Also to choose from: 3 and 4
-   below, and [the first plan's later backlog](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#later-backlog).
+1. **`0.3.0`, an easier chat** (the owner, 2026-12-25): phases U0–U7 of
+   [its plan](../.tasks/analysis/20261225_chat-ux/05_implementation-plan.md). Now U0, the owner's phone check on the test
+   bot; then U1. Not in it: 3 and 4 below, and [the first plan's later backlog](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#later-backlog).
 2. **The 0.2.0 analysis's page** republished from the owner's main account (step 47 of
    [its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)'s §5); `v0.2.0-alpha.5`'s GitHub release,
    a pre-release, if wanted.
