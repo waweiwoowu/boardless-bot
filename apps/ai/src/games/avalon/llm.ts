@@ -40,8 +40,8 @@ import {
  * sends or how it votes, whom to suspect aloud, whom to trust — and plays an ordinary good player whichever side the
  * seat is on: a secret it doesn't have can't be let slip, and its prompt says nothing of the role by its length.
  *
- * **Its move never waits for its words.** A line that fails or comes late is dropped, the move plays, and the answer says
- * what it missed (`Decision.missed`), so the tally and the arena count it.
+ * **Its move waits only so long for its words.** A line that fails or comes late is dropped, the move plays, and the
+ * answer says what it missed (`Decision.missed`), so the tally and the arena count it.
  */
 
 export const PROMPT_NAMES = ['system', 'lead', 'vote', 'assassin-system', 'assassin'] as const;

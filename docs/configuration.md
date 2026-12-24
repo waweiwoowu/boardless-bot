@@ -176,7 +176,7 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 | `APP_ENV` | `dev` | `dev`, `staging` or `prod`: which profiles are offered (each lists its environments), whether `note` (an answer's reason) reaches the bot (dev only, Q73), whether `mock` is allowed (dev only). Compose pins it. |
 | `AI_PORT` | `8091` | `/v1/*` and `/health`: on `127.0.0.1` in dev, every interface in the container; compose publishes `/health` on `127.0.0.1:18092` (prod) or `127.0.0.1:18093` (staging), and pins it. |
 | `AI_ENV_FILE` | `.env.ai` | A different env file for a host run (absolute or repo-relative); a missing one it names is an error. |
-| `AI_LLM_PROVIDER` | _(unset)_ | `openai` (an OpenAI-compatible server on this network), `mock` (made-up answers fitted to the answer's schema, from a seed: dev and the arena only) or unset: no LLM, and only the profiles that need none are offered (the baselines, not `spy.steady` or `werewolf.steady`). |
+| `AI_LLM_PROVIDER` | _(unset)_ | `openai` (an OpenAI-compatible server on this network), `mock` (made-up answers fitted to the answer's schema, from a seed: dev and the arena only) or unset: no LLM, and only the profiles that need none are offered (the baselines, not N8's `<game>.steady`). |
 | `AI_LLM_BASE_URL`, `AI_LLM_MODEL` | _(unset)_ | For `openai`: the primary server and its model (the owner's: `http://192.168.1.10:8000/v1`, `local-chat`). The boot asks each server's `/models` and warns about a name it doesn't list. |
 | `AI_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |
 | `AI_LLM_DISABLE_THINKING` | `true` | Sends Qwen3's `enable_thinking: false` by default; a profile may ask to think for one call, with an answer schema only (Q83). |
@@ -191,14 +191,16 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 | `spy.baseline`, `avalon.baseline`, `werewolf.baseline` | each game: its fake players' moves, for testing | dev, staging | no |
 | `spy.steady` | 誰是臥底: reads the descriptions, describes without its word, hunts the spy (N8) | dev, staging and prod (since `v0.2.0-alpha.3`: its arena numbers cleared 20261103 Q86, then its live check; Q82) | yes |
 | `werewolf.steady` | 狼人殺: rules play its night, the LLM its speeches, votes, poison, shot and badge (N8) | dev, staging and prod (since `v0.2.0-alpha.4`: its arena numbers cleared 20261103 Q86, then its live check; Q82) | yes |
+| `avalon.steady` | 阿瓦隆: rules pick its team, vote and card, the LLM says why and names Merlin (N8) | dev and staging (prod after its arena numbers and its live check; Q82) | yes |
 
 **Its `/health`** answers JSON — `protocol`, `status`, `version`, `revision`, `node` (CI's image boot checks it against
 `.nvmrc`, as the bot's), `appEnv`, `games` (the games it remembers), `provider` (absent: no LLM), and `llms` (each
 model and whether it answered at the last probe, once a minute) — always with **200**: `status` is `degraded` while a
 configured LLM answers on no endpoint, and the profiles that need none still play. **Its log** has one line a profile at
 each game's end: how many answers, how many the LLM gave, their times and tokens, the failures by reason
-(`[end] 37-my0rkp6q spy.steady: 46 answered (23 by the LLM: median 2983 ms, …), 0 failed, 0 cancelled`); never a view, a
-move, the LLM's words or a role. A single answer's line (`[act] …`) is dev's only, since its time and tokens can tell a
+(`[end] 37-my0rkp6q spy.steady: 46 answered (23 by the LLM: median 2983 ms, …), 0 failed, 0 cancelled`; for
+`avalon.steady`, whose moves wait 12 s at most for their words, also how many went without them, `2 played without the LLM
+(Late 2)`); never a view, a move, the LLM's words or a role. A single answer's line (`[act] …`) is dev's only, since its time and tokens can tell a
 role; a failing LLM server is logged at once.
 
 ## `/health`

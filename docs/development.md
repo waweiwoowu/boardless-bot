@@ -187,12 +187,12 @@ pnpm --filter ai arena -- --game werewolf --games 50   # AI players in whole gam
 ```
 
 **AI players in dev** (0.2.0): copy `.env.ai.example` to `.env.ai` (its LLM is optional: the baselines need none,
-N8's `spy.steady` and `werewolf.steady` need one), run `pnpm ai:dev` beside `pnpm dev`, and set `AI_SERVICE_URL=http://127.0.0.1:8091`
-in `.env`: an online table's host then has 🤖 AI 玩家, with each game's baseline and, with the LLMs, `spy.steady` and `werewolf.steady` (and
+N8's `spy.steady`, `werewolf.steady` and `avalon.steady` need one), run `pnpm ai:dev` beside `pnpm dev`, and set `AI_SERVICE_URL=http://127.0.0.1:8091`
+in `.env`: an online table's host then has 🤖 AI 玩家, with each game's baseline and, with the LLMs, its `steady` player (and
 🎲 fake players for the owner). **The arena** plays whole games with no bot, Telegram or database — the profiles of a
 `--mix` against each other, `fake` players too, on the mock LLM or the local ones (`--llm mock|openai`), several at once
 with `--parallel` — and prints each profile's wins by side and role, the game's own numbers (誰是臥底's votes that found
-the spy, 狼人殺's votes on a wolf), its refusals and fallbacks, its answers' times and tokens; its options and rules:
+the spy, 狼人殺's votes on a wolf, 阿瓦隆's votes that were right), its refusals and fallbacks, its answers' times and tokens; its options and rules:
 [apps/ai's guide](../apps/ai/AGENTS.md#the-arena-arena).
 
 **Formatting:** run Prettier before finishing a change to a `.ts`/`.mjs`/`.json`/`.yml` file. Markdown is left alone
@@ -232,7 +232,7 @@ packages built).
 | bot · `transcripts` | the golden transcripts ([above](#golden-transcripts)): thirteen scripts played through the core, every player's chat compared byte for byte with its `.out` file |
 | llm · `provider`, `think`, `usage`, `mock` | 0.2.0's N7: the providers a config names (`openai` local only in every environment, `mock` in dev only, none), `think` per call, the tokens a server reports, the mock fitted to a schema from a seed |
 | ai · `config`, `catalog`, `service`, `server`, `architecture` | 0.2.0's N7, the AI service: its own env file and the boot's refusals; the profiles offered per environment; an answer checked against the contract, `note` in dev only and never logged, outside dev a game's totals at its end and no answer's line, an id answered once, a newer request cancelling the one before, `respondBy`, each seat's own memory forgotten at the end or after a quiet day; the HTTP server, refusals by code; its dependency rules (no app imports another; LLM clients in its entry points only) |
-| ai · `baselines`, `arena`, `arena-smoke`, `llm-player`, `spy-llm`, `werewolf-llm` | each game's baseline in whole games over many tables, beside fake players, by seed, and one request at a time (after a refusal, waiting for the pack, 誰是臥底's words); the arena's table (the bot's fallback rules, news, talk, tokens, names, content) and its report (誰是臥底's and 狼人殺's own numbers), `--parallel` and command line, the generic LLM player, `spy.steady` and `werewolf.steady` on the mock LLM; what the model reads and how its answer is read; `spy.steady`'s and `werewolf.steady`'s prompt files, fact sheets, schemas and moves over real requests |
+| ai · `baselines`, `arena`, `arena-smoke`, `llm-player`, `spy-llm`, `werewolf-llm`, `avalon-rules`, `avalon-llm` | each game's baseline in whole games over many tables, beside fake players, by seed, and one request at a time (after a refusal, waiting for the pack, 誰是臥底's words); the arena's table (the bot's fallback rules, news, talk, tokens, names, content) and its report (each game's own numbers, the answers played without the LLM), `--parallel` and command line, the generic LLM player and each game's `steady` on the mock LLM; what the model reads and how its answer is read; the `steady` players' prompt files, fact sheets, schemas and moves over real requests; 阿瓦隆's rules (who may be evil, by hand-counted tables) and its model that is never told the role |
 
 The table is a map, not a count: how many tests there are is what `pnpm -r test` prints (961 in 58 files after
 0.2.0's N1); how the number grew is in [history.md](history.md#the-test-count). Each package's `AGENTS.md` keeps its
