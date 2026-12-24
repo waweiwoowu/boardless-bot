@@ -454,10 +454,14 @@ written grant for sessions, with no runtime code changed.
 
 ## `v0.2.0` (2026-12-25)
 
-**`v0.2.0`'s release commit** (2026-12-25, `chore/release-v0.2.0`): AI players in all three games, rolling up
-`-alpha.1` … `-alpha.5` and version 3 of 誰是臥底's and 狼人殺's players ([release notes](release-notes/v0.2.0.md)).
-Docs only: every `package.json` already read `0.2.0`. Version 3's live check wasn't done when it was written, so it is
-part of the release's rehearsal on staging, before the tag. **Still open:** prod's first 阿瓦隆 with AI seats; a table of
+**`v0.2.0` is released** (2026-12-25): AI players in all three games, rolling up `-alpha.1` … `-alpha.5` and version 3 of
+誰是臥底's and 狼人殺's players ([release notes](release-notes/v0.2.0.md)). Its release pull request, PR #92, was docs only:
+every `package.json` already read `0.2.0`. **The rehearsal on staging** held version 3's live check, which passed: two games
+of 狼人殺 and two of 誰是臥底, the owner alone with AI seats, 101 LLM answers, none failed, and all six seats asked in the
+chat that had a line left said they were AI
+([record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3-live-check.md)). Tagged on `8064263`, a
+GitHub release, and deployed to prod the same night as `boardless-bot` and `boardless-ai:0.2.0` (`0.2.0-8064263`), the
+rehearsed images; no migration and no env key since alpha.5. **Still open:** prod's first 阿瓦隆 with AI seats; a table of
 several people with AI players; and what `v0.1.0` left (above).
 
 ## The test count
