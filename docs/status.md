@@ -1,6 +1,6 @@
 # Status
 
-**Last checked 2026-12-24**, on `feat/ai-werewolf-steady-prod`, cut from `main` at `4663edf` (PR #81's merge; `v0.2.0-alpha.3`, on `d5187cb`, is what runs). The one page that says what is true now: the
+**Last checked 2026-12-24**, on `main` at `e7d3719` (PR #82's merge, tagged `v0.2.0-alpha.4`). The one page that says what is true now: the
 release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it can be
 read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds its
 own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
@@ -12,8 +12,8 @@ own section to [history.md](history.md); nothing else repeats what is here. How 
 |---|---|---|
 | Current release | **`v0.1.0`** (2026-11-02, on `0f6c444`): 阿瓦隆, 狼人殺 and 誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it ([release notes](release-notes/v0.1.0.md)) | `git tag`, [CHANGELOG.md](../CHANGELOG.md) |
 | The open cycle | **`0.2.0`**, opened 2026-11-03 (PR #36): every `package.json` reads `0.2.0` (all ten, `packages/ai-protocol` since N6a, `apps/ai` since N7). It restructures the repository for two contributors ([CONTRIBUTING.md](../CONTRIBUTING.md); the owner builds alone since 2026-12-02), then adds **AI players** in their own service, `apps/ai` ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8) | the manifests |
-| Its last pre-release | **`v0.2.0-alpha.3`** (2026-12-23, on `d5187cb`, a GitHub pre-release): 誰是臥底's first LLM player, `spy.steady` version 2, in prod — N8's first game. Only the AI service changed since alpha.2. Before it, `v0.2.0-alpha.2` (2026-12-07, on `835a11e`): AI seats end to end, N6–N7; `v0.2.0-alpha.1` (2026-11-04, on `150b22f`): the restructure, N1–N5 | `git tag`, `gh release view v0.2.0-alpha.3`, [releasing.md](releasing.md#current-release-and-the-cycle) |
-| The next tag | **`v0.2.0`**, whose condition is met now that N8's first game is in prod; or first `v0.2.0-alpha.4`, the next game's LLM player (狼人殺, N8's order: `werewolf.steady`, whose environments list `prod` since `feat/ai-werewolf-steady-prod`, 2026-12-24). The owner's choice | [releasing.md](releasing.md#current-release-and-the-cycle) |
+| Its last pre-release | **`v0.2.0-alpha.4`** (2026-12-24, on `e7d3719`, a GitHub pre-release): 狼人殺's first LLM player, `werewolf.steady` version 2, in prod — N8's second game — and logs that no longer tell an AI seat's role (PR #80, the bot's and the AI service's). Before it, `v0.2.0-alpha.3` (2026-12-23, on `d5187cb`): 誰是臥底's, `spy.steady` version 2, N8's first game; `v0.2.0-alpha.2` (2026-12-07, on `835a11e`): AI seats end to end, N6–N7; `v0.2.0-alpha.1` (2026-11-04, on `150b22f`): the restructure, N1–N5 | `git tag`, `gh release view v0.2.0-alpha.4`, [releasing.md](releasing.md#current-release-and-the-cycle) |
+| The next tag | **`v0.2.0`**, whose condition is met now that N8's first game is in prod; or first `v0.2.0-alpha.5`, the last game's LLM player (阿瓦隆, N8's order). The owner's choice | [releasing.md](releasing.md#current-release-and-the-cycle) |
 
 ## Hosts
 
@@ -21,27 +21,27 @@ All on the owner's PC.
 
 | Host | Now | Read from |
 |---|---|---|
-| **prod** (`@BoardlessBot`) | `0.2.0-alpha.3` in two containers, deployed 2026-12-23 21:25 (Taipei): `boardless-bot:latest` and `boardless-ai:latest`, each also `:0.2.0-d5187cb`, `:0.2.0-alpha.3` and `:candidate` (one image each, the ones staging built). The bot's `/health` 200: `version 0.2.0`, `revision d5187cb`, `node 24.22.2`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 1 profile; the AI service's (18092): `status ok`, `appEnv prod`, both LLMs `ok`. Last backup: the nightly of 2026-12-23 04:00. `:previous` is `0.2.0-alpha.2` for both images, on the same schema: a rollback needs no backup | `docker ps`, `docker images boardless-bot`, `docker images boardless-ai`, the boot log, `curl http://127.0.0.1:18090/health`, `:18092/health`, `ls /data/backups` |
-| **staging** (`@BoardlessTestBot`) | up since 2026-12-24 08:19 (Taipei) on `3f5b993`, the tree of `main` at `7ced27f` (PR #80, the log fix), for `werewolf.steady` version 2's live check: both `/health` `ok` (schema 7, 0 handler errors, both LLMs answering), 5 profiles offered | `docker ps`, `curl http://127.0.0.1:18091/health`, `:18093/health` |
+| **prod** (`@BoardlessBot`) | `0.2.0-alpha.4` in two containers, deployed 2026-12-24 09:05 (Taipei): `boardless-bot:latest` and `boardless-ai:latest`, each also `:0.2.0-e7d3719`, `:0.2.0-alpha.4` and `:candidate` (one image each, the ones staging built). The bot's `/health` 200: `version 0.2.0`, `revision e7d3719`, `node 24.22.2`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 2 profiles; the AI service's (18092): `status ok`, `appEnv prod`, both LLMs `ok`. No table opened in its first 35 minutes. Last backup: the nightly of 2026-12-24 04:00. `:previous` is `0.2.0-alpha.3` for both images, on the same schema: a rollback needs no backup, but brings back the logs that tell AI seats' roles | `docker ps`, `docker images boardless-bot`, `docker images boardless-ai`, the boot log, `curl http://127.0.0.1:18090/health` (`lastBackup` too), `:18092/health` |
+| **staging** (`@BoardlessTestBot`) | down, as between rehearsals: nothing answers on 18091. Last up on 2026-12-24, on alpha.4's two images, which its launcher built from `e7d3719` after the merge (08:56) and which it ran until 09:04 (Taipei); a game on that build wasn't seen (its logs went with its containers). Before that the same day for `werewolf.steady` version 2's live check (its last game on `3f5b993`) | `curl http://127.0.0.1:18091/health`, `docker events`, the images' labels |
 | **dev** (`@BoardlessTestBot`) | not running: nothing answers on 8090. The owner's dev and staging take turns on the test bot | `curl http://localhost:8090/health` |
 
 ## Gates
 
 | Gate | Now | Read from |
 |---|---|---|
-| The local gate | green on 2026-12-24 on `feat/ai-werewolf-steady-prod` (from `main` at `4663edf`): build, typecheck, test (**1,235 passed** in 81 files), format:check, docs:check, each exit 0 | the gate's exit codes |
-| CI (`verify`) | the last run **#117**, 2026-12-24, the push of PR #80's merge to `main` (`7ced27f`): success, its tree the one PR #80's run **#116** verified. A docs-only change starts no run; `pnpm docs:check` is local only | `gh run list` |
+| The local gate | green on `main` at `e7d3719` on 2026-12-24, before the tag: build, typecheck, test (**1,235 passed** in 81 files), format:check, docs:check, each exit 0 | the gate's exit codes |
+| CI (`verify`) | the last run **#119**, 2026-12-24, the push of PR #82's merge to `main` (`e7d3719`): success, its tree the one PR #82's run **#118** verified (both images built and booted). A docs-only change starts no run; `pnpm docs:check` is local only | `gh run list` |
 | CI's minutes | the re-measurement of [20261102](../.tasks/analysis/20261102_ci-actions-minutes/00_overview.md) (Q53–Q58), due 2026-11-16, **not done**: its `records/` has nothing after 2026-11-02 | that folder's `records/` |
 
 ## Switches (prod)
 
 | Switch | Now | Read from |
 |---|---|---|
-| 誰是臥底's word generator | **on**: the local LLMs, `local-chat` at `192.168.1.10`, fallback `192.168.1.11`, a pool of 10 per category and difficulty; at boot 234 static pairs and 172 from the LLM (169 not dealt yet) | the boot banner of 2026-12-23 (`words`, `words: … static pairs`) |
+| 誰是臥底's word generator | **on**: the local LLMs, `local-chat` at `192.168.1.10`, fallback `192.168.1.11`, a pool of 10 per category and difficulty; at boot 234 static pairs and 172 from the LLM (169 not dealt yet) | the boot banner of 2026-12-24 (`words`, `words: … static pairs`) |
 | The external heartbeat | **off** (`HEARTBEAT_URL` unset): P7's H4–H5 deferred by the owner, 2026-11-02 | the boot banner (`heartbeat`) |
 | Maintenance mode | **off** | `/health` (`maintenance`) |
 | The invite gate (whitelist) | **off**, nobody blocked | the boot banner (`telegram`) |
-| AI players | **on, `spy.steady@2` offered**: the AI service runs beside the bot with its LLM (`.env.ai.production`: `local-chat` at `.152`, fallback `.149`, 15 s a call), so the host of an online 誰是臥底 table sees 🤖; Avalon and Werewolf offer none in prod. The first game with it, 2026-12-23: 10 answers, none failed. The owner's `/admin ai off` switches them off (in memory) | the bot's `/health` (`ai`), the AI service's boot banner (`llm`, `profiles`) and `/health` (`llms`) |
+| AI players | **on, `spy.steady@2` and `werewolf.steady@2` offered**: the AI service runs beside the bot with its LLM (`.env.ai.production`: `local-chat` at `.152`, fallback `.149`, 15 s a call), so the host of an online 誰是臥底 or 狼人殺 table sees 🤖; Avalon offers none in prod. At most 12 AI seats across the bot. 誰是臥底's first game with them, 2026-12-23: 10 answers, none failed; 狼人殺's not played yet. The owner's `/admin ai off` switches them off (in memory) | the bot's `/health` (`ai`), the AI service's boot banner (`llm`, `profiles`) and `/health` (`llms`) |
 | The dev tools | **absent** in prod by two guards (`buildCore` doesn't build them, `loadConfig` refuses `DEV_FAKE_PLAYERS=true`) | the code, [AGENTS.md](../AGENTS.md#things-easy-to-get-wrong) |
 
 ## Next
@@ -78,8 +78,9 @@ All on the owner's PC.
    logs told the AI seats' roles by their times, tokens and who was asked; fixed on `fix/ai-log-role-tells`
    (PR #80). The owner read Q86 as cleared the same day, and **the live check passed on staging** on a game with the fix
    ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-steady-v2-live-check.md)).
-   **`werewolf.steady` lists `prod`** (`feat/ai-werewolf-steady-prod`). **Next:** `release v0.2.0-alpha.4`, its rehearsal
-   on staging and the deploy, which takes PR #80's log fix to prod too; `v0.2.0` can come at any time.
+   **`werewolf.steady` lists `prod`** (PR #82), and **`v0.2.0-alpha.4` is in prod** (2026-12-24), with PR #80's log fix;
+   its first 狼人殺 there with AI seats is still to be played and read. **Next:** `v0.2.0`, or first 阿瓦隆's LLM player,
+   the owner's choice (the plan's §5).
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).
