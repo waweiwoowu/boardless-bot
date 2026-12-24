@@ -393,8 +393,9 @@ the next game's LLM player (狼人殺).
 the logs that no longer tell an AI seat's role (PR #80). Tagged on `e7d3719`, a GitHub pre-release, its images built and
 run on staging and deployed to prod the same morning as `boardless-bot` and `boardless-ai:0.2.0-alpha.4`
 (`0.2.0-e7d3719`); no migration and no env key. The host of an online 狼人殺 table sees 🤖 too; only 阿瓦隆 offers none in
-prod. Its first game there wasn't played yet when this was written. **Next, then:** `v0.2.0`, or first 阿瓦隆's LLM
-player.
+prod. Its first game there the same morning, the owner and eight `werewolf.steady` seats: 51 answers, none failed, no
+turn to the fallback, one vote 0.2 s past the think time's top, no line naming an AI seat between nightfall and dawn.
+**Next, then:** `v0.2.0`, or first 阿瓦隆's LLM player.
 
 **The guides audit** ([20261120_agent-guides-and-git-grant](../.tasks/analysis/20261120_agent-guides-and-git-grant/00_overview.md),
 from 2026-11-20; Q1–Q13 decided that day, PR #46–#47): shorter, truer guides, loaded where they are needed, and a

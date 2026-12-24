@@ -1,6 +1,6 @@
 # Status
 
-**Last checked 2026-12-24**, on `main` at `e7d3719` (PR #82's merge, tagged `v0.2.0-alpha.4`). The one page that says what is true now: the
+**Last checked 2026-12-24**, on `main` at `db379a1` (PR #83's merge, docs only since `e7d3719`, tagged `v0.2.0-alpha.4`, which is what runs). The one page that says what is true now: the
 release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it can be
 read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds its
 own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
@@ -21,7 +21,7 @@ All on the owner's PC.
 
 | Host | Now | Read from |
 |---|---|---|
-| **prod** (`@BoardlessBot`) | `0.2.0-alpha.4` in two containers, deployed 2026-12-24 09:05 (Taipei): `boardless-bot:latest` and `boardless-ai:latest`, each also `:0.2.0-e7d3719`, `:0.2.0-alpha.4` and `:candidate` (one image each, the ones staging built). The bot's `/health` 200: `version 0.2.0`, `revision e7d3719`, `node 24.22.2`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 2 profiles; the AI service's (18092): `status ok`, `appEnv prod`, both LLMs `ok`. No table opened in its first 35 minutes. Last backup: the nightly of 2026-12-24 04:00. `:previous` is `0.2.0-alpha.3` for both images, on the same schema: a rollback needs no backup, but brings back the logs that tell AI seats' roles | `docker ps`, `docker images boardless-bot`, `docker images boardless-ai`, the boot log, `curl http://127.0.0.1:18090/health` (`lastBackup` too), `:18092/health` |
+| **prod** (`@BoardlessBot`) | `0.2.0-alpha.4` in two containers, deployed 2026-12-24 09:05 (Taipei): `boardless-bot:latest` and `boardless-ai:latest`, each also `:0.2.0-e7d3719`, `:0.2.0-alpha.4` and `:candidate` (one image each, the ones staging built). The bot's `/health` 200: `version 0.2.0`, `revision e7d3719`, `node 24.22.2`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 2 profiles; the AI service's (18092): `status ok`, `appEnv prod`, both LLMs `ok`; 0 handler or Telegram errors after its first game. Last backup: the nightly of 2026-12-24 04:00. `:previous` is `0.2.0-alpha.3` for both images, on the same schema: a rollback needs no backup, but brings back the logs that tell AI seats' roles | `docker ps`, `docker images boardless-bot`, `docker images boardless-ai`, the boot log, `curl http://127.0.0.1:18090/health` (`lastBackup` too), `:18092/health` |
 | **staging** (`@BoardlessTestBot`) | down, as between rehearsals: nothing answers on 18091. Last up on 2026-12-24, on alpha.4's two images, which its launcher built from `e7d3719` after the merge (08:56) and which it ran until 09:04 (Taipei); a game on that build wasn't seen (its logs went with its containers). Before that the same day for `werewolf.steady` version 2's live check (its last game on `3f5b993`) | `curl http://127.0.0.1:18091/health`, `docker events`, the images' labels |
 | **dev** (`@BoardlessTestBot`) | not running: nothing answers on 8090. The owner's dev and staging take turns on the test bot | `curl http://localhost:8090/health` |
 
@@ -41,7 +41,7 @@ All on the owner's PC.
 | The external heartbeat | **off** (`HEARTBEAT_URL` unset): P7's H4–H5 deferred by the owner, 2026-11-02 | the boot banner (`heartbeat`) |
 | Maintenance mode | **off** | `/health` (`maintenance`) |
 | The invite gate (whitelist) | **off**, nobody blocked | the boot banner (`telegram`) |
-| AI players | **on, `spy.steady@2` and `werewolf.steady@2` offered**: the AI service runs beside the bot with its LLM (`.env.ai.production`: `local-chat` at `.152`, fallback `.149`, 15 s a call), so the host of an online 誰是臥底 or 狼人殺 table sees 🤖; Avalon offers none in prod. At most 12 AI seats across the bot. 誰是臥底's first game with them, 2026-12-23: 10 answers, none failed; 狼人殺's not played yet. The owner's `/admin ai off` switches them off (in memory) | the bot's `/health` (`ai`), the AI service's boot banner (`llm`, `profiles`) and `/health` (`llms`) |
+| AI players | **on, `spy.steady@2` and `werewolf.steady@2` offered**: the AI service runs beside the bot with its LLM (`.env.ai.production`: `local-chat` at `.152`, fallback `.149`, 15 s a call), so the host of an online 誰是臥底 or 狼人殺 table sees 🤖; Avalon offers none in prod. At most 12 AI seats across the bot. 誰是臥底's first game with them, 2026-12-23: 10 answers, none failed; 狼人殺's, 2026-12-24: 51 answers, none failed. The owner's `/admin ai off` switches them off (in memory) | the bot's `/health` (`ai`), the AI service's boot banner (`llm`, `profiles`) and `/health` (`llms`) |
 | The dev tools | **absent** in prod by two guards (`buildCore` doesn't build them, `loadConfig` refuses `DEV_FAKE_PLAYERS=true`) | the code, [AGENTS.md](../AGENTS.md#things-easy-to-get-wrong) |
 
 ## Next
@@ -78,9 +78,9 @@ All on the owner's PC.
    logs told the AI seats' roles by their times, tokens and who was asked; fixed on `fix/ai-log-role-tells`
    (PR #80). The owner read Q86 as cleared the same day, and **the live check passed on staging** on a game with the fix
    ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-werewolf-steady-v2-live-check.md)).
-   **`werewolf.steady` lists `prod`** (PR #82), and **`v0.2.0-alpha.4` is in prod** (2026-12-24), with PR #80's log fix;
-   its first 狼人殺 there with AI seats is still to be played and read. **Next:** `v0.2.0`, or first 阿瓦隆's LLM player,
-   the owner's choice (the plan's §5).
+   **`werewolf.steady` lists `prod`** (PR #82), and **`v0.2.0-alpha.4` is in prod** (2026-12-24), with PR #80's log fix.
+   **Its first 狼人殺 there** the same morning, the owner and eight `werewolf.steady` seats: 51 answers, none failed, no
+   line that tells an AI seat's role. **Next:** `v0.2.0`, or first 阿瓦隆's LLM player, the owner's choice (the plan's §5).
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).
