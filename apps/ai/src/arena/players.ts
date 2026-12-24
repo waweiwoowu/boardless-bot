@@ -5,6 +5,7 @@ import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
 import {llmPlayer} from '../core/llm.js';
 import type {CatalogEntry} from '../core/player.js';
+import {avalonSteady} from '../games/avalon/llm.js';
 import {spySteady} from '../games/spy/llm.js';
 import {werewolfSteady} from '../games/werewolf/llm.js';
 import {PROFILES} from '../profiles.js';
@@ -62,6 +63,7 @@ export function llmEntries(opts: {think?: boolean} = {}): CatalogEntry[] {
 /** The catalog's LLM profiles the arena builds again with `--think` (Q83). */
 const THINKING: Record<string, (opts: {think: boolean}) => CatalogEntry> = {
   'spy.steady': spySteady,
+  'avalon.steady': avalonSteady,
   'werewolf.steady': werewolfSteady,
 };
 

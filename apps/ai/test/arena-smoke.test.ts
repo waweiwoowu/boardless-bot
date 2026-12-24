@@ -102,6 +102,44 @@ describe('the arena’s smoke, on the mock LLM', () => {
     expect(reportText(report(records))).toMatch(/words \d+ \(4 characters each\)/);
   });
 
+  it('plays 阿瓦隆 with its LLM player (N8), every answer read, nothing refused', async () => {
+    const {def} = ARENA_GAMES.avalon!;
+    const players = arenaPlayers(arenaEntries(), {llm: mockLlm(17)});
+    const seats = seatMix(
+      [
+        {player: 'avalon.steady', count: 4},
+        {player: 'avalon.baseline', count: 3},
+      ],
+      players.profiles,
+    );
+    const {records, failed} = await runArena({def, seats, games: 6, seed: 'smoke-av', players});
+    expect(failed).toEqual([]);
+    const steady = report(records).players.find((p) => p.player === 'avalon.steady')!;
+    expect(steady.seats).toBe(24);
+    expect(steady.failures).toBe(0);
+    expect(steady.refused).toBe(0);
+    expect(steady.fallbacks).toBe(0);
+    expect(steady.missedBy).toEqual({});
+    // Its lines are said: the mock writes "mock" in every field.
+    expect(steady.says).toBeGreaterThan(0);
+    expect(steady.chars).toBe(4 * steady.says);
+  });
+
+  it('counts what 阿瓦隆’s LLM player missed: the model down, its moves played without a word', async () => {
+    const {def} = ARENA_GAMES.avalon!;
+    const down = mockLlm(17);
+    down.llm.complete = () => Promise.reject(new TypeError('fetch failed'));
+    const players = arenaPlayers(arenaEntries(), {llm: down});
+    const seats = seatMix([{player: 'avalon.steady', count: 7}], players.profiles);
+    const {records, failed} = await runArena({def, seats, games: 2, seed: 'down-av', players});
+    expect(failed).toEqual([]);
+    const numbers = report(records);
+    const [steady] = numbers.players;
+    expect(steady).toMatchObject({failures: 0, fallbacks: 0, refused: 0, says: 0});
+    expect(steady!.missedBy.TypeError).toBeGreaterThan(0);
+    expect(reportText(numbers)).toMatch(/failed 0, without the LLM (\d+) \(TypeError \1\) · moves/);
+  });
+
   it('plays games at once with --parallel, the same records in game order', async () => {
     const {def} = ARENA_GAMES.spy!;
     const run = (parallel: number) => {
