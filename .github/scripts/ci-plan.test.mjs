@@ -407,6 +407,20 @@ describe('the verified-tree skip (05 §4)', () => {
   });
 });
 
+// image.sh only warns of it, and not for the owner's pull requests: `land check` runs these tests, not that script.
+describe('the two Dockerfiles', () => {
+  it('share their base and builder stages but for the comments, so the second build reuses the first’s layers', () => {
+    const shared = (app) => {
+      const lines = readFileSync(`apps/${app}/Dockerfile`, 'utf8').split('\n');
+      const from = lines.findIndex((l) => l.endsWith(' AS base'));
+      const to = lines.findIndex((l) => l.endsWith(' AS prod-deps'));
+      assert.ok(from >= 0 && to > from, `apps/${app}/Dockerfile: no base stage before prod-deps`);
+      return lines.slice(from, to).filter((l) => !l.startsWith('#'));
+    };
+    assert.deepEqual(shared('ai'), shared('bot'));
+  });
+});
+
 describe('the workspace and ci.yml', () => {
   it('reads the packages and their workspace dependencies', () => {
     const byName = Object.fromEntries(repo.packages.map((p) => [p.name, p]));
@@ -422,12 +436,11 @@ describe('the workspace and ci.yml', () => {
     for (const input of TEST_INPUTS)
       for (const reader of input.readers) assert.ok(names.has(reader), reader);
   });
-  it('filters docs exactly as WORKFLOW_PATHS, on both events', () => {
+  it('filters docs exactly as WORKFLOW_PATHS, on pull requests', () => {
     const lists = [...workflow.matchAll(/^\s*paths:\s*(\[.*\])\s*$/gm)].map((m) =>
       JSON.parse(m[1].replace(/'/g, '"')),
     );
-    assert.equal(lists.length, 2);
-    for (const list of lists) assert.deepEqual(list, WORKFLOW_PATHS);
+    assert.deepEqual(lists, [WORKFLOW_PATHS]);
   });
   it('reads no plan output the planner doesn’t write', () => {
     const used = new Set([...workflow.matchAll(/steps\.plan\.outputs\.(\w+)/g)].map((m) => m[1]));

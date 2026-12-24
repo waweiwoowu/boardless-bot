@@ -21,7 +21,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Host a Werewolf table: the night, the day, the house rules | [games/werewolf.md](games/werewolf.md) |
 | Host a 誰是臥底 table: the words, the rounds, the vote, the 白板 | [games/spy.md](games/spy.md) |
 | Play a test table alone (fake players) | [development.md](development.md#playing-a-test-table) |
-| Run the tests, or understand CI | [development.md](development.md#tests) |
+| Run the tests, or understand `land check` and CI | [development.md](development.md#tests) |
 | Know what is true now: the release, what runs where, what comes next | [status.md](status.md) |
 | Cut a release, or know what a tag means | [releasing.md](releasing.md) |
 | Know how the project got here, phase by phase | [history.md](history.md) |

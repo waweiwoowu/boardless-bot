@@ -5,12 +5,17 @@
 //   ... --json                                                    the plan as one JSON line (the replay reads it)
 // It fails open: a manual run, no diff, an unknown file, a git error or a crash all mean "check everything". No
 // dependencies: it runs on the runner's own Node, before setup-node. Its tests: ci-plan.test.mjs (node --test).
+// It plans other people's pull requests and manual runs. The owner's pull requests are checked in full on the owner's
+// PC by `land check` (docs/development.md, CI), and nothing runs after a merge. So a push run's part below (decide's
+// `push`, verifiedByPr) is unused since 2026-12-24, and nothing uploads the marker it looks for. It stays, so that the
+// run after a merge can come back with a few lines in ci.yml: the push trigger, GH_TOKEN and `actions: read` for the
+// plan, and the marker's upload.
 import {execFileSync} from 'node:child_process';
 import {appendFileSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-/** ci.yml's `paths` filters: docs start no run, but the two docs a test reads (TEST_INPUTS). Its test compares. */
+/** ci.yml's `paths` filter: docs start no run, but the two docs a test reads (TEST_INPUTS). Its test compares. */
 export const WORKFLOW_PATHS = ['**', '!**/*.md', '!.tasks/**', 'docs/role-art.md', 'art/**'];
 
 /**
@@ -284,10 +289,10 @@ export function planBetween(base, head) {
 }
 
 /**
- * Whether a PR run of this repository verified `tree` (05 §4): the last steps of a PR run that passed upload an
- * artifact named verified-tree-<tree of its test merge>. A merge whose tree is the same repeats a result, so it
- * checks nothing more. Only a marker that hasn't expired and came from this repository, not a fork, counts; any error
- * means no, and the run checks as usual.
+ * Whether a PR run of this repository verified `tree` (05 §4): the last steps of a PR run that passed uploaded an
+ * artifact named verified-tree-<tree of its test merge> (until 2026-12-24: the top of this file). A merge whose tree
+ * is the same repeats a result, so it checks nothing more. Only a marker that hasn't expired and came from this
+ * repository, not a fork, counts; any error means no, and the run checks as usual.
  */
 export async function verifiedByPr(tree, env, fetchImpl = globalThis.fetch) {
   const {

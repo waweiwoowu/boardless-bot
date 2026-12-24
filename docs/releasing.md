@@ -3,7 +3,8 @@
 How versions, tags and releases work, and the procedure for cutting one. **The owner cuts releases and deploys**
 (Q77); anyone may prepare one. An agent asked for **`release vX.Y.Z`** follows the procedure below under the standing
 grant ([`AGENTS.md`, "Git workflow"](../AGENTS.md#git-workflow)): it makes the file edits on `chore/release-vX.Y.Z`,
-commits them and pushes that branch. The merge, the tag, the GitHub release and the deploy stay the owner's.
+commits and checks them, pushes that branch and opens its pull request. The merge, the tag, the GitHub release and the
+deploy stay the owner's.
 
 ## Versions and tags
 
@@ -54,10 +55,10 @@ No `-beta.N` or `-rc.N` came between P7 and `v0.1.0`: staging's rehearsal took t
 Do the file updates in **A**, then write the deliverables in **B**.
 
 **Pre-release variant** (`release v0.2.0-alpha.1`): a snapshot, not a release. Make **no file changes**. Check that
-`main` is clean and green (A.1–A.2), then write only deliverables 4–5 and the post-merge commands, marked as a GitHub
-*pre-release*, and tag the image with the pre-release name so it can be redeployed by name
-(`docker tag boardless-bot:<version>-<sha> boardless-bot:0.2.0-alpha.1`). Once it is deployed, the next pull request
-updates [status.md](status.md) (the pre-release, what prod runs).
+`main` is clean and green (A.1–A.2), then write only deliverables 4–5 and the post-merge commands (without the check of
+`main`: A.2 ran it), marked as a GitHub *pre-release*, and tag the image with the pre-release name so it can be
+redeployed by name (`docker tag boardless-bot:<version>-<sha> boardless-bot:0.2.0-alpha.1`). Once it is deployed, the
+next pull request updates [status.md](status.md) (the pre-release, what prod runs).
 
 **A. Update the files.**
 
@@ -65,8 +66,9 @@ updates [status.md](status.md) (the pre-release, what prod runs).
    `git tag --sort=-creatordate`. Find the previous stable tag (for `v0.1.0` there was none: the scope was the whole
    history). The release commit belongs on a short-lived `chore/release-vX.Y.Z` branch off an up-to-date `main`. Flag
    unrelated uncommitted work instead of folding it in. Use today's date (`YYYY-MM-DD`, Taipei).
-2. **Verify it's green:** `pnpm typecheck`, `pnpm -r test`, `pnpm build`, `pnpm format:check`, `pnpm docs:check`. A red run **blocks** the
-   release — report the failure and stop.
+2. **Verify it's green:** `node ../dev-kit/land/land.mjs check main`, on the owner's PC
+   ([development.md](development.md#ci)); elsewhere `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`
+   and `pnpm docs:check`. A red run **blocks** the release — report the failure and stop.
 3. **Close `CHANGELOG.md`:** a new empty `## [Unreleased]` above a new `## [X.Y.Z] - YYYY-MM-DD`, with everything that
    was under `[Unreleased]` moved beneath it (keep the `### Added/Changed/Fixed/Removed/…` subsections; don't rewrite
    history). Replace the `[Unreleased]` lead note with a headline paragraph: what the cycle delivered, the pre-release
@@ -87,19 +89,24 @@ updates [status.md](status.md) (the pre-release, what prod runs).
 
 **B. The deliverables** — five blocks, each in its own fenced code block, in this order:
 
-1. The release commit message (`chore(release): vX.Y.Z`, with a summary body): the session commits with it.
+1. The release commit message (`chore(release): vX.Y.Z`, with a summary body): the session commits with it, then runs
+   the gate on the branch ([development.md](development.md#ci)).
 2. The pull-request title for `chore/release-vX.Y.Z` → `main`.
-3. The pull-request description, in the template's five parts: the summary, the release commit, the verification run
-   in A.2, what the deploy needs (step 5's upgrade notes), what is left (the post-merge steps below).
+3. The pull-request description, in the template's five parts: the summary, the release commit, the verification (that
+   gate; on the owner's PC `land check`'s last line), what the deploy needs (step 5's upgrade notes), what is left (the
+   post-merge steps below). Once the gate is green, the session pushes the branch and opens the pull request with 2
+   and 3.
 4. The GitHub release title for `vX.Y.Z` (e.g. `v0.1.0 — Avalon on Telegram`).
 5. The GitHub release notes, condensed from `docs/release-notes/vX.Y.Z.md`.
 
-Then list the **post-merge commands**. Tag the release PR's **merge commit on `main`**, only after CI is green on it
-and after a **rehearsal on staging** — the release image on `@BoardlessTestBot` (stop `scripts\dev\dev.bat` first — same
-token) with a short game played end to end ([deployment](deployment.md#rehearse-on-staging-first)):
+Then list the **post-merge commands**. Tag the release PR's **merge commit on `main`**, only after `land check main`
+says `PASS` for it (nothing runs on GitHub after a merge) and after a **rehearsal on staging** — the release image on
+`@BoardlessTestBot` (stop `scripts\dev\dev.bat` first — same token) with a short game played end to end
+([deployment](deployment.md#rehearse-on-staging-first)):
 
 ```powershell
 git switch main; git pull --ff-only origin main
+node ../dev-kit/land/land.mjs check main    # its last line: PASS, and the merge commit
 scripts\deploy\staging-up.bat         # builds boardless-bot:candidate = boardless-bot:X.Y.Z-<sha> (no -dirty), runs it
 # play a short game on @BoardlessTestBot, /stats; then:
 docker compose -f docker-compose.staging.yml down

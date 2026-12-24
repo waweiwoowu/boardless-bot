@@ -1,9 +1,10 @@
 # Status
 
-**Last checked 2026-12-24**, on `feat/ai-avalon-llm`, cut from `main` at `be1ea6a` (PR #85's merge, docs only since `e7d3719`, tagged `v0.2.0-alpha.4`, which is what runs). The one page that says what is true now: the
-release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it can be
-read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds its
-own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
+**Last checked 2026-12-24**, on `chore/checks-on-this-pc`, cut from `main` at `027fcdb` (PR #86's merge,
+`avalon.steady`, not in prod yet: prod runs `e7d3719`, tagged `v0.2.0-alpha.4`). The one page that says what is true
+now: the release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it
+can be read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds
+its own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
 [history.md](history.md). Each design's own status: [the analysis index](../.tasks/analysis/README.md).
 
 ## Release
@@ -13,7 +14,7 @@ own section to [history.md](history.md); nothing else repeats what is here. How 
 | Current release | **`v0.1.0`** (2026-11-02, on `0f6c444`): 阿瓦隆, 狼人殺 and 誰是臥底, in person or online, with statistics, role pictures, staging and the operations to run it ([release notes](release-notes/v0.1.0.md)) | `git tag`, [CHANGELOG.md](../CHANGELOG.md) |
 | The open cycle | **`0.2.0`**, opened 2026-11-03 (PR #36): every `package.json` reads `0.2.0` (all ten, `packages/ai-protocol` since N6a, `apps/ai` since N7). It restructures the repository for two contributors ([CONTRIBUTING.md](../CONTRIBUTING.md); the owner builds alone since 2026-12-02), then adds **AI players** in their own service, `apps/ai` ([the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md), phases N6–N8) | the manifests |
 | Its last pre-release | **`v0.2.0-alpha.4`** (2026-12-24, on `e7d3719`, a GitHub pre-release): 狼人殺's first LLM player, `werewolf.steady` version 2, in prod — N8's second game — and logs that no longer tell an AI seat's role (PR #80, the bot's and the AI service's). Before it, `v0.2.0-alpha.3` (2026-12-23, on `d5187cb`): 誰是臥底's, `spy.steady` version 2, N8's first game; `v0.2.0-alpha.2` (2026-12-07, on `835a11e`): AI seats end to end, N6–N7; `v0.2.0-alpha.1` (2026-11-04, on `150b22f`): the restructure, N1–N5 | `git tag`, `gh release view v0.2.0-alpha.4`, [releasing.md](releasing.md#current-release-and-the-cycle) |
-| The next tag | **`v0.2.0`**, whose condition is met now that N8's first game is in prod; or first `v0.2.0-alpha.5`, the last game's LLM player (阿瓦隆, N8's order: `avalon.steady`, built, its live check passed, in dev and staging until its numbers are read against Q86). The owner's choice | [releasing.md](releasing.md#current-release-and-the-cycle) |
+| The next tag | **`v0.2.0`**, whose condition is met now that N8's first game is in prod; or first `v0.2.0-alpha.5`, the last game's LLM player (阿瓦隆, N8's order: `avalon.steady`, merged as PR #86, its live check passed, in dev and staging until its numbers are read against Q86). The owner's choice | [releasing.md](releasing.md#current-release-and-the-cycle) |
 
 ## Hosts
 
@@ -22,16 +23,15 @@ All on the owner's PC.
 | Host | Now | Read from |
 |---|---|---|
 | **prod** (`@BoardlessBot`) | `0.2.0-alpha.4` in two containers, deployed 2026-12-24 09:05 (Taipei): `boardless-bot:latest` and `boardless-ai:latest`, each also `:0.2.0-e7d3719` and `:0.2.0-alpha.4` (one image each, the ones staging built; `:candidate` has been staging's newer build since). The bot's `/health` 200: `version 0.2.0`, `revision e7d3719`, `node 24.22.2`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 2 profiles; the AI service's (18092): `status ok`, `appEnv prod`, both LLMs `ok`; 0 handler or Telegram errors after its first game. Last backup: the nightly of 2026-12-24 04:00. `:previous` is `0.2.0-alpha.3` for both images, on the same schema: a rollback needs no backup, but brings back the logs that tell AI seats' roles | `docker ps`, `docker images boardless-bot`, `docker images boardless-ai`, the boot log, `curl http://127.0.0.1:18090/health` (`lastBackup` too), `:18092/health` |
-| **staging** (`@BoardlessTestBot`) | up since 2026-12-24 15:17 (Taipei) for `avalon.steady`'s live check, on both images of `feat/ai-avalon-llm`'s build (`8904a5c`, not merged): the bot's `/health` 200 on 18091, `appEnv staging`, schema 7, `ai` reachable with 6 profiles; the AI service's (18093) `ok`, both LLMs `ok`. One 阿瓦隆 game was played on it. Before that the same day on alpha.4's two images, which its launcher built from `e7d3719` after the merge (08:56) and which it ran until 09:04 (Taipei); a game on that build wasn't seen (its logs went with its containers), and for `werewolf.steady` version 2's live check (its last game on `3f5b993`) | `curl http://127.0.0.1:18091/health`, `docker events`, the images' labels |
+| **staging** (`@BoardlessTestBot`) | up since 2026-12-24 15:17 (Taipei) for `avalon.steady`'s live check, on both images of `feat/ai-avalon-llm`'s build (`8904a5c`, merged since as PR #86): the bot's `/health` 200 on 18091, `appEnv staging`, schema 7, `ai` reachable with 6 profiles; the AI service's (18093) `ok`, both LLMs `ok`. One 阿瓦隆 game was played on it. Before that the same day on alpha.4's two images, which its launcher built from `e7d3719` after the merge (08:56) and which it ran until 09:04 (Taipei); a game on that build wasn't seen (its logs went with its containers), and for `werewolf.steady` version 2's live check (its last game on `3f5b993`) | `curl http://127.0.0.1:18091/health`, `docker events`, the images' labels |
 | **dev** (`@BoardlessTestBot`) | not running: nothing answers on 8090. The owner's dev and staging take turns on the test bot | `curl http://localhost:8090/health` |
 
 ## Gates
 
 | Gate | Now | Read from |
 |---|---|---|
-| The local gate | green on `main` at `e7d3719` on 2026-12-24, before the tag: build, typecheck, test (**1,235 passed** in 81 files), format:check, docs:check, each exit 0 | the gate's exit codes |
-| CI (`verify`) | the last run **#119**, 2026-12-24, the push of PR #82's merge to `main` (`e7d3719`): success, its tree the one PR #82's run **#118** verified (both images built and booted). A docs-only change starts no run; `pnpm docs:check` is local only | `gh run list` |
-| CI's minutes | the re-measurement of [20261102](../.tasks/analysis/20261102_ci-actions-minutes/00_overview.md) (Q53–Q58), due 2026-11-16, **not done**: its `records/` has nothing after 2026-11-02 | that folder's `records/` |
+| `land check` | `PASS` on `main` at `027fcdb`, 2026-12-24: build, typecheck, test (**1,275 passed** in 83 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
+| CI (`verify`) | **switched off** on GitHub since 2026-12-24, to save Actions minutes, until 2027-01-01 (Next, 4). Until then the owner runs `land check origin/<branch>` on another person's pull request. Once on, it runs for those and by hand, not for the owner's and not after a merge. The last run, **#121**, 2026-12-24: PR #86's merge (`027fcdb`), success | `gh workflow list --all`, `gh run list` |
 
 ## Switches (prod)
 
@@ -85,8 +85,8 @@ All on the owner's PC.
    better than the baseline on each side at the same tables; in time at seven seats, and at ten in two runs of three (a
    leader's p95 11.1 s in the slow one, why isn't known). **Its live check passed on staging** the same day, on the
    branch's build: one game at eight seats, no LLM answer failed or late
-   ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-avalon-live-check.md)). **Next:** its
-   pull request, then Q86 on its numbers, the owner's (the plan's §5); `v0.2.0` can come at any time.
+   ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-avalon-live-check.md)). Merged as
+   PR #86. **Next:** Q86 on its numbers, the owner's (the plan's §5); `v0.2.0` can come at any time.
 2. **The guides** ([20261120's plan](../.tasks/analysis/20261120_agent-guides-and-git-grant/06_implementation-plan.md)):
    G0–G7 merged (PR #48–#59), G7 one guide a pull request, before N6b (20261120 Q13); V, the
    verification, merged (PR #60), the 200K try in it; the two stale lines it found fixed (PR #61, 2026-11-27).
@@ -94,4 +94,5 @@ All on the owner's PC.
 3. **Still open from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people, and 20261002's Q6 confirmed in a real
    game; real role art (白痴 not drawn yet: `art/werewolf/roles/idiot/` is empty); the friends' check of their notes;
    P7's H6 and H9, after the release (H4–H5 deferred); 20261002's Q34–Q35 (the dev tools' choices).
-4. **CI's re-measurement** (Gates, above), overdue since 2026-11-16.
+4. **CI on again, from 2027-01-01** (the owner): `gh workflow enable ci.yml`, then one run by hand on `main`,
+   `gh workflow run ci.yml --ref main`, since the workflow as it is now has never run on GitHub.

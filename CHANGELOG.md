@@ -102,6 +102,11 @@ after each, until `release v0.2.0` closes this section. Every `package.json` rea
 
 ### Changed
 
+- **The owner's pull requests are checked on the owner's PC, not on GitHub** (`chore/checks-on-this-pc`): `land check`
+  runs the whole gate on the branch merged into the newest `main` and starts both images, in about a minute and without
+  Actions minutes. CI skips those pull requests, runs for other people's and by hand, and no longer after a merge: a tag
+  waits for `land check main` instead. A session opens its pull request itself once the gate is green; people review and
+  merge as before ([docs/development.md](docs/development.md#ci)).
 - **The AI players' plan for one builder** (`docs/ai-players-decisions`): Q83–Q85 decided (no format for outside LLM
   scripts, one complete request per decision, news sent to AI seats without a prompt), N6–N8 the owner's, the LLMs local
   in every environment; `CONTRIBUTING.md` and `CODEOWNERS` follow.

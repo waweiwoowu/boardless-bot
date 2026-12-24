@@ -26,15 +26,17 @@ is how a change gets in, how to set up, and what holds when someone else joins; 
 1. **An issue or an analysis folder first**, by size: a bug or a small idea is a GitHub issue (the templates ask for
    what's needed); a design is a folder under `.tasks/analysis/` with its page (`AGENTS.md`, "Analysis folders").
 2. **A branch off an up-to-date `main`**, one concern: `feat/ai-spy-llm`, `fix/ai-timeout`, `chore/art-werewolf-batch2`.
-3. **The local gate before pushing:** `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`,
-   `pnpm docs:check` (the links and cited headings: CI doesn't run it).
+3. **The gate before pushing:** `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, `pnpm docs:check`
+   (the links and cited headings: CI doesn't run it). On the owner's PC `land check` runs all of it, and starts both
+   images ([docs/development.md](docs/development.md#ci)).
 4. **A pull request** with the template, small enough to review in one sitting.
 5. **A person reviews it:** the owner while they work alone, else the other person. A session's own checks don't count
    as a review.
-6. **The author merges** after the review and a green `verify`, with a merge commit (GitHub deletes the branch). A
-   Claude Code session never merges: it pushes its branch and prints the command that opens the pull request, and the
-   person it works for opens and merges it ([`AGENTS.md`, the standing grant](AGENTS.md#git-workflow)). Wait for the
-   pull request's own run before merging: a merge whose tree it verified isn't checked again.
+6. **The author merges** after the review and a green `verify`, with a merge commit (GitHub deletes the branch). The
+   owner's pull requests get no run on GitHub: the last line of `land check`, `PASS`, is in their description instead.
+   While CI is switched off ([docs/status.md](docs/status.md#gates)), the owner runs `land check` on your branch too. A
+   Claude Code session never merges: it pushes its branch and opens the pull request, and the person it works for merges
+   it ([`AGENTS.md`, the standing grant](AGENTS.md#git-workflow)).
 7. **Only the owner deploys** prod and staging, between game sessions, and cuts releases
    ([docs/releasing.md](docs/releasing.md)).
 
