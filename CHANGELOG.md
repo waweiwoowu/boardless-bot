@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format is based on
 
 Heading for `0.3.0` (opened 2026-12-25): every `package.json` reads `0.3.0` from here on; its scope is not chosen yet.
 
+### Added
+
+- **A deploy stops when prod's env files lack a setting** (`feat/deploy-checks-settings`). `docker-up.bat` compares
+  `.env.production` and `.env.ai.production`, by key name, with the templates of the commit the images were built from.
+  It names what is missing and stops, with prod as it was; `/env-update` in Claude Code adds it. A rollback goes on, and
+  `staging-up.bat` only names what staging's files lack. The comparing is a script in the owner's `dev-kit` repo, beside
+  this one; without it, both launchers say that nothing was checked and go on
+  ([docs/deployment.md](docs/deployment.md#deploy)).
+
 ## [0.2.0] - 2026-12-25
 
 **AI players at an online table, one for each game.** A host seats them from 🤖 AI 玩家; they run in a service of their

@@ -68,7 +68,8 @@ It **warns** on the remaining crossovers: `APP_ENV=dev` with `DATA_DIR=/data` on
 `pnpm env:check` compares `.env`, `.env.production` and `.env.staging`, and the AI service's `.env.ai`,
 `.env.ai.staging` and `.env.ai.production`, with their templates **by key name**, never values: a key the template has
 but the file lacks fails the check; a key the file has and the template doesn't (`AI_SERVICE_URL` in a staging or prod
-file, from before compose pinned it) is only reported.
+file, from before compose pinned it) is only reported. A deploy looks for missing keys by itself, against the templates
+of the build it deploys, and stops when prod's files lack one ([deployment.md](deployment.md#deploy)).
 
 ## Environment variables
 

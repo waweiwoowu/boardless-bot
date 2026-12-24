@@ -283,6 +283,11 @@ that is only read later, such as a role picture; a migration of a database with 
 an LLM; the launchers' `scripts/deploy/image-tag.mjs`; and the bot reaching the AI service over compose's network (here
 the two share one localhost).
 
+**It runs no `.bat` file.** After a change to `docker-up.bat` or `staging-up.bat`, run `dev-kit`'s test of both, with
+made-up values and a stand-in for Docker:
+`node --test ../dev-kit/skills/env-update/env-update.test.mjs`. It takes every checkout beside
+`dev-kit`, a worktree too.
+
 **Someone else's branch:** `git fetch origin`, then `check origin/<branch>`. The owner does this for each of their pull
 requests while CI is switched off ([status.md](status.md#gates) says whether it is).
 

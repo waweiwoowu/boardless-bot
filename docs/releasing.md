@@ -124,7 +124,8 @@ git push origin vX.Y.Z
 
 Publish the GitHub release (Draft a new release → the tag → paste 4 and 5), then deploy **the two images that
 were rehearsed**, not a new build; both boot lines must read `X.Y.Z+<sha>` with no `-dirty`. Name both: with only the
-bot's, `docker-up.bat` keeps the AI service that runs now.
+bot's, `docker-up.bat` keeps the AI service that runs now. When prod's env files lack a setting of the release, it names
+it and stops, with prod as it was ([deployment](deployment.md#deploy)).
 
 ```powershell
 docker tag boardless-bot:X.Y.Z-<sha> boardless-bot:X.Y.Z
