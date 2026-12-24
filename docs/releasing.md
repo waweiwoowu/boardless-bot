@@ -33,7 +33,7 @@ reading `0.2.0` through its pre-releases (Q80, [the plan](../.tasks/analysis/202
 | `v0.2.0-alpha.1` | The restructure: the console retired, the guides, the layout, the split, the views and the LLM package — nothing a player sees | N1–N5 (tagged 2026-11-04 on `150b22f`) |
 | `v0.2.0-alpha.2` | AI seats end to end: the contract, the bot's AI side, the AI service with its baseline players (dev and staging only) | N6–N7 (tagged 2026-12-07 on `835a11e`) |
 | `v0.2.0-alpha.3`… | The first LLM player in prod (誰是臥底), then one alpha per game | N8 (alpha.3, 誰是臥底, tagged 2026-12-23 on `d5187cb`; alpha.4, 狼人殺, 2026-12-24 on `e7d3719`; alpha.5, 阿瓦隆, 2026-12-24 on `72ab473`; in prod) |
-| `v0.2.0` | Once N8's first game is in prod, after a staging rehearsal of both images and an online game with AI players (the owner's, friends when they can) | — |
+| `v0.2.0` | AI players in all three games (2026-12-25, [release notes](release-notes/v0.2.0.md)): tagged on its release pull request's merge commit, after a staging rehearsal of both images and an online game with AI players (the owner's, friends when they can) | after N8 |
 
 `0.1.0`'s tags, for the record — the whole first plan, P0–P7 (the owner's decision, 2026-10-03), with a pre-release at
 the end of each phase from P2:
@@ -57,8 +57,8 @@ Do the file updates in **A**, then write the deliverables in **B**.
 **Pre-release variant** (`release v0.2.0-alpha.1`): a snapshot, not a release. Make **no file changes**. Check that
 `main` is clean and green (A.1–A.2), then write only deliverables 4–5 and the post-merge commands (without the check of
 `main`: A.2 ran it), marked as a GitHub *pre-release*, and tag the image with the pre-release name so it can be
-redeployed by name (`docker tag boardless-bot:<version>-<sha> boardless-bot:0.2.0-alpha.1`). Once it is deployed, the
-next pull request updates [status.md](status.md) (the pre-release, what prod runs).
+redeployed by name (`docker tag boardless-bot:<version>-<sha> boardless-bot:0.2.0-alpha.1`, and `boardless-ai` the
+same). Once it is deployed, the next pull request updates [status.md](status.md) (the pre-release, what prod runs).
 
 **A. Update the files.**
 
@@ -107,19 +107,21 @@ says `PASS` for it (nothing runs on GitHub after a merge) and after a **rehearsa
 ```powershell
 git switch main; git pull --ff-only origin main
 node ../dev-kit/land/land.mjs check main    # its last line: PASS, and the merge commit
-scripts\deploy\staging-up.bat         # builds boardless-bot:candidate = boardless-bot:X.Y.Z-<sha> (no -dirty), runs it
-# play a short game on @BoardlessTestBot, /stats; then:
+scripts\deploy\staging-up.bat         # builds boardless-bot and boardless-ai:candidate = :X.Y.Z-<sha> (no -dirty), runs them
+# play a short game on @BoardlessTestBot, and an online one with AI seats; /stats; then:
 docker compose -f docker-compose.staging.yml down
 git tag -a vX.Y.Z -m "vX.Y.Z"
 git push origin vX.Y.Z
 ```
 
-Publish the GitHub release (Draft a new release → the tag → paste 4 and 5), then deploy **the image that was
-rehearsed**, not a new build; its boot line must read `starting boardless X.Y.Z+<sha>` with no `-dirty`:
+Publish the GitHub release (Draft a new release → the tag → paste 4 and 5), then deploy **the two images that
+were rehearsed**, not a new build; both boot lines must read `X.Y.Z+<sha>` with no `-dirty`. Name both: with only the
+bot's, `docker-up.bat` keeps the AI service that runs now.
 
 ```powershell
 docker tag boardless-bot:X.Y.Z-<sha> boardless-bot:X.Y.Z
-scripts\deploy\docker-up.bat X.Y.Z    # waits until healthy; /health must show version X.Y.Z
+docker tag boardless-ai:X.Y.Z-<sha> boardless-ai:X.Y.Z
+scripts\deploy\docker-up.bat X.Y.Z    # waits until healthy; both /health must show X.Y.Z and <sha>
 # rollback, if needed:  scripts\deploy\docker-up.bat previous
 ```
 

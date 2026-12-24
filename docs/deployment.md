@@ -114,7 +114,9 @@ first LLM player in prod, 2026-12-23) is `0.2.0-d5187cb`, named `boardless-bot:0
 `boardless-ai:0.2.0-alpha.3` before its deploy. **`v0.2.0-alpha.4`** (狼人殺's first LLM player in prod, 2026-12-24) is
 `0.2.0-e7d3719`, named `boardless-bot:0.2.0-alpha.4` and `boardless-ai:0.2.0-alpha.4` before its deploy.
 **`v0.2.0-alpha.5`** (阿瓦隆's first LLM player in prod, 2026-12-24) is `0.2.0-72ab473`, named
-`boardless-bot:0.2.0-alpha.5` and `boardless-ai:0.2.0-alpha.5` before its deploy.
+`boardless-bot:0.2.0-alpha.5` and `boardless-ai:0.2.0-alpha.5` before its deploy. **`v0.2.0`** is the two images built
+from its release PR's merge commit and rehearsed on staging, named `boardless-bot:0.2.0` and `boardless-ai:0.2.0`
+before their deploy.
 Releases are tagged with `git tag -a` (alpha.1–6 are lightweight tags; re-creating them would rewrite pushed tags).
 
 ## Check it

@@ -452,6 +452,14 @@ written grant for sessions, with no runtime code changed.
   owner's second `/doctor prompt-audit` found nothing written for older models and one stale path where the first
   found five wrong lines; a 200K-token session loads every guide whole, where before G1 it cut the bot's.
 
+## `v0.2.0` (2026-12-25)
+
+**`v0.2.0`'s release commit** (2026-12-25, `chore/release-v0.2.0`): AI players in all three games, rolling up
+`-alpha.1` … `-alpha.5` and version 3 of 誰是臥底's and 狼人殺's players ([release notes](release-notes/v0.2.0.md)).
+Docs only: every `package.json` already read `0.2.0`. Version 3's live check wasn't done when it was written, so it is
+part of the release's rehearsal on staging, before the tag. **Still open:** prod's first 阿瓦隆 with AI seats; a table of
+several people with AI players; and what `v0.1.0` left (above).
+
 ## The test count
 
 Moved here from `docs/development.md` in N2: the number of tests at each step.
@@ -482,4 +490,4 @@ the logs' fix (the service's 3, the bot's 6); **1,235** with `werewolf.steady` i
 `v0.2.0-alpha.4`; **1,275** in 83 with N8's 阿瓦隆 (`avalon-llm` 22 and `avalon-rules` 11 in two new
 files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one each), as tagged
 `v0.2.0-alpha.5`; **1,332** in 84 with the AI players that say they are AI (`honest` 49 in a new file, `werewolf-llm` 5,
-`spy-llm` 3).
+`spy-llm` 3), as released in `v0.2.0`.
