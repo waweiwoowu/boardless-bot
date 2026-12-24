@@ -638,8 +638,8 @@ async function ask(
 }
 
 /**
- * The profile: offered with an LLM, in dev and staging until its arena numbers clear 20261103 Q86's bar and its live
- * check on staging passes (Q82, N8).
+ * The profile: offered with an LLM, in every environment: in prod since its arena numbers cleared 20261103 Q86's bar
+ * and its live check on staging passed (Q82; N8, 2026-12-24).
  */
 export const WEREWOLF_STEADY_PROFILE: Profile = {
   id: 'werewolf.steady',
@@ -661,7 +661,7 @@ export const WEREWOLF_STEADY_PROFILE: Profile = {
   ],
   about: {zh: 'LLM 玩家：聽發言找狼', en: 'LLM player: listens to the speeches, hunts the wolves'},
   method: 'llm',
-  environments: ['dev', 'staging'],
+  environments: ['dev', 'staging', 'prod'],
 };
 
 export function werewolfSteady(opts: WerewolfLlmOptions = {}): CatalogEntry {

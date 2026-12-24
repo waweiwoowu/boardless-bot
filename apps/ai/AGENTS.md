@@ -111,9 +111,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **A profile starts in dev and staging, and reaches prod after its numbers:** its arena numbers against the baseline on
   prod's model clear 20261103 Q86's bar, then a live check on staging (the owner with AI seats, friends when they
   can; Q82, N8), and then its `environments` list `prod`. The baselines are dev and staging's, as fake players are;
-  `spy.steady` is in prod since version 2 (N8, 2026-12-23); `werewolf.steady` is dev and staging's until `prod`
-  joins them (its live check passed, 2026-12-24). Check: `catalog.test.ts`, the profiles this build offers. A change to
-  how a profile plays is a new `version`, which the bot stores with each seat and `/admin`'s results keep apart (Q71).
+  `spy.steady` (2026-12-23) and `werewolf.steady` (2026-12-24) list it since their version 2 (N8). Check:
+  `catalog.test.ts`, the profiles this build offers. A change to how a profile plays is a new `version`, which the bot
+  stores with each seat and `/admin`'s results keep apart (Q71).
 - **A player reads the request, never the state:** what a person in that seat would see (04 §6). It answers moves, or
   none ("not yet": the bot asks again once what the seat sees changes), `say`, and `note` in dev; legality is the
   game's. What it keeps between turns is in `memory.data`, its own; its `rng` comes from the request's id and the
