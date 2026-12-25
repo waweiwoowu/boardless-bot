@@ -2,7 +2,7 @@ import type {DevStance, GameDef, Lang, Mode, UiButton, UiMessage} from '@boardle
 import type {TableContext} from '../runtime/context.js';
 import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
-import {fitted, packed, pairs, seatLines} from './layout.js';
+import {fitsThird, fitted, packed, pairs, seatLines} from './layout.js';
 
 /** Which view the host's lobby card shows: the main card, or one of the host's menus drawn on it. */
 export type LobbyView =
@@ -502,7 +502,7 @@ function settingsPage(input: LobbyCardInput): UiMessage {
   const keyOf = ({field}: ShownField): string => field.group ?? field.key;
   const keys = shown.map(keyOf);
   const order = (game.module.settings.menu ?? []).filter((key) => keys.includes(key));
-  const items = [...new Set([...order, ...keys])].map((key): UiButton | UiButton[] => {
+  const items = [...new Set([...order, ...keys])].map((key): UiButton | UiButton[][] => {
     const entries = shown.filter((entry) => keyOf(entry) === key);
     const [first] = entries;
     if (first!.field.group === undefined) return fieldItem(input, first!);
@@ -555,22 +555,27 @@ function groupPage(input: LobbyCardInput, group: string): UiMessage {
 
 /**
  * One setting: a button that moves it to its next value. A stepper (20261002's Q29: the timers) is a row, ➖ and ➕ beside
- * the button, which then sets 不限時 and gives the value back.
+ * the button, which then sets 不限時 and gives the value back; when one of its values is too long for a third of a row,
+ * ➖ and ➕ stand under the button instead, whatever the value now, so nothing moves while someone presses.
  */
-function fieldItem(input: LobbyCardInput, {field, index}: ShownField): UiButton | UiButton[] {
+function fieldItem(input: LobbyCardInput, {field, index}: ShownField): UiButton | UiButton[][] {
   const {ctx, game, settings, lang} = input;
   const copy = tableCopy(lang);
   const {btn} = presses(ctx);
-  const button = btn(
-    copy.settingButton(
-      game.ui.settingLabel(field.key, lang),
-      game.ui.settingValue(field.key, settings[field.key], lang),
-    ),
-    `s${index}`,
+  const label = game.ui.settingLabel(field.key, lang);
+  const press = `s${index}`;
+  const full = btn(
+    copy.settingButton(label, game.ui.settingValue(field.key, settings[field.key], lang)),
+    press,
   );
-  return field.stepper
-    ? [btn(copy.stepDown(), `d${index}`), button, btn(copy.stepUp(), `u${index}`)]
-    : button;
+  if (!field.stepper) return full;
+  const down = btn(copy.stepDown(), `d${index}`);
+  const up = btn(copy.stepUp(), `u${index}`);
+  const short = (value: unknown) =>
+    copy.stepperButton(label, game.ui.settingValue(field.key, value, lang, true));
+  return field.values.every((value) => fitsThird(short(value)))
+    ? [[down, btn(short(settings[field.key]), press), up]]
+    : [[full], [down, up]];
 }
 
 /** The owner's 🧪 (16, dev only), on their own card whether or not they host. */

@@ -467,7 +467,8 @@ export interface GameUi<View, Action, Settings = unknown> {
   /** A role's name, one of {@link GameModule.composition}'s (the dev tools' 🎭 buttons and `/dev role`). */
   roleName?(role: string, lang: Lang): string;
   settingLabel(key: string, lang: Lang): string;
-  settingValue(key: string, value: unknown, lang: Lang): string;
+  /** A setting's value in words. `short`: on a stepper's button, a third of a row wide (a time as `1:30`, 不限時 as 不限). */
+  settingValue(key: string, value: unknown, lang: Lang, short?: boolean): string;
   /** What to type for a typed setting (a field's `text`, 6b): a line of examples under its question. */
   settingHint?(key: string, lang: Lang): string | undefined;
   issue(issue: Issue, lang: Lang): string;

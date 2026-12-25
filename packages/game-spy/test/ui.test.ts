@@ -310,6 +310,11 @@ describe('the lobby and /stats', () => {
     expect(spyUi.settingLabel('theme', 'zh')).toBe('🎨 自訂主題');
     expect(spyUi.settingValue('theme', '京都旅行', 'zh')).toBe('京都旅行');
     expect(spyUi.settingValue('theme', null, 'zh')).toBe('無');
+    // On a stepper's button, a time is short.
+    const short = [0, 45, 60, 90, 120].map((s) => spyUi.settingValue('voteSeconds', s, 'zh', true));
+    expect(short).toEqual(['不限', '45 秒', '1 分', '1:30', '2 分']);
+    expect(spyUi.settingValue('voteSeconds', 0, 'en', true)).toBe('off');
+    expect(spyUi.settingValue('voteSeconds', 90, 'zh')).toBe('1 分 30 秒');
     // The category doesn't apply while a theme is set: its stepper is left out.
     const category = spyRules.settings.fields.find((f) => f.key === 'category')!;
     expect(category.shown!(themed)).toBe(false);

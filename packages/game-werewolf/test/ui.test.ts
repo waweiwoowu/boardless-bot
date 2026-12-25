@@ -591,6 +591,7 @@ describe('the settings and the copy', () => {
       if (field.group) expect(werewolfUi.settingLabel(field.group, 'en')).not.toMatch(cjk);
       for (const value of field.values) {
         expect(werewolfUi.settingValue(field.key, value, 'en')).not.toMatch(cjk);
+        expect(werewolfUi.settingValue(field.key, value, 'en', true)).not.toMatch(cjk);
         expect(werewolfUi.settingValue(field.key, value, 'zh')).not.toBe('');
       }
     }

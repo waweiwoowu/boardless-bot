@@ -11,9 +11,20 @@ import type {UiButton} from '@boardless/engine';
  */
 export function labelWidth(label: string): number {
   let width = 0;
-  for (const ch of label)
-    width += /[\p{Script=Han}\p{Emoji_Presentation}　-ヿ＀-￯]/u.test(ch) ? 2 : 1;
+  for (const ch of label) width += WIDE.test(ch) ? 2 : 1;
   return width;
+}
+
+const WIDE = /[\p{Script=Han}\p{Emoji_Presentation}　-ヿ＀-￯]/u;
+
+/**
+ * Whether a label shows whole on a third of a row, between a stepper's ➖ and ➕: about seven CJK characters. So near the
+ * limit the widths are nearer the truth: a Latin letter is a little wider than half a CJK character, a space narrower.
+ */
+export function fitsThird(label: string): boolean {
+  let width = 0;
+  for (const ch of label) width += WIDE.test(ch) ? 2 : ch === ' ' ? 0.6 : 1.1;
+  return width <= 14;
 }
 
 /** The widest label that still fits half a row. */
@@ -41,15 +52,15 @@ export function fitted(buttons: UiButton[]): UiButton[][] {
 }
 
 /**
- * A page of settings, in order: two to a row, a label too wide for half a row on a row of its own, and a ready row (a
- * stepper's ➖ value ➕) as it is. Never a cut label (the owner's live check, 2026-10-05: 「解藥用完後看刀口：…」).
+ * A page of settings, in order: two to a row, a label too wide for half a row on a row of its own, and ready rows (a
+ * stepper's ➖ value ➕) as they are. Never a cut label (the owner's live check, 2026-10-05: 「解藥用完後看刀口：…」).
  */
-export function packed(items: ReadonlyArray<UiButton | UiButton[]>): UiButton[][] {
+export function packed(items: ReadonlyArray<UiButton | UiButton[][]>): UiButton[][] {
   const rows: UiButton[][] = [];
   let open: UiButton[] | undefined;
   for (const item of items) {
     if (Array.isArray(item)) {
-      rows.push(item);
+      rows.push(...item);
       open = undefined;
     } else if (labelWidth(item.label) > HALF_ROW) {
       rows.push([item]);

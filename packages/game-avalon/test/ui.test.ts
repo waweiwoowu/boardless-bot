@@ -777,6 +777,7 @@ describe('the copy', () => {
       expect(avalonUi.settingLabel(field.key, 'en')).not.toMatch(cjk);
       for (const value of field.values) {
         expect(avalonUi.settingValue(field.key, value, 'en')).not.toMatch(cjk);
+        expect(avalonUi.settingValue(field.key, value, 'en', true)).not.toMatch(cjk);
         expect(avalonUi.settingValue(field.key, value, 'zh')).not.toBe('');
       }
     }

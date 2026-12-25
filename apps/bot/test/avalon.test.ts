@@ -658,30 +658,30 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
       w.pressData(ming, (card().buttons![row]![col] as {data: string}).data);
     expect(rows()).toEqual([
       '⏱️ 時限：開',
-      '➖ 選隊伍：2 分 ➕',
-      '➖ 投票：1 分 30 秒 ➕',
-      '➖ 出任務：1 分 ➕',
-      '➖ 湖中女神：1 分 30 秒 ➕',
-      '➖ 刺殺：3 分 ➕',
+      '➖ 選隊伍 2 分 ➕',
+      '➖ 投票 1:30 ➕',
+      '➖ 出任務 1 分 ➕',
+      '➖ 湖中女神 1:30 ➕',
+      '➖ 刺殺 3 分 ➕',
       '⬅️ 返回',
     ]);
     const vote = 2;
     await press(vote, 2);
-    expect(rows()[vote]).toBe('➖ 投票：2 分 ➕');
+    expect(rows()[vote]).toBe('➖ 投票 2 分 ➕');
     // ➖ stops at the lowest timed value: 不限時 is the middle button's (the owner's check, 2026-10-09).
     for (let i = 0; i < 7; i++) await press(vote, 0);
-    expect(rows()[vote]).toBe('➖ 投票：15 秒 ➕');
+    expect(rows()[vote]).toBe('➖ 投票 15 秒 ➕');
     await press(vote, 1);
-    expect(rows()[vote]).toBe('➖ 投票：不限時 ➕');
+    expect(rows()[vote]).toBe('➖ 投票 不限 ➕');
     await press(vote, 0);
-    expect(rows()[vote]).toBe('➖ 投票：不限時 ➕');
+    expect(rows()[vote]).toBe('➖ 投票 不限 ➕');
     await press(vote, 1); // pressed again: the value set before (Q32)
-    expect(rows()[vote]).toBe('➖ 投票：15 秒 ➕');
+    expect(rows()[vote]).toBe('➖ 投票 15 秒 ➕');
     await press(vote, 2);
     await press(vote, 1);
-    expect(rows()[vote]).toBe('➖ 投票：不限時 ➕');
+    expect(rows()[vote]).toBe('➖ 投票 不限 ➕');
     await press(vote, 2); // ➕ leaves 不限時 for the lowest timed value
-    expect(rows()[vote]).toBe('➖ 投票：15 秒 ➕');
+    expect(rows()[vote]).toBe('➖ 投票 15 秒 ➕');
     await press(vote, 1);
     // Everyone's card says the one that differs.
     expect(w.pinned(hua)[0]).toContain('\n不同於預設：首任隊長 1 號、投票 不限時\n');
@@ -715,7 +715,7 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
       vote(w)
         .map((b) => b.label)
         .join(' '),
-    ).toBe('➖ 投票：不限時 ➕');
+    ).toBe('➖ 投票 不限 ➕');
     // A restart forgets it: the middle button gives the mode's default instead.
     const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
     await again.pressData(ming, (vote(again)[1] as {data: string}).data);
@@ -723,7 +723,7 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
       vote(again)
         .map((b) => b.label)
         .join(' '),
-    ).toBe('➖ 投票：1 分 30 秒 ➕');
+    ).toBe('➖ 投票 1:30 ➕');
   });
 
   it('relays "ok" typed during an online vote as table talk, not a vote (Q23; 14 F8, C9)', async () => {

@@ -56,7 +56,7 @@ describe('誰是臥底’s custom theme (6b)', () => {
     await w.tap(ming, '設定');
     expect(labels(w)).toContain('題目：隨機 ›');
     await w.tap(ming, '題目');
-    expect(labels(w)).toEqual(['➖', '類別：隨機', '➕', '🎨 自訂主題：無', '⬅️ 返回']);
+    expect(labels(w)).toEqual(['➖', '類別 隨機', '➕', '🎨 自訂主題：無', '⬅️ 返回']);
     await w.tap(ming, '自訂主題');
     expect(cardOf(w)!.message.text).toBe(
       '🎨 自訂主題：直接傳一則訊息給我（20 字以內）。\n現在：無\n例如：京都旅行、哈利波特、我們公司、夜市小吃——AI 會用它出題',
@@ -242,7 +242,7 @@ describe('誰是臥底’s custom theme (6b)', () => {
     const w = await table();
     await w.tap(ming, '設定');
     await w.tap(ming, '題目');
-    expect(labels(w)).toEqual(['➖', '類別：隨機', '➕', '⬅️ 返回']);
+    expect(labels(w)).toEqual(['➖', '類別 隨機', '➕', '⬅️ 返回']);
     // A theme set while the LLMs were configured: read as none.
     const t = w.tableOf(ming)!;
     w.store.tables.setSettings(

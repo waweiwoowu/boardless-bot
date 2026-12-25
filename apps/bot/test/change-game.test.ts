@@ -245,7 +245,7 @@ describe('the rules after a change of game', () => {
     // The games share their timers' names: 誰是臥底's vote had 45 s before 不限時.
     await w.tap(ming, '設定');
     await w.tap(ming, '時限');
-    await w.tap(ming, /^投票：45/);
+    await w.tap(ming, /^投票 45/);
     expect(rules(w).voteSeconds).toBe(0);
     await w.tap(ming, '返回');
     await w.tap(ming, '題目');

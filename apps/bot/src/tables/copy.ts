@@ -72,6 +72,8 @@ export function tableCopy(lang: Lang) {
     setting: (label: string, value: string) => t(`${label} ${value}`, `${label}: ${value}`),
     /** A line of the host's ⚙️ menu: tapping it moves to the next value. */
     settingButton: (label: string, value: string) => t(`${label}：${value}`, `${label}: ${value}`),
+    /** A stepper's own button, between ➖ and ➕: its value in short. */
+    stepperButton: (label: string, value: string) => `${label} ${value}`,
     /** A stepper's buttons (Q29): one value down or up its list. */
     stepDown: () => '➖',
     stepUp: () => '➕',

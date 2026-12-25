@@ -65,12 +65,16 @@ export function rolesLine(roles: readonly RoleId[], lang: Lang): string {
   return `${side('good')}${t('｜', ' | ')}${side('wolves')}`;
 }
 
-/** "1 分 30 秒" / "1 min 30 s": a deadline, as the settings and the lobby card say it. */
-/** A stage's time limit: its duration, or 不限時 for 0 (Q29). */
-export function limit(seconds: number, lang: Lang): string {
-  return seconds === 0 ? pick(lang)('不限時', 'no limit') : duration(seconds, lang);
+/** A stage's time limit: its duration, or 不限時 for 0 (Q29). `short`: for a stepper's button, `1:30` or 不限. */
+export function limit(seconds: number, lang: Lang, short = false): string {
+  const t = pick(lang);
+  if (seconds === 0) return short ? t('不限', 'off') : t('不限時', 'no limit');
+  return short && seconds > 60 && seconds % 60 > 0
+    ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+    : duration(seconds, lang);
 }
 
+/** "1 分 30 秒" / "1 min 30 s": a deadline, as the settings and the lobby card say it. */
 export function duration(seconds: number, lang: Lang): string {
   const t = pick(lang);
   const m = Math.floor(seconds / 60);
@@ -201,7 +205,7 @@ export function settingLabel(key: string, lang: Lang): string {
   }
 }
 
-export function settingValue(key: string, value: unknown, lang: Lang): string {
+export function settingValue(key: string, value: unknown, lang: Lang, short = false): string {
   const t = pick(lang);
   switch (key) {
     case 'roles':
@@ -254,12 +258,12 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
     case 'timers':
       return value ? t('開', 'on') : t('關', 'off');
     case 'nightMin':
-      return value === 0 || typeof value !== 'number' ? t('關', 'off') : duration(value, lang);
+      return value === 0 || typeof value !== 'number' ? t('關', 'off') : limit(value, lang, short);
     case 'nightSeconds':
     case 'speechSeconds':
     case 'voteSeconds':
     case 'lastWordsSeconds':
-      return typeof value === 'number' ? limit(value, lang) : String(value);
+      return typeof value === 'number' ? limit(value, lang, short) : String(value);
     default:
       return String(value);
   }

@@ -83,9 +83,13 @@ export function compositionLine(
   ].join(t('・', ' · '));
 }
 
-/** A stage's time limit: its duration, or 不限時 for 0 (Q29). */
-export function limit(seconds: number, lang: Lang): string {
-  return seconds === 0 ? pick(lang)('不限時', 'no limit') : duration(seconds, lang);
+/** A stage's time limit: its duration, or 不限時 for 0 (Q29). `short`: for a stepper's button, `1:30` or 不限. */
+export function limit(seconds: number, lang: Lang, short = false): string {
+  const t = pick(lang);
+  if (seconds === 0) return short ? t('不限', 'off') : t('不限時', 'no limit');
+  return short && seconds > 60 && seconds % 60 > 0
+    ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+    : duration(seconds, lang);
 }
 
 export function duration(seconds: number, lang: Lang): string {
@@ -184,7 +188,7 @@ export function settingLabel(key: string, lang: Lang): string {
   }
 }
 
-export function settingValue(key: string, value: unknown, lang: Lang): string {
+export function settingValue(key: string, value: unknown, lang: Lang, short = false): string {
   const t = pick(lang);
   switch (key) {
     case 'spies':
@@ -212,7 +216,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
     case 'describeSeconds':
     case 'voteSeconds':
     case 'guessSeconds':
-      return typeof value === 'number' ? limit(value, lang) : String(value);
+      return typeof value === 'number' ? limit(value, lang, short) : String(value);
     case 'theme':
       return typeof value === 'string' && value !== '' ? value : t('無', 'none');
     default:

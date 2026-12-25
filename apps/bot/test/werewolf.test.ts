@@ -122,7 +122,7 @@ describe('a table of 狼人殺', () => {
     // In person: decoys and a shortest night; online: the timers and 上帝視角.
     await w.tap(ming, '🌙 夜晚');
     expect(labels()).toEqual(
-      expect.arrayContaining(['夜晚大家都點：開', '夜晚最短：20 秒', '夜晚兩段：開']),
+      expect.arrayContaining(['夜晚大家都點：開', '夜晚最短 20 秒', '夜晚兩段：開']),
     );
     await w.tap(ming, '返回');
     await w.tap(ming, '線上');

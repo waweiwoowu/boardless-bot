@@ -30,6 +30,7 @@ describe('the tables’ copy', () => {
       'channelTable',
       'stepDown',
       'stepUp',
+      'stepperButton',
       'aiAddButton',
     ]);
     for (const [name, text] of all('en')) {
