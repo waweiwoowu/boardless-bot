@@ -137,6 +137,10 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   into it (`runner.askEnd`, `ending` by game and chat, ✅ `endyes`, 取消 `endno`) — both answered by state; the typed
   `/close` and `/end` still ask in a message. Why: a question sent as a new message under a card at the top of the
   chat went unseen, and 🏁 was pressed five times.
+- **In a game on a card every question is a page of it** (`runner.turnCard`), typed or pressed: `/leave` and 🚪 (✅
+  `leaveyes`), `/end` and 🏁 (`endyes`), ⏭️ (`skipyes`, step-checked like `skipok`); ⋯ is `cm`, and `cb` the way back from it
+  and from any question. `turnCard` returns false where there is no card (another game, a chat still on its role card), and the
+  question is then asked as above. Check: `card.test.ts`, a card's pages.
 - **A question is answered by state, not by step** — leaving mid-game, ending the game, closing the table, `/new` at
   the host's own table — and so are
   📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at the table, and ▶️ on a new game's role card
@@ -155,6 +159,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   labelled by `GameUi.channel`). One message per player per second (a send per seat each), cut at 500 characters,
   masked in the log by the middleware. In person, and in an online
   lobby where nobody else is a person, it isn't talk: the router brings the table back. Check: `relay.test.ts`.
+  **In a game on a card** it is a line of the talk above the card, the speaker's own too (`runner.hear`), and what can't be
+  said is answered there (`runner.answer`): [the runtime's guide](../runtime/AGENTS.md#a-game-on-one-card-cardts-talkts-20261225s-u3).
 - **AI seats hear table talk and talk back the same way** (N6b, Q85): during a game, what the route lets an AI seat
   hear goes to it as news (`onAiTalk`, saying whether a person spoke), and an AI seat's words come back through
   `aiSay` — online only, on the channel its request named and only while the game still routes it there, one a second

@@ -38,6 +38,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   owner (off where they were, as it was where they sit now). Check: `dev.test.ts`, 矛盾.
 - **🔮 shows the fake players' roles on the owner's board alone** while the game runs (`devSight`; `sightLines`:
   `seatRoles`, a line per role, 💀 out) — never a person's seat or the owner's own. Check: `dev.test.ts`, 🔮 透視.
+- **In a game on a card both are behind ⋯** (`runtime/card.ts`, `moreRows` and `draw`), the texts still saying 看板:
+  狼人殺, the one game with stances, comes to the card in 20261225's U5.
 - **The buttons are the bot's own namespace `dv`** (`dv:<code>:<step>:<arg>`: `menu`, `back`, `fk`, `f_<size>`,
   `r_<role>`, `rx`; `sh`, `sp`, `sn` (矛盾 for the next games), `sg` (🔮) on the lobby card; `gs`, `gp`, `gn` (矛盾 now) on the board), passed
   by the app to `DevTools.press` only for the owner and answered by state; anyone else's has expired. Check:

@@ -1,6 +1,6 @@
 # apps/bot/src/runtime — AGENTS.md
 
-`GameRunner` is a facade over seven parts: each gets the shared context (`live.ts`'s `Runtime`) instead of `this`,
+`GameRunner` is a facade over nine parts: each gets the shared context (`live.ts`'s `Runtime`) instead of `this`,
 and reaches the others through it. The bot and the tests see only the facade; a new concern is a new part, not a new
 branch in `runner.ts`.
 
@@ -25,7 +25,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   12 at a ten-seat table). An accepted move's reply goes **before** its effects (`dispatch`'s `beforeEffects`), and
   every reply to typed game input ends with the `/table` hint, which `/table` (`resend`) answers by lining the
   sections and the prompt up again. Check: `avalon.test.ts`, a typed vote answered before what it opens. Why: a typed
-  last vote's "✅ 已投票" lands above the prompt it opens, not below it.
+  last vote's "✅ 已投票" lands above the prompt it opens, not below it. A game on a card answers otherwise (below).
 - **A rejection a game marks `secret` isn't logged at all.** Check: `avalon.test.ts`, a good Fail refused unlogged.
   Why: its seat would say who is good, and even a line without one would follow the presser's own `tapped` line;
   unlogged, a refused secret press looks like any stale tap.
@@ -44,7 +44,53 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **The runner never changes a table's lobby state:** it sets `playing` at the start and `finished` at the end, and
   calls the table service's `onGameEnded` hook.
 
+### A game on one card (`card.ts`, `talk.ts`; 20261225's U3)
+
+A game whose UI has `card` (誰是臥底; 阿瓦隆 and 狼人殺 from U4 and U5) is played on one live message per chat, always the
+last one, with the talk of an online table in one message above it. The board, the sections and the prompts of the next
+section are then never sent: they are drawn for AI seats alone. `rt.card.on(live)` is the one question that tells the
+two ways apart. Design: [20261225's 03](../../../../.tasks/analysis/20261225_chat-ux/03_the-card.md).
+
+- **The game says what is asked; the runtime puts the card together** (`draw`): the game's title, table, advice and
+  option rows, then whom it waits for and the clock (`foot`), then 👁, 📜 and ⋯, alike in every game. An option is bound to
+  its prompt at this step, so a press goes through `press()` like any other; a button of a prompt that isn't there throws.
+  Check: `card.test.ts`, a game on one card.
+- **A question that newly opens for a seat sends the card again, with a buzz; everything else edits it, silently**
+  (`effects`). New is a prompt key that is open now and wasn't before, or any after a phase change, unless the game marks
+  it silent. **Online, whoever tapped or typed within `JUST_HERE_MS` (30 s, `users.last_seen_at`) gets it in place**
+  (20261225's Q8): no buzz, and no new message to make the chat jump. Never in person, where the others hear whose phone
+  buzzes. 🔔 and the halfway reminder always send it again. Check: the same file, sent again or edited.
+- **Nobody else's move may shift a button:** while a seat has an open question, its card keeps its place, its number of
+  lines, its rows and its longest line. So `foot` names who is missing only where that can't become the longest line, and
+  counts them otherwise. Check: `spy-card.test.ts`, over random games. Why: the longest line sets the buttons' width, and a
+  moved button is a wrong tap.
+- **A card fits a phone's screen** (`fit`, by the engine's `phone.ts`): the table's long lines are cut alike, then the
+  blank lines go, never the title or the tail. 📜's record alone may be longer; past Telegram's limit it keeps its latest
+  part. Check: `card.test.ts`, fits a phone's screen; `spy-card.test.ts`, twelve seats.
+- **📜, ⋯ and the questions of 🏁, ⏭️ and 🚪 are pages of the card** (`turn`, `CardPage`), by game and chat, in memory: no
+  question is a message of its own. 📜 changes the text and leaves the options; ⋯ and a question replace the options, 取消
+  standing where 🏁 and 🚪 were, so a double tap never answers. A new question closes any page; ⏭️'s also goes with its
+  phase. Check: `card.test.ts`, a card's pages.
+- **What a game announces is sent before its card is drawn** (`render.ts`'s `effects`). Check: the same file, comes once,
+  below what the game announces. Why: sent after it, the announcement pushes the card up, and the outbox sends it a second
+  time, without its buzz.
+- **Whatever a player types at such a table is deleted** (`typedAt`, before the router reads it; commands too), and words
+  end their intro. A typed move that is accepted gets no reply: the card says it. A refused one gets the reason once, with
+  what was typed, **unless the refusal is `secret`** (誰是臥底's word), as the talk's last line, or in person as a silent
+  message; the seat's next accepted move takes it back. Check: the same file, what is typed at the table; `bot.test.ts`,
+  誰是臥底 through Telegram.
+- **The talk** (`TalkLog`) is one message per chat and game, sent before the card so that the first line moves nothing: a
+  line per thing said, the speaker's own too, the newest last, a heading where the game's `chapter` changes, a second
+  message when one is full (`TALK_MAX`). Lines are flattened (`oneLine`), so nobody can type one that looks like another
+  player's. **In memory only:** after a restart the old message stays and the next line starts a new one. Check: the same
+  file, the talk above the card.
+- **At a restart, `/lang` or `/dev as`, `catchUp` edits the card in place,** or sends one where there is none: a stop
+  between the old card and the new one, or a game begun under a build without cards, whose board and prompts it closes.
+  Check: the same file, a card after a restart.
+
 ### What a seat sees
+
+For a game without a card; one on a card keeps the role card, the announcements and the review of these.
 
 - **Effects are computed from views only**, per seat, in this order: the board (silent, edited in place); the role card
   (edited in place when the game's `roleCard` of the view before and after differ, but not at the end); the prompts that
@@ -78,7 +124,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   `resync` — `/lang`, `/dev as` — or a game that finishes) edits the card without ▶️, then sends the board (pinned,
   the last game's kept), the sections, the kept announcements and the prompts, from the state as it is then. `setup`
   gets `now + INTRO_MS`, so the first stage's deadline counts from the intro's end; an early end (`abort`) sends a held
-  chat only the reason. Check: `avalon.test.ts`, the intro.
+  chat only the reason. A game on a card gets its talk and its card in place of the board, the sections and the prompts
+  (`card.begin`). Check: `avalon.test.ts`, the intro.
 - **A finished game shows its result alone, then the review, each on a press** (the outro): the last announcement with
   ▶️ 看復盤 (`h:<code>:<step>:outro`, answered by state) in a `section` slot keyed `outro`; the review is held and the
   table service skips the post-game card (`outroHeld`) until the press. `advanceOutro` from `result` edits the result
@@ -110,15 +157,17 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   with `from` — a reminder halfway, only while halfway is still ahead (so re-arming never reminds twice). A timed
   prompt ends with "⏰ 限時 1 分 30 秒（12:03:30 截止）" (the clock in `TZ`, fixed for the phase, so an edit doesn't
   change it). Check: `runtime.test.ts`, deadlines.
-- **A reminder, like the host's 🔔 (`remind`), sends the awaited seats' open prompts again at the bottom** — new
-  messages, so they buzz — with the old ones deleted. The host's board has 🔔 and ⏭️ while someone is awaited; ⏭️
+- **A reminder, like the host's 🔔 (`remind`), sends the awaited seats' open prompts (or their card) again at the bottom**
+  — new messages, so they buzz — with the old ones deleted. The host's board, or their card's ⋯, has 🔔 and ⏭️ while
+  someone is awaited; ⏭️
   (`skip`) asks first (the game's `skipText`) and its answer carries the step, so a phase that moved on makes it stale;
   🔔 cools down 30 s per table. Check: `avalon.test.ts`, the host's 🔔 and ⏭️.
 - **The countdown** (Q30): `arm()` also sets a tick at 10, 5, 4, 3, 2 and 1 seconds before each deadline
   (`COUNTDOWN_TICKS`, only those still ahead); a tick (`countdown`) records `{step, key, at, left}` and redraws every
   open prompt of that key, whose line then reads "⏳ 剩 5 秒（…截止）" while the record still matches the deadline — a
-  re-arm after a move keeps it, a moved deadline drops it. Silent edits, every prompt with the line alike. Check:
-  `avalon.test.ts`, counts down (Q30).
+  re-arm after a move keeps it, a moved deadline drops it. Silent edits, every prompt with the line alike; on a card the
+  clock at its end counts (`shown` gives both the time). Check: `avalon.test.ts`, counts down (Q30); `card.test.ts`, the
+  last ten seconds.
 - **While whom the game awaits is a secret** (its `waitSecret`: Werewolf's night, Avalon's assassination; Q21), **the host's 🔔 and ⏭️ stay the
   whole phase**: 🔔 answers "已提醒還沒確定的玩家" and logs no count (nor does the halfway reminder's line), and a ⏭️
   with nobody left answers like one that skipped (`skip` returns ok, nothing dispatched). **⏭️'s grace**
@@ -126,7 +175,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   least 20 s old (`REMIND_GRACE_MS`); checked at the question and at the answer. Check: `werewolf.test.ts`, 🔔 and ⏭️
   alike all night.
 - **At boot every game still `playing` is rebuilt, never guessed at** (`recover()`): from its snapshot plus the events
-  after it, its deadlines re-armed, and every chat resynced (role card if missing, board edited with "🔄 已恢復",
+  after it, its deadlines re-armed, and every chat resynced (role card if missing, board or card edited with "🔄 已恢復",
   exactly the prompts the seat has now). A game whose module is missing or whose `rules_version` changed is ended
   (`rules_changed`, `game_unavailable`, `replay_failed`). Check: `runtime.test.ts`, recovery after a restart.
 - **Each game recovers on its own** (`resume`): any throw from the rebuild to the resync and the re-arm ends that game
@@ -197,15 +246,17 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 - **What a chat shows outside the store is lost at a restart:** the intro (recovery lines every chat up, and `resync`
   edits the role card in place, which removes a ▶️ the restart left); a pending outro's review (the post-game card's 📜
-  has the record); the reviews and 📜's state; the refusals waiting for 👁; Telegram's `file_id`s. A review the restart
+  has the record); the reviews and 📜's state; the refusals waiting for 👁; Telegram's `file_id`s; a card's open page (the
+  game is back on it) and the talk (the old message stays, the next line starts a new one). A review the restart
   forgot keeps a 📜 that has expired: its slot isn't live.
 - **The bot's own:** [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
 ## Tests
 
 `runtime.test.ts` plays the toy game end to end — the step and snapshots, deadlines, recovery, the intro, fake players,
-the erasure hook — `avalon.test.ts`, `werewolf.test.ts` and `spy.test.ts` play each game through the whole core, and
-`ai.test.ts` an AI seat (what it reads, its moves, its news);
+the erasure hook — `avalon.test.ts`, `werewolf.test.ts` and `spy.test.ts` play each game through the whole core,
+`card.test.ts` the card and the talk (when each is sent or edited, the pages, a restart, `fit`), `spy-card.test.ts` 誰是臥底
+in random games (nothing moves under a finger, one screen), and `ai.test.ts` an AI seat (what it reads, its moves, its news);
 how to run them, the world and the golden transcripts: [the bot's Tests](../../AGENTS.md#tests).
 
 ## Read more

@@ -15,7 +15,8 @@ src/rules.ts      the decider: the deal from the content hook's pair, descriptio
                   typed input, autoplay, stats
 src/view.ts       what a viewer may know: SpyView (never a seat's side), OutView, and view() (an AI seat's input too)
 src/copy.ts       role and category names, settings words, refusals, /rules
-src/ui.ts         the screens: board, the round's section, prompts, announcements, role card, 👁, review, record
+src/ui.ts         the screens: the card (what people play on), role card, 👁, the end, review, record; the board, the
+                  round's section and the prompts, for AI seats' requests only since 20261225's U3
 src/index.ts      the GameDef: the rules and the screens (no assets, no art)
 ```
 
@@ -31,8 +32,13 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   word. Check: `properties.test.ts`, which of two seats still in holds which role: nobody else can tell; `ui.test.ts`,
   the same screens for every side. Why: working out which side you are on is the game.
 - **The word is in the 👁 popup only:** the role card reads the same for every seat, the 白板's too, and no screen
-  says a word or a side; the describe prompt carries 👁 (`peek: true`) for every speaker. Check: `ui.test.ts`, the
-  word in 👁 only; the describe prompt marked for 👁, the same for every speaker.
+  says a word or a side; the card has 👁 at every step. Check: `ui.test.ts`, the word in 👁 only; `card.test.ts`, the same
+  whatever word the seat holds.
+- **People play on one card** (`card()`; the engine's rule), the same words for every living seat but for 你 and their own
+  turn or vote: who speaks and what has been said, a line per seat online, only who has spoken in person; the vote with a
+  button per seat; the last vote, a seat that left and a wrong guess above them, for one round. The board, the section and
+  the prompts must go on saying the same: an AI seat reads those. Check: `card.test.ts`, what the card shows; at every step
+  of random games.
 - **A side is told on the way out only when the table reveals** (`reveal`, on by default), and every role and both
   words at the end (S2); how many of the spies' side are left (`spiesLeft`) only while every exit was told. Check:
   `rules.test.ts`, the views: with the reveal on, and off. Why: the composition is public, so the count would say what
@@ -57,7 +63,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **In person a description is spoken (Q26, 07 §4):** the speaker's ✅ 說完了 ends the turn, and nothing typed is
   read. Check: `rules.test.ts`, in person: each speaker ends their turn in order.
 - **Online the speaker's typed text is the description** (`parseText` → `describe`): trimmed, at most 100
-  characters; accepted, it is `Described`, stored and public, and the round's section relays it; ⏭️ passes
+  characters; accepted, it is `Described`, stored and public, and everyone's card shows it; ⏭️ passes
   (`TurnEnded`: "（未發言）"). Check: `rules.test.ts`, online: the speaker's text is the description; `ui.test.ts`,
   the round's section relays each description.
 - **A description that says the speaker's own word is refused, secretly** (`has_word`, marked `secret`; compared
@@ -65,7 +71,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   description that says the word; never refuses the 白板's. Why: only a seat with a word can be refused (the 白板 never is),
   and a check against the other word would tell the speaker their side.
 - **The vote is 狼人殺's:** a pick (another living player, never oneself, or 🙅), changeable until ✅; ✅ is on every
-  open prompt (`no_pick` before a pick); the board shows who has confirmed (`voted`), never how; the last ✅ reveals.
+  open prompt (`no_pick` before a pick); the card says who is missing (`voted`), never how anyone voted; the last ✅ reveals.
   Check: `rules.test.ts`, lets each living player vote for another, or abstain.
 - **A tie in a round's vote goes to one PK** (`exileTie: pk`): the tied describe again (sorted by seat) and the others
   vote; a second tie, no votes, or nobody left to vote puts nobody out, and the next round begins. Check:
@@ -116,8 +122,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   by a bot with its local LLMs (`needs: 'llm'`). While set it takes the category's place: the category's stepper is
   hidden (`shown`) and the lobby's 題目 line names it. The game reads nothing of it: the bot deals one of the theme's
   pairs, and the deal records it (`Dealt.pair.theme`, absent otherwise and in every older log), which the review
-  names; with none, one of the list's, and `Dealt.pair.missedTheme` says so on every board and in the review. Check:
-  `ui.test.ts`, the lobby and the end (a custom theme, a missed one); the bot's `spy-themes.test.ts`.
+  names; with none, one of the list's, and `Dealt.pair.missedTheme` says so in 📜 and in the review (the bot, as the game
+  starts). Check: `ui.test.ts`, the lobby and the end (a custom theme, a missed one); the bot's `spy-themes.test.ts`.
 - **Words are compared folded** (`words.ts`'s `normalize`): the same `VARIANTS` as wordgen's `normalizeWord` (臺 →
   台, …), so a description saying 陽臺 is refused for 陽台 and a guess of 陽臺 is right. No rules-version bump for a
   change: a replay doesn't compare again (the events hold what was decided). Check: `words.test.ts`; the bot's
@@ -148,10 +154,12 @@ test/rules.test.ts`. Each `describe` names what it checks:
   refusal aside); the deal's defaults at every count.
 - `test/ui.test.ts`: the same screens for every side, the popups and the copy (within 200 characters, no Chinese in
   English but the words), the round's section, the end, the host's ⏭️ question, the lobby and `/stats`.
+- `test/card.test.ts`: the card in each stage, in person and online, and at every step of random games — every option
+  once, no word, the same for every living seat, a first line that fits.
 - `test/words.test.ts`: words as the game compares them.
 
-The bot plays 誰是臥底 through the whole core in `apps/bot/test/spy.test.ts`, and its custom themes in
-`spy-themes.test.ts`.
+The bot plays 誰是臥底 through the whole core in `apps/bot/test/spy.test.ts`, random games of it on the card in
+`spy-card.test.ts`, and its custom themes in `spy-themes.test.ts`.
 
 ## Read more
 
