@@ -199,7 +199,7 @@ export function settingLabel(key: string, lang: Lang): string {
     case 'voteSeconds':
       return t('投票', 'Vote');
     case 'lastWordsSeconds':
-      return t('遺言／技能', 'Last words');
+      return t('遺言技能', 'Last words');
     default:
       return key;
   }
