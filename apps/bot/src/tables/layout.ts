@@ -34,12 +34,15 @@ const TEXT_LINE = 32;
 /** Seats to a line of the lobby card, when their names are short enough. */
 const SEATS_A_LINE = 3;
 
-/** Buttons two to a row. */
-export function pairs(buttons: UiButton[]): UiButton[][] {
-  const rows: UiButton[][] = [];
-  for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
+/** Buttons `width` to a row. */
+export function inRows<T>(buttons: readonly T[], width: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < buttons.length; i += width) rows.push(buttons.slice(i, i + width));
   return rows;
 }
+
+/** Buttons two to a row: the rule everywhere, since Telegram sets a button's height and only its width is ours. */
+export const pairs = (buttons: readonly UiButton[]): UiButton[][] => inRows(buttons, 2);
 
 /**
  * Buttons two to a row while every label fits half a row, else one a row — all of them, so a list of like things

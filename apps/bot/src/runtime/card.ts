@@ -12,6 +12,7 @@ import {
   type UiMessage,
 } from '@boardless/engine';
 import {tableCopy, type TableCopy} from '../tables/copy.js';
+import {inRows} from '../tables/layout.js';
 import {encodeCallback, RESERVED_NS} from '../transport/callback.js';
 import {hostIdle, tableContext, type Audience, type TableContext} from './context.js';
 import type {LiveGame, RunnerOptions, Runtime} from './live.js';
@@ -199,6 +200,14 @@ export class CardView {
     const card = this.gameCard(live, ctx, a);
     const question = this.question(live, ctx, a, copy);
     const page = question ? undefined : this.pages.get(this.key(live, a.chatId));
+    const foot = this.foot(live, ctx, card, prompts, copy);
+    const advice = card.advice ? [card.advice] : [];
+    // Laid out for the game's own page, so 📜 leaves the options where they are.
+    const width = columns(
+      {title: card.title, table: card.table ?? [], tail: [...advice, ...(foot ? [foot] : [])]},
+      card.choices?.length ?? 0,
+      (card.rows?.length ?? 0) + 1,
+    );
     const rows = [
       ...(question
         ? [
@@ -207,13 +216,12 @@ export class CardView {
           ]
         : page === 'more'
           ? this.moreRows(live, ctx, a, copy)
-          : this.optionRows(ctx, card, prompts)),
+          : this.optionRows(ctx, card, prompts, width)),
       this.lastRow(live, ctx, copy, page, question !== undefined),
     ];
-    const foot = this.foot(live, ctx, card, prompts, copy);
     const tail = [
       ...(opts.recovered ? [copy.recovered()] : []),
-      ...(card.advice && !question && page !== 'record' ? [card.advice] : []),
+      ...(question || page === 'record' ? [] : advice),
       ...(foot ? [foot] : []),
     ];
     if (page === 'record') {
@@ -254,8 +262,9 @@ export class CardView {
     ctx: TableContext,
     card: GameCard,
     prompts: readonly Prompt<unknown>[],
+    width: number,
   ): UiButton[][] {
-    return (card.rows ?? []).map((row) =>
+    return [...inRows(card.choices ?? [], width), ...(card.rows ?? [])].map((row) =>
       row.map(({label, style, prompt: key, option}): UiButton => {
         const prompt = prompts.find((p) => p.key === key);
         if (!prompt)
@@ -399,8 +408,21 @@ export class CardView {
 }
 
 /**
- * The blocks as one text that fits a phone's screen above `rows` rows of buttons: the table's long lines are cut, all to
- * the same number of lines, then the blank lines go. The title and the tail are never cut.
+ * How many choices stand in a row above `others` more rows of buttons: two, so each is half the screen wide, while the
+ * card still says everything; three while every line of its table is still there, long ones cut; else four. From what the
+ * card says and nothing else, which doesn't change while its question is open.
+ */
+export function columns({title, table, tail}: Blocks, choices: number, others: number): number {
+  const lines = (width: number) => linesAbove(Math.ceil(choices / width) + others);
+  const around = [title, ...tail].reduce((n, line) => n + textLines(line), 0);
+  if (around + table.reduce((n, line) => n + textLines(line), 0) <= lines(2)) return 2;
+  return around + table.length <= lines(3) ? 3 : 4;
+}
+
+/**
+ * The blocks as one text that fits a phone's screen above `rows` rows of buttons: without its blank lines when that is
+ * all it takes, else the table's long lines are cut, all to the same number of lines, then the blank lines go too. The
+ * title and the tail are never cut.
  */
 export function fit(blocks: Blocks, rows: number): string {
   const {title, table, tail} = blocks;
@@ -408,7 +430,7 @@ export function fit(blocks: Blocks, rows: number): string {
     [title, lines.join('\n'), tail.join('\n')].filter((x) => x !== '').join(gap);
   const most = linesAbove(rows);
   const fits = (x: string) => textLines(x) <= most;
-  if (fits(text(table, '\n\n'))) return text(table, '\n\n');
+  for (const gap of ['\n\n', '\n']) if (fits(text(table, gap))) return text(table, gap);
   const tallest = Math.max(1, ...table.map(textLines));
   for (const gap of ['\n\n', '\n']) {
     for (let cap = tallest; cap > 0; cap--) {

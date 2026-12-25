@@ -538,7 +538,12 @@ export interface GameCard {
    * title says it, and wherever it is a secret.
    */
   waits?: readonly Seat[];
-  /** The options, in rows. */
+  /**
+   * Like things to pick from, a button each (the seats of a vote), above `rows`: the runtime lays them out, as few to a
+   * row as the screen has room for, so that each button is as wide as it can be.
+   */
+  choices?: readonly CardButton[];
+  /** The other options, in rows: two to a row at most. */
   rows?: readonly (readonly CardButton[])[];
   /** The part of the game the table talk now belongs to ("第 2 輪"): a line of its own in the talk when it changes. */
   chapter?: string;

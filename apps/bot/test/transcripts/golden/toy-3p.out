@@ -12,8 +12,9 @@ boardless[1 小明]> /new toy
   │ ⚠️ 先知需要至少 3 位玩家
   │ 朋友直接打 1000 就能加入
   │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🔀 座位] [6 ⋯ 更多]
+  │ [2 🎮 換遊戲] [3 ⚙️ 設定]
+  │ [4 📤 邀請 ↗] [5 ⋯ 更多]
+  │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 [1 小明] 📌 #1
 boardless[1 小明]> :as 2
@@ -28,8 +29,9 @@ boardless[2 阿華]> 1000
   │ 
   │ ⚠️ 先知需要至少 3 位玩家
   │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🔀 座位] [6 ⋯ 更多]
+  │ [2 🎮 換遊戲] [3 ⚙️ 設定]
+  │ [4 📤 邀請 ↗] [5 ⋯ 更多]
+  │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 [2 阿華] 📨 #2 🔕
   │ 🧪 多數決（測試）｜桌號 1000
@@ -39,7 +41,8 @@ boardless[2 阿華]> 1000
   │ 
   │ ⚠️ 先知需要至少 3 位玩家
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [2 阿華] 📌 #2
 [1 小明] 📨 #3
   │ ✅ 有 2 人了，隨時可以開始！
@@ -53,8 +56,9 @@ boardless[4 Amy]> /join 1000
   │ 
   │ 1 你 🏠　2 阿華　3 Amy
   │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🔀 座位] [6 ⋯ 更多]
+  │ [2 🎮 換遊戲] [3 ⚙️ 設定]
+  │ [4 📤 邀請 ↗] [5 ⋯ 更多]
+  │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 [2 阿華] ✏️ #2
   │ 🧪 多數決（測試）｜桌號 1000
@@ -63,7 +67,8 @@ boardless[4 Amy]> /join 1000
   │ 1 小明 🏠　2 你　3 Amy
   │ 
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [4 Amy] 📨 #4 🔕
   │ 🧪 Majority (test)｜table 1000
   │ In person · 3 players (2–10)
@@ -71,7 +76,8 @@ boardless[4 Amy]> /join 1000
   │ 1 小明 🏠　2 阿華　3 you
   │ 
   │ Waiting for the host to start
-  │ [1 📖 Rules] [2 📤 Invite ↗] [3 🚪 Leave]
+  │ [1 📖 Rules]
+  │ [2 📤 Invite ↗] [3 🚪 Leave]
 [4 Amy] 📌 #4
 boardless[4 Amy]> :as 1
 now 1 小明
@@ -97,7 +103,8 @@ boardless[1 小明]> :tap 輪數
   │ 
   │ 不同於預設：輪數 5 輪
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [4 Amy] ✏️ #4
   │ 🧪 Majority (test)｜table 1000
   │ In person · 3 players (2–10)
@@ -106,7 +113,8 @@ boardless[1 小明]> :tap 輪數
   │ 
   │ Not the default: Rounds: 5
   │ Waiting for the host to start
-  │ [1 📖 Rules] [2 📤 Invite ↗] [3 🚪 Leave]
+  │ [1 📖 Rules]
+  │ [2 📤 Invite ↗] [3 🚪 Leave]
 boardless[1 小明]> :tap 輪數
 [1 小明] ✏️ #1
   │ ⚙️ 多數決（測試）・3 人
@@ -122,7 +130,8 @@ boardless[1 小明]> :tap 輪數
   │ 
   │ 不同於預設：輪數 1 輪
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [4 Amy] ✏️ #4
   │ 🧪 Majority (test)｜table 1000
   │ In person · 3 players (2–10)
@@ -131,7 +140,8 @@ boardless[1 小明]> :tap 輪數
   │ 
   │ Not the default: Rounds: 1
   │ Waiting for the host to start
-  │ [1 📖 Rules] [2 📤 Invite ↗] [3 🚪 Leave]
+  │ [1 📖 Rules]
+  │ [2 📤 Invite ↗] [3 🚪 Leave]
 boardless[1 小明]> :tap 返回
 [1 小明] ✏️ #1
   │ 🧪 多數決（測試）｜桌號 1000
@@ -141,8 +151,9 @@ boardless[1 小明]> :tap 返回
   │ 
   │ 不同於預設：輪數 1 輪
   │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🔀 座位] [6 ⋯ 更多]
+  │ [2 🎮 換遊戲] [3 ⚙️ 設定]
+  │ [4 📤 邀請 ↗] [5 ⋯ 更多]
+  │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 boardless[1 小明]> :tap 開始
   · [game] 1000 g1 started: toy, 3 players
@@ -426,7 +437,8 @@ boardless[4 Amy]> :tap Continue
   │ Not the default: Rounds: 1
   │ Last game: 🏆 #1 小明, #3 Amy
   │ Waiting for the host to start the next game
-  │ [1 📖 Rules] [2 📤 Invite ↗] [3 🚪 Leave]
+  │ [1 📖 Rules]
+  │ [2 📤 Invite ↗] [3 🚪 Leave]
 boardless[4 Amy]> # The others go on when they like — no timer since the owner's check (2026-10-11): each presses ▶️ twice.
 boardless[4 Amy]> :as 1
 now 1 小明
@@ -456,8 +468,9 @@ boardless[1 小明]> :tap 繼續
   │ 不同於預設：輪數 1 輪
   │ 上一局：🏆 1 號 小明、3 號 Amy
   │ [1 🔁 再來一局]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🔀 座位] [6 ⋯ 更多]
+  │ [2 🎮 換遊戲] [3 ⚙️ 設定]
+  │ [4 📤 邀請 ↗] [5 ⋯ 更多]
+  │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 boardless[1 小明]> :as 2
 now 2 阿華
@@ -487,4 +500,5 @@ boardless[2 阿華]> :tap 繼續
   │ 不同於預設：輪數 1 輪
   │ 上一局：🏆 1 號 小明、3 號 Amy
   │ 等房主開下一局
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]

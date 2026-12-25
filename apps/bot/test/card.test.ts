@@ -5,7 +5,7 @@ import {cardSeat, reject, type GameDef} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {spyGame} from '@boardless/game-spy';
 import {describe, expect, it} from 'vitest';
-import {fit} from '../src/runtime/card.js';
+import {columns, fit} from '../src/runtime/card.js';
 import {DB_FILE, openStore} from '../src/store/database.js';
 import {height, SCREEN} from './helpers/phone.js';
 import {PEOPLE, world, type Person, type World, type WorldOptions} from './helpers/world.js';
@@ -550,6 +550,12 @@ describe('a card fits a phone’s screen (fit)', () => {
     expect(fit(blocks, 3)).toBe('A\n\nB\nC\n\nD');
   });
 
+  it('gives up its blank lines before a word', () => {
+    // Six rows of buttons leave fourteen lines: with its two blank ones this is fifteen.
+    const table = [...Array.from({length: 9}, (_, i) => `第 ${i} 行`), '很長的描述'.repeat(5)];
+    expect(fit({title: 'A', table, tail: ['Z']}, 6)).toBe(['A', ...table, 'Z'].join('\n'));
+  });
+
   it('cuts the long lines alike, then the blank lines, never the title or the tail', () => {
     const long = Array.from({length: 12}, (_, i) => `${i + 1} 名字：${'很長的描述'.repeat(18)}`);
     const text = fit({title: '標題', table: long, tail: ['👉 建議', '等 12 人']}, 5);
@@ -559,6 +565,23 @@ describe('a card fits a phone’s screen (fit)', () => {
     const lines = text.split('\n').filter((l) => l.includes('名字'));
     expect(lines).toHaveLength(12);
     expect(new Set(lines.map((l) => l.endsWith('…'))).size).toBe(1);
+  });
+
+  it('has two choices to a row while it says everything, three while every line is there, else four', () => {
+    const says = (lines: number, line = '一行') => ({
+      title: 'A',
+      table: Array.from({length: lines}, () => line),
+      tail: ['Z'],
+    });
+    // Above ✅ and 👁 📜 ⋯: six seats' choices in three rows, and twelve lines over them.
+    expect(columns(says(6), 6, 2)).toBe(2);
+    expect(columns(says(6, '很長的描述'.repeat(5)), 6, 2)).toBe(2);
+    // Eight descriptions of two lines each: whole over rows of three, cut over rows of two.
+    expect(columns(says(8, '很長的描述'.repeat(5)), 8, 2)).toBe(3);
+    expect(columns(says(12), 12, 2)).toBe(3);
+    expect(columns(says(13), 12, 2)).toBe(4);
+    // Nothing to pick from is nothing to lay out.
+    expect(columns(says(3), 0, 2)).toBe(2);
   });
 
   it('still fits with more lines than a screen has', () => {

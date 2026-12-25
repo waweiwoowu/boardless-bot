@@ -214,6 +214,27 @@ describe('a card while a question is open (03 §4)', () => {
     expect(tallest).toBeGreaterThan(SCREEN * 0.9);
   }, 60_000);
 
+  it('has the vote’s buttons two to a row at a usual table, the same on 📜 (the owner’s check, 2026-12-25)', async () => {
+    const s: Setup = {players: 6, online: true, blank: false, long: false, moves: []};
+    const {w, all} = await table(s);
+    const id = w.tableOf(all[0]!)!.id;
+    const order = w.store.games
+      .events(w.runner.gameOf(id)!)
+      .map((e) => JSON.parse(e.payload_json) as SpyEvent)
+      .flatMap((e) => (e.type === 'RoundBegan' ? e.order : []));
+    // As the start shuffled them, by the numbers their own cards say.
+    const seats = w.store.seats.list(id);
+    for (const seat of order) {
+      const who = all.find((p) => p.id === seats.find((x) => x.seat_no === seat)!.user_id)!;
+      await w.say(who, '下雨天特別想要，冬天的時候更想要來一杯');
+    }
+    const rows = () => rowsOf(w.transport.last(all[0]!.id)!.message);
+    expect(rows().map((r) => r.length)).toEqual([2, 2, 2, 1, 3]);
+    const options = rows().slice(0, -1);
+    await w.tap(all[0]!, '📜');
+    expect(rows().slice(0, -1)).toEqual(options);
+  });
+
   it('puts the longest table on one screen: twelve seats, every description a hundred characters', async () => {
     const s: Setup = {players: 12, online: true, blank: true, long: true, moves: []};
     const {w, all} = await table(s);

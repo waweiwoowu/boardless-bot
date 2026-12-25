@@ -407,8 +407,12 @@ function saidLines(
   });
 }
 
-/** The vote's buttons: the seats three to a row (four from ten), 🙅 beside the last ones if there is room, then ✅. */
-function voteRows(p: Prompt<SpyAction>, view: SpyView, ctx: RenderContext): CardButton[][] {
+/** The vote's buttons: the seats and 🙅 to pick from, then ✅. */
+function voteButtons(
+  p: Prompt<SpyAction>,
+  view: SpyView,
+  ctx: RenderContext,
+): Pick<GameCard, 'choices' | 'rows'> {
   const t = pick(ctx.lang);
   const seats = p.options.flatMap((o) =>
     o.action.type === 'vote' && o.action.target > 0 ? [o.action.target] : [],
@@ -419,24 +423,22 @@ function voteRows(p: Prompt<SpyAction>, view: SpyView, ctx: RenderContext): Card
     prompt: p.key,
     option: String(target),
   });
-  const cells = [
-    ...seats.map((s) => choice(s, bareName(compact(s, ctx).replace(/ (?:🤖|🎲) /u, ' ')))),
-    choice(0, t('🙅 棄票', '🙅 Abstain')),
-  ];
-  const width = seats.length > 9 ? 4 : 3;
-  const rows: CardButton[][] = [];
-  for (let i = 0; i < cells.length; i += width) rows.push(cells.slice(i, i + width));
-  return [
-    ...rows,
-    [
-      {
-        label: t('✅ 確定', '✅ Confirm'),
-        prompt: p.key,
-        option: 'ok',
-        ...(view.myVote !== null ? {style: 'success' as const} : {}),
-      },
+  return {
+    choices: [
+      ...seats.map((s) => choice(s, bareName(compact(s, ctx).replace(/ (?:🤖|🎲) /u, ' ')))),
+      choice(0, t('🙅 棄票', '🙅 Abstain')),
     ],
-  ];
+    rows: [
+      [
+        {
+          label: t('✅ 確定', '✅ Confirm'),
+          prompt: p.key,
+          option: 'ok',
+          ...(view.myVote !== null ? {style: 'success'} : {}),
+        },
+      ],
+    ],
+  };
 }
 
 /**
@@ -517,7 +519,7 @@ function card(view: SpyView, prompts: readonly Prompt<SpyAction>[], ctx: RenderC
                   ),
           }
         : {}),
-      ...(asked ? {rows: voteRows(asked, view, ctx)} : {}),
+      ...(asked ? voteButtons(asked, view, ctx) : {}),
       chapter,
     };
   }

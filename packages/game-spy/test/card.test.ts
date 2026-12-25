@@ -17,7 +17,9 @@ const card = (s: SpyState, seat: number, ctx?: Partial<RenderContext>): GameCard
   });
 const left = (s: SpyState, seat: number): SpyState =>
   play(s, 'system', spyRules.leave!(s, seat)!).state;
-const labels = (c: GameCard) => (c.rows ?? []).map((row) => row.map((b) => b.label));
+/** The rows of the card's buttons, what there is to pick from first: the bot lays that out. */
+const labels = (c: GameCard) =>
+  [...(c.choices ? [c.choices] : []), ...(c.rows ?? [])].map((row) => row.map((b) => b.label));
 
 describe('what the card shows', () => {
   it('in person: who speaks and who has spoken, ✅ 說完了 for the speaker alone', () => {
@@ -53,20 +55,19 @@ describe('what the card shows', () => {
     expect(labels(c)).toEqual([['⏭️ 跳過']]);
   });
 
-  it('at the vote: the seats and 🙅 three to a row, the ✓ in front, ✅ green once there is a pick', () => {
+  it('at the vote: the seats and 🙅 to pick from, the ✓ in front, ✅ green once there is a pick', () => {
     const s = describeAll(dealt(SIX));
     const open = card(s, 1);
     expect(open.title).toBe('🗳️ 投票：誰是臥底？｜第 1 輪');
     expect(open.table).toEqual([]); // said out loud: the seats are on the buttons
     expect(open.waits).toEqual([1, 2, 3, 4, 5, 6]);
     expect(labels(open)).toEqual([
-      ['2 阿華', '3 小王', '4 Amy'],
-      ['5 Ken', '6 小美', '🙅 棄票'],
+      ['2 阿華', '3 小王', '4 Amy', '5 Ken', '6 小美', '🙅 棄票'],
       ['✅ 確定'],
     ]);
     expect(open.rows!.at(-1)![0]).not.toHaveProperty('style');
     const picked = play(s, {seat: 1}, {type: 'vote', target: 3}).state;
-    expect(labels(card(picked, 1))[0]).toEqual(['2 阿華', '✓ 3 小王', '4 Amy']);
+    expect(labels(card(picked, 1))[0]!.slice(0, 3)).toEqual(['2 阿華', '✓ 3 小王', '4 Amy']);
     expect(card(picked, 1).rows!.at(-1)![0]).toMatchObject({style: 'success'});
     expect(card(picked, 2)).toEqual(card(s, 2)); // nobody else sees a pick
     const done = play(picked, {seat: 1}, {type: 'confirm'}).state;
@@ -75,7 +76,7 @@ describe('what the card shows', () => {
       mine: '✅ 你投 3 小王',
       waits: [2, 3, 4, 5, 6],
     });
-    expect(card(done, 1).rows).toBeUndefined();
+    expect(labels(card(done, 1))).toEqual([]);
     expect(card(done, 2).waits).toEqual([2, 3, 4, 5, 6]);
   });
 
@@ -174,7 +175,8 @@ describe('the card at every step of random games', () => {
       fc.property(games, (g) => {
         everyState(g, (s) => {
           for (let seat = 1; seat <= g.players; seat++) {
-            const on = (card(s, seat).rows ?? []).flat().map((b) => `${b.prompt}:${b.option}`);
+            const {choices = [], rows = []} = card(s, seat);
+            const on = [...choices, ...rows.flat()].map((b) => `${b.prompt}:${b.option}`);
             const has = spyRules
               .prompts(s, seat)
               .flatMap((p) => p.options.map((o) => `${p.key}:${o.arg}`));

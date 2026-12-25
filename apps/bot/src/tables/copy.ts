@@ -593,9 +593,8 @@ export function tableCopy(lang: Lang) {
     aiAddButton: () => '🤖 +1',
     /** One AI player fewer: the one who sat down last. */
     aiRemoveButton: () => '🤖 −1',
-    /** As many as it takes to be `size` people; `short` beside 🤖 −1, where four stand in a row. */
-    aiFillButton: (size: number, short = false) =>
-      short ? t(`補到 ${size}`, `Fill to ${size}`) : t(`🤖 補到 ${size} 人`, `🤖 Fill to ${size}`),
+    /** As many as it takes to be `size` people. */
+    aiFillButton: (size: number) => t(`🤖 補到 ${size} 人`, `🤖 Fill to ${size}`),
     aiMenu: () => t('🤖 加哪一種 AI 玩家？', '🤖 Which AI player?'),
     aiOnlineOnly: () =>
       t(

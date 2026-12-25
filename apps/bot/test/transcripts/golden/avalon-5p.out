@@ -15,8 +15,9 @@ boardless[1 小明]> /new 阿瓦隆
   │ 5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 朋友直接打 1000 就能加入
   │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🔀 座位] [6 ⋯ 更多]
+  │ [2 🎮 換遊戲] [3 ⚙️ 設定]
+  │ [4 📤 邀請 ↗] [5 ⋯ 更多]
+  │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 [1 小明] 📌 #1
 boardless[1 小明]> :join 1000 4
@@ -30,8 +31,9 @@ boardless[1 小明]> :join 1000 4
   │ 5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 朋友直接打 1000 就能加入
   │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🔀 座位] [6 ⋯ 更多]
+  │ [2 🎮 換遊戲] [3 ⚙️ 設定]
+  │ [4 📤 邀請 ↗] [5 ⋯ 更多]
+  │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 [2 阿華] 📨 #2 🔕
   │ 🏰 阿瓦隆｜桌號 1000
@@ -41,7 +43,8 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ 5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [2 阿華] 📌 #2
   · [table] 1000 1003 joined (3)
 [1 小明] ✏️ #1
@@ -53,8 +56,9 @@ boardless[1 小明]> :join 1000 4
   │ 5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 朋友直接打 1000 就能加入
   │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🔀 座位] [6 ⋯ 更多]
+  │ [2 🎮 換遊戲] [3 ⚙️ 設定]
+  │ [4 📤 邀請 ↗] [5 ⋯ 更多]
+  │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 [2 阿華] ✏️ #2
   │ 🏰 阿瓦隆｜桌號 1000
@@ -64,7 +68,8 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ 5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [3 小王] 📨 #3 🔕
   │ 🏰 阿瓦隆｜桌號 1000
   │ 面對面・3 人（5–10）
@@ -73,7 +78,8 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ 5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [3 小王] 📌 #3
   · [table] 1000 1004 joined (4)
 [1 小明] ✏️ #1
@@ -86,8 +92,9 @@ boardless[1 小明]> :join 1000 4
   │ 5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 朋友直接打 1000 就能加入
   │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🔀 座位] [6 ⋯ 更多]
+  │ [2 🎮 換遊戲] [3 ⚙️ 設定]
+  │ [4 📤 邀請 ↗] [5 ⋯ 更多]
+  │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 [2 阿華] ✏️ #2
   │ 🏰 阿瓦隆｜桌號 1000
@@ -98,7 +105,8 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ 5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [3 小王] ✏️ #3
   │ 🏰 阿瓦隆｜桌號 1000
   │ 面對面・4 人（5–10）
@@ -108,7 +116,8 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ 5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [4 Amy] 📨 #4 🔕
   │ 🏰 Avalon｜table 1000
   │ In person · 4 players (5–10)
@@ -118,7 +127,8 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ At 5 players: Merlin, Percival, Servant | Assassin, Morgana
   │ Waiting for the host to start
-  │ [1 📖 Rules] [2 📤 Invite ↗] [3 🚪 Leave]
+  │ [1 📖 Rules]
+  │ [2 📤 Invite ↗] [3 🚪 Leave]
 [4 Amy] 📌 #4
   · [table] 1000 1005 joined (5)
 [1 小明] ✏️ #1
@@ -130,8 +140,9 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ 梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🔀 座位] [6 ⋯ 更多]
+  │ [2 🎮 換遊戲] [3 ⚙️ 設定]
+  │ [4 📤 邀請 ↗] [5 ⋯ 更多]
+  │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 [2 阿華] ✏️ #2
   │ 🏰 阿瓦隆｜桌號 1000
@@ -142,7 +153,8 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ 梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [3 小王] ✏️ #3
   │ 🏰 阿瓦隆｜桌號 1000
   │ 面對面・5 人（5–10）
@@ -152,7 +164,8 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ 梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
+  │ [1 📖 規則]
+  │ [2 📤 邀請 ↗] [3 🚪 離開]
 [4 Amy] ✏️ #4
   │ 🏰 Avalon｜table 1000
   │ In person · 5 players (5–10)
@@ -162,7 +175,8 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ Merlin, Percival, Servant | Assassin, Morgana
   │ Waiting for the host to start
-  │ [1 📖 Rules] [2 📤 Invite ↗] [3 🚪 Leave]
+  │ [1 📖 Rules]
+  │ [2 📤 Invite ↗] [3 🚪 Leave]
 [5 Ken] 📨 #5 🔕
   │ 🏰 Avalon｜table 1000
   │ In person · 5 players (5–10)
@@ -172,7 +186,8 @@ boardless[1 小明]> :join 1000 4
   │ 
   │ Merlin, Percival, Servant | Assassin, Morgana
   │ Waiting for the host to start
-  │ [1 📖 Rules] [2 📤 Invite ↗] [3 🚪 Leave]
+  │ [1 📖 Rules]
+  │ [2 📤 Invite ↗] [3 🚪 Leave]
 [5 Ken] 📌 #5
 [1 小明] 📨 #6
   │ ✅ 有 5 人了，隨時可以開始！
@@ -2613,8 +2628,8 @@ boardless[5 Ken]> :tap Continue
   │ Merlin, Percival, Servant | Assassin, Morgana
   │ Last game: 🏆 #2 阿華, #3 小王, #4 Amy
   │ Waiting for the host to start the next game
-  │ [1 📜 Game record]
-  │ [2 📖 Rules] [3 📤 Invite ↗] [4 🚪 Leave]
+  │ [1 📜 Game record] [2 📖 Rules]
+  │ [3 📤 Invite ↗] [4 🚪 Leave]
 boardless[5 Ken]> # The others go on when they like — no timer since the owner's check (2026-10-11): each presses ▶️ twice.
 boardless[5 Ken]> :as 1
 now 1 小明
@@ -2670,8 +2685,9 @@ boardless[1 小明]> :tap 繼續
   │ 梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 上一局：🏆 2 號 阿華、3 號 小王、4 號 Amy
   │ [1 🔁 再來一局] [2 📜 本局紀錄]
-  │ [3 🎮 換遊戲] [4 ⚙️ 設定] [5 📤 邀請 ↗]
-  │ [6 🔀 座位] [7 ⋯ 更多]
+  │ [3 🎮 換遊戲] [4 ⚙️ 設定]
+  │ [5 📤 邀請 ↗] [6 ⋯ 更多]
+  │ [7 🔀 座位]
   │ [8 🧪 開發工具]
 boardless[1 小明]> :as 2
 now 2 阿華
@@ -2727,8 +2743,8 @@ boardless[2 阿華]> :tap 繼續
   │ 梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 上一局：🏆 2 號 阿華、3 號 小王、4 號 Amy
   │ 等房主開下一局
-  │ [1 📜 本局紀錄]
-  │ [2 📖 規則] [3 📤 邀請 ↗] [4 🚪 離開]
+  │ [1 📜 本局紀錄] [2 📖 規則]
+  │ [3 📤 邀請 ↗] [4 🚪 離開]
 boardless[2 阿華]> :as 3
 now 3 小王
 boardless[3 小王]> :tap 看復盤
@@ -2783,8 +2799,8 @@ boardless[3 小王]> :tap 繼續
   │ 梅林、派西維爾、忠臣｜刺客、莫甘娜
   │ 上一局：🏆 2 號 阿華、3 號 小王、4 號 Amy
   │ 等房主開下一局
-  │ [1 📜 本局紀錄]
-  │ [2 📖 規則] [3 📤 邀請 ↗] [4 🚪 離開]
+  │ [1 📜 本局紀錄] [2 📖 規則]
+  │ [3 📤 邀請 ↗] [4 🚪 離開]
 boardless[3 小王]> :as 4
 now 4 Amy
 boardless[4 Amy]> :tap See the review
@@ -2839,8 +2855,8 @@ boardless[4 Amy]> :tap Continue
   │ Merlin, Percival, Servant | Assassin, Morgana
   │ Last game: 🏆 #2 阿華, #3 小王, #4 Amy
   │ Waiting for the host to start the next game
-  │ [1 📜 Game record]
-  │ [2 📖 Rules] [3 📤 Invite ↗] [4 🚪 Leave]
+  │ [1 📜 Game record] [2 📖 Rules]
+  │ [3 📤 Invite ↗] [4 🚪 Leave]
 boardless[4 Amy]> # After the game: the vote track from the post-game card (the review no longer sends it).
 boardless[4 Amy]> :as 3
 now 3 小王

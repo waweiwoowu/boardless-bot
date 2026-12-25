@@ -1,4 +1,4 @@
-import type {GameDef, Lang, Mode, UiMessage} from '@boardless/engine';
+import type {GameDef, Lang, Mode, UiButton, UiMessage} from '@boardless/engine';
 import {avalonGame} from '@boardless/game-avalon';
 import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
@@ -73,16 +73,29 @@ async function pages(w: World, who: Person): Promise<Map<string, UiMessage>> {
   return found;
 }
 
-/** What doesn't fit, a line each: empty when all is well. */
+/** The rows made for three: a stepper's ➖ value ➕, and the owner's 矛 / 盾 / neither. */
+const isTriple = (row: readonly UiButton[]): boolean =>
+  row[0]!.label === '➖' || ('data' in row[0]! && /^dv:.*:sp$/.test(row[0].data));
+
+/**
+ * What doesn't fit, a line each: empty when all is well. Three small buttons to a row are wrong too, but where one more row
+ * would be past the screen, the blank lines gone (the owner's check, 2026-12-25: "buttons are too small").
+ */
 function misfits(name: string, m: UiMessage): string[] {
+  const rows = m.buttons ?? [];
   const tall = height(m);
+  const packed = {text: m.text.replace(/\n{2,}/g, '\n'), buttons: [...rows, []]};
   return [
     ...(tall > SCREEN ? [`${name}: ${tall} dp of ${SCREEN}\n${m.text}`] : []),
-    ...(m.buttons ?? []).flatMap((row) =>
+    ...rows.flatMap((row) =>
       row
         .filter((b) => !labelFits(b.label, row.length))
         .map((b) => `${name}: 「${b.label}」 is cut, ${row.length} to a row`),
     ),
+    ...rows
+      .filter((row) => row.length > 3 || (row.length === 3 && !isTriple(row)))
+      .filter((row) => row.length > 3 || height(packed) <= SCREEN)
+      .map((row) => `${name}: ${row.length} to a row: ${row.map((b) => b.label).join(' | ')}`),
   ];
 }
 
@@ -171,11 +184,12 @@ describe.each(GAMES.map((g) => [g.module.id, g] as const))('%s at its largest ta
             }
           }
         }
-        // One seat short of full, all four stand in a row: 🤖 +1, 🤖 −1, 補到 N and ⋯.
+        // One seat short of full, the host has the most buttons: 🤖 補到 N beside 🤖 +1 and 🤖 −1.
         if (mode === 'online') {
           await w.tap(host, '🤖 −1');
           const {message} = w.transport.pinned(host.id)[0]!;
-          expect(message.buttons!.some((row) => row.length === 4)).toBe(true);
+          const ai = message.buttons!.flat().filter((b) => b.label.startsWith('🤖'));
+          expect(ai).toHaveLength(3);
           wrong.push(...misfits('after, one AI player fewer', message));
         }
         expect(wrong).toEqual([]);
