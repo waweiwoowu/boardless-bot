@@ -1,7 +1,7 @@
 import type {ZodType} from 'zod';
 import type {Rng} from './rng.js';
 import type {Lang, Mode, Seat} from './types.js';
-import type {RenderContext, UiMessage} from './ui.js';
+import type {ButtonStyle, RenderContext, UiMessage} from './ui.js';
 
 /**
  * The game-module contract (03 §3): every game is a pure **decider** — `decide` checks every rule and answers with
@@ -416,6 +416,15 @@ export interface GameUi<View, Action, Settings = unknown> {
   /** A live prompt: text and buttons (`{option: arg}`). */
   prompt(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage;
   /**
+   * The one live message a person plays the game on (20261225's 03): what is asked, the table as this question needs it,
+   * the options of the seat's `prompts`. The runtime adds the deadline and the last row (👁, 📜, ⋯), keeps it the last
+   * message of the chat, and shows no board, no sections and no prompts beside it: those are then drawn for AI seats
+   * only. Absent: the game is drawn as a board, sections and prompts. Drawn from the view alone, in the same words for
+   * every role. While a question is open and the reader does nothing, its lines, its rows and its longest line stay as
+   * they are.
+   */
+  card?(view: View, prompts: readonly Prompt<Action>[], ctx: RenderContext): GameCard;
+  /**
    * A prompt once it closed, edited in place without buttons ("🗳️ 你投了：✅ 贊成"); null deletes it instead, when the
    * game's sections already show the outcome (Avalon). Default: its text, marked ⌛.
    */
@@ -504,6 +513,35 @@ export interface PlayerRecord {
   totals: Record<string, number>;
   byTeam: Record<string, Record<string, number>>;
   byRole: Record<string, Record<string, number>>;
+}
+
+/** A button of the card: an option of one of the seat's prompts, by the prompt's key. */
+export interface CardButton {
+  label: string;
+  style?: ButtonStyle;
+  prompt: string;
+  option: string;
+}
+
+/** What a game says on a seat's card ({@link GameUi.card}): plain text, no secret in it. */
+export interface GameCard {
+  /** The first line: what is asked, or what goes on, and where in the game. A phone's notification shows it. */
+  title: string;
+  /** The table, as this question needs it. A line too long for the screen is cut by the runtime. */
+  table?: readonly string[];
+  /** One line of advice, only where the buttons don't already say it. */
+  advice?: string;
+  /** Something about this seat's own part, beside whom the game waits for ("✅ 你投 3 小安"). */
+  mine?: string;
+  /**
+   * Whom the game waits for: the runtime says it in one place, by number or, for many, how many. Left out where the
+   * title says it, and wherever it is a secret.
+   */
+  waits?: readonly Seat[];
+  /** The options, in rows. */
+  rows?: readonly (readonly CardButton[])[];
+  /** The part of the game the table talk now belongs to ("第 2 輪"): a line of its own in the talk when it changes. */
+  chapter?: string;
 }
 
 /** One status section: its key (one message per key per chat) and what it shows now. */

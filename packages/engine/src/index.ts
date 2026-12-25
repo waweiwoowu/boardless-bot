@@ -10,11 +10,13 @@ export {
   type Actor,
   type ArtName,
   type AutoplayFor,
+  type CardButton,
   type Command,
   type Deadline,
   type DevDeal,
   type DevStance,
   type GameArt,
+  type GameCard,
   type GameDef,
   type GameEvent,
   type GameModule,
@@ -34,6 +36,16 @@ export {
   type Viewer,
 } from './contract.js';
 export {pinRoles} from './dev.js';
+export {
+  clipText,
+  LINE_WIDTH,
+  linesAbove,
+  messageHeight,
+  packLines,
+  SCREEN_HEIGHT,
+  textLines,
+  textWidth,
+} from './phone.js';
 export {createRegistry, GameRegistry} from './registry.js';
 export {createRng, deriveRng, type Rng} from './rng.js';
 export {parseSeatList, type SeatListResult} from './seats.js';
@@ -51,6 +63,8 @@ export {
 } from './speech.js';
 export {MODES, type Lang, type Mode, type Seat} from './types.js';
 export {
+  bareName,
+  cardSeat,
   pick,
   seatLabel,
   seatStatusMark,

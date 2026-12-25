@@ -1,3 +1,4 @@
+import {clipText} from './phone.js';
 import type {Lang, Mode, Seat} from './types.js';
 
 /** A span of a message's text, in UTF-16 code units — how Telegram measures entity offsets (and `String.length`). */
@@ -123,6 +124,19 @@ export function seatLabel(seat: Seat, ctx: Pick<RenderContext, 'lang' | 'seats'>
   const name = ctx.seats.find((s) => s.seat === seat)?.name;
   const number = ctx.lang === 'en' ? `#${seat}` : `${seat} 號`;
   return name ? `${number} ${name}` : number;
+}
+
+/** A name without the 🤖 or 🎲 in front of it: who is an AI or a fake player is said once, not on every line. */
+export const bareName = (name: string): string => name.replace(/^(?:🤖|🎲) /u, '');
+
+/** A name on a card is cut at this many full-width characters, so what is said beside it keeps its room. */
+const CARD_NAME = 8;
+
+/** "3 小安", and "1 你" for the reader: how a card and the talk name a seat (20261225's 03 §8). */
+export function cardSeat(seat: Seat, ctx: Pick<RenderContext, 'lang' | 'seats' | 'me'>): string {
+  if (seat === ctx.me) return `${seat} ${ctx.lang === 'en' ? 'you' : '你'}`;
+  const name = ctx.seats.find((s) => s.seat === seat)?.name;
+  return name ? `${seat} ${clipText(bareName(name), CARD_NAME)}` : String(seat);
 }
 
 /** A seat's status marker for boards and lists: 🚪 left, 📵 unreachable, nothing when active. */
