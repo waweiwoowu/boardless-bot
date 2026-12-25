@@ -46,9 +46,10 @@ All on the owner's PC.
 ## Next
 
 1. **`0.3.0`, an easier chat** (the owner, 2026-12-25): phases U0–U7 of
-   [its plan](../.tasks/analysis/20261225_chat-ux/05_implementation-plan.md). U0, the phone check, is done
-   ([its record](../.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)); **next: U1**, change the game. Its Q8 is
-   open, needed before U3. Not in it: 3 and 4 below, and [the first plan's later backlog](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#later-backlog).
+   [its plan](../.tasks/analysis/20261225_chat-ux/05_implementation-plan.md). Done: U0, the phone check
+   ([its record](../.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)), and U1, 🎮 換遊戲 (the owner's five minutes
+   with it on the test bot to come). **Next: U2**, short menus, then `v0.3.0-alpha.1`. Its Q8 is open, needed before U3.
+   Not in it: 3 and 4 below, and [the first plan's later backlog](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#later-backlog).
 2. **Two analysis pages** republished from the owner's main account, each to its own link: 0.2.0's (step 47 of
    [its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)'s §5) and
    [the chat's](../.tasks/analysis/20261225_chat-ux/00_overview.md), whose published copy is from before Q1–Q7 were
