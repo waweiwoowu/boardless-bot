@@ -732,7 +732,8 @@ export class TableService {
     const id = caller.user.telegram_id;
     const now = this.rt.now();
     const mode: Mode = picked ?? this.rt.menus.lastMode(caller);
-    const settings = game.module.settings.defaults(1, mode);
+    // Under this host's rules from last time (20261225's 04 §1): the card says what they changed.
+    const settings = this.rt.change.rulesFor(game, {hostId: id, mode, players: 1});
     const code = this.allocateCode();
     const table = store.transaction(() => {
       const created = store.tables.create(

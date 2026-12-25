@@ -130,7 +130,13 @@ export class GameChange {
       for (const seat of left.toSorted((a, b) => b.seat_no - a.seat_no)) {
         store.seats.remove(table.id, seat.seat_no);
       }
-      store.tables.setGame(table.id, id, JSON.stringify(this.rulesFor(table, game)), now);
+      const rules = this.rulesFor(game, {
+        hostId: table.host_user_id,
+        mode: table.mode,
+        players: store.seats.list(table.id).length,
+        tableId: table.id,
+      });
+      store.tables.setGame(table.id, id, JSON.stringify(rules), now);
       store.audit.record(
         {
           action: 'game_changed',
@@ -207,22 +213,24 @@ export class GameChange {
   }
 
   /**
-   * The rules the table gets with a game: its host's own from the last time they finished one, else the game's defaults.
-   * Last played in the other mode, what they had changed stays and the rest takes this mode's defaults, as at a switch
+   * The rules a table gets with a game, a new table's (no `tableId` yet) like one that changes its game: the host's own
+   * from the last time they finished one, else the game's defaults. Last played in the other mode, what they had changed stays and the rest takes this mode's defaults, as at a switch
    * of the mode (20261002's Q52). A setting typed by hand (誰是臥底's 🎨 自訂主題) comes back only at the table it was typed
    * at: it is words a group wrote about itself, and another table may be other people.
    */
-  private rulesFor(table: TableRow, game: GameDef): Record<string, unknown> {
+  rulesFor(
+    game: GameDef,
+    at: {hostId: number; mode: Mode; players: number; tableId?: number},
+  ): Record<string, unknown> {
     const {fields, schema} = game.module.settings;
-    const players = this.o.store.seats.list(table.id).length;
     const defaults = (mode: Mode) =>
-      game.module.settings.defaults(players, mode) as Record<string, unknown>;
-    const fresh = defaults(table.mode);
-    const last = this.o.store.games.lastSettings(table.host_user_id, game.module.id);
+      game.module.settings.defaults(at.players, mode) as Record<string, unknown>;
+    const fresh = defaults(at.mode);
+    const last = this.o.store.games.lastSettings(at.hostId, game.module.id);
     if (!last) return fresh;
     const own = this.rt.parseSettings(game, last.settings_json);
-    const rules = last.mode === table.mode ? own : carrySettings(own, defaults(last.mode), fresh);
-    if (last.table_id !== table.id) {
+    const rules = last.mode === at.mode ? own : carrySettings(own, defaults(last.mode), fresh);
+    if (last.table_id !== at.tableId) {
       for (const field of fields) if (field.text) rules[field.key] = fresh[field.key];
     }
     return schema.parse(rules) as Record<string, unknown>;

@@ -52,7 +52,8 @@ function card(w: World, who: Person) {
 const text = (w: World, who: Person) => card(w, who).message.text;
 const labels = (w: World, who: Person) => w.buttonsOf(card(w, who)).map((b) => b.label);
 const seats = (w: World) => w.store.seats.list(w.tableOf(ming)!.id);
-const rules = (w: World) => JSON.parse(w.tableOf(ming)!.settings_json) as Record<string, unknown>;
+const rules = (w: World, who = ming) =>
+  JSON.parse(w.tableOf(who)!.settings_json) as Record<string, unknown>;
 
 /** A game this host finished under these rules an evening ago: at a table of its own, or at `tableId`. */
 function playedBefore(
@@ -269,6 +270,38 @@ describe('the rules after a change of game', () => {
     const vote = avalonGame.module.settings.fields.findIndex((f) => f.key === 'voteSeconds');
     await w.pressData(ming, `h:4821:${w.tableOf(ming)!.step}:s${vote}`);
     expect(rules(w).voteSeconds).toBe(defaults(avalonGame, 'online').voteSeconds);
+  });
+});
+
+describe('the rules of a new table (20261225 04 §1)', () => {
+  it('are the host’s own from last time, and the card says what they changed', async () => {
+    const w = world({codes: ['4821', '1234'], games});
+    const own = {...defaults(werewolfGame, 'in_person'), win: 'all', deadSeeAll: true};
+    playedBefore(w, ming, 'werewolf', own);
+    playedBefore(w, ming, 'werewolf', defaults(werewolfGame, 'in_person'), {ended: 'aborted'});
+    await w.say(ming, '/new 狼人殺');
+    expect(rules(w)).toEqual(own);
+    expect(text(w, ming)).toMatch(/\n不同於預設：.+/);
+    // Another host's table, and another game of theirs, start from the defaults.
+    await w.say(hua, '/new 狼人殺');
+    expect(rules(w, hua)).toEqual(defaults(werewolfGame, 'in_person'));
+    await w.say(ming, '/leave');
+    await w.say(ming, '/new 誰是臥底');
+    expect(rules(w)).toEqual(defaults(spyGame, 'in_person'));
+  });
+
+  it('take this mode’s defaults for what the host left alone, and never a theme typed at another table', async () => {
+    const w = world({codes: ['4821'], games, wordLlm: mockLlm(() => hanging()).llm});
+    playedBefore(w, ming, 'spy', {
+      ...defaults(spyGame, 'in_person'),
+      blank: true,
+      theme: '京都旅行',
+    });
+    await w.say(ming, '/new');
+    await w.tap(ming, '線上');
+    await w.tap(ming, '誰是臥底');
+    expect(rules(w)).toEqual({...defaults(spyGame, 'online'), blank: true});
+    expect(text(w, ming)).not.toContain('京都旅行');
   });
 });
 
