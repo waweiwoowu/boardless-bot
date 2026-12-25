@@ -3,7 +3,8 @@
 How Avalon plays on Boardless — for whoever hosts a table, and for the owner preparing a game night. Players get
 the rules in their own chat with `/rules 阿瓦隆` (繁體中文, or English on an English phone); this page is the same
 game seen from the outside. Design and rationale:
-[05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md).
+[05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md). **0.3.0's U4** (2026-12-25): the whole
+game on one card ([20261225](../../.tasks/analysis/20261225_chat-ux/03_the-card.md)).
 
 ## The game in one paragraph
 
@@ -28,55 +29,63 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 4. **The deal.** Every chat gets a **role card** with **👁 看身分**: the role and what it knows show in a **popup**
    that closes on OK, so nothing stays on the screen for a neighbour to read (a tapped spoiler stayed open on a phone
    — the friends' first game). The card itself, the same for everyone, says every role in this game ("本局角色：…",
-   so you know whether Mordred or Oberon is about); `/role` sends it again. It comes alone at first, so nobody misses it. Read it, then press
-   **▶️ 看好了，繼續** (or wait 20 seconds): the **pinned board** follows, with 👑 on the first leader, then your
-   prompt if it's your turn. With deadlines on, the first leader's clock starts when the role cards are done.
+   so you know whether Mordred or Oberon is about); `/role` sends it again. It comes alone at first, so nobody misses it.
+   Read it, then press **▶️ 看好了，繼續** (or wait 20 seconds): the game's own card follows (below). With deadlines on, the
+   first leader's clock starts when the role cards are done.
 5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
-   `134` at up to nine seats — then **✅ 確認隊伍** (green once the team has the right number; before that a press says how many are missing). Everyone else's board says "⏳ 隊長 … 正在選人…".
-6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or — in person only — type it: 贊成 / 反對, approve / reject, y / n (online, typed words are table talk). A vote can be changed until the
-   last one is in (unless the table locked votes). Then the vote prompt goes, and everyone's **vote section** shows
-   the result, seat by seat — one message, titled 📊 上次投票結果 so it doesn't look like the next vote, edited in
-   place with each new vote and when the quest is over (its 📜 本局紀錄 has the earlier ones):
+   `134` at up to nine seats — then **✅ 確認隊伍（2/2）** (green once the team has the right number; before that a press
+   says how many are missing). Everyone else reads **👑 3 小王 選 2 人中｜第 1 輪**.
+6. **Everyone votes** (the leader too): ✅ 贊成 / ❌ 反對, or — in person only — type it: 贊成 / 反對, approve / reject,
+   y / n (online, typed words are table talk). A vote can be changed until the last one is in (unless the table locked
+   votes); yours has a ✓. The card has what a vote is judged on:
    ```
-   📊 上次投票結果
-   第 1 輪・第 1 次提案：通過（3 贊成／2 反對）
+   🗳️ 投票：這隊出任務嗎？｜第 3 輪
 
-   👑 隊長：3 號 小王
-   ⚔️ 提名：1 號 小明、4 號 Amy
+   任務 ✅ ❌ ⏳ 3 3　否決 1/5
+   上一隊 2、5：否決
+   👍 2、5　👎 1、3、4
 
-   ✅ 1 小明　3 小王　4 Amy
-   ❌ 2 阿華　5 Ken
+   👑 3 小王 提名：1 小明、3 小王
 
-   → 1、4 號出任務：❌ 失敗（1 張失敗）
+   等 2、4 號
    ```
-   A tie rejects. A rejected team passes the lead clockwise; the board counts the round's rejections (●●○○○) and
-   warns on the fifth proposal.
+   The quests to come stand there by their size. A tie rejects. A rejected team passes the lead clockwise, and the card
+   warns on the round's fifth proposal (⚠️ 再否決一次，邪惡方就贏了！).
 
    **The leader may take the team back once** (a house rule the friends asked for): under the leader's vote there is
    **↩️ 撤回重選（限一次）**. Until the last vote is in, it sends the team back to the leader to pick again — the votes
-   cast on it don't count and are never shown, the proposal keeps its number (no rejection), and the next vote says
+   cast on it don't count and are never shown, the proposal keeps its number (no rejection), and everyone's card says
    what happened. The next team can't be taken back; the next leader has their own once.
-7. **The quest:** every member gets **the same two buttons**, ✅ 成功 / ❌ 失敗. A good player who taps ❌ gets a popup
-   ("你是正義方，只能出成功") and taps again. A card is final once tapped, and the prompt then says only "你已出牌" —
-   never which card — until the quest resolves and the prompt goes. The **board** then lists the quest under the
-   others — "❌ 第 1 輪任務：失敗（1 張失敗）", the leader (👑 隊長) and the team (⚔️ 隊員) — the number of Fails and
-   nothing else.
+7. **The quest:** every member gets **the same two buttons**, ✅ 成功 / ❌ 失敗. A good player who taps ❌ gets a popup, in
+   person with the same words anyone gets for a tap that did nothing (the reason is in their 👁), and taps again. A card
+   is final once tapped, and the member's card then says only "🃏 你已出牌", never which. Then everyone's says how it went,
+   "上一隊 1、4：❌ 1 張失敗" — the number of Fails and nothing else — with who voted for that team.
 8. **The Lady of the Lake (🌊, if the host switched her on):** she starts with the player to the first leader's right
-   ("🌊 湖中女神：…" on the board). After quests 2, 3 and 4 — unless that quest decided the
-   game — her holder gets a prompt with every seat that has never held her: tap one, then **🌊 確定查驗**. The result is
-   the holder's alone, in the **👁 popup** (a message says whom they examined and points there); everyone else's
-   board says only "🌊 3 號 小王 查驗了 5 號 Ken，湖中女神交給 5 號 Ken", under that quest. The holder may tell
-   it, truly or not. The review shows every result.
-9. **Three successes:** everyone gets the same call; evil players find the whole evil team (Oberon included) in
-   their 👁 popup, and the Assassin gets a prompt listing the good seats: tap one (you can change your mind), then **🗡️ 確定刺殺**.
-10. **The end:** every role on the final board, and the result alone — who won and how — with **▶️ 看復盤**; the
-   review (復盤: every role, the Lady's results, the highlights) follows on the press (nothing moves on by itself: the
-   table may want to talk it over, and 👁 on the role card still answers until the next game), with
-   **▶️ 繼續** and **📜 本局紀錄**, which turns the review into the vote track in place (⬅️ 回到復盤 turns it back) and
-   stays on it until the table moves on; then the post-game card, with 🔁 再來一局 and 🎮 換遊戲 (host) and 📜 本局紀錄
-   (everyone).
-11. **📜 on the vote section, during the game:** turns that message into the record so far, and ⬅️ 回到最新結果 turns it
-   back — in place, no new message.
+   ("🌊 湖中女神：…" on the card). After quests 2, 3 and 4 — unless that quest decided the game — her holder gets a button for
+   every seat that has never held her: tap one, then **🌊 確定查驗**. The result is the holder's alone, in the **👁
+   popup** (their card points there); everyone else's says only "🌊 3 小王 查驗了 5 Ken，女神給 5 號". The
+   holder may tell it, truly or not. The review shows every result.
+9. **Three successes:** everyone's card says the same, **🗡️ 三個任務成功，刺客在找梅林**, and in person every phone
+   buzzes. Evil players find the whole evil team (Oberon included) in their 👁 popup, and the Assassin has a button for
+   each good seat: tap one (you can change your mind), then **🗡️ 確定刺殺**.
+10. **The end:** the result alone — who won and how — with **▶️ 看復盤**; the review (復盤: every role, the Lady's
+   results, the highlights) follows on the press (nothing moves on by itself: the table may want to talk it over, and 👁
+   on the role card still answers until the next game), with **▶️ 繼續** and **📜 本局紀錄**, which turns the review into
+   the vote track in place (⬅️ 回到復盤 turns it back) and stays on it until the table moves on; then the post-game card,
+   with 🔁 再來一局 and 🎮 換遊戲 (host) and 📜 本局紀錄 (everyone).
+
+## The card
+
+After the role card the whole game is **one message, always the last one in the chat**, as in
+[誰是臥底](spy.md#the-card): what is asked, the table as you need it now, whom the game waits for ("等 2、4 號"), until when
+(⏰), and your buttons. While a question is open for you, nothing on it moves because of what somebody else does.
+
+- **It buzzes when it asks you something new.** Online, if you tapped or typed in the last 30 seconds, it changes in place
+  without a buzz. In person the assassination buzzes on every phone, since one alone would tell who the Assassin is.
+- **👁 身分** is the popup with your role, **📜 紀錄** every vote so far (your buttons stay under it; press it again to go
+  back), and **⋯** has 📖 規則 and 🚪 離開, and for the host 🔔 提醒, ⏭️ 跳過等待 and 🏁 結束本局.
+- **What you type at the table is deleted by the bot,** so that nothing pushes the card away. Online everyone's words
+  stand in one message right above it.
 
 ## Settings (⚙️)
 
@@ -134,68 +143,67 @@ Adding pictures: [role-art.md](../role-art.md).
 
 ## Anti-peek, around one table
 
-- **The board is public:** every seat's board looks the same whatever the role; nothing on it is a secret.
+- **The card is the same for everyone** but for 你 and what you are asked: the same words whatever the role; nothing on it is
+  a secret. While the Assassin chooses, it names nobody as waited for.
 - **No secret is ever in a message's text:** the role, what it knows, the Lady's result and the evil team are in
   the 👁 popup, which closes on OK (Telegram can't hide a spoiler again once it is tapped). Role cards have
   `protect_content` (no forwarding).
-- **The quest prompt is identical** for good and evil; after the card it says the same thing for everyone, and the
-  toast is "🃏 已出牌" whichever card it was. Typing a quest card isn't possible (it would stay in the chat).
+- **The quest is asked in the same words** for good and evil; after the card is in it says the same thing for everyone, and
+  the toast is "🃏 已出牌" whichever card it was. Typing a quest card isn't possible.
 - **Nobody ever learns who played a Fail** — not after the game, not in the record, not even the owner in the
   database: the values are erased when the quest resolves.
 
 ## Commands at an Avalon table
 
-`/role` (the role card again) · `/table` (the board and your open prompt again) · `/rules` (the rules, with this table's settings; away from a table,
-a button per game) · `/leave`. The vote track (public facts during the game, every role after it) is a button, **📜
-本局紀錄** — on the vote section, the review and the post-game card; `/history` is gone (unlisted since Q28, removed in
+`/role` (the role card again) · `/table` (the card again, at the bottom) · `/rules` (the rules, with this table's settings; away from a table,
+a button per game) · `/leave`. The vote track (public facts during the game, every role after it) is a button, **📜** —
+on the card, the review and the post-game card; `/history` is gone (unlisted since Q28, removed in
 P7). Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
 buttons — the host makes a table public with ⋯ 更多 → 📣 公開 on the lobby card (tables are private by default).
-The host's board carries 🏁 to end a game early (it asks on the board itself: 🏁 確定結束 or 取消).
+Behind ⋯ on the host's card is 🏁, to end a game early (it asks on the card itself: 🏁 確定結束 or 取消).
 
 ## Deadlines, 🔔 and ⏭️
 
-- **With ⏱️ on** (online, by default), each prompt ends with its deadline: "⏰ 限時 1 分 30 秒（21:43:30 截止）".
-  Halfway, whoever hasn't acted gets the prompt again at the bottom of the chat (it buzzes). At the deadline the
-  stage's **default** applies, and everyone's vote section (or the board, under the quest) says so ("⏰ 4、5 號沒投票（時間到）：算作不贊成"):
+- **With ⏱️ on** (online, by default), the card says until when ("⏰ 21:43:30") to whoever is asked, and counts down the last
+  ten seconds. Halfway, whoever hasn't acted gets it again (it buzzes). At the deadline the stage's **default** applies,
+  and everyone's card says so ("⏰ 4、5 沒投"):
   - the leader's team: their picks, then the leader, then the seats after the leader clockwise — and the vote begins;
   - a missing vote: **not an approval** (it can't help a team pass);
   - a missing quest card: **Success**;
   - the Lady or the Assassin: a pick not yet confirmed stands; with no pick the Lady isn't used this round (she
     stays with her holder) and the assassination misses — good wins.
-- **The host's board** has **🔔 提醒** (the players the game waits for get their prompt again — at most every 30 s) and
-  **⏭️ 略過** (the same defaults, now — after a question that says exactly what will happen), in person or online.
+- **Behind ⋯ the host has** **🔔 提醒** (the players the game waits for get their card again — at most every 30 s) and
+  **⏭️ 跳過等待** (the same defaults, now — after a question that says exactly what will happen), in person or online.
   ⏭️'s question about a phase that has moved on is stale.
 
 ## When something goes wrong
 
 - **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on without them —
-  whenever it waits only for seats that left, their defaults apply at once ("🚪 2 號沒投票（已離開）：算作不贊成"; as
+  whenever it waits only for seats that left, their defaults apply at once ("🚪 2 沒投"; as
   leader, their team is filled in). If the **Assassin** has left, the evil team's lowest-numbered seat still at the table names Merlin instead (its 👁 says so); with no evil player left, the three successes win for good. A player who leaves gets no result in the statistics. The host can
-  still end the game with 🏁 on the board (after a confirmation); the post-game card offers 🔁 with the seats that are
+  still end the game with 🏁 behind ⋯ (after a confirmation); the post-game card offers 🔁 with the seats that are
   left.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; it's back as soon as that player writes again.
   Until then the game waits for its deadline, or the host's ⏭️.
-- **The host went quiet** (nothing from them for 10 minutes): everyone else's card or board offers **👑 接手房主**
-  (`/table` brings it up); a tap makes you the host, and the table is told.
-- **The bot restarted**: nothing is lost — every board says "🔄 已恢復" and the game carries on; a button pressed during
+- **The host went quiet** (nothing from them for 10 minutes): everyone else finds **👑 接手房主** on the lobby card, and
+  during a game behind ⋯ (`/table` brings it up); a tap makes you the host, and the table is told.
+- **The bot restarted**: no move is lost — every card says "🔄 已恢復" and the game carries on, the talk of an online table
+  starting anew (it is never stored); a button pressed during
   the downtime still works if its phase hasn't moved on (it counts, though Telegram may no longer let the bot show its
   little ✅ toast).
-- **A short chat:** results don't arrive as new messages and finished prompts are deleted, so during a game the chat
-  ends with the role card, the vote section (the last vote, nearest your buttons) and whatever you have to do now;
-  every quest so far is on the pinned board. `/table` brings the board and the vote section back to the bottom — typing something (a vote, `/role`) puts its reply between them, so the reply
-  reminds you of `/table`. Results don't buzz — your next prompt does.
+- **A short chat:** nothing arrives as a message of its own but that somebody left or can't be reached, above the card.
+  Results don't buzz; the next question does.
 - **The language** follows each phone's Telegram language (繁體中文 for Chinese, English for English); anyone can
   switch with `/lang` (繁體中文, English, or back to Telegram's). A role card already sent stays as it was: `/role`
   sends it again in the new language.
-- **A stale button** (from an earlier round, or another game) answers "這個按鈕已過期"; `/table` sends the board and your
-  open prompt again.
+- **A stale button** (from an earlier round, or another game) answers "這個按鈕已過期"; `/table` sends the card again.
 
 ## Online: talking
 
 At an **online** table (⚙️ 模式：線上) anything a player types that isn't for the game — not a team, a vote or a
-target — goes to everyone else at the table as "💬 3 號 小王：……" (silent; at most one message a second each; never
-stored). During the **assassination**, what an evil player types reaches only the evil team ("😈 邪惡方 …"), so they
-can agree on Merlin; good players still talk to everyone. A voice call is better still. In person, nothing is
+target — goes to everyone at the table, as a line in the one message above the card ("3 小王：……", your own lines too;
+silent; at most one a second each; never stored). During the **assassination**, what an evil player types reaches only the
+evil team (😈), so they can agree on Merlin; good players still talk to everyone. A voice call is better still. In person, nothing is
 relayed: people talk out loud.
 
 ## Known issues (2026-10-06)
@@ -212,7 +220,7 @@ missing); in person a good player's ❌ gets the popup anyone gets for a refused
 👁 then says why, once; **a departed Assassin's call passes** to the evil team's lowest-numbered seat still at the table
 (its 👁 says so), and a player who leaves gets no result in the statistics; Telegram Web shows every prompt. What remains:
 
-- **The vote prompt shows your own vote** ("你投了：✅ 贊成") until the reveal: keep your phone to yourself.
+- **The card shows your own vote** ("✅ 你投贊成") until the reveal: keep your phone to yourself.
 
 ## Statistics
 
