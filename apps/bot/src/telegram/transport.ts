@@ -6,6 +6,7 @@ import type {InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity} from 'gr
 import {imageFormat} from '../art/catalog.js';
 import {TransportError, type Transport, type TransportErrorKind} from '../transport/transport.js';
 import {splitMessageText, TELEGRAM_TEXT_LIMIT} from './message-limit.js';
+import {widen} from './widen.js';
 
 /**
  * One button as the Bot API takes it: coloured (9.4), copying (`copy_text`) or a link. Never disabled (Bot API 10.3):
@@ -71,7 +72,8 @@ const CAPTION_LIMIT = 1024;
 /**
  * The outbox's {@link Transport} over the Bot API (grammY), with auto-retry already installed on `api` (429s and
  * 5xx are retried there). Plain text, no parse mode; link previews off; a long text is split and only its first
- * part may buzz. A message with spoilers is kept whole (its offsets are the first part's).
+ * part may buzz. A message with spoilers is kept whole (its offsets are the first part's). One with buttons is made as
+ * wide as a phone lets it be ({@link widen}), and its buttons with it.
  */
 export class TelegramTransport implements Transport {
   /** Telegram's id for each picture once uploaded (by file on disk): sent again by id, not uploaded again. */
@@ -79,8 +81,9 @@ export class TelegramTransport implements Transport {
 
   constructor(private readonly api: Api) {}
 
-  async send(chatId: number, message: UiMessage): Promise<number> {
-    if (message.photo?.file) return this.sendPhoto(chatId, message, message.photo.file);
+  async send(chatId: number, said: UiMessage): Promise<number> {
+    if (said.photo?.file) return this.sendPhoto(chatId, said, said.photo.file);
+    const message = widen(said);
     const entities = spoilerEntities(message);
     const parts = entities ? [message.text.slice(0, LIMIT)] : splitMessageText(message.text);
     let messageId = 0;
@@ -130,7 +133,8 @@ export class TelegramTransport implements Transport {
     return sent.message_id;
   }
 
-  async edit(chatId: number, messageId: number, message: UiMessage): Promise<void> {
+  async edit(chatId: number, messageId: number, said: UiMessage): Promise<void> {
+    const message = widen(said);
     const entities = spoilerEntities(message);
     const text =
       message.text.length > LIMIT ? `${message.text.slice(0, LIMIT - 1)}…` : message.text;

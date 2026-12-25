@@ -495,7 +495,8 @@ describe('a table through Telegram', () => {
     const t = setup();
     await t.send(textUpdate('/new toy'));
     const [card] = t.sent();
-    expect(card?.text).toMatch(/^🧪 多數決（測試）｜桌號 4821\n/);
+    // Blanks at the end of its longest line make the card, and so its buttons, as wide as a phone lets it be.
+    expect(card?.text).toMatch(/^🧪 多數決（測試）｜桌號 4821\u3000+\u2800\n/);
     expect(t.calls('pinChatMessage')).toEqual([
       expect.objectContaining({chat_id: AMY.id, disable_notification: true}),
     ]);
@@ -757,6 +758,16 @@ describe('TelegramTransport', () => {
       },
     });
     expect(bot.calls[0]?.payload.link_preview_options).toEqual({is_disabled: true});
+  });
+
+  it('makes a message with buttons as wide when it is edited as when it was sent', async () => {
+    const bot = offlineBot();
+    const transport = new TelegramTransport(bot.api);
+    const card = {text: '第 1 輪\n等 5 人', buttons: [[{label: '✅', data: 'v:1:2:ok'}]]};
+    await transport.edit(7, await transport.send(7, card), card);
+    const [sent, edited] = bot.calls.map((c) => c.payload.text);
+    expect(sent).toMatch(/^第 1 輪\u3000+\u2800\n等 5 人$/);
+    expect(edited).toBe(sent);
   });
 
   it('sends spoilers as entities, protected and silent when asked, and returns the message id', async () => {
