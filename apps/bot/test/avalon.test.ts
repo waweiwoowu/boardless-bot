@@ -675,6 +675,10 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     expect(rows()[vote]).toBe('➖ 投票 不限 ➕');
     await press(vote, 0);
     expect(rows()[vote]).toBe('➖ 投票 不限 ➕');
+    // 線上 pressed at an online table changes nothing, nor forgets the value set before.
+    await w.tap(ming, '返回');
+    await w.tap(ming, '線上');
+    await w.tap(ming, '⏱️ 時限');
     await press(vote, 1); // pressed again: the value set before (Q32)
     expect(rows()[vote]).toBe('➖ 投票 15 秒 ➕');
     await press(vote, 2);

@@ -520,5 +520,5 @@ the logs' fix (the service's 3, the bot's 6); **1,235** with `werewolf.steady` i
 files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one each), as tagged
 `v0.2.0-alpha.5`; **1,332** in 84 with the AI players that say they are AI (`honest` 49 in a new file, `werewolf-llm` 5,
 `spy-llm` 3), as released in `v0.2.0`; **1,362** in 85 with 🎮 換遊戲 (0.3.0's U1: `change-game` 27 in a new file,
-`store-tables` 2, and the fourteenth transcript); **1,406** in 87 with short menus (0.3.0's U2: `menus` 24 and `entry` 11 in
-two new files, `ai-lobby` and `tables` 3 each, `change-game` 2, `dev` one).
+`store-tables` 2, and the fourteenth transcript); **1,408** in 87 with short menus (0.3.0's U2: `menus` 24 and `entry` 11 in
+two new files, `ai-lobby` and `tables` 4 each, `change-game` 2, `dev` one).

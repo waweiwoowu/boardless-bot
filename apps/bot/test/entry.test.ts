@@ -93,6 +93,12 @@ describe('🎲 開新桌’s page', () => {
     expect(w.tableOf(ming)?.mode).toBe('online');
     await w.say(hua, '/new 狼人殺');
     expect(w.tableOf(hua)?.mode).toBe('in_person');
+    // The last one, not the first: back in person, and so is the next.
+    await w.tap(ming, '設定');
+    await w.tap(ming, '面對面');
+    await w.say(ming, '/leave');
+    await w.say(ming, '/new');
+    expect(labels(w, ming)[0]).toEqual(['線上', '面對面 ✓']);
   });
 
   it('still opens a table from a button sent before the page had modes', async () => {
@@ -132,11 +138,21 @@ describe('left without a table', () => {
   });
 
   it('has the start buttons under every answer that says there is no table', async () => {
-    const w = world();
+    const w = world({codes: ['4821']});
     for (const text of ['/table', '/leave', '/role', '你好']) {
       await w.say(ming, text);
       expect(w.transport.last(ming.id)?.message.buttons, text).toEqual(startButtons('zh'));
     }
+    // A sticker too; at a table its answer has none, since the way in is that table.
+    w.app.nonText(w.caller(ming));
+    await w.settle();
+    expect(w.last(ming)).toBe(messages('zh').nonText());
+    expect(w.transport.last(ming.id)?.message.buttons).toEqual(startButtons('zh'));
+    await w.say(ming, '/new toy');
+    w.app.nonText(w.caller(ming));
+    await w.settle();
+    expect(w.last(ming)).toBe(messages('zh').nonText());
+    expect(w.transport.last(ming.id)?.message.buttons).toBeUndefined();
   });
 });
 

@@ -16,7 +16,7 @@ import {PEOPLE, world, type Person, type World, type WorldOptions} from './helpe
  * online table, a page to choose from where the service offers several for the game here — and the profiles' cache.
  */
 
-const {ming, hua} = PEOPLE;
+const {ming, hua, wang} = PEOPLE;
 const games = [spyGame as GameDef, toyGame as GameDef];
 const copy = tableCopy('zh');
 const ADD = '🤖 +1';
@@ -117,6 +117,14 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
     expect(await w.tap(ming, '補到 6 人')).toEqual({text: '🤖 3 位 AI 入座（5/12）'});
     expect(await w.tap(ming, '補到 6 人')).toEqual({text: copy.aiCapReached(3), alert: true});
     expect(aiSeats(w, table.id)).toHaveLength(3);
+  });
+
+  it('needs no buzz for a friend who joins when AI players already make the table enough', async () => {
+    const {w} = await online();
+    await w.tap(ming, '🤖 補到 6 人');
+    await w.say(wang, '4821');
+    expect(w.store.seats.list(w.tableOf(ming)!.id)).toHaveLength(7);
+    expect(w.texts(ming).filter((text) => text.startsWith('✅ 有'))).toEqual([]);
   });
 
   it('starts a game whose AI seats the service is asked about', async () => {

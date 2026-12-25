@@ -4,6 +4,7 @@ import {spyGame} from '@boardless/game-spy';
 import {describe, expect, it} from 'vitest';
 import {tableCopy} from '../src/tables/copy.js';
 import {startButtons} from '../src/tables/entry.js';
+import {seatLines} from '../src/tables/layout.js';
 import {carrySettings} from '../src/tables/service.js';
 import {decodeCallback} from '../src/transport/callback.js';
 import {lobby, PEOPLE, world} from './helpers/world.js';
@@ -171,6 +172,19 @@ describe('joining', () => {
 });
 
 describe('the lobby card (04 §4; short since 20261225’s 04 §2)', () => {
+  it('seats three to a line, fewer where the names are long: no name is broken in two', () => {
+    const sit = (...names: string[]) => seatLines(names.map((name, i) => `${i + 1} ${name}`));
+    expect(sit('小明', '阿華', '小王', 'Amy')).toEqual(['1 小明　2 阿華　3 小王', '4 Amy']);
+    expect(sit('歐陽志偉歐陽', '司馬中原', '小王')).toEqual([
+      '1 歐陽志偉歐陽　2 司馬中原',
+      '3 小王',
+    ]);
+    expect(sit('一二三四五六七八九十一二三四五六', '小明')).toEqual([
+      '1 一二三四五六七八九十一二三四五六',
+      '2 小明',
+    ]);
+  });
+
   it('says who sits where and the rules in a few lines; the host gets the host’s buttons, the others 🚪', async () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua, amy]);
