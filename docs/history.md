@@ -539,4 +539,4 @@ files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one 
 two new files, `ai-lobby` and `tables` 4 each, `change-game` 2, `dev` one), **1,411** as merged with 🤖 −1; **1,478** in 91 with
 誰是臥底's card (0.3.0's U3: the bot's `card` 32 and `spy-card` 3, game-spy's `card` 12 and the engine's `phone` 5 in four new
 files, `transport` 14, `bot` one); **1,487** in 92 with its bigger buttons (`widen` 5 in a new file, `card` 2, `spy-card` and `bot` one each); **1,528** in 95 with 阿瓦隆's card
-(0.3.0's U4: game-avalon's `card` 20 and the bot's `board` 14 and `avalon-card` 6 in three new files, `card` one).
+(0.3.0's U4: game-avalon's `card` 20 and the bot's `board` 14 and `avalon-card` 7 in three new files, `card` one; `avalon` one fewer).
