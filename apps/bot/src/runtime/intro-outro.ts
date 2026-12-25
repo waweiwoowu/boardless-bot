@@ -92,6 +92,7 @@ export class IntroOutro {
         track: this.rt.track(live, a, ctx.table.step),
       });
     }
+    if (this.rt.card.on(live)) return this.rt.card.begin(live, ctx, a, notes);
     // The last game's final board stays in the chat, unpinned, as at any start.
     this.rt.render.lineUp(live, ctx, a, {previous: 'keep', notes});
   }

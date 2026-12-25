@@ -1,11 +1,11 @@
 # 誰是臥底 at six seats, in person (P6a): the owner and five fake players, the static word list. The host moves the
 # category one step with ➕ under ⚙️'s 題目 (類別：隨機 → 食物), so the pair comes from the food list in word_pairs. 🔮 透視 is on,
-# so the owner's board shows the fakes' sides (seat 3 is the spy). The role card is the same for every seat; the word
-# is in 👁 only. Each round the speakers say their description out loud and tap ✅ 說完了 (the fakes at once); then
-# everyone votes, pick then ✅. Round 1 the owner votes 4 out — a civilian, told as such; round 2 ties 1 and 3, whose
-# PK ties again: nobody is out; round 3 ties 3 and 5, and in the PK the owner's vote puts the spy out. The section moves
-# to the bottom at each vote; the end tells both words, the review every side, and the post-game card asks the owner to
-# rate the pair: 👍.
+# so the owner's ⋯ page shows the fakes' sides (seat 3 is the spy). The role card is the same for every seat; the word
+# is in 👁 only. Everything is played on one card (0.3.0's U3), sent again only when it asks the owner something new.
+# Each round the speakers say their description out loud and tap ✅ 說完了 (the fakes at once); then everyone votes, pick
+# then ✅. Round 1 the owner votes 4 out — a civilian, told as such; round 2 ties 1 and 3, whose PK ties again: nobody is
+# out; round 3 ties 3 and 5, and in the PK the owner's vote puts the spy out. 📜 and ⋯ open on the card itself. The end
+# tells both words, the review every side, and the post-game card asks the owner to rate the pair: 👍.
 /new 誰是臥底
 :tap 設定
 :tap 題目
@@ -18,17 +18,25 @@
 :tap 開始
 :tap 看好了
 :tap 看身分
+:edits on
+:tap ⋯
+:tap 返回
+:edits off
 :tap 說完了
-:tap 4 🎲 大雄
+:tap 4 大雄
+:tap ✅ 確定
+:edits on
+:tap 紀錄
+:tap 紀錄
+:edits off
+:tap 說完了
+:tap 3 小美
 :tap ✅ 確定
 :tap 說完了
-:tap 3 🎲 小美
-:tap ✅ 確定
 :tap 說完了
-:tap 說完了
-:tap 3 🎲 小美
+:tap 3 小美
 :tap ✅ 確定
-:tap 3 🎲 小美
+:tap 3 小美
 :tap ✅ 確定
 :tap 看復盤
 :tap 繼續

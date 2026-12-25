@@ -154,9 +154,10 @@ describe('誰是臥底’s custom theme (6b)', () => {
     await settleStart(w);
     expect(pairOf(w).theme).toBeNull();
     expect(dealOf(w).pair).not.toHaveProperty('theme');
-    // The deal records the miss, so the game says it — on every board, the whole game, and in its review.
+    // The deal records the miss, so the game says it: in its record, any time, and in its review.
     expect(dealOf(w).pair).toMatchObject({missedTheme: '京都旅行'});
-    expect(w.pinned(hua).at(-1)).toContain('🎨 主題「京都旅行」這局沒出成題，用的是一般題庫的詞');
+    await w.tap(hua, '紀錄');
+    expect(w.last(hua)).toContain('🎨 主題「京都旅行」這局沒出成題，用的是一般題庫的詞');
     expect(w.texts(hua)).toContainEqual(
       expect.stringContaining('🎨 主題「京都旅行」這局沒出成題，改用一般題庫。'),
     );

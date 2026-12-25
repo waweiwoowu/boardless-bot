@@ -166,7 +166,9 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
     await next();
   });
 
-  bot.on('message:text', (ctx) => app.text(callerOf(ctx), ctx.message.text));
+  bot.on('message:text', (ctx) =>
+    app.text(callerOf(ctx), ctx.message.text, ctx.message.message_id),
+  );
 
   // A sticker, photo or voice note used to look like a dead bot when it got no answer at all. Only what a user sends
   // on purpose is matched: service messages (pins, auto-delete timers…) stay unanswered.

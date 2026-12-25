@@ -1,6 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import type {ActRequest, Move} from '@boardless/ai-protocol';
 import {
+  clipText,
   deriveRng,
   isOpen,
   isRejection,
@@ -20,6 +21,7 @@ import {type UserRow} from '../store/users.js';
 import {tableCopy} from '../tables/copy.js';
 import {withoutButtons, type CallbackData} from '../transport/callback.js';
 import {AiView, type AiAsk, type AiMoveResult} from './ai.js';
+import {CardView, type CardPage} from './card.js';
 import {renderContext, tableContext} from './context.js';
 import type {Content, ContentRequest} from './content.js';
 import {Deadlines} from './deadlines.js';
@@ -28,6 +30,7 @@ import {INTRO_MS, IntroOutro} from './intro-outro.js';
 import {Recovery} from './recovery.js';
 import {closedPrompt, Render} from './render.js';
 import {RoleImages} from './role-image.js';
+import {oneLine, TalkLog, type TalkRoute} from './talk.js';
 import {
   Runtime,
   type DispatchResult,
@@ -40,6 +43,9 @@ import {
 export type {DispatchResult, GameEnd, PressResult, RunnerOptions} from './live.js';
 export type {AiAsk, AiMoveResult} from './ai.js';
 export {INTRO_MS} from './intro-outro.js';
+
+/** A refused text comes back to whoever typed it, up to this many full-width characters. */
+const TYPED_MAX = 200;
 
 const newSeed = (): string => randomBytes(16).toString('hex');
 
@@ -59,8 +65,9 @@ const actorName = (actor: Actor): string =>
  *
  * This class is the facade: the pipeline, the presses and typed moves, the host's controls and what the bot asks of a
  * game. What a chat shows is in its parts (05 §3, N4), built here around one shared context ({@link Runtime}):
- * `render.ts` (the screens and a dispatch's effects), `intro-outro.ts`, `deadlines.ts`, `recovery.ts`,
- * `role-image.ts`, `dev.ts` and `ai.ts` (what an AI seat reads, and its moves).
+ * `render.ts` (the screens and a dispatch's effects), `card.ts` and `talk.ts` (a game on one card, and the talk above
+ * it), `intro-outro.ts`, `deadlines.ts`, `recovery.ts`, `role-image.ts`, `dev.ts` and `ai.ts` (what an AI seat reads,
+ * and its moves).
  */
 export class GameRunner {
   /**
@@ -79,6 +86,8 @@ export class GameRunner {
     this.rt.deadlines = new Deadlines(this.rt);
     this.rt.intro = new IntroOutro(this.rt);
     this.rt.render = new Render(this.rt);
+    this.rt.card = new CardView(this.rt);
+    this.rt.talk = new TalkLog(this.rt);
     this.rt.ai = new AiView(this.rt);
   }
 
@@ -310,6 +319,7 @@ export class GameRunner {
     opts.beforeEffects?.(Boolean(outcome));
     this.rt.render.effects(live, before, tableContext(store, table.id, this.o.defaultLang), {
       ended: Boolean(outcome),
+      ...(typeof actor === 'object' ? {by: actor.seat} : {}),
     });
     if (outcome) {
       this.o.log(`[game] ${table.code} g${gameId} over: ${outcome.reason}`);
@@ -376,7 +386,8 @@ export class GameRunner {
     const {live, seat} = seated;
     const action = live.def.module.parseText?.(live.state, seat, text);
     if (action === undefined) return false;
-    this.typedMove(user, live, seat, action, lang, now);
+    if (this.rt.card.on(live)) this.typedOnCard(user, live, seat, action, lang, now, text);
+    else this.typedMove(user, live, seat, action, lang, now);
     return true;
   }
 
@@ -393,7 +404,8 @@ export class GameRunner {
     if (!module.commands?.includes(name)) return false;
     const action = module.command?.(live.state, seat, name, args);
     if (action === undefined) return false;
-    this.typedMove(user, live, seat, action, lang, now);
+    if (this.rt.card.on(live)) this.typedOnCard(user, live, seat, action, lang, now);
+    else this.typedMove(user, live, seat, action, lang, now);
     return true;
   }
 
@@ -445,6 +457,37 @@ export class GameRunner {
         ? this.refusalText(live, seat, result.rejection, lang)
         : tableCopy(lang).gameMissing();
     say(reply, !this.rt.live.has(live.game.id));
+  }
+
+  /**
+   * A typed move in a game with a card: accepted, the card says it all; refused, why is said once, with what was typed —
+   * the bot deleted it, and it may be worth sending again — but for a refusal that is a secret: what it was about stays
+   * out of every text (誰是臥底's word).
+   */
+  private typedOnCard(
+    user: UserRow,
+    live: LiveGame,
+    seat: number,
+    action: unknown,
+    lang: Lang,
+    now: number,
+    typed?: string,
+  ): void {
+    const tableId = live.game.table_id;
+    let refused: Rejection | undefined;
+    if (isRejection(action)) {
+      refused = action;
+    } else {
+      const result = this.dispatch(live.game.id, {seat}, action, {now});
+      if (!result.ok && result.reason === 'rejected') refused = result.rejection;
+      else if (result.ok) return this.takeAnswerBack(tableId, user.telegram_id);
+    }
+    this.answer(
+      tableId,
+      user.telegram_id,
+      refused ? this.refusalText(live, seat, refused, lang) : tableCopy(lang).gameMissing(),
+      refused?.secret ? undefined : typed,
+    );
   }
 
   /**
@@ -504,7 +547,74 @@ export class GameRunner {
    * when the table has no game running, or the chat is still on its role card.
    */
   askEnd(tableId: number, chatId: number, ask: boolean): boolean {
-    return this.rt.render.askEnd(tableId, chatId, ask);
+    return (
+      this.turnCard(tableId, chatId, ask ? 'end' : null) ||
+      this.rt.render.askEnd(tableId, chatId, ask)
+    );
+  }
+
+  // --- a game with a card (card.ts, talk.ts) -----------------------------------------------------------------------
+
+  /** Whether the table is playing a game on a card now. */
+  onCard(tableId: number): boolean {
+    const live = this.rt.liveAt(tableId);
+    return live !== undefined && this.rt.card.on(live);
+  }
+
+  /** Open a page of a chat's card (📜, ⋯, a question), or go back to the game (null). False: that chat has no card. */
+  turnCard(tableId: number, chatId: number, page: CardPage | null): boolean {
+    return this.rt.card.turn(tableId, chatId, page);
+  }
+
+  /**
+   * Somebody typed something while playing a game on a card: it is deleted, so that the card stays the last message and
+   * nothing they typed scrolls it away; what it said shows up in the talk or on the card. Words, unlike a command, also
+   * end their intro: they are past their role card.
+   */
+  typedAt(user: UserRow, messageId: number | undefined, command: boolean): void {
+    const seated = this.rt.seatOf(user);
+    if (!seated || !this.rt.card.on(seated.live)) return;
+    const chatId = user.telegram_id;
+    if (messageId !== undefined) this.o.outbox.delete(chatId, messageId);
+    if (!command) this.rt.intro.release(seated.live, chatId);
+  }
+
+  /** Table talk in a game on a card: a line in the talk of whoever may hear it. False: the caller relays it. */
+  hear(tableId: number, from: number, text: string, route: TalkRoute): boolean {
+    const live = this.rt.liveAt(tableId);
+    if (!live || !this.rt.card.on(live)) return false;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    this.rt.talk.hear(live, ctx, from, text, route);
+    return true;
+  }
+
+  /**
+   * A short answer to something typed in a game on a card, with what was `typed` when it may be said again: the last line
+   * of the talk, or in person a silent message. False: the table plays no such game.
+   */
+  answer(tableId: number, chatId: number, text: string, typed?: string): boolean {
+    const live = this.rt.liveAt(tableId);
+    if (!live || !this.rt.card.on(live)) return false;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (!a) return false;
+    const words =
+      typed === undefined
+        ? text
+        : `${text}\n${tableCopy(a.lang).youTyped(clipText(oneLine(typed), TYPED_MAX))}`;
+    if (!this.rt.talk.answer(live, ctx, a, words)) {
+      this.o.outbox.send(chatId, {text: words, silent: true});
+    }
+    return true;
+  }
+
+  /** An answer that no longer holds, since the chat's next move was fine. */
+  private takeAnswerBack(tableId: number, chatId: number): void {
+    const live = this.rt.liveAt(tableId);
+    if (!live) return;
+    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
+    const a = ctx.audience.find((x) => x.chatId === chatId);
+    if (a) this.rt.talk.answer(live, ctx, a, undefined);
   }
 
   /**
@@ -529,6 +639,12 @@ export class GameRunner {
       const copy = tableCopy(a.lang);
       if (held.has(a.chatId)) {
         // Still on its role card: no board or prompt was ever sent, only the reason.
+        if (reason !== 'table_closed') this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
+        continue;
+      }
+      if (this.rt.card.on(live)) {
+        this.rt.card.end(ctx, a);
+        this.rt.images.dropImage(ctx.table.id, a.chatId);
         if (reason !== 'table_closed') this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
         continue;
       }
@@ -565,6 +681,10 @@ export class GameRunner {
     for (const a of ctx.audience) {
       // A chat still on its role card gets its board when the intro ends.
       if (this.rt.intro.held(live, a)) continue;
+      if (this.rt.card.on(live)) {
+        this.rt.card.show(live, ctx, a, {pace: true});
+        continue;
+      }
       this.o.outbox.show(this.rt.slot(ctx, a, 'board'), this.rt.render.board(live, ctx, a, {}), {
         track: this.rt.track(live, a, ctx.table.step),
       });
@@ -572,7 +692,7 @@ export class GameRunner {
     }
   }
 
-  /** `/table` during a game: the board (pinned), the sections and the open prompts again, at the bottom of the chat. */
+  /** `/table` during a game: the card, or the board (pinned), the sections and the open prompts, at the bottom again. */
   resend(tableId: number, chatId: number): void {
     const live = this.rt.liveAt(tableId);
     if (!live) return;
@@ -580,6 +700,7 @@ export class GameRunner {
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return;
     if (this.rt.intro.held(live, a)) return this.rt.intro.release(live, a.chatId);
+    if (this.rt.card.on(live)) return this.rt.card.again(live, ctx, a, false);
     this.rt.render.lineUp(live, ctx, a, {previous: 'delete'});
   }
 
@@ -609,11 +730,13 @@ export class GameRunner {
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return false;
-    // At the bottom of the chat, below the sections: the card says how to line them up again.
+    // At the bottom of the chat, below the sections: it says how to line them up again. A game's card needs no hint.
     const card = this.rt.render.roleCard(live, ctx, a);
     this.o.outbox.show(
       this.rt.slot(ctx, a, 'role'),
-      {...card, text: `${card.text}\n${tableCopy(a.lang).tableHint()}`},
+      this.rt.card.on(live)
+        ? card
+        : {...card, text: `${card.text}\n${tableCopy(a.lang).tableHint()}`},
       {track: this.rt.track(live, a, ctx.table.step), fresh: true, previous: 'delete'},
     );
     return true;
@@ -632,6 +755,8 @@ export class GameRunner {
     const live = this.rt.liveAt(tableId);
     if (live) {
       if (!live.def.ui.history) return false;
+      // On a card, the record is a page of it.
+      if (this.turnCard(tableId, chatId, 'record')) return true;
       const view = live.def.module.view(live.state, {seat: a.seat});
       messages = live.def.ui.history(view, renderContext(ctx, lang, a.seat));
       // During a game the record lands between the sections and the prompt: say how to line them up again.
@@ -680,6 +805,7 @@ export class GameRunner {
 
   /** 📜 / ⬅️ on the last section: the game's record (the seat's view) or the section again, in place. */
   showRecord(tableId: number, chatId: number, on: boolean): void {
+    if (this.turnCard(tableId, chatId, on ? 'record' : null)) return;
     this.rt.render.showRecord(tableId, chatId, on);
   }
 
@@ -1024,6 +1150,8 @@ export class GameRunner {
   drop(gameId: number): void {
     this.rt.deadlines.forget(gameId);
     this.rt.render.forget(gameId);
+    this.rt.card.forget(gameId);
+    this.rt.talk.forget(gameId);
     this.forgetRefusals(gameId);
     this.rt.images.forget(gameId);
     const live = this.rt.live.get(gameId);

@@ -630,6 +630,35 @@ describe('Avalon through Telegram (P2)', () => {
   });
 });
 
+describe('誰是臥底 through Telegram: a game on one card (20261225’s 03)', () => {
+  it('deletes what a player types at the table, and nothing is pinned', async () => {
+    const t = setup({}, undefined, [spyGame as GameDef]);
+    await t.send(textUpdate('/new 誰是臥底', OWNER));
+    await t.send(textUpdate('/dev fake 5', OWNER));
+    // Between games what is typed stays.
+    expect(t.calls('deleteMessage')).toEqual([]);
+    await t.send(textUpdate('/go', OWNER));
+    await t.send(callbackUpdate(button(t, OWNER.id, '看好了'), OWNER));
+    const pinned = t.calls('pinChatMessage').length;
+    const typed = textUpdate('隨便說一句', OWNER);
+    await t.send(typed);
+    expect(t.calls('deleteMessage')).toContainEqual({
+      chat_id: OWNER.id,
+      message_id: typed.message!.message_id,
+    });
+    expect(t.calls('pinChatMessage')).toHaveLength(pinned);
+    expect(t.logs.join('\n')).not.toContain('隨便說一句');
+    // The card is what came last.
+    const last = t
+      .sent()
+      .filter((s) => s.chat_id === OWNER.id)
+      .at(-1)!;
+    const row = last.reply_markup!.inline_keyboard.at(-1)!;
+    expect(row.map((b) => b.text)).toEqual(['👁 身分', '📜 紀錄', '⋯']);
+    expect(row[2]!.callback_data).toMatch(/^h:4821:\d+:cm$/);
+  });
+});
+
 describe('no grey buttons (Q20: Telegram Web, 14 F11)', () => {
   it('sends a prompt whose ✅ waits for a pick as a plain button; its press says why, the same for everyone', async () => {
     const t = setup({}, undefined, [werewolfGame as GameDef]);

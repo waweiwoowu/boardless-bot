@@ -103,7 +103,8 @@ class TranscriptSession {
     try {
       if (text.startsWith(':')) await this.meta(text);
       else {
-        this.core.app.text(this.caller(this.current), text);
+        const id = this.transport.type(this.current.id, text);
+        this.core.app.text(this.caller(this.current), text, id);
         await this.settle();
       }
     } catch (err) {
@@ -357,7 +358,7 @@ class TranscriptSession {
       case 'unpin':
         return this.print(`${who} unpinned #${message.id}`);
       case 'delete':
-        return this.print(`${who} 🗑 #${message.id}`);
+        return this.print(`${who} 🗑 ${message.typed ? message.message.text : `#${message.id}`}`);
     }
   }
 

@@ -1,10 +1,12 @@
 # 誰是臥底 online at six seats (P6a, Q26): two console players and four fake players. Switching the table to 線上 brings
 # the online defaults — deadlines (a description 1 min, a vote 45 s) — and the start shuffles the seats (the scripted
 # console reverses them): 小明 sits at 6, 阿華 at 5, the fixed seed makes 3 the spy. A speaker's typed text is the
-# description: relayed in the round's section (📊), which moves to the bottom with each one, and stored with the game.
-# 阿華's first try says the word and comes back — in the game's words online; the second goes through. Fake speakers say
-# a line that fits any word. Nobody else talks during the round ("💬 現在不能聊天"); once the vote is open, typed text
-# is table talk again. Everyone votes, pick then ✅; 3 is out, the civilians win, and both words are told.
+# description: on everyone's card at once, stored with the game, and what was typed is deleted, so the card stays last.
+# 阿華's first try says the word and comes back — in the game's words, as the talk's last line; the second goes through.
+# Fake speakers say a line that fits any word. Nobody else talks during the round ("💬 現在不能聊天"); once the vote is
+# open, typed text is table talk again: a line in the one message above the card. A question comes without a buzz to
+# whoever tapped or typed in the last 30 seconds (Q8). Everyone votes, pick then ✅; 3 is out, the civilians win, and
+# both words are told.
 :new 誰是臥底 2
 /dev fake 4
 :tap 設定
@@ -15,6 +17,7 @@
 :tap 看好了
 :wait 20
 :tap 看身分
+:edits on
 # 阿華 is speaking: 小明 can't talk now.
 我先說一下
 # 阿華's turn: the word itself comes back.
@@ -26,10 +29,11 @@
 煮湯常常會放
 # The vote: table talk is relayed again.
 我覺得 3 號說得太籠統
-:tap 3 🎲 小美
+:edits off
+:tap 3 小美
 :tap ✅ 確定
 :as 2
-:tap 3 🎲 小美
+:tap 3 小美
 :tap ✅ 確定
 :tap 看復盤
 :tap 本局紀錄

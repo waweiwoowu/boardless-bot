@@ -27,6 +27,9 @@ const clip = (value: string): string => {
  * strings (/start, /help, menus, the invite gate) stay in `copy/i18n.ts`; each game's copy is in its package.
  */
 export function tableCopy(lang: Lang) {
+  /** Where the host finds 🏁: behind a card's ⋯, or on the board. */
+  const where = (card: boolean): [zh: string, en: string] =>
+    card ? ['⋯ 裡', 'behind ⋯'] : ['看板上', 'on the board'];
   const t = pick(lang);
   const people = (count: number): string =>
     t(`${count} 人`, `${count} player${count === 1 ? '' : 's'}`);
@@ -230,6 +233,9 @@ export function tableCopy(lang: Lang) {
         '🎲 遊戲開始！先看你的身分卡，看板會釘選在聊天室最上方。\n💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。',
         '🎲 The game is on! Read your role card first; the board gets pinned at the top of the chat.\n💡 If typing pushes things apart, /table lines them up again.',
       ) + (online ? `\n${tableCopy(lang).onlineTalk(ai)}` : ''),
+    /** The same for a game on a card: nothing gets pinned or pushed apart, and its talk says who reads it. */
+    gameStartedOnCard: () =>
+      t('🎲 遊戲開始！先看你的身分卡。', '🎲 The game is on! Read your role card first.'),
     /** At an online table typing is table talk (04 §8) — and, with AI seats, the AI service reads it too (20261103's Q69). */
     onlineTalk: (ai = false) =>
       t(
@@ -240,6 +246,10 @@ export function tableCopy(lang: Lang) {
     /** A relayed message: "💬 3 號 小王：……". */
     talkLine: (label: string, who: string, text: string) =>
       t(`${label} ${who}：${text}`, `${label} ${who}: ${text}`),
+    /** The next message of a game's talk, once one is full. */
+    talkFurther: () => t('💬 接上一則', '💬 Continued'),
+    /** Under a refusal: what was typed, which the bot deleted, for whoever wants to send it again. */
+    youTyped: (text: string) => t(`（你打的：${text}）`, `(You typed: ${text})`),
     talkTooFast: () => t('💬 慢一點：每秒最多轉傳一則。', '💬 Slow down: one message a second.'),
     cantTalkNow: () => t('💬 現在不能聊天。', "💬 You can't talk right now."),
     /**
@@ -311,10 +321,10 @@ export function tableCopy(lang: Lang) {
         `👑 ${label} took over as host: the host had been quiet for over ${minutes} minutes.`,
       ),
     seatLeftGame: (label: string) => t(`🚪 ${label} 離開了本局。`, `🚪 ${label} left the game.`),
-    seatLeftHostHint: () =>
+    seatLeftHostHint: (card = false) =>
       t(
-        '可以等他回來，或按看板上的 🏁 結束本局。',
-        'You can wait, or end the game with 🏁 on the board.',
+        `可以等他回來，或按${where(card)[0]}的 🏁 結束本局。`,
+        `You can wait, or end the game with 🏁 ${where(card)[1]}.`,
       ),
     /** A seat left a game that has defaults: it goes on without them (04 §9). */
     seatLeftGoesOn: () =>
@@ -322,10 +332,10 @@ export function tableCopy(lang: Lang) {
         '輪到他時，遊戲會自動替他套用預設，繼續進行。',
         "When it's their turn, the game gives them its default and goes on.",
       ),
-    seatLeftHostEnd: () =>
+    seatLeftHostEnd: (card = false) =>
       t(
-        '房主也可以按看板上的 🏁 結束本局。',
-        'The host can also end the game with 🏁 on the board.',
+        `房主也可以按${where(card)[0]}的 🏁 結束本局。`,
+        `The host can also end the game with 🏁 ${where(card)[1]}.`,
       ),
     /** The host, when the game lets them take a seat that left out of it (Q22: Werewolf). */
     seatLeftHostRemove: () =>
@@ -340,10 +350,10 @@ export function tableCopy(lang: Lang) {
         `🚪 Take ${label} out? They left the table: they count as out, their role told at the end, and the game goes on. This can't be undone.`,
       ),
     confirmRemoveButton: () => t('🚪 確定出局', '🚪 Take them out'),
-    seatUnreachable: (label: string) =>
+    seatUnreachable: (label: string, card = false) =>
       t(
-        `📵 ${label} 收不到訊息（可能封鎖了機器人）。可以等待，或按看板上的 🏁 結束本局。`,
-        `📵 ${label} can't be reached (blocked the bot?). Wait, or end the game with 🏁 on the board.`,
+        `📵 ${label} 收不到訊息（可能封鎖了機器人）。可以等待，或按${where(card)[0]}的 🏁 結束本局。`,
+        `📵 ${label} can't be reached (blocked the bot?). Wait, or end the game with 🏁 ${where(card)[1]}.`,
       ),
 
     // --- answers to commands ----------------------------------------------------------------------------------
@@ -513,6 +523,19 @@ export function tableCopy(lang: Lang) {
         '聊完了，按「▶️ 繼續」回到牌桌。',
         'Done talking it over? Press "▶️ Continue" to go back to the table.',
       ),
+
+    // --- a game on a card (20261225's 03) ---------------------------------------------------------------------------
+    cardPeekButton: () => t('👁 身分', '👁 Role'),
+    cardRecordButton: (open: boolean) => t('📜 紀錄', '📜 Record') + (open ? ' ✓' : ''),
+    cardMoreButton: () => '⋯',
+    cardSkipButton: () => t('⏭️ 跳過等待', '⏭️ Skip the wait'),
+    /** Whom the game waits for: by number, or how many. */
+    cardWaits: (seats: readonly number[]) =>
+      t(`等 ${seats.join('、')} 號`, `waiting for ${seats.map((s) => `#${s}`).join(', ')}`),
+    cardWaitsCount: (count: number) => t(`等 ${count} 人`, `waiting for ${count}`),
+    cardClock: (clock: string) => `⏰ ${clock}`,
+    cardCountdown: (left: number) => t(`⏳ 剩 ${left} 秒`, `⏳ ${left} s left`),
+
     /** The last section turns into the game's record and back, in place (no new message as /history sends). */
     recordButton: () => t('📜 本局紀錄', '📜 Game record'),
     recordBackButton: () => t('⬅️ 回到最新結果', '⬅️ Back to the latest'),
@@ -525,11 +548,16 @@ export function tableCopy(lang: Lang) {
       ),
     /** A new game's role card, alone in the chat until this is pressed or the intro runs out. */
     introButton: () => t('▶️ 看好了，繼續', '▶️ Got it, go on'),
-    introHint: (seconds: number) =>
-      t(
-        `看好了就按「▶️ 看好了，繼續」；${seconds} 秒後看板也會自動出現。`,
-        `Press "▶️ Got it, go on" when you are ready; the board shows up by itself in ${seconds} s.`,
-      ),
+    introHint: (seconds: number, card = false) =>
+      card
+        ? t(
+            `看好了就按「▶️ 看好了，繼續」；${seconds} 秒後也會自動繼續。`,
+            `Press "▶️ Got it, go on" when you are ready; it goes on by itself in ${seconds} s.`,
+          )
+        : t(
+            `看好了就按「▶️ 看好了，繼續」；${seconds} 秒後看板也會自動出現。`,
+            `Press "▶️ Got it, go on" when you are ready; the board shows up by itself in ${seconds} s.`,
+          ),
     endGameButton: () => t('🏁 結束本局', '🏁 End game'),
     recovered: () =>
       t('🔄 已恢復：機器人剛剛重新啟動，可以繼續玩了。', '🔄 Back: the bot restarted; carry on.'),

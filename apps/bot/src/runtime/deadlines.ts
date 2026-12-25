@@ -152,9 +152,15 @@ export class Deadlines {
     const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
     for (const a of ctx.audience) {
       if (this.rt.intro.held(live, a)) continue;
+      const timed = live.def.module
+        .prompts(live.state, a.seat)
+        .filter((p) => p.key === key && isOpen(p));
+      if (this.rt.card.on(live)) {
+        if (timed.length > 0) this.rt.card.show(live, ctx, a, {pace: true});
+        continue;
+      }
       const view = live.def.module.view(live.state, {seat: a.seat});
-      for (const p of live.def.module.prompts(live.state, a.seat)) {
-        if (p.key !== key || !isOpen(p)) continue;
+      for (const p of timed) {
         this.o.outbox.show(
           this.rt.slot(ctx, a, 'prompt', p.key),
           this.rt.render.prompt(live, ctx, a, p, view),
@@ -175,9 +181,27 @@ export class Deadlines {
     return live.def.module.deadlines?.(live.state).find((d) => d.key === key);
   }
 
-  /** The countdown a game's prompts show now, if a deadline is in its last seconds. */
-  countdownOf(gameId: number): {step: number; key: string; at: number; left: number} | undefined {
-    return this.countdowns.get(gameId);
+  /**
+   * What an open prompt says about its deadline (03 §7): when it closes and how long it allows, both fixed for the phase,
+   * so that a later edit doesn't change them; in its last seconds, how many are `left` (Q30), as long as the tick was for
+   * this very deadline. Undefined: it isn't timed.
+   */
+  shown(
+    live: LiveGame,
+    key: string,
+    step: number,
+  ): {at: number; seconds?: number; left?: number} | undefined {
+    const deadline = this.deadlineOf(live, key);
+    if (!deadline) return undefined;
+    const c = this.countdowns.get(live.game.id);
+    const ticking = c && c.key === key && c.at === deadline.at && c.step === step;
+    return {
+      at: deadline.at,
+      ...(deadline.from === undefined
+        ? {}
+        : {seconds: Math.round((deadline.at - deadline.from) / 1000)}),
+      ...(ticking ? {left: c.left} : {}),
+    };
   }
 
   /** A game is over: its timers stop and its countdown is forgotten. */

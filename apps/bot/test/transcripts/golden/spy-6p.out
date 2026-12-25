@@ -1,11 +1,11 @@
 boardless[1 小明]> # 誰是臥底 at six seats, in person (P6a): the owner and five fake players, the static word list. The host moves the
 boardless[1 小明]> # category one step with ➕ under ⚙️'s 題目 (類別：隨機 → 食物), so the pair comes from the food list in word_pairs. 🔮 透視 is on,
-boardless[1 小明]> # so the owner's board shows the fakes' sides (seat 3 is the spy). The role card is the same for every seat; the word
-boardless[1 小明]> # is in 👁 only. Each round the speakers say their description out loud and tap ✅ 說完了 (the fakes at once); then
-boardless[1 小明]> # everyone votes, pick then ✅. Round 1 the owner votes 4 out — a civilian, told as such; round 2 ties 1 and 3, whose
-boardless[1 小明]> # PK ties again: nobody is out; round 3 ties 3 and 5, and in the PK the owner's vote puts the spy out. The section moves
-boardless[1 小明]> # to the bottom at each vote; the end tells both words, the review every side, and the post-game card asks the owner to
-boardless[1 小明]> # rate the pair: 👍.
+boardless[1 小明]> # so the owner's ⋯ page shows the fakes' sides (seat 3 is the spy). The role card is the same for every seat; the word
+boardless[1 小明]> # is in 👁 only. Everything is played on one card (0.3.0's U3), sent again only when it asks the owner something new.
+boardless[1 小明]> # Each round the speakers say their description out loud and tap ✅ 說完了 (the fakes at once); then everyone votes, pick
+boardless[1 小明]> # then ✅. Round 1 the owner votes 4 out — a civilian, told as such; round 2 ties 1 and 3, whose PK ties again: nobody is
+boardless[1 小明]> # out; round 3 ties 3 and 5, and in the PK the owner's vote puts the spy out. 📜 and ⋯ open on the card itself. The end
+boardless[1 小明]> # tells both words, the review every side, and the post-game card asks the owner to rate the pair: 👍.
 boardless[1 小明]> /new 誰是臥底
   · [table] 1000 created by 1001: spy
 [1 小明] 📨 #1 🔕
@@ -100,7 +100,7 @@ boardless[1 小明]> :edits off
 edits one line each
 boardless[1 小明]> :tap 開始
   · [game] 1000 g1 started: spy, 6 players
-[1 小明] ✏️ #1: 🎲 遊戲開始！先看你的身分卡，看板會釘選在聊天室最上方。
+[1 小明] ✏️ #1: 🎲 遊戲開始！先看你的身分卡。
 [1 小明] unpinned #1
 [1 小明] 📨 #4 🔕 🔒
   │ 🔤 你的詞：按下面的「👁 看身分」
@@ -110,7 +110,7 @@ boardless[1 小明]> :tap 開始
   │ 輪到你時，用一句話描述你的詞——不能說出它。你是平民還是臥底，沒有人會告訴你。
   │ 只有你能看；/role 可以再傳一次這張卡。
   │ 
-  │ 看好了就按「▶️ 看好了，繼續」；20 秒後看板也會自動出現。
+  │ 看好了就按「▶️ 看好了，繼續」；20 秒後也會自動繼續。
   │ [1 👁 看身分]
   │ [2 ▶️ 看好了，繼續]
   · [game] 1000 g1 seat:2 -> TurnEnded
@@ -120,54 +120,60 @@ boardless[1 小明]> :tap 開始
   · [game] 1000 g1 seat:6 -> TurnEnded
 boardless[1 小明]> :tap 看好了
 [1 小明] ✏️ #4: 🔤 你的詞：按下面的「👁 看身分」
-[1 小明] 📨 #5 🔕
-  │ 🕵️ 誰是臥底｜桌號 1000
+[1 小明] 📨 #5
+  │ 🗣️ 輪到你描述｜第 1 輪 6/6
   │ 
-  │ 第 1 輪｜🗣️ 描述中｜還在 6/6
+  │ 1 你🗣️　2 阿福✓　3 小美✓
+  │ 4 大雄✓　5 Nova✓　6 Pixel✓
   │ 
-  │  1 號 小明 🏠（你）　🗣️
-  │  2 號 🎲 阿福　✓
-  │  3 號 🎲 小美　✓
-  │  4 號 🎲 大雄　✓
-  │  5 號 🎲 Nova　✓
-  │  6 號 🎲 Pixel　✓
+  │ 👉 說一句話描述你的詞
+  │ [1 ✅ 說完了]
+  │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
+boardless[1 小明]> :tap 看身分
+  💬 popup: 🔤 你的詞：炸雞
+不能說出它；輪到你時，用一句話描述它。
+boardless[1 小明]> :edits on
+edits printed in full
+boardless[1 小明]> :tap ⋯
+[1 小明] ✏️ #5
+  │ 🗣️ 輪到你描述｜第 1 輪 6/6
   │ 
-  │ 🗣️ 發言順序：2 → 3 → 4 → 5 → 6 → ▶1
-  │ 本局：6 人・1 位臥底・沒有白板
+  │ 1 你🗣️　2 阿福✓　3 小美✓
+  │ 4 大雄✓　5 Nova✓　6 Pixel✓
+  │ 
+  │ 👉 說一句話描述你的詞
   │ 
   │ 🔮 透視（假玩家）
   │ 平民：2、4、5、6
   │ 臥底：3
-  │ [1 🔔 提醒] [2 ⏭️ 略過]
-  │ [3 🏁 結束本局]
-[1 小明] 📌 #5
-[1 小明] 📨 #6
-  │ 🗣️ 輪到你描述（第 1 輪，6/6）
+  │ [1 🔔 提醒] [2 ⏭️ 跳過等待]
+  │ [3 📖 規則]
+  │ [4 🚪 離開] [5 🏁 結束本局]
+  │ [6 👁 身分] [7 📜 紀錄] [8 ⬅️ 返回]
+boardless[1 小明]> :tap 返回
+[1 小明] ✏️ #5
+  │ 🗣️ 輪到你描述｜第 1 輪 6/6
   │ 
-  │ 用一句話描述你的詞，不要說出它。
-  │ 說完按「✅ 說完了」。
-  │ （你的詞：按 👁 看）
+  │ 1 你🗣️　2 阿福✓　3 小美✓
+  │ 4 大雄✓　5 Nova✓　6 Pixel✓
+  │ 
+  │ 👉 說一句話描述你的詞
   │ [1 ✅ 說完了]
-  │ [2 👁 看身分]
-boardless[1 小明]> :tap 看身分
-  💬 popup: 🔤 你的詞：炸雞
-不能說出它；輪到你時，用一句話描述它。
+  │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
+boardless[1 小明]> :edits off
+edits one line each
 boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:1 -> TurnEnded, VoteBegan
   💬 toast: ✅ 好的
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 🗑 #6
-[1 小明] 📨 #7
-  │ 🗳️ 第 1 輪投票
+[1 小明] 🗑 #5
+[1 小明] 📨 #6
+  │ 🗳️ 投票：誰是臥底？｜第 1 輪
   │ 
-  │ 投給你覺得是臥底的人，或按「🙅 棄票」，再按「✅ 確定」。
-  │ 確定前都可以改。
-  │ 
-  │ 已選：還沒有
-  │ [1 2 🎲 阿福] [2 3 🎲 小美] [3 4 🎲 大雄]
-  │ [4 5 🎲 Nova] [5 6 🎲 Pixel]
-  │ [6 🙅 棄票]
+  │ 等 6 人
+  │ [1 2 阿福] [2 3 小美] [3 4 大雄]
+  │ [4 5 Nova] [5 6 Pixel] [6 🙅 棄票]
   │ [7 ✅ 確定]
+  │ [8 👁 身分] [9 📜 紀錄] [10 ⋯]
   · [game] 1000 g1 seat:2 -> VoteCast
   · [game] 1000 g1 seat:3 -> VoteCast
   · [game] 1000 g1 seat:4 -> VoteCast
@@ -178,45 +184,61 @@ boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:4 -> VoteConfirmed
   · [game] 1000 g1 seat:5 -> VoteConfirmed
   · [game] 1000 g1 seat:6 -> VoteConfirmed
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-boardless[1 小明]> :tap 4 🎲 大雄
+[1 小明] ✏️ #6: 🗳️ 投票：誰是臥底？｜第 1 輪
+boardless[1 小明]> :tap 4 大雄
   · [game] 1000 g1 seat:1 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #7: 🗳️ 第 1 輪投票
+[1 小明] ✏️ #6: 🗳️ 投票：誰是臥底？｜第 1 輪
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:1 -> VoteConfirmed, VotesRevealed, RoundBegan
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 🗑 #7
-[1 小明] 📨 #8 🔕
-  │ 📊 第 1 輪
-  │ 
-  │ 🗳️ 投票
-  │ 4 號 🎲 大雄：2 票（1、2）
-  │ 2 號 🎲 阿福：1 票（6）
-  │ 3 號 🎲 小美：1 票（5）
-  │ 5 號 🎲 Nova：1 票（3）
-  │ 棄票：4 號
-  │ → 4 號 🎲 大雄 出局（🙂 平民）
-  │ 
-  │ 還剩 5 人：臥底方還有 1 位
-  │ [1 📜 本局紀錄]
+[1 小明] ✏️ #6: 🕵️ 6 Pixel 描述中｜第 2 輪 1/5
   · [game] 1000 g1 seat:6 -> TurnEnded
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 📨 #9
-  │ 🗣️ 輪到你描述（第 2 輪，2/5）
+[1 小明] 🗑 #6
+[1 小明] 📨 #7
+  │ 🗣️ 輪到你描述｜第 2 輪 2/5
   │ 
-  │ 用一句話描述你的詞，不要說出它。
-  │ 說完按「✅ 說完了」。
-  │ （你的詞：按 👁 看）
+  │ 上一票：4 大雄 出局（平民）
+  │ 4（1、2）　2（6）　3（5）　5（3）　🙅（4）
+  │ 1 你🗣️　2 阿福　3 小美
+  │ 5 Nova　6 Pixel✓
+  │ 
+  │ 👉 說一句話描述你的詞
   │ [1 ✅ 說完了]
-  │ [2 👁 看身分]
+  │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
+boardless[1 小明]> :edits on
+edits printed in full
+boardless[1 小明]> :tap 紀錄
+[1 小明] ✏️ #7
+  │ 🗣️ 輪到你描述｜第 2 輪 2/5
+  │ 
+  │ 📜 本局紀錄｜誰是臥底 1000
+  │ 
+  │ 第 1 輪
+  │  🗳️ 投票：4 號 2 票（1 2）｜2 號 1 票（6）｜3 號 1 票（5）｜5 號 1 票（3）｜棄票（4）
+  │   → 4 號 🎲 大雄 出局（🙂 平民）
+  │ 
+  │ 第 2 輪
+  │ [1 ✅ 說完了]
+  │ [2 👁 身分] [3 📜 紀錄 ✓] [4 ⋯]
+boardless[1 小明]> :tap 紀錄
+[1 小明] ✏️ #7
+  │ 🗣️ 輪到你描述｜第 2 輪 2/5
+  │ 
+  │ 上一票：4 大雄 出局（平民）
+  │ 4（1、2）　2（6）　3（5）　5（3）　🙅（4）
+  │ 1 你🗣️　2 阿福　3 小美
+  │ 5 Nova　6 Pixel✓
+  │ 
+  │ 👉 說一句話描述你的詞
+  │ [1 ✅ 說完了]
+  │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
+boardless[1 小明]> :edits off
+edits one line each
 boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:1 -> TurnEnded
   💬 toast: ✅ 好的
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 🗑 #9
+[1 小明] ✏️ #7: 🕵️ 2 阿福 描述中｜第 2 輪 3/5
   · [game] 1000 g1 seat:2 -> TurnEnded
   · [game] 1000 g1 seat:3 -> TurnEnded
   · [game] 1000 g1 seat:5 -> TurnEnded, VoteBegan
@@ -228,51 +250,40 @@ boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:3 -> VoteConfirmed
   · [game] 1000 g1 seat:5 -> VoteConfirmed
   · [game] 1000 g1 seat:6 -> VoteConfirmed
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 📨 #10
-  │ 🗳️ 第 2 輪投票
+[1 小明] 🗑 #7
+[1 小明] 📨 #8
+  │ 🗳️ 投票：誰是臥底？｜第 2 輪
   │ 
-  │ 投給你覺得是臥底的人，或按「🙅 棄票」，再按「✅ 確定」。
-  │ 確定前都可以改。
+  │ 上一票：4 大雄 出局（平民）
   │ 
-  │ 已選：還沒有
-  │ [1 2 🎲 阿福] [2 3 🎲 小美] [3 5 🎲 Nova]
-  │ [4 6 🎲 Pixel]
-  │ [5 🙅 棄票]
+  │ 等 5 人
+  │ [1 2 阿福] [2 3 小美] [3 5 Nova]
+  │ [4 6 Pixel] [5 🙅 棄票]
   │ [6 ✅ 確定]
-boardless[1 小明]> :tap 3 🎲 小美
+  │ [7 👁 身分] [8 📜 紀錄] [9 ⋯]
+[1 小明] ✏️ #8: 🗳️ 投票：誰是臥底？｜第 2 輪
+boardless[1 小明]> :tap 3 小美
   · [game] 1000 g1 seat:1 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #10: 🗳️ 第 2 輪投票
+[1 小明] ✏️ #8: 🗳️ 投票：誰是臥底？｜第 2 輪
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:1 -> VoteConfirmed, VotesRevealed, RoundBegan
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 🗑 #10
-[1 小明] 📨 #11 🔕
-  │ 📊 第 2 輪
-  │ 
-  │ 🗳️ 投票
-  │ 1 號 小明：2 票（2、6）
-  │ 3 號 🎲 小美：2 票（1、5）
-  │ 5 號 🎲 Nova：1 票（3）
-  │ → 平票：1 號 小明、3 號 🎲 小美 PK（再描述一次，其他人再投）
-  │ [1 📜 本局紀錄]
 [1 小明] 🗑 #8
-[1 小明] 📨 #12
-  │ ⚖️ PK：輪到你再描述一次（1/2）
+[1 小明] 📨 #9
+  │ ⚖️ PK：輪到你描述｜第 2 輪 1/2
   │ 
-  │ 用一句話描述你的詞，不要說出它。
-  │ 說完按「✅ 說完了」。
-  │ （你的詞：按 👁 看）
+  │ 上一票：平票，1、3 號 PK
+  │ 1（2、6）　3（1、5）　5（3）
+  │ 1 你🗣️　3 小美
+  │ 
+  │ 👉 說一句話描述你的詞
   │ [1 ✅ 說完了]
-  │ [2 👁 看身分]
+  │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
 boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:1 -> TurnEnded
   💬 toast: ✅ 好的
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 🗑 #12
+[1 小明] ✏️ #9: ⚖️ PK：3 小美 描述中｜第 2 輪 2/2
   · [game] 1000 g1 seat:3 -> TurnEnded, VoteBegan
   · [game] 1000 g1 seat:2 -> VoteCast
   · [game] 1000 g1 seat:5 -> VoteCast
@@ -280,37 +291,22 @@ boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:2 -> VoteConfirmed
   · [game] 1000 g1 seat:5 -> VoteConfirmed
   · [game] 1000 g1 seat:6 -> VoteConfirmed, VotesRevealed, RoundBegan
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 📨 #13 🔕
-  │ 📊 第 2 輪
+[1 小明] 🗑 #9
+[1 小明] 📨 #10
+  │ 🗣️ 輪到你描述｜第 3 輪 1/5
   │ 
-  │ 🗳️ 投票
-  │ 1 號 小明：2 票（2、6）
-  │ 3 號 🎲 小美：2 票（1、5）
-  │ 5 號 🎲 Nova：1 票（3）
-  │ → 平票：1 號 小明、3 號 🎲 小美 PK（再描述一次，其他人再投）
+  │ 上一票：平票，沒人出局
+  │ 1（2）　3（5）　🙅（6）
+  │ 1 你🗣️　2 阿福　3 小美
+  │ 5 Nova　6 Pixel
   │ 
-  │ ⚖️ PK 投票
-  │ 1 號 小明：1 票（2）
-  │ 3 號 🎲 小美：1 票（5）
-  │ 棄票：6 號
-  │ → 平票：沒有人出局
-  │ [1 📜 本局紀錄]
-[1 小明] 🗑 #11
-[1 小明] 📨 #14
-  │ 🗣️ 輪到你描述（第 3 輪，1/5）
-  │ 
-  │ 用一句話描述你的詞，不要說出它。
-  │ 說完按「✅ 說完了」。
-  │ （你的詞：按 👁 看）
+  │ 👉 說一句話描述你的詞
   │ [1 ✅ 說完了]
-  │ [2 👁 看身分]
+  │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
 boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:1 -> TurnEnded
   💬 toast: ✅ 好的
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 🗑 #14
+[1 小明] ✏️ #10: 🕵️ 2 阿福 描述中｜第 3 輪 2/5
   · [game] 1000 g1 seat:2 -> TurnEnded
   · [game] 1000 g1 seat:3 -> TurnEnded
   · [game] 1000 g1 seat:5 -> TurnEnded
@@ -323,89 +319,61 @@ boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:3 -> VoteConfirmed
   · [game] 1000 g1 seat:5 -> VoteConfirmed
   · [game] 1000 g1 seat:6 -> VoteConfirmed
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 📨 #15
-  │ 🗳️ 第 3 輪投票
+[1 小明] 🗑 #10
+[1 小明] 📨 #11
+  │ 🗳️ 投票：誰是臥底？｜第 3 輪
   │ 
-  │ 投給你覺得是臥底的人，或按「🙅 棄票」，再按「✅ 確定」。
-  │ 確定前都可以改。
+  │ 上一票：平票，沒人出局
   │ 
-  │ 已選：還沒有
-  │ [1 2 🎲 阿福] [2 3 🎲 小美] [3 5 🎲 Nova]
-  │ [4 6 🎲 Pixel]
-  │ [5 🙅 棄票]
+  │ 等 5 人
+  │ [1 2 阿福] [2 3 小美] [3 5 Nova]
+  │ [4 6 Pixel] [5 🙅 棄票]
   │ [6 ✅ 確定]
-boardless[1 小明]> :tap 3 🎲 小美
+  │ [7 👁 身分] [8 📜 紀錄] [9 ⋯]
+[1 小明] ✏️ #11: 🗳️ 投票：誰是臥底？｜第 3 輪
+boardless[1 小明]> :tap 3 小美
   · [game] 1000 g1 seat:1 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #15: 🗳️ 第 3 輪投票
+[1 小明] ✏️ #11: 🗳️ 投票：誰是臥底？｜第 3 輪
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:1 -> VoteConfirmed, VotesRevealed, RoundBegan
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 🗑 #15
-[1 小明] 📨 #16 🔕
-  │ 📊 第 3 輪
-  │ 
-  │ 🗳️ 投票
-  │ 3 號 🎲 小美：2 票（1、5）
-  │ 5 號 🎲 Nova：2 票（2、6）
-  │ 2 號 🎲 阿福：1 票（3）
-  │ → 平票：3 號 🎲 小美、5 號 🎲 Nova PK（再描述一次，其他人再投）
-  │ [1 📜 本局紀錄]
-[1 小明] 🗑 #13
+[1 小明] ✏️ #11: ⚖️ PK：3 小美 描述中｜第 3 輪 1/2
   · [game] 1000 g1 seat:3 -> TurnEnded
   · [game] 1000 g1 seat:5 -> TurnEnded, VoteBegan
   · [game] 1000 g1 seat:2 -> VoteCast
   · [game] 1000 g1 seat:6 -> VoteCast
   · [game] 1000 g1 seat:2 -> VoteConfirmed
   · [game] 1000 g1 seat:6 -> VoteConfirmed
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 📨 #17
-  │ ⚖️ 第 3 輪 PK 投票：3 號 🎲 小美、5 號 🎲 Nova
+[1 小明] 🗑 #11
+[1 小明] 📨 #12
+  │ ⚖️ PK 投票：誰是臥底？｜第 3 輪
   │ 
-  │ 投給你覺得是臥底的人，或按「🙅 棄票」，再按「✅ 確定」。
-  │ 確定前都可以改。
+  │ 上一票：平票，3、5 號 PK
   │ 
-  │ 已選：還沒有
-  │ [1 3 🎲 小美] [2 5 🎲 Nova]
-  │ [3 🙅 棄票]
+  │ 等 1、2、6 號
+  │ [1 3 小美] [2 5 Nova] [3 🙅 棄票]
   │ [4 ✅ 確定]
-boardless[1 小明]> :tap 3 🎲 小美
+  │ [5 👁 身分] [6 📜 紀錄] [7 ⋯]
+[1 小明] ✏️ #12: ⚖️ PK 投票：誰是臥底？｜第 3 輪
+boardless[1 小明]> :tap 3 小美
   · [game] 1000 g1 seat:1 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #17: ⚖️ 第 3 輪 PK 投票：3 號 🎲 小美、5 號 🎲 Nova
+[1 小明] ✏️ #12: ⚖️ PK 投票：誰是臥底？｜第 3 輪
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:1 -> VoteConfirmed, VotesRevealed, GameOver
   · [game] 1000 g1 over: spies_out
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #5: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 🗑 #17
-[1 小明] 📨 #18 🔕
-  │ 📊 第 3 輪
-  │ 
-  │ 🗳️ 投票
-  │ 3 號 🎲 小美：2 票（1、5）
-  │ 5 號 🎲 Nova：2 票（2、6）
-  │ 2 號 🎲 阿福：1 票（3）
-  │ → 平票：3 號 🎲 小美、5 號 🎲 Nova PK（再描述一次，其他人再投）
-  │ 
-  │ ⚖️ PK 投票
-  │ 3 號 🎲 小美：2 票（1、2）
-  │ 5 號 🎲 Nova：1 票（6）
-  │ → 3 號 🎲 小美 出局（🕵️ 臥底）
-[1 小明] 🗑 #16
-[1 小明] 📨 #19
+[1 小明] 🗑 #12
+[1 小明] 📨 #13
   │ 🏆 平民獲勝！臥底全數出局。
   │ 🔤 平民的詞：炸雞｜臥底的詞：雞排
   │ 
   │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
 boardless[1 小明]> :tap 看復盤
-[1 小明] ✏️ #19: 🏆 平民獲勝！臥底全數出局。
-[1 小明] 📨 #20 🔕
+[1 小明] ✏️ #13: 🏆 平民獲勝！臥底全數出局。
+[1 小明] 📨 #14 🔕
   │ 📜 復盤｜誰是臥底 1000
   │ 🏆 平民獲勝！臥底全數出局。
   │ 
@@ -428,8 +396,8 @@ boardless[1 小明]> :tap 看復盤
   │ [1 📜 本局紀錄]
   │ [2 ▶️ 繼續]
 boardless[1 小明]> :tap 繼續
-[1 小明] ✏️ #20: 📜 復盤｜誰是臥底 1000
-[1 小明] 📨 #21 🔕
+[1 小明] ✏️ #14: 📜 復盤｜誰是臥底 1000
+[1 小明] 📨 #15 🔕
   │ 🕵️ 誰是臥底｜桌號 1000
   │ 面對面・6 人（4–12）
   │ 
@@ -447,11 +415,11 @@ boardless[1 小明]> :tap 繼續
   │ [10 🧪 開發工具]
 boardless[1 小明]> :tap 👍 好玩
   💬 toast: 👍 謝謝評分
-[1 小明] ✏️ #21: 🕵️ 誰是臥底｜桌號 1000
+[1 小明] ✏️ #15: 🕵️ 誰是臥底｜桌號 1000
 boardless[1 小明]> :edits on
 edits printed in full
 boardless[1 小明]> /table
-[1 小明] 📨 #22 🔕
+[1 小明] 📨 #16 🔕
   │ 🕵️ 誰是臥底｜桌號 1000
   │ 面對面・6 人（4–12）
   │ 
@@ -467,5 +435,5 @@ boardless[1 小明]> /table
   │ [6 🔀 座位] [7 ⋯ 更多]
   │ [8 👍 好玩 ✓] [9 👎 不好玩]
   │ [10 🧪 開發工具]
-[1 小明] 🗑 #21
-[1 小明] 📌 #22
+[1 小明] 🗑 #15
+[1 小明] 📌 #16

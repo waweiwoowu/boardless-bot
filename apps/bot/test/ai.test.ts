@@ -683,7 +683,9 @@ describe('whole games with AI seats, through the core (N6b)', () => {
       '阿傑',
     ]);
     expect(w.store.games.get(gameId)!.status).toBe('finished');
-    expect(w.texts(ming).some((t) => t?.includes('這個很常見'))).toBe(true);
+    // What they said stood on 小明's card, which is gone with the game.
+    const cards = w.transport.calls.filter((c) => c.chatId === ming.id && c.method === 'edit');
+    expect(cards.some((c) => c.message!.text.includes('這個很常見'))).toBe(true);
     expect(stub.ends).toEqual([
       expect.objectContaining({
         outcome: expect.objectContaining({reason: expect.any(String)}),
