@@ -87,6 +87,11 @@ export interface TableServiceOptions {
 export class TableService {
   /** Tables whose start waits for its content (6b: a custom theme's batch from the LLMs), in memory. */
   private readonly preparing = new Set<number>();
+  /**
+   * The game each table's host has had their one buzz for (20261225's Q6): enough friends joined to start it. In memory;
+   * a start or a close forgets it.
+   */
+  private readonly toldEnough = new Map<number, string>();
   /** The owner's maintenance mode (/admin pause): no new tables, no new games. In memory: a restart ends it. */
   private paused = false;
   private botUsername: string | undefined;
@@ -205,7 +210,12 @@ export class TableService {
     this.o.log(`[table] ${code} ${id} joined (${count + 1})`);
     this.rt.menus.seatsChanged(table.id);
     this.refreshLobby(table.id, {fresh: id});
-    this.tellHost(table.id, id, (c) => c.joinedNotice(displayName(caller.user), count + 1));
+    // Every card shows who joined. The host's phone buzzes once, for the friend who makes them enough to start (Q6).
+    const {min} = game.module.players;
+    if (count + 1 === min && this.toldEnough.get(table.id) !== table.game_type) {
+      this.toldEnough.set(table.id, table.game_type);
+      this.tellHost(table.id, id, (c) => c.enoughPlayers(min));
+    }
   }
 
   /** Table talk at an online table (04 §8): relayed, never stored or logged. False when not at an online table. */
@@ -887,16 +897,17 @@ export class TableService {
       : copy.lastAborted();
   }
 
-  /** Send the host a notice about someone else (a join, a leave, a 403), in the host's language. */
+  /** Send the host a notice (enough players, a leave, a 403) that someone else brought about, in the host's language. */
   private tellHost(
     tableId: number,
     about: number,
     text: (copy: ReturnType<typeof tableCopy>, lang: Lang) => string,
+    opts: {silent?: boolean} = {},
   ): void {
     const ctx = tableContext(this.o.store, tableId, this.o.config.defaultLang);
     const host = ctx.audience.find((a) => a.host);
     if (!host || host.chatId === about) return;
-    this.o.outbox.send(host.chatId, {text: text(tableCopy(host.lang), host.lang)});
+    this.o.outbox.send(host.chatId, {text: text(tableCopy(host.lang), host.lang), ...opts});
   }
 
   /**
@@ -964,6 +975,7 @@ export class TableService {
       );
     }
     this.rt.menus.dropMenus(table.id);
+    this.toldEnough.delete(table.id);
     // Outside prod, the owner's dev tools (16): a pinned role, a 矛盾 — after an online table's seats are dealt.
     this.o.runner.start(table.id, this.rt.now(), this.rt.devLobby.devDeal(table, game));
     return undefined;
@@ -1063,10 +1075,10 @@ export class TableService {
       return;
     }
     this.refreshLobby(table.id);
-    // The host removed this seat themselves; a leave they hear about.
+    // The host removed this seat themselves; a leave they are told, without a sound.
     if (how === 'left') {
       const count = store.seats.list(table.id).length;
-      this.tellHost(table.id, userId ?? -1, (c) => c.leftNotice(name, count));
+      this.tellHost(table.id, userId ?? -1, (c) => c.leftNotice(name, count), {silent: true});
     }
   }
 
@@ -1093,6 +1105,7 @@ export class TableService {
     this.rt.menus.dropMenus(table.id);
     this.rt.menus.forgetUntimed(table.id);
     this.rt.change.forget(table.id);
+    this.toldEnough.delete(table.id);
     this.o.log(`[table] ${table.code} closed: ${reason}`);
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);

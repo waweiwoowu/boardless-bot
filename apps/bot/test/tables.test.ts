@@ -1,3 +1,6 @@
+import type {GameDef} from '@boardless/engine';
+import {toyGame} from '@boardless/engine/toy';
+import {spyGame} from '@boardless/game-spy';
 import {describe, expect, it} from 'vitest';
 import {tableCopy} from '../src/tables/copy.js';
 import {startButtons} from '../src/tables/entry.js';
@@ -78,15 +81,39 @@ describe('joining', () => {
     ]);
     for (const p of [hua, wang, amy]) expect(w.tableOf(p)?.id).toBe(t.id);
     // The host hears of each join; the joiners each got their own pinned card.
-    expect(w.texts(ming).filter((x) => x.startsWith('➕'))).toEqual([
-      '➕ 阿華 加入了（2 人）',
-      '➕ 小王 加入了（3 人）',
-      '➕ Amy 加入了（4 人）',
-    ]);
+    // The host's chat: the card, and one buzz.
+    expect(w.texts(ming)).toHaveLength(2);
     expect(w.pinned(amy)[0]).toContain('\n1 小明 🏠　2 阿華　3 小王\n4 you\n');
     // Every card is the same table: the host's shows all four too.
     expect(w.pinned(ming)[0]).toContain('\n1 你 🏠　2 阿華　3 小王\n4 Amy');
     expect(t.step).toBe(4); // one step per seat change
+  });
+
+  it('buzzes the host once, when enough have joined to start; again for the next game (20261225 Q6)', async () => {
+    const w = world({codes: ['4821'], games: [spyGame, toyGame] as GameDef[]});
+    const buzzes = () =>
+      w.transport
+        .messages(ming.id)
+        .filter((m) => m.message.text.startsWith('✅ 有'))
+        .map((m) => [m.message.text, m.message.silent ?? false]);
+    await w.say(ming, '/new 誰是臥底'); // four at least
+    for (const p of [hua, wang]) await w.say(p, '4821');
+    expect(buzzes()).toEqual([]);
+    await w.say(amy, '4821');
+    const one = ['✅ 有 4 人了，隨時可以開始！', false];
+    expect(buzzes()).toEqual([one]);
+    // Neither a fifth nor someone back after leaving buzzes again.
+    await w.say(ken, '4821');
+    for (const p of [ken, amy]) await w.say(p, '/leave');
+    await w.say(amy, '4821');
+    expect(buzzes()).toEqual([one]);
+    // Between games, the count starts again.
+    await w.say(ming, '/go');
+    await w.say(ming, '/end');
+    await w.tap(ming, '確定結束');
+    await w.say(amy, '/leave');
+    await w.say(ken, '4821');
+    expect(buzzes()).toEqual([one, one]);
   });
 
   it('refuses a code that is unknown, locked, mid-game or full', async () => {
@@ -241,7 +268,10 @@ describe('leaving', () => {
       [1, ming.id],
       [2, wang.id],
     ]);
-    expect(w.last(ming)).toBe('➖ 阿華 離開了（2 人）');
+    expect(w.transport.last(ming.id)?.message).toEqual({
+      text: '➖ 阿華 離開了（2 人）',
+      silent: true,
+    });
     expect(w.pinned(wang)[0]).toContain('\n1 小明 🏠　2 你\n');
     // Free to sit elsewhere now.
     await w.say(hua, '/new toy');

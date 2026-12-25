@@ -272,8 +272,6 @@ export function tableCopy(lang: Lang) {
     cancelled: () => t('已取消', 'Cancelled'),
 
     // --- joining, leaving, closing ---------------------------------------------------------------------------
-    joinedNotice: (name: string, count: number) =>
-      t(`➕ ${name} 加入了（${count} 人）`, `➕ ${name} joined (${count} players)`),
     /** The host's one buzz while friends join (20261225's Q6): there are enough of them now. */
     enoughPlayers: (count: number) =>
       t(`✅ 有 ${count} 人了，隨時可以開始！`, `✅ ${people(count)}: you can start any time!`),
