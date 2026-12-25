@@ -6,7 +6,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-Heading for `0.3.0` (opened 2026-12-25): every `package.json` reads `0.3.0` from here on; its scope is not chosen yet.
+Heading for `0.3.0` (opened 2026-12-25): every `package.json` reads `0.3.0` from here on. Its scope is an
+easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.md)).
 
 ### Added
 
@@ -17,9 +18,13 @@ Heading for `0.3.0` (opened 2026-12-25): every `package.json` reads `0.3.0` from
   this one; without it, both launchers say that nothing was checked and go on
   ([docs/deployment.md](docs/deployment.md#deploy)).
 - **The chat analysed, and a plan to make it easier** (`docs/chat-ux-analysis`): what a player gets today, measured on a
-  simulated phone; the game as one card that is always the last message; 🎮 換遊戲; shorter menus and words. Nothing in
-  the bot changes yet: it waits for the owner's seven answers
-  ([20261225_chat-ux](.tasks/analysis/20261225_chat-ux/00_overview.md)).
+  simulated phone; the game as one card that is always the last message; 🎮 換遊戲; shorter menus and words. The
+  owner took its seven recommendations ([20261225_chat-ux](.tasks/analysis/20261225_chat-ux/00_overview.md)).
+- **The card lab** (`feat/card-lab`, U0 of that plan): `scripts/dev/card-lab.ts` plays seven short scenes on the test bot,
+  in the owner's own chat, and counts whether buttons move and taps get lost while messages are edited. Nothing in the
+  bot changes. On the owner's iPhone and on Telegram Web the buttons never moved, so the design stays; the iPhone lost no
+  tap, and on the web 27 of 30 arrived
+  ([the record](.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)).
 
 ## [0.2.0] - 2026-12-25
 

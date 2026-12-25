@@ -465,6 +465,20 @@ rehearsed images; no migration and no env key since alpha.5. Prod's first 阿瓦
 six `avalon.steady` seats: 37 LLM answers, none failed, no move without its words, no line naming an AI seat during the
 assassination. **Still open:** a table of several people with AI players; and what `v0.1.0` left (above).
 
+## The `0.3.0` cycle (2026-12-25)
+
+An easier chat, asked for by the owner the day `v0.2.0` came out
+([the plan](../.tasks/analysis/20261225_chat-ux/05_implementation-plan.md), phases U0–U7).
+
+- **The analysis** (PR #97): today's chat measured in 110 simulated games; the game as one card that is always the last
+  message, the talk of an online game in one message above it; 🎮 換遊戲; shorter menus and words. Q1–Q7 decided the same
+  day, all as recommended.
+- **U0, the phone check** (`feat/card-lab`): the owner played seven scenes on their iPhone and on Telegram Web
+  ([record](../.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)). The buttons never moved on either, so the card
+  with the talk above it stays. The iPhone lost no tap; on the web 27 of 30 arrived, and whether the others were lost or
+  never made isn't known. New from it: the old card is deleted before the new one is sent, and Q8, how a new question
+  reaches a player who is looking at the chat.
+
 ## The test count
 
 Moved here from `docs/development.md` in N2: the number of tests at each step.
