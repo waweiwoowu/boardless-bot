@@ -153,7 +153,7 @@ fallback plays its turn ([0.2.0's 04 §9](../.tasks/analysis/20261103_restructur
 | `AI_THINK_MS` | `3000-9000` | An AI seat's move lands this long after it was asked for, at the least: `min-max` ms (0–60000, one number for both), drawn per move from the game's seed — never by role, so no role thinks longer. |
 | `AI_MAX_SEATS` | `12` | AI seats at open tables across the bot at most (1–500; Q70: low at first, one person against eleven at one Werewolf table). A host's `+1` past it is refused with a popup. |
 
-**Who sees 🤖 AI 玩家:** the host of an **online** table whose game has an AI profile offered here — one that lists
+**Who sees 🤖 on the lobby card:** the host of an **online** table whose game has an AI profile offered here — one that lists
 this `APP_ENV` in its `environments` (a profile on trial runs in dev or staging before prod). The bot asks the service
 for its profiles at boot and every 5 minutes after (30 s after a failure), and logs the list when it changes
 (`[ai] profiles: 3 offered here (spy.steady@2 …)`). **The owner's switch:** `/admin ai off` (or 🤖 關掉 AI 玩家 on

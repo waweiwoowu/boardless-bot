@@ -17,14 +17,12 @@ the election, counts the votes and announces every result, so nobody sits out to
 
 ## A game, step by step
 
-1. **Open a table:** `/new 狼人殺` (also `/new 狼人`, `wolf`, `werewolves`; or `/new` and tap 🐺 狼人殺; at a table that
-   is open already, 🎮 換遊戲). The lobby card shows the roles at its current size, the win condition, the sheriff, and
-   whether the house rules are the standard ones:
+1. **Open a table:** 🎲 開新桌 (or `/new`), 線上 or 面對面, 🐺 狼人殺; `/new 狼人殺` in one go (also `/new 狼人`, `wolf`,
+   `werewolves`); at a table that is open already, 🎮 換遊戲. The lobby card shows who sits where, the roles at its current
+   size and only the rules you changed (不同於預設：…); who wins when is on ⚙️:
    ```
-   角色（9 人）：預言家、女巫、獵人、平民×3｜狼人×3
-   勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
-   ⭐ 警長：第一天先選警長（公布昨晚死訊前）
-   📜 本桌規則：標準（/rules 看細節）
+   預言家、女巫、獵人、平民×3｜狼人×3
+   狼人殺光神職或平民就贏
    ```
 2. **Seats matter.** Speeches go round the table, so in person the host taps 🔀 座位 and taps everyone in clockwise
    order, or 🎲 隨機 for a random order (online, seats are shuffled at the start).
@@ -180,32 +178,35 @@ the election, counts the votes and announces every result, so nobody sits out to
 
 ## Settings (⚙️)
 
+A button that ends in `›` opens a page of its own; the others change with a tap. A new table starts with the rules of the
+last game of this kind you hosted to its end, online or in person as your last table was.
+
 | Setting | Values | Default |
 |---|---|---|
-| 角色 (roles) | 標準 (the setup for the count, below) · 自訂 — on its own menu (🎭 選擇角色 ›): the wolves (依人數, or 1–4, the special wolves included), each god in or out (the knight too), and 狼王 · 白狼王, each in place of a plain wolf; the rest are villagers | 標準 |
-| 📜 本桌規則 › (house rules) | the rules groups disagree on, below | standard |
-| 👻 上帝視角 (the dead see all) | 關 · 開 — the dead see every role in their 👁 | 開 online, 關 in person |
-| 🌙 夜晚大家都點 (everyone taps at night) | 開 · 關 — every living player gets the night prompt | 開 in person, 關 online |
-| 🌙 夜晚兩段 (the two-part night) | 開 · 關 — with 夜晚大家都點 on: three steps a night for everyone: a pick, then two more questions once the wolves decide (above) | 開 in person |
-| 🌙 夜晚最短 (shortest night) | ➖ / ➕: 10 · 20 · 30 · 45 · 60 · 90 秒, the middle button 關 (and back) — plus up to 10 s at random | 20 秒 in person, 關 online |
-| ⏱️ 時限 (timers) | 關 · 開 — each on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕** (one step; ➖ stops at the shortest time) and **不限時** on the middle button — pressed again, it gives back the time set before (that stage alone untimed; the host's ⏭️ still works): 夜晚 30 s–3 min, 發言 30 s–4 min, 投票 15 s–1 min 30 s, 遺言／技能 30 s–2 min. A timed prompt counts down its last 10 seconds (10, then every second from 5) | 開 online (1 min · 1 min 30 s · 45 s · 1 min), 關 in person |
+| 🎭 角色 › (roles) | 標準 (the setup for the count, below) · 自訂 — on the same page: the wolves (依人數, or 1–4, the special wolves included), each god in or out (the knight too), and 狼王 · 白狼王, each in place of a plain wolf; the rest are villagers | 標準 |
 | ⭐ 警長 (the sheriff) | 選 · 不選 | 選 |
+| 👻 上帝視角 (the dead see all) | 關 · 開 — the dead see every role in their 👁 | 開 online, 關 in person |
+| ⏱️ 時限 (timers) | 關 · 開 — each on the same page (⏱️ 時限 ›) with **➖ / ➕** (one step; ➖ stops at the shortest time) and **不限時** on the middle button — pressed again, it gives back the time set before (that stage alone untimed; the host's ⏭️ still works): 夜晚 30 s–3 min, 發言 30 s–4 min, 投票 15 s–1 min 30 s, 遺言技能 30 s–2 min. A timed prompt counts down its last 10 seconds (10, then every second from 5) | 開 online (1 min · 1 min 30 s · 45 s · 1 min), 關 in person |
+| 🌙 夜晚 › 夜晚大家都點 (everyone taps at night) | 開 · 關 — every living player gets the night prompt | 開 in person, 關 online |
+| 🌙 夜晚 › 夜晚兩段 (the two-part night) | 開 · 關 — with 夜晚大家都點 on: three steps a night for everyone: a pick, then two more questions once the wolves decide (above) | 開 in person |
+| 🌙 夜晚 › 夜晚最短 (shortest night) | ➖ / ➕: 10 · 20 · 30 · 45 · 60 · 90 秒, the middle button 關 (and back) — plus up to 10 s at random | 20 秒 in person, 關 online |
+| 📜 規則細節 › (the house rules) | the rules groups disagree on, below | standard |
 
 Switching 模式 (面對面 / 線上) keeps every setting the host changed and gives the others that mode's defaults (Q52: the
-timers come on for 線上, a house rule set before the switch stays). The **house rules** (📜 本桌規則 ›) start at the standard
+timers come on for 線上, a house rule set before the switch stays). The **house rules** (📜 規則細節 ›) start at the standard
 ones the owner accepted ([06 §3](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md)); the
-lobby card lists any the host changed:
+lobby card names those the host changed (four of them, then how many there are):
 
 | House rule | Values | Default |
 |---|---|---|
 | 勝利條件 (to win) | 屠邊 (every god or every villager out) · 屠城 (every good player out) | 屠邊 |
 | 女巫自救 (the witch saves herself) | 只有第一晚 · 不行 · 每晚都可以 | 只有第一晚 |
-| 解藥用完後看刀口 (the target, once the antidote is gone) | 看不到 · 看得到 | 看不到 |
+| 解藥後看刀口 (the target, once the antidote is gone) | 看不到 · 看得到 | 看不到 |
 | 同守同救 (guarded and saved) | 死亡 · 存活 — at 死亡, a player the guard protected **and** the witch saved on the same night dies (her own self-save too) | 死亡 |
-| 夜晚死者遺言 (last words at night) | 只有第一晚 · 每晚都有 · 都沒有 — the day's dead always have them (but a self-destruct, the white wolf king's take, a duel) | 只有第一晚 |
-| 狼人意見不同 (the wolves disagree) | 票多的刀 (the most picked; the last to confirm can't leave a tie — at a deadline a tie is no kill) · 不刀 (they must agree: a wolf confirms only what a packmate confirmed — at a deadline, no kill unless they did) | 票多的刀 |
+| 夜晚遺言 (last words at night) | 只有第一晚 · 每晚都有 · 都沒有 — the day's dead always have them (but a self-destruct, the white wolf king's take, a duel) | 只有第一晚 |
+| 狼人分歧 (the wolves disagree) | 票多的刀 (the most picked; the last to confirm can't leave a tie — at a deadline a tie is no kill) · 不刀 (they must agree: a wolf confirms only what a packmate confirmed — at a deadline, no kill unless they did) | 票多的刀 |
 | 放逐平票 (a tied exile vote) | PK 一次 · 沒人出局 | PK 一次 |
-| 翻牌的白痴 (a revealed idiot) | 不能再被放逐 · 可以再被放逐 | 不能再被放逐 |
+| 翻牌的白痴 (a revealed idiot) | 不再放逐 (can't be exiled again) · 可再放逐 | 不再放逐 |
 | 狼人自爆 (self-destruct) | 可以 · 不行 | 可以 |
 | 競選時自爆 (a self-destruct in the election) | 警徽流失 (no sheriff) · 延到隔天 (the election resumes the next day; a second loses the badge) — shown with the sheriff and self-destruct on | 警徽流失 |
 | 投給自己 (voting for yourself, in the exile vote and its PK) | 可以 · 不行 (your own seat isn't among your buttons) | 可以 |
