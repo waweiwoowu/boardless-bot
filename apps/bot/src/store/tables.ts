@@ -65,6 +65,14 @@ export class TableRepo {
     return this.byId.get(id);
   }
 
+  /** Whether this host's newest table, open or closed, was online or in person. Undefined before their first. */
+  lastMode(hostId: number): Mode | undefined {
+    return this.db
+      .prepare('SELECT mode FROM tables WHERE host_user_id = ? ORDER BY id DESC LIMIT 1')
+      .pluck()
+      .get(hostId) as Mode | undefined;
+  }
+
   /** The table using `code` now; a closed table's code is free again. */
   openByCode(code: string): TableRow | undefined {
     return this.byOpenCode.get(code);

@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {tableCopy} from '../src/tables/copy.js';
+import {startButtons} from '../src/tables/entry.js';
 import {carrySettings} from '../src/tables/service.js';
 import {decodeCallback} from '../src/transport/callback.js';
 import {lobby, PEOPLE, world} from './helpers/world.js';
@@ -7,7 +8,7 @@ import {lobby, PEOPLE, world} from './helpers/world.js';
 const {ming, hua, wang, amy, ken, owner} = PEOPLE;
 
 describe('/new', () => {
-  it('offers a game picker, then opens a lobby with the caller as host, its card pinned', async () => {
+  it('offers the games on a page, then opens a lobby with the caller as host, its card pinned', async () => {
     const w = world({codes: ['4821']});
     await w.say(ming, '/new');
     expect(w.last(ming)).toBe('🎲 開新桌：玩哪個？');
@@ -20,8 +21,8 @@ describe('/new', () => {
       host_user_id: ming.id,
       step: 1,
     });
-    // The picker is settled into the choice; the lobby card is pinned.
-    expect(w.texts(ming)[0]).toBe('🧪 多數決（測試）');
+    // The page goes; the lobby card is all there is, pinned.
+    expect(w.texts(ming)).toHaveLength(1);
     expect(w.pinned(ming)).toEqual([expect.stringMatching(/^🧪 多數決（測試）｜桌號 4821\n/)]);
     expect(w.store.audit.recent()[0]).toMatchObject({action: 'table_created', detail: '4821 toy'});
   });
@@ -132,14 +133,13 @@ describe('joining', () => {
     expect(w.last(ming)).toBe('你已經在牌桌 4821 了（/table 查看，/leave 離開）。');
   });
 
-  it('reads a bare code only as a join: other text gets a pointer to /help', async () => {
+  it('reads a bare code only as a join: other text gets how to join, and the start buttons', async () => {
     const w = world();
     await w.say(ming, 'hello');
     await w.say(ming, '12345');
-    expect(w.texts(ming)).toEqual([
-      '看不懂這句話喔。輸入 /help 看能做什麼，或直接輸入桌號加入牌桌。',
-      '看不懂這句話喔。輸入 /help 看能做什麼，或直接輸入桌號加入牌桌。',
-    ]);
+    const reply = '這句我看不懂。要加入朋友的牌桌，直接打 4 位數桌號。';
+    expect(w.texts(ming)).toEqual([reply, reply]);
+    expect(w.transport.last(ming.id)?.message.buttons).toEqual(startButtons('zh'));
   });
 });
 

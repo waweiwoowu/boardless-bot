@@ -204,7 +204,7 @@ describe('a table of Avalon', () => {
     expect(w.last(ming)).toContain('⚔️ 提名：2 號 阿華、4 號 Amy');
     // Only the leader can pick: someone else's typed numbers aren't for the game.
     await w.say(hua, '1 2');
-    expect(w.last(hua)).toBe('請用按鈕操作喔（/table 會把看板和按鈕再傳一次）。');
+    expect(w.last(hua)).toMatch(/^🗳️ 第 1 輪/); // the board and the vote again, at the bottom
     expect(w.store.games.events(w.runner.gameOf(table.id)!).map((e) => e.type)).toEqual([
       'Dealt',
       'TeamBuilding',

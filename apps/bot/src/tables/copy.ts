@@ -381,6 +381,9 @@ export function tableCopy(lang: Lang) {
     noGames: () => t('目前還沒有開放的遊戲，敬請期待！', 'No games are open yet. Coming soon!'),
     /** 🎲 開新桌's page: online or in person, and a button per game. */
     pickGame: () => t('🎲 開新桌：玩哪個？', '🎲 New table: which game?'),
+    newTableButton: () => t('🎲 開新桌', '🎲 New table'),
+    publicTablesButton: () => t('🌐 公開牌桌', '🌐 Public tables'),
+    howToButton: () => t('📖 怎麼玩', '📖 How to play'),
     rulesPick: () => t('📖 要看哪個遊戲的規則？', '📖 Which game’s rules?'),
     publicTables: () =>
       t(

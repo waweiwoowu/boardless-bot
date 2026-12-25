@@ -391,11 +391,11 @@ describe('a table of 狼人殺', () => {
       // Seat prey + 1 first, then on round the table (the dead seat left out).
       expect(speaker).toBe(bySeat[(prey + i) % 6]);
       if (i === 0) {
-        // Typing isn't a move any more (the owner's live check): the speech goes on, and the reply points at the
-        // buttons.
+        // Typing isn't a move any more (the owner's live check): the speech goes on, and its button comes back
+        // to the bottom.
         await w.say(speaker, speaker.lang === 'en' ? 'done' : '說完了');
         expect(speaking()).toBe(0);
-        expect(w.last(speaker)).toMatch(/請用按鈕操作|buttons/);
+        expect(w.last(speaker)).toMatch(/^🗣️ (輪到你發言|Your turn to speak)/);
       }
       await w.tap(speaker, speaker.lang === 'en' ? 'Done' : '結束發言');
     }

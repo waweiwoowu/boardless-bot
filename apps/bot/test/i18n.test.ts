@@ -90,11 +90,10 @@ describe('copy', () => {
   it('leaves nothing untranslated: English has no Chinese, and 繁體中文 has Chinese', () => {
     const cjk = /[㐀-鿿]/;
     const samples = (m: typeof zh): string[] => [
-      m.welcome(),
+      m.welcome(4),
       m.help(),
       m.unknownCommand(),
-      m.textFallback(),
-      m.textAtTable(),
+      m.textFallback(4),
       m.devUsage(),
       m.nonText(),
       m.buttonExpired(),

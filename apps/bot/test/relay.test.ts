@@ -40,12 +40,13 @@ describe('table talk (04 §8)', () => {
     expect(count(w, hua)).toBe(before);
   });
 
-  it('says nothing to the others at an in-person table: the sender gets the usual pointer', async () => {
+  it('says nothing to the others at an in-person table: the sender’s card comes back to the bottom', async () => {
     const w = await table(false);
     const others = count(w, ming);
     await w.say(hua, '大家好');
     expect(count(w, ming)).toBe(others);
-    expect(w.last(hua)).toMatch(/^請用按鈕操作喔/);
+    expect(w.last(hua)).toMatch(/^🧪 多數決（測試）｜桌號 4821\n/);
+    expect(w.pinned(hua)).toHaveLength(1);
   });
 
   it('relays at most one message a second per player', async () => {

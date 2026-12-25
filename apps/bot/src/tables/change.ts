@@ -159,12 +159,8 @@ export class GameChange {
     this.rt.menus.dropMenus(table.id);
     this.rt.menus.forgetUntimed(table.id);
     this.rt.menus.forgetTyping(hostId);
-    this.rt.service.refreshLobby(table.id, opts.fresh ? {fresh: hostId} : {});
-    if (opts.fresh && this.o.runner.outroHeld(table.id, hostId)) {
-      // Their review comes first, as its two ▶️ would bring it; then the card.
-      this.o.runner.outroReady(table.id, hostId, 'result');
-      this.o.runner.outroReady(table.id, hostId, 'review');
-    }
+    if (opts.fresh) this.rt.service.bringCard(table.id, hostId);
+    else this.rt.service.refreshLobby(table.id);
     return done;
   }
 

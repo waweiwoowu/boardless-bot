@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto';
-import type {GameDef, Lang} from '@boardless/engine';
+import type {GameDef, Lang, UiButton} from '@boardless/engine';
 import type {Caller} from '../app/caller.js';
 import {langFor} from '../copy/i18n.js';
 import type {TableRow} from '../store/tables.js';
@@ -7,6 +7,7 @@ import type {SeatRow} from '../store/seats.js';
 import type {UserRow} from '../store/users.js';
 import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
+import {startButtons} from './entry.js';
 import type {Ratings} from '../words/ratings.js';
 import type {GameChange} from './change.js';
 import type {HostPowers} from './host.js';
@@ -35,7 +36,7 @@ function cryptoShuffle<T>(items: readonly T[]): T[] {
 /** What the parts call back on the facade ({@link TableService}). */
 export type Facade = Pick<
   TableService,
-  'isPreparing' | 'redraw' | 'refreshLobby' | 'remove' | 'start'
+  'bringCard' | 'isPreparing' | 'redraw' | 'refreshLobby' | 'remove' | 'start'
 >;
 
 /**
@@ -67,8 +68,13 @@ export class TableParts {
     return this.o.scheduler.now();
   }
 
-  reply(caller: Caller, text: string): void {
-    this.o.outbox.send(caller.user.telegram_id, {text});
+  reply(caller: Caller, text: string, buttons?: UiButton[][]): void {
+    this.o.outbox.send(caller.user.telegram_id, {text, ...(buttons ? {buttons} : {})});
+  }
+
+  /** What someone without a table is told when they ask for theirs, with the way to one under it. */
+  notSeated(caller: Caller): void {
+    this.reply(caller, tableCopy(caller.lang).notSeated(), startButtons(caller.lang));
   }
 
   isHost(caller: Caller, table: TableRow): boolean {

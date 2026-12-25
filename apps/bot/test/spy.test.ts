@@ -85,7 +85,7 @@ describe('誰是臥底 through the core (P6a)', () => {
     const {w, gameId, deal, bySeat} = await started();
     // In person, typing is no description: people talk out loud.
     await w.say(hua, '我的詞是一種飲料');
-    expect(w.last(hua)).toBe('請用按鈕操作喔（/table 會把看板和按鈕再傳一次）。');
+    expect(w.last(hua)).toMatch(/^🕵️ 誰是臥底｜桌號 4821\n\n第 1 輪｜🗣️ 描述中/); // the board again
     for (let i = 0; i < 6; i++) {
       const who = speaker(w, gameId, bySeat)!;
       const turn = w

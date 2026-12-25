@@ -21,6 +21,7 @@ import type {WordPairs} from '../words/pairs.js';
 import {Ratings} from '../words/ratings.js';
 import {GameChange} from './change.js';
 import {tableCopy} from './copy.js';
+import {newTableButtons, pickedMode} from './entry.js';
 import {HostPowers} from './host.js';
 import {lobbyCard, settingsIssues, settingsSummary} from './lobby.js';
 import {Menus} from './menus.js';
@@ -149,7 +150,7 @@ export class TableService {
   }
 
   /**
-   * `/new [game]`: a game picker without a name; otherwise a new lobby with the caller as host. The host of an open table
+   * `/new [game]`: 🎲 開新桌's page without a name; otherwise a new lobby with the caller as host. The host of an open table
    * is asked instead, between games: another game at that table, or that one closed and another opened (20261225's
    * 04 §1). One table per user holds either way.
    */
@@ -164,8 +165,8 @@ export class TableService {
     const game = name ? this.o.games.resolve(name) : undefined;
     if (name && !game) this.rt.reply(caller, copy.unknownGame(name));
     if (seated) return this.rt.change.ask(caller, seated.table, game);
-    if (!game) return this.rt.menus.picker(caller);
-    this.create(caller, game);
+    if (game) this.create(caller, game);
+    else this.rt.menus.picker(caller);
   }
 
   /** Whether this is the host's own table with no game on: they may change its game, or close it for another. */
@@ -220,19 +221,24 @@ export class TableService {
   /** `/table`: the lobby card again, or during a game the board and the open prompts, at the bottom. */
   table(caller: Caller): void {
     const seated = this.rt.seated(caller.user);
-    if (!seated) return this.rt.reply(caller, tableCopy(caller.lang).notSeated());
+    if (!seated) return this.rt.notSeated(caller);
     if (seated.table.status === 'playing') {
       this.o.runner.resend(seated.table.id, caller.user.telegram_id);
       return;
     }
-    this.refreshLobby(seated.table.id, {fresh: caller.user.telegram_id});
+    this.bringCard(seated.table.id, caller.user.telegram_id);
+  }
+
+  /** 📖 怎麼玩 (`/help`). */
+  howTo(caller: Caller): void {
+    this.rt.menus.howTo(caller);
   }
 
   /** `/leave`: straight away in a lobby; during a game, after a confirmation (04 §9). */
   leave(caller: Caller): void {
     const copy = tableCopy(caller.lang);
     const seated = this.rt.seated(caller.user);
-    if (!seated) return this.rt.reply(caller, copy.notSeated());
+    if (!seated) return this.rt.notSeated(caller);
     if (seated.table.status === 'playing') {
       return this.rt.confirm(
         caller,
@@ -310,7 +316,7 @@ export class TableService {
   role(caller: Caller): void {
     const copy = tableCopy(caller.lang);
     const seated = this.rt.seated(caller.user);
-    if (!seated) return this.rt.reply(caller, copy.notSeated());
+    if (!seated) return this.rt.notSeated(caller);
     if (!this.o.runner.role(seated.table.id, caller.user.telegram_id)) {
       this.rt.reply(caller, copy.noGameNow());
     }
@@ -320,7 +326,7 @@ export class TableService {
   history(caller: Caller): void {
     const copy = tableCopy(caller.lang);
     const seated = this.rt.seated(caller.user);
-    if (!seated) return this.rt.reply(caller, copy.notSeated());
+    if (!seated) return this.rt.notSeated(caller);
     if (!this.o.runner.history(seated.table.id, caller.user.telegram_id, caller.lang)) {
       this.rt.reply(caller, copy.noHistory());
     }
@@ -329,7 +335,7 @@ export class TableService {
   /** `/go`: the typed fallback for ▶️ (start, or rematch at a finished table). */
   go(caller: Caller): void {
     const seated = this.rt.seated(caller.user);
-    if (!seated) return this.rt.reply(caller, tableCopy(caller.lang).notSeated());
+    if (!seated) return this.rt.notSeated(caller);
     const problem = this.start(caller, seated);
     if (problem) this.rt.reply(caller, problem);
   }
@@ -338,7 +344,7 @@ export class TableService {
   end(caller: Caller): void {
     const copy = tableCopy(caller.lang);
     const seated = this.rt.seated(caller.user);
-    if (!seated) return this.rt.reply(caller, copy.notSeated());
+    if (!seated) return this.rt.notSeated(caller);
     if (!this.rt.isHost(caller, seated.table)) return this.rt.reply(caller, copy.hostOnly());
     if (seated.table.status === 'playing') {
       return this.rt.confirm(
@@ -362,7 +368,7 @@ export class TableService {
   kick(caller: Caller, arg: string): void {
     const copy = tableCopy(caller.lang);
     const seated = this.rt.seated(caller.user);
-    if (!seated) return this.rt.reply(caller, copy.notSeated());
+    if (!seated) return this.rt.notSeated(caller);
     const problem = this.rt.host.kickSeat(caller, seated, Number(arg.normalize('NFKC').trim()));
     if (problem) this.rt.reply(caller, problem);
   }
@@ -370,7 +376,7 @@ export class TableService {
   // --- buttons ---------------------------------------------------------------------------------------------------
 
   /**
-   * A press on one of the bot's own buttons: the game picker (`n:`), the rules picker (`r:`), a public table from
+   * A press on one of the bot's own buttons: 🎲 開新桌's page (`n:`), the rules picker (`r:`), a public table from
    * `/join`'s list (`j:`), or a table/host action (`h:`).
    */
   press(caller: Caller, cb: CallbackData, messageId?: number): Answer {
@@ -401,21 +407,24 @@ export class TableService {
       return {};
     }
     if (cb.ns === 'n') {
+      const mode = pickedMode(cb.step);
+      if (cb.arg === '' && mode && messageId !== undefined) {
+        this.rt.menus.pickerMode(caller, mode, messageId);
+        return {};
+      }
       const game = this.o.games.get(cb.arg);
       if (!game) return expired;
       const seated = this.rt.seated(caller.user);
       if (seated && this.hostsBetweenGames(caller, seated)) {
-        // A picker from before this table: `/new` with that game.
+        // A page from before this table: `/new` with that game.
         this.newTable(caller, game.module.id);
         return {};
       }
       if (seated) return {text: copy.alreadySeated(seated.table.code), alert: true};
-      if (messageId !== undefined) {
-        this.o.outbox.edit(caller.user.telegram_id, messageId, {
-          text: `${game.ui.icon} ${game.ui.name(caller.lang)}`,
-        });
+      if (this.create(caller, game, mode) && messageId !== undefined) {
+        // The table's card says it all: the page it came from goes.
+        this.o.outbox.delete(caller.user.telegram_id, messageId);
       }
-      this.create(caller, game);
       return {};
     }
     const seated = this.rt.seated(caller.user);
@@ -702,13 +711,17 @@ export class TableService {
 
   // --- internals ------------------------------------------------------------------------------------------------
 
-  private create(caller: Caller, game: GameDef): void {
-    // A picker answered after the owner paused new tables.
-    if (this.paused) return this.rt.reply(caller, tableCopy(caller.lang).maintenance());
+  /** Open a table: `picked` is the mode chosen on 🎲's page, else the host's last. False when none can be opened now. */
+  private create(caller: Caller, game: GameDef, picked?: Mode): boolean {
+    // 🎲's page answered after the owner paused new tables.
+    if (this.paused) {
+      this.rt.reply(caller, tableCopy(caller.lang).maintenance());
+      return false;
+    }
     const {store} = this.o;
     const id = caller.user.telegram_id;
     const now = this.rt.now();
-    const mode: Mode = 'in_person';
+    const mode: Mode = picked ?? this.rt.menus.lastMode(caller);
     const settings = game.module.settings.defaults(1, mode);
     const code = this.allocateCode();
     const table = store.transaction(() => {
@@ -732,6 +745,7 @@ export class TableService {
     });
     this.o.log(`[table] ${code} created by ${id}: ${game.module.id}`);
     this.refreshLobby(table.id, {fresh: id});
+    return true;
   }
 
   /** A free table code: random tries first, then a scan from a random start (the space is never full in practice). */
@@ -750,6 +764,17 @@ export class TableService {
       if (!taken.has(code)) return code;
     }
     throw new Error(`no free ${digits}-digit table code`);
+  }
+
+  /**
+   * A chat's card at the bottom again, between games. Still on the last result, that chat gets its review first, as its
+   * two ▶️ would bring it, then the card: whoever asks for the table never gets silence.
+   */
+  bringCard(tableId: number, chatId: number): void {
+    this.refreshLobby(tableId, {fresh: chatId});
+    if (!this.o.runner.outroHeld(tableId, chatId)) return;
+    this.o.runner.outroReady(tableId, chatId, 'result');
+    this.o.runner.outroReady(tableId, chatId, 'review');
   }
 
   /** Redraw what a table shows: the lobby cards, or the boards during a game. */
@@ -1005,6 +1030,7 @@ export class TableService {
       });
       this.o.outbox.send(userId, {
         text: how === 'kicked' ? copy.youWereRemoved(table.code) : copy.youLeft(table.code),
+        buttons: newTableButtons(lang),
       });
     }
     const humans = store.seats
@@ -1080,7 +1106,11 @@ export class TableService {
         lobby: {text: notice},
         prompt: {text: copy.promptClosed()},
       });
-      this.o.outbox.send(a.chatId, {text: notice, silent: true});
+      this.o.outbox.send(a.chatId, {
+        text: notice,
+        silent: true,
+        buttons: newTableButtons(a.lang),
+      });
     }
   }
 }
