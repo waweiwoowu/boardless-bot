@@ -23,6 +23,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │                 close, the idle sweep, the presses, /role and 📜 (the record)
   │    shared.ts      the shared context the parts get (TableParts): seated, settingsOf, confirm, the shuffle
   │    menus.ts       the host's menus (settings, steppers, typed settings, seats) and the pickers (games, rules, public)
+  │    change.ts      🎮 換遊戲: another game at the same table — the rules it gets, who gives way
   │    host.ts        👢 kick, 👑 transfer and claim, 🔔, ⏭️'s grace     talk.ts   table talk     names.ts  /name, ✏️
   │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
   ├─ runtime/       GameRunner (runner.ts): the facade — start, dispatch, presses, typed moves, the host's controls

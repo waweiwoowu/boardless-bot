@@ -14,6 +14,8 @@ export type LobbyView =
   | {kind: 'player'; seat: number}
   /** 🏁 結束牌桌's question, asked on the card itself (the owner's check, 2026-10-11: a new message went unseen). */
   | {kind: 'close'}
+  /** 🎮 換遊戲 (20261225's 04 §1): the other games, a button each. */
+  | {kind: 'game'}
   /** The owner's 🧪 dev menu (16, dev only), on their own card whether or not they host. */
   | {kind: 'dev'}
   /** The host's 🤖 AI 玩家 menu (N6b, 04 §10): a +1 per AI profile, and the owner's 🎲 in dev. */
@@ -62,10 +64,17 @@ export interface LobbyCardInput {
   view: LobbyView;
   /** `https://t.me/<bot>?start=join_<code>`, once the bot knows its username. */
   inviteLink: string | undefined;
-  /** At a finished table: how the last game ended. */
-  lastGame: string | undefined;
+  /**
+   * At a finished table: how the last game ended — and its name, when the table has changed to another game since (🎮):
+   * ▶️ then starts a game instead of another round, and the record is the last game's.
+   */
+  lastGame: {result: string; name?: string} | undefined;
   /** At a finished table: whether its last game has a record to show (📜 本局紀錄). */
   history?: boolean;
+  /** The host's 🎮: the games this table could change to. Absent for everyone else, or with no other game. */
+  games?: Array<{id: string; label: string}>;
+  /** What the last change of game did to the seats (🎮), until they change again. */
+  notes?: string[];
   /** The host has gone quiet: the reader (not the host) may take over (👑 接手房主, 04 §9). */
   claim?: boolean;
   /** The owner's own card with the dev tools on (16): 🧪, and what they have set. Absent for everyone else. */
@@ -148,6 +157,8 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
   const {table, infos} = ctx;
   const {min, max} = game.module.players;
   const hostName = infos.find((s) => s.host)?.name ?? '?';
+  // The table plays another game than its last one (🎮).
+  const changed = input.lastGame?.name !== undefined;
   const lines = [
     copy.title(game.ui.icon, game.ui.name(lang), table.code),
     copy.hostAndMode(hostName, table.mode),
@@ -160,8 +171,11 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     settingsSummary(game, settings, lang, capabilities),
     // What the settings come to at this many players (Avalon: the roles and the team sizes).
     ...(game.ui.lobby?.(settings, infos.length, lang) ?? []),
+    // People don't leave with a change of game (🎮): the table waits until the new one can seat them all.
+    ...(infos.length > max ? [copy.issue(copy.tooMany(infos.length, max))] : []),
     ...settingsIssues(game, settings, infos.length, table.mode, lang).map((i) => copy.issue(i)),
     ...(input.issues ?? []).map((i) => copy.issue(i)),
+    ...(input.notes ?? []),
   ];
   if (input.preparing) lines.push(copy.preparingLine());
   if (table.locked) lines.push(copy.locked());
@@ -169,7 +183,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
   if (table.mode === 'online') lines.push(copy.onlineTalk());
   // Saying it (Q69): what is typed here reaches the AI service too.
   if (table.mode === 'online' && ctx.ai.length > 0) lines.push(copy.aiReadsTalk());
-  if (input.lastGame) lines.push(copy.lastGame(input.lastGame));
+  if (input.lastGame) lines.push(copy.lastGame(input.lastGame.result, input.lastGame.name));
   if (input.rating) lines.push(copy.rateLine(input.rating.words));
   // The owner's dev tools (16): what the next deal gives them, said wherever they look at the table.
   const dev = input.dev;
@@ -184,7 +198,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
   }
   if (host) lines.push(copy.invite(table.code));
   else if (me !== undefined)
-    lines.push(table.status === 'finished' ? copy.finishedWaiting() : copy.waiting(me));
+    lines.push(table.status === 'finished' && !changed ? copy.finishedWaiting() : copy.waiting(me));
 
   const data = (arg: string): string =>
     encodeCallback({ns: 'h', code: table.code, step: table.step, arg});
@@ -208,7 +222,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     : [];
 
   // After a game: its record (📜 本局紀錄), for everyone at the table.
-  const history = input.history ? [btn(copy.historyButton(), 'hist')] : [];
+  const history = input.history ? [btn(copy.historyButton(changed), 'hist')] : [];
   // 誰是臥底's pair, rated by those who played it (07 §5.5): the game's id rides in the step, answered by state.
   const rating = input.rating;
   const rateRow: UiButton[][] = rating
@@ -236,7 +250,11 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     label,
     data: encodeCallback({ns: 'ai', code: table.code, step: table.step, arg}),
   });
-  const aiRow = input.ai ? [[aiBtn(copy.aiButton(), 'menu')]] : [];
+  // Under ▶️: another game (🎮), and who fills the seats (🤖).
+  const gameRow = [
+    ...(input.games?.length ? [btn(copy.changeGameButton(), 'mg')] : []),
+    ...(input.ai ? [aiBtn(copy.aiButton(), 'menu')] : []),
+  ];
 
   if (dev && view.kind === 'dev') {
     lines.push(
@@ -436,6 +454,18 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
         ],
       };
     }
+    case 'game': {
+      // Short on purpose (04 §1): the question, what stays, the games — not the whole lobby above them.
+      if (!input.games?.length) break;
+      return {
+        text: copy.changeGameMenu(),
+        silent: true,
+        buttons: [
+          ...fitted(input.games.map((g) => btn(g.label, `to_${g.id}`))),
+          [btn(copy.backButton(), 'mm')],
+        ],
+      };
+    }
     case 'dev':
       // Drawn above for the owner's card; anyone else's (the dev tools off) gets the main card.
       break;
@@ -462,14 +492,14 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
         btn(copy.playersButton(), 'mp'),
       ],
       [
-        table.status === 'finished'
+        table.status === 'finished' && !changed
           ? btn(copy.againButton(count), 'go', 'success')
           : btn(copy.startButton(count), 'go', 'success'),
         ...history,
       ],
+      ...(gameRow.length ? [gameRow] : []),
       ...rateRow,
       ...(invite.length ? [invite] : []),
-      ...aiRow,
       [
         table.public ? btn(copy.privateButton(), 'priv') : btn(copy.publicButton(), 'pub'),
         table.locked ? btn(copy.unlockButton(), 'unlock') : btn(copy.lockButton(), 'lock'),

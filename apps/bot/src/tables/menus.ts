@@ -15,7 +15,8 @@ const PUBLIC_LIST_MAX = 8;
 
 /**
  * The host's menus on the lobby card (04 §4): the settings (toggles, steppers with 不限時, groups, typed settings), the
- * seats' clockwise arrangement, the players; and the pickers sent as messages — the games, the rules, the public tables.
+ * seats' clockwise arrangement, the players, 🎮's page; and the pickers sent as messages — the games, the rules, the
+ * public tables.
  */
 export class Menus {
   constructor(private readonly rt: TableParts) {}
@@ -128,6 +129,12 @@ export class Menus {
       return show(this.views.get(key) ?? {kind: 'main'});
     }
     if (arg === 'mm') return show({kind: 'main'});
+    // 🎮 換遊戲 (20261225's 04 §1): the other games on the host's card, then the change itself.
+    if (arg === 'mg') return show({kind: 'game'});
+    if (arg.startsWith('to_')) {
+      const to = this.o.games.get(arg.slice(3));
+      return to && this.rt.change.to(caller, table, to);
+    }
     if (arg === 'ms') return show({kind: 'settings'});
     if (arg === 'ma') return show({kind: 'seats', order: []});
     if (arg === 'mp') return show({kind: 'players'});

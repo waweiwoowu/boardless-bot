@@ -8,6 +8,7 @@ import type {UserRow} from '../store/users.js';
 import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
 import type {Ratings} from '../words/ratings.js';
+import type {GameChange} from './change.js';
 import type {HostPowers} from './host.js';
 import type {AiLobby} from '../ai/lobby.js';
 import type {DevLobby} from '../dev/lobby.js';
@@ -32,7 +33,10 @@ function cryptoShuffle<T>(items: readonly T[]): T[] {
 }
 
 /** What the parts call back on the facade ({@link TableService}). */
-export type Facade = Pick<TableService, 'redraw' | 'refreshLobby' | 'remove' | 'start'>;
+export type Facade = Pick<
+  TableService,
+  'isPreparing' | 'redraw' | 'refreshLobby' | 'remove' | 'start'
+>;
 
 /**
  * The table service's shared context (05 §4, N4): the options and the helpers every part uses. The facade
@@ -45,6 +49,7 @@ export class TableParts {
   ratings!: Ratings;
   host!: HostPowers;
   menus!: Menus;
+  change!: GameChange;
   devLobby!: DevLobby;
   aiLobby!: AiLobby;
 
@@ -84,14 +89,19 @@ export class TableParts {
     return {table, seat};
   }
 
-  settingsOf(table: TableRow, game: GameDef): Record<string, unknown> {
+  /** Settings as stored, a table's or a past game's, read by the game's schema. */
+  parseSettings(game: GameDef, json: string): Record<string, unknown> {
     let stored: unknown = {};
     try {
-      stored = JSON.parse(table.settings_json);
+      stored = JSON.parse(json);
     } catch {
       // A broken value falls back to the defaults, like any value the schema doesn't know.
     }
-    const settings = {...game.module.settings.schema.parse(stored)} as Record<string, unknown>;
+    return {...game.module.settings.schema.parse(stored)} as Record<string, unknown>;
+  }
+
+  settingsOf(table: TableRow, game: GameDef): Record<string, unknown> {
+    const settings = this.parseSettings(game, table.settings_json);
     // A field this bot can't offer (its `needs`: 誰是臥底's theme without the LLMs) is read as its default: set while the
     // LLMs were configured, it does nothing now, and the card doesn't say it does.
     const unmet = game.module.settings.fields.filter(

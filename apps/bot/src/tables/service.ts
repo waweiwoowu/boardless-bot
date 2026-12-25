@@ -19,6 +19,7 @@ import type {CallbackData} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
 import type {WordPairs} from '../words/pairs.js';
 import {Ratings} from '../words/ratings.js';
+import {GameChange, gameLabel} from './change.js';
 import {tableCopy} from './copy.js';
 import {HostPowers} from './host.js';
 import {lobbyCard, settingsIssues, settingsSummary} from './lobby.js';
@@ -78,8 +79,9 @@ export interface TableServiceOptions {
  *
  * This class is the facade: tables, joins, leaving, the start and its preparation, the end, closing, the sweep, the
  * presses and the runner's hooks. The rest is in its parts (05 §4, N4), built here around one shared context
- * ({@link TableParts}): `menus.ts` (the host's menus and the pickers), `host.ts` (kick, transfer, claim, 🔔, ⏭️),
- * `talk.ts`, `names.ts`, and outside `tables/` `dev/lobby.ts` and `words/ratings.ts`.
+ * ({@link TableParts}): `menus.ts` (the host's menus and the pickers), `change.ts` (🎮: another game at the same
+ * table), `host.ts` (kick, transfer, claim, 🔔, ⏭️), `talk.ts`, `names.ts`, and outside `tables/` `dev/lobby.ts` and
+ * `words/ratings.ts`.
  */
 export class TableService {
   /** Tables whose start waits for its content (6b: a custom theme's batch from the LLMs), in memory. */
@@ -98,6 +100,7 @@ export class TableService {
     this.rt.ratings = new Ratings(this.rt);
     this.rt.host = new HostPowers(this.rt);
     this.rt.menus = new Menus(this.rt);
+    this.rt.change = new GameChange(this.rt);
     this.rt.devLobby = new DevLobby(this.rt);
     this.rt.aiLobby = new AiLobby(this.rt);
     this.code = o.code ?? ((digits) => String(randomInt(10 ** (digits - 1), 10 ** digits)));
@@ -129,6 +132,11 @@ export class TableService {
 
   isPaused(): boolean {
     return this.paused;
+  }
+
+  /** Whether a table's start waits for its content (6b: a custom theme's batch): the game is about to begin. */
+  isPreparing(tableId: number): boolean {
+    return this.preparing.has(tableId);
   }
 
   /** The owner's /admin end: close a table by its code (its game ends), audited. False when there is none. */
@@ -731,14 +739,16 @@ export class TableService {
     if (!game) return;
     const settings = this.rt.settingsOf(table, game);
     const latest = this.o.store.games.latestOfTable(tableId);
-    const history =
-      table.status === 'finished' && game.ui.history !== undefined && latest !== undefined;
+    // The last game is drawn as the game it was: the table may play another one by now (🎮).
+    const lastDef = latest && this.o.games.get(latest.game_type);
+    const history = table.status === 'finished' && lastDef?.ui.history !== undefined;
+    const others = this.rt.change.others(table);
     // 誰是臥底's pair of the last game, for whoever played it to rate (07 §5.5).
     const pair =
       table.status === 'finished' && latest?.status === 'finished'
         ? this.o.words?.pairOf(latest.id)
         : undefined;
-    const played = new Set(
+    const raters = new Set(
       pair && latest ? this.o.store.games.players(latest.id).map((p) => p.user_id) : [],
     );
     for (const a of ctx.audience) {
@@ -750,6 +760,8 @@ export class TableService {
       // The host's 🤖 menu (N6b): AI players at an online table, the owner's fake players in dev.
       const ai = a.host ? this.rt.aiLobby.card(table, game, a.chatId, a.lang) : undefined;
       const issues = this.rt.aiLobby.issues(table, ctx.seats, a.lang);
+      const notes = this.rt.change.notes(table, game, a.lang);
+      const result = table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined;
       const card = lobbyCard({
         ctx,
         game,
@@ -762,14 +774,21 @@ export class TableService {
         ...(dev ? {dev} : {}),
         ...(ai ? {ai} : {}),
         ...(issues.length ? {issues} : {}),
+        ...(notes.length ? {notes} : {}),
+        ...(a.host && others.length
+          ? {games: others.map((g) => ({id: g.module.id, label: gameLabel(g, a.lang)}))}
+          : {}),
         ...(this.o.capabilities ? {capabilities: this.o.capabilities} : {}),
         // The start waits for its content (6b: a custom theme's batch): every card says so.
         ...(this.preparing.has(tableId) ? {preparing: true} : {}),
         inviteLink: this.inviteLink(table.code),
-        lastGame: table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined,
+        lastGame:
+          result === undefined
+            ? undefined
+            : {result, ...(lastDef && lastDef !== game ? {name: lastDef.ui.name(a.lang)} : {})},
         history,
         claim: !a.host && hostIdle(ctx.hostSeenAt, this.rt.now()),
-        ...(pair && latest && played.has(a.chatId)
+        ...(pair && latest && raters.has(a.chatId)
           ? {
               rating: {
                 gameId: latest.id,
@@ -1014,6 +1033,7 @@ export class TableService {
     });
     this.rt.menus.dropMenus(table.id);
     this.rt.menus.forgetUntimed(table.id);
+    this.rt.change.forget(table.id);
     this.o.log(`[table] ${table.code} closed: ${reason}`);
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);
