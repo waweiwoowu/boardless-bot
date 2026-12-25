@@ -4,7 +4,9 @@ How 誰是臥底 plays on Boardless — for whoever hosts a table, and for the o
 rules in their own chat with `/rules 誰是臥底` (繁體中文, or English on an English phone); this page is the same game
 seen from the outside. Design and rationale:
 [07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md). **P6a** (2026-10-14): the
-static word list; **P6b** (2026-10-17): more pairs from the owner's local LLMs, and custom themes (*The words*, below).
+static word list; **P6b** (2026-10-17): more pairs from the owner's local LLMs, and custom themes (*The words*, below);
+**0.3.0's U3** (2026-12-25): the whole game on one card
+([20261225](../../.tasks/analysis/20261225_chat-ux/03_the-card.md)).
 
 ## The game in one paragraph
 
@@ -28,28 +30,54 @@ side — the 白板 is on it — wins if one of them is still in when only three
 4. **The deal.** The bot draws a word pair (below: *The words*) and every chat gets the same card, **🔤 你的詞：按下面的
    「👁 看身分」** — your word is in the **popup** that closes on OK, never in a message (a tapped spoiler stays open on
    a phone). The 白板's popup says "⬜ 你是白板：你沒有詞"; a civilian's and a spy's look alike but for the word. The card
-   comes alone first: read it, then **▶️ 看好了，繼續** (or wait 20 seconds) and the **pinned board** follows.
-5. **Describing, in person:** the board shows the speaking order (from a random player, clockwise — never the 白板 in
-   round 1) with 🗣️ on the speaker and ✓ on those done. The speaker gets **🗣️ 輪到你描述**: say one sentence out
-   loud — about your word, without saying it — and tap **✅ 說完了**. (The prompt has 👁 too, to check your word.)
+   comes alone first: read it, then **▶️ 看好了，繼續** (or wait 20 seconds) and the game's own card follows (below).
+5. **Describing, in person:** clockwise from a random player, never the 白板 in round 1. The card says who speaks (🗣️)
+   and who has spoken (✓). The speaker's reads **🗣️ 輪到你描述｜第 1 輪 2/6**: say one sentence out loud — about your
+   word, without saying it — and tap **✅ 說完了**.
 6. **Describing, online:** the speaker's next message **is** the description — typed, at most 100 characters, without
-   the word ("描述不能包含你的詞：換個說法再送出" sends it back). It goes to everyone in the round's section (below) and
-   is kept with the game; **⏭️ 跳過** says nothing ("（未發言）"). Nobody else can talk during the round ("💬 現在不能聊
-   天").
-7. **The vote:** every living player gets **🗳️ 第 N 輪投票** — a button per other player and 🙅 棄票, then **✅ 確定**
-   (green once there is a pick; a pick can change until then; you can't vote for yourself). The board shows who has
-   confirmed (✅), never how. The last ✅ reveals the votes, seat by seat.
-8. **Out:** the most voted is out, and the table is told their side — 🙂 平民, 🕵️ 臥底 or ⬜ 白板 (a house rule can keep
-   it hidden until the end) — with how many of the spies' side are left. **A tie** goes to one **PK**: the tied
-   describe again (⚖️) and the others vote; a second tie — or no votes — and nobody is out this round.
+   the word ("描述不能包含你的詞：換個說法再送出" sends it back). It appears beside their name on everyone's card and is
+   kept with the game; **⏭️ 跳過** says nothing ("（跳過）"). Nobody else can talk during the round ("💬 現在不能聊天").
+7. **The vote:** the card turns into **🗳️ 投票：誰是臥底？** — online with what everyone said — and has a button per other
+   player and 🙅 棄票, then **✅ 確定** (green once there is a pick; a pick can change until then; you can't vote for
+   yourself). It says who is still missing ("等 5、6 號", or how many), never how anyone voted. The last ✅ reveals the
+   votes.
+8. **Out:** the most voted is out, and the table is told their side — 平民, 臥底 or 白板 (a house rule can keep it hidden
+   until the end). The next round's card has it on top, with who voted for whom: "上一票：4 大雄 出局（平民）" and
+   "4（1、2）　2（6）". **A tie** goes to one **PK**: the tied describe again (⚖️) and the others vote; a second tie — or no
+   votes — and nobody is out this round.
 9. **The end:** the winner and **both words** ("🔤 平民的詞：牛奶｜臥底的詞：豆漿"), then each player's ▶️ 看復盤 (every
    side, each round's exit, a highlight or two), ▶️ 繼續, and the post-game card — where **everyone who played rates
    the pair 👍 好玩 or 👎 不好玩**.
 
-**The round's section** (📊 第 N 輪) is one message, edited in place: online each description as it is typed, then the
-vote seat by seat, the PK, who is out and their side; in person the vote onwards (the descriptions were said out loud).
-It **moves to the bottom** of every chat at each new description or vote — news to read without a message more — and
-its 📜 本局紀錄 turns it into the whole game's record.
+## The card
+
+From the first description to the last vote each player has **one message to look at, always the last one in the chat**.
+A vote, online:
+
+```
+🗳️ 投票：誰是臥底？｜第 1 輪
+
+1 Nova：很多人喜歡
+2 大雄：跟生活很有關係
+3 小美：有很多種
+4 阿福：大家應該都看過
+5 阿華：橘色的，兔子很愛
+6 你：煮湯常常會放
+
+等 5、6 號　⏰ 12:01:05
+[1 Nova] [2 大雄] [3 小美]
+[4 阿福] [5 阿華] [🙅 棄票]
+[✅ 確定]
+[👁 身分] [📜 紀錄] [⋯]
+```
+
+- **👁 身分** is your word, in the popup. **📜 紀錄** shows every round so far in place of the table, your buttons staying
+  where they are; again closes it. **⋯** has 📖 規則 and 🚪 離開, and for the host 🔔 提醒, ⏭️ 跳過等待 and 🏁 結束本局. What
+  those ask, they ask on the card.
+- **A new question buzzes:** the old card goes and a new one comes. Online, if you tapped or typed in the last 30 seconds,
+  the card just turns into the question, without a buzz. Everything else changes it in place, without a sound.
+- **What you type at the table disappears**, commands too, so that nothing pushes the card away. Online it shows up on the
+  card (your description) or in the one message above it (the talk).
 
 ## Settings (⚙️)
 
@@ -92,50 +120,53 @@ card.
 
 ## Anti-peek, around one table
 
-- **The board, the card and the prompts are the same** for a civilian, a spy and the 白板: only 👁 differs, and it
+- **The role card and the game's card are the same** for a civilian, a spy and the 白板: only 👁 differs, and it
   closes on OK. Role cards have `protect_content` (no forwarding).
-- **No word in any message:** not on the board, the card, a prompt or the section; online a description that says the
-  speaker's own word is refused — never one that says the *other* word, which would tell the speaker their side.
-- **The vote's toast is the same for every pick**, and the board shows who has confirmed, never for whom.
+- **No word in any message** until the end; online a description that says the speaker's own word is refused — never one
+  that says the *other* word, which would tell the speaker their side. The refusal doesn't repeat what was typed.
+- **The vote's toast is the same for every pick**, and the card says who is still missing, never whom anyone picked. Your
+  own card has a ✓ on your pick until the vote is revealed: mind who looks at your phone.
 
 ## Commands at a 誰是臥底 table
 
-`/role` (the card again) · `/table` (the board, the section and your open prompt again, at the bottom) · `/rules` · `/leave`.
-The record is **📜 本局紀錄** on the round's section, the review and the post-game card.
+`/role` (the role card again) · `/table` (the game's card again, at the bottom) · `/rules` · `/leave` · `/end` (the host).
+The record is **📜 紀錄** on the card, and 📜 本局紀錄 on the review and the post-game card.
 
 ## The 白板's guess (a house rule)
 
-With **白板出局猜詞** on, a 白板 voted out gets **⬜ 你出局了，你是白板！** — type a guess for the civilians' word (in person
-too: a word can't be a button), one try; right (however it is spelled: "牛 奶" counts) and the spies' side wins at
-once; wrong, or 🙅 不猜, and the game goes on. It needs 出局公布身分 on: the guess would show who the 白板 was anyway.
+With **白板出局猜詞** on, the card of a 白板 voted out reads **⬜ 猜出平民的詞就贏** — type a guess for the civilians' word (in
+person too: a word can't be a button), one try; right (however it is spelled: "牛 奶" counts) and the spies' side wins at
+once; wrong, or 🙅 不猜, and the game goes on, the guess on everyone's card for a round. It needs 出局公布身分 on: the guess
+would show who the 白板 was anyway.
 
 ## Deadlines, 🔔 and ⏭️
 
-- **With ⏱️ on** (online by default): the speaker's prompt says when their turn closes ("⏰ 12:01:00 截止"; no reminder
-  halfway — a speaker isn't buzzed mid-sentence); a vote's says how long ("⏰ 限時 45 秒（…截止）") and the prompt comes
-  again halfway to whoever hasn't confirmed; every timed prompt counts down its last 10 seconds. At the deadline the
-  **default** applies, and the section says so: a speaker says nothing ("（未發言）", and can still be voted for); in a
-  vote **a pick made counts, a missing one abstains**; the 白板 doesn't guess.
-- **The host's board** has **🔔 提醒** (whoever the game waits for gets their prompt again) and **⏭️ 略過** (the same
-  defaults now, after a question that says what will happen: "⏭️ 略過：結束 3 號 小王 的描述，換下一位。").
+- **With ⏱️ on** (online by default): the card of whoever has to act says until when ("⏰ 12:01:05") and counts down its last
+  10 seconds. In a vote it comes again halfway, with a buzz, to whoever hasn't confirmed; a speaker isn't buzzed
+  mid-sentence. At the deadline the **default** applies: a speaker says nothing ("（跳過）", and can still be voted for); in
+  a vote **a pick made counts, a missing one abstains**; the 白板 doesn't guess.
+- **Behind the host's ⋯** are **🔔 提醒** (whoever the game waits for gets their card again, with a buzz) and **⏭️ 跳過等待**
+  (the same defaults now, after a question that says what will happen: "⏭️ 略過：結束 3 號 小王 的描述，換下一位。").
 
 ## When something goes wrong
 
-- **Someone leaves mid-game** (`/leave` asks first): they are **out at once**, their side told as for anyone out, and the
+- **Someone leaves mid-game** (⋯ → 🚪 離開, or `/leave`; it asks first): they are **out at once**, their side told as for anyone out, and the
   game goes on — their turn passes, they leave the vote (a ballot for them is cast again), a guess they were making is
   lost. If they were the last spy, the civilians win. A player who leaves gets no result in the statistics.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; the game waits for its deadline, or ⏭️.
-- **The host went quiet** (10 minutes): everyone else's card or board offers **👑 接手房主**.
-- **The bot restarted**: nothing is lost — "🔄 已恢復" on every board, and the game carries on.
-- **A stale button** answers "這個按鈕已過期"; `/table` sends the board and your open prompt again.
+- **The host went quiet** (10 minutes): everyone else finds **👑 接手房主** behind ⋯.
+- **The bot restarted**: the game carries on, with "🔄 已恢復" on every card. Only the table talk starts anew: it is never
+  stored.
+- **A stale button** answers "這個按鈕已過期"; `/table` sends the card again.
 
 ## Online: describing and talking
 
 At an **online** table (⚙️ 模式：線上): during a round only the speaker's text counts, and it is their description —
 "打一句話描述你的詞", so **don't chat while it's your turn**: your next message is your move. Everyone else can't talk
-until the vote. During the vote, anything typed goes to the table ("💬 3 號 小王：……", silent, one a second each, never
-stored) — discuss who the spy is. Those already out talk among themselves (👻 出局者). On a voice call a speaker may
-describe out loud instead and tap ⏭️ 跳過 — the section then says "（未發言）" for them, and the record keeps nothing.
+until the vote. During the vote, anything typed goes to the table — discuss who the spy is. It is a line in the one
+message above the card ("3 小王：……", your own lines too; silent, one a second each, never stored). Those already out talk
+among themselves (👻). On a voice call a speaker may describe out loud instead and tap ⏭️ 跳過 — the card then says
+"（跳過）" for them, and the record keeps nothing.
 
 ## The words
 
@@ -164,7 +195,7 @@ nothing on screen tells them apart. With the servers down nothing changes for a 
 asks the LLMs for a dozen pairs on the theme while every card says **🎲 AI 正在照主題出題，好了就開始（最多 30 秒）…**, and
 the game starts with one of them (the review names the theme); the next games deal the others without waiting. If no
 pair comes in 30 seconds (the bot asks twice if the first answer has nothing usable), the game starts from the list and
-says so — as it starts, and on the board for the whole game and in the review ("🎨 主題「…」這局沒出成題，用的是一般題庫的詞").
+says so — as it starts, in 📜 and in the review ("🎨 主題「…」這局沒出成題，用的是一般題庫的詞").
 The theme's words are its own: 量子力學 gets 薛丁格／海森堡 and 電子／光子, not everyday words. A very specialised theme at 簡單
 may still come back empty: try 普通. Every table
 that types the same theme shares its pairs. 🗑️ 不用了 on 🎨's question takes the theme back.
