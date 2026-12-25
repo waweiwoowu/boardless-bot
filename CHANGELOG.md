@@ -49,6 +49,10 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
 - **At a 誰是臥底 table the bot deletes what a player types** (the same branch), so that nothing pushes the card away.
   Online the talk is one message above the card, a line per thing said; like all table talk it is never stored, and after a
   restart it starts anew. What the game refuses comes back there with the reason.
+- **Bigger buttons** (`feat/card-spy`, after the owner's check of it). Telegram decides how tall a button is, and shares a
+  message's width out among the buttons of a row. So two stand in a row, in the lobby, its pages and 誰是臥底's vote, where there were
+  up to four; more only where the screen has no room for another row. And every message with buttons, in every game, is as wide
+  as a phone lets it be, however short its text.
 - **The host's phone buzzes once while friends join** (`feat/short-lobby`): when enough are there to start, not at every
   join. Text the bot has no use for brings the table back, instead of an answer that says to use the buttons.
 

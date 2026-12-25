@@ -48,8 +48,8 @@ All on the owner's PC.
 1. **`0.3.0`, an easier chat** (the owner, 2026-12-25): phases U0–U7 of
    [its plan](../.tasks/analysis/20261225_chat-ux/05_implementation-plan.md). Done: U0, the phone check
    ([its record](../.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)), U1, 🎮 換遊戲, and U2, short menus, both in prod;
-   U3, 誰是臥底 on one card. **Next: the owner's three games of 誰是臥底 on the test bot** (one on Telegram Web: the point to stop if
-   the card isn't right), then `v0.3.0-alpha.2`, then U4, 阿瓦隆 on the card.
+   U3, 誰是臥底 on one card, played by the owner on the test bot, its buttons made bigger after that. **Next: the owner's look at
+   the bigger buttons**, on the phone and on Telegram Web, then `v0.3.0-alpha.2`, then U4, 阿瓦隆 on the card.
    Not in it: 3 and 4 below, and [the first plan's later backlog](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#later-backlog).
 2. **Two analysis pages** republished from the owner's main account, each to its own link: 0.2.0's (step 47 of
    [its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)'s §5) and
