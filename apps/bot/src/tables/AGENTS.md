@@ -1,7 +1,7 @@
 # apps/bot/src/tables — AGENTS.md
 
 `TableService` is a facade over its parts, as `GameRunner` is: each gets the shared context
-(`shared.ts`'s `TableParts`). N6b's 🤖 menu is a part of its own (`ai/lobby.ts`), not a branch in `lobbyAction`: its
+(`shared.ts`'s `TableParts`). N6b's 🤖 is a part of its own (`ai/lobby.ts`), not a branch in `lobbyAction`: its
 rules are in [`src/ai/AGENTS.md`](../ai/AGENTS.md#the-lobby-lobbyts).
 
 ## Map
@@ -41,28 +41,38 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 ### The host's card and menus
 
-- **The host's menus are drawn on the host's own lobby card** (⚙️ settings, 🔀 clockwise seats, 👥 players → kick / host
-  transfer); their state is in memory, so a restart shows the main card. Their buttons carry the lobby's step, and a
-  seat change redraws an open menu with the new one: an arrangement starts over, a chosen player goes back to the list
-  (`seatsChanged`).
+- **The lobby card is short** (20261225's 04 §2; `lobby.ts`): the game and the code, the mode and the count, the seats
+  three to a line, what the settings come to, only the rules that differ from the default (the first four by name), and
+  what keeps ▶️ from starting. The host has seven buttons at most in three rows, a friend three. What is used once an
+  evening (👥, 📣, 🔒, 📋, 🏁) is behind ⋯ 更多. Check: `tables.test.ts`, the lobby card; `menus.test.ts`.
+- **A page of the host's is drawn on the host's own lobby card, alone,** without the lobby above it (⚙️ settings and its
+  groups, 🔀 clockwise seats, ⋯, 👥 players → kick / host transfer, 🎮, 🏁's question); their state is in memory, so a
+  restart shows the card. Their buttons carry the lobby's step, and a seat change redraws an open page with the new one:
+  an arrangement starts over, a chosen player goes back to the list (`seatsChanged`). A start that waits for its words
+  closes the pages, so the card can say so (`dropMenus`).
+- **What fits a phone is in `layout.ts`:** two buttons to a row while each label fits half of it (`labelWidth` ≤ 20: a CJK
+  character counts two), else one (`fitted` for a list of like things, `packed` for a page of settings); a stepper's
+  middle button gets a third (`fitsThird`). Check: `menus.test.ts`.
 - **A ⚙️ button carries its field's index in the game's `fields`** (`s<i>`, `g<i>`, `d<i>`, `u<i>`, `x<i>`): so a
   game adds a setting at the end of `fields` (the engine's rule, in its Settings).
 - **Changing the mode keeps what the host changed** (Q52, `carrySettings`): a setting still at the old mode's default
   takes the new mode's (the timers), any other stays. Check: `tables.test.ts`, a mode switch (Q52). Why: going back to
   the defaults cost the friends their house rules on the way to 線上.
-- **The lobby card shows what the game makes of its settings** (`GameUi.lobby`: Avalon's roles and team sizes at the
-  current count), only the settings fields that apply (`SettingField.shown`), and every problem `validate` finds for
-  this count **and mode**; a tap on a field that no longer applies (a stale menu) changes nothing. Check:
-  `avalon.test.ts`, the setup on the lobby card.
-- **A settings group** (`SettingField.group`: Avalon's 自訂 roles) **is one blue button on ⚙️** (`g<i>`, the group's
-  first field) opening its own menu (`{kind: 'group'}`); a toggle there keeps the menu, ⬅️ goes back to ⚙️. Its
-  buttons go two a row only while every label fits half a phone's row (`labelWidth` ≤ 20: a CJK character counts
-  two), else one each (`fitted`). Why: Werewolf's house rules were cut short.
+- **The lobby card shows what the game makes of its settings** (`GameUi.lobby`: Avalon's roles at the current count; with
+  `detail`, on ⚙️ and in `/rules`, its team sizes too), only the settings fields that apply (`SettingField.shown`), and
+  every problem `validate` finds for this count **and mode**; a tap on a field that no longer applies (a stale menu)
+  changes nothing. Check: `avalon.test.ts`, the setup on the lobby card.
+- **A settings group** (`SettingField.group`: the roles, the timers, 📜 規則細節) **is one button on ⚙️**, ending in `›`
+  (`g<i>`, the group's first field), opening a page of its own (`{kind: 'group'}`); it says the value of the group's
+  `lead` field, if it has one (`⏱️ 時限：開 ›`). A toggle there keeps the page, ⬅️ goes back to ⚙️. ⚙️'s order is the
+  game's `menu`, never the order of `fields`, whose numbers the buttons carry.
 - **A stepper** (`SettingField.stepper`, Q29: the timers) **is a row `➖ (d<i>) · the field (s<i>) · ➕ (u<i>)`:** ➖ / ➕
   move one value along the list and stop at its top and — ➖ — **above its first value** (0, 不限時), which **only the
   middle button sets**; pressed again it gives back the value from before (`untimed`, in memory, kept across games,
-  forgotten with the mode or the table: Q32), else the mode's default. An unknown stored value stays put under ➖ / ➕,
-  and a submenu with a stepper gives every field its own row. Check: `avalon.test.ts`, steps each timer (Q29, Q32).
+  forgotten with the mode or the table: Q32), else the mode's default. An unknown stored value stays put under ➖ / ➕.
+  The middle button says the value in short (`settingValue`'s `short`: `投票 1:30`); when one of the field's values is too
+  long for a third of a row, ➖ and ➕ stand under the button, whatever its value now. Check: `avalon.test.ts`, steps each
+  timer (Q29, Q32); `menus.test.ts`, a stepper.
 - **A typed setting** (`SettingField.text`: 誰是臥底's 🎨 自訂主題) **is the host's next message:** its button (`s<i>`)
   draws the question on the host's card (`{kind: 'text'}`, the game's `settingHint` under it, 🗑️ `x<i>` to clear),
   and the host's next message within 5 minutes is the value (`settingTyped`: after `/name`'s ✏️ wait, before a move or
@@ -86,10 +96,11 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   (`to_<id>`, step-checked) changes it. The table and its code, the seats and their order, the host, the mode, the
   lock and whether it is public stay; everyone's card is edited in place, silent. No 🎮 with one game registered; while
   a start waits for its words (`isPreparing`) it is told to wait. Check: `change-game.test.ts`, 🎮 換遊戲.
-- **The rules are the host's own from the last time they finished that game** (`games.lastSettings`), at any table they
-  host; the first time, the game's defaults. Last played in the other mode, they come through `carrySettings`, as at a
-  mode switch. **A typed setting comes back only at the table it was typed at.** Check: the same file, the rules after a
-  change of game. Why the last: a custom theme is words a group wrote about itself, and another table may be other
+- **The rules are the host's own from the last time they finished that game** (`games.lastSettings`, `rulesFor`), at any
+  table they host, and **a new table starts with them too**, online or in person as their last table was
+  (`tables.lastMode`; 🎲's page can say otherwise); the first time, the game's defaults. Last played in the other mode,
+  they come through `carrySettings`, as at a mode switch. **A typed setting comes back only at the table it was typed
+  at.** Check: the same file, the rules after a change of game. Why the last: a custom theme is words a group wrote about itself, and another table may be other
   people.
 - **People never leave with a change; a seat without a person may.** An AI seat is taken over by the new game's player
   of its name, keeping its number and its own name, and leaves when the game has none here
@@ -107,6 +118,17 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   that one is offered. After a change from here the host's card comes again at the bottom, past the last result if they
   are still on it (`to`'s `fresh`). In maintenance the table isn't closed, since no other could open. A guest, or a host
   mid-game, is told where they sit, as before. Check: the same file, /new by the host of an open table.
+
+### The way in (`entry.ts`)
+
+- **🎲 開新桌's page is one message** (`n:0:<1|2>:<game>`, the step being the mode): 線上 / 面對面, set as the host's last
+  table was, marked in place by `n:0:<mode>:` alone, and the games. A pick opens the table and deletes the page; refused
+  (maintenance), the page stays. A step of 0 is a button from before the page had modes. Check: `entry.test.ts`.
+- **The host's phone buzzes once while friends join** (20261225's Q6): for the one who makes them enough to start
+  (`toldEnough`, in memory; a start, a close or a change of game begins anew). Every other join shows on the card, and a
+  leave is a notice without a sound. Check: `tables.test.ts`, buzzes the host once.
+- **Asking for the table never gets silence** (`bringCard`): someone still on the last result gets their review, then the
+  card. Check: `entry.test.ts`, brings whoever is still on the last result.
 
 ### Questions
 
@@ -131,14 +153,14 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   `runner.typed` first) goes to the other seats as "💬 3 號 小王：……", silent, in each reader's language; during a game
   the runner's `talk` routes it (the game's `talk`: Avalon's evil team only hears itself during the assassination,
   labelled by `GameUi.channel`). One message per player per second (a send per seat each), cut at 500 characters,
-  masked in the log by the middleware. In person the router answers with its usual pointer. Check:
-  `relay.test.ts`.
+  masked in the log by the middleware. In person, and in an online
+  lobby where nobody else is a person, it isn't talk: the router brings the table back. Check: `relay.test.ts`.
 - **AI seats hear table talk and talk back the same way** (N6b, Q85): during a game, what the route lets an AI seat
   hear goes to it as news (`onAiTalk`, saying whether a person spoke), and an AI seat's words come back through
   `aiSay` — online only, on the channel its request named and only while the game still routes it there, one a second
   per seat, cut alike, as "💬 2 號 🤖 阿狼：……". Neither is stored or logged. Check: `ai.test.ts`, news, table talk
   and an AI seat's words.
-- **Every lobby card at an online table with AI seats says they read the table's chat** (`aiReadsTalk`), so nobody
+- **Every lobby card at an online table with AI seats says they read the table's chat** (`onlineTalk`), so nobody
   types there what they wouldn't say to the AI service. Check: `ai-lobby.test.ts`, seats AI players.
 - **👍 / 👎 for 誰是臥底's pair go to those who played it** (07 §5.5): at a finished table whose last game finished with
   a pair (`games.pair_id`), the post-game card of each of them says the words ("🔤 上一局的詞：牛奶／豆漿——好玩嗎？")
@@ -150,7 +172,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **A table is private until its host makes it public** (📣 / 🙈: `pub` / `priv`, audited, no step move;
   `tables.public`). `/join` without a code lists the joinable public ones (`tables.listed()`, then not full; at most
   eight) as `j:<code>:<table id>:` buttons — the id, because codes are reused — and a press re-checks it is still that
-  table and still public. `/rules` alone, away from a table, is a picker (`r:0:0:<game>`) like `/new`'s. Check:
+  table and still public. `/rules` alone, away from a table, is a button per game (`r:0:0:<game>`), as under 📖. Check:
   `tables.test.ts`, public tables.
 
 ## Gotchas
@@ -159,8 +181,9 @@ None of its own; the bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
 ## Tests
 
-`tables.test.ts` (the lobby, joining, leaving, the host's powers, public tables), `change-game.test.ts` (🎮, and `/new`
-at the host's own table), `relay.test.ts` (table talk), `ai-lobby.test.ts` (the 🤖 menu), and the games' tables through the core in `avalon.test.ts`, `werewolf.test.ts`, `spy.test.ts` and `spy-themes.test.ts`; how to
+`tables.test.ts` (the lobby, joining, leaving, the host's powers, public tables), `entry.test.ts` (the way in: `/start`, 🎲,
+📖, text nobody reads), `menus.test.ts` (every page fits a phone), `change-game.test.ts` (🎮, a new table's rules, and `/new`
+at the host's own table), `relay.test.ts` (table talk), `ai-lobby.test.ts` (the host's 🤖), and the games' tables through the core in `avalon.test.ts`, `werewolf.test.ts`, `spy.test.ts` and `spy-themes.test.ts`; how to
 run them: [the bot's Tests](../../AGENTS.md#tests).
 
 ## Read more

@@ -18,19 +18,18 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **A fake seat moves through the same `dispatch`,** after a short delay, with the game's `autoplay` (once per phase
   for a game without one). Check: `runtime.test.ts`, fills seats with fake players.
 - **A fake player is 🎲, never 🤖** (🎲 阿福, 🎲 Nova…; a seat without a name `🎲 3`), which N6b's AI players are; the
-  owner adds them with `/dev fake <n>` or, in the lobby, from 🤖 AI 玩家's first button, 🎲 假玩家（測試）+1
-  (`ai:…:fk`: `addFakes`), there for the owner in dev even without an AI service. Check: `ai-lobby.test.ts`, without
-  an AI service.
+  owner adds them with `/dev fake <n>` or, in the lobby, from 🧪's first row: 🎲 假玩家 +1, and 🎲 補到 N 人, to the game's
+  next usual size (`addFakes`). Check: `dev.test.ts`, seats fake players.
 - **🎭, 矛盾 and 🔮 are built with the same guards:** `buildCore` makes the preferences (`DevPrefs`), the table service's
   `dev` and the runner's `devOwner` and `devSight` only alongside `DevTools`.
 - **The owner's preferences last until changed** (`dev/prefs.ts`): a role pinned per game, the 矛盾 狼人殺 games start
   with (`stance`: `shield`, `spear` or null) and 🔮 (`sight`) — in `DATA_DIR/dev-prefs.json` when `index.ts` gives the
   file (`CoreOptions.devPrefsFile`), in memory in the tests. Check: `dev.test.ts`, the owner's dev preferences.
-- **🧪 開發工具 ends the owner's own lobby card, and no one else's** (`dev/lobby.ts`, `tables/lobby.ts`), host or not, at
-  a game with a pin (`composition` + `roleName`), a 矛盾 (`stance`) or roles to see (`seatRoles`), with a line when
-  something is set ("🧪 開發：你會拿到 女巫｜🛡️ 開局：盾｜🔮 透視"). 🧪 opens a menu on that card (`LobbyView` `dev`, `LobbyDev`): the roles
-  at the table's count — the game's limits while it has fewer or more — ✓ on the pinned one, 🎲 隨機; `🔱 矛｜🛡️ 盾｜關`
-  (a game with `stance`, ✓ on the next games'); `🔮 透視：開／關`; ⬅️. Check: `dev.test.ts`, 🧪 on the lobby card.
+- **🧪 開發工具 ends the owner's own lobby card, and no one else's** (`dev/lobby.ts`, `tables/lobby.ts`), host or not,
+  with a line when something is set ("🧪 開發：你會拿到 女巫｜🛡️ 開局：盾｜🔮 透視"). 🧪 opens a page on that card (`LobbyView`
+  `dev`, `LobbyDev`): 🎲 fake players; the roles (a game with `composition` and `roleName`) at the table's count — the
+  game's limits while it has fewer or more — ✓ on the pinned one, 🎲 隨機; `🔱 矛｜🛡️ 盾｜關` (a game with `stance`, ✓ on
+  the next games'); `🔮 透視：開／關` (one with `seatRoles`); ⬅️. Check: `dev.test.ts`, 🧪 on the lobby card.
 - **The deal gets the owner's pin and stance, and the log never the role:** `devDeal` puts the owner's seat's pin and
   stance in the runner's `start(…, dev)` → `setup({…, dev})`, after an online table's seats are dealt; the runner logs
   which seats ("seat 1 shielded", "seat 1 speared"). Check: `dev.test.ts`, 🎭 a pinned role.
@@ -39,8 +38,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   owner (off where they were, as it was where they sit now). Check: `dev.test.ts`, 矛盾.
 - **🔮 shows the fake players' roles on the owner's board alone** while the game runs (`devSight`; `sightLines`:
   `seatRoles`, a line per role, 💀 out) — never a person's seat or the owner's own. Check: `dev.test.ts`, 🔮 透視.
-- **The buttons are the bot's own namespace `dv`** (`dv:<code>:<step>:<arg>`: `menu`, `back`, `r_<role>`, `rx`; `sh`,
-  `sp`, `sn` (矛盾 for the next games), `sg` (🔮) on the lobby card; `gs`, `gp`, `gn` (矛盾 now) on the board), passed
+- **The buttons are the bot's own namespace `dv`** (`dv:<code>:<step>:<arg>`: `menu`, `back`, `fk`, `f_<size>`,
+  `r_<role>`, `rx`; `sh`, `sp`, `sn` (矛盾 for the next games), `sg` (🔮) on the lobby card; `gs`, `gp`, `gn` (矛盾 now) on the board), passed
   by the app to `DevTools.press` only for the owner and answered by state; anyone else's has expired. Check:
   `dev.test.ts`, has expired for anyone but the owner.
 - **The commands:** `/dev role [<role>|off]` (a role of this deal, by name in either language, id or a unique part of a

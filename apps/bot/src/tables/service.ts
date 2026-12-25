@@ -65,8 +65,7 @@ export interface TableServiceOptions {
   onAiTalk?: (gameId: number, seat: number, news: News, person: boolean) => void;
   /**
    * AI players (N6b), with an AI service: the AI profiles it offers (cached), the cap on AI seats across the bot
-   * (`AI_MAX_SEATS`) and the owner's switch (`/admin ai`). Absent: no AI players, and a 🤖 menu only for the owner's
-   * 🎲 in dev.
+   * (`AI_MAX_SEATS`) and the owner's switch (`/admin ai`). Absent: no AI players, and no 🤖 on any card.
    */
   ai?: {profiles: AiProfiles; maxSeats: number; enabled: () => boolean};
 }

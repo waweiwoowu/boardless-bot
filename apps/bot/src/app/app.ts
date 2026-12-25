@@ -209,7 +209,7 @@ export class BoardlessApp {
     if (cb.ns === 'l') {
       const choice = LANG_WORDS[cb.arg];
       if (!choice) return expired;
-      // The picker is settled into the choice, like the game picker.
+      // The picker is settled into the choice.
       if (messageId !== undefined) {
         this.o.outbox.edit(caller.user.telegram_id, messageId, {text: `🌐 ${langLabel(choice)}`});
       }
