@@ -91,10 +91,12 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   mode switch. **A typed setting comes back only at the table it was typed at.** Check: the same file, the rules after a
   change of game. Why the last: a custom theme is words a group wrote about itself, and another table may be other
   people.
-- **People never leave with a change; a seat without a person may:** while the new game seats fewer, the last ones
+- **People never leave with a change; a seat without a person may.** An AI seat is taken over by the new game's player
+  of its name, keeping its number and its own name, and leaves when the game has none here
+  ([the AI players' guide](../ai/AGENTS.md#the-lobby-lobbyts)); then, while the new game seats fewer, the last ones
   seated go first (`joined_at`: an online start shuffles the numbers). The card says who left and why (`notes`, in
   memory, until the step moves). With more people than it seats, the game still changes, the card says so and ▶️ refuses.
-  Check: the same file, a new game that seats fewer.
+  Check: the same file, a new game that seats fewer; AI players after a change of game.
 - **The last game is drawn as the game it was,** by its own `games.game_type`, never the table's: its name beside the
   result, its record, 👍/👎 and 👁; ▶️ says 開始遊戲, not 再來一局. Check: the same file, the last game after a change of
   game.

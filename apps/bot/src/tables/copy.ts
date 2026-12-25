@@ -144,12 +144,12 @@ export function tableCopy(lang: Lang) {
     clearSettingButton: () => t('🗑️ 不用了', '🗑️ Clear it'),
 
     // --- 🎮 換遊戲: the table plays another game (20261225's 04 §1) --------------------------------------------
-    /** The host's 🎮 page: what stays, then a button per game. */
-    changeGameMenu: () =>
-      t(
-        '🎮 換成哪個遊戲？\n桌號和座位都留著。',
-        '🎮 Which game instead?\nThe code and the seats stay.',
-      ),
+    /** The host's 🎮 page: what stays — `ai`: AI players too — then a button per game. */
+    changeGameMenu: (ai: boolean) =>
+      t('🎮 換成哪個遊戲？\n', '🎮 Which game instead?\n') +
+      (ai
+        ? t('桌號、座位和 AI 都留著。', 'The code, the seats and the AI players stay.')
+        : t('桌號和座位都留著。', 'The code and the seats stay.')),
     /** The toast of a change, `game` with its icon. */
     gameNow: (game: string) => t(`🎮 這桌現在玩 ${game}`, `🎮 This table now plays ${game}`),
     /** More people sit than the new game takes: the card says it, and ▶️ waits until it fits. */

@@ -63,6 +63,13 @@ export class SeatRepo {
     return this.add(tableId, {userId: null, kind: 'ai', fakeName: name, aiProfile: profile}, now);
   }
 
+  /** An AI seat plays on under another profile (🎮: the table's new game has its own): its number and name stay. */
+  setAiProfile(tableId: number, seatNo: number, profile: string): void {
+    this.db
+      .prepare(`UPDATE seats SET ai_profile = ? WHERE table_id = ? AND seat_no = ? AND kind = 'ai'`)
+      .run(profile, tableId, seatNo);
+  }
+
   /** How many AI seats there are at open tables: the cap across the bot (Q70) counts them. */
   countAi(): number {
     return (

@@ -1,6 +1,8 @@
+import type {Profile} from '@boardless/ai-protocol';
 import type {GameDef, Lang} from '@boardless/engine';
 import type {Answer, Caller} from '../app/caller.js';
 import {messages} from '../copy/i18n.js';
+import {profileId} from '../runtime/ai.js';
 import type {SeatRow} from '../store/seats.js';
 import type {TableRow} from '../store/tables.js';
 import {tableCopy} from '../tables/copy.js';
@@ -11,6 +13,9 @@ import type {CallbackData} from '../transport/callback.js';
 
 /** A `p_<name>` press: a profile's own name, after its game's dot. */
 const PROFILE_ARG = /^p_([a-z0-9-]{1,30})$/;
+
+/** A profile as a seat keeps it, with its version (Q71): `werewolf.steady@3`. */
+const stored = (profile: Profile): string => `${profile.id}@${profile.version}`;
 
 /**
  * An AI seat's name (04 §10): the profile's names in order, 🤖 first, the first one the table doesn't use; when every
@@ -75,6 +80,18 @@ export class AiLobby {
     return seated && table.mode !== 'online' ? [tableCopy(lang).aiOnlineOnly()] : [];
   }
 
+  /**
+   * Who plays an AI seat on when its table changes to `game` (🎮, 20261225's Q3): that game's player of the same name,
+   * `spy.steady@2` → `werewolf.steady@1`, in the version offered now. Undefined when the game has none here. The owner's
+   * switch doesn't count: the seat is taken already, and falls back as it did.
+   */
+  counterpart(game: GameDef, seat: SeatRow): string | undefined {
+    if (seat.ai_profile === null) return undefined;
+    const id = profileId(seat.ai_profile);
+    const profile = this.o.ai?.profiles.find(game.module.id, id.slice(id.indexOf('.') + 1));
+    return profile && stored(profile);
+  }
+
   /** An `ai` press (the host's 🤖 menu), answered by state: for the host, at their table, between games. */
   press(caller: Caller, cb: CallbackData): Answer {
     const expired: Answer = {text: messages(caller.lang).buttonExpired()};
@@ -125,13 +142,12 @@ export class AiLobby {
       return {text: copy.aiCapReached(ai.maxSeats), alert: true};
     }
     const seatName = aiName(profile.names, new Set(seats.map((s) => s.fake_name)));
-    const stored = `${profile.id}@${profile.version}`;
     const now = this.rt.now();
     store.transaction(() => {
-      store.seats.addAi(table.id, seatName, stored, now);
+      store.seats.addAi(table.id, seatName, stored(profile), now);
       store.tables.bumpStep(table.id, now);
     });
-    this.o.log(`[table] ${table.code} +1 AI player (${stored})`);
+    this.o.log(`[table] ${table.code} +1 AI player (${stored(profile)})`);
     this.rt.menus.seatsChanged(table.id);
     this.rt.service.refreshLobby(table.id);
     return {text: copy.aiSeated(seatName, seats.length + 1, max)};

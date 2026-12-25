@@ -19,7 +19,7 @@ import type {CallbackData} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
 import type {WordPairs} from '../words/pairs.js';
 import {Ratings} from '../words/ratings.js';
-import {GameChange, gameLabel} from './change.js';
+import {GameChange} from './change.js';
 import {tableCopy} from './copy.js';
 import {HostPowers} from './host.js';
 import {lobbyCard, settingsIssues, settingsSummary} from './lobby.js';
@@ -742,7 +742,6 @@ export class TableService {
     // The last game is drawn as the game it was: the table may play another one by now (🎮).
     const lastDef = latest && this.o.games.get(latest.game_type);
     const history = table.status === 'finished' && lastDef?.ui.history !== undefined;
-    const others = this.rt.change.others(table);
     // 誰是臥底's pair of the last game, for whoever played it to rate (07 §5.5).
     const pair =
       table.status === 'finished' && latest?.status === 'finished'
@@ -759,6 +758,7 @@ export class TableService {
       const dev = this.rt.devLobby.devCard(table, game, a.chatId, a.lang);
       // The host's 🤖 menu (N6b): AI players at an online table, the owner's fake players in dev.
       const ai = a.host ? this.rt.aiLobby.card(table, game, a.chatId, a.lang) : undefined;
+      const change = a.host ? this.rt.change.card(table, ctx.seats, a.lang) : undefined;
       const issues = this.rt.aiLobby.issues(table, ctx.seats, a.lang);
       const notes = this.rt.change.notes(table, game, a.lang);
       const result = table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined;
@@ -775,9 +775,7 @@ export class TableService {
         ...(ai ? {ai} : {}),
         ...(issues.length ? {issues} : {}),
         ...(notes.length ? {notes} : {}),
-        ...(a.host && others.length
-          ? {games: others.map((g) => ({id: g.module.id, label: gameLabel(g, a.lang)}))}
-          : {}),
+        ...(change ? {change} : {}),
         ...(this.o.capabilities ? {capabilities: this.o.capabilities} : {}),
         // The start waits for its content (6b: a custom theme's batch): every card says so.
         ...(this.preparing.has(tableId) ? {preparing: true} : {}),

@@ -52,6 +52,14 @@ export interface LobbyAi {
   notes: string[];
 }
 
+/** The host's 🎮 page (20261225's 04 §1). Absent: no 🎮 button. */
+export interface LobbyChange {
+  /** The games this table could change to. */
+  games: Array<{id: string; label: string}>;
+  /** AI players sit here, and one of these games at least has a player to take over from each. */
+  ai: boolean;
+}
+
 export interface LobbyCardInput {
   ctx: TableContext;
   game: GameDef;
@@ -71,8 +79,8 @@ export interface LobbyCardInput {
   lastGame: {result: string; name?: string} | undefined;
   /** At a finished table: whether its last game has a record to show (📜 本局紀錄). */
   history?: boolean;
-  /** The host's 🎮: the games this table could change to. Absent for everyone else, or with no other game. */
-  games?: Array<{id: string; label: string}>;
+  /** The host's 🎮 page: absent for everyone else, or with no other game. */
+  change?: LobbyChange;
   /** What the last change of game did to the seats (🎮), until they change again. */
   notes?: string[];
   /** The host has gone quiet: the reader (not the host) may take over (👑 接手房主, 04 §9). */
@@ -252,7 +260,7 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
   });
   // Under ▶️: another game (🎮), and who fills the seats (🤖).
   const gameRow = [
-    ...(input.games?.length ? [btn(copy.changeGameButton(), 'mg')] : []),
+    ...(input.change ? [btn(copy.changeGameButton(), 'mg')] : []),
     ...(input.ai ? [aiBtn(copy.aiButton(), 'menu')] : []),
   ];
 
@@ -456,12 +464,12 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
     }
     case 'game': {
       // Short on purpose (04 §1): the question, what stays, the games — not the whole lobby above them.
-      if (!input.games?.length) break;
+      if (!input.change) break;
       return {
-        text: copy.changeGameMenu(),
+        text: copy.changeGameMenu(input.change.ai),
         silent: true,
         buttons: [
-          ...fitted(input.games.map((g) => btn(g.label, `to_${g.id}`))),
+          ...fitted(input.change.games.map((g) => btn(g.label, `to_${g.id}`))),
           [btn(copy.backButton(), 'mm')],
         ],
       };

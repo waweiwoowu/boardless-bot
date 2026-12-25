@@ -146,6 +146,12 @@ describe('seats', () => {
     s.seats.addAi(t.id, '🤖 小安', 'werewolf.steady@3', 3);
     s.seats.addFake(t.id, '🎲 阿福', 4);
     expect(s.seats.countAi()).toBe(2);
+    // Another game's player takes a seat over (🎮): only an AI seat has one, and nothing else of it changes.
+    const before = s.seats.list(t.id);
+    for (const seat of [1, 3, 4]) s.seats.setAiProfile(t.id, seat, 'spy.steady@1');
+    expect(s.seats.list(t.id)).toEqual(
+      before.map((x) => (x.seat_no === 3 ? {...x, ai_profile: 'spy.steady@1'} : x)),
+    );
     s.tables.setStatus(t.id, 'closed', 5);
     expect(s.seats.countAi()).toBe(0);
   });

@@ -4,6 +4,7 @@ import {avalonGame} from '@boardless/game-avalon';
 import {spyGame} from '@boardless/game-spy';
 import {werewolfGame} from '@boardless/game-werewolf';
 import {describe, expect, it} from 'vitest';
+import {AiStub, STUB_PROFILES} from './helpers/ai-stub.js';
 import {hanging, mockLlm} from './helpers/llm.js';
 import {dealOf, playToEnd, SIX} from './helpers/spy.js';
 import {PEOPLE, T0, world, type Person, type World, type WorldOptions} from './helpers/world.js';
@@ -344,6 +345,140 @@ describe('a new game that seats fewer', () => {
     );
     await w.say(ming, '/kick 9');
     expect(text(w, hua)).not.toContain('離開了：');
+  });
+});
+
+describe('AI players after a change of game (Q3)', () => {
+  /** 小明 (the host) and 阿華 at an online table of `game`, with AI players seated a second apart. */
+  async function withAi(game: string, players: readonly string[], opts: WorldOptions = {}) {
+    const stub = new AiStub();
+    const w = await seated(game, [ming, hua], {online: true, ai: stub, ...opts});
+    await w.tap(ming, '🤖 AI 玩家');
+    for (const about of players) {
+      await w.advance(1_000);
+      await w.tap(ming, `🤖 +1 ${about}`);
+    }
+    await w.tap(ming, '返回');
+    return {w, stub};
+  }
+  const SPY = 'spy 的穩定 AI';
+  const ai = (w: World) =>
+    seats(w).flatMap((s) => (s.kind === 'ai' ? [[s.fake_name, s.ai_profile]] : []));
+
+  it('the new game’s player of the same name takes each seat over, in the version offered now', async () => {
+    const {w, stub} = await withAi('誰是臥底', [SPY, SPY, SPY, SPY]);
+    stub.profileList = STUB_PROFILES.map((p) =>
+      p.id === 'werewolf.steady' ? {...p, version: 3} : p,
+    );
+    await w.ai!.profiles.refresh();
+    const before = seats(w);
+    await w.tap(ming, '🎮 換遊戲');
+    expect(text(w, ming)).toBe('🎮 換成哪個遊戲？\n桌號、座位和 AI 都留著。');
+    await w.tap(ming, '🐺 狼人殺');
+    // Their seats, their names, when they sat: nothing but who plays them.
+    expect(ai(w).map(([, profile]) => profile)).toEqual(Array(4).fill('werewolf.steady@3'));
+    expect(seats(w).map((s) => ({...s, ai_profile: null}))).toEqual(
+      before.map((s) => ({...s, ai_profile: null})),
+    );
+    expect(text(w, hua)).not.toContain('👋');
+    expect(w.logs).toContain(
+      '[table] 4821 game changed: spy -> werewolf (4 AI seats: werewolf.steady@3)',
+    );
+    // The AI service is asked for the new game's player.
+    await w.say(ming, '/go');
+    await w.advance(60_000);
+    expect(new Set(stub.requests.map((r) => `${r.game.type} ${r.profile}`))).toEqual(
+      new Set(['werewolf werewolf.steady']),
+    );
+  });
+
+  it('one the new game has no player of that name for leaves, and every card says so', async () => {
+    const {w} = await withAi('toy', ['toy 的穩定 AI', '試用中的 AI', '試用中的 AI']);
+    await w.say(amy, '4821');
+    expect(ai(w)).toEqual([
+      ['🤖 阿狼', 'toy.steady@1'],
+      ['🤖 試試', 'toy.trial@1'],
+      ['🤖 試試 2', 'toy.trial@1'],
+    ]);
+    // No other game would keep them all: the page doesn't say that they stay.
+    await w.tap(ming, '🎮 換遊戲');
+    expect(text(w, ming)).toBe('🎮 換成哪個遊戲？\n桌號和座位都留著。');
+    await w.tap(ming, '🕵️ 誰是臥底');
+    expect(ai(w)).toEqual([['🤖 阿狼', 'spy.steady@1']]);
+    // The seats close up: Amy sat after them.
+    expect(seats(w).map((s) => [s.seat_no, s.user_id])).toEqual([
+      [1, ming.id],
+      [2, hua.id],
+      [3, null],
+      [4, amy.id],
+    ]);
+    for (const p of [ming, hua]) {
+      expect(text(w, p)).toContain(
+        '\n👋 🤖 試試、🤖 試試 2 離開了：誰是臥底現在沒有可以接手的 AI 玩家\n',
+      );
+    }
+    expect(text(w, amy)).toContain(
+      "\n👋 🤖 試試, 🤖 試試 2 left: Who's the Spy has no AI player to take over right now\n",
+    );
+  });
+
+  it('give way first when the new game seats fewer: the last ones seated, wherever the start shuffled them', async () => {
+    const {w} = await withAi('誰是臥底', Array<string>(10).fill(SPY));
+    await w.say(ming, '/go');
+    await w.say(ming, '/end');
+    await w.tap(ming, '確定結束');
+    const names = seats(w).map((s) => s.fake_name);
+    expect(names).toEqual([
+      // The world's shuffle turns the order around: the last one seated is at 1.
+      '🤖 阿傑 2',
+      '🤖 小美 2',
+      '🤖 阿福 2',
+      '🤖 小安 2',
+      '🤖 阿狼 2',
+      '🤖 阿傑',
+      '🤖 小美',
+      '🤖 阿福',
+      '🤖 小安',
+      '🤖 阿狼',
+      null,
+      null,
+    ]);
+    await change(w, '阿瓦隆');
+    expect(seats(w).map((s) => s.fake_name)).toEqual(names.slice(2));
+    expect(new Set(ai(w).map(([, profile]) => profile))).toEqual(new Set(['avalon.steady@1']));
+    for (const p of [ming, hua]) {
+      expect(text(w, p)).toContain('\n👋 🤖 阿傑 2、🤖 小美 2 離開了：阿瓦隆最多 10 人\n');
+      expect(text(w, p)).not.toContain('⚠️');
+    }
+    expect(w.logs).toContain(
+      '[table] 4821 game changed: spy -> avalon (8 AI seats: avalon.steady@1; 2 seats without a person left)',
+    );
+    expect(await w.tap(ming, '開始遊戲（10 人）')).toEqual({});
+    expect(w.tableOf(ming)!.status).toBe('playing');
+  });
+
+  it('switched off by the owner, they stay as they would without a change', async () => {
+    const {w} = await withAi('誰是臥底', [SPY, SPY]);
+    await w.say(owner, '/admin ai off');
+    await change(w, '狼人殺');
+    expect(ai(w)).toEqual([
+      ['🤖 阿狼', 'werewolf.steady@1'],
+      ['🤖 小安', 'werewolf.steady@1'],
+    ]);
+  });
+
+  it('the service down since the bot started: nobody to take over, so they leave and the page doesn’t say they stay', async () => {
+    const {w} = await withAi('誰是臥底', [SPY, SPY]);
+    const down = new AiStub();
+    down.down = true;
+    const {store, transport, scheduler} = w;
+    const again = world({games, ai: down, store, transport, scheduler});
+    await again.say(ming, '/table');
+    await again.tap(ming, '🎮 換遊戲');
+    expect(text(again, ming)).toBe('🎮 換成哪個遊戲？\n桌號和座位都留著。');
+    await again.tap(ming, '🐺 狼人殺');
+    expect(ai(again)).toEqual([]);
+    expect(text(again, hua)).toContain('\n👋 🤖 阿狼、🤖 小安 離開了：狼人殺現在沒有');
   });
 });
 

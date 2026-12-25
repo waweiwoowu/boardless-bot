@@ -4,29 +4,38 @@ import {nameless} from '../runtime/context.js';
 import type {SeatRow} from '../store/seats.js';
 import type {TableRow} from '../store/tables.js';
 import {tableCopy} from './copy.js';
+import type {LobbyChange} from './lobby.js';
 import {carrySettings} from './menus.js';
 import type {TableServiceOptions} from './service.js';
 import type {TableParts} from './shared.js';
+
+/** What a change of game makes of the seats: people stay whatever the game. */
+interface Seating {
+  /** The AI seats that stay, by seat number: the new game's player for each, as stored. */
+  players: Map<number, string>;
+  /** AI seats the new game has no player for: they leave. */
+  unplayed: SeatRow[];
+  /** Seats without a person that give way, since the new game seats fewer. */
+  spare: SeatRow[];
+}
 
 /** The seats without a person that left with a change of game, by why, for the lobby card. */
 interface Gone {
   /** The step the change set: the card says who left until the seats change again. */
   step: number;
-  /** AI seats the new game has no player for. */
   unplayed: string[];
-  /** Seats that gave way: the new game seats fewer. */
   spare: string[];
 }
 
 /** "🐺 狼人殺", as `/new`'s buttons say it. */
-export const gameLabel = (game: GameDef, lang: Lang): string =>
-  `${game.ui.icon} ${game.ui.name(lang)}`;
+const gameLabel = (game: GameDef, lang: Lang): string => `${game.ui.icon} ${game.ui.name(lang)}`;
 
 /**
  * 🎮 換遊戲 (20261225's 04 §1): a table plays another game without closing. The table and its code, everyone's seat and
- * its order, the host, the mode, the lock and whether it is public stay. The rules become the host's own from the last
- * time they finished that game. A seat without a person leaves when the new game has nobody to play it or seats fewer;
- * people never do: the card says that there are too many, and ▶️ waits.
+ * its order, the host, the mode, the lock and whether it is public stay, and so do the AI players: the new game's
+ * player of the same name takes each seat over. The rules become the host's own from the last time they finished that
+ * game. A seat without a person leaves when the new game has nobody to play it or seats fewer; people never do: the card
+ * says that there are too many, and ▶️ waits.
  */
 export class GameChange {
   constructor(private readonly rt: TableParts) {}
@@ -43,6 +52,18 @@ export class GameChange {
     return this.o.games.list().filter((g) => g.module.id !== table.game_type);
   }
 
+  /** The host's 🎮 page: the other games, and whether the AI players would stay. Undefined with no other game. */
+  card(table: TableRow, seats: readonly SeatRow[], lang: Lang): LobbyChange | undefined {
+    const games = this.others(table);
+    if (games.length === 0) return undefined;
+    const ai = seats.filter((s) => s.kind === 'ai');
+    const plays = (g: GameDef) => ai.every((s) => this.rt.aiLobby.counterpart(g, s) !== undefined);
+    return {
+      games: games.map((g) => ({id: g.module.id, label: gameLabel(g, lang)})),
+      ai: ai.length > 0 && games.some(plays),
+    };
+  }
+
   /** Change the table's game, between games: the caller has checked that it is the host's press. */
   to(caller: Caller, table: TableRow, game: GameDef): Answer {
     const copy = tableCopy(caller.lang);
@@ -54,13 +75,14 @@ export class GameChange {
     if (this.rt.service.isPreparing(table.id)) return {text: copy.preparingWait(), alert: true};
     const now = this.rt.now();
     const hostId = caller.user.telegram_id;
-    const {unplayed, spare} = this.leaving(store.seats.list(table.id), game);
+    const {players, unplayed, spare} = this.seating(store.seats.list(table.id), game);
     const names = (seats: SeatRow[]) =>
       seats
         .toSorted((a, b) => a.seat_no - b.seat_no)
         .map((s) => s.fake_name ?? nameless(s.kind, s.seat_no));
     const left = [...unplayed, ...spare];
     const step = store.transaction(() => {
+      for (const [seat, profile] of players) store.seats.setAiProfile(table.id, seat, profile);
       // Highest first, so the numbers still to remove don't move.
       for (const seat of left.toSorted((a, b) => b.seat_no - a.seat_no)) {
         store.seats.remove(table.id, seat.seat_no);
@@ -79,9 +101,15 @@ export class GameChange {
       return store.tables.bumpStep(table.id, now);
     });
     this.gone.set(table.id, {step, unplayed: names(unplayed), spare: names(spare)});
+    const said = [
+      ...(players.size
+        ? [`${players.size} AI seats: ${[...new Set(players.values())].join(' ')}`]
+        : []),
+      ...(left.length ? [`${left.length} seats without a person left`] : []),
+    ];
     this.o.log(
       `[table] ${table.code} game changed: ${table.game_type} -> ${id}` +
-        (left.length ? ` (${left.length} seats without a person left)` : ''),
+        (said.length ? ` (${said.join('; ')})` : ''),
     );
     // What the host was in the middle of belongs to the old game: its menus, a timer's value from before 不限時 (the
     // games share the names of their timers), a typed setting's question.
@@ -113,17 +141,25 @@ export class GameChange {
   }
 
   /**
-   * Who leaves with the change: the AI seats, which play one game only; then, while there are still too many for the new
-   * game, the other seats without a person, the last ones seated first.
+   * Who plays on and who leaves. An AI player plays one game: the new one's player of the same name takes its seat over,
+   * and without one here the seat goes. Then, while there are still too many for the new game, the seats without a person
+   * go, the last ones seated first.
    */
-  private leaving(seats: SeatRow[], game: GameDef): {unplayed: SeatRow[]; spare: SeatRow[]} {
-    const unplayed = seats.filter((s) => s.kind === 'ai');
+  private seating(seats: SeatRow[], game: GameDef): Seating {
+    const players = new Map<number, string>();
+    const unplayed: SeatRow[] = [];
+    for (const seat of seats.filter((s) => s.kind === 'ai')) {
+      const profile = this.rt.aiLobby.counterpart(game, seat);
+      if (profile === undefined) unplayed.push(seat);
+      else players.set(seat.seat_no, profile);
+    }
     const staying = seats.filter((s) => !unplayed.includes(s));
     const spare = staying
       .filter((s) => s.kind !== 'human')
       .toSorted((a, b) => b.joined_at - a.joined_at || b.seat_no - a.seat_no)
       .slice(0, Math.max(0, staying.length - game.module.players.max));
-    return {unplayed, spare};
+    for (const seat of spare) players.delete(seat.seat_no);
+    return {players, unplayed, spare};
   }
 
   /**
