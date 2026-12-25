@@ -315,7 +315,7 @@ export function rulesText(lang: Lang): string {
       '• 票最多的人出局，公布他是平民、臥底還是白板（本桌規則可以不公布）。平票就讓平票的人再描述一次、其他人再投一次（PK）；再平票就沒人出局。\n\n' +
       '勝利：臥底和白板全部出局，平民勝。只剩 3 人時臥底或白板還在，臥底方勝（本桌規則也可以改成：臥底方和平民一樣多時就勝）。白板和臥底同一邊。\n' +
       '白板猜詞（本桌規則，預設關）：白板被投出時可以猜平民的詞，猜中臥底方直接獲勝。\n\n' +
-      '你的詞在「👁 看身分」裡（跳出的小視窗，按確定就關掉）；/role 再看一次，/table 看板與按鈕。\n' +
+      '你的詞在「👁 看身分」裡（跳出的小視窗，按確定就關掉）；/role 再看一次，/table 把牌桌叫回最下面。\n' +
       '詞語來自機器人的題庫（只有中文）；結束後可以在牌桌訊息上給這組詞 👍 或 👎。',
     "🕵️ Who's the Spy (4–12 players)\n" +
       'Everyone gets a word: most players (the civilians) the same one, a few (the spies) a word close to it — and ' +
@@ -332,8 +332,8 @@ export function rulesText(lang: Lang): string {
       'them, the spies win (a house rule: once they are as many as the civilians). The blank is on the spies’ side.\n' +
       'The blank’s guess (a house rule, off by default): voted out, the blank may guess the civilians’ word; right, ' +
       'and the spies win at once.\n\n' +
-      'Your word is in "👁 Show my role" (a popup that closes on OK); /role shows your card again, /table the board ' +
-      'and buttons.\n' +
+      'Your word is in "👁 Show my role" (a popup that closes on OK); /role shows your card again, /table brings ' +
+      'the table back to the bottom.\n' +
       'The words come from the bot’s list (in Chinese only); after the game, rate the pair 👍 or 👎 on the table’s card.',
   );
 }

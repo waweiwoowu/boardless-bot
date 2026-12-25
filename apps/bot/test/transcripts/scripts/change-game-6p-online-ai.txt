@@ -21,10 +21,10 @@
 :as 1
 兔子最愛吃
 :wait 20
-:tap 1 🤖
+:tap 1 小美
 :tap ✅ 確定
 :as 2
-:tap 1 🤖
+:tap 1 小美
 :tap ✅ 確定
 :as 1
 它是根莖類
@@ -32,10 +32,10 @@
 :as 2
 煮湯常常會放
 :wait 10
-:tap 3 🤖
+:tap 3 小安
 :tap ✅ 確定
 :as 1
-:tap 3 🤖
+:tap 3 小安
 :tap ✅ 確定
 :tap 看復盤
 :tap 繼續

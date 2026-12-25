@@ -1,6 +1,6 @@
 import type {UiMessage} from '@boardless/engine';
 import {errorText, type Log} from '../log.js';
-import type {UiKind, UiMessageRepo, UiMessageRow} from '../store/ui-messages.js';
+import type {NewUiMessage, UiKind, UiMessageRepo, UiMessageRow} from '../store/ui-messages.js';
 import {withoutButtons} from './callback.js';
 import {errorKind, type Transport, type TransportErrorKind} from './transport.js';
 
@@ -28,18 +28,38 @@ export interface ShowOptions {
   fresh?: boolean;
   /** Pin it once sent (an edited message keeps the pin it has). */
   pin?: boolean;
-  /** For a fresh message: delete the slot's old one, or keep it (unpinned). Default: keep. */
+  /** For a fresh message: delete the slot's old one, or keep it (unpinned). Default: keep; a card's is always deleted. */
   previous?: 'delete' | 'keep';
+  /** For an edit of the card or the talk: it may wait for its turn, one a second in a chat ({@link LIVE_EDIT_MS}). */
+  pace?: boolean;
 }
+
+/** Edits of a chat's card and talk that nobody there is waiting for start at least this far apart. */
+export const LIVE_EDIT_MS = 1000;
 
 /** When a table closes for a chat: what each kind of live message is edited into (null = left as it is). */
 export type SweepTexts = Partial<Record<UiKind, UiMessage | null>>;
+
+interface ShowOp {
+  type: 'show';
+  chatId: number;
+  slot: Slot;
+  message: UiMessage;
+  opts: Required<ShowOptions>;
+  /**
+   * The card, and an edit of the talk: only what they show in the end counts, so they wait behind everything else in
+   * the chat's queue, and newer content replaces what waits.
+   */
+  latest?: boolean;
+  /** A paced edit that has waited its second. */
+  due?: boolean;
+}
 
 type Op =
   | {type: 'send'; chatId: number; message: UiMessage}
   | {type: 'edit'; chatId: number; messageId: number; message: UiMessage}
   | {type: 'delete'; chatId: number; messageId: number}
-  | {type: 'show'; chatId: number; slot: Slot; message: UiMessage; opts: Required<ShowOptions>}
+  | ShowOp
   | {type: 'retire'; chatId: number; slot: Slot; message: UiMessage | null}
   | {type: 'remove'; chatId: number; slot: Slot}
   | {
@@ -81,6 +101,9 @@ export interface OutboxStats {
 const slotKey = (s: {chatId: number; tableId: number; kind: UiKind; key?: string | null}): string =>
   `${s.chatId}:${s.tableId}:${s.kind}:${s.key ?? ''}`;
 
+/** What a message shows: how it was sent (silent, protected) makes no difference to an edit. */
+const face = (m: UiMessage): string => JSON.stringify([m.text, m.spoilers ?? [], m.buttons ?? []]);
+
 const rowSlotKey = (row: UiMessageRow): string =>
   slotKey({chatId: row.chat_id, tableId: row.table_id, kind: row.kind, key: row.prompt_key});
 
@@ -93,6 +116,8 @@ const realSleep = (ms: number): Promise<void> => new Promise((resolve) => setTim
  * - calls paced globally under the Bot API's limits, a few chats in flight at once;
  * - a tracked message (lobby card, board, prompt) is edited in place, and an edit still waiting in the queue is
  *   **coalesced**: the newer content replaces it, so a burst of board updates costs one call;
+ * - **the card stays the chat's last message** (20261225's 03 §1): whatever else is sent under it, the card is deleted
+ *   and sent again below, silently. No caller has to think of it;
  * - errors handled by kind: 403 drops the chat's queue and reports it, an edit of a vanished message sends a fresh
  *   one, "not modified" is fine, a network error is retried, anything else is logged and dropped.
  * Which message is a slot's live one is kept in `ui_messages`, so edits, retirements and pins survive a restart.
@@ -104,6 +129,14 @@ export class Outbox {
   private readonly ready: number[] = [];
   /** The op in flight, per chat. */
   private readonly running = new Map<number, Op>();
+  /** Chats where only paced edits wait: each has a wake-up coming, which counts while it is the one here. */
+  private readonly waking = new Map<number, symbol>();
+  /** Each chat's live card, as it was sent or edited last. */
+  private readonly cards = new Map<number, ShowOp>();
+  /** Chats where something landed under the card. */
+  private readonly buried = new Set<number>();
+  /** When a chat's next paced edit may start. */
+  private readonly nextEditAt = new Map<number, number>();
   /** What each slot shows, as last sent successfully: an unchanged edit is skipped. */
   private readonly shown = new Map<string, string>();
   private readonly idleWaiters: Array<() => void> = [];
@@ -148,7 +181,14 @@ export class Outbox {
 
   /** Make a slot show `message`: edit its live message in place, or send a fresh one (`fresh`, or none yet). */
   show(slot: Slot, message: UiMessage, opts: ShowOptions): void {
-    const full: Required<ShowOptions> = {fresh: false, pin: false, previous: 'keep', ...opts};
+    const full: Required<ShowOptions> = {
+      fresh: false,
+      pin: false,
+      previous: 'keep',
+      pace: false,
+      ...opts,
+    };
+    if (slot.kind === 'card' || slot.kind === 'talk') return this.showLatest(slot, message, full);
     if (!full.fresh) {
       const pending = this.lastPending(slot);
       if (pending?.type === 'show') {
@@ -159,9 +199,49 @@ export class Outbox {
       // Already showing exactly this, and nothing queued or in flight is about to change it.
       const running = this.running.get(slot.chatId);
       const busy = pending !== undefined || (running !== undefined && touches(running, slot));
-      if (!busy && this.shown.get(slotKey(slot)) === JSON.stringify(message)) return;
+      if (!busy && this.shown.get(slotKey(slot)) === face(message)) return;
     }
     this.enqueue({type: 'show', chatId: slot.chatId, slot, message, opts: full});
+  }
+
+  /** The card or the talk: what waits is replaced, whatever was asked for in between. */
+  private showLatest(slot: Slot, message: UiMessage, opts: Required<ShowOptions>): void {
+    const {chatId} = slot;
+    const pending = this.lastPending(slot);
+    const another = slot.kind === 'talk' && opts.fresh;
+    if (pending?.type === 'show' && !another) {
+      // A question that was to buzz still does, whatever the card says by the time it goes out.
+      const buzz = pending.opts.fresh && !pending.message.silent;
+      const {silent, ...rest} = message;
+      pending.message = silent && !buzz ? message : rest;
+      pending.opts = {
+        ...pending.opts,
+        track: opts.track,
+        fresh: pending.opts.fresh || opts.fresh,
+        pace: pending.opts.pace && opts.pace,
+      };
+      if (!pending.opts.pace) this.wake(chatId);
+      return;
+    }
+    // Another message of talk: what the one before still had to say goes first.
+    if (another) this.settleLatest({type: 'retire', chatId, slot, message: null});
+    if (!opts.fresh) {
+      const running = this.running.get(chatId);
+      const busy = pending !== undefined || (running !== undefined && touches(running, slot));
+      if (!busy && this.shown.get(slotKey(slot)) === face(message)) return;
+    }
+    this.enqueue({type: 'show', chatId, slot, message, opts, latest: !another});
+  }
+
+  /** An op is about to end these slots: a card still waiting is moot, a talk's last lines go before it. */
+  private settleLatest(op: Op): void {
+    const queue = this.queues.get(op.chatId);
+    if (!queue) return;
+    for (const waiting of [...queue]) {
+      if (waiting.type !== 'show' || !waiting.latest || !touches(op, waiting.slot)) continue;
+      if (waiting.slot.kind === 'card') queue.splice(queue.indexOf(waiting), 1);
+      else waiting.latest = false;
+    }
   }
 
   /** Edit a slot's live message into `message` without buttons (or leave its text, with null), unpin it, retire it. */
@@ -216,9 +296,11 @@ export class Outbox {
   }
 
   private enqueue(op: Op): void {
+    if (op.type === 'retire' || op.type === 'remove' || op.type === 'sweep') this.settleLatest(op);
     const queue = this.queues.get(op.chatId);
     if (queue) {
       queue.push(op);
+      this.wake(op.chatId);
     } else {
       this.queues.set(op.chatId, [op]);
       if (!this.running.has(op.chatId)) this.ready.push(op.chatId);
@@ -226,18 +308,56 @@ export class Outbox {
     this.pump();
   }
 
+  /** A chat that waits for a paced edit has something else to look at now. */
+  private wake(chatId: number): void {
+    if (!this.waking.delete(chatId)) return;
+    this.ready.push(chatId);
+    this.pump();
+  }
+
+  /** What a chat's next call is for: its queue in order, then the card, then the talk. Undefined: nothing yet. */
+  private take(chatId: number): Op | undefined {
+    const queue = this.queues.get(chatId) ?? [];
+    const latest = queue.filter((op): op is ShowOp => op.type === 'show' && Boolean(op.latest));
+    const card = latest.find((op) => op.slot.kind === 'card');
+    const under = this.buried.has(chatId) ? this.cards.get(chatId) : undefined;
+    const op =
+      queue.find((x) => x.type !== 'show' || !x.latest) ??
+      (card && (under || !card.opts.pace) ? card : undefined) ??
+      // Something landed under the card: the same card again, below it.
+      (under && !card ? under : undefined) ??
+      latest.find((x) => !x.opts.pace || x.due || this.now() >= (this.nextEditAt.get(chatId) ?? 0));
+    if (op) {
+      const at = queue.indexOf(op);
+      if (at >= 0) queue.splice(at, 1);
+      if (queue.length === 0) this.queues.delete(chatId);
+      return op;
+    }
+    if (latest.length === 0) {
+      this.queues.delete(chatId);
+      return undefined;
+    }
+    const token = Symbol('wake');
+    this.waking.set(chatId, token);
+    void this.sleep(this.nextEditAt.get(chatId)! - this.now()).then(() => {
+      if (this.waking.get(chatId) !== token) return;
+      latest[0]!.due = true;
+      this.wake(chatId);
+    });
+    return undefined;
+  }
+
   private pump(): void {
     if (!this.transport) return;
     while (this.running.size < this.concurrency && this.ready.length > 0) {
       const chatId = this.ready.shift()!;
-      const queue = this.queues.get(chatId);
-      const op = queue?.shift();
+      if (this.running.has(chatId)) continue; // it is ready again once that call is over
+      const op = this.take(chatId);
       if (!op) continue;
-      if (queue!.length === 0) this.queues.delete(chatId);
       this.running.set(chatId, op);
       void this.run(op).finally(() => {
         this.running.delete(chatId);
-        if (this.queues.has(chatId)) this.ready.push(chatId);
+        if (this.queues.has(chatId) || this.buried.has(chatId)) this.ready.push(chatId);
         this.pump();
         this.settle();
       });
@@ -246,7 +366,7 @@ export class Outbox {
   }
 
   private idle(): boolean {
-    return this.running.size === 0 && this.queues.size === 0;
+    return this.running.size === 0 && this.queues.size === 0 && this.ready.length === 0;
   }
 
   private settle(): void {
@@ -275,9 +395,15 @@ export class Outbox {
   private fail(op: Op, kind: TransportErrorKind, err: unknown): void {
     this.failed += 1;
     this.opts.log(`[outbox] ${op.chatId} ${describe(op)} failed (${kind}): ${errorText(err)}`);
+    // What should have gone is still there, under the card.
+    if (op.type === 'delete') this.bury(op.chatId);
+    // A card that can't be sent again now waits for its next change, instead of trying on and on.
+    if (op.type === 'show' && op.slot.kind === 'card') this.buried.delete(op.chatId);
     if (kind !== 'blocked') return;
     this.dropped += this.queues.get(op.chatId)?.length ?? 0;
     this.queues.delete(op.chatId);
+    this.dropCard(op.chatId);
+    this.waking.delete(op.chatId);
     const at = this.ready.indexOf(op.chatId);
     if (at >= 0) this.ready.splice(at, 1);
     this.opts.onBlocked?.(op.chatId);
@@ -324,6 +450,7 @@ export class Outbox {
     switch (op.type) {
       case 'send':
         await this.call((t) => t.send(op.chatId, op.message));
+        this.bury(op.chatId);
         return;
       case 'edit':
         await this.tolerant((t) => t.edit(op.chatId, op.messageId, op.message));
@@ -332,7 +459,7 @@ export class Outbox {
         await this.tolerant((t) => t.delete(op.chatId, op.messageId));
         return;
       case 'show':
-        return this.executeShow(op);
+        return op.slot.kind === 'card' ? this.executeCard(op) : this.executeShow(op);
       case 'retire':
         return this.executeRetire(op.slot, op.message);
       case 'remove':
@@ -342,12 +469,92 @@ export class Outbox {
     }
   }
 
-  private async executeShow(op: Extract<Op, {type: 'show'}>): Promise<void> {
+  /** Something was sent in this chat: with a card there, it is under it. */
+  private bury(chatId: number): void {
+    if (this.cards.has(chatId)) this.buried.add(chatId);
+  }
+
+  private dropCard(chatId: number): void {
+    this.cards.delete(chatId);
+    this.buried.delete(chatId);
+  }
+
+  /** The chat's card or talk is being called for: its next paced edit counts from here. */
+  private paced(chatId: number): void {
+    this.nextEditAt.set(chatId, this.now() + LIVE_EDIT_MS);
+  }
+
+  /**
+   * The card (20261225's 03 §3): edited where it is, or — a new question, or something landed under it — the old one
+   * deleted **and then** a new one sent at the bottom, the calmer order on a phone (its phone check). A card that is
+   * sent again without a question makes no sound.
+   */
+  private async executeCard(op: ShowOp): Promise<void> {
+    const {slot, message, opts} = op;
+    const {chatId} = slot;
+    const live = this.opts.ui.live(chatId, slot.tableId, slot.kind, null);
+    if (live && !opts.fresh && !this.buried.has(chatId)) {
+      try {
+        await this.call((t) => {
+          this.paced(chatId);
+          return t.edit(chatId, live.message_id, message);
+        });
+        this.opts.ui.update(chatId, live.message_id, opts.track, this.now());
+        this.shown.set(slotKey(slot), face(message));
+        this.cards.set(chatId, op);
+        return;
+      } catch (err) {
+        const kind = errorKind(err);
+        if (kind === 'not_modified') {
+          this.cards.set(chatId, op);
+          return;
+        }
+        if (kind !== 'not_found') throw err;
+        this.opts.ui.retire(chatId, live.message_id, this.now());
+      }
+    } else if (live) {
+      await this.deleteCard(live, message);
+    }
+    // From here on there is no card: a retry of this op, or a bot that stopped here, only has to send it.
+    this.dropCard(chatId);
+    this.shown.delete(slotKey(slot));
+    const id = await this.call((t) => {
+      this.paced(chatId);
+      return t.send(chatId, opts.fresh ? message : {...message, silent: true});
+    });
+    this.opts.ui.record(newRow(slot, id, opts.track), this.now());
+    this.shown.set(slotKey(slot), face(message));
+    // Sent again later, it is this card without a sound.
+    this.cards.set(chatId, {...op, latest: true, opts: {...opts, fresh: false}});
+  }
+
+  /** The old card goes; one that Telegram won't delete any more (after 48 hours) loses its buttons. */
+  private async deleteCard(row: UiMessageRow, message: UiMessage): Promise<void> {
+    try {
+      await this.call((t) => t.delete(row.chat_id, row.message_id));
+    } catch (err) {
+      const kind = errorKind(err);
+      if (kind === 'failed') {
+        const last = this.cards.get(row.chat_id)?.message ?? message;
+        await this.quietly('edit', row.chat_id, (t) =>
+          t.edit(row.chat_id, row.message_id, withoutButtons(last)),
+        );
+      } else if (kind !== 'not_found') {
+        throw err;
+      }
+    }
+    this.opts.ui.retire(row.chat_id, row.message_id, this.now());
+  }
+
+  private async executeShow(op: ShowOp): Promise<void> {
     const {slot, message, opts} = op;
     const live = this.opts.ui.live(slot.chatId, slot.tableId, slot.kind, slot.key ?? null);
     if (live && !opts.fresh) {
       try {
-        await this.call((t) => t.edit(slot.chatId, live.message_id, message));
+        await this.call((t) => {
+          if (slot.kind === 'talk') this.paced(slot.chatId);
+          return t.edit(slot.chatId, live.message_id, message);
+        });
       } catch (err) {
         const kind = errorKind(err);
         if (kind === 'not_found') {
@@ -358,34 +565,19 @@ export class Outbox {
         if (kind !== 'not_modified') throw err;
       }
       this.opts.ui.update(live.chat_id, live.message_id, opts.track, this.now());
-      this.shown.set(slotKey(slot), JSON.stringify(message));
+      this.shown.set(slotKey(slot), face(message));
       return;
     }
     await this.sendFresh(op, live);
   }
 
-  private async sendFresh(
-    op: Extract<Op, {type: 'show'}>,
-    previous: UiMessageRow | undefined,
-  ): Promise<void> {
+  private async sendFresh(op: ShowOp, previous: UiMessageRow | undefined): Promise<void> {
     const {slot, message, opts} = op;
     const id = await this.call((t) => t.send(slot.chatId, message));
+    this.bury(slot.chatId);
     const now = this.now();
-    this.opts.ui.record(
-      {
-        chatId: slot.chatId,
-        messageId: id,
-        tableId: slot.tableId,
-        gameId: opts.track.gameId,
-        seat: opts.track.seat,
-        kind: slot.kind,
-        key: slot.key ?? null,
-        step: opts.track.step,
-        pinned: false,
-      },
-      now,
-    );
-    this.shown.set(slotKey(slot), JSON.stringify(message));
+    this.opts.ui.record(newRow(slot, id, opts.track), now);
+    this.shown.set(slotKey(slot), face(message));
     if (previous) {
       this.opts.ui.retire(previous.chat_id, previous.message_id, now);
       if (opts.previous === 'delete') {
@@ -417,6 +609,7 @@ export class Outbox {
     if (!live) return;
     this.opts.ui.retire(live.chat_id, live.message_id, this.now());
     this.shown.delete(slotKey(slot));
+    if (slot.kind === 'card') this.dropCard(slot.chatId);
     await this.quietly('delete', slot.chatId, (t) => t.delete(live.chat_id, live.message_id));
     if (live.pinned) this.opts.ui.setPinned(live.chat_id, live.message_id, false, this.now());
   }
@@ -424,6 +617,11 @@ export class Outbox {
   private async executeSweep(op: Extract<Op, {type: 'sweep'}>): Promise<void> {
     for (const row of this.opts.ui.liveOfTable(op.tableId, op.chatId)) {
       if (op.kind !== undefined && row.kind !== op.kind) continue;
+      // A card without its game says nothing: it goes, whatever ends.
+      if (row.kind === 'card') {
+        await this.executeRemove({chatId: row.chat_id, tableId: row.table_id, kind: 'card'});
+        continue;
+      }
       await this.retireRow(row, op.texts[row.kind] ?? null);
     }
     if (!op.unpin) return;
@@ -445,6 +643,19 @@ export class Outbox {
     this.shown.delete(rowSlotKey(row));
   }
 }
+
+/** A message just sent into a slot, as `ui_messages` records it. */
+const newRow = (slot: Slot, messageId: number, track: Track): NewUiMessage => ({
+  chatId: slot.chatId,
+  messageId,
+  tableId: slot.tableId,
+  gameId: track.gameId,
+  seat: track.seat,
+  kind: slot.kind,
+  key: slot.key ?? null,
+  step: track.step,
+  pinned: false,
+});
 
 /** Whether an op changes what `slot` shows. */
 function touches(op: Op, slot: Slot): boolean {

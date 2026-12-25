@@ -43,8 +43,13 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 - **The lobby card is short** (20261225's 04 §2; `lobby.ts`): the game and the code, the mode and the count, the seats
   three to a line, what the settings come to, only the rules that differ from the default (the first four by name), and
-  what keeps ▶️ from starting. The host has eight buttons at most in three rows (and 📜 after a game), a
+  what keeps ▶️ from starting. The host has eight buttons at most (and 📜 after a game), a
   friend three. What is used once an evening (👥, 📣, 🔒, 📋, 🏁) is behind ⋯ 更多. Check: `tables.test.ts`, the lobby card; `menus.test.ts`.
+- **Two buttons to a row** (the owner's check, 2026-12-25: "buttons are too small on both mobile and web"; Telegram sets a
+  button's height, only its width is ours). Three only for a stepper, the owner's 矛盾, and the host's 🤖 at a table so full that
+  one more row would be past the screen even without the card's blank lines. 🤖 補到 N stands above 🤖 +1 and 🤖 −1: it comes and
+  goes, and a card grows upwards, so the two that are pressed again and again stay put. Check: `menus.test.ts`;
+  `ai-lobby.test.ts`, 🤖 −1.
 - **A page of the host's is drawn on the host's own lobby card, alone,** without the lobby above it (⚙️ settings and its
   groups, 🔀 clockwise seats, ⋯, 👥 players → kick / host transfer, 🎮, 🏁's question); their state is in memory, so a
   restart shows the card. Their buttons carry the lobby's step, and a seat change redraws an open page with the new one:
@@ -137,6 +142,10 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   into it (`runner.askEnd`, `ending` by game and chat, ✅ `endyes`, 取消 `endno`) — both answered by state; the typed
   `/close` and `/end` still ask in a message. Why: a question sent as a new message under a card at the top of the
   chat went unseen, and 🏁 was pressed five times.
+- **In a game on a card every question is a page of it** (`runner.turnCard`), typed or pressed: `/leave` and 🚪 (✅
+  `leaveyes`), `/end` and 🏁 (`endyes`), ⏭️ (`skipyes`, step-checked like `skipok`); ⋯ is `cm`, and `cb` the way back from it
+  and from any question. `turnCard` returns false where there is no card (another game, a chat still on its role card), and the
+  question is then asked as above. Check: `card.test.ts`, a card's pages.
 - **A question is answered by state, not by step** — leaving mid-game, ending the game, closing the table, `/new` at
   the host's own table — and so are
   📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at the table, and ▶️ on a new game's role card
@@ -155,6 +164,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   labelled by `GameUi.channel`). One message per player per second (a send per seat each), cut at 500 characters,
   masked in the log by the middleware. In person, and in an online
   lobby where nobody else is a person, it isn't talk: the router brings the table back. Check: `relay.test.ts`.
+  **In a game on a card** it is a line of the talk above the card, the speaker's own too (`runner.hear`), and what can't be
+  said is answered there (`runner.answer`): [the runtime's guide](../runtime/AGENTS.md#a-game-on-one-card-cardts-talkts-20261225s-u3).
 - **AI seats hear table talk and talk back the same way** (N6b, Q85): during a game, what the route lets an AI seat
   hear goes to it as news (`onAiTalk`, saying whether a person spoke), and an AI seat's words come back through
   `aiSay` — online only, on the channel its request named and only while the game still routes it there, one a second

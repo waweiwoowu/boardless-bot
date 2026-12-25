@@ -1,8 +1,13 @@
 import {
+  bareName,
+  cardSeat,
+  packLines,
   pick,
   seatLabel,
   seatStatusMark,
   TextBuilder,
+  type CardButton,
+  type GameCard,
   type GameUi,
   type Lang,
   type PlayerRecord,
@@ -36,9 +41,8 @@ import type {SpyView} from './view.js';
 /**
  * 誰是臥底's screens, 繁體中文 and English, drawn from views only (S1, S3). **No secret in a message's text** (the
  * friends' rule, 2026-10-05): a seat's word is in the 👁 popup only, and the role card reads the same for everyone — the
- * 白板's too. **The board is public**: who speaks, who has voted, who is out — and their side once told. One section,
- * the latest round — its descriptions (online), its vote and its PK — edited in place, moved to the bottom when there
- * is news (07 §4's relay, without a message per description).
+ * 白板's too. People play on **one card** (20261225's 03). The board, the round's section and the prompts say the same
+ * in more words, for the AI seats' requests: who speaks, who has voted, who is out — and their side once told.
  */
 
 const ICON = '🕵️';
@@ -199,7 +203,7 @@ function leftLine(view: SpyView, ctx: RenderContext): string | null {
 
 // --- the board ------------------------------------------------------------------------------------------------
 
-/** A custom theme with no pair this game (P6b): said on the board and in the review, so nobody looks for it in the words. */
+/** A custom theme with no pair this game (P6b): said in the record and the review, so nobody looks for it in the words. */
 function missedThemeLine(theme: string, lang: Lang): string {
   return pick(lang)(
     `🎨 主題「${theme}」這局沒出成題，用的是一般題庫的詞`,
@@ -293,6 +297,250 @@ function board(view: SpyView, ctx: RenderContext): UiMessage {
     t('本局：', 'This game: ') + compositionLine(view.players, view.spies, view.blank, ctx.lang),
   );
   return b.build({silent: true});
+}
+
+// --- the card -----------------------------------------------------------------------------------------------------
+
+/** Who went out in the last vote, or why nobody did: "上一票：3 小安 出局（臥底）". */
+function lastVoteLine(r: Reveal, view: SpyView, ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  const head = t('上一票：', 'Last vote: ');
+  if (r.out !== null) {
+    const role = view.outs.find((o) => o.seat === r.out)?.role;
+    const side = role ? t(`（${roleName(role, 'zh')}）`, ` (${roleName(role, 'en')})`) : '';
+    return head + t(`${cardSeat(r.out, ctx)} 出局${side}`, `${cardSeat(r.out, ctx)} is out${side}`);
+  }
+  if (r.top.length < 2) return head + t('沒人得票', 'no votes');
+  const pk = r.kind === 'round' && view.settings.exileTie === 'pk' && view.round === r.round;
+  return (
+    head +
+    (pk
+      ? t(`平票，${numbers(r.top, 'zh')} PK`, `a tie, a PK of ${numbers(r.top, 'en')}`)
+      : t('平票，沒人出局', 'a tie, nobody is out'))
+  );
+}
+
+/** Who voted for whom, by number: "3（1、2、5、6）　5（3、4）　🙅（7）". */
+function ballotsLine(r: Reveal, lang: Lang): string {
+  const t = pick(lang);
+  const by = (choice: Choice) => r.ballots.flatMap((b, i) => (b === choice ? [i + 1] : []));
+  const entry = (label: string, voters: Seat[]) =>
+    t(`${label}（${voters.join('、')}）`, `${label} (${voters.join(', ')})`);
+  return [
+    ...r.candidates
+      .map((c) => ({c, voters: by(c)}))
+      .filter((x) => x.voters.length > 0)
+      .sort((a, b) => b.voters.length - a.voters.length || a.c - b.c)
+      .map((x) => entry(String(x.c), x.voters)),
+    ...(by(0).length > 0 ? [entry('🙅', by(0))] : []),
+  ].join('　');
+}
+
+/** What happened since the last round began, a line each: the last vote, who left, what the 白板 guessed. */
+function newsLines(view: SpyView, ctx: RenderContext): string[] {
+  const t = pick(ctx.lang);
+  const recent = (round: number) => round >= view.round - 1;
+  const vote = view.reveals.at(-1);
+  const left = view.outs.filter((o) => o.how === 'left' && recent(o.round));
+  const g = view.guess;
+  return [
+    ...(vote && recent(vote.round)
+      ? [
+          lastVoteLine(vote, view, ctx),
+          // Who voted for whom is what a description is judged on; at the next vote it makes room for the words said.
+          ...(view.stage === 'describe' && vote.ballots.some((b) => b !== null)
+            ? [ballotsLine(vote, ctx.lang)]
+            : []),
+        ]
+      : []),
+    ...(left.length > 0
+      ? [
+          t('🚪 離開：', '🚪 Left: ') +
+            left
+              .map((o) => {
+                const side = o.role
+                  ? t(`（${roleName(o.role, 'zh')}）`, ` (${roleName(o.role, 'en')})`)
+                  : '';
+                return cardSeat(o.seat, ctx) + side;
+              })
+              .join(sep(ctx.lang)),
+        ]
+      : []),
+    ...(g && recent(g.round) && !g.right
+      ? [
+          g.text === null
+            ? t('⬜ 白板沒有猜', '⬜ The blank didn’t guess')
+            : t(`⬜ 白板猜「${g.text}」，沒中`, `⬜ The blank guessed "${g.text}": wrong`),
+        ]
+      : []),
+  ];
+}
+
+/**
+ * What everyone said, online, a line per seat — and in person, where it was said out loud, only who has spoken. In a PK
+ * the tied seats alone.
+ */
+function saidLines(
+  view: SpyView,
+  kind: Kind,
+  seats: readonly Seat[],
+  ctx: RenderContext,
+): string[] {
+  const t = pick(ctx.lang);
+  const of = (seat: Seat) =>
+    view.descriptions.find((d) => d.round === view.round && d.kind === kind && d.seat === seat);
+  const speaker = view.stage === 'describe' ? view.turns?.speaker : undefined;
+  if (view.mode === 'in_person') {
+    // At the vote they are on the buttons.
+    if (view.stage !== 'describe') return [];
+    return packLines(
+      seats.map((s) => cardSeat(s, ctx) + (s === speaker ? '🗣️' : of(s) ? '✓' : '')),
+      3,
+    );
+  }
+  return seats.map((s) => {
+    const said = of(s);
+    const who = cardSeat(s, ctx);
+    if (said?.text) return t(`${who}：${said.text}`, `${who}: ${said.text}`);
+    if (said) return who + t('（跳過）', ' (skipped)');
+    return `${who}　${s === speaker ? '🗣️' : '…'}`;
+  });
+}
+
+/** The vote's buttons: the seats and 🙅 to pick from, then ✅. */
+function voteButtons(
+  p: Prompt<SpyAction>,
+  view: SpyView,
+  ctx: RenderContext,
+): Pick<GameCard, 'choices' | 'rows'> {
+  const t = pick(ctx.lang);
+  const seats = p.options.flatMap((o) =>
+    o.action.type === 'vote' && o.action.target > 0 ? [o.action.target] : [],
+  );
+  // The ✓ comes first: a long name is cut at its end.
+  const choice = (target: number, label: string): CardButton => ({
+    label: (view.myVote === target ? '✓ ' : '') + label,
+    prompt: p.key,
+    option: String(target),
+  });
+  return {
+    choices: [
+      ...seats.map((s) => choice(s, bareName(compact(s, ctx).replace(/ (?:🤖|🎲) /u, ' ')))),
+      choice(0, t('🙅 棄票', '🙅 Abstain')),
+    ],
+    rows: [
+      [
+        {
+          label: t('✅ 確定', '✅ Confirm'),
+          prompt: p.key,
+          option: 'ok',
+          ...(view.myVote !== null ? {style: 'success'} : {}),
+        },
+      ],
+    ],
+  };
+}
+
+/**
+ * The one message a person plays on (20261225's 03 §2): what is asked and where in the game, what this question needs of
+ * the table, the options. The same words for every side: a word is behind 👁 only.
+ */
+function card(view: SpyView, prompts: readonly Prompt<SpyAction>[], ctx: RenderContext): GameCard {
+  const t = pick(ctx.lang);
+  const chapter = roundName(view.round, ctx.lang);
+  const kind = view.turns?.kind ?? view.vote?.kind ?? 'round';
+  const pk = kind === 'pk';
+  const living = view.alive.flatMap((alive, i) => (alive ? [i + 1] : []));
+  const asked = prompts.find((p) => p.options.length > 0);
+  const news = newsLines(view, ctx);
+  if (view.stage === 'describe' && view.turns) {
+    const {turns} = view;
+    const where = t(
+      `${chapter} ${turns.at + 1}/${turns.order.length}`,
+      `${chapter}, ${turns.at + 1}/${turns.order.length}`,
+    );
+    const seats = pk ? [...turns.order].sort((a, b) => a - b) : living;
+    const who = turns.speaker === null ? '' : cardSeat(turns.speaker, ctx);
+    const online = ctx.mode === 'online';
+    return {
+      title:
+        (asked
+          ? pk
+            ? t('⚖️ PK：輪到你描述', '⚖️ PK: your turn')
+            : t('🗣️ 輪到你描述', '🗣️ Your turn')
+          : pk
+            ? t(`⚖️ PK：${who} 描述中`, `⚖️ PK: ${who} describes`)
+            : t(`🕵️ ${who} 描述中`, `🕵️ ${who} describes`)) + `｜${where}`,
+      table: [...news, ...saidLines(view, kind, seats, ctx)],
+      ...(asked
+        ? {
+            advice: online
+              ? t('👉 打一句話描述你的詞', '👉 Type a line about your word')
+              : t('👉 說一句話描述你的詞', '👉 Say a line about your word'),
+            rows: [
+              [
+                online
+                  ? {label: t('⏭️ 跳過', '⏭️ Skip'), prompt: asked.key, option: 'x'}
+                  : {
+                      label: t('✅ 說完了', '✅ Done'),
+                      prompt: asked.key,
+                      option: 'x',
+                      style: 'success',
+                    },
+              ],
+            ],
+          }
+        : {}),
+      chapter,
+    };
+  }
+  if (view.stage === 'vote' && view.vote) {
+    const {vote} = view;
+    const missing = vote.voters.filter((s) => !vote.voted.includes(s));
+    return {
+      title:
+        (asked
+          ? pk
+            ? t('⚖️ PK 投票：誰是臥底？', '⚖️ PK: who is the spy?')
+            : t('🗳️ 投票：誰是臥底？', '🗳️ Vote: who is the spy?')
+          : pk
+            ? t('⚖️ PK 投票中', '⚖️ The PK vote')
+            : t('🗳️ 投票中', '🗳️ The vote')) + `｜${chapter}`,
+      table: [...news, ...saidLines(view, kind, pk ? vote.candidates : living, ctx)],
+      waits: missing,
+      ...(view.myVoteConfirmed
+        ? {
+            mine:
+              view.myVote === null || view.myVote === 0
+                ? t('✅ 你棄票', '✅ You abstained')
+                : t(
+                    `✅ 你投 ${cardSeat(view.myVote, ctx)}`,
+                    `✅ You: ${cardSeat(view.myVote, ctx)}`,
+                  ),
+          }
+        : {}),
+      ...(asked ? voteButtons(asked, view, ctx) : {}),
+      chapter,
+    };
+  }
+  if (view.stage === 'guess' && view.guessing !== null) {
+    const who = cardSeat(view.guessing, ctx);
+    return {
+      title:
+        (asked
+          ? t('⬜ 猜出平民的詞就贏', '⬜ Guess their word and win')
+          : t(`⬜ ${who} 是白板，正在猜詞`, `⬜ ${who}, the blank, guesses`)) + `｜${chapter}`,
+      table: news,
+      ...(asked
+        ? {
+            advice: t('👉 打出你猜的詞，只有一次機會', '👉 Type your guess: one try'),
+            rows: [[{label: t('🙅 不猜', '🙅 No guess'), prompt: asked.key, option: '0'}]],
+          }
+        : {}),
+      chapter,
+    };
+  }
+  return {title: endText(view.reason, view, ctx.lang)};
 }
 
 // --- the prompts --------------------------------------------------------------------------------------------------
@@ -786,6 +1034,7 @@ function history(view: SpyView, ctx: RenderContext): UiMessage[] {
   };
   const lines = [
     t(`📜 本局紀錄｜誰是臥底 ${ctx.code}`, `📜 Game record | Who's the Spy ${ctx.code}`),
+    ...(view.missedTheme ? [missedThemeLine(view.missedTheme, ctx.lang)] : []),
     '',
   ];
   if (view.words) lines.push(wordsLine(view, ctx.lang), '');
@@ -963,6 +1212,7 @@ export const spyUi: GameUi<SpyView, SpyAction, SpySettings> = {
   icon: ICON,
   board,
   prompt,
+  card,
   retired,
   sections,
   announce,

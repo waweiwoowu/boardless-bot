@@ -10,7 +10,8 @@ src/contract.ts   GameModule (the rules) and GameUi (the screens), Command, Reje
                   isOpen(), Deadline, SetupInput, Outcome, Viewer…
 src/types.ts      Lang, Mode (in person or online), Seat
 src/rng.ts        createRng / deriveRng: xoshiro128** seeded by cyrb128 — pinned by a test
-src/ui.ts         UiMessage, UiButton, TextBuilder (spoiler spans), pick(), seatLabel(), SeatInfo, RenderContext
+src/ui.ts         UiMessage, UiButton, TextBuilder (spoiler spans), pick(), seatLabel(), cardSeat(), SeatInfo, RenderContext
+src/phone.ts      how big a message is on a phone: textLines, messageHeight, linesAbove, clipText, packLines
 src/seats.ts      parseSeatList: typed seat numbers (`1 3 4`, `1、3、4`, `１３４`, `134`)
 src/speech.ts     speech turns: aroundTable, nextAround, startTurns, speakerOf, passTurn, turnsDone, upcoming,
                   speechTalk, turnDeadline — Werewolf's day and PK, 誰是臥底's descriptions
@@ -219,6 +220,17 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   game, the omniscient one after it), `rules`, the settings' labels and values, `lobby` (what the settings come to at
   this many players: public, never anything dealt), `issue`, `rejection`, `ack`. Check: `toy.test.ts`, a result
   announced from the views before and after. Why: what it never sees, it can't leak.
+- **A game that has `card(view, prompts)` is played on one message** (20261225's 03; 誰是臥底): what is asked, the table as
+  this question needs it, one line of advice at most, whom it waits for, and the options in rows, each naming its prompt's
+  `key` and the option's `arg`. **Like things to pick from (the seats) go in `choices`**, a button each, above `rows`: the
+  runtime puts as few of them to a row as the screen has room for. The runtime adds the clock and 👁 📜 ⋯, cuts what a phone's
+  screen can't hold, and shows people no board, section or prompt: **those stay, since an AI seat's request is made of them.** Every option the seat has is on the
+  card, once. While a question is open and its reader does nothing, the card's number of lines, its rows and its longest line
+  stay as they are, so say from the start what will fill up later (`1 小安　…`). The words are the same for every role, and
+  `waits` is left out wherever whom the game awaits is a secret. Check: 誰是臥底's `card.test.ts`; the bot's `spy-card.test.ts`,
+  a card while a question is open. Why: a button that moves under a finger is a wrong tap.
+- **A card and the talk name a seat with `cardSeat`** ("3 小安", "1 你"): no 🤖, a long name cut, so a mark goes **before** the
+  name, or it is the first thing cut off. Check: `phone.test.ts`, a seat on a card.
 - **`sections(view)` are status messages under the board, edited in place** (optional): one per key per chat
   (Avalon's last vote; its quests are on its board), drawn from the view so the runtime can redraw them; `null`:
   nothing to show yet. Public like the board (S4), silent, no buttons. **The list is the chat's order, top to
@@ -282,7 +294,8 @@ test/toy.test.ts`. Each `describe` names what it checks:
 - `test/testkit.test.ts`: `playRandom` (a stuck game, refused settings, plain JSON, a game's content, a strict
   `evolve`) and a game's `scrub`, `assertPlainJson`, `deepEqual`, `assertHidden`.
 - `test/rng.test.ts`, the pinned generator; `test/speech.test.ts`, speech turns; `test/dev.test.ts`, pinned roles;
-  `test/helpers.test.ts`, `parseSeatList`, `TextBuilder`, the seat helpers and the registry.
+  `test/helpers.test.ts`, `parseSeatList`, `TextBuilder`, the seat helpers and the registry; `test/phone.test.ts`, the
+  phone's ruler and a seat on a card.
 
 The contract's other rules are checked where they are kept: each game's tests, and the bot's (`apps/bot/test/`,
 `runtime.test.ts` and a table of each game).

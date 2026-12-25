@@ -366,3 +366,231 @@ describe('Outbox', () => {
     ]);
   });
 });
+
+describe('Outbox: the card and the talk (20261225’s 03)', () => {
+  const card = (text: string, silent = true): UiMessage => ({
+    text,
+    ...(silent ? {silent} : {}),
+    buttons: [[{label: '✅', data: 'v:4821:3:1'}]],
+  });
+  const calls = (t: ReturnType<typeof setup>) =>
+    t.transport.calls.map((c) => `${c.method} ${c.message?.text ?? '-'}`.trim());
+  /** A chat with a talk and the card under it. */
+  async function table(opts: {maxCallsPerSec?: number} = {}) {
+    const t = setup(opts);
+    const show = (kind: 'card' | 'talk', message: UiMessage, how = {}) =>
+      t.outbox.show(t.slot(100, kind), message, {track: t.track, ...how});
+    show('talk', {text: 'talk', silent: true}, {fresh: true});
+    show('card', card('one'), {fresh: true});
+    await t.outbox.drain();
+    t.transport.calls.length = 0;
+    return {...t, show};
+  }
+
+  it('edits the card in place, and skips an edit that changes nothing it shows', async () => {
+    const t = await table();
+    t.show('card', card('two'));
+    await t.outbox.drain();
+    t.show('card', card('two', false));
+    await t.outbox.drain();
+    expect(calls(t)).toEqual(['edit two']);
+    expect(texts(t.transport, 100)).toEqual(['talk', 'two']);
+  });
+
+  it('a new question: the old card goes first, then the new one comes, with its buzz', async () => {
+    const t = await table();
+    t.show('card', card('two', false), {fresh: true});
+    await t.outbox.drain();
+    expect(calls(t)).toEqual(['delete -', 'send two']);
+    expect(t.transport.last(100)!.message.silent).toBeUndefined();
+    expect(t.store.ui.liveOfTable(t.table.id, 100).map((r) => r.kind)).toEqual(['talk', 'card']);
+  });
+
+  it('whatever lands under the card, the card comes again below it, without a sound', async () => {
+    const t = await table();
+    t.show('card', card('a question', false), {fresh: true});
+    await t.outbox.drain();
+    t.outbox.send(100, {text: 'the rules'});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk', 'the rules', 'a question']);
+    expect(t.transport.last(100)!.message.silent).toBe(true);
+    // A tracked message counts too, and several at once need the card once.
+    t.transport.calls.length = 0;
+    t.outbox.send(100, {text: 'a notice'});
+    t.outbox.show(t.slot(100, 'role'), {text: 'role'}, {track: t.track, fresh: true});
+    await t.outbox.drain();
+    expect(calls(t)).toEqual(['send a notice', 'send role', 'delete -', 'send a question']);
+    // In a chat without a card, nothing changes.
+    t.outbox.remove(t.slot(100, 'card'));
+    t.outbox.send(100, {text: 'later'});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100).at(-1)).toBe('later');
+  });
+
+  it('a card about to change is sent once, as it is by then, under what landed', async () => {
+    const t = await table();
+    t.outbox.send(100, {text: 'a notice'});
+    t.show('card', card('two'), {pace: true});
+    t.show('card', card('three'), {pace: true});
+    await t.outbox.drain();
+    expect(calls(t)).toEqual(['send a notice', 'delete -', 'send three']);
+  });
+
+  it('keeps a question’s buzz when the card changes again before it is sent', async () => {
+    const t = await table();
+    t.outbox.send(100, {text: 'busy'});
+    t.show('card', card('a question', false), {fresh: true});
+    t.show('card', card('a question, one vote in'), {pace: true});
+    await t.outbox.drain();
+    expect(t.transport.last(100)!.message).toMatchObject({text: 'a question, one vote in'});
+    expect(t.transport.last(100)!.message.silent).toBeUndefined();
+  });
+
+  it('paces the edits nobody waits for, one a second in a chat; a tap’s own goes at once', async () => {
+    const t = await table();
+    const from = t.clock();
+    t.show('card', card('a'), {pace: true});
+    t.show('talk', {text: 'talk 1'}, {pace: true});
+    t.show('talk', {text: 'talk 2'}, {pace: true});
+    await t.outbox.drain();
+    expect(calls(t)).toEqual(['edit a', 'edit talk 2']);
+    // The card was sent just before: each edit waited its second.
+    expect(t.clock() - from).toBeGreaterThanOrEqual(1990);
+    const then = t.clock();
+    t.show('card', card('b'));
+    await t.outbox.drain();
+    expect(calls(t).at(-1)).toBe('edit b');
+    expect(t.clock() - then).toBeLessThan(100);
+  });
+
+  it('wakes a waiting chat for anything that can’t wait', async () => {
+    const t = await table();
+    let ring!: () => void;
+    const slow = new Outbox({
+      ui: t.store.ui,
+      log: () => {},
+      maxCallsPerSec: 1000,
+      now: () => 0,
+      sleep: (ms) => (ms < 500 ? Promise.resolve() : new Promise((r) => (ring = r))),
+    });
+    slow.attach(t.transport);
+    const show = (text: string, how: object) =>
+      slow.show(t.slot(100, 'card'), card(text), {track: t.track, ...how});
+    show('a', {});
+    await slow.drain();
+    show('b', {pace: true});
+    await new Promise((r) => setTimeout(r, 0));
+    expect(texts(t.transport, 100)).toEqual(['talk', 'a']);
+    show('c', {});
+    await slow.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk', 'c']);
+    // The wake-up it had asked for finds nothing to do.
+    ring();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(texts(t.transport, 100)).toEqual(['talk', 'c']);
+    // And one that is waited for comes by itself.
+    show('d', {pace: true});
+    await new Promise((r) => setTimeout(r, 0));
+    ring();
+    await slow.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk', 'd']);
+  });
+
+  it('a second message of talk: the first says all it had to, the card goes below the second', async () => {
+    const t = await table();
+    t.show('talk', {text: 'talk, full'}, {pace: true});
+    t.show('talk', {text: 'talk, part 2', silent: true}, {fresh: true});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk, full', 'talk, part 2', 'one']);
+    expect(t.store.ui.liveOfTable(t.table.id, 100).map((r) => r.kind)).toEqual(['talk', 'card']);
+  });
+
+  it('the end: the card goes, the talk stays with its last line, a card still waiting is moot', async () => {
+    const t = await table();
+    t.show('talk', {text: 'talk, the last line'}, {pace: true});
+    t.show('card', card('too late'), {pace: true});
+    t.outbox.remove(t.slot(100, 'card'));
+    t.outbox.retireKind(100, t.table.id, 'talk');
+    t.outbox.send(100, {text: 'the result'});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk, the last line', 'the result']);
+    expect(t.store.ui.liveOfTable(t.table.id, 100)).toEqual([]);
+    // Leaving a table takes its card along too.
+    t.show('card', card('again'), {fresh: true});
+    t.outbox.sweep(100, t.table.id, {});
+    await t.outbox.drain();
+    t.show('card', card('and again'), {fresh: true});
+    await t.outbox.drain();
+    t.outbox.sweep(100, t.table.id, {});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk, the last line', 'the result']);
+  });
+
+  it('what a player typed goes; if Telegram keeps it, the card goes under it', async () => {
+    const t = await table();
+    t.outbox.delete(100, t.transport.type(100, 'hello'));
+    await t.outbox.drain();
+    expect(t.transport.screen(100).map((m) => m.message.text)).toEqual(['talk', 'one']);
+    expect(calls(t)).toEqual(['delete -']);
+    const kept = t.transport.type(100, 'stays');
+    let refused = 0;
+    t.transport.fail = ({method}) =>
+      method === 'delete' && refused++ === 0 ? 'failed' : undefined;
+    t.outbox.delete(100, kept);
+    await t.outbox.drain();
+    expect(t.transport.screen(100).map((m) => m.message.text)).toEqual(['talk', 'stays', 'one']);
+  });
+
+  it('a card too old to delete loses its buttons, and the new one comes', async () => {
+    const t = await table();
+    t.transport.fail = ({method}) => (method === 'delete' ? 'failed' : undefined);
+    t.show('card', card('two', false), {fresh: true});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk', 'one', 'two']);
+    expect(t.transport.messages(100).map((m) => m.message.buttons?.length ?? 0)).toEqual([0, 0, 1]);
+  });
+
+  it('survives a call that fails between the old card and the new one', async () => {
+    const t = await table();
+    // The network drops once: the same op goes on where it was, and the question still buzzes.
+    let sends = 0;
+    t.transport.fail = ({method}) => (method === 'send' && sends++ === 0 ? 'network' : undefined);
+    t.show('card', card('two', false), {fresh: true});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk', 'two']);
+    expect(t.transport.last(100)!.message.silent).toBeUndefined();
+    // It never comes back: no card, no loop, and the next change brings one.
+    t.transport.fail = ({method}) => (method === 'send' ? 'failed' : undefined);
+    t.show('card', card('three'), {fresh: true});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk']);
+    t.transport.fail = undefined;
+    t.show('card', card('three'));
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk', 'three']);
+  });
+
+  it('gives up on a card it can’t send again now, instead of trying on and on', async () => {
+    const t = await table();
+    t.transport.fail = ({method}) => (method === 'delete' ? 'rate_limited' : undefined);
+    t.outbox.send(100, {text: 'a notice'});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk', 'one', 'a notice']);
+    expect(t.logs).toHaveLength(1);
+  });
+
+  it('a card the player deleted themselves comes back; one who blocked the bot gets nothing', async () => {
+    const t = await table();
+    await t.transport.delete(100, t.transport.last(100)!.id);
+    t.show('card', card('two'), {pace: true});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual(['talk', 'two']);
+    expect(t.transport.last(100)!.message.silent).toBe(true);
+    t.transport.fail = () => 'blocked';
+    t.outbox.send(100, {text: 'x'});
+    t.show('card', card('three'), {pace: true});
+    await t.outbox.drain();
+    expect(t.blocked).toEqual([100]);
+    expect(t.outbox.stats()).toMatchObject({queued: 0, inFlight: 0});
+  });
+});

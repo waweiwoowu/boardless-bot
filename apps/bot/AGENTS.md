@@ -31,6 +31,8 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ runtime/       GameRunner (runner.ts): the facade — start, dispatch, presses, typed moves, the host's controls
   │    live.ts        the shared context the parts get (Runtime): the options, the live games, slot/track/rc
   │    render.ts      the board, the role card, the prompts, the sections, a dispatch's effects, resync
+  │    card.ts        a game on one card (GameUi.card): when it is sent again or edited, its last lines, its pages
+  │    talk.ts        an online game's table talk, in the one message above the card (in memory)
   │    intro-outro.ts the intro (role card first) and the outro (result, review, 📜)
   │    deadlines.ts   timers, the halfway reminder, the countdown       recovery.ts   boot recovery, replay, scrubEnded
   │    role-image.ts  🖼: the dealt picture, its slot and timer          dev.ts        矛盾's row, 🔮's lines
@@ -41,7 +43,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ telegram/      the ONLY folder that imports grammY (and index.ts)
   │    bot.ts         middleware (reach, log, caller + gate) → app; menus, profile, countApiCalls, installAutoRetry
   │    transport.ts   TelegramTransport: UiMessage → sendMessage / editMessageText, errors → outbox kinds
-  │    message-limit.ts
+  │    message-limit.ts                   widen.ts   a message with buttons as wide as a phone lets it be
   ├─ copy/          grammY-free copy, imported across the bot; it imports no service, store or runtime
   │    i18n.ts        the bot-level copy, langFor(), menus                typo.ts   the edit distance ("did you mean")
   ├─ words/         誰是臥底's words
@@ -111,12 +113,20 @@ there).
 - **Callers enqueue synchronously and return; delivery is asynchronous:** one FIFO per chat, calls paced globally
   (`OUTBOX_MAX_CALLS_PER_SEC`), up to 8 chats in flight. Check: `transport.test.ts`, Outbox.
 - **A chat's slots are tracked in `ui_messages`, one live row each:** the lobby card, the board, the role card, one
-  prompt per key and one section per key (the key in `prompt_key`). `show` edits the live message (or sends a fresh
+  prompt per key and one section per key (the key in `prompt_key`), a game's card and its talk. `show` edits the live message (or sends a fresh
   one, optionally pinned, deleting or unpinning the old); `retire` edits it into its outcome without buttons; `remove`
   deletes it; `sweep` retires a table's every live message in a chat, and `retireKind` only one kind, leaving the text.
   Outside the slots, `send` and `edit` handle one-off messages, and `delete` removes one known message (the bot's own
-  pin notice).
+  pin notice, what a player typed at a game on a card).
 - **An edit still waiting is replaced by a newer one for the same slot,** and an edit that changes nothing is skipped.
+- **The card stays the chat's last message, and only the outbox sees to it** (20261225's 03): whatever else is sent under
+  it (`bury`), or a typed message Telegram wouldn't delete, the card is deleted and sent again below, silently. A caller
+  never thinks of it. The old card goes **before** the new one comes: the calmer order in the phone check, and a stop in
+  between leaves nothing but a card to send. One too old to delete (48 hours) loses its buttons. Check:
+  `transport.test.ts`, the card and the talk.
+- **The card's and the talk's edits wait behind everything else in the chat's queue** (`latest`), so only what they show in
+  the end is sent; a question that was to buzz still does. With `pace`, an edit nobody there asked for starts at least
+  `LIVE_EDIT_MS` (1 s) after the last one. Check: the same `describe`, paces the edits.
 - **Errors by kind:** a 403 drops the chat's queue and `onBlocked` marks the seat 📵 (the host is told); "message to
   edit not found" sends a fresh message; "not modified" is fine; a network error is retried 4 times with backoff;
   anything else is one log line, dropped.
@@ -147,6 +157,8 @@ there).
     a playing table)", `isBotCommand`), and a host's typed setting ("(a typed setting)": a custom theme is words a
     group wrote about itself).
   - **The caller:** `users.seen()`, the language, the invite gate.
+- **A typed message goes to `app.text` with its own id,** which a game on a card deletes; nothing else a person sends is ever
+  deleted. Check: `bot.test.ts`, 誰是臥底 through Telegram.
 - **`/start` and `/help` are a few lines with buttons under them** (`tables/entry.ts`): 🎲 開新桌, 🌐 公開牌桌, 📖 怎麼玩
   (`st:0:0:new|join|help`), each doing what the command of that name does, typed. They stand under every answer that says
   there is no table, and 🎲 alone under what a leave, a removal or a closed table leaves behind. At a table `/start`
@@ -171,6 +183,11 @@ there).
   previews off, buttons as raw inline keyboards (`style`, `copy_text`; never `disabled`, which Telegram Web can't show:
   Q20); an edit without buttons sends an empty keyboard, which removes them. A long text is split; a message with
   spoilers is kept whole. Check: `bot.test.ts`, TelegramTransport.
+- **A message with buttons is widened as it leaves** (`widen.ts`): Telegram makes a message as wide as its longest line and
+  shares that width out among a row's buttons, so that line gets blanks at its end (U+3000, then U+2800, which no app trims),
+  up to 17 full-width characters. Only Telegram sees them: the store, the transcripts and the other tests have the text
+  without. So a test through the offline bot matches a line's start, not its end. Check: `widen.test.ts`. Why: short lines
+  made small buttons, on the phone and on the web.
 - **Menus and the profile are set at boot, per token** (`registerCommandMenu`, `registerBotProfile`), and the owner's
   menu again on the owner's first contact (`registerOwnerMenu`; it fails with "chat not found" before that). The
   profile is **compared before it is set**. Check: `bot-setup.test.ts`. Why: the setters are rate-limited, and
@@ -276,7 +293,8 @@ test/<file>.test.ts`.
 
 - **The world** ([`test/helpers/world.ts`](test/helpers/world.ts)): the whole core over an in-memory database, the
   memory transport and a `ManualScheduler`, with fixed seeds and codes and an outbox that delivers at once. `say`,
-  `tap` (by button label), `setRule` (a rule in ⚙️, by its page and label), `pressData`, `settle`, `texts`, `pinned`: a
+  `tap` (by button label), `setRule` (a rule in ⚙️, by its page and label), `pressData`, `settle`, `texts`, `pinned`, and
+  `transport.screen(chatId)`, everything in a chat now, what its player typed included: a
   test reads like a player's chat. A second world
   on the same store and transport is the bot after a restart.
 - **The golden transcripts** ([`test/transcripts/`](test/transcripts/README.md), `transcripts.test.ts`): fourteen
@@ -287,8 +305,9 @@ test/<file>.test.ts`.
   removed console simulator): renaming them deals every script differently and changes every `.out` file.
 - **No menu is taller than a phone's screen** (`menus.test.ts`, with the ruler of 20261225's measurements in
   [`test/helpers/phone.ts`](test/helpers/phone.ts)): every page behind a lobby card, found by pressing its buttons, at
-  each game's largest table, in both languages and both modes, under every value of every rule; and no label is cut. A new
-  page is measured by itself; a new button that *does* something goes in the test's `ACTS`.
+  each game's largest table, in both languages and both modes, under every value of every rule; no label is cut, and no row
+  has three buttons where two would fit. A new page is measured by itself; a new button that *does* something goes in the
+  test's `ACTS`. The ruler itself is the engine's `phone.ts`, since the runtime cuts a card with it.
 - **The offline bot** ([`test/helpers/offline-bot.ts`](test/helpers/offline-bot.ts)): `new Bot('TEST:TOKEN',
   {botInfo})` skips getMe, a transformer answers and records every API call, and `bot.handleUpdate()` drives the
   handlers. `bot.test.ts` wires it to the full core and the Telegram transport.

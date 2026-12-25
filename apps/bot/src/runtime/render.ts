@@ -22,15 +22,7 @@ function assertNamespace(prompt: Prompt<unknown>): void {
  * views before and after. Only ever from views (S1).
  */
 export class Render {
-  constructor(private readonly rt: Runtime) {
-    this.clock = new Intl.DateTimeFormat('en-GB', {
-      timeZone: rt.o.tz ?? 'Asia/Taipei',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hourCycle: 'h23',
-    });
-  }
+  constructor(private readonly rt: Runtime) {}
 
   private get o(): RunnerOptions {
     return this.rt.o;
@@ -41,8 +33,6 @@ export class Render {
 
   /** The host's boards asking whether to end the game (🏁, by `gameId:chatId`), until answered or the game ends. */
   private readonly ending = new Set<string>();
-
-  private readonly clock: Intl.DateTimeFormat;
 
   /**
    * 🏁 on the host's board: ask whether to end the game on the board itself, or take the question back (`ask`
@@ -96,6 +86,10 @@ export class Render {
           track,
           fresh: !same,
         });
+      }
+      if (this.rt.card.on(live)) {
+        this.rt.card.catchUp(live, ctx, a, opts.recovered ?? false);
+        continue;
       }
       const board = store.ui.live(a.chatId, tableId, 'board');
       const freshBoard = !board || board.game_id !== live.game.id;
@@ -287,7 +281,7 @@ export class Render {
     const seconds = Math.round((this.o.introMs ?? INTRO_MS) / 1000);
     return {
       ...withoutButtons(card),
-      text: `${card.text}\n\n${copy.introHint(seconds)}`,
+      text: `${card.text}\n\n${copy.introHint(seconds, this.rt.card.on(live))}`,
       protect: true,
       silent: true,
       buttons: [...peek, [ready]],
@@ -307,22 +301,13 @@ export class Render {
       code: ctx.table.code,
       step: ctx.table.step,
     });
-    // A timed prompt says when it closes (03 §7): a clock time and the time allowed, both fixed for the phase, so
-    // a later edit of the prompt doesn't change them.
-    const deadline = isOpen(p) ? this.rt.deadlines.deadlineOf(live, p.key) : undefined;
-    const seconds =
-      deadline?.from === undefined ? undefined : Math.round((deadline.at - deadline.from) / 1000);
-    // In its last seconds the line counts down (Q30), as long as the tick was for this very deadline.
-    const c = this.rt.deadlines.countdownOf(live.game.id);
-    const left =
-      deadline && c && c.key === p.key && c.at === deadline.at && c.step === ctx.table.step
-        ? c.left
-        : undefined;
+    // A timed prompt says when it closes (03 §7), and counts down in its last seconds (Q30).
+    const due = isOpen(p) ? this.rt.deadlines.shown(live, p.key, ctx.table.step) : undefined;
     const copy = tableCopy(a.lang);
-    const line = deadline
-      ? left === undefined
-        ? copy.deadline(this.clock.format(deadline.at), seconds)
-        : copy.countdown(left, this.clock.format(deadline.at))
+    const line = due
+      ? due.left === undefined
+        ? copy.deadline(this.rt.clock(due.at), due.seconds)
+        : copy.countdown(due.left, this.rt.clock(due.at))
       : undefined;
     const timed = line === undefined ? message : {...message, text: `${message.text}\n\n${line}`};
     // A prompt about a secret (Werewolf's night, where the same buttons mean something else for each role) gets the
@@ -346,6 +331,13 @@ export class Render {
         if (open.length > 0) reminded += 1;
         continue;
       }
+      if (this.rt.card.on(live)) {
+        if (open.length > 0) {
+          this.rt.card.again(live, ctx, a, true);
+          reminded += 1;
+        }
+        continue;
+      }
       const view = live.def.module.view(live.state, {seat: a.seat});
       for (const p of open) {
         this.o.outbox.show(
@@ -365,7 +357,7 @@ export class Render {
 
   /**
    * One chat's board (pinned), sections, any `notes` and open prompts, as new messages at the bottom: `/table`
-   * (the old ones deleted) and the end of the intro.
+   * (the old ones deleted) and the end of the intro. For a game without a card.
    */
   lineUp(
     live: LiveGame,
@@ -473,15 +465,19 @@ export class Render {
    * buzz), changed ones edited in place. A phase change renews every prompt: the old buttons carry the old step.
    * At the end the sections are retired as they are, so a rematch starts its own. An AI seat is told what was
    * announced to it, as news for its next request (`ai.ts`).
+   *
+   * A game with a card (`card.ts`) has that in place of the board, the prompts and the sections. `by`: the seat whose
+   * move it was.
    */
   effects(
     live: LiveGame,
-    before: {state: unknown; phase: string} | undefined,
+    before: {state: unknown; phase: string},
     ctx: TableContext,
-    opts: {start?: boolean; ended?: boolean},
+    opts: {start?: boolean; ended?: boolean; by?: number},
   ): void {
     const {module, ui} = live.def;
-    const phaseChanged = !before || before.phase !== live.phase;
+    const phaseChanged = before.phase !== live.phase;
+    const onCard = this.rt.card.on(live);
     const outro = this.o.outro ?? true;
     // The chats whose result is shown alone (the outro), and what each gets next.
     const held = new Map<number, {end: UiMessage; review: UiMessage[]; record: boolean}>();
@@ -490,13 +486,13 @@ export class Render {
       const rc = this.rt.rc(ctx, a);
       const track = this.rt.track(live, a, ctx.table.step);
       const after = module.view(live.state, {seat: a.seat});
-      const prior = before ? module.view(before.state, {seat: a.seat}) : undefined;
+      const prior = module.view(before.state, {seat: a.seat});
       if (opts.start && ui.roleCard) {
         this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.roleCard(live, ctx, a), {
           track,
           fresh: true,
         });
-      } else if (ui.roleCard && prior !== undefined && !opts.ended) {
+      } else if (ui.roleCard && !opts.ended) {
         // What a seat knows can grow (Avalon's Lady of the Lake): its card is edited in place, still protected.
         // Not at the end, where every secret comes out anyway.
         const card = (view: unknown) => JSON.stringify(ui.roleCard!(view, rc));
@@ -507,23 +503,26 @@ export class Render {
       if (this.rt.intro.held(live, a)) {
         // Still on its role card (the intro): what was announced waits for the board; the board, the sections and
         // the prompts are drawn from the state when the intro ends.
-        if (prior !== undefined) {
-          const notes = ui.announce(prior, after, rc).map((m) => this.withPeek(live, ctx, a, m));
-          if (notes.length > 0) this.rt.intro.note(live.game.id, a.chatId, notes);
-        }
+        const notes = ui.announce(prior, after, rc).map((m) => this.withPeek(live, ctx, a, m));
+        if (notes.length > 0) this.rt.intro.note(live.game.id, a.chatId, notes);
         continue;
       }
-      this.o.outbox.show(
-        this.rt.slot(ctx, a, 'board'),
-        this.board(live, ctx, a, {ended: opts.ended}),
-        {
-          track,
-          fresh: opts.start ?? false,
-          pin: opts.start ?? false,
-        },
-      );
-      const open = opts.ended ? [] : module.prompts(live.state, a.seat);
-      const closed = before && prior !== undefined ? module.prompts(before.state, a.seat) : [];
+      if (onCard) {
+        if (opts.ended) this.rt.card.end(ctx, a);
+        else if (opts.start) this.rt.card.begin(live, ctx, a);
+      } else {
+        this.o.outbox.show(
+          this.rt.slot(ctx, a, 'board'),
+          this.board(live, ctx, a, {ended: opts.ended}),
+          {
+            track,
+            fresh: opts.start ?? false,
+            pin: opts.start ?? false,
+          },
+        );
+      }
+      const open = opts.ended || onCard ? [] : module.prompts(live.state, a.seat);
+      const closed = onCard ? [] : module.prompts(before.state, a.seat);
       for (const p of closed) {
         if (!phaseChanged && open.some((q) => q.key === p.key)) continue;
         const slot = this.rt.slot(ctx, a, 'prompt', p.key);
@@ -533,13 +532,10 @@ export class Render {
         if (outcome === null) this.o.outbox.remove(slot);
         else this.o.outbox.retire(slot, outcome);
       }
-      this.sections(live, ctx, a, {view: after, prior, ended: opts.ended});
-      const notes =
-        prior === undefined
-          ? []
-          : ui
-              .announce(prior, after, rc)
-              .map((m) => (opts.ended ? m : this.withPeek(live, ctx, a, m)));
+      if (!onCard) this.sections(live, ctx, a, {view: after, prior, ended: opts.ended});
+      const notes = ui
+        .announce(prior, after, rc)
+        .map((m) => (opts.ended ? m : this.withPeek(live, ctx, a, m)));
       // S2: the omniscient view only now that the game has an outcome.
       const review =
         opts.ended && module.outcome(live.state)
@@ -547,6 +543,10 @@ export class Render {
           : [];
       const end = review.length > 0 && outro ? notes.at(-1) : undefined;
       for (const message of end ? notes.slice(0, -1) : notes) this.o.outbox.send(a.chatId, message);
+      // After what was announced: the card is the last message, and with a new question the one that buzzes.
+      if (onCard && !opts.start && !opts.ended) {
+        this.rt.card.effects(live, before, ctx, a, opts.by);
+      }
       if (!end && review.length > 0) {
         // No outro: the review at once, its last message with 📜 when the game has a record.
         for (const message of ui.history ? review.slice(0, -1) : review) {

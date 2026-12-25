@@ -85,17 +85,13 @@ describe('誰是臥底 through the core (P6a)', () => {
     const {w, gameId, deal, bySeat} = await started();
     // In person, typing is no description: people talk out loud.
     await w.say(hua, '我的詞是一種飲料');
-    expect(w.last(hua)).toMatch(/^🕵️ 誰是臥底｜桌號 4821\n\n第 1 輪｜🗣️ 描述中/); // the board again
+    expect(w.last(hua)).toMatch(/^🕵️ \d \S+ 描述中｜第 1 輪 1\/6\n/); // the card, still the last message
     for (let i = 0; i < 6; i++) {
       const who = speaker(w, gameId, bySeat)!;
-      const turn = w
-        .texts(who)
-        .filter((t) => t.startsWith('🗣️ '))
-        .at(-1);
-      expect(turn).toMatch(
+      expect(w.last(who)).toMatch(
         who.lang === 'en'
-          ? /^🗣️ Your turn to describe \(Round 1, \d\/6\)/
-          : /^🗣️ 輪到你描述（第 1 輪，\d\/6）/,
+          ? new RegExp(`^🗣️ Your turn｜Round 1, ${i + 1}/6\n`)
+          : new RegExp(`^🗣️ 輪到你描述｜第 1 輪 ${i + 1}/6\n`),
       );
       expect(await w.tap(who, say(who, '✅ 說完了', '✅ Done'))).toEqual({
         text: say(who, '✅ 好的', '✅ OK'),
@@ -111,15 +107,15 @@ describe('誰是臥底 through the core (P6a)', () => {
       `🏆 平民獲勝！臥底全數出局。\n🔤 平民的詞：${deal.words.civilian}｜臥底的詞：${deal.words.spy}`,
     );
     expect(w.store.games.get(gameId)).toMatchObject({status: 'finished'});
-    // The round's section came with the vote; the review follows the end.
-    expect(w.texts(hua).some((t) => t.startsWith('📊 第 1 輪\n\n🗳️ 投票'))).toBe(true);
+    // The card is gone with the game; the review follows the end.
+    expect(w.transport.messages(hua.id).some((m) => /投票/.test(m.message.text))).toBe(false);
     expect(w.texts(hua).some((t) => t.startsWith('📜 復盤｜誰是臥底 4821'))).toBe(true);
     await w.say(ming, '/stats 誰是臥底');
     expect(w.last(ming)).toContain('誰是臥底');
     expect(w.last(ming)).toContain('平民方 1 局 100%');
   });
 
-  it('online: the speaker’s text is the description — relayed in the section, refused when it says the word', async () => {
+  it('online: the speaker’s text is the description — on everyone’s card, refused when it says the word', async () => {
     const {w, gameId, deal, bySeat} = await started({online: true});
     const first = speaker(w, gameId, bySeat)!;
     const seat = bySeat.indexOf(first) + 1;
@@ -127,20 +123,19 @@ describe('誰是臥底 through the core (P6a)', () => {
     const other = bySeat.find((p) => p !== first && p.lang !== 'en')!;
     // Anyone else can't talk while the round goes on.
     await w.say(other, '我先說');
-    expect(w.last(other)).toBe('💬 現在不能聊天。');
+    expect(w.texts(other).at(-2)).toContain('💬 現在不能聊天。');
     // The word itself comes back, in the game's words (online: nobody looks over a shoulder).
     await w.say(first, `我很喜歡${word}`);
-    expect(w.last(first)).toContain(say(first, '描述不能包含你的詞', 'says your word'));
+    expect(w.texts(first).at(-2)).toContain(say(first, '描述不能包含你的詞', 'says your word'));
     await w.say(first, '早上常常會遇到它');
-    expect(w.last(other)).toMatch(/^📊 第 1 輪\n\n🗣️ 描述\n/);
-    expect(w.last(other)).toContain(`${seat} 號 ${first.name}：「早上常常會遇到它」`);
+    expect(w.last(other)).toContain(`${seat} ${first.name}：早上常常會遇到它`);
     // Stored with the game (Q26) — and never in the log.
     expect(w.store.games.events(gameId).some((e) => e.type === 'Described')).toBe(true);
     expect(w.logs.join('\n')).not.toContain('早上常常會遇到它');
-    // The next speaker's prompt says to type it.
+    // The next speaker's card says to type it.
     const next = speaker(w, gameId, bySeat)!;
-    expect(w.texts(next).join('\n')).toContain(
-      say(next, '打一句話描述你的詞', 'Type one sentence about your word'),
+    expect(w.last(next)).toContain(
+      say(next, '👉 打一句話描述你的詞', '👉 Type a line about your word'),
     );
   });
 
@@ -151,7 +146,7 @@ describe('誰是臥底 through the core (P6a)', () => {
     await w.say(leaver, '/leave');
     await w.tap(leaver, '離開');
     expect(w.store.games.events(gameId).some((e) => e.type === 'SeatLeft')).toBe(true);
-    expect(w.pinned(ming)[0]).toContain('🚪');
+    expect(w.last(ming)).toContain(`🚪 離開：${bySeat.indexOf(leaver) + 1} ${leaver.name}`);
     expect(w.store.games.get(gameId)).toMatchObject({status: 'playing'});
   });
 

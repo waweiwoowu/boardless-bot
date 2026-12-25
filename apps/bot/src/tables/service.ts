@@ -249,6 +249,8 @@ export class TableService {
     const seated = this.rt.seated(caller.user);
     if (!seated) return this.rt.notSeated(caller);
     if (seated.table.status === 'playing') {
+      // Asked on the game's card, where there is one.
+      if (this.o.runner.turnCard(seated.table.id, caller.user.telegram_id, 'leave')) return;
       return this.rt.confirm(
         caller,
         seated.table,
@@ -356,6 +358,7 @@ export class TableService {
     if (!seated) return this.rt.notSeated(caller);
     if (!this.rt.isHost(caller, seated.table)) return this.rt.reply(caller, copy.hostOnly());
     if (seated.table.status === 'playing') {
+      if (this.o.runner.turnCard(seated.table.id, caller.user.telegram_id, 'end')) return;
       return this.rt.confirm(
         caller,
         seated.table,
@@ -455,6 +458,15 @@ export class TableService {
       case 'leaveok':
         this.remove(seated, 'left');
         return settle();
+      case 'leaveyes':
+        // Asked on the game's card, which goes with the seat.
+        this.remove(seated, 'left');
+        return {};
+      case 'cm':
+      case 'cb':
+        // ⋯ on a game's card, and the way back from it or from a question asked there: whatever the step.
+        this.o.runner.turnCard(table.id, chatId, cb.arg === 'cm' ? 'more' : null);
+        return {};
       case 'endok':
         if (!this.rt.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
         if (table.status === 'playing') {
@@ -503,7 +515,7 @@ export class TableService {
         return {};
       case 'rec':
       case 'sec':
-        // 📜 / ⬅️ on the last section: the record or the section, edited in place, whatever the step.
+        // 📜 on a game's card, or 📜 / ⬅️ on the last section: the record or the game, in place, whatever the step.
         this.o.runner.showRecord(table.id, chatId, cb.arg === 'rec');
         return {};
       case 'rvrec':
@@ -552,7 +564,11 @@ export class TableService {
       if (!this.o.runner.askEnd(table.id, chatId, true)) this.end(caller);
       return {};
     }
-    if (cb.arg === 'remind') return this.rt.host.remind(table, caller.lang);
+    if (cb.arg === 'remind') {
+      const answer = this.rt.host.remind(table, caller.lang);
+      this.o.runner.turnCard(table.id, chatId, null);
+      return answer;
+    }
     if (out) {
       const seatNo = Number(out[2]);
       if (!this.o.runner.removable(table.id).includes(seatNo)) return expired;
@@ -569,7 +585,7 @@ export class TableService {
       );
       return {};
     }
-    if (cb.arg === 'skip' || cb.arg === 'skipok') {
+    if (cb.arg === 'skip' || cb.arg === 'skipok' || cb.arg === 'skipyes') {
       // A phase with a grace (Werewolf's night) can't be cut short at once (Q21): the popup says when.
       const early = this.rt.host.skipTooSoon(table, caller.lang);
       if (early) return {text: early, alert: true};
@@ -579,8 +595,14 @@ export class TableService {
       // meanwhile makes it stale.
       const text = this.o.runner.skipText(table.id, chatId, caller.lang);
       if (!text) return {text: copy.reminded(0)};
+      if (this.o.runner.turnCard(table.id, chatId, 'skip')) return {};
       this.rt.confirm(caller, table, text, copy.confirmSkipButton(), 'skipok');
       return {};
+    }
+    if (cb.arg === 'skipyes') {
+      // Asked on the host's card: the game is back on it, whatever the skip does.
+      this.o.runner.turnCard(table.id, chatId, null);
+      return this.o.runner.skip(table.id, cb.step, this.rt.now()).ok ? {} : expired;
     }
     if (cb.arg === 'skipok') {
       return this.o.runner.skip(table.id, cb.step, this.rt.now()).ok
@@ -668,7 +690,8 @@ export class TableService {
     store.seats.setStatus(seated.table.id, seated.seat.seat_no, 'unreachable', now);
     this.o.log(`[table] ${seated.table.code} seat ${seated.seat.seat_no} unreachable (403)`);
     const label = (lang: Lang) => tableCopy(lang).seat(seated.seat.seat_no, displayName(user));
-    this.tellHost(seated.table.id, chatId, (c, lang) => c.seatUnreachable(label(lang)));
+    const card = this.o.runner.onCard(seated.table.id);
+    this.tellHost(seated.table.id, chatId, (c, lang) => c.seatUnreachable(label(lang), card));
     this.redraw(seated.table.id);
   }
 
@@ -965,12 +988,13 @@ export class TableService {
     });
     for (const a of ctx.audience) {
       const words = tableCopy(a.lang);
+      const started = game.ui.card
+        ? words.gameStartedOnCard()
+        : words.gameStarted(table.mode === 'online', ctx.ai.length > 0);
       this.o.outbox.retire(
         {chatId: a.chatId, tableId: table.id, kind: 'lobby'},
         {
-          text:
-            words.gameStarted(table.mode === 'online', ctx.ai.length > 0) +
-            (missed ? `\n${words.themeMissed(missed)}` : ''),
+          text: started + (missed ? `\n${words.themeMissed(missed)}` : ''),
         },
       );
     }
@@ -1063,13 +1087,14 @@ export class TableService {
       // A game with defaults (Avalon) goes on: whenever it waits only for seats that left, it applies theirs.
       const goesOn = Boolean(this.o.games.get(table.game_type)?.module.skip);
       const removable = this.o.runner.removable(table.id).includes(seat.seat_no);
+      const card = this.o.runner.onCard(table.id);
       for (const a of ctx.audience) {
         const c = tableCopy(a.lang);
         const text =
           c.seatLeftGame(c.seat(seat.seat_no, name)) +
           (goesOn ? `\n${c.seatLeftGoesOn()}` : '') +
           (a.host && removable ? `\n${c.seatLeftHostRemove()}` : '') +
-          (a.host ? `\n${goesOn ? c.seatLeftHostEnd() : c.seatLeftHostHint()}` : '');
+          (a.host ? `\n${goesOn ? c.seatLeftHostEnd(card) : c.seatLeftHostHint(card)}` : '');
         this.o.outbox.send(a.chatId, {text});
       }
       return;

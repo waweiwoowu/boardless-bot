@@ -153,6 +153,7 @@ export class Recovery {
           });
         }
       }
+      this.rt.card.end(ctx, a);
       this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
       this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
     }

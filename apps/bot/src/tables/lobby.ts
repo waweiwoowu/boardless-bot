@@ -1,4 +1,13 @@
-import type {DevStance, GameDef, Lang, Mode, UiButton, UiMessage} from '@boardless/engine';
+import {
+  messageHeight,
+  SCREEN_HEIGHT,
+  type DevStance,
+  type GameDef,
+  type Lang,
+  type Mode,
+  type UiButton,
+  type UiMessage,
+} from '@boardless/engine';
 import type {TableContext} from '../runtime/context.js';
 import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
@@ -258,15 +267,14 @@ function mainCard(input: LobbyCardInput): UiMessage {
       locked: Boolean(table.locked),
       public: Boolean(table.public),
     }),
-    '',
-    ...seatLines(
-      infos.map(
-        (s) =>
-          `${s.seat} ${s.seat === me ? copy.you() : s.name}${s.host ? ' 🏠' : ''}` +
-          (s.status === 'unreachable' ? ' 📵' : s.status === 'left' ? ' 🚪' : ''),
-      ),
-    ),
   ];
+  const seats = seatLines(
+    infos.map(
+      (s) =>
+        `${s.seat} ${s.seat === me ? copy.you() : s.name}${s.host ? ' 🏠' : ''}` +
+        (s.status === 'unreachable' ? ' 📵' : s.status === 'left' ? ' 🚪' : ''),
+    ),
+  );
   const lines = [
     // What the settings come to at this many players (Avalon: the roles).
     ...(game.ui.lobby?.(settings, count, lang) ?? []),
@@ -320,46 +328,50 @@ function mainCard(input: LobbyCardInput): UiMessage {
       ]
     : [];
   const devRow = dev ? [devBtn(copy.devButton(), 'menu')] : [];
-  // Who fills the seats (🤖): one more, one fewer, or as many as the game is usually played with. One row, four at most:
-  // +1 stays first and ⋯ last, whatever stands between them.
+  // Who fills the seats (🤖): one more, one fewer, or as many as the game is usually played with.
   const [only, ...others] = ai?.profiles ?? [];
-  const seatsRow = [
+  const crew = [
     ...(online ? [] : [btn(copy.seatsButton(), 'ma')]),
     ...(only ? [aiBtn(copy.aiAddButton(), others.length ? 'menu' : `p_${only.name}`)] : []),
     ...(ai?.remove ? [aiBtn(copy.aiRemoveButton(), 'less')] : []),
-    ...(ai?.fill ? [aiBtn(copy.aiFillButton(ai.fill, ai.remove), `f_${ai.fill}`)] : []),
-    btn(copy.moreButton(), 'mx'),
+    ...(ai?.fill ? [aiBtn(copy.aiFillButton(ai.fill), `f_${ai.fill}`)] : []),
   ];
-  const rows: UiButton[][] = host
-    ? [
-        [btn(again ? copy.againButton() : copy.startButton(), 'go', 'success'), ...history],
-        [
-          ...(input.change ? [btn(copy.changeGameButton(), 'mg')] : []),
-          btn(copy.settingsButton(), 'ms'),
-          ...invite,
-        ],
-        seatsRow,
-        rateRow,
-        devRow,
-      ]
-    : [
-        history,
-        rateRow,
-        [
-          {
-            label: copy.rulesButton(),
-            data: encodeCallback({ns: 'r', code: '0', step: 0, arg: game.module.id}),
-          },
-          ...invite,
-          btn(copy.leaveButton(), 'leave'),
-        ],
-        input.claim ? [btn(copy.claimButton(), 'claim')] : [],
-        devRow,
-      ];
-  return {
-    text: [...top, ...(lines.length ? ['', ...lines] : [])].join('\n'),
-    buttons: rows.filter((row) => row.length > 0),
-  };
+  const rows = (crewRows: UiButton[][]): UiButton[][] =>
+    (host
+      ? [
+          [btn(again ? copy.againButton() : copy.startButton(), 'go', 'success'), ...history],
+          ...pairs([
+            ...(input.change ? [btn(copy.changeGameButton(), 'mg')] : []),
+            btn(copy.settingsButton(), 'ms'),
+            ...invite,
+            btn(copy.moreButton(), 'mx'),
+          ]),
+          ...crewRows,
+          rateRow,
+          devRow,
+        ]
+      : [
+          [
+            ...history,
+            {
+              label: copy.rulesButton(),
+              data: encodeCallback({ns: 'r', code: '0', step: 0, arg: game.module.id}),
+            },
+          ],
+          rateRow,
+          [...invite, btn(copy.leaveButton(), 'leave')],
+          input.claim ? [btn(copy.claimButton(), 'claim')] : [],
+          devRow,
+        ]
+    ).filter((row) => row.length > 0);
+  const text = (gap: string[]): string =>
+    [...top, ...gap, ...seats, ...(lines.length ? [...gap, ...lines] : [])].join('\n');
+  // Two buttons to a row, the blank lines giving way to them; a table too full for that has its 🤖 in one row. 補到 N stands
+  // above +1 and −1, which are pressed again and again: it comes and goes, and a card grows upwards.
+  const cards = [[crew.slice(2), crew.slice(0, 2)], [crew]].flatMap((crewRows) =>
+    [[''], []].map((gap) => ({text: text(gap), buttons: rows(crewRows)})),
+  );
+  return cards.find((card) => messageHeight(card) <= SCREEN_HEIGHT) ?? cards.at(-1)!;
 }
 
 /** The host's page, or the owner's 🧪; undefined for the main card, or for a page that has nothing to show any more. */
@@ -432,7 +444,8 @@ function menuPage(input: LobbyCardInput): UiMessage | undefined {
         ],
         [
           ...pairs(left.map((s) => btn(copy.seat(s.seat, s.name), `a${s.seat}`))),
-          [btn(copy.randomButton(), 'ar'), btn(copy.resetButton(), 'ax'), ...back('mm')],
+          [btn(copy.randomButton(), 'ar'), btn(copy.resetButton(), 'ax')],
+          back('mm'),
         ],
       );
     }

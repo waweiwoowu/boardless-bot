@@ -51,8 +51,8 @@ wall-clock time or randomness, or the transcripts flake.
 | `werewolf-12p-sheriff` | twelve in person with the sheriff and the advanced roles: the election and its PK before the first dawn, a duel, a self-destruct and its take, the badge twice, 1.5 votes, the sheriff's order on an English client (P5) |
 | `werewolf-6p-two-part` | six with the two-part night (Q27): the witch's suspect, the pack's decision opening everyone's second part, her antidote and her poison's 🙅 |
 | `werewolf-6p-dev-tools` | six with the owner's dev tools (16): 🧪 pins 女巫, 🛡️ 盾, 🔮; on day 2 🔱 矛 |
-| `spy-6p` | 誰是臥底 at six in person: the category stepper, 🔮, a civilian out, a PK tied twice, the spy caught in a PK, 👍 (P6a) |
-| `spy-6p-online` | online: descriptions typed and relayed, one refused for its word, the vote's table talk |
+| `spy-6p` | 誰是臥底 at six in person, on one card (0.3.0's U3): the category stepper, 🔮 on ⋯, 📜, a civilian out, a PK tied twice, the spy caught in a PK, 👍 (P6a) |
+| `spy-6p-online` | online, on one card with the talk above it: descriptions typed and then deleted, one refused for its word, the vote's table talk |
 | `spy-6p-online-ai` | online with four AI players (N6b): seated by 🤖 補到 6 人, their descriptions and votes, table talk as their news, `/admin`'s results by role |
 | `change-game-6p-online-ai` | 🎮 換遊戲: the same table online with four AI players plays 誰是臥底 to its end, then 狼人殺 and 阿瓦隆, each ended early, goes back to 誰是臥底 with its host's rules, and answers `/new` both ways (0.3.0's U1) |
 | `toy-3p`, `toy-fakes` | the dev-only toy game: the framework, a restart mid-round, fake players |
@@ -87,6 +87,10 @@ wall-clock time or randomness, or the transcripts flake.
 - **A tap that finds no button fails the test:** the script has lost its game, most often because an AI seat's think time
   moved (it is drawn from the game's step, so a seat change more or less before the start moves it). Give the `:wait`
   before it more room.
+- **What a player types can be deleted** (a game on a card, 0.3.0's U3): `🗑` with the text itself, not a number; typed
+  messages have no number, so they change nobody else's.
+- **On a card a player's name has no 號, 🎲 or 🤖** (`:tap 3 小美`); 👁 is `:tap 身分`, the record `:tap 紀錄` (again to
+  close it), and what the host's board had is behind `:tap ⋯`.
 - `:tap` takes the rest of the line: `:tap 2 阿華` is a label with a space in it, `:tap 2` the second button.
 - **Typed game commands** (`/boom`, `/duel 5`) are typed as the current player: `:as 3` first. `:as` itself moves
   nobody; the next command settles, and the `:auto` players act then — `:auto off` keeps a speech from ending while the

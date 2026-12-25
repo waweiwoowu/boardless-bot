@@ -16,6 +16,7 @@ import type {UiKind} from '../store/ui-messages.js';
 import type {UserRow} from '../store/users.js';
 import type {Outbox, Slot, Track} from '../transport/outbox.js';
 import type {AiView} from './ai.js';
+import type {CardView} from './card.js';
 import {renderContext, type Audience, type TableContext} from './context.js';
 import type {ContentPrepare, ContentSources} from './content.js';
 import type {Deadlines} from './deadlines.js';
@@ -26,6 +27,7 @@ import type {Render} from './render.js';
 import type {RoleImages} from './role-image.js';
 import type {GameRunner} from './runner.js';
 import type {Scheduler} from './scheduler.js';
+import type {TalkLog} from './talk.js';
 
 /** A game being played: its row, its rules and UI, and its state rebuilt from the log (03 §9: cached in memory). */
 export interface LiveGame {
@@ -100,7 +102,7 @@ export interface RunnerOptions {
 }
 
 /** What the parts call back on the facade ({@link GameRunner}). */
-export type Facade = Pick<GameRunner, 'awaited' | 'dispatch' | 'drop' | 'removable'>;
+export type Facade = Pick<GameRunner, 'awaited' | 'dispatch' | 'drop' | 'removable' | 'skipText'>;
 
 /**
  * The runner's shared context (05 §3, N4): the options, the live games, and the helpers every part draws with. The
@@ -117,12 +119,29 @@ export class Runtime {
   deadlines!: Deadlines;
   intro!: IntroOutro;
   render!: Render;
+  card!: CardView;
+  talk!: TalkLog;
   ai!: AiView;
+
+  private readonly clockFormat: Intl.DateTimeFormat;
 
   constructor(
     readonly o: RunnerOptions,
     readonly runner: Facade,
-  ) {}
+  ) {
+    this.clockFormat = new Intl.DateTimeFormat('en-GB', {
+      timeZone: o.tz ?? 'Asia/Taipei',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+  }
+
+  /** A deadline's clock time, "20:01:42". */
+  clock(at: number): string {
+    return this.clockFormat.format(at);
+  }
 
   liveAt(tableId: number): LiveGame | undefined {
     const gameId = this.byTable.get(tableId);

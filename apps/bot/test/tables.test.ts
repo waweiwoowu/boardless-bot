@@ -197,7 +197,7 @@ describe('the lobby card (04 §4; short since 20261225’s 04 §2)', () => {
       ),
     );
     const rows = (card: typeof host) => card.message.buttons!.map((r) => r.map((b) => b.label));
-    expect(rows(host)).toEqual([['▶️ 開始遊戲'], ['⚙️ 設定', '📤 邀請'], ['🔀 座位', '⋯ 更多']]);
+    expect(rows(host)).toEqual([['▶️ 開始遊戲'], ['⚙️ 設定', '📤 邀請'], ['⋯ 更多'], ['🔀 座位']]);
     const guest = w.transport.pinned(amy.id)[0]!;
     expect(guest.message.text).toBe(
       [
@@ -210,7 +210,7 @@ describe('the lobby card (04 §4; short since 20261225’s 04 §2)', () => {
       ].join('\n'),
     );
     // Before the bot knows its name (getMe) there is no link; afterwards everyone gets it.
-    expect(rows(guest)).toEqual([['📖 Rules', '📤 Invite', '🚪 Leave']]);
+    expect(rows(guest)).toEqual([['📖 Rules'], ['📤 Invite', '🚪 Leave']]);
     // What is used once an evening is behind ⋯.
     await w.tap(ming, '更多');
     const more = w.transport.pinned(ming.id)[0]!;

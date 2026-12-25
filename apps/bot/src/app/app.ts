@@ -131,11 +131,12 @@ const LANG_WORDS: Readonly<Record<string, 'zh' | 'en' | 'auto'>> = {
 export class BoardlessApp {
   constructor(private readonly o: AppOptions) {}
 
-  /** A text message (commands included). */
-  text(caller: Caller, text: string): void {
+  /** A text message (commands included). `messageId`: its own, which a game on a card deletes. */
+  text(caller: Caller, text: string, messageId?: number): void {
     this.o.tables.userBack(caller.user);
     const m = COMMAND.exec(text.trim());
     const {runner, tables} = this.o;
+    runner.typedAt(this.fresh(caller), messageId, m !== null);
     if (m) {
       // A command ends a pending ✏️ rename: the next text is a command, not the name.
       tables.cancelRename(caller.user);

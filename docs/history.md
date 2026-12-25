@@ -488,6 +488,15 @@ An easier chat, asked for by the owner the day `v0.2.0` came out
   or in person as last time; and the host's phone buzzes once while friends join. An online game with AI players starts in 5
   taps, where it took a typed command and 13 to 16. Checked without a phone: the taps counted on a simulated one, and a test that
   presses its way through every page and measures it.
+- **`v0.3.0-alpha.1`** (2026-12-25, on `b14e812`): U1 and U2, tagged, a pre-release on GitHub and in production the same day.
+- **U3, 誰是臥底 on one card** (`feat/card-spy`): the board, the round's section and the prompts gave way to one message, always
+  the last in the chat, online with the talk in one message above it; what players type is deleted. Q8 decided first: online, a
+  new question turns up in place for whoever tapped or typed in the last 30 seconds, and comes with a buzz for everyone else.
+  The other games' transcripts didn't change by a byte. Checked without a phone: random games in which nobody else's move may
+  shift an open question's lines, rows or width, one of the tests that found a card sent twice, the second time without its
+  buzz. Then the owner played three games on the test bot, on an iPhone and on Telegram Web, and found one thing wrong: the
+  buttons were too small. So two stand in a row wherever the screen has room, in the lobby, its pages and the vote, where it was
+  up to four; and every message with buttons is as wide as a phone lets it be.
 
 ## The test count
 
@@ -521,4 +530,6 @@ files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one 
 `v0.2.0-alpha.5`; **1,332** in 84 with the AI players that say they are AI (`honest` 49 in a new file, `werewolf-llm` 5,
 `spy-llm` 3), as released in `v0.2.0`; **1,362** in 85 with 🎮 換遊戲 (0.3.0's U1: `change-game` 27 in a new file,
 `store-tables` 2, and the fourteenth transcript); **1,408** in 87 with short menus (0.3.0's U2: `menus` 24 and `entry` 11 in
-two new files, `ai-lobby` and `tables` 4 each, `change-game` 2, `dev` one).
+two new files, `ai-lobby` and `tables` 4 each, `change-game` 2, `dev` one), **1,411** as merged with 🤖 −1; **1,478** in 91 with
+誰是臥底's card (0.3.0's U3: the bot's `card` 32 and `spy-card` 3, game-spy's `card` 12 and the engine's `phone` 5 in four new
+files, `transport` 14, `bot` one); **1,487** in 92 with its bigger buttons (`widen` 5 in a new file, `card` 2, `spy-card` and `bot` one each).

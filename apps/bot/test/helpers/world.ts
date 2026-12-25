@@ -118,7 +118,7 @@ export function world(opts: WorldOptions = {}) {
 
   /** Someone types a text (a command or not). */
   const say = async (who: Person, text: string): Promise<void> => {
-    core.app.text(caller(who), text);
+    core.app.text(caller(who), text, transport.type(who.id, text));
     await settle();
   };
 

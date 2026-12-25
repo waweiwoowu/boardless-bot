@@ -2,9 +2,10 @@ import type Database from 'better-sqlite3';
 
 /**
  * What a tracked message is: the lobby card, the pinned board, the role card, a prompt, or one of a game's status
- * sections (03 §8). A prompt's or a section's key is in `prompt_key`.
+ * sections (03 §8); for a game with a card (20261225's 03), its card and the table talk above it. A prompt's or a
+ * section's key is in `prompt_key`.
  */
-export type UiKind = 'lobby' | 'board' | 'role' | 'prompt' | 'section';
+export type UiKind = 'lobby' | 'board' | 'role' | 'prompt' | 'section' | 'card' | 'talk';
 
 /** A `ui_messages` row: one of the bot's messages that it edits later. */
 export interface UiMessageRow {

@@ -10,6 +10,8 @@ export interface MemoryMessage {
   deleted: boolean;
   /** How many times it was edited. */
   edits: number;
+  /** What a person typed, not the bot. */
+  typed?: true;
 }
 
 export type MemoryMethod = 'send' | 'edit' | 'delete' | 'pin' | 'unpin';
@@ -35,6 +37,8 @@ export class MemoryTransport implements Transport {
   readonly calls: MemoryCall[] = [];
   private readonly chats = new Map<number, MemoryMessage[]>();
   private lastId = 0;
+  /** What people type is numbered apart, so a line typed doesn't change the numbers of the bot's own messages. */
+  private lastTyped = 1_000_000;
   /** Return an error kind to make a call fail; undefined lets it through. */
   fail:
     ((call: {method: MemoryMethod; chatId: number}) => TransportErrorKind | undefined) | undefined;
@@ -97,12 +101,32 @@ export class MemoryTransport implements Transport {
     });
   }
 
-  /** A chat's messages, oldest first, without the deleted ones. */
+  /** A person types something into their chat. Returns its id: the bot may delete it. */
+  type(chatId: number, text: string): number {
+    const id = ++this.lastTyped;
+    this.chat(chatId).push({
+      id,
+      chatId,
+      message: {text},
+      pinned: false,
+      deleted: false,
+      edits: 0,
+      typed: true,
+    });
+    return id;
+  }
+
+  /** The bot's messages in a chat, oldest first, without the deleted ones. */
   messages(chatId: number): MemoryMessage[] {
+    return this.screen(chatId).filter((m) => !m.typed);
+  }
+
+  /** Everything a chat shows, oldest first: what was typed there too. */
+  screen(chatId: number): MemoryMessage[] {
     return this.chat(chatId).filter((m) => !m.deleted);
   }
 
-  /** A chat's newest message. */
+  /** The bot's newest message in a chat. */
   last(chatId: number): MemoryMessage | undefined {
     return this.messages(chatId).at(-1);
   }

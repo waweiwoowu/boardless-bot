@@ -168,18 +168,19 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
 
   it('takes the one who sat down last away with 🤖 −1, a tap each, and never a person', async () => {
     const {w, table} = await online();
-    const row = () =>
+    /** The rows with 🤖: two to a row, +1 first in the last one, wherever 補到 N is. */
+    const rows = () =>
       w.transport
         .pinned(ming.id)[0]!
-        .message.buttons!.at(-1)!
-        .map((b) => b.label);
+        .message.buttons!.map((row) => row.map((b) => b.label))
+        .filter((row) => row.some((label) => label.startsWith('🤖')));
     // Nobody to take away yet.
-    expect(row()).toEqual([ADD, '🤖 補到 6 人', '⋯ 更多']);
+    expect(rows()).toEqual([[ADD, '🤖 補到 6 人']]);
     await w.tap(ming, ADD);
     await w.tap(ming, ADD);
     // A friend who sits down after them stays.
     await w.say(wang, '4821');
-    expect(row()).toEqual([ADD, REMOVE, '補到 6', '⋯ 更多']);
+    expect(rows()).toEqual([['🤖 補到 6 人'], [ADD, REMOVE]]);
     expect(labels(w, hua)).not.toContain(REMOVE);
     const {data} = w.find(ming, REMOVE);
     expect(await w.pressData(hua, data)).toEqual({text: messages('zh').buttonExpired()});
@@ -192,14 +193,14 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
     expect(w.store.audit.recent(1)[0]).toMatchObject({action: 'kick', detail: '4821 seat 4 ai'});
     expect(w.texts(ming)).toHaveLength(sent);
     expect(await w.tap(ming, REMOVE)).toEqual({text: '🤖 阿狼 離開了（3/12）'});
-    expect(row()).toEqual([ADD, '🤖 補到 6 人', '⋯ 更多']);
+    expect(rows()).toEqual([[ADD, '🤖 補到 6 人']]);
     // Tapped once too often: nobody else goes.
     expect(await w.pressData(ming, data)).toEqual({});
     expect(w.store.seats.list(table.id).map((s) => s.user_id)).toEqual([ming.id, hua.id, wang.id]);
     // Nor is it there for the dev tools' 🎲, who are no AI players.
     w.store.seats.addFake(table.id, '🎲 阿福', T0);
     await w.say(ming, '/table');
-    expect(row()).toEqual([ADD, '🤖 補到 6 人', '⋯ 更多']);
+    expect(rows()).toEqual([[ADD, '🤖 補到 6 人']]);
   });
 
   it('takes the last seated away whatever their number, and nobody during a game', async () => {

@@ -495,7 +495,8 @@ describe('a table through Telegram', () => {
     const t = setup();
     await t.send(textUpdate('/new toy'));
     const [card] = t.sent();
-    expect(card?.text).toMatch(/^🧪 多數決（測試）｜桌號 4821\n/);
+    // Blanks at the end of its longest line make the card, and so its buttons, as wide as a phone lets it be.
+    expect(card?.text).toMatch(/^🧪 多數決（測試）｜桌號 4821\u3000+\u2800\n/);
     expect(t.calls('pinChatMessage')).toEqual([
       expect.objectContaining({chat_id: AMY.id, disable_notification: true}),
     ]);
@@ -630,6 +631,35 @@ describe('Avalon through Telegram (P2)', () => {
   });
 });
 
+describe('誰是臥底 through Telegram: a game on one card (20261225’s 03)', () => {
+  it('deletes what a player types at the table, and nothing is pinned', async () => {
+    const t = setup({}, undefined, [spyGame as GameDef]);
+    await t.send(textUpdate('/new 誰是臥底', OWNER));
+    await t.send(textUpdate('/dev fake 5', OWNER));
+    // Between games what is typed stays.
+    expect(t.calls('deleteMessage')).toEqual([]);
+    await t.send(textUpdate('/go', OWNER));
+    await t.send(callbackUpdate(button(t, OWNER.id, '看好了'), OWNER));
+    const pinned = t.calls('pinChatMessage').length;
+    const typed = textUpdate('隨便說一句', OWNER);
+    await t.send(typed);
+    expect(t.calls('deleteMessage')).toContainEqual({
+      chat_id: OWNER.id,
+      message_id: typed.message!.message_id,
+    });
+    expect(t.calls('pinChatMessage')).toHaveLength(pinned);
+    expect(t.logs.join('\n')).not.toContain('隨便說一句');
+    // The card is what came last.
+    const last = t
+      .sent()
+      .filter((s) => s.chat_id === OWNER.id)
+      .at(-1)!;
+    const row = last.reply_markup!.inline_keyboard.at(-1)!;
+    expect(row.map((b) => b.text)).toEqual(['👁 身分', '📜 紀錄', '⋯']);
+    expect(row[2]!.callback_data).toMatch(/^h:4821:\d+:cm$/);
+  });
+});
+
 describe('no grey buttons (Q20: Telegram Web, 14 F11)', () => {
   it('sends a prompt whose ✅ waits for a pick as a plain button; its press says why, the same for everyone', async () => {
     const t = setup({}, undefined, [werewolfGame as GameDef]);
@@ -728,6 +758,16 @@ describe('TelegramTransport', () => {
       },
     });
     expect(bot.calls[0]?.payload.link_preview_options).toEqual({is_disabled: true});
+  });
+
+  it('makes a message with buttons as wide when it is edited as when it was sent', async () => {
+    const bot = offlineBot();
+    const transport = new TelegramTransport(bot.api);
+    const card = {text: '第 1 輪\n等 5 人', buttons: [[{label: '✅', data: 'v:1:2:ok'}]]};
+    await transport.edit(7, await transport.send(7, card), card);
+    const [sent, edited] = bot.calls.map((c) => c.payload.text);
+    expect(sent).toMatch(/^第 1 輪\u3000+\u2800\n等 5 人$/);
+    expect(edited).toBe(sent);
   });
 
   it('sends spoilers as entities, protected and silent when asked, and returns the message id', async () => {
