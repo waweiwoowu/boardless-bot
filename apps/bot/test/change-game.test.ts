@@ -253,8 +253,11 @@ describe('the rules after a change of game', () => {
       {...defaults(avalonGame, 'online'), voteSeconds: 0},
       {mode: 'online'},
     );
+    expect(w.tables.typingSetting(ming.id)).toBe(true);
     // Straight from the question, as a button still on its way would.
     await w.pressData(ming, `h:4821:${w.tableOf(ming)!.step}:to_avalon`);
+    // The wait names a field by its number in the old game's list, as a ⚙️ button does.
+    expect(w.tables.typingSetting(ming.id)).toBe(false);
     const before = rules(w);
     await w.say(ming, '京都旅行');
     expect(rules(w)).toEqual(before);
