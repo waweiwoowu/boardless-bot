@@ -99,8 +99,14 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   where several are offered; and **🤖 補到 N 人**, which fills the seats to the game's next usual size
   (`players.usual`), of the profile seated here last, else the first that prod offers (`usual`). The host's card says when
   the service is down. Check: `ai-lobby.test.ts`, the host's 🤖.
-- **Its buttons are the bot's own namespace `ai`** (`ai:<code>:<step>:<arg>`: `menu`, `back`, `p_<name>`, `f_<size>`),
-  **answered by state:** for the host, at their table, in the lobby or after a game; anyone else's press, another
+- **🤖 −1 takes away the AI player who sat down last** (`lastSeatedFirst`), as 👢 does (`kickSeat`: audited, no message).
+  It is on the card, and on the page of profiles, while an AI player sits at the table, **whatever else is missing**: in
+  person, without the service, or switched off, since that is when they are in the way. The four then share a row, +1 first
+  and ⋯ last, and 補到 N 人 says 「補到 N」 there: a fourth button leaves room for about five characters, and a row more makes a
+  full 誰是臥底 table taller than the screen. Check: the same `describe`, takes the one who sat down last away;
+  `menus.test.ts`.
+- **Its buttons are the bot's own namespace `ai`** (`ai:<code>:<step>:<arg>`: `menu`, `back`, `p_<name>`, `f_<size>`,
+  `less`), **answered by state:** for the host, at their table, in the lobby or after a game; anyone else's press, another
   table's or one mid-game has expired. Check: the same `describe`, is for the host alone.
 - **Each press checks the limits then** (Q70): the game's most seats, `AI_MAX_SEATS` across the open tables
   (`seats.countAi()`), and the switch — a popup when one is reached; 補到 seats as many as they leave, in one
@@ -109,16 +115,16 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   (`seatsChanged`, `refreshLobby`); the log line names the stored profile. Check: the same `describe`, refuses past the
   table's seats and past the cap; fills the table in one tap.
 - **An AI seat's name is the profile's next one** (`aiName`): its names in order, 🤖 first, the first the table doesn't
-  use; when each is taken, the same again with a number. It is never the host (👑 skips it), and leaves as any seat
-  does (⋯ → 👥 → 👢). Check: `ai-lobby.test.ts`, an AI seat's name; takes an AI seat away.
+  use; when each is taken, the same again with a number. It is never the host (👑 skips it), and leaves by 🤖 −1 or as
+  any seat does (⋯ → 👥 → 👢). Check: `ai-lobby.test.ts`, an AI seat's name; takes an AI seat away.
 - **When the table changes its game (🎮), the new game's player of the same name takes each AI seat over**
   (`counterpart`: `spy.steady@2` → `werewolf.steady@1`, the version offered now; `seats.setAiProfile`): the seat's
   number, its name and when it sat stay. One without a player of that name here leaves, and the card says so
   ([the tables' guide](../tables/AGENTS.md#another-game-at-the-same-table--changets)); the switch being off changes
   nothing. Check: `change-game.test.ts`, AI players after a change of game.
-- **AI players are online only** (Q68: they can't hear what is said aloud): no 🤖 at an in-person table, and a table
-  switched to 在場 after AI seats sat lists why on its card, and ▶️ refuses. Check: the same `describe`, isn't at an
-  in-person table.
+- **AI players are online only** (Q68: they can't hear what is said aloud): none can be seated at an in-person table, and
+  a table switched to 面對面 after AI seats sat lists why on its card, with 🤖 −1 under it, and ▶️ refuses. Check:
+  the same `describe`, isn't at an in-person table.
 
 ## Gotchas
 

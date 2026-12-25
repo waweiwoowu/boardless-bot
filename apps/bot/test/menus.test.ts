@@ -34,7 +34,7 @@ const people = (lang: Lang, n: number): Person[] =>
  * measured, so a new page needs nothing here and a new action a line.
  */
 const ACTS =
-  /^(?:h:(?:go|lock|unlock|pub|priv|leave|ar|ax|rd|mol|mip|closeyes|hist|to_.+|[adktux]\d+)|ai:(?:[pf]_.+)|dv:.+_.+|dv:(?!menu|back).+|wp:.+|r:.+)$/;
+  /^(?:h:(?:go|lock|unlock|pub|priv|leave|ar|ax|rd|mol|mip|closeyes|hist|to_.+|[adktux]\d+)|ai:(?:[pf]_.+|less)|dv:.+_.+|dv:(?!menu|back).+|wp:.+|r:.+)$/;
 
 /** Every page behind a chat's lobby card, by the button that opened it, the card itself first. */
 async function pages(w: World, who: Person): Promise<Map<string, UiMessage>> {
@@ -170,6 +170,13 @@ describe.each(GAMES.map((g) => [g.module.id, g] as const))('%s at its largest ta
               wrong.push(...misfits(`${when}, a friend’s ${name}`, page));
             }
           }
+        }
+        // One seat short of full, all four stand in a row: 🤖 +1, 🤖 −1, 補到 N and ⋯.
+        if (mode === 'online') {
+          await w.tap(host, '🤖 −1');
+          const {message} = w.transport.pinned(host.id)[0]!;
+          expect(message.buttons!.some((row) => row.length === 4)).toBe(true);
+          wrong.push(...misfits('after, one AI player fewer', message));
         }
         expect(wrong).toEqual([]);
       },

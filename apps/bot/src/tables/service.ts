@@ -825,7 +825,7 @@ export class TableService {
       const menu = this.rt.menus.viewOf(tableId, a.chatId);
       const dev = this.rt.devLobby.devCard(table, game, a.chatId, a.lang);
       // The host's 🤖 (N6b): AI players at an online table.
-      const ai = a.host ? this.rt.aiLobby.card(table, game, a.lang) : undefined;
+      const ai = a.host ? this.rt.aiLobby.card(table, ctx.seats, game, a.lang) : undefined;
       const change = a.host ? this.rt.change.card(table, ctx.seats, a.lang) : undefined;
       const issues = this.rt.aiLobby.issues(table, ctx.seats, a.lang);
       const notes = this.rt.change.notes(table, game, a.lang);

@@ -24,6 +24,10 @@ export interface Seated {
   seat: SeatRow;
 }
 
+/** Seats by who sat down last, the first to give way where one must go (🤖 −1, 🎮 to a game that seats fewer). */
+export const lastSeatedFirst = (a: SeatRow, b: SeatRow): number =>
+  b.joined_at - a.joined_at || b.seat_no - a.seat_no;
+
 function cryptoShuffle<T>(items: readonly T[]): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {

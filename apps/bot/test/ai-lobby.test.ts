@@ -9,7 +9,8 @@ import {AiProfiles} from '../src/ai/profiles.js';
 import {messages} from '../src/copy/i18n.js';
 import {tableCopy} from '../src/tables/copy.js';
 import {AiStub, STUB_PROFILES} from './helpers/ai-stub.js';
-import {PEOPLE, world, type Person, type World, type WorldOptions} from './helpers/world.js';
+import {OWNER_ID} from './helpers/config.js';
+import {PEOPLE, T0, world, type Person, type World, type WorldOptions} from './helpers/world.js';
 
 /**
  * Adding AI players (0.2.0's N6b, 04 §10; one tap each since 20261225's 04 §2): the host's 🤖 +1 on the card of an
@@ -20,6 +21,7 @@ const {ming, hua, wang} = PEOPLE;
 const games = [spyGame as GameDef, toyGame as GameDef];
 const copy = tableCopy('zh');
 const ADD = '🤖 +1';
+const REMOVE = '🤖 −1';
 
 const labels = (w: World, who: Person) =>
   w.buttonsOf(w.transport.pinned(who.id)[0]!).map((b) => b.label);
@@ -85,8 +87,8 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
     expect(await w.pressData(ming, data)).toEqual({});
     expect(aiSeats(w, table.id)).toHaveLength(4);
     // The next sizes, 8 and 12; then the table is full and the button goes.
-    expect(await w.tap(ming, '補到 8 人')).toEqual({text: '🤖 2 位 AI 入座（8/12）'});
-    expect(await w.tap(ming, '補到 12 人')).toEqual({text: '🤖 4 位 AI 入座（12/12）'});
+    expect(await w.tap(ming, '補到 8')).toEqual({text: '🤖 2 位 AI 入座（8/12）'});
+    expect(await w.tap(ming, '補到 12')).toEqual({text: '🤖 4 位 AI 入座（12/12）'});
     expect(labels(w, ming).filter((l) => l.includes('補到'))).toEqual([]);
     // Nobody else can press it.
     expect(await w.pressData(hua, data)).toEqual({text: messages('zh').buttonExpired()});
@@ -108,14 +110,14 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
     await w.tap(ming, ADD);
     await w.tap(ming, 'bold');
     await w.tap(ming, '返回');
-    await w.tap(ming, '補到 8 人');
+    await w.tap(ming, '補到 8');
     expect(seated().slice(4)).toEqual(['spy.bold@1', 'spy.bold@1']);
   });
 
   it('fills as far as the cap across the bot goes, and says how many sat down', async () => {
     const {w, table} = await online({config: {aiMaxSeats: 3}});
     expect(await w.tap(ming, '補到 6 人')).toEqual({text: '🤖 3 位 AI 入座（5/12）'});
-    expect(await w.tap(ming, '補到 6 人')).toEqual({text: copy.aiCapReached(3), alert: true});
+    expect(await w.tap(ming, '補到 6')).toEqual({text: copy.aiCapReached(3), alert: true});
     expect(aiSeats(w, table.id)).toHaveLength(3);
   });
 
@@ -164,6 +166,60 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
     expect(w.store.tables.get(table.id)!.host_user_id).toBe(ming.id);
   });
 
+  it('takes the one who sat down last away with 🤖 −1, a tap each, and never a person', async () => {
+    const {w, table} = await online();
+    const row = () =>
+      w.transport
+        .pinned(ming.id)[0]!
+        .message.buttons!.at(-1)!
+        .map((b) => b.label);
+    // Nobody to take away yet.
+    expect(row()).toEqual([ADD, '🤖 補到 6 人', '⋯ 更多']);
+    await w.tap(ming, ADD);
+    await w.tap(ming, ADD);
+    // A friend who sits down after them stays.
+    await w.say(wang, '4821');
+    expect(row()).toEqual([ADD, REMOVE, '補到 6', '⋯ 更多']);
+    expect(labels(w, hua)).not.toContain(REMOVE);
+    const {data} = w.find(ming, REMOVE);
+    expect(await w.pressData(hua, data)).toEqual({text: messages('zh').buttonExpired()});
+    const {step} = w.store.tables.get(table.id)!;
+    const sent = w.texts(ming).length;
+    expect(await w.tap(ming, REMOVE)).toEqual({text: '🤖 小安 離開了（4/12）'});
+    expect(aiSeats(w, table.id).map((s) => s.fake_name)).toEqual(['🤖 阿狼']);
+    // A seat change and a kick like any other: the step moves, the record says who, nothing new in the chat.
+    expect(w.store.tables.get(table.id)!.step).toBe(step + 1);
+    expect(w.store.audit.recent(1)[0]).toMatchObject({action: 'kick', detail: '4821 seat 4 ai'});
+    expect(w.texts(ming)).toHaveLength(sent);
+    expect(await w.tap(ming, REMOVE)).toEqual({text: '🤖 阿狼 離開了（3/12）'});
+    expect(row()).toEqual([ADD, '🤖 補到 6 人', '⋯ 更多']);
+    // Tapped once too often: nobody else goes.
+    expect(await w.pressData(ming, data)).toEqual({});
+    expect(w.store.seats.list(table.id).map((s) => s.user_id)).toEqual([ming.id, hua.id, wang.id]);
+    // Nor is it there for the dev tools' 🎲, who are no AI players.
+    w.store.seats.addFake(table.id, '🎲 阿福', T0);
+    await w.say(ming, '/table');
+    expect(row()).toEqual([ADD, '🤖 補到 6 人', '⋯ 更多']);
+  });
+
+  it('takes the last seated away whatever their number, and nobody during a game', async () => {
+    const {w, table} = await online();
+    for (let i = 0; i < 3; i++) {
+      await w.tap(ming, ADD);
+      await w.advance(1000);
+    }
+    const {data} = w.find(ming, REMOVE);
+    // The start shuffles an online table's seats: here it turns them round, so the last one seated is number 1.
+    await w.say(ming, '/go');
+    expect(aiSeats(w, table.id)[0]).toMatchObject({seat_no: 1, fake_name: '🤖 阿福'});
+    expect(await w.pressData(ming, data)).toEqual({text: messages('zh').buttonExpired()});
+    expect(aiSeats(w, table.id)).toHaveLength(3);
+    await w.say(ming, '/end');
+    await w.tap(ming, '結束');
+    expect(await w.tap(ming, REMOVE)).toEqual({text: '🤖 阿福 離開了（4/12）'});
+    expect(aiSeats(w, table.id).map((s) => s.fake_name)).toEqual(['🤖 小安', '🤖 阿狼']);
+  });
+
   it('refuses past the table’s seats and past the cap across the bot (AI_MAX_SEATS), with a popup', async () => {
     const capped = await online({config: {aiMaxSeats: 2}});
     await capped.w.tap(ming, ADD);
@@ -204,7 +260,15 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
     expect(labels(dev.w, ming)).toEqual(['🤖 +1 toy 的穩定 AI', '🤖 +1 試用中的 AI', '⬅️ 返回']);
     expect(await dev.w.tap(ming, '試用中')).toEqual({text: '🤖 試試 入座（3/10）'});
     // The page stays open for the next one; ⬅️ goes back to the card.
-    expect(labels(dev.w, ming)).toHaveLength(3);
+    expect(labels(dev.w, ming)).toEqual([
+      '🤖 +1 toy 的穩定 AI',
+      '🤖 +1 試用中的 AI',
+      REMOVE,
+      '⬅️ 返回',
+    ]);
+    expect(await dev.w.tap(ming, REMOVE)).toEqual({text: '🤖 試試 離開了（2/10）'});
+    expect(labels(dev.w, ming)).toEqual(['🤖 +1 toy 的穩定 AI', '🤖 +1 試用中的 AI', '⬅️ 返回']);
+    await dev.w.tap(ming, '試用中');
     await dev.w.tap(ming, '返回');
     expect(card(dev.w, ming)).toContain('3 🤖 試試');
     const staging = await online({config: {appEnv: 'staging'}}, '/new toy');
@@ -232,6 +296,13 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
       alert: true,
     });
     expect(w.runner.gameOf(w.tableOf(ming)!.id)).toBeUndefined();
+    // An old card's "which one?" has nobody to offer here.
+    const menu = w.find(ming, REMOVE).data.replace(':less', ':menu');
+    expect(await w.pressData(ming, menu)).toEqual({text: messages('zh').buttonExpired()});
+    // 🤖 −1 is there, a tap for each one in the way; then the table is as any other in person.
+    for (let i = 0; i < 3; i++) await w.tap(ming, REMOVE);
+    expect(card(w, ming)).not.toContain(copy.aiOnlineOnly());
+    expect(labels(w, ming).filter((l) => l.includes('🤖'))).toEqual([]);
   });
 
   it('isn’t there without an AI service', async () => {
@@ -241,6 +312,23 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
     await w.tap(ming, '線上');
     await w.tap(ming, '返回');
     expect(labels(w, ming).filter((l) => l.includes('🤖'))).toEqual([]);
+    // One who sat down while there was a service can still be taken away.
+    w.store.seats.addAi(w.tableOf(ming)!.id, '🤖 阿狼', 'spy.steady@1', T0);
+    await w.say(ming, '/table');
+    expect(labels(w, ming).filter((l) => l.includes('🤖'))).toEqual([REMOVE]);
+    expect(await w.tap(ming, REMOVE)).toEqual({text: '🤖 阿狼 離開了（1/12）'});
+  });
+
+  it('leaves only 🤖 −1 while the owner has AI players switched off', async () => {
+    const {w} = await online({}, '/new 誰是臥底', {...ming, id: OWNER_ID});
+    const owner = {...ming, id: OWNER_ID};
+    await w.tap(owner, ADD);
+    await w.say(owner, '/admin ai off');
+    await w.say(owner, '/table');
+    expect(labels(w, owner).filter((l) => l.includes('🤖') || l.includes('補到'))).toEqual([
+      REMOVE,
+    ]);
+    expect(await w.tap(owner, REMOVE)).toEqual({text: '🤖 阿狼 離開了（2/12）'});
   });
 });
 

@@ -9,7 +9,7 @@ import {fitted} from './layout.js';
 import type {LobbyChange} from './lobby.js';
 import {carrySettings} from './menus.js';
 import type {TableServiceOptions} from './service.js';
-import type {TableParts} from './shared.js';
+import {lastSeatedFirst, type TableParts} from './shared.js';
 
 /** What a change of game makes of the seats: people stay whatever the game. */
 interface Seating {
@@ -206,7 +206,7 @@ export class GameChange {
     const staying = seats.filter((s) => !unplayed.includes(s));
     const spare = staying
       .filter((s) => s.kind !== 'human')
-      .toSorted((a, b) => b.joined_at - a.joined_at || b.seat_no - a.seat_no)
+      .toSorted(lastSeatedFirst)
       .slice(0, Math.max(0, staying.length - game.module.players.max));
     for (const seat of spare) players.delete(seat.seat_no);
     return {players, unplayed, spare};

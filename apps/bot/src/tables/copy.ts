@@ -563,8 +563,11 @@ export function tableCopy(lang: Lang) {
     // --- AI players (N6b): the host's 🤖 on the lobby card (20261225's 04 §2) --------------------------------------
     /** One more AI player: the button, and with several to choose from the start of each one's (`about` after it). */
     aiAddButton: () => '🤖 +1',
-    /** As many as it takes to be `size` people. */
-    aiFillButton: (size: number) => t(`🤖 補到 ${size} 人`, `🤖 Fill to ${size}`),
+    /** One AI player fewer: the one who sat down last. */
+    aiRemoveButton: () => '🤖 −1',
+    /** As many as it takes to be `size` people; `short` beside 🤖 −1, where four stand in a row. */
+    aiFillButton: (size: number, short = false) =>
+      short ? t(`補到 ${size}`, `Fill to ${size}`) : t(`🤖 補到 ${size} 人`, `🤖 Fill to ${size}`),
     aiMenu: () => t('🤖 加哪一種 AI 玩家？', '🤖 Which AI player?'),
     aiOnlineOnly: () =>
       t(
@@ -585,6 +588,9 @@ export function tableCopy(lang: Lang) {
     /** The toast of a +1: "🤖 阿狼 入座（6/12）". */
     aiSeated: (name: string, count: number, max: number) =>
       t(`${name} 入座（${count}/${max}）`, `${name} sits down (${count}/${max})`),
+    /** …of a −1: "🤖 阿狼 離開了（5/12）". */
+    aiLeft: (name: string, count: number, max: number) =>
+      t(`${name} 離開了（${count}/${max}）`, `${name} left (${count}/${max})`),
     /** …and of 補到 N 人, for `added` of them. */
     aiFilled: (added: number, count: number, max: number) =>
       t(

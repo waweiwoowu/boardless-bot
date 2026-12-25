@@ -32,6 +32,7 @@ describe('the tables’ copy', () => {
       'stepUp',
       'stepperButton',
       'aiAddButton',
+      'aiRemoveButton',
     ]);
     for (const [name, text] of all('en')) {
       expect(text, name).not.toMatch(cjk);

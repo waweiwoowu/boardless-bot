@@ -53,7 +53,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ ai/            AI players (N6b): the AI service's side of the bot
   │    client.ts      HttpAiClient (AI_SERVICE_URL, built by index.ts only), TrackedAiClient (/health, /admin), AiError
   │    profiles.ts    the AI profiles offered here, cached       players.ts  AiPlayers: ask, wait, fall back, the switch
-  │    lobby.ts       the host's 🤖 +1 and 🤖 補到 N 人: a part of the table service, the limits, the seats' names
+  │    lobby.ts       the host's 🤖 +1, −1 and 補到 N 人: a part of the table service, the limits, the seats' names
   ├─ art/           role art: catalog.ts (ART_DIR read at boot, the report), pictures.ts (who gets which picture)
   ├─ stats/         StatsService: /stats, /top (08 §4–§5); rebuild.ts recomputes game_players from the logs
   ├─ ops/           the operator's side

@@ -47,12 +47,14 @@ export interface LobbyDev {
   fill?: number;
 }
 
-/** The host's 🤖 at an online table (N6b; 20261225's 04 §2). Absent: no 🤖 button. */
+/** The host's 🤖 (N6b; 20261225's 04 §2). Absent: no 🤖 button. */
 export interface LobbyAi {
-  /** The AI profiles offered for this game here, by their own name (after the dot) and their lobby line. */
+  /** The AI profiles offered for this game here, by their own name (after the dot) and their lobby line; none in person. */
   profiles: Array<{name: string; about: string}>;
   /** 🤖 補到 N 人: the next size the game is usually played at. Absent: none is left. */
   fill?: number;
+  /** 🤖 −1: an AI player sits here, in person too (switched there after they sat), where the start waits for them to go. */
+  remove: boolean;
   /** Lines for the host's card: the AI service isn't answering. */
   notes: string[];
 }
@@ -318,16 +320,16 @@ function mainCard(input: LobbyCardInput): UiMessage {
       ]
     : [];
   const devRow = dev ? [devBtn(copy.devButton(), 'menu')] : [];
-  // Who fills the seats (🤖): one more, or as many as the game is usually played with.
+  // Who fills the seats (🤖): one more, one fewer, or as many as the game is usually played with. One row, four at most:
+  // +1 stays first and ⋯ last, whatever stands between them.
   const [only, ...others] = ai?.profiles ?? [];
-  const more = btn(copy.moreButton(), 'mx');
-  const seatsRow = !online
-    ? [btn(copy.seatsButton(), 'ma'), more]
-    : [
-        ...(only ? [aiBtn(copy.aiAddButton(), others.length ? 'menu' : `p_${only.name}`)] : []),
-        ...(ai?.fill ? [aiBtn(copy.aiFillButton(ai.fill), `f_${ai.fill}`)] : []),
-        more,
-      ];
+  const seatsRow = [
+    ...(online ? [] : [btn(copy.seatsButton(), 'ma')]),
+    ...(only ? [aiBtn(copy.aiAddButton(), others.length ? 'menu' : `p_${only.name}`)] : []),
+    ...(ai?.remove ? [aiBtn(copy.aiRemoveButton(), 'less')] : []),
+    ...(ai?.fill ? [aiBtn(copy.aiFillButton(ai.fill, ai.remove), `f_${ai.fill}`)] : []),
+    btn(copy.moreButton(), 'mx'),
+  ];
   const rows: UiButton[][] = host
     ? [
         [btn(again ? copy.againButton() : copy.startButton(), 'go', 'success'), ...history],
@@ -469,7 +471,10 @@ function menuPage(input: LobbyCardInput): UiMessage | undefined {
           ...input.ai.profiles.map((p) => [
             aiBtn(`${copy.aiAddButton()} ${p.about}`, `p_${p.name}`),
           ]),
-          [aiBtn(copy.backButton(), 'back')],
+          [
+            ...(input.ai.remove ? [aiBtn(copy.aiRemoveButton(), 'less')] : []),
+            aiBtn(copy.backButton(), 'back'),
+          ],
         ],
       );
     case 'game':
