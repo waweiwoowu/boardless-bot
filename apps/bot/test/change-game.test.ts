@@ -32,7 +32,7 @@ async function seated(
   for (const p of others) await w.say(p, '4821');
   if (opts.online) {
     await w.tap(host!, '設定');
-    await w.tap(host!, '模式');
+    await w.tap(host!, '線上');
     await w.tap(host!, '返回');
   }
   return w;
@@ -92,8 +92,10 @@ function playedBefore(
 describe('🎮 換遊戲 (20261225 04 §1)', () => {
   it('takes the host two taps and nobody else anything: the table, its code and every seat stay', async () => {
     const w = await seated('誰是臥底', SIX, {online: true});
+    await w.tap(ming, '更多');
     await w.tap(ming, '📣 公開');
     await w.tap(ming, '🔒 鎖桌');
+    await w.tap(ming, '返回');
     const before = w.tableOf(ming)!;
     const seatsBefore = seats(w);
     const calls = w.transport.calls.length;
@@ -241,10 +243,11 @@ describe('the rules after a change of game', () => {
     const w = await seated('誰是臥底', [ming, hua], {online: true, wordLlm: mockLlm().llm});
     // The games share their timers' names: 誰是臥底's vote had 45 s before 不限時.
     await w.tap(ming, '設定');
-    await w.tap(ming, '各階段時限');
+    await w.tap(ming, '時限');
     await w.tap(ming, /^投票：45/);
     expect(rules(w).voteSeconds).toBe(0);
     await w.tap(ming, '返回');
+    await w.tap(ming, '題目');
     await w.tap(ming, '自訂主題');
     playedBefore(
       w,
@@ -277,23 +280,21 @@ describe('the last game after a change of game', () => {
     const gameId = w.runner.gameOf(tableId)!;
     await playToEnd(w, gameId, dealOf(w, gameId), SIX);
     expect(labels(w, ming)).toEqual(
-      expect.arrayContaining(['🔁 再來一局（6 人）', '📜 本局紀錄', '🎮 換遊戲']),
+      expect.arrayContaining(['🔁 再來一局', '📜 本局紀錄', '🎮 換遊戲']),
     );
-    expect(text(w, hua)).toContain('\n等房主決定：再來一局、換遊戲，或結束牌桌。');
+    expect(text(w, hua)).toContain('\n等房主開下一局');
 
     await change(w, '狼人殺');
     // ▶️ starts a game, not another round; the result and the record say whose they are.
-    expect(labels(w, ming)).toEqual(
-      expect.arrayContaining(['▶️ 開始遊戲（6 人）', '📜 上一局紀錄']),
-    );
-    expect(labels(w, ming)).not.toContain('🔁 再來一局（6 人）');
+    expect(labels(w, ming)).toEqual(expect.arrayContaining(['▶️ 開始遊戲', '📜 上一局紀錄']));
+    expect(labels(w, ming)).not.toContain('🔁 再來一局');
     for (const p of [ming, hua]) {
       expect(text(w, p)).toMatch(/^🐺 狼人殺｜桌號 4821\n/);
       expect(text(w, p)).toMatch(/\n上一局（誰是臥底）：🏆 \d 號 /);
       expect(text(w, p)).toContain('\n🔤 上一局的詞：');
     }
     expect(text(w, amy)).toMatch(/\nLast game \(Who's the Spy\): 🏆 #\d /);
-    expect(text(w, hua)).toContain('\n你是 2 號。等待房主開始…');
+    expect(text(w, hua)).toContain('\n等房主開始');
     expect(await w.tap(hua, '👍 好玩')).toEqual({text: '👍 謝謝評分'});
     expect(labels(w, hua)).toContain('👍 好玩 ✓');
     expect((await w.tap(hua, '👁 看身分')).text).toMatch(/^平民：.+｜臥底：/);
@@ -302,7 +303,7 @@ describe('the last game after a change of game', () => {
 
     // Changed back, it is this table's game again.
     await change(w, '誰是臥底');
-    expect(labels(w, ming)).toEqual(expect.arrayContaining(['🔁 再來一局（6 人）', '📜 本局紀錄']));
+    expect(labels(w, ming)).toEqual(expect.arrayContaining(['🔁 再來一局', '📜 本局紀錄']));
     expect(text(w, ming)).toMatch(/\n上一局：🏆 \d 號 /);
   });
 });
@@ -317,8 +318,8 @@ describe('a new game that seats fewer', () => {
     const w = await seated('誰是臥底', [...SIX, ...more]);
     await change(w, '阿瓦隆');
     expect(seats(w)).toHaveLength(12);
-    expect(text(w, ming)).toContain('\n玩家 12 人（需要 5–10 人）\n');
-    for (const p of [ming, hua]) expect(text(w, p)).toContain('\n⚠️ 最多 10 人，現在 12 人\n');
+    expect(text(w, ming)).toContain('\n面對面・12 人（5–10）\n');
+    for (const p of [ming, hua]) expect(text(w, p)).toContain('\n⚠️ 最多 10 人，現在 12 人');
     expect(text(w, amy)).toContain('\n⚠️ 10 players at most, 12 now\n');
     expect(await w.tap(ming, '開始遊戲')).toEqual({
       text: '還不能開始：需要 5–10 人，現在 12 人',
@@ -328,7 +329,7 @@ describe('a new game that seats fewer', () => {
     expect(text(w, ming)).toContain('⚠️ 最多 10 人，現在 11 人');
     await w.say(more[1]!, '/leave');
     expect(text(w, ming)).not.toContain('⚠️');
-    await w.tap(ming, '開始遊戲（10 人）');
+    await w.tap(ming, '開始遊戲');
     expect(w.tableOf(ming)).toMatchObject({game_type: 'avalon', status: 'playing'});
   });
 
@@ -343,7 +344,7 @@ describe('a new game that seats fewer', () => {
     await change(w, '阿瓦隆');
     expect(seats(w).map((s) => s.fake_name ?? s.user_id)).toEqual([...names.slice(0, 9), wang.id]);
     const said = `👋 ${names[9]}、${names[10]} 離開了：阿瓦隆最多 10 人`;
-    for (const p of [ming, hua, wang]) expect(text(w, p)).toContain(`\n${said}\n`);
+    for (const p of [ming, hua, wang]) expect(text(w, p)).toContain(`\n${said}`);
     expect(w.logs).toContain(
       '[table] 4821 game changed: spy -> avalon (2 seats without a person left)',
     );
@@ -357,12 +358,13 @@ describe('AI players after a change of game (Q3)', () => {
   async function withAi(game: string, players: readonly string[], opts: WorldOptions = {}) {
     const stub = new AiStub();
     const w = await seated(game, [ming, hua], {online: true, ai: stub, ...opts});
-    await w.tap(ming, '🤖 AI 玩家');
     for (const about of players) {
       await w.advance(1_000);
-      await w.tap(ming, `🤖 +1 ${about}`);
+      const {text: toast} = await w.tap(ming, '🤖 +1');
+      if (toast !== undefined) continue;
+      await w.tap(ming, about); // several players for this game: it asks which
+      await w.tap(ming, '返回');
     }
-    await w.tap(ming, '返回');
     return {w, stub};
   }
   const SPY = 'spy 的穩定 AI';
@@ -457,7 +459,7 @@ describe('AI players after a change of game (Q3)', () => {
     expect(w.logs).toContain(
       '[table] 4821 game changed: spy -> avalon (8 AI seats: avalon.steady@1; 2 seats without a person left)',
     );
-    expect(await w.tap(ming, '開始遊戲（10 人）')).toEqual({});
+    expect(await w.tap(ming, '開始遊戲')).toEqual({});
     expect(w.tableOf(ming)!.status).toBe('playing');
   });
 
@@ -549,7 +551,7 @@ describe('/new by the host of an open table', () => {
     expect(w.tableOf(hua)).toBeUndefined();
     expect(w.last(hua)).toBe('🏁 牌桌 4821 已結束，謝謝遊玩！');
     expect(w.texts(ming).some((t) => t.includes('還開著'))).toBe(false);
-    expect(newest(w, ming).text).toBe('要玩哪個遊戲？');
+    expect(newest(w, ming).text).toBe('🎲 開新桌：玩哪個？');
     await w.tap(ming, '🏰 阿瓦隆');
     expect(w.tableOf(ming)).toMatchObject({code: '3706', game_type: 'avalon', status: 'lobby'});
 
@@ -580,7 +582,6 @@ describe('/new by the host of an open table', () => {
 
   it('is answered by state: someone may have joined since, but a game on, another host or maintenance refuse', async () => {
     const w = await seated('誰是臥底', [ming, hua], {ai: new AiStub(), online: true});
-    await w.tap(ming, '🤖 AI 玩家');
     await w.tap(ming, '🤖 +1');
     await w.say(ming, '/new');
     expect(newest(w, ming).text).toContain('桌號、座位和 AI 都留著。');
@@ -593,7 +594,6 @@ describe('/new by the host of an open table', () => {
     await w.say(wang, '4821');
     expect(await w.pressData(ming, toWerewolf!)).toEqual({text: '🎮 這桌現在玩 🐺 狼人殺'});
     expect(seats(w)).toHaveLength(4);
-    await w.tap(ming, '🤖 AI 玩家');
     for (let i = 0; i < 2; i++) await w.tap(ming, '🤖 +1');
     await w.say(ming, '/go');
     for (const data of [toWerewolf!, closeIt!]) {
@@ -641,6 +641,7 @@ describe('a change of game while the table is about to start', () => {
       wordLlm: mockLlm(() => hanging()).llm,
     });
     await w.tap(ming, '設定');
+    await w.tap(ming, '題目');
     await w.tap(ming, '自訂主題');
     await w.say(ming, '京都旅行');
     await w.tap(ming, '返回');

@@ -1,6 +1,6 @@
 import {pick, type Issue, type Lang, type Rejection} from '@boardless/engine';
 import {ROLES, TEAM_OF, type RoleId, type Team} from './roles.js';
-import {composition, DEFAULT_SETTINGS, type WerewolfSettings} from './settings.js';
+import {composition, type WerewolfSettings} from './settings.js';
 
 /**
  * 狼人殺's words, 繁體中文 and English (03 §11): role and team names, the settings menu, refusals and /rules.
@@ -90,64 +90,32 @@ export function winText(win: WerewolfSettings['win'], lang: Lang): string {
       );
 }
 
-/** The house rules (📜) that differ from the defaults, each in a few words. */
-function houseRuleChanges(settings: WerewolfSettings, lang: Lang): string[] {
-  const keys = [
-    'witchSelfSave',
-    'witchSeesAfterSave',
-    'guardSaveClash',
-    'lastWords',
-    'wolfSplit',
-    'exileTie',
-    'idiotImmune',
-    'boom',
-    'campaignBoom',
-    'selfVote',
-  ] as const;
-  return keys
-    .filter((k) => settings[k] !== DEFAULT_SETTINGS[k])
-    .filter((k) => k !== 'campaignBoom' || (settings.sheriff && settings.boom))
-    .map((k) => `${settingLabel(k, lang)} ${settingValue(k, settings[k], lang)}`);
-}
-
 /**
- * What the lobby card says about the settings at this many players (04 §4): the roles, the win condition, the house
- * rules that differ from the standard ones, and the timers.
+ * What the settings come to at this many players (20261225's 04 §2): the roles; with `detail` (⚙️, /rules) how the wolves
+ * win too.
  */
-export function lobbyLines(settings: WerewolfSettings, players: number, lang: Lang): string[] {
+export function lobbyLines(
+  settings: WerewolfSettings,
+  players: number,
+  lang: Lang,
+  detail = false,
+): string[] {
   const t = pick(lang);
   // Before six have joined, the six-player setup: what the table would play.
   const count = Math.min(12, Math.max(6, players));
   const roles = composition(settings, count);
   const lines: string[] = [];
   if (roles) {
-    lines.push(t(`角色（${count} 人）：`, `Roles (${count} players): `) + rolesLine(roles, lang));
-  }
-  lines.push(t('勝利條件：', 'To win: ') + winText(settings.win, lang));
-  lines.push(
-    settings.sheriff
-      ? t(
-          '⭐ 警長：第一天先選警長（公布昨晚死訊前）',
-          '⭐ Sheriff: elected on the first day, before the night’s deaths are told',
-        )
-      : t('⭐ 警長：不選', '⭐ Sheriff: none'),
-  );
-  const changes = houseRuleChanges(settings, lang);
-  lines.push(
-    changes.length === 0
-      ? t('📜 本桌規則：標準（/rules 看細節）', '📜 House rules: standard (/rules has them)')
-      : t('📜 本桌規則（和標準不同）：', '📜 House rules (not the standard): ') +
-          changes.join(t('、', '; ')),
-  );
-  if (settings.timers) {
     lines.push(
-      t('⏱️ 時限：', '⏱️ Timers: ') +
-        [
-          t('夜晚 ', 'night ') + limit(settings.nightSeconds, lang),
-          t('發言 ', 'speech ') + limit(settings.speechSeconds, lang),
-          t('投票 ', 'vote ') + limit(settings.voteSeconds, lang),
-          t('遺言 ', 'last words ') + limit(settings.lastWordsSeconds, lang),
-        ].join(t('・', ' · ')),
+      (count === players ? '' : t(`${count} 人時：`, `At ${count} players: `)) +
+        rolesLine(roles, lang),
+    );
+  }
+  if (detail) {
+    lines.push(
+      settings.win === 'all'
+        ? t('狼人殺光所有好人才贏', 'The wolves win once every good player is dead')
+        : t('狼人殺光神職或平民就贏', 'The wolves win once every god, or every villager, is dead'),
     );
   }
   return lines;
@@ -161,7 +129,7 @@ export function settingLabel(key: string, lang: Lang): string {
     case 'roles':
       return t('角色', 'Roles');
     case 'roleset':
-      return t('🎭 選擇角色', '🎭 Pick the roles');
+      return t('🎭 角色', '🎭 Roles');
     case 'wolves':
       return t('狼人數', 'Werewolves');
     case 'seer':
@@ -181,43 +149,45 @@ export function settingLabel(key: string, lang: Lang): string {
     case 'whiteWolf':
       return t('白狼王', 'White Wolf King');
     case 'houserules':
-      return t('📜 本桌規則', '📜 House rules');
+      return t('📜 規則細節', '📜 Finer rules');
     case 'win':
       return t('勝利條件', 'To win');
     case 'witchSelfSave':
-      return t('女巫自救', 'Witch saves herself');
+      return t('女巫自救', 'Witch self-save');
     case 'witchSeesAfterSave':
-      return t('解藥用完後看刀口', 'Target after the antidote');
+      return t('解藥後看刀口', 'Target, no antidote');
     case 'guardSaveClash':
-      return t('同守同救', 'Guarded and saved');
+      return t('同守同救', 'Guard + save');
     case 'lastWords':
-      return t('夜晚死者遺言', 'Last words at night');
+      return t('夜晚遺言', 'Night last words');
     case 'wolfSplit':
-      return t('狼人意見不同', 'Wolves disagree');
+      return t('狼人分歧', 'Wolves split');
     case 'exileTie':
-      return t('放逐平票', 'A tied exile vote');
+      return t('放逐平票', 'Tied exile');
     case 'idiotImmune':
-      return t('翻牌的白痴', 'A revealed idiot');
+      return t('翻牌的白痴', 'Shown idiot');
     case 'selfVote':
-      return t('投給自己', 'Voting for yourself');
+      return t('投給自己', 'Self-vote');
     case 'boom':
-      return t('狼人自爆', 'Wolves self-destruct');
+      return t('狼人自爆', 'Self-destruct');
     case 'campaignBoom':
-      return t('競選時自爆', 'Self-destruct in the election');
+      return t('競選時自爆', 'Election boom');
     case 'sheriff':
       return t('⭐ 警長', '⭐ Sheriff');
     case 'deadSeeAll':
-      return t('👻 上帝視角', '👻 The dead see all');
+      return t('👻 上帝視角', '👻 Dead see all');
     case 'decoys':
-      return t('🌙 夜晚大家都點', '🌙 Everyone taps at night');
+      return t('夜晚大家都點', 'Everyone taps at night');
     case 'twoPart':
-      return t('🌙 夜晚兩段', '🌙 Two-part night');
+      return t('夜晚兩段', 'Two-part night');
     case 'nightMin':
-      return t('🌙 夜晚最短', '🌙 Shortest night');
+      return t('夜晚最短', 'Shortest night');
+    case 'night':
+      return t('🌙 夜晚', '🌙 The night');
     case 'timers':
       return t('⏱️ 時限', '⏱️ Timers');
     case 'timerset':
-      return t('⏱️ 各階段時限', '⏱️ Each stage’s time');
+      return t('⏱️ 時限', '⏱️ Timers');
     case 'nightSeconds':
       return t('夜晚', 'Night');
     case 'speechSeconds':
@@ -254,7 +224,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
         ? t('不行', 'never')
         : value === 'always'
           ? t('每晚都可以', 'any night')
-          : t('只有第一晚', 'first night only');
+          : t('只有第一晚', '1st night');
     case 'witchSeesAfterSave':
       return value ? t('看得到', 'shown') : t('看不到', 'hidden');
     case 'guardSaveClash':
@@ -264,17 +234,16 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
         ? t('每晚都有', 'every night')
         : value === 'never'
           ? t('都沒有', 'never')
-          : t('只有第一晚', 'first night only');
+          : t('只有第一晚', '1st night');
     case 'wolfSplit':
       return value === 'agree' ? t('不刀', 'no kill') : t('票多的刀', 'most picks');
     case 'exileTie':
       return value === 'none' ? t('沒人出局', 'nobody out') : t('PK 一次', 'one PK');
     case 'idiotImmune':
-      return value ? t('不能再被放逐', 'can’t be exiled') : t('可以再被放逐', 'can be exiled');
+      return value ? t('不再放逐', 'stays') : t('可再放逐', 'can go');
     case 'selfVote':
-      return value ? t('可以', 'allowed') : t('不行', 'not allowed');
     case 'boom':
-      return value ? t('可以', 'allowed') : t('不行', 'not allowed');
+      return value ? t('可以', 'yes') : t('不行', 'no');
     case 'campaignBoom':
       return value === 'next_day' ? t('延到隔天', 'next day') : t('警徽流失', 'no sheriff');
     case 'sheriff':

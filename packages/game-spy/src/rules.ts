@@ -941,7 +941,7 @@ function stats(state: SpyState): Array<{seat: Seat; stats: Record<string, number
 export const spyRules: GameModule<SpyState, SpyAction, SpyEvent, SpySettings, SpyView> = {
   id: 'spy',
   rulesVersion: 1,
-  players: {min: 4, max: 12},
+  players: {min: 4, max: 12, usual: [6, 8, 12]},
   // 09: the names `/new` and `/rules` accept.
   aliases: ['誰是臥底', '谁是卧底', '臥底', '卧底', 'undercover', 'whosthespy'],
   // The word pair (07 §5): the bot's content source draws it, the deal records it (14 §7).

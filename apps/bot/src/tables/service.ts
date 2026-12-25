@@ -299,7 +299,7 @@ export class TableService {
       text += copy.tableSettings(
         [
           settingsSummary(game, settings, caller.lang, this.o.capabilities),
-          ...(game.ui.lobby?.(settings, players, caller.lang) ?? []),
+          ...(game.ui.lobby?.(settings, players, caller.lang, true) ?? []),
         ].join('\n'),
       );
     }
@@ -789,8 +789,8 @@ export class TableService {
       if (this.o.runner.outroHeld(tableId, a.chatId)) continue;
       const menu = this.rt.menus.viewOf(tableId, a.chatId);
       const dev = this.rt.devLobby.devCard(table, game, a.chatId, a.lang);
-      // The host's 🤖 menu (N6b): AI players at an online table, the owner's fake players in dev.
-      const ai = a.host ? this.rt.aiLobby.card(table, game, a.chatId, a.lang) : undefined;
+      // The host's 🤖 (N6b): AI players at an online table.
+      const ai = a.host ? this.rt.aiLobby.card(table, game, a.lang) : undefined;
       const change = a.host ? this.rt.change.card(table, ctx.seats, a.lang) : undefined;
       const issues = this.rt.aiLobby.issues(table, ctx.seats, a.lang);
       const notes = this.rt.change.notes(table, game, a.lang);
@@ -902,6 +902,8 @@ export class TableService {
       this.preparing.add(table.id);
       const {step, settings_json: settingsJson} = table;
       this.o.log(`[table] ${table.code} start waits for its words`);
+      // A page of the host's (⚙️, where the theme was typed) wouldn't say so: back to the card.
+      this.rt.menus.dropMenus(table.id);
       this.refreshLobby(table.id);
       void ready
         .then(() => this.afterPrepare(caller, table.id, step, settingsJson))
@@ -931,7 +933,7 @@ export class TableService {
         {chatId: a.chatId, tableId: table.id, kind: 'lobby'},
         {
           text:
-            words.gameStarted(table.mode === 'online') +
+            words.gameStarted(table.mode === 'online', ctx.ai.length > 0) +
             (missed ? `\n${words.themeMissed(missed)}` : ''),
         },
       );

@@ -27,7 +27,7 @@ const NO_SHERIFF = '⭐ 警長';
  * ⚙️'s button that turns the two-part night off (Q27, on by default in person): the tests of the one-part night's
  * details. The two-part night has its own.
  */
-const ONE_PART = '🌙 夜晚兩段';
+const ONE_PART = '🌙 夜晚 › 夜晚兩段';
 
 /** Six people at a 狼人殺 table (4821), started — in person unless `online`. */
 async function started(opts: {online?: boolean; settings?: string[]; artDir?: string} = {}) {
@@ -40,8 +40,8 @@ async function started(opts: {online?: boolean; settings?: string[]; artDir?: st
   for (const p of SIX.slice(1)) await w.say(p, '/join 4821');
   if (opts.online || opts.settings) {
     await w.tap(ming, '設定');
-    if (opts.online) await w.tap(ming, '模式');
-    for (const label of opts.settings ?? []) await w.tap(ming, label);
+    if (opts.online) await w.tap(ming, '線上');
+    for (const rule of opts.settings ?? []) await w.setRule(ming, rule);
     await w.tap(ming, '返回');
   }
   await w.say(ming, '/go');
@@ -93,35 +93,45 @@ describe('a table of 狼人殺', () => {
     const w = world({codes: ['4821'], games});
     await w.say(ming, '/new 狼人殺');
     const card = () => w.pinned(ming)[0]!;
-    expect(card()).toContain('角色（6 人）：預言家、女巫、平民×2｜狼人×2');
-    expect(card()).toContain('勝利條件：屠邊（狼人殺光神職或殺光平民就贏）');
-    expect(card()).toContain('📜 本桌規則：標準（/rules 看細節）');
-    // P5: the sheriff, on by default (06 §3), and its switch on ⚙️.
-    expect(card()).toContain('⭐ 警長：第一天先選警長（公布昨晚死訊前）');
+    expect(card()).toContain('\n6 人時：預言家、女巫、平民×2｜狼人×2\n');
+    expect(card()).not.toContain('不同於預設');
     await w.tap(ming, '設定');
-    const labels = () => w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label);
-    expect(labels()).toContain('📜 本桌規則 ›');
-    expect(labels()).toContain('⭐ 警長：選');
-    expect(labels()).not.toContain('同守同救：死亡');
-    await w.tap(ming, '本桌規則');
-    expect(labels()).toContain('同守同救：死亡');
-    expect(labels()).toEqual(expect.arrayContaining(['狼人自爆：可以', '競選時自爆：警徽流失']));
-    // Labels too long for half a row (「解藥用完後看刀口：看不到」): one a row, all of them (the owner's live check).
-    expect(labels()).toContain('解藥用完後看刀口：看不到');
-    expect(w.transport.pinned(ming.id)[0]!.message.buttons!.every((r) => r.length === 1)).toBe(
-      true,
+    const rows = () =>
+      w.transport.pinned(ming.id)[0]!.message.buttons!.map((r) => r.map((b) => b.label));
+    const labels = () => rows().flat();
+    expect(card()).toBe(
+      '⚙️ 狼人殺・1 人\n6 人時：預言家、女巫、平民×2｜狼人×2\n狼人殺光神職或平民就贏',
     );
-    await w.tap(ming, '同守同救'); // dies → survives
-    expect(card()).toContain('📜 本桌規則（和標準不同）：同守同救 存活');
-    expect(labels()).toContain('同守同救：存活');
-    // In person: decoys and a shortest night; online: the timers and 上帝視角.
-    await w.tap(ming, '返回');
-    expect(labels()).toEqual(expect.arrayContaining(['🌙 夜晚大家都點：開', '🌙 夜晚最短：20 秒']));
-    await w.tap(ming, '模式');
+    // P5: the sheriff, on by default (06 §3), and its switch on ⚙️.
+    expect(rows()).toEqual([
+      ['線上', '面對面 ✓'],
+      ['🎭 角色：標準 ›', '⭐ 警長：選'],
+      ['👻 上帝視角：關', '⏱️ 時限：關 ›'],
+      ['🌙 夜晚 ›', '📜 規則細節 ›'],
+      ['↩️ 恢復預設', '⬅️ 返回'],
+    ]);
+    await w.tap(ming, '規則細節');
     expect(labels()).toEqual(
-      expect.arrayContaining(['🌙 夜晚大家都點：關', '👻 上帝視角：開', '⏱️ 時限：開']),
+      expect.arrayContaining(['同守同救：死亡', '狼人自爆：可以', '競選時自爆：警徽流失']),
     );
-    expect(card()).toContain('⏱️ 時限：夜晚 1 分・發言 1 分 30 秒・投票 45 秒・遺言 1 分');
+    // Two to a row, each label short enough for its half (the owner's live check: one was cut short).
+    expect(rows().filter((r) => r.length === 2).length).toBeGreaterThan(4);
+    await w.tap(ming, '同守同救'); // dies → survives
+    expect(labels()).toContain('同守同救：存活');
+    await w.tap(ming, '返回');
+    // In person: decoys and a shortest night; online: the timers and 上帝視角.
+    await w.tap(ming, '🌙 夜晚');
+    expect(labels()).toEqual(
+      expect.arrayContaining(['夜晚大家都點：開', '夜晚最短：20 秒', '夜晚兩段：開']),
+    );
+    await w.tap(ming, '返回');
+    await w.tap(ming, '線上');
+    expect(labels()).toEqual(expect.arrayContaining(['👻 上帝視角：開', '⏱️ 時限：開 ›']));
+    await w.tap(ming, '🌙 夜晚');
+    expect(labels()).toContain('夜晚大家都點：關');
+    // The card names the one rule the host changed.
+    for (let i = 0; i < 2; i++) await w.tap(ming, '返回');
+    expect(card()).toContain('\n不同於預設：同守同救 存活\n');
   });
 
   it('deals: the same role card for everyone; at night the same prompt for everyone, with ✅ and 👁', async () => {
@@ -618,7 +628,7 @@ describe('nine seats with fake players (dev)', () => {
     const w = world({codes: ['4821'], games});
     await w.say(owner, '/new 狼人殺');
     await w.say(owner, '/dev fake 8');
-    expect(w.pinned(owner)[0]).toContain('角色（9 人）：預言家、女巫、獵人、平民×3｜狼人×3');
+    expect(w.pinned(owner)[0]).toContain('\n預言家、女巫、獵人、平民×3｜狼人×3');
     await w.say(owner, '/go');
     const table = w.tableOf(owner)!;
     const gameId = w.runner.gameOf(table.id)!;

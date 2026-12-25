@@ -14,9 +14,9 @@ const TYPED_SETTING_MS = 5 * 60_000;
 const PUBLIC_LIST_MAX = 8;
 
 /**
- * The host's menus on the lobby card (04 §4): the settings (toggles, steppers with 不限時, groups, typed settings), the
- * seats' clockwise arrangement, the players, 🎮's page; and the pickers sent as messages — the games, the rules, the
- * public tables.
+ * The host's pages on the lobby card (04 §4): the settings (toggles, steppers with 不限時, groups, typed settings), ⋯ and
+ * what is behind it, the seats' clockwise arrangement, the players, 🎮's page; and the pickers sent as messages — the
+ * games, the rules, the public tables.
  */
 export class Menus {
   constructor(private readonly rt: TableParts) {}
@@ -137,6 +137,7 @@ export class Menus {
     }
     if (arg === 'ms') return show({kind: 'settings'});
     if (arg === 'ma') return show({kind: 'seats', order: []});
+    if (arg === 'mx') return show({kind: 'more'});
     if (arg === 'mp') return show({kind: 'players'});
     // 🔀's 🎲 隨機 and 重來: drawn since P1, answered as expired until the owner's live run (2026-10-03).
     if (arg === 'ar') {
@@ -145,10 +146,19 @@ export class Menus {
     }
     if (arg === 'ax') return show({kind: 'seats', order: []});
     const game = this.o.games.get(table.game_type)!;
-    if (arg === 'sm') {
+    if (arg === 'rd') {
+      // ↩️ 恢復預設: every rule back to this mode's default; the mode itself stays.
+      const defaults = game.module.settings.defaults(store.seats.list(table.id).length, table.mode);
+      store.tables.setSettings(table.id, JSON.stringify(defaults), now);
+      this.forgetUntimed(table.id);
+      show({kind: 'settings'});
+      return {text: copy.defaultsSet()};
+    }
+    if (arg === 'mol' || arg === 'mip') {
       // Q52 (the friends' games on prod, 2026-10-18: 不公布 and 人數一樣多 lost on the way to 線上): what the host changed
       // stays; only a setting still at the old mode's default takes the new mode's (the timers follow the mode).
-      const mode: Mode = table.mode === 'online' ? 'in_person' : 'online';
+      const mode: Mode = arg === 'mol' ? 'online' : 'in_person';
+      if (mode === table.mode) return show({kind: 'settings'});
       const players = store.seats.list(table.id).length;
       const settings = carrySettings(
         this.rt.settingsOf(table, game),

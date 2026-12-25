@@ -23,10 +23,16 @@ async function table(llm?: WordLlm): Promise<World> {
   return w;
 }
 
+/** ⚙️ → 題目 → 🎨: the question, on the host's card. */
+async function askTheme(w: World) {
+  await w.tap(ming, '設定');
+  await w.tap(ming, '題目');
+  await w.tap(ming, '自訂主題');
+}
+
 /** The host sets the theme from ⚙️: 🎨, then the text. */
 async function setTheme(w: World, theme: string) {
-  await w.tap(ming, '設定');
-  await w.tap(ming, '自訂主題');
+  await askTheme(w);
   await w.say(ming, theme);
 }
 
@@ -36,8 +42,8 @@ async function settleStart(w: World) {
   await w.settle();
 }
 
-const cardOf = (w: World) =>
-  w.transport.messages(ming.id).find((m) => m.message.text.startsWith('🕵️ 誰是臥底'));
+const cardOf = (w: World) => w.transport.pinned(ming.id)[0];
+const labels = (w: World) => w.buttonsOf(cardOf(w)!).map((b) => b.label);
 const gameOf = (w: World) => w.runner.gameOf(w.tableOf(ming)!.id);
 const pairOf = (w: World) => w.store.wordPairs.get(w.store.games.get(gameOf(w)!)!.pair_id!)!;
 const dealOf = (w: World): Extract<SpyEvent, {type: 'Dealt'}> =>
@@ -48,38 +54,41 @@ describe('誰是臥底’s custom theme (6b)', () => {
     const {llm} = mockLlm();
     const w = await table(llm);
     await w.tap(ming, '設定');
-    expect(w.buttonsOf(cardOf(w)!).map((b) => b.label)).toContain('🎨 自訂主題：無');
+    expect(labels(w)).toContain('題目：隨機 ›');
+    await w.tap(ming, '題目');
+    expect(labels(w)).toEqual(['➖', '類別：隨機', '➕', '🎨 自訂主題：無', '⬅️ 返回']);
     await w.tap(ming, '自訂主題');
-    expect(cardOf(w)!.message.text).toContain(
+    expect(cardOf(w)!.message.text).toBe(
       '🎨 自訂主題：直接傳一則訊息給我（20 字以內）。\n現在：無\n例如：京都旅行、哈利波特、我們公司、夜市小吃——AI 會用它出題',
     );
     await w.say(ming, '  京都旅行 ');
     expect(w.last(ming)).toBe('✅ 🎨 自訂主題：京都旅行（牌桌卡片更新了）');
-    const card = cardOf(w)!.message.text;
-    expect(card).toContain('🎨 自訂主題 京都旅行');
-    expect(card).toContain('題目：主題「京都旅行」・不限難度（AI 出題，詞語只有中文）');
-    // The category's stepper is left out while a theme is set; the others see the same card.
-    expect(w.buttonsOf(cardOf(w)!).map((b) => b.label)).not.toContain('題目類別：隨機');
-    expect(w.texts(hua).at(-1)).toContain('題目：主題「京都旅行」');
-    // 🗑️ on its question takes it back.
+    // Back on ⚙️, the theme in the category's place; the others see it on the card.
+    expect(cardOf(w)!.message.text).toContain('\n1 位臥底・主題「京都旅行」');
+    expect(labels(w)).toContain('題目：京都旅行 ›');
+    expect(w.texts(hua).at(-1)).toContain('\n1 位臥底・主題「京都旅行」\n');
+    // The category's stepper is left out while a theme is set. 🗑️ on the theme's question takes it back.
+    await w.tap(ming, '題目');
+    expect(labels(w)).toEqual(['🎨 自訂主題：京都旅行', '⬅️ 返回']);
     await w.tap(ming, '自訂主題');
     await w.tap(ming, '不用了');
-    expect(cardOf(w)!.message.text).toContain('題目：隨機類別・不限難度（詞語只有中文）');
+    expect(labels(w)).toContain('題目：隨機 ›');
+    expect(w.texts(hua).at(-1)).toContain('\n1 位臥底\n');
   });
 
   it('refuses a theme too long — the wait stays — and a command ends the wait', async () => {
     const {llm} = mockLlm();
     const w = await table(llm);
-    await w.tap(ming, '設定');
-    await w.tap(ming, '自訂主題');
+    await askTheme(w);
     await w.say(ming, '一二三四五六七八九十一二三四五六七八九十一');
     expect(w.last(ming)).toBe('這個不行：請傳 1–20 個字的一行文字。');
     await w.say(ming, '京都');
     expect(w.last(ming)).toBe('✅ 🎨 自訂主題：京都（牌桌卡片更新了）');
+    await w.tap(ming, '題目');
     await w.tap(ming, '自訂主題');
     await w.say(ming, '/help');
     await w.say(ming, '大阪');
-    expect(cardOf(w)!.message.text).toContain('題目：主題「京都」');
+    expect(w.texts(hua).at(-1)).toContain('\n1 位臥底・主題「京都」\n');
   });
 
   it('▶️ waits for one batch outside the handler, then deals one of its pairs; a rematch deals another at once', async () => {
@@ -232,7 +241,8 @@ describe('誰是臥底’s custom theme (6b)', () => {
   it('without the LLMs there is no 🎨, and a theme stored before does nothing', async () => {
     const w = await table();
     await w.tap(ming, '設定');
-    expect(w.buttonsOf(cardOf(w)!).some((b) => b.label.includes('自訂主題'))).toBe(false);
+    await w.tap(ming, '題目');
+    expect(labels(w)).toEqual(['➖', '類別：隨機', '➕', '⬅️ 返回']);
     // A theme set while the LLMs were configured: read as none.
     const t = w.tableOf(ming)!;
     w.store.tables.setSettings(
@@ -241,7 +251,7 @@ describe('誰是臥底’s custom theme (6b)', () => {
       w.scheduler.now(),
     );
     await w.say(ming, '/table');
-    expect(cardOf(w)!.message.text).toContain('題目：隨機類別');
+    expect(w.texts(hua).at(-1)).toContain('\n1 位臥底\n');
     await w.say(ming, '/go');
     expect(pairOf(w)).toMatchObject({source: 'static', theme: null});
     expect(w.texts(hua).join('\n')).not.toContain('這局沒出成題');

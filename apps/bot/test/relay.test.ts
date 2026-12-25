@@ -15,7 +15,7 @@ async function table(online: boolean): Promise<World> {
   await w.say(ming, '/new toy');
   if (online) {
     await w.tap(ming, '設定');
-    await w.tap(ming, '模式'); // → 線上
+    await w.tap(ming, '線上');
     await w.tap(ming, '返回');
   }
   await w.say(hua, '/join 4821');

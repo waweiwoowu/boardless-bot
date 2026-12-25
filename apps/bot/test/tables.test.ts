@@ -10,7 +10,7 @@ describe('/new', () => {
   it('offers a game picker, then opens a lobby with the caller as host, its card pinned', async () => {
     const w = world({codes: ['4821']});
     await w.say(ming, '/new');
-    expect(w.last(ming)).toBe('要玩哪個遊戲？');
+    expect(w.last(ming)).toBe('🎲 開新桌：玩哪個？');
     await w.tap(ming, '多數決');
     expect(w.tableOf(ming)).toMatchObject({
       code: '4821',
@@ -31,9 +31,9 @@ describe('/new', () => {
     await w.say(ming, '/new 多數決');
     expect(w.tableOf(ming)?.game_type).toBe('toy');
     await w.say(hua, '/new avalon');
-    expect(w.texts(hua)).toEqual(['我不認識「avalon」這個遊戲。', '要玩哪個遊戲？']);
+    expect(w.texts(hua)).toEqual(['我不認識「avalon」這個遊戲。', '🎲 開新桌：玩哪個？']);
     await w.say(wang, '開桌');
-    expect(w.last(wang)).toBe('要玩哪個遊戲？');
+    expect(w.last(wang)).toBe('🎲 開新桌：玩哪個？');
     await w.say(amy, '/create majority');
     expect(w.tableOf(amy)?.game_type).toBe('toy');
   });
@@ -82,9 +82,9 @@ describe('joining', () => {
       '➕ 小王 加入了（3 人）',
       '➕ Amy 加入了（4 人）',
     ]);
-    expect(w.pinned(amy)[0]).toContain(' #4 Amy (you)');
+    expect(w.pinned(amy)[0]).toContain('\n1 小明 🏠　2 阿華　3 小王\n4 you\n');
     // Every card is the same table: the host's shows all four too.
-    expect(w.pinned(ming)[0]).toContain(' 4 號 Amy');
+    expect(w.pinned(ming)[0]).toContain('\n1 你 🏠　2 阿華　3 小王\n4 Amy');
     expect(t.step).toBe(4); // one step per seat change
   });
 
@@ -93,10 +93,11 @@ describe('joining', () => {
     await w.say(ming, '/join 9999');
     expect(w.last(ming)).toBe('找不到桌號 9999，可能已經結束了。');
     await w.say(ming, '/new toy');
+    await w.tap(ming, '更多');
     await w.tap(ming, '鎖桌');
     await w.say(hua, '4821');
     expect(w.last(hua)).toBe('牌桌 4821 已鎖定，不接受新玩家。');
-    await w.tap(ming, '解鎖');
+    await w.tap(ming, '解鎖'); // ⋯ stays open
     await w.say(hua, '4821');
     await w.say(owner, '/dev fake 8');
     expect(w.store.seats.list(w.tableOf(ming)!.id)).toHaveLength(2);
@@ -142,50 +143,77 @@ describe('joining', () => {
   });
 });
 
-describe('the lobby card (04 §4)', () => {
-  it('lists the seats and settings; the host gets the host’s buttons, the others 🚪', async () => {
+describe('the lobby card (04 §4; short since 20261225’s 04 §2)', () => {
+  it('says who sits where and the rules in a few lines; the host gets the host’s buttons, the others 🚪', async () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua, amy]);
     w.tables.setBotUsername('BoardlessTestBot');
     await w.say(ming, '/table');
     const host = w.transport.pinned(ming.id)[0]!;
     expect(host.message.text).toBe(
+      ['🧪 多數決（測試）｜桌號 4821', '面對面・3 人（2–10）', '', '1 你 🏠　2 阿華　3 Amy'].join(
+        '\n',
+      ),
+    );
+    const rows = (card: typeof host) => card.message.buttons!.map((r) => r.map((b) => b.label));
+    expect(rows(host)).toEqual([['▶️ 開始遊戲'], ['⚙️ 設定', '📤 邀請'], ['🔀 座位', '⋯ 更多']]);
+    const guest = w.transport.pinned(amy.id)[0]!;
+    expect(guest.message.text).toBe(
       [
-        '🧪 多數決（測試）｜桌號 4821',
-        '房主：小明　模式：面對面',
-        '玩家 3 人（需要 2–10 人）',
-        ' 1 號 小明 🏠（你）',
-        ' 2 號 阿華',
-        ' 3 號 Amy',
-        '設定：輪數 3 輪｜先知 開｜投票時限 無',
-        '邀請朋友：輸入 /join 4821，或把邀請連結傳給他們。',
+        '🧪 Majority (test)｜table 4821',
+        'In person · 3 players (2–10)',
+        '',
+        '1 小明 🏠　2 阿華　3 you',
+        '',
+        'Waiting for the host to start',
       ].join('\n'),
     );
-    expect(w.buttonsOf(host).map((b) => b.label)).toEqual([
-      '⚙️ 設定',
-      '🔀 座位',
-      '👥 玩家',
-      '▶️ 開始遊戲（3 人）',
-      '📋 複製邀請連結',
-      '📤 分享',
-      '📣 公開',
-      '🔒 鎖桌',
-      '🏁 結束牌桌',
+    // Before the bot knows its name (getMe) there is no link; afterwards everyone gets it.
+    expect(rows(guest)).toEqual([['📖 Rules', '📤 Invite', '🚪 Leave']]);
+    // What is used once an evening is behind ⋯.
+    await w.tap(ming, '更多');
+    const more = w.transport.pinned(ming.id)[0]!;
+    expect(more.message.text).toMatch(/^⋯ 更多・桌號 4821\n/);
+    expect(rows(more)).toEqual([
+      ['👥 玩家', '📋 複製連結'],
+      ['📣 公開', '🔒 鎖桌'],
+      ['🏁 結束牌桌'],
+      ['⬅️ 返回'],
     ]);
-    expect(w.buttonsOf(host)).toContainEqual({
-      label: '📋 複製邀請連結',
+    expect(w.buttonsOf(more)).toContainEqual({
+      label: '📋 複製連結',
       copyText: 'https://t.me/BoardlessTestBot?start=join_4821',
     });
-    const guest = w.transport.pinned(amy.id)[0]!;
-    expect(guest.message.text).toContain('Players: 3 (needs 2–10)');
-    expect(guest.message.text).toContain(' #3 Amy (you)');
-    expect(guest.message.text).toContain('You are seat #3. Waiting for the host to start…');
-    // Before the bot knows its name (getMe) there is no link; afterwards everyone gets it.
-    expect(w.buttonsOf(guest).map((b) => b.label)).toEqual([
-      '📋 Copy invite link',
-      '📤 Share',
-      '🚪 Leave',
-    ]);
+  });
+
+  it('says how the friends get in until there are enough of them, and names only the rules that differ', async () => {
+    const w = world({codes: ['4821']});
+    await w.say(ming, '/new toy');
+    expect(w.pinned(ming)[0]).toContain('\n朋友直接打 4821 就能加入');
+    expect(w.pinned(ming)[0]).not.toContain('不同於預設');
+    await w.say(hua, '4821');
+    expect(w.pinned(ming)[0]).not.toContain('朋友直接打');
+    await w.tap(ming, '設定');
+    await w.tap(ming, '輪數');
+    await w.tap(ming, '投票時限');
+    await w.tap(ming, '返回');
+    expect(w.pinned(ming)[0]).toContain('\n不同於預設：輪數 5 輪、投票時限 30 秒');
+    // ↩️ takes every one of them back, whatever the mode.
+    await w.tap(ming, '設定');
+    expect(await w.tap(ming, '恢復預設')).toEqual({text: '↩️ 已恢復預設'});
+    expect(w.pinned(hua)[0]).not.toContain('不同於預設');
+    expect(JSON.parse(w.tableOf(ming)!.settings_json)).toEqual({
+      rounds: 3,
+      oracle: true,
+      voteSeconds: 0,
+    });
+  });
+
+  it('📖 on a friend’s card is the rules of the game they sit at', async () => {
+    const w = world({codes: ['4821']});
+    await lobby(w, [ming, hua]);
+    await w.tap(hua, '📖 規則');
+    expect(w.last(hua)).toMatch(/^🧪 多數決（測試用）[\s\S]*\n\n這桌的設定 —— /);
   });
 
   it('edits every card on every change, and the step only moves on seat changes', async () => {
@@ -214,7 +242,7 @@ describe('leaving', () => {
       [2, wang.id],
     ]);
     expect(w.last(ming)).toBe('➖ 阿華 離開了（2 人）');
-    expect(w.pinned(wang)[0]).toContain(' 2 號 小王（你）');
+    expect(w.pinned(wang)[0]).toContain('\n1 小明 🏠　2 你\n');
     // Free to sit elsewhere now.
     await w.say(hua, '/new toy');
     expect(w.tableOf(hua)?.id).not.toBe(t.id);
@@ -284,20 +312,23 @@ describe('host powers', () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua, wang]);
     await w.tap(ming, '設定');
-    expect(w.pinned(ming)[0]).toContain('（切換模式：你改過的設定會保留，其他的換成該模式的預設）');
+    // About the settings alone: the lobby isn't above them.
+    expect(w.pinned(ming)[0]).toMatch(/^⚙️ 多數決（測試）・3 人\n?/);
+    expect(w.pinned(ming)[0]).not.toContain('阿華');
     await w.tap(ming, '投票時限');
     expect(JSON.parse(w.tableOf(ming)!.settings_json)).toMatchObject({voteSeconds: 30});
     // The host changed the vote's time: it stays when the table goes online.
-    await w.tap(ming, '模式');
+    await w.tap(ming, '線上');
     expect(w.tableOf(ming)).toMatchObject({mode: 'online'});
     expect(JSON.parse(w.tableOf(ming)!.settings_json)).toEqual({
       rounds: 3,
       oracle: true,
       voteSeconds: 30,
     });
-    expect(w.pinned(hua)[0]).toContain('房主：小明　模式：線上');
+    expect(w.pinned(hua)[0]).toContain('\n線上・3 人（2–10）\n');
     // And back: still the host's.
-    await w.tap(ming, '模式');
+    await w.tap(ming, '面對面');
+    expect(w.tableOf(ming)).toMatchObject({mode: 'in_person'});
     expect(JSON.parse(w.tableOf(ming)!.settings_json)).toMatchObject({voteSeconds: 30});
   });
 
@@ -325,11 +356,11 @@ describe('host powers', () => {
     await w.tap(ming, '座位');
     await w.tap(ming, '3 號 小王');
     await w.tap(ming, '1 號 小明');
-    expect(w.pinned(ming)[0]).toContain('已點：3 號 小王 → 1 號 小明');
+    expect(w.pinned(ming)[0]).toContain('已點：3 小王 → 1 小明');
     await w.tap(ming, '2 號 阿華');
     const t = w.tableOf(ming)!;
     expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([wang.id, ming.id, hua.id]);
-    expect(w.pinned(ming)[0]).toContain(' 2 號 小明 🏠（你）');
+    expect(w.pinned(ming)[0]).toContain('\n1 小王　2 你 🏠　3 阿華');
     // 🎲 隨機 shuffles every seat (the test world reverses them) and moves the step; the main card is back.
     await w.tap(ming, '座位');
     const step = w.tableOf(ming)!.step;
@@ -341,7 +372,7 @@ describe('host powers', () => {
     // 重來 starts the picking over, without touching the seats.
     await w.tap(ming, '座位');
     await w.tap(ming, '3 號 小王');
-    expect(w.pinned(ming)[0]).toContain('已點：3 號 小王');
+    expect(w.pinned(ming)[0]).toContain('已點：3 小王');
     expect(await w.tap(ming, '重來')).toEqual({});
     expect(w.pinned(ming)[0]).not.toContain('已點：');
     expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([hua.id, ming.id, wang.id]);
@@ -350,6 +381,7 @@ describe('host powers', () => {
   it('removes a player, who is told; audited', async () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua, wang]);
+    await w.tap(ming, '更多');
     await w.tap(ming, '玩家');
     await w.tap(ming, '2 號 阿華');
     await w.tap(ming, '請離開');
@@ -365,13 +397,14 @@ describe('host powers', () => {
   it('hands the host role over', async () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua]);
+    await w.tap(ming, '更多');
     await w.tap(ming, '玩家');
     await w.tap(ming, '2 號 阿華');
     await w.tap(ming, '設為房主');
     expect(w.tableOf(ming)?.host_user_id).toBe(hua.id);
     expect(w.texts(hua)).toContain('👑 你現在是牌桌 4821 的房主。');
     expect(w.buttonsOf(w.transport.pinned(hua.id)[0]!).map((b) => b.label)).toContain(
-      '▶️ 開始遊戲（2 人）',
+      '▶️ 開始遊戲',
     );
     expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label)).toContain('🚪 離開');
   });
@@ -384,12 +417,14 @@ describe('host powers', () => {
     const card = () =>
       w.transport.get(ming.id, w.store.ui.live(ming.id, t.id, 'lobby')!.message_id)!;
     const sent = w.transport.messages(ming.id).length;
+    await w.tap(ming, '更多');
     await w.tap(ming, '結束牌桌');
     expect(w.transport.messages(ming.id)).toHaveLength(sent);
-    expect(card().message.text).toMatch(/\n\n確定要結束牌桌嗎？所有人都會離開。$/);
+    expect(card().message.text).toBe('確定要結束牌桌嗎？所有人都會離開。');
     expect(w.buttonsOf(card()).map((b) => b.label)).toEqual(['🏁 確定結束牌桌', '取消']);
     await w.tap(ming, '取消'); // back to the card as it was
-    expect(card().message.text).not.toContain('確定要結束牌桌嗎');
+    expect(card().message.text).toMatch(/^🧪 多數決（測試）｜桌號 4821\n/);
+    await w.tap(ming, '更多');
     await w.tap(ming, '結束牌桌');
     await w.tap(ming, '確定結束牌桌');
     expect(w.store.tables.get(t.id)?.status).toBe('closed');
@@ -444,7 +479,7 @@ describe('starting a game', () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua, wang]);
     await w.tap(ming, '設定');
-    await w.tap(ming, '模式');
+    await w.tap(ming, '線上');
     await w.tap(ming, '返回');
     await w.tap(ming, '開始遊戲');
     const t = w.tableOf(ming)!;
@@ -454,9 +489,7 @@ describe('starting a game', () => {
       expect(w.store.ui.live(p.id, t.id, 'lobby')).toBeUndefined();
       // Online, the start also says that typing here is table talk.
       expect(w.texts(p)).toContain(tableCopy('zh').gameStarted(true));
-      expect(tableCopy('zh').gameStarted(true)).toMatch(
-        /\n💬 線上牌桌：在這裡打的字會轉給同桌的人/,
-      );
+      expect(tableCopy('zh').gameStarted(true)).toMatch(/\n💬 打字大家都看得到$/);
     }
   });
 });
@@ -499,7 +532,7 @@ describe('/name, /table and /rules', () => {
     await lobby(w, [ming, hua]);
     await w.say(hua, '/name 華仔');
     expect(w.last(hua)).toBe('✅ 你在牌桌上的名字是「華仔」。');
-    expect(w.pinned(ming)[0]).toContain(' 2 號 華仔');
+    expect(w.pinned(ming)[0]).toContain('　2 華仔\n');
     await w.say(hua, `/name ${'長'.repeat(17)}`);
     const invalid = '名字最多 16 個字，只能用文字、數字、空格和 - _ . ·（不能有 / * 或表情符號）。';
     expect(w.last(hua)).toBe(invalid);
@@ -528,7 +561,7 @@ describe('/name, /table and /rules', () => {
     expect(w.last(hua)).toMatch(/^名字最多 16 個字/);
     await w.say(hua, '志明');
     expect(w.last(hua)).toBe('✅ 你在牌桌上的名字是「志明」。');
-    expect(w.pinned(ming)[0]).toContain(' 2 號 志明');
+    expect(w.pinned(ming)[0]).toContain('　2 志明\n');
     // Only the next text: after that, text is text again; and a command cancels the wait.
     await w.say(hua, '你好');
     expect(w.store.users.get(hua.id)!.nickname).toBe('志明');
@@ -562,9 +595,7 @@ describe('/name, /table and /rules', () => {
   it('/table sends the card again at the bottom, or says you are not at one', async () => {
     const w = world({codes: ['4821']});
     await w.say(hua, '/table');
-    expect(w.last(hua)).toBe(
-      '你目前不在任何牌桌。用 /new 開新牌桌，或用 /join 桌號 加入朋友的牌桌。',
-    );
+    expect(w.last(hua)).toBe('你目前不在任何牌桌。朋友開好桌了？直接打桌號就能加入。');
     await lobby(w, [ming, hua]);
     const first = w.transport.pinned(ming.id)[0]!;
     await w.say(ming, '/table');
@@ -598,11 +629,11 @@ describe('public tables (/join without a code)', () => {
   it('lists a public table to anyone who sends /join; a tap joins it', async () => {
     const w = world({codes: ['4821', '5555']});
     await w.say(ming, '/new toy');
+    await w.tap(ming, '更多');
     await w.tap(ming, '公開');
-    expect(w.pinned(ming)[0]).toContain(
-      '\n📣 公開牌桌：別人只要輸入 /join 就看得到、點一下就能加入',
-    );
     expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label)).toContain('🙈 改私人');
+    await w.tap(ming, '返回');
+    expect(w.pinned(ming)[0]).toContain('\n面對面・1 人（2–10）・📣 公開\n');
     expect(w.logs).toContain('[table] 4821 public');
     expect(w.store.audit.recent(1)[0]).toMatchObject({action: 'table_public', detail: '4821'});
     // A second table stays private (the default): not listed.
@@ -621,6 +652,7 @@ describe('public tables (/join without a code)', () => {
   it('leaves out a table that is locked, full or playing, and refuses a button for one made private', async () => {
     const w = world({codes: ['4821'], config: {ownerTelegramId: ming.id}});
     await w.say(ming, '/new toy');
+    await w.tap(ming, '更多');
     await w.tap(ming, '公開');
     await w.say(amy, '/join');
     const stale = w.find(amy, '4821').data;
@@ -641,6 +673,7 @@ describe('public tables (/join without a code)', () => {
     await w.say(ming, '/dev fake 7');
     await w.say(hua, '/join');
     expect(w.last(hua)).toBe(tableCopy('zh').noPublicTables());
+    await w.tap(ming, '更多');
     await w.tap(ming, '改私人');
     expect(w.logs).toContain('[table] 4821 private');
     expect(await w.pressData(amy, stale)).toEqual({

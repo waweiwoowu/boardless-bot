@@ -25,7 +25,7 @@ async function aiTable(
 ) {
   await w.say(host, '/new toy');
   await w.tap(host, '設定');
-  await w.tap(host, '模式'); // → 線上
+  await w.tap(host, '線上');
   await w.tap(host, '返回');
   const table = w.tableOf(host)!;
   await w.say(guest, `/join ${table.code}`);
@@ -654,7 +654,7 @@ describe('whole games with AI seats, through the core (N6b)', () => {
     const w = world({codes: ['4821'], games, ai: stub});
     await w.say(ming, command);
     await w.tap(ming, '設定');
-    await w.tap(ming, '模式'); // → 線上
+    await w.tap(ming, '線上');
     await w.tap(ming, '返回');
     const table = w.tableOf(ming)!;
     for (const name of names)

@@ -3,7 +3,7 @@ import type {Answer, Caller} from '../app/caller.js';
 import {messages} from '../copy/i18n.js';
 import type {TableRow} from '../store/tables.js';
 import {tableCopy} from '../tables/copy.js';
-import type {LobbyDev, LobbyView} from '../tables/lobby.js';
+import {nextSize, type LobbyDev, type LobbyView} from '../tables/lobby.js';
 import type {TableServiceOptions} from '../tables/service.js';
 import type {TableParts} from '../tables/shared.js';
 import type {CallbackData} from '../transport/callback.js';
@@ -225,9 +225,9 @@ export class DevLobby {
   }
 
   /**
-   * A `dv` button (dev, 16; the app lets only the owner's presses through): 🧪's menu on the owner's lobby card — a
-   * role to pin, 🎲 random, the 矛盾 for the next games, 🔮, ⬅️ — and 矛盾 on their board during a game. Answered by
-   * state: a menu doesn't go stale with the seats.
+   * A `dv` button (dev, 16; the app lets only the owner's presses through): 🧪's menu on the owner's lobby card — fake
+   * players (`fk` one, `f_<n>` up to n), a role to pin, 🎲 random, the 矛盾 for the next games, 🔮, ⬅️ — and 矛盾 on their
+   * board during a game. Answered by state: a menu doesn't go stale with the seats.
    */
   devPress(caller: Caller, cb: CallbackData): Answer {
     const expired: Answer = {text: messages(caller.lang).buttonExpired()};
@@ -261,6 +261,8 @@ export class DevLobby {
     switch (cb.arg) {
       case 'menu':
         return show({kind: 'dev'});
+      case 'fk':
+        return {text: this.addFakes(caller, 1)};
       case 'back':
         return show({kind: 'main'});
       case 'rx':
@@ -270,6 +272,12 @@ export class DevLobby {
         if (!game.module.seatRoles) return expired;
         dev.prefs.setSight(dev.owner, !dev.prefs.sight(dev.owner));
         return show({kind: 'dev'});
+    }
+    const size = /^f_(\d{1,2})$/.exec(cb.arg)?.[1];
+    if (size !== undefined) {
+      return {
+        text: this.addFakes(caller, Number(size) - this.o.store.seats.list(table.id).length),
+      };
     }
     const role = /^r_([A-Za-z0-9]{1,30})$/.exec(cb.arg)?.[1];
     if (role === undefined || !this.devRoles(table, game).roles.includes(role)) return expired;
@@ -289,7 +297,7 @@ export class DevLobby {
     return {roles: [...new Set(roles)], count};
   }
 
-  /** The dev tools on the owner's own lobby card (16): undefined for anyone else, or a game without a dev option. */
+  /** The dev tools on the owner's own lobby card (16): undefined for anyone else. */
   devCard(table: TableRow, game: GameDef, chatId: number, lang: Lang): LobbyDev | undefined {
     const dev = this.o.dev;
     if (!dev || chatId !== dev.owner) return undefined;
@@ -297,10 +305,11 @@ export class DevLobby {
     const pins = game.module.composition !== undefined && roleName !== undefined;
     const stance = game.module.stance !== undefined;
     const sight = game.module.seatRoles !== undefined && roleName !== undefined;
-    if (!pins && !stance && !sight) return undefined;
     const {roles, count} = pins ? this.devRoles(table, game) : {roles: [], count: 0};
     const pinned = pins ? dev.prefs.pin(dev.owner, game.module.id) : undefined;
+    const fill = nextSize(game, this.o.store.seats.list(table.id).length);
     return {
+      ...(fill === undefined ? {} : {fill}),
       pins,
       roles: roles.map((role) => ({role, name: roleName!(role, lang)})),
       count,

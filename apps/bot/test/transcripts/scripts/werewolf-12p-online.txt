@@ -11,9 +11,9 @@
 :new 狼人殺 4
 /dev fake 8
 :tap 設定
-:tap 模式
+:tap 線上
 :tap ⭐ 警長
-:tap 本桌規則
+:tap 規則細節
 :tap 狼人自爆
 :tap 返回
 :tap 返回

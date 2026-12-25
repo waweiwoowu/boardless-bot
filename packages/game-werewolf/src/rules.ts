@@ -3422,7 +3422,7 @@ export const werewolfRules: GameModule<
   // folded from DefaultsApplied (the second live check, 2026-10-05).
   // 4: P5 — the sheriff, self-destruct, the advanced roles; shots renamed (Aimed, Shot: the wolf king shoots too).
   rulesVersion: 4,
-  players: {min: 6, max: 12},
+  players: {min: 6, max: 12, usual: [9, 12]},
   // 09: the names `/new` and `/rules` accept.
   aliases: ['狼人殺', '狼人杀', '狼人', 'wolf', 'werewolves'],
   settings: werewolfSettings,

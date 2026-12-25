@@ -4,7 +4,7 @@
 /new 阿瓦隆
 /dev fake 6
 :tap 設定
-:tap 模式
+:tap 線上
 :tap 首任隊長
 :tap 湖中女神
 :tap 返回

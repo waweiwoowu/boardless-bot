@@ -8,15 +8,13 @@
 :ai steady
 :new 誰是臥底 2
 :tap 設定
-:tap 模式
+:tap 線上
 :tap 難度
 :tap 返回
-:tap AI 玩家
 :tap 🤖 +1
 :tap 🤖 +1
 :tap 🤖 +1
 :tap 🤖 +1
-:tap 返回
 :edits off
 :tap 開始
 :tap 看好了

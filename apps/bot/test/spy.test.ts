@@ -22,7 +22,7 @@ async function started(opts: {online?: boolean} = {}) {
   for (const p of SIX.slice(1)) await w.say(p, '/join 4821');
   if (opts.online) {
     await w.tap(ming, '設定');
-    await w.tap(ming, '模式');
+    await w.tap(ming, '線上');
     await w.tap(ming, '返回');
   }
   await w.say(ming, '/go');

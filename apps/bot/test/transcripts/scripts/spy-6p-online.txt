@@ -8,7 +8,7 @@
 :new 誰是臥底 2
 /dev fake 4
 :tap 設定
-:tap 模式
+:tap 線上
 :tap 返回
 :edits off
 :tap 開始

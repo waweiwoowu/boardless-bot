@@ -260,23 +260,19 @@ describe('AI players in /admin (N6b: the switch, Q70; each profile’s results, 
   const games = [spyGame as GameDef, toyGame as GameDef];
   const NONE = '🤖 AI 玩家：沒有 AI 服務（AI_SERVICE_URL 沒設）';
 
-  /** 小明 hosting an online table of this game at 4821 (with 阿華), and AI players seated from the 🤖 menu. */
-  async function aiLobby(
-    stub: AiStub,
-    command = '/new toy',
-    add = '🤖 +1 toy 的穩定 AI',
-    count = 1,
-    guest = true,
-  ) {
+  /** 小明 hosting an online table of this game at 4821 (with 阿華), and AI players seated with 🤖 +1. */
+  async function aiLobby(stub: AiStub, command = '/new toy', count = 1, guest = true) {
     const w = world({codes: ['4821'], games, ai: stub});
     await w.settle();
     await w.say(ming, command);
     await w.tap(ming, '設定');
-    await w.tap(ming, '模式'); // → 線上
+    await w.tap(ming, '線上');
     await w.tap(ming, '返回');
     if (guest) await w.say(hua, '/join 4821');
-    await w.tap(ming, '🤖 AI 玩家');
-    for (let i = 0; i < count; i++) await w.tap(ming, add);
+    for (let i = 0; i < count; i++) {
+      const {text} = await w.tap(ming, '🤖 +1');
+      if (text === undefined) await w.tap(ming, '穩定'); // the toy's two profiles: it asks which
+    }
     return w;
   }
 
@@ -311,9 +307,7 @@ describe('AI players in /admin (N6b: the switch, Q70; each profile’s results, 
     // No one more while off; the host's card drops its 🤖 at its next draw.
     expect(await w.pressData(ming, add)).toEqual({text: tableCopy('zh').aiOff(), alert: true});
     await w.tap(ming, '返回');
-    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label)).not.toContain(
-      '🤖 AI 玩家',
-    );
+    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label)).not.toContain('🤖 +1');
     // A game started while off: the AI seat's vote is its fallback's, and the service is never asked.
     await w.say(ming, '/go');
     await w.advance(10_000);
@@ -338,7 +332,7 @@ describe('AI players in /admin (N6b: the switch, Q70; each profile’s results, 
     const stub = new AiStub();
     stub.answer = steady;
     // 小明 alone with five AI players: a game that ends (two people who never move can tie every vote).
-    const w = await aiLobby(stub, '/new 誰是臥底', '🤖 +1 spy 的穩定 AI', 5, false);
+    const w = await aiLobby(stub, '/new 誰是臥底', 5, false);
     await w.say(ming, '/go');
     const gameId = w.runner.gameOf(w.tableOf(ming)!.id)!;
     // 小明 never moves: the timers give their defaults. The AI seats answer as they're asked.

@@ -31,11 +31,11 @@ export function aiName(names: readonly string[], used: ReadonlySet<string | null
 }
 
 /**
- * The host's 🤖 AI 玩家 menu (N6b, 04 §10): a part of the table service of its own ({@link TableParts}), as the dev
- * tools' lobby half is. At an online table, a `+1` per AI profile the AI service offers for the game here; in dev, the
- * owner's 🎲 假玩家（測試）+1 first, so fakes and AI players are added in one place. An AI seat leaves as any seat does
- * (👥 → 👢). The buttons are the bot's own namespace `ai` (`ai:<code>:<step>:<arg>`: `menu`, `back`, `fk`,
- * `p_<name>`), answered by state, like the dev tools' menu: each press seats one, the limits checked then.
+ * The host's 🤖 on the lobby card of an online table (N6b, 04 §10; 20261225's 04 §2): a part of the table service of its
+ * own ({@link TableParts}), as the dev tools' lobby half is. 🤖 +1 seats the AI player the AI service offers for the game
+ * here, or asks which when it offers several. An AI seat leaves as any seat does (⋯ → 👥 → 👢). The buttons are the bot's
+ * own namespace `ai` (`ai:<code>:<step>:<arg>`: `menu`, `back`, `p_<name>`), answered by state: each press seats one,
+ * the limits checked then.
  */
 export class AiLobby {
   constructor(private readonly rt: TableParts) {}
@@ -45,29 +45,20 @@ export class AiLobby {
   }
 
   /**
-   * What the 🤖 menu offers on the host's card (`chatId`), or undefined for no 🤖 button: an online table with AI
-   * profiles offered for its game here, or the owner's card in dev.
+   * What 🤖 offers on the host's card, or undefined for no 🤖 button: only an online table has one, with AI players
+   * switched on and a profile offered for its game here.
    */
-  card(table: TableRow, game: GameDef, chatId: number, lang: Lang): LobbyAi | undefined {
-    const {ai, dev} = this.o;
-    const fakes = dev !== undefined && dev.owner === chatId;
-    const online = table.mode === 'online';
-    const on = ai?.enabled() ?? false;
-    const profiles = ai && on && online ? ai.profiles.forGame(game.module.id) : [];
-    if (!fakes && profiles.length === 0) return undefined;
-    const copy = tableCopy(lang);
-    const notes: string[] = [];
-    if (ai && !online) notes.push(copy.aiOnlineOnly());
-    else if (ai && !on) notes.push(copy.aiOff());
-    else if (ai && profiles.length === 0) notes.push(copy.aiNone());
-    else if (ai?.profiles.failure !== undefined) notes.push(copy.aiDown());
+  card(table: TableRow, game: GameDef, lang: Lang): LobbyAi | undefined {
+    const {ai} = this.o;
+    if (!ai || table.mode !== 'online' || !ai.enabled()) return undefined;
+    const profiles = ai.profiles.forGame(game.module.id);
+    if (profiles.length === 0) return undefined;
     return {
       profiles: profiles.map((p) => ({
         name: p.id.slice(game.module.id.length + 1),
         about: lang === 'en' ? p.about.en : p.about.zh,
       })),
-      fakes,
-      notes,
+      notes: ai.profiles.failure === undefined ? [] : [tableCopy(lang).aiDown()],
     };
   }
 
@@ -92,7 +83,7 @@ export class AiLobby {
     return profile && stored(profile);
   }
 
-  /** An `ai` press (the host's 🤖 menu), answered by state: for the host, at their table, between games. */
+  /** An `ai` press (the host's 🤖), answered by state: for the host, at their table, between games. */
   press(caller: Caller, cb: CallbackData): Answer {
     const expired: Answer = {text: messages(caller.lang).buttonExpired()};
     const seated = this.rt.seated(caller.user);
@@ -108,13 +99,9 @@ export class AiLobby {
       this.rt.service.refreshLobby(table.id, {only: chatId});
       return {};
     };
-    const menu = this.card(table, game, chatId, caller.lang);
     if (cb.arg === 'back') return show({kind: 'main'});
-    if (cb.arg === 'menu') return menu ? show({kind: 'ai'}) : expired;
-    if (cb.arg === 'fk') {
-      // The owner's fake players (dev): the dev tools seat them, as `/dev fake` does.
-      if (!menu?.fakes) return expired;
-      return {text: this.rt.devLobby.addFakes(caller, 1)};
+    if (cb.arg === 'menu') {
+      return this.card(table, game, caller.lang) ? show({kind: 'ai'}) : expired;
     }
     const name = PROFILE_ARG.exec(cb.arg)?.[1];
     if (name === undefined) return expired;

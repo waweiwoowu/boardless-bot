@@ -1,6 +1,6 @@
 import {pick, type Issue, type Lang, type Rejection} from '@boardless/engine';
 import {MAX_PLAYERS, MIN_PLAYERS, type RoleId, type Team} from './roles.js';
-import {CATEGORIES, DEFAULT_SETTINGS, spiesOf, type SpySettings} from './settings.js';
+import {CATEGORIES, spiesOf, type SpySettings} from './settings.js';
 
 /**
  * 誰是臥底's words, 繁體中文 and English (03 §11): role, side and category names, the settings menu, refusals and
@@ -107,61 +107,37 @@ export function endAtText(endAt: SpySettings['endAt'], lang: Lang): string {
     : pick(lang)('只剩 3 人時臥底方還在就勝', 'the spies win if one of them is in when 3 are left');
 }
 
-/** The house rules (📜) that differ from the defaults, each in a few words. */
-function houseRuleChanges(settings: SpySettings, lang: Lang): string[] {
-  const keys = ['reveal', 'endAt', 'blankGuess', 'exileTie', 'order'] as const;
-  return keys
-    .filter((k) => settings[k] !== DEFAULT_SETTINGS[k])
-    .filter((k) => k !== 'blankGuess' || settings.blank)
-    .map((k) => `${settingLabel(k, lang)} ${settingValue(k, settings[k], lang)}`);
-}
-
 /**
- * What the lobby card says about the settings at this many players (04 §4): the composition, the words, the house
- * rules that differ from the standard ones, and the timers.
+ * What the settings come to at this many players (20261225's 04 §2), in one line: who is dealt what, and the words when
+ * the host chose some — "1 位臥底・飲料題". The words are Chinese for everyone, which an English reader is told.
  */
 export function lobbyLines(settings: SpySettings, players: number, lang: Lang): string[] {
   const t = pick(lang);
   // Before four have joined, the four-player deal: what the table would play.
   const count = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, players));
-  const lines = [
-    t('本局：', 'This game: ') +
-      compositionLine(count, spiesOf(settings, count), settings.blank, lang) +
-      (settings.spies === 0 ? t('（依人數）', ' (by the count)') : ''),
-    t('題目：', 'Words: ') +
-      (settings.theme !== null
-        ? t(`主題「${settings.theme}」`, `the theme “${settings.theme}”`)
-        : settings.category === 'any'
-          ? t('隨機類別', 'any category')
-          : categoryName(settings.category, lang)) +
-      t('・', ' · ') +
-      (settings.difficulty === 'any'
-        ? t('不限難度', 'any difficulty')
-        : difficultyName(settings.difficulty, lang)) +
-      (settings.theme !== null
-        ? t('（AI 出題，詞語只有中文）', ' (written by the AI, in Chinese)')
-        : t('（詞語只有中文）', ' (the words are in Chinese)')),
+  const spies = spiesOf(settings, count);
+  const parts = [
+    t(`${spies} 位臥底`, `${spies} ${spies === 1 ? 'spy' : 'spies'}`),
+    ...(settings.blank ? [t('1 位白板', '1 blank')] : []),
+    ...(settings.theme !== null
+      ? [t(`主題「${settings.theme}」`, `theme “${settings.theme}”`)]
+      : settings.category !== 'any'
+        ? [t(`${categoryName(settings.category, 'zh')}題`, categoryName(settings.category, 'en'))]
+        : []),
+    ...(settings.difficulty !== 'any'
+      ? [
+          t(
+            `${difficultyName(settings.difficulty, 'zh')}難度`,
+            difficultyName(settings.difficulty, 'en'),
+          ),
+        ]
+      : []),
+    ...(lang === 'en' ? ['words in Chinese'] : []),
   ];
-  const changes = houseRuleChanges(settings, lang);
-  lines.push(
-    changes.length === 0
-      ? t('📜 本桌規則：標準（/rules 看細節）', '📜 House rules: standard (/rules has them)')
-      : t('📜 本桌規則（和標準不同）：', '📜 House rules (not the standard): ') +
-          changes.join(t('、', '; ')),
-  );
-  if (settings.timers) {
-    lines.push(
-      t('⏱️ 時限：', '⏱️ Timers: ') +
-        [
-          t('描述 ', 'describe ') + limit(settings.describeSeconds, lang),
-          t('投票 ', 'vote ') + limit(settings.voteSeconds, lang),
-          ...(settings.blank && settings.blankGuess
-            ? [t('白板猜詞 ', 'the blank’s guess ') + limit(settings.guessSeconds, lang)]
-            : []),
-        ].join(t('・', ' · ')),
-    );
-  }
-  return lines;
+  return [
+    (count === players ? '' : t(`${count} 人時：`, `At ${count} players: `)) +
+      parts.join(t('・', ' · ')),
+  ];
 }
 
 // --- the host's ⚙️ menu ---------------------------------------------------------------------------------------
@@ -170,15 +146,17 @@ export function settingLabel(key: string, lang: Lang): string {
   const t = pick(lang);
   switch (key) {
     case 'spies':
-      return t('🕵️ 臥底人數', '🕵️ Spies');
+      return t('🕵️ 臥底', '🕵️ Spies');
     case 'blank':
       return t('⬜ 白板', '⬜ Blank');
+    case 'words':
+      return t('題目', 'Words');
     case 'category':
-      return t('題目類別', 'Category');
+      return t('類別', 'Category');
     case 'difficulty':
       return t('難度', 'Difficulty');
     case 'houserules':
-      return t('📜 本桌規則', '📜 House rules');
+      return t('📜 規則細節', '📜 Finer rules');
     case 'reveal':
       return t('出局公布身分', 'Out: side told');
     case 'endAt':
@@ -192,7 +170,7 @@ export function settingLabel(key: string, lang: Lang): string {
     case 'timers':
       return t('⏱️ 時限', '⏱️ Timers');
     case 'timerset':
-      return t('⏱️ 各階段時限', '⏱️ Each stage’s time');
+      return t('⏱️ 時限', '⏱️ Timers');
     case 'describeSeconds':
       return t('描述', 'Describe');
     case 'voteSeconds':
@@ -210,7 +188,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
   const t = pick(lang);
   switch (key) {
     case 'spies':
-      return value === 0 ? t('依人數', 'by the count') : String(value);
+      return value === 0 ? t('依人數', 'by count') : t(`${value} 位`, String(value));
     case 'blank':
       return value ? t('有', 'in') : t('無', 'out');
     case 'category':
@@ -228,9 +206,7 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
     case 'exileTie':
       return value === 'none' ? t('沒人出局', 'nobody out') : t('PK 一次', 'one PK');
     case 'order':
-      return value === 'next'
-        ? t('上輪的下一位', 'after last round’s first')
-        : t('隨機', 'at random');
+      return value === 'next' ? t('接著輪', 'in turn') : t('隨機', 'at random');
     case 'timers':
       return value ? t('開', 'on') : t('關', 'off');
     case 'describeSeconds':

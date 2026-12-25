@@ -1265,7 +1265,7 @@ export const avalonRules: GameModule<
 > = {
   id: 'avalon',
   rulesVersion: 1,
-  players: {min: 5, max: 10},
+  players: {min: 5, max: 10, usual: [7, 10]},
   // 09: the names `/new` and `/rules` accept.
   aliases: ['阿瓦隆', '抵抗組織', '抵抗组织', 'resistance', 'the resistance'],
   settings: avalonSettings,

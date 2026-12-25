@@ -75,39 +75,38 @@ export function sizesLine(players: number, lang: Lang): string {
     .join(lang === 'en' ? ' · ' : '・');
 }
 
-/** What the lobby card says about the settings at this many players (04 §4): the roles and the team sizes. */
-export function lobbyLines(settings: AvalonSettings, players: number, lang: Lang): string[] {
+/**
+ * What the settings come to at this many players (20261225's 04 §2): the roles; with `detail` (⚙️, /rules) the team
+ * sizes too, and what is allowed but worth saying.
+ */
+export function lobbyLines(
+  settings: AvalonSettings,
+  players: number,
+  lang: Lang,
+  detail = false,
+): string[] {
   const t = pick(lang);
   // Before five have joined, the five-player setup: what the table would play.
   const count = Math.min(10, Math.max(5, players));
   const roles = composition(settings, count);
   const lines: string[] = [];
   if (roles) {
-    lines.push(t(`角色（${count} 人）：`, `Roles (${count} players): `) + rolesLine(roles, lang));
-  }
-  const two = twoFailQuest(count) !== null;
-  lines.push(
-    t('各輪任務人數：', 'Team sizes: ') +
-      sizesLine(count, lang) +
-      (two ? t('（* 需 2 張失敗）', ' (* needs 2 Fails)') : ''),
-  );
-  if (settings.lady) {
     lines.push(
-      t(
-        '🌊 湖中女神：第 2、3、4 輪任務後使用',
-        '🌊 Lady of the Lake: used after quests 2, 3 and 4',
-      ) + (count < 7 ? t('（建議 7 人以上）', ' (suggested from 7 players)') : ''),
+      (count === players ? '' : t(`${count} 人時：`, `At ${count} players: `)) +
+        rolesLine(roles, lang),
     );
   }
-  if (settings.timers) {
-    const parts = [
-      t('選隊伍 ', 'team ') + limit(settings.teamSeconds, lang),
-      t('投票 ', 'vote ') + limit(settings.voteSeconds, lang),
-      t('出任務 ', 'quest ') + limit(settings.questSeconds, lang),
-      ...(settings.lady ? [t('湖中女神 ', 'Lady ') + limit(settings.ladySeconds, lang)] : []),
-      t('刺殺 ', 'Assassin ') + limit(settings.assassinSeconds, lang),
-    ];
-    lines.push(t('⏱️ 時限：', '⏱️ Timers: ') + parts.join(t('・', ' · ')));
+  if (!detail) return lines;
+  const two = twoFailQuest(count) !== null;
+  lines.push(
+    t('任務人數 ', 'Team sizes ') +
+      sizesLine(count, lang) +
+      (two ? t('（* 要 2 張失敗）', ' (* needs 2 Fails)') : ''),
+  );
+  if (settings.lady && count < 7) {
+    lines.push(
+      t('（湖中女神建議 7 人以上）', '(The Lady of the Lake is suggested from 7 players)'),
+    );
   }
   if (settings.roles === 'custom') {
     // Allowed, but worth saying (05 §3).
@@ -143,23 +142,25 @@ export function settingLabel(key: string, lang: Lang): string {
     case 'oberon':
       return t('奧伯倫', 'Oberon');
     case 'roleset':
-      return t('🎭 選擇角色', '🎭 Pick the roles');
+      return t('🎭 角色', '🎭 Roles');
+    case 'houserules':
+      return t('📜 規則細節', '📜 Finer rules');
     case 'knowledge':
       return t('身分資訊', 'Role info');
     case 'fifthRejection':
-      return t('第 5 次否決', '5th rejection');
+      return t('第五次否決', '5th no');
     case 'firstLeader':
       return t('首任隊長', 'First leader');
     case 'voteChanges':
-      return t('改票', 'Changing a vote');
+      return t('改票', 'Revote');
     case 'lady':
-      return t('🌊 湖中女神', '🌊 Lady of the Lake');
+      return t('🌊 湖中女神', '🌊 The Lady');
     case 'withdraw':
-      return t('↩️ 隊長可撤回一次', '↩️ Leader may take a team back');
+      return t('隊長撤回一次', 'Taking a team back');
     case 'timers':
       return t('⏱️ 時限', '⏱️ Timers');
     case 'timerset':
-      return t('⏱️ 各階段時限', '⏱️ Each stage’s time');
+      return t('⏱️ 時限', '⏱️ Timers');
     case 'teamSeconds':
       return t('選隊伍', 'Picking a team');
     case 'voteSeconds':
@@ -167,7 +168,7 @@ export function settingLabel(key: string, lang: Lang): string {
     case 'questSeconds':
       return t('出任務', 'Quest cards');
     case 'ladySeconds':
-      return t('湖中女神（開啟時）', 'Lady of the Lake (when on)');
+      return t('湖中女神', 'The Lady');
     case 'assassinSeconds':
       return t('刺殺', 'Naming Merlin');
     default:
@@ -191,19 +192,18 @@ export function settingValue(key: string, value: unknown, lang: Lang): string {
     case 'oberon':
       return value ? t('有', 'in') : t('無', 'out');
     case 'knowledge':
-      return value === 'script'
-        ? t('閉眼唸稿', 'eyes-closed script')
-        : t('機器人告知', 'the bot tells');
+      return value === 'script' ? t('閉眼唸稿', 'read aloud') : t('機器人說', 'by the bot');
     case 'fifthRejection':
       return value === 'auto_approve' ? t('自動通過', 'auto-approve') : t('邪惡方勝', 'evil wins');
     case 'firstLeader':
       return value === 'seat1' ? t('1 號', 'seat #1') : t('隨機', 'random');
     case 'voteChanges':
-      return value === 'locked' ? t('不能改', 'locked') : t('公布前可改', 'until the reveal');
+      return value === 'locked' ? t('不行', 'no') : t('可以', 'yes');
     case 'lady':
     case 'timers':
-    case 'withdraw':
       return value ? t('開', 'on') : t('關', 'off');
+    case 'withdraw':
+      return value ? t('可以', 'yes') : t('不行', 'no');
     case 'teamSeconds':
     case 'voteSeconds':
     case 'questSeconds':
@@ -221,7 +221,7 @@ export function issueText(issue: Issue, lang: Lang): string {
   switch (issue.code) {
     case 'script_in_person':
       return t(
-        '閉眼唸稿只適用面對面；線上請用「機器人告知」',
+        '閉眼唸稿只適用面對面；線上請用「機器人說」',
         'The eyes-closed script needs one table; online, let the bot tell',
       );
     case 'percival_needs_merlin':

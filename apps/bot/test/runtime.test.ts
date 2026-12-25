@@ -210,9 +210,7 @@ describe('a game, end to end (the toy game)', () => {
     );
     expect(w.pinned(hua)[0]).toMatch(/🏁 本局提前結束$/);
     expect(w.last(hua)).toContain('上一局：提前結束');
-    expect(w.buttonsOf(w.transport.last(ming.id)!).map((b) => b.label)).toContain(
-      '🔁 再來一局（3 人）',
-    );
+    expect(w.buttonsOf(w.transport.last(ming.id)!).map((b) => b.label)).toContain('🔁 再來一局');
   });
 
   it('shows the role again as a popup (👁, ≤ 200 characters)', async () => {
@@ -488,7 +486,7 @@ describe('fake players and /dev (dev only)', () => {
     await w.say(owner, '/new toy');
     await w.say(owner, '/dev fake 4');
     expect(w.last(owner)).toBe('🎲 +4 (5/10)');
-    expect(w.pinned(owner)[0]).toContain(' 2 號 🎲 阿福');
+    expect(w.pinned(owner)[0]).toContain('　2 🎲 阿福　');
     await w.say(owner, '/go');
     for (let round = 1; round <= 3; round++) await w.tap(owner, '1');
     expect(w.texts(owner).some((t) => t.startsWith('🏆 遊戲結束'))).toBe(true);

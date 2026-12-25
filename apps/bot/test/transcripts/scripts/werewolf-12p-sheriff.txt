@@ -12,14 +12,16 @@
 # two-part night off (Q27; werewolf-6p-two-part plays it).
 :new 狼人殺 4
 :tap 設定
-:tap 角色
-:tap 選擇角色
+:tap 🎭 角色
+:tap 角色：標準
 :tap 守衛
 :tap 騎士
 :tap 狼王：
 :tap 白狼王
 :tap 返回
+:tap 🌙 夜晚
 :tap 夜晚兩段
+:tap 返回
 :tap 返回
 /dev fake 8
 :edits off

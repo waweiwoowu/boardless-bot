@@ -31,7 +31,7 @@ const dealt = (w: World, gameId: number): string[] =>
 const gameOf = (w: World, who: Person) => w.runner.gameOf(w.tableOf(who)!.id)!;
 
 describe('🧪 on the lobby card', () => {
-  it('is on the owner’s own card only, at a game it can rig, and only with the dev tools on', async () => {
+  it('is on the owner’s own card only, and only with the dev tools on', async () => {
     const w = world({codes: ['4821'], games});
     await w.say(owner, '/new 狼人殺');
     await w.say(ming, '/join 4821');
@@ -42,10 +42,11 @@ describe('🧪 on the lobby card', () => {
     await other.say(ming, '/new 阿瓦隆');
     await other.say(owner, '/join 4821');
     expect(labels(other, owner)).toContain(DEV);
-    // The toy game takes no pin, has no 矛盾 and no roles to see.
+    // The toy game takes no pin, has no 矛盾 and no roles to see: fake players alone.
     const toy = world({games});
     await toy.say(owner, '/new toy');
-    expect(labels(toy, owner)).not.toContain(DEV);
+    await toy.tap(owner, DEV);
+    expect(labels(toy, owner)).toEqual(['🎲 假玩家 +1', '⬅️ 返回']);
     // The dev tools off (prod's case): nothing, and a 🧪 press from before has expired.
     const off = world({games, config: {devFakePlayers: false}});
     await off.say(owner, '/new 狼人殺');
@@ -53,6 +54,18 @@ describe('🧪 on the lobby card', () => {
     expect(await off.pressData(owner, w.find(owner, DEV).data)).toEqual({
       text: messages('zh').buttonExpired(),
     });
+  });
+
+  it('seats fake players: one a tap, or as many as the game is usually played with', async () => {
+    const w = world({codes: ['4821'], games});
+    await w.say(owner, '/new 狼人殺');
+    await w.tap(owner, DEV);
+    expect(await w.tap(owner, '假玩家 +1')).toEqual({text: '🎲 +1 (2/12)'});
+    expect(await w.tap(owner, '補到 9 人')).toEqual({text: '🎲 +7 (9/12)'});
+    expect(await w.tap(owner, '補到 12 人')).toEqual({text: '🎲 +3 (12/12)'});
+    expect(labels(w, owner).filter((l) => l.includes('補到'))).toEqual([]);
+    const seats = w.store.seats.list(w.tableOf(owner)!.id);
+    expect(seats.slice(1).every((s) => s.kind === 'fake')).toBe(true);
   });
 
   it('has expired for anyone but the owner', async () => {
@@ -73,8 +86,10 @@ describe('🎭 a pinned role', () => {
     await w.say(owner, '/new 狼人殺');
     await w.tap(owner, DEV);
     // Fewer than six seated: the roles a six-seat deal hands out, so the owner can pick before the fakes sit.
-    expect(card(w, owner)).toContain('這局的角色（6 人）');
+    expect(card(w, owner)).toContain('（6 人的牌）');
     expect(labels(w, owner)).toEqual([
+      '🎲 假玩家 +1',
+      '🎲 補到 9 人',
       '預言家',
       '女巫',
       '平民',
@@ -88,7 +103,6 @@ describe('🎭 a pinned role', () => {
     ]);
     await w.tap(owner, '女巫');
     expect(labels(w, owner)).toContain('女巫 ✓');
-    expect(card(w, owner)).toContain('🧪 開發：你會拿到 女巫');
     await w.tap(owner, '返回');
     expect(labels(w, owner)).toContain(DEV);
     expect(card(w, owner)).toContain('🧪 開發：你會拿到 女巫');
@@ -112,7 +126,7 @@ describe('🎭 a pinned role', () => {
     await w.say(owner, '/join 4821');
     await w.say(owner, '/dev fake 4');
     await w.tap(owner, DEV);
-    expect(card(w, owner)).toContain('這局的角色（6 人）');
+    expect(card(w, owner)).toContain('（6 人的牌）');
     await w.tap(owner, '預言家');
     // The host's card shows none of it.
     expect(card(w, ming)).not.toContain('🧪');
@@ -167,8 +181,8 @@ describe('矛盾: the shield and the spear (狼人殺)', () => {
     await w.tap(owner, DEV);
     await w.tap(owner, '🛡️ 盾');
     expect(labels(w, owner)).toContain('🛡️ 盾 ✓');
-    expect(card(w, owner)).toContain('🧪 開發：🛡️ 開局：盾');
     await w.tap(owner, '返回');
+    expect(card(w, owner)).toContain('🧪 開發：🛡️ 開局：盾');
     await w.say(owner, '/go');
     return {w, table: w.tableOf(owner)!, gameId: gameOf(w, owner)};
   }

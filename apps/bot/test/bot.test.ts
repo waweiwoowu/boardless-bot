@@ -241,6 +241,7 @@ describe('secrets stay out of the log (S6)', () => {
     const t = setup({}, undefined, [spyGame as GameDef], mockLlm().llm);
     await t.send(textUpdate('/new 誰是臥底'));
     await t.send(callbackUpdate(button(t, AMY.id, '設定')));
+    await t.send(callbackUpdate(button(t, AMY.id, '題目')));
     await t.send(callbackUpdate(button(t, AMY.id, '自訂主題')));
     await t.send(textUpdate('我們公司的尾牙'));
     expect(t.logs).toContain(`[bot] ${AMY.id} -> (a typed setting)`);
@@ -255,6 +256,7 @@ describe('secrets stay out of the log (S6)', () => {
     await t.send(textUpdate('/new 誰是臥底'));
     t.store.tables.setMode(t.store.tables.openByCode('4821')!.id, 'online', T0);
     await t.send(callbackUpdate(button(t, AMY.id, '設定')));
+    await t.send(callbackUpdate(button(t, AMY.id, '題目')));
     await t.send(callbackUpdate(button(t, AMY.id, '自訂主題')));
     await t.send(textUpdate('我們公司的尾牙'));
     expect(t.logs).toContain(`[bot] ${AMY.id} -> (a typed setting)`);
@@ -493,7 +495,7 @@ describe('a table through Telegram', () => {
       .filter((b) => b.text.startsWith('▶️'))
       .at(-1)!;
     expect(start.callback_data).toMatch(/^h:4821:\d+:go$/);
-    expect(start.text).toBe('▶️ 開始遊戲（3 人）');
+    expect(start.text).toBe('▶️ 開始遊戲');
     await t.send(callbackUpdate(start.callback_data!));
     expect(t.store.tables.openByCode('4821')?.status).toBe('playing');
     // Role cards are protected and spoilered; the vote prompt's buttons are step-checked game options.
