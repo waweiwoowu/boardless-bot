@@ -91,6 +91,9 @@ export interface PlayerResult {
   left?: boolean | undefined;
 }
 
+/** What a host last played a game under ({@link GameRepo.lastSettings}). */
+export type LastSettings = Pick<GameRow, 'table_id' | 'settings_json' | 'mode'>;
+
 /** The `games`, `game_events` and `game_players` tables: everything a game writes. */
 export class GameRepo {
   constructor(private readonly db: Database.Database) {}
@@ -125,7 +128,6 @@ export class GameRepo {
       .all() as GameRow[];
   }
 
-  /** The table's most recent game. */
   /** Every game ended early, of one type (P7: their logs are checked for a secret left at boot, R26). */
   abortedOfType(gameType: string): GameRow[] {
     return this.db
@@ -133,10 +135,26 @@ export class GameRepo {
       .all(gameType) as GameRow[];
   }
 
+  /** The table's most recent game. */
   latestOfTable(tableId: number): GameRow | undefined {
     return this.db
       .prepare('SELECT * FROM games WHERE table_id = ? ORDER BY id DESC LIMIT 1')
       .get(tableId) as GameRow | undefined;
+  }
+
+  /**
+   * The rules this host last played a game under (20261225's 04 §1): the settings of the newest finished game of that
+   * type at a table they host, with the mode they were set for and the table. A game ended early doesn't count: its
+   * rules may be why. Undefined the first time.
+   */
+  lastSettings(hostId: number, gameType: string): LastSettings | undefined {
+    return this.db
+      .prepare(
+        `SELECT g.table_id, g.settings_json, g.mode FROM games g JOIN tables t ON t.id = g.table_id
+         WHERE t.host_user_id = ? AND g.game_type = ? AND g.status = 'finished'
+         ORDER BY g.id DESC LIMIT 1`,
+      )
+      .get(hostId, gameType) as LastSettings | undefined;
   }
 
   append(gameId: number, events: readonly NewEvent[]): void {

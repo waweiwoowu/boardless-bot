@@ -75,6 +75,18 @@ describe('tables', () => {
       updated_at: 5,
     });
   });
+
+  it('changes the game with its settings, and nothing else of the table', () => {
+    const s = store();
+    const t = newTable(s);
+    s.tables.setGame(t.id, 'spy', '{"spies":2}', 5);
+    expect(s.tables.get(t.id)).toEqual({
+      ...t,
+      game_type: 'spy',
+      settings_json: '{"spies":2}',
+      updated_at: 5,
+    });
+  });
 });
 
 describe('seats', () => {
@@ -261,6 +273,59 @@ describe('games and the event log', () => {
     // An ended game can't be finished afterwards.
     s.games.finish(g.id, '{}', 6000);
     expect(s.games.get(g.id)?.status).toBe('aborted');
+  });
+
+  it('finds the rules a host last finished a game under, at any table they host', () => {
+    const s = store();
+    /** A game of `gameType` at `tableId`, with these settings, and how it ended (undefined: still playing). */
+    const play = (
+      tableId: number,
+      gameType: string,
+      settingsJson: string,
+      end?: 'finished' | 'aborted',
+      mode: 'in_person' | 'online' = 'in_person',
+    ) => {
+      const {id} = s.games.create(
+        {
+          tableId,
+          gameType,
+          rulesVersion: 1,
+          seed: 'abc',
+          settingsJson,
+          mode,
+          playerCount: 5,
+          startStep: 2,
+        },
+        1000,
+      );
+      if (end === 'finished') s.games.finish(id, '{}', 2000);
+      if (end === 'aborted') s.games.abort(id, 'host_ended', 2000);
+    };
+    const amys = newTable(s, '1111');
+    const amysNext = newTable(s, '2222');
+    const bobs = newTable(s, '3333');
+    s.tables.setHost(bobs.id, 200, 1);
+    expect(s.games.lastSettings(100, 'spy')).toBeUndefined();
+
+    play(amys.id, 'spy', '{"n":1}', 'finished');
+    play(amysNext.id, 'spy', '{"n":2}', 'finished', 'online');
+    play(amysNext.id, 'avalon', '{"n":3}', 'finished');
+    play(bobs.id, 'spy', '{"n":4}', 'finished');
+    // Neither a game ended early nor one still being played says how the host likes to play.
+    play(amysNext.id, 'spy', '{"n":5}', 'aborted');
+    play(amysNext.id, 'spy', '{"n":6}');
+
+    expect(s.games.lastSettings(100, 'spy')).toEqual({
+      table_id: amysNext.id,
+      settings_json: '{"n":2}',
+      mode: 'online',
+    });
+    expect(s.games.lastSettings(100, 'avalon')?.settings_json).toBe('{"n":3}');
+    expect(s.games.lastSettings(200, 'spy')?.settings_json).toBe('{"n":4}');
+    expect(s.games.lastSettings(200, 'avalon')).toBeUndefined();
+    // A closed table's games still count: the next evening starts from them.
+    s.tables.setStatus(amysNext.id, 'closed', 3000);
+    expect(s.games.lastSettings(100, 'spy')?.settings_json).toBe('{"n":2}');
   });
 
   it('swaps two seats’ players (dev)', () => {
