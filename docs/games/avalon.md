@@ -15,8 +15,8 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 
 ## A game, step by step
 
-1. **Open a table:** `/new 阿瓦隆` (or `/new` and tap 🏰 阿瓦隆). The lobby card shows the roles the table will play
-   at its current size and the team size of each quest:
+1. **Open a table:** `/new 阿瓦隆` (or `/new` and tap 🏰 阿瓦隆; at a table that is open already, 🎮 換遊戲). The lobby card
+   shows the roles the table will play at its current size and the team size of each quest:
    ```
    角色（7 人）：梅林、派西維爾、忠臣×2｜刺客、莫甘娜、奧伯倫
    各輪任務人數：2・3・3・4*・4（* 需 2 張失敗）
@@ -72,7 +72,8 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
    review (復盤: every role, the Lady's results, the highlights) follows on the press (nothing moves on by itself: the
    table may want to talk it over, and 👁 on the role card still answers until the next game), with
    **▶️ 繼續** and **📜 本局紀錄**, which turns the review into the vote track in place (⬅️ 回到復盤 turns it back) and
-   stays on it until the table moves on; then the post-game card, with 🔁 再來一局 (host) and 📜 本局紀錄 (everyone).
+   stays on it until the table moves on; then the post-game card, with 🔁 再來一局 and 🎮 換遊戲 (host) and 📜 本局紀錄
+   (everyone).
 11. **📜 on the vote section, during the game:** turns that message into the record so far, and ⬅️ 回到最新結果 turns it
    back — in place, no new message.
 

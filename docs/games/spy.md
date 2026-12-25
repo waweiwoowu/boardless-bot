@@ -16,8 +16,8 @@ side — the 白板 is on it — wins if one of them is still in when only three
 
 ## A game, step by step
 
-1. **Open a table:** `/new 誰是臥底` (or `/new` and tap 🕵️ 誰是臥底; `/new 臥底`, `/new spy` work too). The lobby card
-   says what the table will play at its size and where the words come from:
+1. **Open a table:** `/new 誰是臥底` (or `/new` and tap 🕵️ 誰是臥底; `/new 臥底`, `/new spy` work too; at a table that
+   is open already, 🎮 換遊戲). The lobby card says what the table will play at its size and where the words come from:
    ```
    本局：6 人・1 位臥底・沒有白板（依人數）
    題目：隨機類別・不限難度（詞語只有中文）
