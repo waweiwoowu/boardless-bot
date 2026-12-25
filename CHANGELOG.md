@@ -22,7 +22,9 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
   owner took its seven recommendations ([20261225_chat-ux](.tasks/analysis/20261225_chat-ux/00_overview.md)).
 - **The card lab** (`feat/card-lab`, U0 of that plan): `scripts/dev/card-lab.ts` plays seven short scenes on the test bot,
   in the owner's own chat, and counts whether buttons move and taps get lost while messages are edited. Nothing in the
-  bot changes.
+  bot changes. On the owner's iPhone and on Telegram Web the buttons never moved, so the design stays; the iPhone lost no
+  tap, and on the web 27 of 30 arrived
+  ([the record](.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)).
 
 ## [0.2.0] - 2026-12-25
 
