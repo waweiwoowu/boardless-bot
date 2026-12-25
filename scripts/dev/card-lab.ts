@@ -63,7 +63,7 @@ export interface LabOptions {
   call: Call;
   ownerId: number;
   log: (line: string) => void;
-  /** Called after each client's scenes. */
+  /** Called after each scene, so a run that stops halfway keeps what it has. */
   save: (all: Results[]) => void;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -130,6 +130,10 @@ const TALLEST_ROWS: Row[] = [
   [['✅ 確定', '-']],
 ];
 
+/** ms after the last tap that end a round; edits before a first tap. */
+const QUIET = 8_000;
+const UNTOUCHED = 10;
+
 const MOVED: Row[] = [
   [
     ['👍 Never', 'never'],
@@ -145,7 +149,7 @@ export class CardLab {
     {want: (e: Event) => boolean; ok: (e: Event) => void; no: (err: Error) => void} | undefined;
   private restart = false;
   /** A screen's number, in its buttons' data: a press on an older screen counts for nothing. */
-  private step = 0;
+  private step: number;
   /** What the lab has in the chat, to remove. */
   private readonly live = new Set<number>();
   private limited = 0;
@@ -157,6 +161,8 @@ export class CardLab {
   constructor(private readonly o: LabOptions) {
     this.sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.now = o.now ?? Date.now;
+    // Each run counts from its own number, so a button left by an earlier run counts for nothing.
+    this.step = Math.floor(this.now() / 1000);
   }
 
   // --- what comes in ------------------------------------------------------------------------------------------------
@@ -325,12 +331,12 @@ export class CardLab {
     const list: Array<[string, string, () => Promise<unknown>]> = [
       [
         'talk above',
-        'The talk is in a message of its own and grows every 2 seconds.\n\nTap 1 to 10 in order, ONCE each. Nothing happens on the screen, that is right: never tap one twice. If you are done and the round goes on, press ✅. Three rounds.\n\nWatch the buttons: do they move?',
+        'The talk is in a message of its own and grows every 2 seconds.\n\nTap 1 to 10 in order, ONCE each, even if 收到 (arrived) lags behind; never go back to one. A round ends at 10/10, or by itself 8 seconds after your last tap. Three rounds.\n\nWatch the buttons: do they move?',
         () => this.tapping(true, 2_000),
       ],
       [
         'talk inside',
-        'The same, with the talk inside the card.\n\nTap 1 to 10 in order, once each; ✅ if the round goes on. Three rounds.',
+        'The same, with the talk inside the card.\n\nTap 1 to 10 in order, once each. One round.',
         () => this.tapping(false, 2_000),
       ],
       ['new question', 'A new question comes six times. Just watch.', () => this.fresh()],
@@ -346,7 +352,7 @@ export class CardLab {
       ],
       [
         'countdown',
-        'The clock on the card changes every second while you tap.\n\nTap 1 to 10 in order, once each; ✅ if the round goes on. Three rounds.',
+        'The clock on the card changes every second while you tap.\n\nTap 1 to 10 in order, once each. Three rounds.',
         () => this.countdown(),
       ],
       [
@@ -368,18 +374,10 @@ export class CardLab {
       scenes[name] = go === 'skip' ? 'skipped' : await play();
       await this.clear();
       this.o.log(`${client} | ${name} | ${JSON.stringify(scenes[name])}`);
+      const others = this.results.filter((r) => r.client !== client);
+      this.o.save([...others, this.result(client, scenes)]);
     }
-    const ms = this.editMs;
-    const result: Results = {
-      client,
-      at: new Date(this.now()).toISOString(),
-      scenes,
-      limited: this.limited,
-      editMs: {
-        mean: Math.round(ms.reduce((a, b) => a + b, 0) / Math.max(1, ms.length)),
-        max: Math.round(Math.max(0, ...ms)),
-      },
-    };
+    const result = this.result(client, scenes);
     const again = this.results.findIndex((r) => r.client === client);
     if (again >= 0) this.results.splice(again, 1);
     this.results.push(result);
@@ -389,26 +387,51 @@ export class CardLab {
     );
   }
 
-  /** Three rounds of ten taps; `tick` runs every `every` ms while one is open, and says how many edits it made. */
+  private result(client: string, scenes: Record<string, unknown>): Results {
+    const ms = this.editMs;
+    return {
+      client,
+      at: new Date(this.now()).toISOString(),
+      scenes: {...scenes},
+      limited: this.limited,
+      editMs: {
+        mean: Math.round(ms.reduce((a, b) => a + b, 0) / Math.max(1, ms.length)),
+        max: Math.round(Math.max(0, ...ms)),
+      },
+    };
+  }
+
+  /**
+   * Rounds of ten taps; `tick` edits a message every `every` ms while one is open and shows how many taps arrived, on a
+   * message that is edited anyway. A round ends at ten, at ✅, or {@link QUIET} ms after the last tap; before the first
+   * tap it stops growing after {@link UNTOUCHED} edits.
+   */
   private async rounds(
     show: (round: number) => Promise<void>,
-    tick: (round: number) => Promise<void>,
+    tick: (round: number, count: string) => Promise<void>,
     every: number,
+    of = 3,
   ): Promise<Round[]> {
     const rounds: Round[] = [];
-    for (let round = 1; round <= 3; round++) {
+    for (let round = 1; round <= of; round++) {
       this.step += 1;
       await show(round);
       const got: number[] = [];
       let open = true;
       let edits = 0;
       let from = 0;
+      let last = 0;
       let failed: unknown;
       const ticking = (async () => {
         while (open) {
           await this.sleep(every);
           if (!open) return;
-          await tick(round);
+          if (got.length > 0 && this.now() - last > QUIET) {
+            this.push({type: 'press', step: this.step, value: 'ok'});
+            return;
+          }
+          if (got.length === 0 && edits >= UNTOUCHED) continue;
+          await tick(round, `收到 ${new Set(got).size}/10`);
           edits += 1;
         }
       })().catch((err: unknown) => {
@@ -420,11 +443,12 @@ export class CardLab {
           if (value === 'ok') break;
           if (got.length === 0) from = this.now();
           got.push(Number(value));
+          last = this.now();
         }
       } finally {
         open = false;
       }
-      const seconds = from ? Math.round((this.now() - from) / 100) / 10 : 0;
+      const seconds = from ? Math.round((last - from) / 100) / 10 : 0;
       await ticking;
       if (failed) throw failed;
       const first = [...new Set(got)];
@@ -436,6 +460,7 @@ export class CardLab {
         seconds,
         edits,
       });
+      this.o.log(`  round ${round}: ${JSON.stringify(rounds.at(-1))}`);
     }
     return rounds;
   }
@@ -449,14 +474,14 @@ export class CardLab {
   /** Scenes 1 and 2: the talk grows above the card, or in it (the newest eight lines, as in the prototype). */
   private async tapping(above: boolean, every: number): Promise<unknown> {
     const said: string[] = [talkLine(0)];
-    const text = (round: number): string =>
+    const text = (round: number, count = '收到 0/10'): string =>
       [
         `👉 依序點 1 到 10｜第 ${round} 輪`,
         '',
         ...TABLE,
         ...(above ? [] : ['', ...said.slice(-8)]),
         '',
-        '等 1 號　⏰ 20:01:42',
+        `${above ? '等 1 號' : count}　⏰ 20:01:42`,
       ].join('\n');
     const talk = above ? await this.send(said.join('\n')) : 0;
     let card = 0;
@@ -465,12 +490,13 @@ export class CardLab {
         if (card) await this.edit(card, text(round), TEN);
         else card = await this.send(text(round), TEN);
       },
-      async (round) => {
+      async (round, count) => {
         said.push(talkLine(said.length));
-        if (above) await this.edit(talk, said.join('\n'));
-        else await this.edit(card, text(round), TEN);
+        if (above) await this.edit(talk, [...said, '', `第 ${round} 輪：${count}`].join('\n'));
+        else await this.edit(card, text(round, count), TEN);
       },
       every,
+      above ? 3 : 1,
     );
     const moved = await this.ask(card, 'Did the buttons move while you tapped?', MOVED);
     return {rounds, moved};
@@ -579,13 +605,13 @@ export class CardLab {
     const clock = [10, 5, 4, 3, 2, 1];
     let at = 0;
     let card = 0;
-    const text = (round: number): string =>
+    const text = (round: number, count = '收到 0/10'): string =>
       [
         `👉 依序點 1 到 10｜第 ${round} 輪`,
         '',
         ...TABLE,
         '',
-        `等 1 號　⏰ 剩 ${clock[at % clock.length]} 秒`,
+        `${count}　⏰ 剩 ${clock[at % clock.length]} 秒`,
       ].join('\n');
     const rounds = await this.rounds(
       async (round) => {
@@ -593,9 +619,9 @@ export class CardLab {
         if (card) await this.edit(card, text(round), TEN);
         else card = await this.send(text(round), TEN);
       },
-      async (round) => {
+      async (round, count) => {
         at += 1;
-        await this.edit(card, text(round), TEN);
+        await this.edit(card, text(round, count), TEN);
       },
       1_000,
     );
