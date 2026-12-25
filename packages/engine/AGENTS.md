@@ -222,8 +222,9 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   announced from the views before and after. Why: what it never sees, it can't leak.
 - **A game that has `card(view, prompts)` is played on one message** (20261225's 03; 誰是臥底): what is asked, the table as
   this question needs it, one line of advice at most, whom it waits for, and the options in rows, each naming its prompt's
-  `key` and the option's `arg`. The runtime adds the clock and 👁 📜 ⋯, cuts what a phone's screen can't hold, and shows people no
-  board, section or prompt: **those stay, since an AI seat's request is made of them.** Every option the seat has is on the
+  `key` and the option's `arg`. **Like things to pick from (the seats) go in `choices`**, a button each, above `rows`: the
+  runtime puts as few of them to a row as the screen has room for. The runtime adds the clock and 👁 📜 ⋯, cuts what a phone's
+  screen can't hold, and shows people no board, section or prompt: **those stay, since an AI seat's request is made of them.** Every option the seat has is on the
   card, once. While a question is open and its reader does nothing, the card's number of lines, its rows and its longest line
   stay as they are, so say from the start what will fill up later (`1 小安　…`). The words are the same for every role, and
   `waits` is left out wherever whom the game awaits is a secret. Check: 誰是臥底's `card.test.ts`; the bot's `spy-card.test.ts`,

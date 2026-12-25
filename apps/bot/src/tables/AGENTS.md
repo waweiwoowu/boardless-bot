@@ -43,8 +43,13 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 - **The lobby card is short** (20261225's 04 §2; `lobby.ts`): the game and the code, the mode and the count, the seats
   three to a line, what the settings come to, only the rules that differ from the default (the first four by name), and
-  what keeps ▶️ from starting. The host has eight buttons at most in three rows (and 📜 after a game), a
+  what keeps ▶️ from starting. The host has eight buttons at most (and 📜 after a game), a
   friend three. What is used once an evening (👥, 📣, 🔒, 📋, 🏁) is behind ⋯ 更多. Check: `tables.test.ts`, the lobby card; `menus.test.ts`.
+- **Two buttons to a row** (the owner's check, 2026-12-25: "buttons are too small on both mobile and web"; Telegram sets a
+  button's height, only its width is ours). Three only for a stepper, the owner's 矛盾, and the host's 🤖 at a table so full that
+  one more row would be past the screen even without the card's blank lines. 🤖 補到 N stands above 🤖 +1 and 🤖 −1: it comes and
+  goes, and a card grows upwards, so the two that are pressed again and again stay put. Check: `menus.test.ts`;
+  `ai-lobby.test.ts`, 🤖 −1.
 - **A page of the host's is drawn on the host's own lobby card, alone,** without the lobby above it (⚙️ settings and its
   groups, 🔀 clockwise seats, ⋯, 👥 players → kick / host transfer, 🎮, 🏁's question); their state is in memory, so a
   restart shows the card. Their buttons carry the lobby's step, and a seat change redraws an open page with the new one:

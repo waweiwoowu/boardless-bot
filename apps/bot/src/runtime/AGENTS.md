@@ -64,9 +64,13 @@ two ways apart. Design: [20261225's 03](../../../../.tasks/analysis/20261225_cha
   lines, its rows and its longest line. So `foot` names who is missing only where that can't become the longest line, and
   counts them otherwise. Check: `spy-card.test.ts`, over random games. Why: the longest line sets the buttons' width, and a
   moved button is a wrong tap.
-- **A card fits a phone's screen** (`fit`, by the engine's `phone.ts`): the table's long lines are cut alike, then the
-  blank lines go, never the title or the tail. 📜's record alone may be longer; past Telegram's limit it keeps its latest
-  part. Check: `card.test.ts`, fits a phone's screen; `spy-card.test.ts`, twelve seats.
+- **A card fits a phone's screen** (`fit`, by the engine's `phone.ts`): the blank lines go when that is all it takes, else the
+  table's long lines are cut alike, never the title or the tail. 📜's record alone may be longer; past Telegram's limit it
+  keeps its latest part. Check: `card.test.ts`, fits a phone's screen; `spy-card.test.ts`, twelve seats.
+- **A game's `choices` stand two to a row** (`columns`) while the card still says everything, three while every line of its
+  table is there, else four (誰是臥底's vote online: three from eleven seats, or over long descriptions). Counted from the game's
+  own page, so 📜 leaves them where they are, and never from what changes while the question is open. Check: `card.test.ts`, two choices to a row;
+  `spy-card.test.ts`, the vote's buttons. Why: the wider a button, the easier the tap.
 - **📜, ⋯ and the questions of 🏁, ⏭️ and 🚪 are pages of the card** (`turn`, `CardPage`), by game and chat, in memory: no
   question is a message of its own. 📜 changes the text and leaves the options; ⋯ and a question replace the options, 取消
   standing where 🏁 and 🚪 were, so a double tap never answers. A new question closes any page; ⏭️'s also goes with its

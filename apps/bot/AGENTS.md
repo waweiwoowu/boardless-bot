@@ -43,7 +43,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ telegram/      the ONLY folder that imports grammY (and index.ts)
   │    bot.ts         middleware (reach, log, caller + gate) → app; menus, profile, countApiCalls, installAutoRetry
   │    transport.ts   TelegramTransport: UiMessage → sendMessage / editMessageText, errors → outbox kinds
-  │    message-limit.ts
+  │    message-limit.ts                   widen.ts   a message with buttons as wide as a phone lets it be
   ├─ copy/          grammY-free copy, imported across the bot; it imports no service, store or runtime
   │    i18n.ts        the bot-level copy, langFor(), menus                typo.ts   the edit distance ("did you mean")
   ├─ words/         誰是臥底's words
@@ -183,6 +183,11 @@ there).
   previews off, buttons as raw inline keyboards (`style`, `copy_text`; never `disabled`, which Telegram Web can't show:
   Q20); an edit without buttons sends an empty keyboard, which removes them. A long text is split; a message with
   spoilers is kept whole. Check: `bot.test.ts`, TelegramTransport.
+- **A message with buttons is widened as it leaves** (`widen.ts`): Telegram makes a message as wide as its longest line and
+  shares that width out among a row's buttons, so that line gets blanks at its end (U+3000, then U+2800, which no app trims),
+  up to 17 full-width characters. Only Telegram sees them: the store, the transcripts and the other tests have the text
+  without. So a test through the offline bot matches a line's start, not its end. Check: `widen.test.ts`. Why: short lines
+  made small buttons, on the phone and on the web.
 - **Menus and the profile are set at boot, per token** (`registerCommandMenu`, `registerBotProfile`), and the owner's
   menu again on the owner's first contact (`registerOwnerMenu`; it fails with "chat not found" before that). The
   profile is **compared before it is set**. Check: `bot-setup.test.ts`. Why: the setters are rate-limited, and
@@ -300,9 +305,9 @@ test/<file>.test.ts`.
   removed console simulator): renaming them deals every script differently and changes every `.out` file.
 - **No menu is taller than a phone's screen** (`menus.test.ts`, with the ruler of 20261225's measurements in
   [`test/helpers/phone.ts`](test/helpers/phone.ts)): every page behind a lobby card, found by pressing its buttons, at
-  each game's largest table, in both languages and both modes, under every value of every rule; and no label is cut. A new
-  page is measured by itself; a new button that *does* something goes in the test's `ACTS`. The ruler itself is the engine's
-  `phone.ts`, since the runtime cuts a card with it.
+  each game's largest table, in both languages and both modes, under every value of every rule; no label is cut, and no row
+  has three buttons where two would fit. A new page is measured by itself; a new button that *does* something goes in the
+  test's `ACTS`. The ruler itself is the engine's `phone.ts`, since the runtime cuts a card with it.
 - **The offline bot** ([`test/helpers/offline-bot.ts`](test/helpers/offline-bot.ts)): `new Bot('TEST:TOKEN',
   {botInfo})` skips getMe, a transformer answers and records every API call, and `bot.handleUpdate()` drives the
   handlers. `bot.test.ts` wires it to the full core and the Telegram transport.
