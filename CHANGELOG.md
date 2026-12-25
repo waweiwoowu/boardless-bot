@@ -45,8 +45,11 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
   a section for the round and a message per question. 👁 身分, 📜 紀錄 and ⋯ (the rules, 🚪, and the host's 🔔, ⏭️ and 🏁) are on
   it, and what those ask, they ask on it. While a question is open, no button moves because of what somebody else does.
   A new question buzzes; online, if you tapped or typed in the last 30 seconds, the card turns into it without a buzz.
-  阿瓦隆 and 狼人殺 are as before.
-- **At a 誰是臥底 table the bot deletes what a player types** (the same branch), so that nothing pushes the card away.
+- **阿瓦隆 is played on one message too** (`feat/card-avalon`, U4 of that plan): the quests, how many teams were rejected, the
+  last team with who voted for and against it, and your buttons, where the quests were on the pinned board and the votes in a
+  message of their own. What the Lady showed you is in 👁 alone; your card says so. In person every phone buzzes when the
+  Assassin has to choose, so nobody hears who it is. 狼人殺 is as before.
+- **At a 誰是臥底 or 阿瓦隆 table the bot deletes what a player types** (the same two branches), so that nothing pushes the card away.
   Online the talk is one message above the card, a line per thing said; like all table talk it is never stored, and after a
   restart it starts anew. What the game refuses comes back there with the reason.
 - **Bigger buttons** (`feat/card-spy`, after the owner's check of it). Telegram decides how tall a button is, and shares a

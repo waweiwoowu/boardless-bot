@@ -31,8 +31,8 @@ updates. The tables record each cycle's tags. **`0.3.0` is open** since 2026-12-
 
 | Tag | Milestone | Plan phase |
 |---|---|---|
-| `v0.3.0-alpha.1` | Change the game, short menus | U1–U2 (tagged 2026-12-25 on `b14e812`; in prod) |
-| `v0.3.0-alpha.2` | The game as one card, 誰是臥底 | U3 |
+| `v0.3.0-alpha.1` | Change the game, short menus | U1–U2 (tagged 2026-12-25 on `b14e812`) |
+| `v0.3.0-alpha.2` | The game as one card, 誰是臥底 | U3 (tagged 2026-12-25 on `8840175`; in prod) |
 | `v0.3.0-alpha.3` | The card in all three games | U4–U5 |
 | `v0.3.0` | The start and the end on the card too, the players' guide; after a playtest and a staging rehearsal of both images | U6–U7 |
 
