@@ -1,7 +1,7 @@
 # 誰是臥底 online at six seats with four AI players (0.2.0's N6b, 04 §10): 小明 and 阿華, and four seats a stub AI
 # service plays (`:ai steady`, test/helpers/ai-stub.ts): a description in words, then the first seat it may vote for and
-# ✅. 小明, the owner, switches the table to 線上 and seats them with 🤖 +1 on the lobby card: each named from the profile's
-# list, and every card then says the AI players read the table's chat. The start shuffles the seats (the script reverses them): the AI players sit at 1–4, 阿華 at 5, 小明 at 6.
+# ✅. 小明, the owner, switches the table to 線上 and seats them with one tap, 🤖 補到 6 人 on the lobby card: each named from
+# the profile's list, and every card then says the AI players read the table's chat. The start shuffles the seats (the script reverses them): the AI players sit at 1–4, 阿華 at 5, 小明 at 6.
 # An AI seat is asked when the game waits on it, and its move lands after its think time, drawn from the seed; the log
 # says that it was asked and answered, never what it saw or picked. 小明's table talk during the vote reaches the AI
 # seats as news, told once they have voted. Round 1 votes out 1, a civilian (its own vote went to 2); round 2 catches 3,
@@ -11,10 +11,7 @@
 :tap 設定
 :tap 線上
 :tap 返回
-:tap 🤖 +1
-:tap 🤖 +1
-:tap 🤖 +1
-:tap 🤖 +1
+:tap 補到 6 人
 :edits off
 :tap 開始
 :tap 看好了

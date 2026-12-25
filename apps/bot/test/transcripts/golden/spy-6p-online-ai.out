@@ -1,7 +1,7 @@
 boardless[1 小明]> # 誰是臥底 online at six seats with four AI players (0.2.0's N6b, 04 §10): 小明 and 阿華, and four seats a stub AI
 boardless[1 小明]> # service plays (`:ai steady`, test/helpers/ai-stub.ts): a description in words, then the first seat it may vote for and
-boardless[1 小明]> # ✅. 小明, the owner, switches the table to 線上 and seats them with 🤖 +1 on the lobby card: each named from the profile's
-boardless[1 小明]> # list, and every card then says the AI players read the table's chat. The start shuffles the seats (the script reverses them): the AI players sit at 1–4, 阿華 at 5, 小明 at 6.
+boardless[1 小明]> # ✅. 小明, the owner, switches the table to 線上 and seats them with one tap, 🤖 補到 6 人 on the lobby card: each named from
+boardless[1 小明]> # the profile's list, and every card then says the AI players read the table's chat. The start shuffles the seats (the script reverses them): the AI players sit at 1–4, 阿華 at 5, 小明 at 6.
 boardless[1 小明]> # An AI seat is asked when the game waits on it, and its move lands after its think time, drawn from the seed; the log
 boardless[1 小明]> # says that it was asked and answered, never what it saw or picked. 小明's table talk during the vote reaches the AI
 boardless[1 小明]> # seats as news, told once they have voted. Round 1 votes out 1, a civilian (its own vote went to 2); round 2 catches 3,
@@ -89,91 +89,11 @@ boardless[1 小明]> :tap 返回
   │ 朋友直接打 1000 就能加入
   │ [1 ▶️ 開始遊戲]
   │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🤖 +1] [6 ⋯ 更多]
-  │ [7 🧪 開發工具]
-boardless[1 小明]> :tap 🤖 +1
-  · [table] 1000 +1 AI player (spy.steady@1)
-  💬 toast: 🤖 阿狼 入座（3/12）
-[1 小明] ✏️ #1
-  │ 🕵️ 誰是臥底｜桌號 1000
-  │ 線上・3 人（4–12）
-  │ 
-  │ 1 你 🏠　2 阿華　3 🤖 阿狼
-  │ 
-  │ 4 人時：1 位臥底
-  │ 💬 打字大家都看得到，AI 也是
-  │ 朋友直接打 1000 就能加入
-  │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🤖 +1] [6 ⋯ 更多]
-  │ [7 🧪 開發工具]
-[2 阿華] ✏️ #2
-  │ 🕵️ 誰是臥底｜桌號 1000
-  │ 線上・3 人（4–12）
-  │ 
-  │ 1 小明 🏠　2 你　3 🤖 阿狼
-  │ 
-  │ 4 人時：1 位臥底
-  │ 💬 打字大家都看得到，AI 也是
-  │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
-boardless[1 小明]> :tap 🤖 +1
-  · [table] 1000 +1 AI player (spy.steady@1)
-  💬 toast: 🤖 小安 入座（4/12）
-[1 小明] ✏️ #1
-  │ 🕵️ 誰是臥底｜桌號 1000
-  │ 線上・4 人（4–12）
-  │ 
-  │ 1 你 🏠　2 阿華　3 🤖 阿狼
-  │ 4 🤖 小安
-  │ 
-  │ 1 位臥底
-  │ 💬 打字大家都看得到，AI 也是
-  │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🤖 +1] [6 ⋯ 更多]
-  │ [7 🧪 開發工具]
-[2 阿華] ✏️ #2
-  │ 🕵️ 誰是臥底｜桌號 1000
-  │ 線上・4 人（4–12）
-  │ 
-  │ 1 小明 🏠　2 你　3 🤖 阿狼
-  │ 4 🤖 小安
-  │ 
-  │ 1 位臥底
-  │ 💬 打字大家都看得到，AI 也是
-  │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
-boardless[1 小明]> :tap 🤖 +1
-  · [table] 1000 +1 AI player (spy.steady@1)
-  💬 toast: 🤖 阿福 入座（5/12）
-[1 小明] ✏️ #1
-  │ 🕵️ 誰是臥底｜桌號 1000
-  │ 線上・5 人（4–12）
-  │ 
-  │ 1 你 🏠　2 阿華　3 🤖 阿狼
-  │ 4 🤖 小安　5 🤖 阿福
-  │ 
-  │ 1 位臥底
-  │ 💬 打字大家都看得到，AI 也是
-  │ [1 ▶️ 開始遊戲]
-  │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🤖 +1] [6 ⋯ 更多]
-  │ [7 🧪 開發工具]
-[2 阿華] ✏️ #2
-  │ 🕵️ 誰是臥底｜桌號 1000
-  │ 線上・5 人（4–12）
-  │ 
-  │ 1 小明 🏠　2 你　3 🤖 阿狼
-  │ 4 🤖 小安　5 🤖 阿福
-  │ 
-  │ 1 位臥底
-  │ 💬 打字大家都看得到，AI 也是
-  │ 等房主開始
-  │ [1 📖 規則] [2 📤 邀請 ↗] [3 🚪 離開]
-boardless[1 小明]> :tap 🤖 +1
-  · [table] 1000 +1 AI player (spy.steady@1)
-  💬 toast: 🤖 小美 入座（6/12）
+  │ [5 🤖 +1] [6 🤖 補到 6 人] [7 ⋯ 更多]
+  │ [8 🧪 開發工具]
+boardless[1 小明]> :tap 補到 6 人
+  · [table] 1000 +4 AI players (spy.steady@1)
+  💬 toast: 🤖 4 位 AI 入座（6/12）
 [1 小明] ✏️ #1
   │ 🕵️ 誰是臥底｜桌號 1000
   │ 線上・6 人（4–12）
@@ -185,8 +105,8 @@ boardless[1 小明]> :tap 🤖 +1
   │ 💬 打字大家都看得到，AI 也是
   │ [1 ▶️ 開始遊戲]
   │ [2 🎮 換遊戲] [3 ⚙️ 設定] [4 📤 邀請 ↗]
-  │ [5 🤖 +1] [6 ⋯ 更多]
-  │ [7 🧪 開發工具]
+  │ [5 🤖 +1] [6 🤖 補到 8 人] [7 ⋯ 更多]
+  │ [8 🧪 開發工具]
 [2 阿華] ✏️ #2
   │ 🕵️ 誰是臥底｜桌號 1000
   │ 線上・6 人（4–12）
@@ -228,7 +148,7 @@ boardless[1 小明]> :tap 開始
   │ 看好了就按「▶️ 看好了，繼續」；20 秒後看板也會自動出現。
   │ [1 👁 看身分]
   │ [2 ▶️ 看好了，繼續]
-  · [ai] 1000 g1 seat 2 asked (step 7)
+  · [ai] 1000 g1 seat 2 asked (step 4)
   · [ai] 1000 g1 seat 2 answered in 0 ms
 boardless[1 小明]> :tap 看好了
 [1 小明] ✏️ #5: 🔤 你的詞：按下面的「👁 看身分」
@@ -253,7 +173,7 @@ boardless[1 小明]> # Seats 2, 3 and 4 describe, each asked on its turn.
 boardless[1 小明]> :wait 20
   · [game] 1000 g1 seat:2 -> Described
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 3 asked (step 8)
+  · [ai] 1000 g1 seat 3 asked (step 5)
   · [ai] 1000 g1 seat 3 answered in 0 ms
 [1 小明] 📨 #7 🔕
   │ 📊 第 1 輪
@@ -263,7 +183,7 @@ boardless[1 小明]> :wait 20
   │ [1 📜 本局紀錄]
   · [game] 1000 g1 seat:3 -> Described
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 4 asked (step 9)
+  · [ai] 1000 g1 seat 4 asked (step 6)
   · [ai] 1000 g1 seat 4 answered in 0 ms
 [1 小明] 📨 #8 🔕
   │ 📊 第 1 輪
@@ -397,16 +317,16 @@ boardless[1 小明]> 兔子最愛吃
   │ 6 號 小明：「兔子最愛吃」
   │ [1 📜 本局紀錄]
 [1 小明] 🗑 #14
-  · [ai] 1000 g1 seat 1 asked (step 12)
+  · [ai] 1000 g1 seat 1 asked (step 9)
   · [ai] 1000 g1 seat 1 answered in 0 ms
 boardless[1 小明]> # Seat 1 describes, and the vote opens: every AI seat is asked.
 boardless[1 小明]> :wait 10
   · [game] 1000 g1 seat:1 -> Described, VoteBegan
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 2 asked (step 13)
-  · [ai] 1000 g1 seat 3 asked (step 13)
-  · [ai] 1000 g1 seat 4 asked (step 13)
-  · [ai] 1000 g1 seat 1 asked (step 13)
+  · [ai] 1000 g1 seat 2 asked (step 10)
+  · [ai] 1000 g1 seat 3 asked (step 10)
+  · [ai] 1000 g1 seat 4 asked (step 10)
+  · [ai] 1000 g1 seat 1 asked (step 10)
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
   · [ai] 1000 g1 seat 2 answered in 0 ms
   · [ai] 1000 g1 seat 3 answered in 0 ms
@@ -444,7 +364,7 @@ boardless[1 小明]> :wait 10
   │ 
   │ 已選：還沒有
   │ 
-  │ ⏰ 限時 45 秒（12:01:11 截止）
+  │ ⏰ 限時 45 秒（12:01:10 截止）
   │ [1 1 🤖 小美] [2 2 🤖 阿福] [3 3 🤖 小安]
   │ [4 4 🤖 阿狼] [5 6 小明]
   │ [6 🙅 棄票]
@@ -457,31 +377,31 @@ boardless[1 小明]> :wait 10
   │ 
   │ 已選：還沒有
   │ 
-  │ ⏰ 限時 45 秒（12:01:11 截止）
+  │ ⏰ 限時 45 秒（12:01:10 截止）
   │ [1 1 🤖 小美] [2 2 🤖 阿福] [3 3 🤖 小安]
   │ [4 4 🤖 阿狼] [5 5 阿華]
   │ [6 🙅 棄票]
   │ [7 ✅ 確定]
-(10 s later)
-boardless[1 小明]> # Table talk: relayed to 阿華, and news for the AI seats.
-boardless[1 小明]> 我覺得 1 號說得太籠統
-[2 阿華] 📨 #24 🔕
-  │ 💬 6 號 小明：我覺得 1 號說得太籠統
-boardless[1 小明]> :wait 10
-  · [game] 1000 g1 seat:2 -> VoteCast
-  · [game] 1000 g1 seat:2 -> VoteConfirmed
+  · [game] 1000 g1 seat:4 -> VoteCast
+  · [game] 1000 g1 seat:4 -> VoteConfirmed
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
   · [game] 1000 g1 seat:1 -> VoteCast
   · [game] 1000 g1 seat:1 -> VoteConfirmed
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
+(10 s later)
+boardless[1 小明]> # Table talk: relayed to 阿華, and news for the AI seats.
+boardless[1 小明]> 我覺得 1 號說得太籠統
+[2 阿華] 📨 #24 🔕
+  │ 💬 6 號 小明：我覺得 1 號說得太籠統
+boardless[1 小明]> :wait 10
   · [game] 1000 g1 seat:3 -> VoteCast
   · [game] 1000 g1 seat:3 -> VoteConfirmed
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-  · [game] 1000 g1 seat:4 -> VoteCast
-  · [game] 1000 g1 seat:4 -> VoteConfirmed
+  · [game] 1000 g1 seat:2 -> VoteCast
+  · [game] 1000 g1 seat:2 -> VoteConfirmed
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
 (10 s later)
@@ -581,12 +501,12 @@ boardless[1 小明]> 它是根莖類
   │ 6 號 小明：「它是根莖類」
   │ [1 📜 本局紀錄]
 [1 小明] 🗑 #26
-  · [ai] 1000 g1 seat 2 asked (step 15)
+  · [ai] 1000 g1 seat 2 asked (step 12)
   · [ai] 1000 g1 seat 2 answered in 0 ms
 boardless[1 小明]> :wait 20
   · [game] 1000 g1 seat:2 -> Described
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 3 asked (step 16)
+  · [ai] 1000 g1 seat 3 asked (step 13)
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
   · [ai] 1000 g1 seat 3 answered in 0 ms
 [2 阿華] 📨 #31 🔕
@@ -607,7 +527,7 @@ boardless[1 小明]> :wait 20
 [1 小明] 🗑 #30
   · [game] 1000 g1 seat:3 -> Described
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-  · [ai] 1000 g1 seat 4 asked (step 17)
+  · [ai] 1000 g1 seat 4 asked (step 14)
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
   · [ai] 1000 g1 seat 4 answered in 0 ms
 [2 阿華] 📨 #33 🔕
@@ -628,10 +548,17 @@ boardless[1 小明]> :wait 20
   │ [1 📜 本局紀錄]
 [2 阿華] 🗑 #31
 [1 小明] 🗑 #32
+(20 s later)
+boardless[1 小明]> :as 2
+now 2 阿華
+boardless[2 阿華]> 煮湯常常會放
+[2 阿華] 📨 #35
+  │ 💬 現在不能聊天。
+boardless[2 阿華]> :wait 10
   · [game] 1000 g1 seat:4 -> Described
 [2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
 [1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-[2 阿華] 📨 #35 🔕
+[2 阿華] 📨 #36 🔕
   │ 📊 第 2 輪
   │ 
   │ 🗣️ 描述
@@ -640,7 +567,7 @@ boardless[1 小明]> :wait 20
   │ 3 號 🤖 小安：「這個很常見」
   │ 4 號 🤖 阿狼：「這個很常見」
   │ [1 📜 本局紀錄]
-[1 小明] 📨 #36 🔕
+[1 小明] 📨 #37 🔕
   │ 📊 第 2 輪
   │ 
   │ 🗣️ 描述
@@ -651,260 +578,53 @@ boardless[1 小明]> :wait 20
   │ [1 📜 本局紀錄]
 [2 阿華] 🗑 #33
 [1 小明] 🗑 #34
-[2 阿華] 📨 #37
+[2 阿華] 📨 #38
   │ 🗣️ 輪到你描述（第 2 輪，5/5）
   │ 
   │ 打一句話描述你的詞（最多 100 字，不能說出你的詞），送出就會轉給大家。
   │ 不想描述就按「⏭️ 跳過」。
   │ （你的詞：按 👁 看）
   │ 
-  │ ⏰ 12:01:57 截止
+  │ ⏰ 12:02:01 截止
   │ [1 ⏭️ 跳過]
   │ [2 👁 看身分]
-(20 s later)
-boardless[1 小明]> :as 2
-now 2 阿華
-boardless[2 阿華]> 煮湯常常會放
-  · [game] 1000 g1 seat:5 -> Described, VoteBegan
-[2 阿華] 📨 #38 🔕
-  │ 🗣️ 已送出
-  │ 💡 輸入 /table，看板、結果和按鈕會重新排到最下面。
-[1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-[2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] 📨 #39 🔕
-  │ 📊 第 2 輪
-  │ 
-  │ 🗣️ 描述
-  │ 6 號 小明：「它是根莖類」
-  │ 2 號 🤖 阿福：「這個很常見」
-  │ 3 號 🤖 小安：「這個很常見」
-  │ 4 號 🤖 阿狼：「這個很常見」
-  │ 5 號 阿華：「煮湯常常會放」
-  │ [1 📜 本局紀錄]
-[1 小明] 🗑 #36
-[2 阿華] 🗑 #37
-[2 阿華] 📨 #40 🔕
-  │ 📊 第 2 輪
-  │ 
-  │ 🗣️ 描述
-  │ 6 號 小明：「它是根莖類」
-  │ 2 號 🤖 阿福：「這個很常見」
-  │ 3 號 🤖 小安：「這個很常見」
-  │ 4 號 🤖 阿狼：「這個很常見」
-  │ 5 號 阿華：「煮湯常常會放」
-  │ [1 📜 本局紀錄]
-[1 小明] 📨 #41
-  │ 🗳️ 第 2 輪投票
-  │ 
-  │ 投給你覺得是臥底的人，或按「🙅 棄票」，再按「✅ 確定」。
-  │ 確定前都可以改。
-  │ 
-  │ 已選：還沒有
-  │ 
-  │ ⏰ 限時 45 秒（12:01:45 截止）
-  │ [1 2 🤖 阿福] [2 3 🤖 小安] [3 4 🤖 阿狼]
-  │ [4 5 阿華]
-  │ [5 🙅 棄票]
-  │ [6 ✅ 確定]
-[2 阿華] 🗑 #35
-[2 阿華] 📨 #42
-  │ 🗳️ 第 2 輪投票
-  │ 
-  │ 投給你覺得是臥底的人，或按「🙅 棄票」，再按「✅ 確定」。
-  │ 確定前都可以改。
-  │ 
-  │ 已選：還沒有
-  │ 
-  │ ⏰ 限時 45 秒（12:01:45 截止）
-  │ [1 2 🤖 阿福] [2 3 🤖 小安] [3 4 🤖 阿狼]
-  │ [4 6 小明]
-  │ [5 🙅 棄票]
-  │ [6 ✅ 確定]
-  · [ai] 1000 g1 seat 2 asked (step 19)
-  · [ai] 1000 g1 seat 3 asked (step 19)
-  · [ai] 1000 g1 seat 4 asked (step 19)
-  · [ai] 1000 g1 seat 2 answered in 0 ms
-  · [ai] 1000 g1 seat 3 answered in 0 ms
-  · [ai] 1000 g1 seat 4 answered in 0 ms
-boardless[2 阿華]> :wait 10
-  · [game] 1000 g1 seat:3 -> VoteCast
-  · [game] 1000 g1 seat:3 -> VoteConfirmed
-[2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-  · [game] 1000 g1 seat:2 -> VoteCast
-  · [game] 1000 g1 seat:2 -> VoteConfirmed
-[2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-  · [game] 1000 g1 seat:4 -> VoteCast
-  · [game] 1000 g1 seat:4 -> VoteConfirmed
-[2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
 (10 s later)
 boardless[2 阿華]> :tap 3 🤖
-  · [game] 1000 g1 seat:5 -> VoteCast
-[2 阿華] ✏️ #42: 🗳️ 第 2 輪投票
-  💬 toast: ✅ 已選（再按「✅ 確定」）
+no such button
 boardless[2 阿華]> :tap ✅ 確定
-  · [game] 1000 g1 seat:5 -> VoteConfirmed
-  💬 toast: ✅ 已確定
-[2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-[2 阿華] ✏️ #42: 🗳️ 第 2 輪投票
+no such button
 boardless[2 阿華]> :as 1
 now 1 小明
 boardless[1 小明]> :tap 3 🤖
-  · [game] 1000 g1 seat:6 -> VoteCast
-  💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #41: 🗳️ 第 2 輪投票
+no such button
 boardless[1 小明]> :tap ✅ 確定
-  · [game] 1000 g1 seat:6 -> VoteConfirmed, VotesRevealed, GameOver
-  · [game] 1000 g1 over: spies_out
-  · [ai] 1000 g1 AI seats: 14 asked, the slowest answer in 0 ms, 0 past the think time; fallback turns: 0; 4 told the news, 0 without an answer
-  💬 toast: ✅ 已確定
-[2 阿華] ✏️ #10: 🕵️ 誰是臥底｜桌號 1000
-[1 小明] ✏️ #6: 🕵️ 誰是臥底｜桌號 1000
-[2 阿華] 🗑 #42
-[1 小明] 🗑 #41
-[2 阿華] 📨 #43 🔕
-  │ 📊 第 2 輪
-  │ 
-  │ 🗣️ 描述
-  │ 6 號 小明：「它是根莖類」
-  │ 2 號 🤖 阿福：「這個很常見」
-  │ 3 號 🤖 小安：「這個很常見」
-  │ 4 號 🤖 阿狼：「這個很常見」
-  │ 5 號 阿華：「煮湯常常會放」
-  │ 
-  │ 🗳️ 投票
-  │ 3 號 🤖 小安：3 票（2、5、6）
-  │ 2 號 🤖 阿福：2 票（3、4）
-  │ → 3 號 🤖 小安 出局（🕵️ 臥底）
-[1 小明] 📨 #44 🔕
-  │ 📊 第 2 輪
-  │ 
-  │ 🗣️ 描述
-  │ 6 號 小明：「它是根莖類」
-  │ 2 號 🤖 阿福：「這個很常見」
-  │ 3 號 🤖 小安：「這個很常見」
-  │ 4 號 🤖 阿狼：「這個很常見」
-  │ 5 號 阿華：「煮湯常常會放」
-  │ 
-  │ 🗳️ 投票
-  │ 3 號 🤖 小安：3 票（2、5、6）
-  │ 2 號 🤖 阿福：2 票（3、4）
-  │ → 3 號 🤖 小安 出局（🕵️ 臥底）
-[2 阿華] 🗑 #40
-[1 小明] 🗑 #39
-[2 阿華] 📨 #45
-  │ 🏆 平民獲勝！臥底全數出局。
-  │ 🔤 平民的詞：紅蘿蔔｜臥底的詞：番茄
-  │ 
-  │ 按「▶️ 看復盤」看每個人的身分和經過。
-  │ [1 ▶️ 看復盤]
-[1 小明] 📨 #46
-  │ 🏆 平民獲勝！臥底全數出局。
-  │ 🔤 平民的詞：紅蘿蔔｜臥底的詞：番茄
-  │ 
-  │ 按「▶️ 看復盤」看每個人的身分和經過。
-  │ [1 ▶️ 看復盤]
+no such button
 boardless[1 小明]> :tap 看復盤
-[1 小明] ✏️ #46: 🏆 平民獲勝！臥底全數出局。
-[1 小明] 📨 #47 🔕
-  │ 📜 復盤｜誰是臥底 1000
-  │ 🏆 平民獲勝！臥底全數出局。
-  │ 
-  │ 🔤 平民的詞：紅蘿蔔｜臥底的詞：番茄（蔬果・普通）
-  │ 🙂 平民：1 號 🤖 小美、2 號 🤖 阿福、4 號 🤖 阿狼、5 號 阿華、6 號 小明
-  │ 🕵️ 臥底：3 號 🤖 小安
-  │ 
-  │ 第 1 輪：1 號 🤖 小美 出局（🙂 平民），5 票
-  │ 第 2 輪：3 號 🤖 小安 出局（🕵️ 臥底），3 票
-  │ 
-  │ ✨ 本局亮點
-  │ 🕵️ 撐最久的臥底：3 號 🤖 小安（第 2 輪出局）
-  │ 
-  │ 📜 每一輪誰說了什麼、誰投給誰：按下面的「📜 本局紀錄」
-  │ 👍／👎 這組詞好不好玩：在牌桌訊息上評分
-  │ 
-  │ 聊完了，按「▶️ 繼續」回到牌桌。
-  │ [1 📜 本局紀錄]
-  │ [2 ▶️ 繼續]
+no such button
 boardless[1 小明]> :tap 繼續
-[1 小明] ✏️ #47: 📜 復盤｜誰是臥底 1000
-[1 小明] 📨 #48 🔕
-  │ 🕵️ 誰是臥底｜桌號 1000
-  │ 線上・6 人（4–12）
-  │ 
-  │ 1 🤖 小美　2 🤖 阿福　3 🤖 小安
-  │ 4 🤖 阿狼　5 阿華　6 你 🏠
-  │ 
-  │ 1 位臥底
-  │ 上一局：🏆 1 號 🤖 小美、2 號 🤖 阿福、4 號 🤖 阿狼、5 號 阿華、6 號 小明
-  │ 🔤 上一局的詞：番茄／紅蘿蔔——好玩嗎？
-  │ 💬 打字大家都看得到，AI 也是
-  │ [1 🔁 再來一局] [2 📜 本局紀錄]
-  │ [3 🎮 換遊戲] [4 ⚙️ 設定] [5 📤 邀請 ↗]
-  │ [6 🤖 +1] [7 ⋯ 更多]
-  │ [8 👍 好玩] [9 👎 不好玩]
-  │ [10 🧪 開發工具]
+no such button
 boardless[1 小明]> :as 2
 now 2 阿華
 boardless[2 阿華]> :tap 看復盤
-[2 阿華] ✏️ #45: 🏆 平民獲勝！臥底全數出局。
-[2 阿華] 📨 #49 🔕
-  │ 📜 復盤｜誰是臥底 1000
-  │ 🏆 平民獲勝！臥底全數出局。
-  │ 
-  │ 🔤 平民的詞：紅蘿蔔｜臥底的詞：番茄（蔬果・普通）
-  │ 🙂 平民：1 號 🤖 小美、2 號 🤖 阿福、4 號 🤖 阿狼、5 號 阿華、6 號 小明
-  │ 🕵️ 臥底：3 號 🤖 小安
-  │ 
-  │ 第 1 輪：1 號 🤖 小美 出局（🙂 平民），5 票
-  │ 第 2 輪：3 號 🤖 小安 出局（🕵️ 臥底），3 票
-  │ 
-  │ ✨ 本局亮點
-  │ 🕵️ 撐最久的臥底：3 號 🤖 小安（第 2 輪出局）
-  │ 
-  │ 📜 每一輪誰說了什麼、誰投給誰：按下面的「📜 本局紀錄」
-  │ 👍／👎 這組詞好不好玩：在牌桌訊息上評分
-  │ 
-  │ 聊完了，按「▶️ 繼續」回到牌桌。
-  │ [1 📜 本局紀錄]
-  │ [2 ▶️ 繼續]
+no such button
 boardless[2 阿華]> :tap 繼續
-[2 阿華] ✏️ #49: 📜 復盤｜誰是臥底 1000
-[2 阿華] 📨 #50 🔕
-  │ 🕵️ 誰是臥底｜桌號 1000
-  │ 線上・6 人（4–12）
-  │ 
-  │ 1 🤖 小美　2 🤖 阿福　3 🤖 小安
-  │ 4 🤖 阿狼　5 你　6 小明 🏠
-  │ 
-  │ 1 位臥底
-  │ 上一局：🏆 1 號 🤖 小美、2 號 🤖 阿福、4 號 🤖 阿狼、5 號 阿華、6 號 小明
-  │ 🔤 上一局的詞：番茄／紅蘿蔔——好玩嗎？
-  │ 💬 打字大家都看得到，AI 也是
-  │ 等房主開下一局
-  │ [1 📜 本局紀錄]
-  │ [2 👍 好玩] [3 👎 不好玩]
-  │ [4 📖 規則] [5 📤 邀請 ↗] [6 🚪 離開]
+no such button
 boardless[2 阿華]> :as 1
 now 1 小明
 boardless[1 小明]> /admin
-[1 小明] 📨 #51
+[1 小明] 📨 #39
   │ 🛠️ 管理｜boardless dev (dev)
   │ 已運行 1 分
   │ 
-  │ 牌桌 1 張（遊戲中 0）：
-  │  1000 🕵️ 誰是臥底｜局間｜6 人｜房主 小明｜閒置 0 分
+  │ 牌桌 1 張（遊戲中 1）：
+  │  1000 🕵️ 誰是臥底｜遊戲中｜6 人｜房主 小明｜閒置 0 分
   │ 
   │ 外送：排隊 0、失敗 0、略過 0
   │ 維護模式：關
   │ 備份：這裡不做備份
   │ 🔤 詞庫：內建 234 組（還沒出過 233）、AI 0 組（還沒出過 0）
   │ 🧠 AI 出題：關（只用內建詞庫）
-  │ 🤖 AI 玩家：開｜在座 4/12｜方案 5 種｜服務正常（10/02 12:01 回答過）
-  │    spy.steady@1：4 局 3 勝（平民 3/3、臥底 0/1）
+  │ 🤖 AI 玩家：開｜在座 4/12｜方案 5 種｜服務正常（10/02 12:00 回答過）
   │ 
   │ /admin end 桌號：結束一桌
   │ /admin pause：維護模式（暫停開新桌、開新局）

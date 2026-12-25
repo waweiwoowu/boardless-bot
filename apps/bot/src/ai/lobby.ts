@@ -6,13 +6,15 @@ import {profileId} from '../runtime/ai.js';
 import type {SeatRow} from '../store/seats.js';
 import type {TableRow} from '../store/tables.js';
 import {tableCopy} from '../tables/copy.js';
-import type {LobbyAi, LobbyView} from '../tables/lobby.js';
+import {nextSize, type LobbyAi, type LobbyView} from '../tables/lobby.js';
 import type {TableServiceOptions} from '../tables/service.js';
 import type {TableParts} from '../tables/shared.js';
 import type {CallbackData} from '../transport/callback.js';
 
 /** A `p_<name>` press: a profile's own name, after its game's dot. */
 const PROFILE_ARG = /^p_([a-z0-9-]{1,30})$/;
+/** An `f_<n>` press: fill the table up to n seats. */
+const FILL_ARG = /^f_(\d{1,2})$/;
 
 /** A profile as a seat keeps it, with its version (Q71): `werewolf.steady@3`. */
 const stored = (profile: Profile): string => `${profile.id}@${profile.version}`;
@@ -33,9 +35,9 @@ export function aiName(names: readonly string[], used: ReadonlySet<string | null
 /**
  * The host's 🤖 on the lobby card of an online table (N6b, 04 §10; 20261225's 04 §2): a part of the table service of its
  * own ({@link TableParts}), as the dev tools' lobby half is. 🤖 +1 seats the AI player the AI service offers for the game
- * here, or asks which when it offers several. An AI seat leaves as any seat does (⋯ → 👥 → 👢). The buttons are the bot's
- * own namespace `ai` (`ai:<code>:<step>:<arg>`: `menu`, `back`, `p_<name>`), answered by state: each press seats one,
- * the limits checked then.
+ * here, or asks which when it offers several; 🤖 補到 N 人 seats as many as it takes to be the next size the game is usually
+ * played at. An AI seat leaves as any seat does (⋯ → 👥 → 👢). The buttons are the bot's own namespace `ai`
+ * (`ai:<code>:<step>:<arg>`: `menu`, `back`, `p_<name>`, `f_<n>`), answered by state, the limits checked then.
  */
 export class AiLobby {
   constructor(private readonly rt: TableParts) {}
@@ -53,11 +55,13 @@ export class AiLobby {
     if (!ai || table.mode !== 'online' || !ai.enabled()) return undefined;
     const profiles = ai.profiles.forGame(game.module.id);
     if (profiles.length === 0) return undefined;
+    const fill = nextSize(game, this.o.store.seats.list(table.id).length);
     return {
       profiles: profiles.map((p) => ({
         name: p.id.slice(game.module.id.length + 1),
         about: lang === 'en' ? p.about.en : p.about.zh,
       })),
+      ...(fill === undefined ? {} : {fill}),
       notes: ai.profiles.failure === undefined ? [] : [tableCopy(lang).aiDown()],
     };
   }
@@ -103,40 +107,79 @@ export class AiLobby {
     if (cb.arg === 'menu') {
       return this.card(table, game, caller.lang) ? show({kind: 'ai'}) : expired;
     }
+    const {ai} = this.o;
+    if (!ai || table.mode !== 'online') return expired;
+    if (!ai.enabled()) return {text: tableCopy(caller.lang).aiOff(), alert: true};
+    const size = FILL_ARG.exec(cb.arg)?.[1];
+    if (size !== undefined) {
+      const profile = this.usual(table, game);
+      if (!profile) return expired;
+      const seated = this.o.store.seats.list(table.id).length;
+      // Pressed twice, or someone sat down meanwhile: they are that many already.
+      return Number(size) > seated
+        ? this.add(caller, table, game, profile, Number(size) - seated)
+        : {};
+    }
     const name = PROFILE_ARG.exec(cb.arg)?.[1];
-    if (name === undefined) return expired;
-    return this.add(caller, table, game, name, expired);
+    const profile = name === undefined ? undefined : ai.profiles.find(game.module.id, name);
+    return profile ? this.add(caller, table, game, profile, 1) : expired;
   }
 
-  /** Seat one AI player of a profile (`+1`): the limits checked now (Q70), the step moved as for any seat change. */
+  /**
+   * Who fills the seats where several AI players are offered: the one seated here last; before any sat, the one prod
+   * offers (dev and staging list the baselines beside it, and first).
+   */
+  private usual(table: TableRow, game: GameDef): Profile | undefined {
+    const profiles = this.o.ai?.profiles.forGame(game.module.id) ?? [];
+    const last = this.o.store.seats
+      .list(table.id)
+      .findLast((s) => s.ai_profile !== null)?.ai_profile;
+    return (
+      profiles.find((p) => last && p.id === profileId(last)) ??
+      profiles.find((p) => p.environments.includes('prod')) ??
+      profiles[0]
+    );
+  }
+
+  /**
+   * Seat this many AI players of a profile, or as many as the limits leave: the table's seats, and `AI_MAX_SEATS` across
+   * the bot (Q70), both checked now. The step moves once, as for any seat change.
+   */
   private add(
     caller: Caller,
     table: TableRow,
     game: GameDef,
-    name: string,
-    expired: Answer,
+    profile: Profile,
+    wanted: number,
   ): Answer {
-    const {ai, store} = this.o;
+    const {store} = this.o;
+    const {maxSeats} = this.o.ai!;
     const copy = tableCopy(caller.lang);
-    if (!ai || table.mode !== 'online') return expired;
-    if (!ai.enabled()) return {text: copy.aiOff(), alert: true};
-    const profile = ai.profiles.find(game.module.id, name);
-    if (!profile) return expired;
     const seats = store.seats.list(table.id);
     const {max} = game.module.players;
     if (seats.length >= max) return {text: copy.tableFull(table.code, max), alert: true};
-    if (store.seats.countAi() >= ai.maxSeats) {
-      return {text: copy.aiCapReached(ai.maxSeats), alert: true};
+    const count = Math.min(wanted, max - seats.length, maxSeats - store.seats.countAi());
+    if (count <= 0) return {text: copy.aiCapReached(maxSeats), alert: true};
+    const used = new Set(seats.map((s) => s.fake_name));
+    const names: string[] = [];
+    for (let i = 0; i < count; i++) {
+      const name = aiName(profile.names, used);
+      used.add(name);
+      names.push(name);
     }
-    const seatName = aiName(profile.names, new Set(seats.map((s) => s.fake_name)));
     const now = this.rt.now();
     store.transaction(() => {
-      store.seats.addAi(table.id, seatName, stored(profile), now);
+      for (const name of names) store.seats.addAi(table.id, name, stored(profile), now);
       store.tables.bumpStep(table.id, now);
     });
-    this.o.log(`[table] ${table.code} +1 AI player (${stored(profile)})`);
+    this.o.log(
+      `[table] ${table.code} +${count} AI player${count === 1 ? '' : 's'} (${stored(profile)})`,
+    );
     this.rt.menus.seatsChanged(table.id);
     this.rt.service.refreshLobby(table.id);
-    return {text: copy.aiSeated(seatName, seats.length + 1, max)};
+    const total = seats.length + count;
+    return {
+      text: wanted === 1 ? copy.aiSeated(names[0]!, total, max) : copy.aiFilled(count, total, max),
+    };
   }
 }

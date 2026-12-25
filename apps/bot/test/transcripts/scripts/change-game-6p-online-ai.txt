@@ -11,10 +11,7 @@
 :tap 線上
 :tap 難度
 :tap 返回
-:tap 🤖 +1
-:tap 🤖 +1
-:tap 🤖 +1
-:tap 🤖 +1
+:tap 補到 6 人
 :edits off
 :tap 開始
 :tap 看好了

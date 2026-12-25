@@ -66,6 +66,59 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
     expect(w.logs).toContain('[table] 4821 +1 AI player (spy.steady@1)');
   });
 
+  it('fills the table in one tap, to the next size the game is usually played at', async () => {
+    const {w, table} = await online();
+    expect(labels(w, ming)).toContain('🤖 補到 6 人');
+    const {data} = w.find(ming, '補到 6 人');
+    const step = w.store.tables.get(table.id)!.step;
+    expect(await w.tap(ming, '補到 6 人')).toEqual({text: '🤖 4 位 AI 入座（6/12）'});
+    expect(aiSeats(w, table.id).map((s) => s.fake_name)).toEqual([
+      '🤖 阿狼',
+      '🤖 小安',
+      '🤖 阿福',
+      '🤖 小美',
+    ]);
+    // One seat change for everyone, however many sat down.
+    expect(w.store.tables.get(table.id)!.step).toBe(step + 1);
+    expect(w.logs).toContain('[table] 4821 +4 AI players (spy.steady@1)');
+    // The same tap again (a double tap) seats nobody.
+    expect(await w.pressData(ming, data)).toEqual({});
+    expect(aiSeats(w, table.id)).toHaveLength(4);
+    // The next sizes, 8 and 12; then the table is full and the button goes.
+    expect(await w.tap(ming, '補到 8 人')).toEqual({text: '🤖 2 位 AI 入座（8/12）'});
+    expect(await w.tap(ming, '補到 12 人')).toEqual({text: '🤖 4 位 AI 入座（12/12）'});
+    expect(labels(w, ming).filter((l) => l.includes('補到'))).toEqual([]);
+    // Nobody else can press it.
+    expect(await w.pressData(hua, data)).toEqual({text: messages('zh').buttonExpired()});
+  });
+
+  it('fills with the player prod offers, or the one the host seated here last', async () => {
+    const stub = new AiStub();
+    // As the AI service lists them: a baseline for dev and staging first.
+    stub.profileList = ['baseline', 'steady', 'bold'].map((name) => ({
+      ...STUB_PROFILES.find((p) => p.id === 'spy.steady')!,
+      id: `spy.${name}`,
+      about: {zh: name, en: name},
+      environments: name === 'baseline' ? ['dev', 'staging'] : ['dev', 'staging', 'prod'],
+    }));
+    const {w, table} = await online({ai: stub});
+    await w.tap(ming, '補到 6 人');
+    const seated = () => aiSeats(w, table.id).map((s) => s.ai_profile);
+    expect(new Set(seated())).toEqual(new Set(['spy.steady@1']));
+    await w.tap(ming, ADD);
+    await w.tap(ming, 'bold');
+    await w.tap(ming, '返回');
+    await w.tap(ming, '補到 8 人');
+    expect(seated().slice(4)).toEqual(['spy.bold@1', 'spy.bold@1']);
+  });
+
+  it('fills as far as the cap across the bot goes, and says how many sat down', async () => {
+    const {w, table} = await online({config: {aiMaxSeats: 3}});
+    expect(await w.tap(ming, '補到 6 人')).toEqual({text: '🤖 3 位 AI 入座（5/12）'});
+    expect(await w.tap(ming, '補到 6 人')).toEqual({text: copy.aiCapReached(3), alert: true});
+    expect(aiSeats(w, table.id)).toHaveLength(3);
+  });
+
   it('starts a game whose AI seats the service is asked about', async () => {
     const {w, stub, table} = await online();
     for (let i = 0; i < 2; i++) await w.tap(ming, ADD);
