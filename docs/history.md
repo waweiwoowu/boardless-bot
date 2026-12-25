@@ -484,7 +484,7 @@ An easier chat, asked for by the owner the day `v0.2.0` came out
   refusing. Checked without a phone: one person and five AI players, two of them on the local LLMs, played 誰是臥底, 狼人殺
   and 阿瓦隆 at one table, 161 requests to the AI service and no turn by the fallback.
 - **U2, short menus** (`feat/short-lobby`): every menu fits a phone's screen, where a lobby took up to 1.4 and ⚙️ up to 1.8;
-  `/start` and `/help` have buttons; 🤖 補到 N 人 fills the seats in one tap; a new table starts with the host's last rules, online
+  `/start` and `/help` have buttons; 🤖 補到 N 人 fills the seats in one tap, and 🤖 −1, asked for in the live check, takes one away; a new table starts with the host's last rules, online
   or in person as last time; and the host's phone buzzes once while friends join. An online game with AI players starts in 5
   taps, where it took a typed command and 13 to 16. Checked without a phone: the taps counted on a simulated one, and a test that
   presses its way through every page and measures it.
