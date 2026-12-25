@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {
-  bareName,
+  buttonSeat,
   cardSeat,
   clipText,
   LINE_WIDTH,
@@ -63,6 +63,9 @@ describe('a seat on a card', () => {
     expect(cardSeat(2, {lang: 'zh', seats, me: 1})).toBe('2 阿福');
     expect(cardSeat(3, {lang: 'zh', seats})).toBe('3 一二三四五六七…');
     expect(cardSeat(9, {lang: 'zh', seats})).toBe('9');
-    expect(bareName('🎲 小美')).toBe('小美');
+    // On a button the app cuts it: the whole name, and still no 🤖.
+    expect(buttonSeat(3, {lang: 'zh', seats, me: 1})).toBe('3 一二三四五六七八九十');
+    expect(buttonSeat(2, {lang: 'zh', seats, me: 1})).toBe('2 阿福');
+    expect(buttonSeat(1, {lang: 'zh', seats, me: 1})).toBe('1 你');
   });
 });

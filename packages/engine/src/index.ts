@@ -63,7 +63,7 @@ export {
 } from './speech.js';
 export {MODES, type Lang, type Mode, type Seat} from './types.js';
 export {
-  bareName,
+  buttonSeat,
   cardSeat,
   pick,
   seatLabel,

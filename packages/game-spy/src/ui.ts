@@ -1,5 +1,5 @@
 import {
-  bareName,
+  buttonSeat,
   cardSeat,
   packLines,
   pick,
@@ -425,7 +425,7 @@ function voteButtons(
   });
   return {
     choices: [
-      ...seats.map((s) => choice(s, bareName(compact(s, ctx).replace(/ (?:🤖|🎲) /u, ' ')))),
+      ...seats.map((s) => choice(s, buttonSeat(s, ctx))),
       choice(0, t('🙅 棄票', '🙅 Abstain')),
     ],
     rows: [
