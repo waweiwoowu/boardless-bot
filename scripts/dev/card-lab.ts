@@ -48,6 +48,10 @@ export interface Round {
   seconds: number;
   /** Edits made while the round was open: of the talk above, or of the card itself. */
   edits: number;
+  /** What ended it: the tenth button, ✅, or {@link QUIET}. */
+  end: 'ten' | 'ok' | 'quiet';
+  /** Some are missing: whether the owner had tapped them, by their own word. The lab can't know. */
+  tapped?: string;
 }
 
 export interface Results {
@@ -404,10 +408,10 @@ export class CardLab {
   /**
    * Rounds of ten taps; `tick` edits a message every `every` ms while one is open and shows how many taps arrived, on a
    * message that is edited anyway. A round ends at ten, at ✅, or {@link QUIET} ms after the last tap; before the first
-   * tap it stops growing after {@link UNTOUCHED} edits.
+   * tap it stops growing after {@link UNTOUCHED} edits. `show` gives the card's id.
    */
   private async rounds(
-    show: (round: number) => Promise<void>,
+    show: (round: number) => Promise<number>,
     tick: (round: number, count: string) => Promise<void>,
     every: number,
     of = 3,
@@ -415,23 +419,27 @@ export class CardLab {
     const rounds: Round[] = [];
     for (let round = 1; round <= of; round++) {
       this.step += 1;
-      await show(round);
+      const card = await show(round);
       const got: number[] = [];
+      let end: Round['end'] = 'ten';
       let open = true;
       let edits = 0;
       let from = 0;
       let last = 0;
       let failed: unknown;
       const ticking = (async () => {
+        let took = 0;
         while (open) {
-          await this.sleep(every);
+          await this.sleep(Math.max(0, every - took));
           if (!open) return;
           if (got.length > 0 && this.now() - last > QUIET) {
-            this.push({type: 'press', step: this.step, value: 'ok'});
+            this.push({type: 'press', step: this.step, value: 'quiet'});
             return;
           }
           if (got.length === 0 && edits >= UNTOUCHED) continue;
+          const began = this.now();
           await tick(round, `收到 ${new Set(got).size}/10`);
+          took = this.now() - began;
           edits += 1;
         }
       })().catch((err: unknown) => {
@@ -440,7 +448,12 @@ export class CardLab {
       try {
         while (new Set(got).size < 10) {
           const value = await this.press();
-          if (value === 'ok') break;
+          // A ✅ before the first tap was meant for the round before.
+          if (value === 'ok' && got.length === 0) continue;
+          if (value === 'ok' || value === 'quiet') {
+            end = value;
+            break;
+          }
           if (got.length === 0) from = this.now();
           got.push(Number(value));
           last = this.now();
@@ -452,17 +465,36 @@ export class CardLab {
       await ticking;
       if (failed) throw failed;
       const first = [...new Set(got)];
+      const missing = Array.from({length: 10}, (_, i) => i + 1).filter((n) => !first.includes(n));
+      const tapped = await this.pause(card, round, missing);
       rounds.push({
         arrived: first.length,
-        missing: Array.from({length: 10}, (_, i) => i + 1).filter((n) => !first.includes(n)),
+        missing,
         repeated: got.length - first.length,
         outOfOrder: first.filter((n, i) => i > 0 && n < first[i - 1]!).length,
         seconds,
         edits,
+        end,
+        ...(missing.length ? {tapped} : {}),
       });
       this.o.log(`  round ${round}: ${JSON.stringify(rounds.at(-1))}`);
     }
     return rounds;
+  }
+
+  /**
+   * Between two rounds, on the card: a ✅ pressed a moment too late lands on the last row here, where it does no harm.
+   * When taps never arrived, the owner says whether they were made.
+   */
+  private pause(card: number, round: number, missing: number[]): Promise<string> {
+    const text = `Round ${round}: ${10 - missing.length}/10 arrived.`;
+    if (!missing.length) return this.ask(card, text, [[['▶️ Go on', 'go on']]]);
+    const them = missing.length > 1 ? 'them' : 'it';
+    return this.ask(card, `${text}\n\n${missing.join(', ')} did not. Did you tap ${them}?`, [
+      [[`I tapped ${them}`, 'tapped']],
+      [["I didn't", 'not tapped']],
+      [['Not sure', 'not sure']],
+    ]);
   }
 
   private async ask(id: number, text: string, rows: Row[]): Promise<string> {
@@ -489,6 +521,7 @@ export class CardLab {
       async (round) => {
         if (card) await this.edit(card, text(round), TEN);
         else card = await this.send(text(round), TEN);
+        return card;
       },
       async (round, count) => {
         said.push(talkLine(said.length));
@@ -600,7 +633,7 @@ export class CardLab {
     return {deleted: `${deleted} of 3`, ms: took, feels};
   }
 
-  /** Scene 6: the card itself is edited every second while the owner taps, harder than a game's six ticks. */
+  /** Scene 6: the card itself is edited every second for as long as the owner taps; a game does it six times. */
   private async countdown(): Promise<unknown> {
     const clock = [10, 5, 4, 3, 2, 1];
     let at = 0;
@@ -618,6 +651,7 @@ export class CardLab {
         at = 0;
         if (card) await this.edit(card, text(round), TEN);
         else card = await this.send(text(round), TEN);
+        return card;
       },
       async (round, count) => {
         at += 1;
@@ -681,6 +715,43 @@ function botApi(token: string): Call {
   };
 }
 
+/** Polls for the lab until the owner is finished. Rejects when nobody can poll: a bad token, another poller. */
+export async function serve(
+  call: Call,
+  lab: Pick<CardLab, 'run' | 'feed'>,
+  log: (line: string) => void,
+): Promise<void> {
+  let offset = 0;
+  let finished = false;
+  const poll = async (): Promise<void> => {
+    while (!finished) {
+      try {
+        const updates = (await call('getUpdates', {
+          offset,
+          timeout: 25,
+          allowed_updates: ['message', 'callback_query'],
+        })) as Update[];
+        for (const u of updates) {
+          offset = u.update_id + 1;
+          lab.feed(u);
+        }
+      } catch (err) {
+        // The last call below ends this one with a 409: no other process.
+        if (finished) return;
+        const code = err instanceof ApiError ? err.code : -1;
+        if (code === 409) throw new Error('another process is polling this token');
+        if (code === 401) throw new Error('Telegram refused the token');
+        log(`polling: ${err instanceof Error ? err.message : 'failed'}; again in 2 s`);
+        await new Promise((r) => setTimeout(r, 2_000));
+      }
+    }
+  };
+  await Promise.race([lab.run(), poll()]);
+  finished = true;
+  // Confirm what was read, so the dev bot doesn't get the lab's last presses. Ends the open poll as well.
+  await call('getUpdates', {offset, timeout: 0}).catch(() => {});
+}
+
 async function main(): Promise<void> {
   const env = loadEnvFile();
   const config = loadConfig({root: env.root});
@@ -719,35 +790,8 @@ async function main(): Promise<void> {
   });
   log(`card lab on @${me.username}: send /lab from the owner's account. Results: ${file}`);
 
-  let polling = true;
-  let offset = 0;
-  const poll = (async () => {
-    while (polling) {
-      try {
-        const updates = (await call('getUpdates', {
-          offset,
-          timeout: 25,
-          allowed_updates: ['message', 'callback_query'],
-        })) as Update[];
-        for (const u of updates) {
-          offset = u.update_id + 1;
-          lab.feed(u);
-        }
-      } catch (err) {
-        const code = err instanceof ApiError ? err.code : -1;
-        if (code === 409) return refuse('another process is polling this token');
-        if (code === 401) return refuse('Telegram refused the token');
-        log(`polling: ${err instanceof Error ? err.message : 'failed'}; again in 2 s`);
-        await new Promise((r) => setTimeout(r, 2_000));
-      }
-    }
-  })();
-  await lab.run();
-  polling = false;
+  await serve(call, lab, log);
   log('card lab: finished');
-  // Confirm what was read, so the dev bot doesn't get the lab's last presses. Ends the open poll as well.
-  await call('getUpdates', {offset, timeout: 0}).catch(() => {});
-  void poll;
   process.exit(0);
 }
 
