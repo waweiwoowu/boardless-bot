@@ -54,7 +54,7 @@ wall-clock time or randomness, or the transcripts flake.
 | `spy-6p` | 誰是臥底 at six in person: the category stepper, 🔮, a civilian out, a PK tied twice, the spy caught in a PK, 👍 (P6a) |
 | `spy-6p-online` | online: descriptions typed and relayed, one refused for its word, the vote's table talk |
 | `spy-6p-online-ai` | online with four AI players (N6b): seated from 🤖 AI 玩家, their descriptions and votes, table talk as their news, `/admin`'s results by role |
-| `change-game-6p-online-ai` | 🎮 換遊戲: the same table online with four AI players plays 誰是臥底 to its end, then 狼人殺 and 阿瓦隆, each ended early, and goes back to 誰是臥底 with its host's rules (0.3.0's U1) |
+| `change-game-6p-online-ai` | 🎮 換遊戲: the same table online with four AI players plays 誰是臥底 to its end, then 狼人殺 and 阿瓦隆, each ended early, goes back to 誰是臥底 with its host's rules, and answers `/new` both ways (0.3.0's U1) |
 | `toy-3p`, `toy-fakes` | the dev-only toy game: the framework, a restart mid-round, fake players |
 
 `werewolf-9p` and `werewolf-12p-online` turn P5's sheriff and self-destruct off in ⚙️, so they stay the core game.

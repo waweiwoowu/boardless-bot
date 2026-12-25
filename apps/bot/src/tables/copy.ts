@@ -23,6 +23,11 @@ export function duration(seconds: number, lang: Lang): string {
 export function tableCopy(lang: Lang) {
   const t = pick(lang);
   const seatNo = (seat: number): string => t(`${seat} 號`, `#${seat}`);
+  /** What a change of game (🎮) keeps — `ai`: AI players too. */
+  const keeps = (ai: boolean): string =>
+    ai
+      ? t('桌號、座位和 AI 都留著。', 'The code, the seats and the AI players stay.')
+      : t('桌號和座位都留著。', 'The code and the seats stay.');
   return {
     seatNo,
     /** "3 號 小王" / "#3 Amy". */
@@ -144,12 +149,24 @@ export function tableCopy(lang: Lang) {
     clearSettingButton: () => t('🗑️ 不用了', '🗑️ Clear it'),
 
     // --- 🎮 換遊戲: the table plays another game (20261225's 04 §1) --------------------------------------------
-    /** The host's 🎮 page: what stays — `ai`: AI players too — then a button per game. */
+    /** The host's 🎮 page: what stays, then a button per game. */
     changeGameMenu: (ai: boolean) =>
-      t('🎮 換成哪個遊戲？\n', '🎮 Which game instead?\n') +
-      (ai
-        ? t('桌號、座位和 AI 都留著。', 'The code, the seats and the AI players stay.')
-        : t('桌號和座位都留著。', 'The code and the seats stay.')),
+      t('🎮 換成哪個遊戲？\n', '🎮 Which game instead?\n') + keeps(ai),
+    /** `/new` by the host of an open table: which way? `game`: what it plays now, with its icon. */
+    ownTable: (code: string, game: string, ai: boolean) =>
+      t(
+        `🎮 你的牌桌 ${code} 還開著（${game}）。要換遊戲嗎？\n`,
+        `🎮 Your table ${code} is still open (${game}). Change its game?\n`,
+      ) + keeps(ai),
+    /** …and when it can't change to the game asked for: it plays that one already, or there is no other. */
+    ownTableSame: (code: string, game: string) =>
+      t(
+        `🎮 你的牌桌 ${code} 還開著（${game}）。要結束它、另開一桌嗎？所有人都會離開。`,
+        `🎮 Your table ${code} is still open (${game}). Close it and open another? Everyone leaves it.`,
+      ),
+    changeToButton: (icon: string, game: string) =>
+      t(`${icon} 換成${game}`, `${icon} Change to ${game}`),
+    closeAndNewButton: () => t('🏁 結束這桌，另開一桌', '🏁 Close it, open another'),
     /** The toast of a change, `game` with its icon. */
     gameNow: (game: string) => t(`🎮 這桌現在玩 ${game}`, `🎮 This table now plays ${game}`),
     /** More people sit than the new game takes: the card says it, and ▶️ waits until it fits. */

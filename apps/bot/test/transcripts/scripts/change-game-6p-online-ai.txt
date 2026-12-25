@@ -3,7 +3,8 @@
 # by 小明: everyone's card is edited in place, without a sound, and says whose the last result is. The AI players keep
 # their seats and names; the new game's player of the same name takes over (the log: spy.steady, werewolf.steady,
 # avalon.steady). 誰是臥底 is played to its end — the course of spy-6p-online-ai: the same seed — and the other two are ended
-# early, so at the last change 誰是臥底's own rules come back: 難度 簡單, which 小明 chose before the first game.
+# early, so at the last change 誰是臥底's own rules come back: 難度 簡單, which 小明 chose before the first game. Then /new,
+# typed by a host whose table is open: a question instead of a refusal.
 :ai steady
 :new 誰是臥底 2
 :tap 設定
@@ -72,3 +73,9 @@
 :edits on
 :tap 換遊戲
 :tap 誰是臥底
+# /new with a game's name: this table changes to it, and 小明's card comes again at the bottom, where they typed.
+/new 狼人殺
+:tap 換成狼人殺
+# /new alone, and the other answer: the table closes for everyone, and the games to open a new one with come.
+/new
+:tap 結束這桌

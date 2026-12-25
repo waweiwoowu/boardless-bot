@@ -1,10 +1,11 @@
-import type {GameDef, Lang, Mode} from '@boardless/engine';
+import type {GameDef, Lang, Mode, UiButton} from '@boardless/engine';
 import type {Answer, Caller} from '../app/caller.js';
 import {nameless} from '../runtime/context.js';
 import type {SeatRow} from '../store/seats.js';
 import type {TableRow} from '../store/tables.js';
+import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
-import type {LobbyChange} from './lobby.js';
+import {fitted, type LobbyChange} from './lobby.js';
 import {carrySettings} from './menus.js';
 import type {TableServiceOptions} from './service.js';
 import type {TableParts} from './shared.js';
@@ -56,16 +57,57 @@ export class GameChange {
   card(table: TableRow, seats: readonly SeatRow[], lang: Lang): LobbyChange | undefined {
     const games = this.others(table);
     if (games.length === 0) return undefined;
-    const ai = seats.filter((s) => s.kind === 'ai');
-    const plays = (g: GameDef) => ai.every((s) => this.rt.aiLobby.counterpart(g, s) !== undefined);
     return {
       games: games.map((g) => ({id: g.module.id, label: gameLabel(g, lang)})),
-      ai: ai.length > 0 && games.some(plays),
+      ai: this.keepsAi(seats, games),
     };
   }
 
-  /** Change the table's game, between games: the caller has checked that it is the host's press. */
-  to(caller: Caller, table: TableRow, game: GameDef): Answer {
+  /** Whether AI players sit here and one of these games at least has a player to take over from each. */
+  private keepsAi(seats: readonly SeatRow[], games: readonly GameDef[]): boolean {
+    const ai = seats.filter((s) => s.kind === 'ai');
+    const plays = (g: GameDef) => ai.every((s) => this.rt.aiLobby.counterpart(g, s) !== undefined);
+    return ai.length > 0 && games.some(plays);
+  }
+
+  /**
+   * `/new` by the host of a table that is open, between games: another game here (`qg_<game>`), or this table closed and
+   * another opened (`qn`; `qn_<game>` for the game they named)? With a game named, only that one is offered. A question
+   * like the others: the table service answers it by state, and it goes.
+   */
+  ask(caller: Caller, table: TableRow, named?: GameDef): void {
+    const {lang} = caller;
+    const copy = tableCopy(lang);
+    const here = this.o.games.get(table.game_type);
+    const now = here ? gameLabel(here, lang) : table.game_type;
+    const games = this.others(table).filter((g) => named === undefined || g === named);
+    const button = (label: string, arg: string, style?: UiButton['style']): UiButton => ({
+      label,
+      data: encodeCallback({ns: 'h', code: table.code, step: table.step, arg}),
+      ...(style ? {style} : {}),
+    });
+    this.o.outbox.send(caller.user.telegram_id, {
+      text: games.length
+        ? copy.ownTable(table.code, now, this.keepsAi(this.o.store.seats.list(table.id), games))
+        : copy.ownTableSame(table.code, now),
+      buttons: [
+        ...fitted(
+          games.map((g) =>
+            button(copy.changeToButton(g.ui.icon, g.ui.name(lang)), `qg_${g.module.id}`),
+          ),
+        ),
+        [button(copy.closeAndNewButton(), named ? `qn_${named.module.id}` : 'qn', 'danger')],
+        [button(copy.cancelButton(), 'no')],
+      ],
+    });
+  }
+
+  /**
+   * Change the table's game, between games: the caller has checked that it is the host's press. `fresh`: asked for away
+   * from the card (`/new`'s question), so the host's card comes again at the bottom, past the last game's result if the
+   * host is still on it.
+   */
+  to(caller: Caller, table: TableRow, game: GameDef, opts: {fresh?: boolean} = {}): Answer {
     const copy = tableCopy(caller.lang);
     const {store} = this.o;
     const {id} = game.module;
@@ -116,7 +158,12 @@ export class GameChange {
     this.rt.menus.dropMenus(table.id);
     this.rt.menus.forgetUntimed(table.id);
     this.rt.menus.forgetTyping(hostId);
-    this.rt.service.refreshLobby(table.id);
+    this.rt.service.refreshLobby(table.id, opts.fresh ? {fresh: hostId} : {});
+    if (opts.fresh && this.o.runner.outroHeld(table.id, hostId)) {
+      // Their review comes first, as its two ▶️ would bring it; then the card.
+      this.o.runner.outroReady(table.id, hostId, 'result');
+      this.o.runner.outroReady(table.id, hostId, 'review');
+    }
     return done;
   }
 

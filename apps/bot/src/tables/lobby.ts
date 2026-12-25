@@ -543,7 +543,7 @@ const HALF_ROW = 20;
  * Buttons two to a row while every label fits half a row, else one a row — all of them, so the menu stays even
  * (the owner's live check, 2026-10-05: Werewolf's house rules were cut to 「解藥用完後看刀口：…」).
  */
-function fitted(buttons: UiButton[]): UiButton[][] {
+export function fitted(buttons: UiButton[]): UiButton[][] {
   return buttons.every((b) => labelWidth(b.label) <= HALF_ROW)
     ? pairs(buttons)
     : buttons.map((b) => [b]);

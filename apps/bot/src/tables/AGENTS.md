@@ -102,6 +102,11 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   game.
 - **What the host was in the middle of goes with the old game:** the open menus, the timers' values from before 不限時
   (the games share their timers' names) and a typed setting's wait. Check: the same file, leave behind.
+- **`/new` by the host of an open table, between games, asks instead of refusing** (`ask`; an old picker's button too):
+  another game here (`qg_<game>`), or this table closed and another opened (`qn`, `qn_<game>`). With a game named, only
+  that one is offered. After a change from here the host's card comes again at the bottom, past the last result if they
+  are still on it (`to`'s `fresh`). In maintenance the table isn't closed, since no other could open. A guest, or a host
+  mid-game, is told where they sit, as before. Check: the same file, /new by the host of an open table.
 
 ### Questions
 
@@ -110,7 +115,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   into it (`runner.askEnd`, `ending` by game and chat, ✅ `endyes`, 取消 `endno`) — both answered by state; the typed
   `/close` and `/end` still ask in a message. Why: a question sent as a new message under a card at the top of the
   chat went unseen, and 🏁 was pressed five times.
-- **A question is answered by state, not by step** — leaving mid-game, ending the game, closing the table — and so are
+- **A question is answered by state, not by step** — leaving mid-game, ending the game, closing the table, `/new` at
+  the host's own table — and so are
   📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at the table, and ▶️ on a new game's role card
   (`h:…:ready`). The exception is ⏭️'s question (`skipok`): it is about this phase, so it carries the step. Check:
   `tables.test.ts`, asks first during a game. Why: a game's phase may move on while the player reads the question,
@@ -153,10 +159,8 @@ None of its own; the bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
 ## Tests
 
-`tables.test.ts` (the lobby, joining, leaving, the host's powers, public tables), `change-game.test.ts` (🎮),
-`relay.test.ts` (table talk),
-`ai-lobby.test.ts` (the 🤖 menu), and the
-games' tables through the core in `avalon.test.ts`, `werewolf.test.ts`, `spy.test.ts` and `spy-themes.test.ts`; how to
+`tables.test.ts` (the lobby, joining, leaving, the host's powers, public tables), `change-game.test.ts` (🎮, and `/new`
+at the host's own table), `relay.test.ts` (table talk), `ai-lobby.test.ts` (the 🤖 menu), and the games' tables through the core in `avalon.test.ts`, `werewolf.test.ts`, `spy.test.ts` and `spy-themes.test.ts`; how to
 run them: [the bot's Tests](../../AGENTS.md#tests).
 
 ## Read more

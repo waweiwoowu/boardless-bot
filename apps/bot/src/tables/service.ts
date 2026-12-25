@@ -148,20 +148,29 @@ export class TableService {
     return true;
   }
 
-  /** `/new [game]`: a game picker without a name; otherwise a new lobby with the caller as host. */
+  /**
+   * `/new [game]`: a game picker without a name; otherwise a new lobby with the caller as host. The host of an open table
+   * is asked instead, between games: another game at that table, or that one closed and another opened (20261225's
+   * 04 §1). One table per user holds either way.
+   */
   newTable(caller: Caller, name?: string): void {
     const copy = tableCopy(caller.lang);
     const seated = this.rt.seated(caller.user);
-    if (seated) return this.rt.reply(caller, copy.alreadySeated(seated.table.code));
+    if (seated && !this.hostsBetweenGames(caller, seated)) {
+      return this.rt.reply(caller, copy.alreadySeated(seated.table.code));
+    }
     if (this.paused) return this.rt.reply(caller, copy.maintenance());
     if (this.o.games.list().length === 0) return this.rt.reply(caller, copy.noGames());
-    if (!name) return this.rt.menus.picker(caller);
-    const game = this.o.games.resolve(name);
-    if (!game) {
-      this.rt.reply(caller, copy.unknownGame(name));
-      return this.rt.menus.picker(caller);
-    }
+    const game = name ? this.o.games.resolve(name) : undefined;
+    if (name && !game) this.rt.reply(caller, copy.unknownGame(name));
+    if (seated) return this.rt.change.ask(caller, seated.table, game);
+    if (!game) return this.rt.menus.picker(caller);
     this.create(caller, game);
+  }
+
+  /** Whether this is the host's own table with no game on: they may change its game, or close it for another. */
+  private hostsBetweenGames(caller: Caller, {table}: Seated): boolean {
+    return this.rt.isHost(caller, table) && table.status !== 'playing';
   }
 
   /** `/join <code>`, a bare code, or a deep link's `join_<code>`; `/join` alone lists the public tables. */
@@ -395,6 +404,11 @@ export class TableService {
       const game = this.o.games.get(cb.arg);
       if (!game) return expired;
       const seated = this.rt.seated(caller.user);
+      if (seated && this.hostsBetweenGames(caller, seated)) {
+        // A picker from before this table: `/new` with that game.
+        this.newTable(caller, game.module.id);
+        return {};
+      }
       if (seated) return {text: copy.alreadySeated(seated.table.code), alert: true};
       if (messageId !== undefined) {
         this.o.outbox.edit(caller.user.telegram_id, messageId, {
@@ -487,6 +501,25 @@ export class TableService {
       return this.o.runner.removeSeat(table.id, Number(out[2]), this.rt.now()).ok
         ? settle()
         : settle(expired.text);
+    }
+    // `/new`'s question at the host's own table (20261225's 04 §1): `qg_<game>` changes its game, `qn` or `qn_<game>`
+    // closes it and opens another. A refusal leaves the question where it is.
+    const asked = /^q(g|n)(?:_(.+))?$/.exec(cb.arg);
+    if (asked) {
+      if (!this.rt.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
+      if (table.status === 'playing') return {text: copy.notInLobby(), alert: true};
+      const game = asked[2] === undefined ? undefined : this.o.games.get(asked[2]);
+      if (asked[1] === 'g') {
+        if (!game) return expired;
+        const answer = this.rt.change.to(caller, table, game, {fresh: true});
+        return answer.alert ? answer : settle(answer.text);
+      }
+      // Never close a table for one that can't be opened.
+      if (this.paused) return {text: copy.maintenance(), alert: true};
+      settle();
+      this.close(table, 'host_closed');
+      this.newTable(caller, game?.module.id);
+      return {};
     }
     // ⏭️'s question is about the phase it was asked in: once that has moved on, the question goes, with the popup.
     if (cb.step !== table.step) return cb.arg === 'skipok' ? settle(expired.text) : expired;
