@@ -1,13 +1,13 @@
 # 阿瓦隆 with five people around one table (Amy and Ken on English phones). The roles the fixed seed deals:
 # 1 Morgana, 2 Merlin, 3 Servant, 4 Percival, 5 Assassin; 3 leads first. On the way: the lobby's roles line, the
-# role cards with what each role knows, a team picked by taps and one typed (with a typo first), votes by button and
+# role cards with what each role knows, the one card each plays on (0.3.0's U4), a team picked by taps and one typed (with a typo first), votes by button and
 # by typing, a changed vote, the identical quest prompt and a good player's refused Fail, two rejections in a row,
 # /role, the bot restarting mid-vote, then three successes, the Assassin changing their mind, the miss,
 # the review with the vote track, and 📜 on the post-game card.
 /new 阿瓦隆
 :join 1000 4
 :tap 開始
-# Each chat opens with its role card alone: 小明 goes on with ▶️, the other four get their boards after 20 s.
+# Each chat opens with its role card alone: 小明 goes on with ▶️, the other four get their cards after 20 s.
 :tap 看好了
 :wait 20
 # Round 1: 3 小王 leads and taps two seats.
@@ -107,7 +107,7 @@ y
 :tap 成功
 :as 3
 :tap 成功
-# Round 4: 3 小王 leads; the third success calls the Assassin.
+# Round 4: 3 小王 leads; the third success calls the Assassin: everyone's card comes again, and only Ken's has buttons.
 :as 3
 2 3 4
 :tap 確認

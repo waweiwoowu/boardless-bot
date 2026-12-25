@@ -2,7 +2,7 @@ import type {GameDef} from '@boardless/engine';
 import {avalonGame} from '@boardless/game-avalon';
 import {describe, expect, it} from 'vitest';
 import {messages} from '../src/copy/i18n.js';
-import {PEOPLE, world} from './helpers/world.js';
+import {PEOPLE, world, type Person} from './helpers/world.js';
 
 /**
  * `/lang` (03 §11): a user picks 繁體中文 or English over their Telegram client's language, or follows it again. The
@@ -62,7 +62,7 @@ describe('/lang', () => {
     expect(huaCalls()).toBe(before);
   });
 
-  it('redraws the board and the open prompt in the new language during a game', async () => {
+  it('redraws the card, its question included, in the new language during a game', async () => {
     const w = world({codes: ['4821'], games});
     await w.say(ming, '/new 阿瓦隆');
     for (const p of [hua, wang, amy, ken]) await w.say(p, '/join 4821');
@@ -70,12 +70,14 @@ describe('/lang', () => {
     await w.tap(ming, '首任隊長'); // seat 1 leads
     await w.say(ming, '/go');
     await w.say(ming, '/lang en');
-    expect(w.pinned(ming)[0]).toMatch(/^🏰 Avalon｜table 4821\n/);
-    expect(w.texts(ming).find((t) => t.startsWith('👑 You lead round 1'))).toBeDefined();
+    const cardOf = (p: Person) => w.transport.last(p.id)!.message;
+    expect(cardOf(ming).text).toMatch(/^👑 You lead: pick 2｜/);
+    const labels = () => w.buttonsOf(w.transport.last(ming.id)!).map((b) => b.label);
+    expect(labels().slice(-4)).toEqual(['✅ Confirm (0/2)', '👁 Role', '📜 Record', '⋯']);
     // The table goes on, and later messages to this player are in English too.
     await w.say(ming, '1 2');
     await w.tap(ming, 'Confirm');
-    expect(w.last(ming)).toMatch(/^🗳️ Round 1 · proposal 1/);
-    expect(w.last(hua)).toMatch(/^🗳️ 第 1 輪・第 1 次提案/);
+    expect(cardOf(ming).text).toMatch(/^🗳️ Send this team\?/);
+    expect(cardOf(hua).text).toMatch(/^🗳️ 投票：這隊出任務嗎？/);
   });
 });

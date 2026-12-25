@@ -60,9 +60,10 @@
 :tap 看好了
 # The AI players vote on 小明's team: 阿瓦隆's own player answers now.
 :tap 5 阿華
-:tap 6 小明
+:tap 6 你
 :tap 確認隊伍
 :wait 10
+:tap ⋯
 :tap 結束本局
 :tap 確定結束
 :edits on

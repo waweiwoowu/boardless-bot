@@ -1,8 +1,8 @@
 # 阿瓦隆 at ten seats: the owner and nine fake players (/dev fake), with the first lead on seat 1. The ten-player
 # setup has Mordred and Oberon; the fixed seed makes the owner Mordred, partnered with 7 and 9 (Oberon, seat 2, is
 # not on the list). The owner types the first team, plays a Fail, rejects and approves teams while the fakes play
-# their turns; :views shows all ten boards (the same layout for every role), and the third failed quest wins for
-# evil. Edits print one line each until the end, where the final boards show every role.
+# their turns; :views shows all ten boards, which only an AI seat reads now (the same layout for every role), and the
+# third failed quest wins for evil. Edits print one line each until the end.
 /new 阿瓦隆
 /dev fake 9
 :tap 設定

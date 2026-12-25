@@ -9,7 +9,6 @@ import {afterEach, describe, expect, it} from 'vitest';
 import type {BotConfig} from '../src/config.js';
 import {buildCore, type Core} from '../src/app/core.js';
 import {ManualScheduler} from '../src/runtime/scheduler.js';
-import {tableCopy} from '../src/tables/copy.js';
 import {startButtons} from '../src/tables/entry.js';
 import {maskedTap, wireBot} from '../src/telegram/bot.js';
 import {messages} from '../src/copy/i18n.js';
@@ -587,15 +586,19 @@ describe('Avalon through Telegram (P2)', () => {
       .sent()
       .filter((s) => s.chat_id === OWNER.id)
       .at(-1)!;
-    expect(prompt.text).toMatch(/^👑 你是第 1 輪隊長：請選 3 人出任務/);
-    expect(prompt.reply_markup!.inline_keyboard.map((row) => row.length)).toEqual([3, 3, 2, 1]);
-    // Typed seat numbers become the draft; the prompt is edited, and a quiet line says what to do.
-    await t.send(textUpdate('1 3 4', OWNER));
+    expect(prompt.text).toMatch(/^👑 你是隊長：選 3 人出任務｜第 1 輪/);
+    expect(prompt.reply_markup!.inline_keyboard.map((row) => row.length)).toEqual([
+      2, 2, 2, 2, 1, 3,
+    ]);
+    // Typed seat numbers become the draft: the card is edited, and what was typed goes.
+    const typed = textUpdate('1 3 4', OWNER);
+    const sent = t.calls('sendMessage').length;
+    await t.send(typed);
     expect(t.logs).toContain(`[bot] ${OWNER.id} -> (text at a playing table)`);
-    expect(t.sent().at(-1)).toMatchObject({
+    expect(t.calls('sendMessage')).toHaveLength(sent);
+    expect(t.calls('deleteMessage')).toContainEqual({
       chat_id: OWNER.id,
-      text: `✅ 已選 1、3、4 號：按「✅ 確認隊伍」送出\n${tableCopy('zh').tableHint()}`,
-      disable_notification: true,
+      message_id: typed.message!.message_id,
     });
     const confirm = button(t, OWNER.id, '確認隊伍（3/3）');
     expect(confirm).toMatch(/^t:4821:\d+:ok$/);
@@ -617,10 +620,7 @@ describe('Avalon through Telegram (P2)', () => {
     expect(
       t
         .sent()
-        .some(
-          (s) =>
-            s.chat_id === OWNER.id && s.text.startsWith('📊 上次投票結果\n第 1 輪・第 1 次提案：'),
-        ),
+        .some((s) => s.chat_id === OWNER.id && /^(⚔️|👑|🗳️)[^]*\n👍 [\d、]+　👎 /u.test(s.text)),
     ).toBe(true);
     // A stale confirm, pressed again after the vote opened, is refused.
     answered = t.calls('answerCallbackQuery').length;
