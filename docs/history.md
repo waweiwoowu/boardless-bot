@@ -483,6 +483,11 @@ An easier chat, asked for by the owner the day `v0.2.0` came out
   stay, and the rules are the ones the host last finished that game with; `/new` at the host's own table asks instead of
   refusing. Checked without a phone: one person and five AI players, two of them on the local LLMs, played 誰是臥底, 狼人殺
   and 阿瓦隆 at one table, 161 requests to the AI service and no turn by the fallback.
+- **U2, short menus** (`feat/short-lobby`): every menu fits a phone's screen, where a lobby took up to 1.4 and ⚙️ up to 1.8;
+  `/start` and `/help` have buttons; 🤖 補到 N 人 fills the seats in one tap; a new table starts with the host's last rules, online
+  or in person as last time; and the host's phone buzzes once while friends join. An online game with AI players starts in 5
+  taps, where it took a typed command and 13 to 16. Checked without a phone: the taps counted on a simulated one, and a test that
+  presses its way through every page and measures it.
 
 ## The test count
 
@@ -515,4 +520,5 @@ the logs' fix (the service's 3, the bot's 6); **1,235** with `werewolf.steady` i
 files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one each), as tagged
 `v0.2.0-alpha.5`; **1,332** in 84 with the AI players that say they are AI (`honest` 49 in a new file, `werewolf-llm` 5,
 `spy-llm` 3), as released in `v0.2.0`; **1,362** in 85 with 🎮 換遊戲 (0.3.0's U1: `change-game` 27 in a new file,
-`store-tables` 2, and the fourteenth transcript).
+`store-tables` 2, and the fourteenth transcript); **1,406** in 87 with short menus (0.3.0's U2: `menus` 24 and `entry` 11 in
+two new files, `ai-lobby` and `tables` 3 each, `change-game` 2, `dev` one).
