@@ -40,6 +40,15 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
 
 ### Changed
 
+- **誰是臥底 is played on one message, always the last one in the chat** (`feat/card-spy`, U3 of that plan): who speaks,
+  what everyone said, the last vote, whom the game waits for, until when, and your buttons, where there were a pinned board,
+  a section for the round and a message per question. 👁 身分, 📜 紀錄 and ⋯ (the rules, 🚪, and the host's 🔔, ⏭️ and 🏁) are on
+  it, and what those ask, they ask on it. While a question is open, no button moves because of what somebody else does.
+  A new question buzzes; online, if you tapped or typed in the last 30 seconds, the card turns into it without a buzz.
+  阿瓦隆 and 狼人殺 are as before.
+- **At a 誰是臥底 table the bot deletes what a player types** (the same branch), so that nothing pushes the card away.
+  Online the talk is one message above the card, a line per thing said; like all table talk it is never stored, and after a
+  restart it starts anew. What the game refuses comes back there with the reason.
 - **The host's phone buzzes once while friends join** (`feat/short-lobby`): when enough are there to start, not at every
   join. Text the bot has no use for brings the table back, instead of an answer that says to use the buttons.
 
