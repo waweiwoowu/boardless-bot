@@ -317,13 +317,18 @@ export class Render {
 
   /**
    * The open prompts of these seats again, at the bottom of their chats (the old ones deleted): new messages, so
-   * they buzz — the host's 🔔 and a deadline's halfway reminder. Returns how many chats got one.
+   * they buzz — the host's 🔔 and a deadline's halfway reminder. On a card everyone's comes again where one phone
+   * alone would tell whom the game waits for. Returns how many of the seats' chats got one.
    */
   sendAgain(live: LiveGame, seats: readonly number[]): number {
     const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
     let reminded = 0;
+    const alike = seats.length > 0 && this.rt.card.on(live) && this.rt.card.alike(live, ctx);
     for (const a of ctx.audience) {
-      if (!seats.includes(a.seat)) continue;
+      if (!seats.includes(a.seat)) {
+        if (alike && !this.rt.intro.held(live, a)) this.rt.card.again(live, ctx, a, true);
+        continue;
+      }
       const open = live.def.module.prompts(live.state, a.seat).filter((p) => isOpen(p));
       if (this.rt.intro.held(live, a)) {
         // Still on its role card: the intro ends for it, and its prompts arrive as new messages anyway.
@@ -503,7 +508,10 @@ export class Render {
       if (this.rt.intro.held(live, a)) {
         // Still on its role card (the intro): what was announced waits for the board; the board, the sections and
         // the prompts are drawn from the state when the intro ends.
-        const notes = ui.announce(prior, after, rc).map((m) => this.withPeek(live, ctx, a, m));
+        const notes = ui
+          .announce(prior, after, rc)
+          .filter((m) => !(onCard && m.onCard))
+          .map((m) => this.withPeek(live, ctx, a, m));
         if (notes.length > 0) this.rt.intro.note(live.game.id, a.chatId, notes);
         continue;
       }
@@ -535,6 +543,7 @@ export class Render {
       if (!onCard) this.sections(live, ctx, a, {view: after, prior, ended: opts.ended});
       const notes = ui
         .announce(prior, after, rc)
+        .filter((m) => !(onCard && m.onCard))
         .map((m) => (opts.ended ? m : this.withPeek(live, ctx, a, m)));
       // S2: the omniscient view only now that the game has an outcome.
       const review =

@@ -36,8 +36,8 @@ export class RoleImages {
 
   /**
    * 🖼 on the role card (`pk:<code>:<step>:img`): the seat's role picture, blurred and protected, at the bottom of the
-   * chat — deleted again after {@link ROLE_IMAGE_MS} (a tapped photo spoiler stays open) or when the game ends. A
-   * second press replaces it. Returns the toast, or undefined for a stale press.
+   * chat (above the card of a game that has one) — deleted again after {@link ROLE_IMAGE_MS} (a tapped photo spoiler
+   * stays open) or when the game ends. A second press replaces it. Returns the toast, or undefined for a stale press.
    */
   roleImage(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     const seated = this.rt.seatOf(user, cb.code);
@@ -70,7 +70,7 @@ export class RoleImages {
         this.o.outbox.remove(slot);
       }, ROLE_IMAGE_MS),
     );
-    return copy.roleImageSent(seconds);
+    return copy.roleImageSent(seconds, this.rt.card.on(live) && !this.rt.intro.held(live, a));
   }
 
   /**
