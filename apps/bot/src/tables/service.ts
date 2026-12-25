@@ -19,6 +19,7 @@ import type {CallbackData} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
 import type {WordPairs} from '../words/pairs.js';
 import {Ratings} from '../words/ratings.js';
+import {GameChange} from './change.js';
 import {tableCopy} from './copy.js';
 import {HostPowers} from './host.js';
 import {lobbyCard, settingsIssues, settingsSummary} from './lobby.js';
@@ -78,8 +79,9 @@ export interface TableServiceOptions {
  *
  * This class is the facade: tables, joins, leaving, the start and its preparation, the end, closing, the sweep, the
  * presses and the runner's hooks. The rest is in its parts (05 §4, N4), built here around one shared context
- * ({@link TableParts}): `menus.ts` (the host's menus and the pickers), `host.ts` (kick, transfer, claim, 🔔, ⏭️),
- * `talk.ts`, `names.ts`, and outside `tables/` `dev/lobby.ts` and `words/ratings.ts`.
+ * ({@link TableParts}): `menus.ts` (the host's menus and the pickers), `change.ts` (🎮: another game at the same
+ * table), `host.ts` (kick, transfer, claim, 🔔, ⏭️), `talk.ts`, `names.ts`, and outside `tables/` `dev/lobby.ts` and
+ * `words/ratings.ts`.
  */
 export class TableService {
   /** Tables whose start waits for its content (6b: a custom theme's batch from the LLMs), in memory. */
@@ -98,6 +100,7 @@ export class TableService {
     this.rt.ratings = new Ratings(this.rt);
     this.rt.host = new HostPowers(this.rt);
     this.rt.menus = new Menus(this.rt);
+    this.rt.change = new GameChange(this.rt);
     this.rt.devLobby = new DevLobby(this.rt);
     this.rt.aiLobby = new AiLobby(this.rt);
     this.code = o.code ?? ((digits) => String(randomInt(10 ** (digits - 1), 10 ** digits)));
@@ -131,6 +134,11 @@ export class TableService {
     return this.paused;
   }
 
+  /** Whether a table's start waits for its content (6b: a custom theme's batch): the game is about to begin. */
+  isPreparing(tableId: number): boolean {
+    return this.preparing.has(tableId);
+  }
+
   /** The owner's /admin end: close a table by its code (its game ends), audited. False when there is none. */
   adminClose(code: string, by: number): boolean {
     const table = this.o.store.tables.openByCode(code);
@@ -140,20 +148,29 @@ export class TableService {
     return true;
   }
 
-  /** `/new [game]`: a game picker without a name; otherwise a new lobby with the caller as host. */
+  /**
+   * `/new [game]`: a game picker without a name; otherwise a new lobby with the caller as host. The host of an open table
+   * is asked instead, between games: another game at that table, or that one closed and another opened (20261225's
+   * 04 §1). One table per user holds either way.
+   */
   newTable(caller: Caller, name?: string): void {
     const copy = tableCopy(caller.lang);
     const seated = this.rt.seated(caller.user);
-    if (seated) return this.rt.reply(caller, copy.alreadySeated(seated.table.code));
+    if (seated && !this.hostsBetweenGames(caller, seated)) {
+      return this.rt.reply(caller, copy.alreadySeated(seated.table.code));
+    }
     if (this.paused) return this.rt.reply(caller, copy.maintenance());
     if (this.o.games.list().length === 0) return this.rt.reply(caller, copy.noGames());
-    if (!name) return this.rt.menus.picker(caller);
-    const game = this.o.games.resolve(name);
-    if (!game) {
-      this.rt.reply(caller, copy.unknownGame(name));
-      return this.rt.menus.picker(caller);
-    }
+    const game = name ? this.o.games.resolve(name) : undefined;
+    if (name && !game) this.rt.reply(caller, copy.unknownGame(name));
+    if (seated) return this.rt.change.ask(caller, seated.table, game);
+    if (!game) return this.rt.menus.picker(caller);
     this.create(caller, game);
+  }
+
+  /** Whether this is the host's own table with no game on: they may change its game, or close it for another. */
+  private hostsBetweenGames(caller: Caller, {table}: Seated): boolean {
+    return this.rt.isHost(caller, table) && table.status !== 'playing';
   }
 
   /** `/join <code>`, a bare code, or a deep link's `join_<code>`; `/join` alone lists the public tables. */
@@ -387,6 +404,11 @@ export class TableService {
       const game = this.o.games.get(cb.arg);
       if (!game) return expired;
       const seated = this.rt.seated(caller.user);
+      if (seated && this.hostsBetweenGames(caller, seated)) {
+        // A picker from before this table: `/new` with that game.
+        this.newTable(caller, game.module.id);
+        return {};
+      }
       if (seated) return {text: copy.alreadySeated(seated.table.code), alert: true};
       if (messageId !== undefined) {
         this.o.outbox.edit(caller.user.telegram_id, messageId, {
@@ -479,6 +501,25 @@ export class TableService {
       return this.o.runner.removeSeat(table.id, Number(out[2]), this.rt.now()).ok
         ? settle()
         : settle(expired.text);
+    }
+    // `/new`'s question at the host's own table (20261225's 04 §1): `qg_<game>` changes its game, `qn` or `qn_<game>`
+    // closes it and opens another. A refusal leaves the question where it is.
+    const asked = /^q(g|n)(?:_(.+))?$/.exec(cb.arg);
+    if (asked) {
+      if (!this.rt.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
+      if (table.status === 'playing') return {text: copy.notInLobby(), alert: true};
+      const game = asked[2] === undefined ? undefined : this.o.games.get(asked[2]);
+      if (asked[1] === 'g') {
+        if (!game) return expired;
+        const answer = this.rt.change.to(caller, table, game, {fresh: true});
+        return answer.alert ? answer : settle(answer.text);
+      }
+      // Never close a table for one that can't be opened.
+      if (this.paused) return {text: copy.maintenance(), alert: true};
+      settle();
+      this.close(table, 'host_closed');
+      this.newTable(caller, game?.module.id);
+      return {};
     }
     // ⏭️'s question is about the phase it was asked in: once that has moved on, the question goes, with the popup.
     if (cb.step !== table.step) return cb.arg === 'skipok' ? settle(expired.text) : expired;
@@ -731,14 +772,15 @@ export class TableService {
     if (!game) return;
     const settings = this.rt.settingsOf(table, game);
     const latest = this.o.store.games.latestOfTable(tableId);
-    const history =
-      table.status === 'finished' && game.ui.history !== undefined && latest !== undefined;
+    // The last game is drawn as the game it was: the table may play another one by now (🎮).
+    const lastDef = latest && this.o.games.get(latest.game_type);
+    const history = table.status === 'finished' && lastDef?.ui.history !== undefined;
     // 誰是臥底's pair of the last game, for whoever played it to rate (07 §5.5).
     const pair =
       table.status === 'finished' && latest?.status === 'finished'
         ? this.o.words?.pairOf(latest.id)
         : undefined;
-    const played = new Set(
+    const raters = new Set(
       pair && latest ? this.o.store.games.players(latest.id).map((p) => p.user_id) : [],
     );
     for (const a of ctx.audience) {
@@ -749,7 +791,10 @@ export class TableService {
       const dev = this.rt.devLobby.devCard(table, game, a.chatId, a.lang);
       // The host's 🤖 menu (N6b): AI players at an online table, the owner's fake players in dev.
       const ai = a.host ? this.rt.aiLobby.card(table, game, a.chatId, a.lang) : undefined;
+      const change = a.host ? this.rt.change.card(table, ctx.seats, a.lang) : undefined;
       const issues = this.rt.aiLobby.issues(table, ctx.seats, a.lang);
+      const notes = this.rt.change.notes(table, game, a.lang);
+      const result = table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined;
       const card = lobbyCard({
         ctx,
         game,
@@ -762,14 +807,19 @@ export class TableService {
         ...(dev ? {dev} : {}),
         ...(ai ? {ai} : {}),
         ...(issues.length ? {issues} : {}),
+        ...(notes.length ? {notes} : {}),
+        ...(change ? {change} : {}),
         ...(this.o.capabilities ? {capabilities: this.o.capabilities} : {}),
         // The start waits for its content (6b: a custom theme's batch): every card says so.
         ...(this.preparing.has(tableId) ? {preparing: true} : {}),
         inviteLink: this.inviteLink(table.code),
-        lastGame: table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined,
+        lastGame:
+          result === undefined
+            ? undefined
+            : {result, ...(lastDef && lastDef !== game ? {name: lastDef.ui.name(a.lang)} : {})},
         history,
         claim: !a.host && hostIdle(ctx.hostSeenAt, this.rt.now()),
-        ...(pair && latest && played.has(a.chatId)
+        ...(pair && latest && raters.has(a.chatId)
           ? {
               rating: {
                 gameId: latest.id,
@@ -1014,6 +1064,7 @@ export class TableService {
     });
     this.rt.menus.dropMenus(table.id);
     this.rt.menus.forgetUntimed(table.id);
+    this.rt.change.forget(table.id);
     this.o.log(`[table] ${table.code} closed: ${reason}`);
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);

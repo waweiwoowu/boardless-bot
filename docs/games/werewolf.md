@@ -17,9 +17,9 @@ the election, counts the votes and announces every result, so nobody sits out to
 
 ## A game, step by step
 
-1. **Open a table:** `/new 狼人殺` (also `/new 狼人`, `wolf`, `werewolves`; or `/new` and tap 🐺 狼人殺). The lobby card
-   shows the roles at its current size, the win condition, the sheriff, and whether the house rules are the standard
-   ones:
+1. **Open a table:** `/new 狼人殺` (also `/new 狼人`, `wolf`, `werewolves`; or `/new` and tap 🐺 狼人殺; at a table that
+   is open already, 🎮 換遊戲). The lobby card shows the roles at its current size, the win condition, the sheriff, and
+   whether the house rules are the standard ones:
    ```
    角色（9 人）：預言家、女巫、獵人、平民×3｜狼人×3
    勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
@@ -175,8 +175,8 @@ the election, counts the votes and announces every result, so nobody sits out to
     (復盤) follows on the press — every role, every night's actions ("🌙 第 1 夜：狼刀 10｜女巫救
     10｜驗 7 = 狼"), each day's election, exile, shots, badge, self-destruct and duel in order, and highlights (the
     seer's finds, the sheriff elected, the sharpest voter, the wolves still standing) — with **▶️ 繼續**, then the
-    post-game card (🔁 再來一局, 📜 本局紀錄). Nothing moves on by itself: each player goes on with their own ▶️, so the
-    table can talk the game over; 👁 on the role card still answers until the next game.
+    post-game card (🔁 再來一局, 🎮 換遊戲, 📜 本局紀錄). Nothing moves on by itself: each player goes on with their own
+    ▶️, so the table can talk the game over; 👁 on the role card still answers until the next game.
 
 ## Settings (⚙️)
 

@@ -38,11 +38,16 @@ describe('/new', () => {
     expect(w.tableOf(amy)?.game_type).toBe('toy');
   });
 
-  it('keeps a player at one table (Q12)', async () => {
+  it('keeps a player at one table (Q12): a guest is told so, the host asked what to do with it', async () => {
     const w = world({codes: ['4821']});
     await w.say(ming, '/new toy');
-    await w.say(ming, '/new toy');
-    expect(w.last(ming)).toBe('你已經在牌桌 4821 了（/table 查看，/leave 離開）。');
+    await w.say(hua, '4821');
+    for (const p of [hua, ming]) await w.say(p, '/new toy');
+    expect(w.last(hua)).toBe('你已經在牌桌 4821 了（/table 查看，/leave 離開）。');
+    // The host's question, and its answers: change-game.test.ts.
+    expect(w.last(ming)).toMatch(/^🎮 你的牌桌 4821 還開著/);
+    for (const p of [hua, ming]) expect(w.tableOf(p)?.code).toBe('4821');
+    expect(w.store.tables.open()).toHaveLength(1);
   });
 
   it('says so when no game is open (an empty registry)', async () => {

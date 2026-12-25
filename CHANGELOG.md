@@ -25,6 +25,11 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
   bot changes. On the owner's iPhone and on Telegram Web the buttons never moved, so the design stays; the iPhone lost no
   tap, and on the web 27 of 30 arrived
   ([the record](.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)).
+- **🎮 換遊戲: another game at the same table** (`feat/change-game`, U1 of that plan). Two taps by the host, in the lobby or
+  after a game; nobody else does anything. The code, the seats, the mode and the AI players stay: the new game's player of
+  the same name plays each AI seat on. The rules are the ones the host last finished that game with. When the new game
+  seats fewer, AI players give way first; people never do, and ▶️ waits until everyone fits. `/new` by a host whose table
+  is open now asks, where it refused: another game here, or this table closed and another opened.
 
 ## [0.2.0] - 2026-12-25
 

@@ -478,6 +478,11 @@ An easier chat, asked for by the owner the day `v0.2.0` came out
   with the talk above it stays. The iPhone lost no tap; on the web 27 of 30 arrived, and whether the others were lost or
   never made isn't known. New from it: the old card is deleted before the new one is sent, and Q8, how a new question
   reaches a player who is looking at the chat.
+- **U1, 🎮 換遊戲** (`feat/change-game`): the host changes the table's game in two taps, in the lobby or after a game, where it
+  took ten actions by seven people, or 14 to 17 alone with AI players. The code, the seats, the mode and the AI players
+  stay, and the rules are the ones the host last finished that game with; `/new` at the host's own table asks instead of
+  refusing. Checked without a phone: one person and five AI players, two of them on the local LLMs, played 誰是臥底, 狼人殺
+  and 阿瓦隆 at one table, 161 requests to the AI service and no turn by the fallback.
 
 ## The test count
 
@@ -509,4 +514,5 @@ the logs' fix (the service's 3, the bot's 6); **1,235** with `werewolf.steady` i
 `v0.2.0-alpha.4`; **1,275** in 83 with N8's 阿瓦隆 (`avalon-llm` 22 and `avalon-rules` 11 in two new
 files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one each), as tagged
 `v0.2.0-alpha.5`; **1,332** in 84 with the AI players that say they are AI (`honest` 49 in a new file, `werewolf-llm` 5,
-`spy-llm` 3), as released in `v0.2.0`.
+`spy-llm` 3), as released in `v0.2.0`; **1,362** in 85 with 🎮 換遊戲 (0.3.0's U1: `change-game` 27 in a new file,
+`store-tables` 2, and the fourteenth transcript).

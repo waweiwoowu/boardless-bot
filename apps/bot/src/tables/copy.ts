@@ -23,6 +23,11 @@ export function duration(seconds: number, lang: Lang): string {
 export function tableCopy(lang: Lang) {
   const t = pick(lang);
   const seatNo = (seat: number): string => t(`${seat} 號`, `#${seat}`);
+  /** What a change of game (🎮) keeps — `ai`: AI players too. */
+  const keeps = (ai: boolean): string =>
+    ai
+      ? t('桌號、座位和 AI 都留著。', 'The code, the seats and the AI players stay.')
+      : t('桌號和座位都留著。', 'The code and the seats stay.');
   return {
     seatNo,
     /** "3 號 小王" / "#3 Amy". */
@@ -52,7 +57,11 @@ export function tableCopy(lang: Lang) {
         '📣 公開牌桌：別人只要輸入 /join 就看得到、點一下就能加入',
         '📣 Public: anyone who sends /join sees this table and can join with a tap',
       ),
-    lastGame: (result: string) => t(`上一局：${result}`, `Last game: ${result}`),
+    /** `game`: the last game's name, once the table has changed to another one (🎮). */
+    lastGame: (result: string, game?: string) =>
+      game === undefined
+        ? t(`上一局：${result}`, `Last game: ${result}`)
+        : t(`上一局（${game}）：${result}`, `Last game (${game}): ${result}`),
     /** 誰是臥底's pair on the post-game card, for those who played it (07 §5.5): rate it. */
     rateLine: (words: string) =>
       t(`🔤 上一局的詞：${words}——好玩嗎？`, `🔤 Last game's words: ${words} — any good?`),
@@ -66,8 +75,8 @@ export function tableCopy(lang: Lang) {
       t(`你是 ${seat} 號。等待房主開始…`, `You are seat #${seat}. Waiting for the host to start…`),
     finishedWaiting: () =>
       t(
-        '等房主決定：再來一局，或結束牌桌。',
-        'Waiting for the host: another game, or close the table.',
+        '等房主決定：再來一局、換遊戲，或結束牌桌。',
+        'Waiting for the host: another round, another game, or close the table.',
       ),
     invite: (code: string) =>
       t(
@@ -96,7 +105,10 @@ export function tableCopy(lang: Lang) {
     resetButton: () => t('↩️ 重來', '↩️ Start over'),
     makeHostButton: () => t('👑 設為房主', '👑 Make host'),
     kickButton: () => t('👢 請離開', '👢 Remove'),
-    historyButton: () => t('📜 本局紀錄', '📜 Game record'),
+    /** `changed`: the table plays another game now (🎮), so "this game" would be the wrong one. */
+    historyButton: (changed = false) =>
+      changed ? t('📜 上一局紀錄', '📜 Last game’s record') : t('📜 本局紀錄', '📜 Game record'),
+    changeGameButton: () => t('🎮 換遊戲', '🎮 Change game'),
 
     // the host's menus, drawn on the host's own lobby card
     settingsMenu: () => t('⚙️ 點一下切換設定：', '⚙️ Tap a setting to change it:'),
@@ -135,6 +147,43 @@ export function tableCopy(lang: Lang) {
         `✅ ${label}: ${value} (the table card is updated)`,
       ),
     clearSettingButton: () => t('🗑️ 不用了', '🗑️ Clear it'),
+
+    // --- 🎮 換遊戲: the table plays another game (20261225's 04 §1) --------------------------------------------
+    /** The host's 🎮 page: what stays, then a button per game. */
+    changeGameMenu: (ai: boolean) =>
+      t('🎮 換成哪個遊戲？\n', '🎮 Which game instead?\n') + keeps(ai),
+    /** `/new` by the host of an open table: which way? `game`: what it plays now, with its icon. */
+    ownTable: (code: string, game: string, ai: boolean) =>
+      t(
+        `🎮 你的牌桌 ${code} 還開著（${game}）。要換遊戲嗎？\n`,
+        `🎮 Your table ${code} is still open (${game}). Change its game?\n`,
+      ) + keeps(ai),
+    /** …and when it can't change to the game asked for: it plays that one already, or there is no other. */
+    ownTableSame: (code: string, game: string) =>
+      t(
+        `🎮 你的牌桌 ${code} 還開著（${game}）。要結束它、另開一桌嗎？所有人都會離開。`,
+        `🎮 Your table ${code} is still open (${game}). Close it and open another? Everyone leaves it.`,
+      ),
+    changeToButton: (icon: string, game: string) =>
+      t(`${icon} 換成${game}`, `${icon} Change to ${game}`),
+    closeAndNewButton: () => t('🏁 結束這桌，另開一桌', '🏁 Close it, open another'),
+    /** The toast of a change, `game` with its icon. */
+    gameNow: (game: string) => t(`🎮 這桌現在玩 ${game}`, `🎮 This table now plays ${game}`),
+    /** More people sit than the new game takes: the card says it, and ▶️ waits until it fits. */
+    tooMany: (count: number, max: number) =>
+      t(`最多 ${max} 人，現在 ${count} 人`, `${max} players at most, ${count} now`),
+    /** On the card after a change: seats without a person that left, since the new game takes fewer. */
+    goneSpare: (names: string, game: string, max: number) =>
+      t(
+        `👋 ${names} 離開了：${game}最多 ${max} 人`,
+        `👋 ${names} left: ${game} seats ${max} at most`,
+      ),
+    /** …or AI players it has no player for. */
+    goneUnplayed: (names: string, game: string) =>
+      t(
+        `👋 ${names} 離開了：${game}現在沒有可以接手的 AI 玩家`,
+        `👋 ${names} left: ${game} has no AI player to take over right now`,
+      ),
 
     // --- start, rematch, end ---------------------------------------------------------------------------------
     /** The start waits for its content (6b: a custom theme's batch from the local LLMs). */

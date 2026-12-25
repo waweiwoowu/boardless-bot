@@ -16,10 +16,11 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 - **One active table per user:** `users.active_table_id` is set and cleared in the same transaction as the seat.
   Check: `tables.test.ts`, keeps a player at one table.
-- **A lobby's step moves on every seat change, and nothing else:** a join, a leave, a kick, an arrangement, fake
-  players, an AI player — not menu navigation, not settings. During a game only the runner moves it; a seat leaving mid-game is
-  marked 🚪 and the step stays. Check: `tables.test.ts`, the step only moves on seat changes. Why: a stale "▶️
-  開始遊戲（5 人）" can't start with six.
+- **A lobby's step moves on every seat change and on a change of game (🎮), and nothing else:** a join, a leave, a
+  kick, an arrangement, fake players, an AI player — not menu navigation, not settings. During a game only the runner
+  moves it; a seat leaving mid-game is marked 🚪 and the step stays. Check: `tables.test.ts`, the step only moves on
+  seat changes; `change-game.test.ts`, makes a button from before the change expire. Why: a stale "▶️ 開始遊戲（5 人）"
+  can't start with six, and a ⚙️ button carries its field's number in the game's own list.
 - **Lobby seats are 1…N without gaps** (`seats.remove` renumbers); during a game they are frozen, and seats that left
   are removed when it ends. Check: `tables.test.ts`, closes the gap.
 - **A seat that leaves mid-game is marked 🚪, and the game is told first:** the runner (`seatLeft`) dispatches the
@@ -35,7 +36,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   `users.last_seen_at`): everyone else's lobby card and board get 👑 接手房主 when drawn (`/table` draws it); a press is
   answered by state (the host still quiet now), moves the host (audited `host_claim`) and tells the table. Check:
   `avalon.test.ts`, take over a host who has been quiet.
-- **Kicks, host transfers, table creation and closing are audited.** Check: `tables.test.ts`, host powers.
+- **Kicks, host transfers, changes of game, table creation and closing are audited.** Check: `tables.test.ts`, host
+  powers; `change-game.test.ts`, takes the host two taps.
 
 ### The host's card and menus
 
@@ -77,6 +79,35 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   card is drawn again. The start's lobby text adds `🎨 主題「…」這局沒出成題，改用一般題庫。` when the theme has no pair
   to deal (`missedTheme`). Check: `spy-themes.test.ts`, a table that changed while the batch was written.
 
+### Another game at the same table (🎮, `change.ts`)
+
+- **The host changes the game between games, in two taps, and nobody else does anything** (20261225's Q3): 🎮 換遊戲 on
+  their card (`mg`) lists the other games (`{kind: 'game'}`: only the question, not the lobby above it), and a game
+  (`to_<id>`, step-checked) changes it. The table and its code, the seats and their order, the host, the mode, the
+  lock and whether it is public stay; everyone's card is edited in place, silent. No 🎮 with one game registered; while
+  a start waits for its words (`isPreparing`) it is told to wait. Check: `change-game.test.ts`, 🎮 換遊戲.
+- **The rules are the host's own from the last time they finished that game** (`games.lastSettings`), at any table they
+  host; the first time, the game's defaults. Last played in the other mode, they come through `carrySettings`, as at a
+  mode switch. **A typed setting comes back only at the table it was typed at.** Check: the same file, the rules after a
+  change of game. Why the last: a custom theme is words a group wrote about itself, and another table may be other
+  people.
+- **People never leave with a change; a seat without a person may.** An AI seat is taken over by the new game's player
+  of its name, keeping its number and its own name, and leaves when the game has none here
+  ([the AI players' guide](../ai/AGENTS.md#the-lobby-lobbyts)); then, while the new game seats fewer, the last ones
+  seated go first (`joined_at`: an online start shuffles the numbers). The card says who left and why (`notes`, in
+  memory, until the step moves). With more people than it seats, the game still changes, the card says so and ▶️ refuses.
+  Check: the same file, a new game that seats fewer; AI players after a change of game.
+- **The last game is drawn as the game it was,** by its own `games.game_type`, never the table's: its name beside the
+  result, its record, 👍/👎 and 👁; ▶️ says 開始遊戲, not 再來一局. Check: the same file, the last game after a change of
+  game.
+- **What the host was in the middle of goes with the old game:** the open menus, the timers' values from before 不限時
+  (the games share their timers' names) and a typed setting's wait. Check: the same file, leave behind.
+- **`/new` by the host of an open table, between games, asks instead of refusing** (`ask`; an old picker's button too):
+  another game here (`qg_<game>`), or this table closed and another opened (`qn`, `qn_<game>`). With a game named, only
+  that one is offered. After a change from here the host's card comes again at the bottom, past the last result if they
+  are still on it (`to`'s `fresh`). In maintenance the table isn't closed, since no other could open. A guest, or a host
+  mid-game, is told where they sit, as before. Check: the same file, /new by the host of an open table.
+
 ### Questions
 
 - **🏁 asks where it was pressed:** 🏁 結束牌桌 on the lobby or post-game card turns the host's own card into the
@@ -84,7 +115,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   into it (`runner.askEnd`, `ending` by game and chat, ✅ `endyes`, 取消 `endno`) — both answered by state; the typed
   `/close` and `/end` still ask in a message. Why: a question sent as a new message under a card at the top of the
   chat went unseen, and 🏁 was pressed five times.
-- **A question is answered by state, not by step** — leaving mid-game, ending the game, closing the table — and so are
+- **A question is answered by state, not by step** — leaving mid-game, ending the game, closing the table, `/new` at
+  the host's own table — and so are
   📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at the table, and ▶️ on a new game's role card
   (`h:…:ready`). The exception is ⏭️'s question (`skipok`): it is about this phase, so it carries the step. Check:
   `tables.test.ts`, asks first during a game. Why: a game's phase may move on while the player reads the question,
@@ -127,9 +159,8 @@ None of its own; the bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
 ## Tests
 
-`tables.test.ts` (the lobby, joining, leaving, the host's powers, public tables), `relay.test.ts` (table talk),
-`ai-lobby.test.ts` (the 🤖 menu), and the
-games' tables through the core in `avalon.test.ts`, `werewolf.test.ts`, `spy.test.ts` and `spy-themes.test.ts`; how to
+`tables.test.ts` (the lobby, joining, leaving, the host's powers, public tables), `change-game.test.ts` (🎮, and `/new`
+at the host's own table), `relay.test.ts` (table talk), `ai-lobby.test.ts` (the 🤖 menu), and the games' tables through the core in `avalon.test.ts`, `werewolf.test.ts`, `spy.test.ts` and `spy-themes.test.ts`; how to
 run them: [the bot's Tests](../../AGENTS.md#tests).
 
 ## Read more

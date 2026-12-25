@@ -110,6 +110,11 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **An AI seat's name is the profile's next one** (`aiName`): its names in order, 🤖 first, the first the table doesn't
   use; when each is taken, the same again with a number. It is never the host (👑 skips it), and leaves as any seat
   does (👥 → 👢). Check: `ai-lobby.test.ts`, an AI seat's name; takes an AI seat away.
+- **When the table changes its game (🎮), the new game's player of the same name takes each AI seat over**
+  (`counterpart`: `spy.steady@2` → `werewolf.steady@1`, the version offered now; `seats.setAiProfile`): the seat's
+  number, its name and when it sat stay. One without a player of that name here leaves, and the card says so
+  ([the tables' guide](../tables/AGENTS.md#another-game-at-the-same-table--changets)); the switch being off changes
+  nothing. Check: `change-game.test.ts`, AI players after a change of game.
 - **AI players are online only** (Q68: they can't hear what is said aloud): no 🤖 at an in-person table, and a table
   switched to 在場 after AI seats sat lists why on its card, and ▶️ refuses. Check: the same `describe`, isn't at an
   in-person table.
@@ -130,7 +135,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 `ai.test.ts` (the runtime's side, asking, the client over HTTP, news and words, whole games through the core),
 `ai-lobby.test.ts` (the 🤖 menu, the profiles' cache, the names), `admin.test.ts` (the switch, the results) and the
-golden transcript `spy-6p-online-ai` (`:ai steady`); how to run them: [the bot's Tests](../../AGENTS.md#tests).
+golden transcripts `spy-6p-online-ai` and `change-game-6p-online-ai` (`:ai steady`); how to run them:
+[the bot's Tests](../../AGENTS.md#tests).
 
 ## Read more
 

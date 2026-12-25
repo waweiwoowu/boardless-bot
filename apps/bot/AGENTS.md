@@ -23,6 +23,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │                 close, the idle sweep, the presses, /role and 📜 (the record)
   │    shared.ts      the shared context the parts get (TableParts): seated, settingsOf, confirm, the shuffle
   │    menus.ts       the host's menus (settings, steppers, typed settings, seats) and the pickers (games, rules, public)
+  │    change.ts      🎮 換遊戲: another game at the same table — the rules it gets, who gives way
   │    host.ts        👢 kick, 👑 transfer and claim, 🔔, ⏭️'s grace     talk.ts   table talk     names.ts  /name, ✏️
   │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
   ├─ runtime/       GameRunner (runner.ts): the facade — start, dispatch, presses, typed moves, the host's controls
@@ -269,7 +270,7 @@ test/<file>.test.ts`.
   memory transport and a `ManualScheduler`, with fixed seeds and codes and an outbox that delivers at once. `say`,
   `tap` (by button label), `pressData`, `settle`, `texts`, `pinned`: a test reads like a player's chat. A second world
   on the same store and transport is the bot after a restart.
-- **The golden transcripts** ([`test/transcripts/`](test/transcripts/README.md), `transcripts.test.ts`): thirteen
+- **The golden transcripts** ([`test/transcripts/`](test/transcripts/README.md), `transcripts.test.ts`): fourteen
   scripts played through the whole core by [`test/helpers/transcript.ts`](test/helpers/transcript.ts) — ten players,
   `:tap`, `:as`, `:wait`, `:restart`, `:ai` (a stub AI service) — each printing every message, edit, pin and log line
   every player got, compared byte for byte with its `.out` file. A change to what any player sees changes one: how to rewrite them is the root's

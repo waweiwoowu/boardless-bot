@@ -93,6 +93,15 @@ export class TableRepo {
     this.set(id, 'mode', mode, now);
   }
 
+  /**
+   * The table plays another game from now on (20261225's 04 §1), under that game's settings: the two change together,
+   * since one game's settings mean nothing to another.
+   */
+  setGame(id: number, gameType: string, settingsJson: string, now: number): void {
+    this.set(id, 'game_type', gameType, now);
+    this.set(id, 'settings_json', settingsJson, now);
+  }
+
   setLocked(id: number, locked: boolean, now: number): void {
     this.set(id, 'locked', locked ? 1 : 0, now);
   }
