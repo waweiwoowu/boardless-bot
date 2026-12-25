@@ -12,8 +12,10 @@
 /new 狼人殺
 :tap 設定
 :tap ⭐ 警長
+:tap 🌙 夜晚
 :tap 夜晚兩段
-:tap 本桌規則
+:tap 返回
+:tap 規則細節
 :tap 狼人自爆
 :tap 返回
 :tap 返回

@@ -59,56 +59,49 @@ export function messages(lang: Lang) {
       description: t('排行榜（一起玩過的人）', 'Leaderboard (people you played with)'),
     },
     {command: 'lang', description: t('語言：繁體中文／English', 'Language: English / 繁體中文')},
-    {command: 'help', description: t('說明', 'Help')},
+    {command: 'help', description: t('怎麼玩', 'How to play')},
   ];
   return {
     // --- /start, /help and the fallbacks ---------------------------------------------------------------------
-    welcome: () =>
+    /** /start: what this is, and how to join; the rest is the buttons under it (20261225's 04 §4). */
+    welcome: (digits: number) =>
       t(
-        '👋 歡迎來到「免帶桌遊」！\n' +
-          '出門忘了帶桌遊也沒關係：用手機就能和朋友開桌玩阿瓦隆、狼人殺、誰是臥底。\n' +
-          '機器人當主持人：發身分、保管每個秘密、自動計票，還會記錄戰績。\n\n' +
-          '• /new 開新牌桌，把桌號告訴朋友\n' +
-          '• /join 桌號（或直接輸入桌號）加入朋友的牌桌\n' +
-          '輸入 /help 看所有指令。',
-        '👋 Welcome to Boardless!\n' +
-          'Forgot the board games? Open a table with your friends right on your phones and play Avalon, ' +
-          "Werewolf and Who's the Spy.\n" +
-          'The bot is the host: it deals the roles, keeps every secret, counts the votes and keeps score.\n\n' +
-          '• /new opens a table; give its code to your friends\n' +
-          "• /join <code> (or just the code) joins a friend's table\n" +
-          'Send /help for every command.',
+        '👋 免帶桌遊\n' +
+          '用手機和朋友玩桌遊，機器人當主持人。\n\n' +
+          `朋友開好桌了？直接打 ${digits} 位數桌號。`,
+        '👋 Boardless\n' +
+          'Board games with friends, on your phones. The bot is the host.\n\n' +
+          `A friend opened a table? Just send its ${digits}-digit code.`,
       ),
+    /** 📖 怎麼玩: /help, and the button of that name. A button per game, for its rules, stands under it. */
     help: () =>
       t(
-        '📖 免帶桌遊・說明\n' +
-          '/new 開新牌桌\n' +
-          '/join 桌號 加入牌桌（也可以直接輸入桌號；只輸入 /join 看公開牌桌）\n' +
-          '/table 目前的牌桌、座位與設定（遊戲中：把看板和按鈕重新排到最下面）\n' +
-          '/leave 離開牌桌\n' +
-          '/role 再看一次我的身分\n' +
-          '/name 設定暱稱\n' +
-          '/rules 遊戲規則\n' +
-          '/stats 我的戰績（/stats 阿瓦隆 看詳細）\n' +
-          '/top 排行榜（和你一起玩過的人）\n' +
-          '/lang 切換語言（繁體中文／English）\n' +
-          '/help 說明\n\n' +
-          '房主的按鈕在牌桌資訊下面：設定、座位、開始遊戲。\n' +
-          '每一局都在你和機器人的私訊裡進行，你的秘密只有你看得到。',
-        '📖 Boardless help\n' +
-          '/new Open a new table\n' +
-          '/join <code> Join a table (or just send the code; /join alone lists public tables)\n' +
-          '/table Your table, seats and settings (in a game: the board and buttons back at the bottom)\n' +
-          '/leave Leave the table\n' +
-          '/role Show my role again\n' +
-          '/name Set your nickname\n' +
-          '/rules Game rules\n' +
-          '/stats My record (/stats avalon for the details)\n' +
-          '/top The leaderboard (people you played with)\n' +
-          '/lang Switch the language (English / 繁體中文)\n' +
-          '/help This help\n\n' +
-          "The host's buttons are under the table card: settings, seats, start.\n" +
-          'Every game runs in your private chat with the bot, so your secrets stay yours.',
+        '📖 怎麼玩\n' +
+          '1. 一個人開桌，把桌號告訴大家。\n' +
+          '2. 其他人直接打桌號加入。\n' +
+          '3. 人到齊，房主按「開始遊戲」。\n' +
+          '身分和秘密只有自己看得到。\n\n' +
+          '⌨️ 也可以打指令\n' +
+          '/new 開新桌　/join 公開牌桌\n' +
+          '/table 牌桌叫回最下面\n' +
+          '/role 我的身分　/leave 離開\n' +
+          '/name 改暱稱　/lang 語言\n' +
+          '/stats 戰績　/top 排行榜\n' +
+          '/rules 規則　/help 這一頁\n\n' +
+          '看規則，點一個遊戲：',
+        '📖 How to play\n' +
+          '1. One of you opens a table and shares its code.\n' +
+          '2. The others just send that code.\n' +
+          '3. When everyone is in, the host starts.\n' +
+          'Your secrets show on your phone only.\n\n' +
+          '⌨️ Commands work too\n' +
+          '/new new table, /join public ones\n' +
+          '/table your table, back at the bottom\n' +
+          '/role my role, /leave leave it\n' +
+          '/name nickname, /lang language\n' +
+          '/stats my record, /top leaderboard\n' +
+          '/rules rules, /help this page\n\n' +
+          'The rules of a game:',
       ),
     unknownCommand: () =>
       t(
@@ -121,22 +114,13 @@ export function messages(lang: Lang) {
         `沒有 /${typed} 這個指令，你是要 /${meant} 嗎？`,
         `There is no /${typed}. Did you mean /${meant}?`,
       ),
-    textFallback: () =>
+    /** Plain text from someone without a table that isn't a code; the start buttons stand under it. */
+    textFallback: (digits: number) =>
       t(
-        '看不懂這句話喔。輸入 /help 看能做什麼，或直接輸入桌號加入牌桌。',
-        "I didn't get that. Send /help to see what I can do, or send a table code to join.",
+        `這句我看不懂。要加入朋友的牌桌，直接打 ${digits} 位數桌號。`,
+        `I didn't get that. To join a friend's table, just send its ${digits}-digit code.`,
       ),
-    /** Plain text at an in-person table that the game doesn't read (at an online table it is relayed: table talk). */
-    textAtTable: () =>
-      t(
-        '請用按鈕操作喔（/table 會把看板和按鈕再傳一次）。',
-        'Use the buttons, please (/table sends the board and the buttons again).',
-      ),
-    nonText: () =>
-      t(
-        '我只看得懂文字和按鈕喔。輸入 /help 看說明。',
-        'I only understand text and buttons. Send /help for help.',
-      ),
+    nonText: () => t('我只看得懂文字和按鈕喔。', 'I only understand text and buttons.'),
     /** A popup (≤ 200 characters) for a button press the bot can't act on. */
     buttonExpired: () => t('這個按鈕已過期', 'This button has expired.'),
 

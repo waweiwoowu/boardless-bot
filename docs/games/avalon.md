@@ -15,11 +15,12 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 
 ## A game, step by step
 
-1. **Open a table:** `/new 阿瓦隆` (or `/new` and tap 🏰 阿瓦隆; at a table that is open already, 🎮 換遊戲). The lobby card
-   shows the roles the table will play at its current size and the team size of each quest:
+1. **Open a table:** 🎲 開新桌 (or `/new`), 線上 or 面對面, 🏰 阿瓦隆; `/new 阿瓦隆` in one go; at a table that is open
+   already, 🎮 換遊戲. The lobby card shows who sits where, the roles the table will play at its current size and only the
+   rules you changed (不同於預設：…); the team size of each quest is on ⚙️:
    ```
-   角色（7 人）：梅林、派西維爾、忠臣×2｜刺客、莫甘娜、奧伯倫
-   各輪任務人數：2・3・3・4*・4（* 需 2 張失敗）
+   梅林、派西維爾、忠臣×2｜刺客、莫甘娜、奧伯倫
+   任務人數 2・3・3・4*・4（* 要 2 張失敗）
    ```
 2. **Seats matter.** The leader passes clockwise, so in person the host taps 🔀 座位 and taps everyone in clockwise
    order, or 🎲 隨機 for a random order (online, seats are shuffled at the start).
@@ -79,17 +80,21 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 
 ## Settings (⚙️)
 
+A button that ends in `›` opens a page of its own; the others change with a tap. A new table starts with the rules of the
+last game of this kind you hosted to its end, online or in person as your last table was.
+
 | Setting | Values | Default |
 |---|---|---|
-| 角色 (roles) | 標準 (the standard setup for the count) · 基本版 (Merlin and the Assassin only) · 自訂 (pick below) | 標準 |
-| 梅林與刺客 · 派西維爾 · 莫甘娜 · 莫德雷德 · 奧伯倫 | 有 / 無 — under 自訂 only, on their own menu (🎭 選擇角色 ›); the rest are Loyal Servants and Minions | Merlin, Percival, Morgana |
-| 身分資訊 (role info) | 機器人告知 (each role card says what the role knows) · 閉眼唸稿 (role only; the host gets the eyes-closed script to read aloud — in person only) | 機器人告知 |
-| 第 5 次否決 (5th rejection) | 邪惡方勝 (official) · 自動通過 (the round's fifth team goes without a vote) | 邪惡方勝 |
-| 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
-| 改票 (changing a vote) | 公布前可改 (until the last vote) · 不能改 (final on the tap) | 公布前可改 |
+| 🎭 角色 › (roles) | 標準 (the standard setup for the count) · 基本版 (Merlin and the Assassin only) · 自訂 (pick below) | 標準 |
+| 梅林與刺客 · 派西維爾 · 莫甘娜 · 莫德雷德 · 奧伯倫 | 有 / 無 — under 自訂 only, on the same page; the rest are Loyal Servants and Minions | Merlin, Percival, Morgana |
 | 🌊 湖中女神 (Lady of the Lake) | 關 · 開 — used after quests 2–4; suggested from 7 players | 關 |
-| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on its own menu (⏱️ 各階段時限 ›) with **➖ / ➕** (one step; ➖ stops at the shortest time) and **不限時** on the middle button — pressed again, it gives back the time set before (that stage alone untimed; the host's ⏭️ still works): 選隊伍 30 s–10 min, 投票 15 s–3 min, 出任務 15 s–2 min, 湖中女神 30 s–5 min (its row is there even with her off), 刺殺 1–15 min. A timed prompt counts down its last 10 seconds (10, then every second from 5) | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
-| ↩️ 隊長可撤回一次 (take a team back) | 開 · 關 — a house rule: until the last vote is in, the leader may take the team back and pick again, once per turn | 開 |
+| ⏱️ 時限 (timers) | 關 · 開 — every stage gets a deadline; each one on the same page (⏱️ 時限 ›) with **➖ / ➕** (one step; ➖ stops at the shortest time) and **不限時** on the middle button — pressed again, it gives back the time set before (that stage alone untimed; the host's ⏭️ still works): 選隊伍 30 s–10 min, 投票 15 s–3 min, 出任務 15 s–2 min, 湖中女神 30 s–5 min (its row is there even with her off), 刺殺 1–15 min. A timed prompt counts down its last 10 seconds (10, then every second from 5) | 開 online (2 min · 1 min 30 s · 1 min · 1 min 30 s · 3 min), 關 in person |
+| 改票 (changing a vote) | 可以 (until the last vote) · 不行 (final on the tap) | 可以 |
+| 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
+| 📜 規則細節 › (finer rules) | the three below | |
+| 身分資訊 (role info) | 機器人說 (each role card says what the role knows) · 閉眼唸稿 (role only; the host gets the eyes-closed script to read aloud — in person only) | 機器人說 |
+| 第五次否決 (5th rejection) | 邪惡方勝 (official) · 自動通過 (the round's fifth team goes without a vote) | 邪惡方勝 |
+| 隊長撤回一次 (take a team back) | 可以 · 不行 — a house rule: until the last vote is in, the leader may take the team back and pick again, once per turn | 可以 |
 
 The standard setups:
 
@@ -144,7 +149,7 @@ Adding pictures: [role-art.md](../role-art.md).
 a button per game) · `/leave`. The vote track (public facts during the game, every role after it) is a button, **📜
 本局紀錄** — on the vote section, the review and the post-game card; `/history` is gone (unlisted since Q28, removed in
 P7). Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
-buttons — the host makes a table public with 📣 公開 on the lobby card (tables are private by default).
+buttons — the host makes a table public with ⋯ 更多 → 📣 公開 on the lobby card (tables are private by default).
 The host's board carries 🏁 to end a game early (it asks on the board itself: 🏁 確定結束 or 取消).
 
 ## Deadlines, 🔔 and ⏭️

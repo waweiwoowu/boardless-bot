@@ -575,7 +575,7 @@ describe('the Lady of the Lake', () => {
     );
   });
 
-  it('is on the board from the start (no opening line), and said on the lobby card', () => {
+  it('is on the board from the start (no opening line), and hinted at on ⚙️ below seven', () => {
     const s = dealt(SEVEN, {leader: 1, settings: {lady: true}});
     const opening = avalonUi.announce(
       avalonRules.view(avalonRules.initial(), {seat: 2}),
@@ -584,11 +584,12 @@ describe('the Lady of the Lake', () => {
     );
     expect(opening).toEqual([]);
     expect(avalonUi.board(view(s, 2), ctxFor(7, 'zh', 2)).text).toContain('🌊 湖中女神：7 號 大雄');
-    expect(lobbyLines({...DEFAULT_SETTINGS, lady: true}, 7, 'zh')).toContain(
-      '🌊 湖中女神：第 2、3、4 輪任務後使用',
-    );
-    expect(lobbyLines({...DEFAULT_SETTINGS, lady: true}, 5, 'en')).toContain(
-      '🌊 Lady of the Lake: used after quests 2, 3 and 4 (suggested from 7 players)',
+    // ⚙️ says what she is better with; from seven on there is nothing to say.
+    const hint = '（湖中女神建議 7 人以上）';
+    expect(lobbyLines({...DEFAULT_SETTINGS, lady: true}, 6, 'zh', true)).toContain(hint);
+    expect(lobbyLines({...DEFAULT_SETTINGS, lady: true}, 7, 'zh', true)).not.toContain(hint);
+    expect(lobbyLines({...DEFAULT_SETTINGS, lady: true}, 5, 'en', true)).toContain(
+      '(The Lady of the Lake is suggested from 7 players)',
     );
   });
 });
@@ -717,18 +718,19 @@ describe('statistics in words (08 §4.2, §5)', () => {
 });
 
 describe('the copy', () => {
-  it('describes the lobby: roles at this count, sizes, and a pointless pick', () => {
+  it('describes the lobby in one line, the roles at this count; ⚙️ adds the team sizes and a pointless pick', () => {
+    expect(lobbyLines(DEFAULT_SETTINGS, 5, 'zh')).toEqual(['梅林、派西維爾、忠臣｜刺客、莫甘娜']);
+    // Fewer than it takes: what five would play, said so.
     expect(lobbyLines(DEFAULT_SETTINGS, 3, 'zh')).toEqual([
-      '角色（5 人）：梅林、派西維爾、忠臣｜刺客、莫甘娜',
-      '各輪任務人數：2・3・2・3・3',
+      '5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜',
     ]);
-    expect(lobbyLines(DEFAULT_SETTINGS, 8, 'en')).toEqual([
-      'Roles (8 players): Merlin, Percival, 3 Servants | Assassin, Morgana, Minion',
-      'Team sizes: 3 · 4 · 4 · 5* · 5 (* needs 2 Fails)',
+    expect(lobbyLines(DEFAULT_SETTINGS, 8, 'en', true)).toEqual([
+      'Merlin, Percival, 3 Servants | Assassin, Morgana, Minion',
+      'Team sizes 3 · 4 · 4 · 5* · 5 (* needs 2 Fails)',
     ]);
-    expect(lobbyLines({...DEFAULT_SETTINGS, roles: 'custom', percival: false}, 7, 'zh')).toContain(
-      '（沒有派西維爾時，莫甘娜沒有作用）',
-    );
+    const pointless = {...DEFAULT_SETTINGS, roles: 'custom' as const, percival: false};
+    expect(lobbyLines(pointless, 7, 'zh')).toHaveLength(1);
+    expect(lobbyLines(pointless, 7, 'zh', true)).toContain('（沒有派西維爾時，莫甘娜沒有作用）');
   });
 
   it('trims the eyes-closed script to the roles in play', () => {
@@ -775,6 +777,7 @@ describe('the copy', () => {
       expect(avalonUi.settingLabel(field.key, 'en')).not.toMatch(cjk);
       for (const value of field.values) {
         expect(avalonUi.settingValue(field.key, value, 'en')).not.toMatch(cjk);
+        expect(avalonUi.settingValue(field.key, value, 'en', true)).not.toMatch(cjk);
         expect(avalonUi.settingValue(field.key, value, 'zh')).not.toBe('');
       }
     }

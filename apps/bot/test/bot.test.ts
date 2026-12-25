@@ -10,6 +10,7 @@ import type {BotConfig} from '../src/config.js';
 import {buildCore, type Core} from '../src/app/core.js';
 import {ManualScheduler} from '../src/runtime/scheduler.js';
 import {tableCopy} from '../src/tables/copy.js';
+import {startButtons} from '../src/tables/entry.js';
 import {maskedTap, wireBot} from '../src/telegram/bot.js';
 import {messages} from '../src/copy/i18n.js';
 import {TELEGRAM_TEXT_LIMIT} from '../src/telegram/message-limit.js';
@@ -100,18 +101,29 @@ function setup(
   };
 }
 
+/** The start buttons as Telegram gets them. */
+const startMarkup = (lang: 'zh' | 'en') => ({
+  inline_keyboard: startButtons(lang).map((row) =>
+    row.map((b) => ({text: b.label, callback_data: 'data' in b ? b.data : ''})),
+  ),
+});
+
 describe('/start and /help', () => {
   it('answers /start in 繁體中文 for a Chinese client, in its own chat', async () => {
     const t = setup();
     await t.send(textUpdate('/start'));
-    expect(t.sent()).toEqual([{chat_id: AMY.id, text: zh.welcome()}]);
-    expect(zh.welcome()).toContain('/new 開新牌桌');
+    expect(t.sent()).toEqual([
+      {chat_id: AMY.id, text: zh.welcome(4), reply_markup: startMarkup('zh')},
+    ]);
+    expect(zh.welcome(4)).toContain('直接打 4 位數桌號');
   });
 
   it('answers /start in English for an English client', async () => {
     const t = setup();
     await t.send(textUpdate('/start', BOB));
-    expect(t.sent()).toEqual([{chat_id: BOB.id, text: en.welcome()}]);
+    expect(t.sent()).toEqual([
+      {chat_id: BOB.id, text: en.welcome(4), reply_markup: startMarkup('en')},
+    ]);
   });
 
   it('speaks DEFAULT_LANG to a client that is neither Chinese nor English, or says nothing', async () => {
@@ -120,16 +132,16 @@ describe('/start and /help', () => {
     const t = setup({defaultLang: 'en'});
     await t.send(textUpdate('/start', japanese));
     await t.send(textUpdate('/start', silent));
-    expect(t.sent().map((s) => s.text)).toEqual([en.welcome(), en.welcome()]);
+    expect(t.sent().map((s) => s.text)).toEqual([en.welcome(4), en.welcome(4)]);
     const z = setup();
     await z.send(textUpdate('/start', japanese));
-    expect(z.sent().map((s) => s.text)).toEqual([zh.welcome()]);
+    expect(z.sent().map((s) => s.text)).toEqual([zh.welcome(4)]);
   });
 
   it('logs a deep link’s payload; `join_<code>` joins that table (04 §3)', async () => {
     const t = setup();
     await t.send(textUpdate('/start ref_abc'));
-    expect(t.sent().map((s) => s.text)).toEqual([zh.welcome()]);
+    expect(t.sent().map((s) => s.text)).toEqual([zh.welcome(4)]);
     expect(t.logs).toContain(`[bot] ${AMY.id} started with payload "ref_abc"`);
     await t.send(textUpdate('/start join_4821'));
     expect(t.sent().at(-1)?.text).toBe('找不到桌號 4821，可能已經結束了。');
@@ -140,21 +152,23 @@ describe('/start and /help', () => {
     await t.send(textUpdate('/help'));
     await t.send(textUpdate('/help', BOB));
     expect(t.sent().map((s) => s.text)).toEqual([zh.help(), en.help()]);
-    for (const command of ['/new', '/join', '/table', '/leave', '/name', '/rules']) {
-      expect(zh.help()).toContain(command);
+    for (const m of [zh, en]) {
+      for (const {command} of m.menu()) {
+        if (command !== 'start') expect(m.help()).toContain(`/${command}`);
+      }
     }
   });
 });
 
 describe('everything else a player sends', () => {
-  it('answers an unknown command and plain text with a pointer to /help; a bare code joins', async () => {
+  it('answers an unknown command and plain text with what to do; a bare code joins', async () => {
     const t = setup();
     await t.send(textUpdate('/frobnicate'));
     await t.send(textUpdate('hello'));
     await t.send(textUpdate('4821'));
     expect(t.sent().map((s) => s.text)).toEqual([
       zh.unknownCommand(),
-      zh.textFallback(),
+      zh.textFallback(4),
       '找不到桌號 4821，可能已經結束了。',
     ]);
   });
@@ -241,6 +255,7 @@ describe('secrets stay out of the log (S6)', () => {
     const t = setup({}, undefined, [spyGame as GameDef], mockLlm().llm);
     await t.send(textUpdate('/new 誰是臥底'));
     await t.send(callbackUpdate(button(t, AMY.id, '設定')));
+    await t.send(callbackUpdate(button(t, AMY.id, '題目')));
     await t.send(callbackUpdate(button(t, AMY.id, '自訂主題')));
     await t.send(textUpdate('我們公司的尾牙'));
     expect(t.logs).toContain(`[bot] ${AMY.id} -> (a typed setting)`);
@@ -255,6 +270,7 @@ describe('secrets stay out of the log (S6)', () => {
     await t.send(textUpdate('/new 誰是臥底'));
     t.store.tables.setMode(t.store.tables.openByCode('4821')!.id, 'online', T0);
     await t.send(callbackUpdate(button(t, AMY.id, '設定')));
+    await t.send(callbackUpdate(button(t, AMY.id, '題目')));
     await t.send(callbackUpdate(button(t, AMY.id, '自訂主題')));
     await t.send(textUpdate('我們公司的尾牙'));
     expect(t.logs).toContain(`[bot] ${AMY.id} -> (a typed setting)`);
@@ -382,7 +398,7 @@ describe('the invite-only gate (WHITELIST_ENABLED)', () => {
     t.store.users.approve(AMY.id, 1);
     await t.send(textUpdate('/start', OWNER));
     await t.send(textUpdate('/start'));
-    expect(t.sent().map((s) => s.text)).toEqual([zh.welcome(), zh.welcome()]);
+    expect(t.sent().map((s) => s.text)).toEqual([zh.welcome(4), zh.welcome(4)]);
   });
 
   it('answers a gated button press with a popup', async () => {
@@ -399,7 +415,7 @@ describe('the invite-only gate (WHITELIST_ENABLED)', () => {
   it('is off by default: everyone gets in', async () => {
     const t = setup();
     await t.send(textUpdate('/start'));
-    expect(t.sent().map((s) => s.text)).toEqual([zh.welcome()]);
+    expect(t.sent().map((s) => s.text)).toEqual([zh.welcome(4)]);
   });
 });
 
@@ -424,7 +440,7 @@ describe("the owner's /whitelist", () => {
       {action: 'whitelist_add', telegram_id: OWNER.id, detail: String(BOB.id)},
     ]);
     await t.send(textUpdate('/start', BOB));
-    expect(t.sent().at(-1)).toEqual({chat_id: BOB.id, text: en.welcome()});
+    expect(t.sent().at(-1)?.text).toBe(en.welcome(4));
   });
 
   it('lists who is approved, and withdraws an approval', async () => {
@@ -493,7 +509,7 @@ describe('a table through Telegram', () => {
       .filter((b) => b.text.startsWith('▶️'))
       .at(-1)!;
     expect(start.callback_data).toMatch(/^h:4821:\d+:go$/);
-    expect(start.text).toBe('▶️ 開始遊戲（3 人）');
+    expect(start.text).toBe('▶️ 開始遊戲');
     await t.send(callbackUpdate(start.callback_data!));
     expect(t.store.tables.openByCode('4821')?.status).toBe('playing');
     // Role cards are protected and spoilered; the vote prompt's buttons are step-checked game options.

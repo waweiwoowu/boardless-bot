@@ -19,6 +19,9 @@ describe('golden transcripts', () => {
     const name = basename(file, '.txt');
     it(`${name} plays as recorded`, async () => {
       const transcript = await runScript(readFileSync(join(scripts, file), 'utf8'));
+      // A tap that finds no button: the script has lost its game (a think time moved, a label changed), and its golden
+      // would record the rest of it as nothing happening.
+      expect(transcript.split('\n').filter((line) => line === 'no such button')).toEqual([]);
       const path = join(golden, `${name}.out`);
       if (process.env.UPDATE_GOLDEN === '1' || (!existsSync(path) && !process.env.CI)) {
         writeFileSync(path, transcript);

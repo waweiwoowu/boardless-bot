@@ -523,14 +523,16 @@ describe('the end', () => {
 });
 
 describe('the settings and the copy', () => {
-  it('describes the lobby: the roles at this count, the win condition, the house rules that differ', () => {
-    expect(lobbyLines(DEFAULT_SETTINGS, 9, 'zh')).toEqual([
-      '角色（9 人）：預言家、女巫、獵人、平民×3｜狼人×3',
-      '勝利條件：屠邊（狼人殺光神職或殺光平民就贏）',
-      '⭐ 警長：第一天先選警長（公布昨晚死訊前）',
-      '📜 本桌規則：標準（/rules 看細節）',
+  it('describes the lobby in one line, the roles at this count; ⚙️ adds how the wolves win', () => {
+    expect(lobbyLines(DEFAULT_SETTINGS, 9, 'zh')).toEqual(['預言家、女巫、獵人、平民×3｜狼人×3']);
+    expect(lobbyLines(DEFAULT_SETTINGS, 2, 'zh', true)).toEqual([
+      '6 人時：預言家、女巫、平民×2｜狼人×2',
+      '狼人殺光神職或平民就贏',
     ]);
-    // P5: the advanced roles under 自訂, a house rule that differs, no sheriff.
+    expect(lobbyLines({...DEFAULT_SETTINGS, win: 'all'}, 9, 'en', true).at(-1)).toBe(
+      'The wolves win once every good player is dead',
+    );
+    // P5: the advanced roles under 自訂.
     expect(
       lobbyLines(
         {
@@ -541,27 +543,11 @@ describe('the settings and the copy', () => {
           guard: true,
           knight: true,
           whiteWolf: true,
-          sheriff: false,
-          boom: false,
         },
         12,
         'zh',
       ),
-    ).toEqual([
-      '角色（12 人）：預言家、女巫、守衛、騎士、平民×4｜狼人×3、白狼王',
-      '勝利條件：屠邊（狼人殺光神職或殺光平民就贏）',
-      '⭐ 警長：不選',
-      '📜 本桌規則（和標準不同）：狼人自爆 不行',
-    ]);
-    const changed = lobbyLines(
-      {...DEFAULT_SETTINGS, witchSelfSave: 'never', timers: true},
-      12,
-      'en',
-    );
-    expect(changed).toContain('📜 House rules (not the standard): Witch saves herself never');
-    expect(changed.at(-1)).toBe(
-      '⏱️ Timers: night 1 min · speech 1 min 30 s · vote 45 s · last words 1 min',
-    );
+    ).toEqual(['預言家、女巫、守衛、騎士、平民×4｜狼人×3、白狼王']);
   });
 
   it('keeps every refusal within a popup’s 200 characters, and English free of Chinese', () => {
@@ -605,6 +591,7 @@ describe('the settings and the copy', () => {
       if (field.group) expect(werewolfUi.settingLabel(field.group, 'en')).not.toMatch(cjk);
       for (const value of field.values) {
         expect(werewolfUi.settingValue(field.key, value, 'en')).not.toMatch(cjk);
+        expect(werewolfUi.settingValue(field.key, value, 'en', true)).not.toMatch(cjk);
         expect(werewolfUi.settingValue(field.key, value, 'zh')).not.toBe('');
       }
     }

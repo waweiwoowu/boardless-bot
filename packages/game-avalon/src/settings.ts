@@ -192,25 +192,25 @@ const custom = (s: AvalonSettings): boolean => s.roles === 'custom';
 const timed = (s: AvalonSettings): boolean => s.timers;
 
 /**
- * The host's ⚙️ menu, in order: a tap moves a setting to its next value. The role toggles show under 自訂 only. A
- * button carries its field's index, so a new field goes at the end: a menu still on screen after a deploy keeps
- * pointing at the same fields.
+ * The host's settings: a tap moves one to its next value. What stands on the ⚙️ page and what one page down is `menu`
+ * and the fields' groups: 🎭 the roles (the toggles under 自訂 only), ⏱️ the timers, 📜 the rarer rules. A button carries
+ * its field's index, so a new field goes at the end: a menu still on screen after a deploy keeps pointing at the same
+ * fields.
  */
 const fields: SettingField<AvalonSettings>[] = [
-  {key: 'roles', values: ['preset', 'basic', 'custom']},
-  // 自訂's toggles: a submenu of their own ("🎭 選擇角色"), apart from the table's other settings.
-  {key: 'merlin', values: [true, false], shown: custom, group: 'roleset'},
-  {key: 'percival', values: [true, false], shown: custom, group: 'roleset'},
-  {key: 'morgana', values: [true, false], shown: custom, group: 'roleset'},
-  {key: 'mordred', values: [true, false], shown: custom, group: 'roleset'},
-  {key: 'oberon', values: [true, false], shown: custom, group: 'roleset'},
-  {key: 'knowledge', values: ['bot', 'script']},
-  {key: 'fifthRejection', values: ['evil_wins', 'auto_approve']},
+  {key: 'roles', values: ['preset', 'basic', 'custom'], group: 'roleset', lead: true, setup: true},
+  {key: 'merlin', values: [true, false], shown: custom, group: 'roleset', setup: true},
+  {key: 'percival', values: [true, false], shown: custom, group: 'roleset', setup: true},
+  {key: 'morgana', values: [true, false], shown: custom, group: 'roleset', setup: true},
+  {key: 'mordred', values: [true, false], shown: custom, group: 'roleset', setup: true},
+  {key: 'oberon', values: [true, false], shown: custom, group: 'roleset', setup: true},
+  {key: 'knowledge', values: ['bot', 'script'], group: 'houserules'},
+  {key: 'fifthRejection', values: ['evil_wins', 'auto_approve'], group: 'houserules'},
   {key: 'firstLeader', values: ['random', 'seat1']},
   {key: 'voteChanges', values: ['until_last', 'locked']},
   {key: 'lady', values: [false, true]},
-  {key: 'timers', values: [false, true]},
-  // Each stage's deadline: a submenu of its own ("⏱️ 各階段時限"), shown while the timers are on.
+  {key: 'timers', values: [false, true], group: 'timerset', lead: true},
+  // Each stage's deadline, shown while the timers are on.
   // Steppers since the two-account live check (Q29): ➖ / ➕, and 0 = 不限時 for that stage alone. Every earlier
   // value is still in its list, so a stored one keeps its place.
   {
@@ -249,7 +249,7 @@ const fields: SettingField<AvalonSettings>[] = [
     group: 'timerset',
     stepper: true,
   },
-  {key: 'withdraw', values: [true, false]},
+  {key: 'withdraw', values: [true, false], group: 'houserules'},
 ];
 
 export const avalonSettings: SettingsSpec<AvalonSettings> = {
@@ -262,4 +262,5 @@ export const avalonSettings: SettingsSpec<AvalonSettings> = {
   }),
   validate,
   fields,
+  menu: ['roleset', 'lady', 'voteChanges', 'timerset', 'firstLeader', 'houserules'],
 };

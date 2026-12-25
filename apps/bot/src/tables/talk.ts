@@ -35,7 +35,8 @@ export class Talk {
   /**
    * Table talk at an online table (04 §8): plain text a seated player sends — that the game didn't read — goes to the
    * others as "💬 3 號 小王：……", silently; during a game the game says who hears it (Avalon's evil channel during the
-   * assassination). Never stored, never logged. False when the caller isn't at an online table: the router answers.
+   * assassination). Never stored, never logged. False when the caller isn't at an online table, or no other person is
+   * there to read it before the game: the router answers.
    */
   relay(caller: Caller, text: string): boolean {
     const seated = this.rt.seated(caller.user);
@@ -53,6 +54,9 @@ export class Talk {
       this.rt.reply(caller, copy.cantTalkNow());
       return true;
     }
+    const alone = (): boolean =>
+      tableContext(this.o.store, table.id, this.o.config.defaultLang).audience.length < 2;
+    if (route === undefined && alone()) return false;
     this.talked.set(id, now);
     this.deliver(table, seat.seat_no, displayName(caller.user), text, route, true);
     return true;

@@ -30,6 +30,18 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
   the same name plays each AI seat on. The rules are the ones the host last finished that game with. When the new game
   seats fewer, AI players give way first; people never do, and ▶️ waits until everyone fits. `/new` by a host whose table
   is open now asks, where it refused: another game here, or this table closed and another opened.
+- **Short menus** (`feat/short-lobby`, U2 of that plan). Every menu fits a phone's screen, where a lobby took up to 1.4 and
+  the settings up to 1.8. The lobby seats three players to a line and lists only the rules that differ from the default; ⚙️ is a
+  page of its own, two settings to a row; what is used once an evening is behind ⋯ 更多. `/start`, `/help` and every message
+  that leaves someone without a table have buttons: 🎲 開新桌, 🌐 公開牌桌, 📖 怎麼玩.
+- **An online game with AI players starts in five taps** (the same branch), where it took a typed command and 13 to 16 taps:
+  🤖 補到 N 人 fills the seats at once, and 🤖 −1 takes the one who sat down last away again. A new table starts with the rules the host last finished that game with, online or in
+  person as their last table was.
+
+### Changed
+
+- **The host's phone buzzes once while friends join** (`feat/short-lobby`): when enough are there to start, not at every
+  join. Text the bot has no use for brings the table back, instead of an answer that says to use the buttons.
 
 ## [0.2.0] - 2026-12-25
 

@@ -146,11 +146,15 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
 
 ### Settings
 
-- **`validate`, `shown` and `group` shape the host's ⚙️:** `validate(settings, players, mode)` lists what keeps the
+- **`validate`, `shown`, `group` and `menu` shape the host's ⚙️:** `validate(settings, players, mode)` lists what keeps the
   table from starting at this count and mode (Avalon refuses the eyes-closed script online); a field's `shown(settings)`
-  leaves it out of the menu and the settings line when it doesn't apply (Avalon's role toggles outside 自訂); fields with
-  the same `group` get one button on the menu and a submenu of their own, labelled `settingLabel(group)`, and stay off
-  the settings line. Check: the bot's `tables.test.ts`, starting a game; `avalon.test.ts`, 自訂's submenu.
+  leaves it out of the page and of the changed rules when it doesn't apply (Avalon's role toggles outside 自訂); fields with
+  the same `group` get one button and a page of their own, labelled `settingLabel(group)`, whose button says the value of
+  the group's first `lead` field that applies; `SettingsSpec.menu` is ⚙️'s order, by group or field, so that `fields` keeps
+  its own.
+- **The lobby card names only what differs from the default,** the game's own lines (`GameUi.lobby`) saying the rest: a
+  field they already speak for (the roles) has `setup: true`, and what is too long for the card comes with `detail`, on ⚙️
+  and in `/rules`. `players.usual` are the sizes a host fills a table to (🤖 補到 N 人). Check: the bot's `tables.test.ts`, starting a game; `avalon.test.ts`, 自訂's submenu.
 - **A new setting goes at the end of `fields`,** a role's toggle too: a ⚙️ button carries its field's index (`s<n>`,
   `apps/bot/src/tables/menus.ts`). Check: Werewolf's `full.test.ts`, a voter voting for themselves: `selfVote` and
   `twoPart`, added last, are the last two fields. Why: a menu still on screen after a deploy keeps pointing at the same
@@ -164,8 +168,8 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   `selfVote === false`: self-votes allowed before it), and the rules version stays.
   Check: Werewolf's `rules.test.ts`, a deal from before the two-part night; `full.test.ts`, a voter voting for
   themselves. Why: every game in flight or on record replays as it was played.
-- **A stepper is ➖, the value, ➕** (`stepper: true`, Q29): `[ ➖ ] [ label: value ] [ ➕ ]`, its `values` in order, ➖ / ➕
-  one step, the first value ("off") left to the middle button, which sets it and, pressed again, gives back the value
+- **A stepper is ➖, the value, ➕** (`stepper: true`, Q29): `[ ➖ ] [ label value ] [ ➕ ]`, the value in short
+  (`settingValue(…, short)`: `1:30`, 不限), its `values` in order, ➖ / ➕ one step, the first value ("off") left to the middle button, which sets it and, pressed again, gives back the value
   from before (Q32). A timer's `0` is 不限時: the game gives that stage no deadline (both games' timers; Werewolf's
   shortest night, whose 0 is none). Check: the bot's `avalon.test.ts`, the timers stepped to 不限時 and back.
 - **A field with `text: {max}` is typed by the host, and one with `needs` applies only where the bot offers it:** a

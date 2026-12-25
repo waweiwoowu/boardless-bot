@@ -22,10 +22,12 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ tables/        TableService (service.ts): the facade — codes, joins, leaving, the lobby card, start/end/rematch/
   │                 close, the idle sweep, the presses, /role and 📜 (the record)
   │    shared.ts      the shared context the parts get (TableParts): seated, settingsOf, confirm, the shuffle
-  │    menus.ts       the host's menus (settings, steppers, typed settings, seats) and the pickers (games, rules, public)
+  │    menus.ts       the host's pages (settings, steppers, typed settings, seats, ⋯) and what is sent as a message (🎲, 📖,
+  │                   the rules, the public tables)      entry.ts  the way in: the start buttons, 🎲 開新桌's page (pure)
   │    change.ts      🎮 換遊戲: another game at the same table — the rules it gets, who gives way
   │    host.ts        👢 kick, 👑 transfer and claim, 🔔, ⏭️'s grace     talk.ts   table talk     names.ts  /name, ✏️
-  │    lobby.ts       the lobby card and the host's menus (pure)        copy.ts   the tables' and runtime's copy
+  │    lobby.ts       the lobby card and the host's pages (pure)        copy.ts   the tables' and runtime's copy
+  │    layout.ts      what fits a line and a row of buttons on a phone
   ├─ runtime/       GameRunner (runner.ts): the facade — start, dispatch, presses, typed moves, the host's controls
   │    live.ts        the shared context the parts get (Runtime): the options, the live games, slot/track/rc
   │    render.ts      the board, the role card, the prompts, the sections, a dispatch's effects, resync
@@ -51,7 +53,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   ├─ ai/            AI players (N6b): the AI service's side of the bot
   │    client.ts      HttpAiClient (AI_SERVICE_URL, built by index.ts only), TrackedAiClient (/health, /admin), AiError
   │    profiles.ts    the AI profiles offered here, cached       players.ts  AiPlayers: ask, wait, fall back, the switch
-  │    lobby.ts       the host's 🤖 AI 玩家 menu: a part of the table service, the limits, the seats' names
+  │    lobby.ts       the host's 🤖 +1, −1 and 補到 N 人: a part of the table service, the limits, the seats' names
   ├─ art/           role art: catalog.ts (ART_DIR read at boot, the report), pictures.ts (who gets which picture)
   ├─ stats/         StatsService: /stats, /top (08 §4–§5); rebuild.ts recomputes game_players from the logs
   ├─ ops/           the operator's side
@@ -145,6 +147,12 @@ there).
     a playing table)", `isBotCommand`), and a host's typed setting ("(a typed setting)": a custom theme is words a
     group wrote about itself).
   - **The caller:** `users.seen()`, the language, the invite gate.
+- **`/start` and `/help` are a few lines with buttons under them** (`tables/entry.ts`): 🎲 開新桌, 🌐 公開牌桌, 📖 怎麼玩
+  (`st:0:0:new|join|help`), each doing what the command of that name does, typed. They stand under every answer that says
+  there is no table, and 🎲 alone under what a leave, a removal or a closed table leaves behind. At a table `/start`
+  brings it back, as `/table` does. Check: `entry.test.ts`.
+- **Text nobody reads brings the table back** (`app.text`: not a move, not table talk): the card, or the board and the open
+  prompts, at the bottom, never "use the buttons". Check: `entry.test.ts`, text nobody reads.
 - **A command reads its argument without a space when it can't be part of its name** (`/name志明`), and a mistyped
   one gets "did you mean" (`meantCommand`: one edit, two for longer names, adjacent swaps count as one, ties go to the
   command it begins, never a command the caller can't use, never the exact name of one). Check: `tables.test.ts`,
@@ -268,7 +276,8 @@ test/<file>.test.ts`.
 
 - **The world** ([`test/helpers/world.ts`](test/helpers/world.ts)): the whole core over an in-memory database, the
   memory transport and a `ManualScheduler`, with fixed seeds and codes and an outbox that delivers at once. `say`,
-  `tap` (by button label), `pressData`, `settle`, `texts`, `pinned`: a test reads like a player's chat. A second world
+  `tap` (by button label), `setRule` (a rule in ⚙️, by its page and label), `pressData`, `settle`, `texts`, `pinned`: a
+  test reads like a player's chat. A second world
   on the same store and transport is the bot after a restart.
 - **The golden transcripts** ([`test/transcripts/`](test/transcripts/README.md), `transcripts.test.ts`): fourteen
   scripts played through the whole core by [`test/helpers/transcript.ts`](test/helpers/transcript.ts) — ten players,
@@ -276,6 +285,10 @@ test/<file>.test.ts`.
   every player got, compared byte for byte with its `.out` file. A change to what any player sees changes one: how to rewrite them is the root's
   "Golden transcripts change only on purpose". The runner's seeds are `console-1`, `console-2`, … (the names from the
   removed console simulator): renaming them deals every script differently and changes every `.out` file.
+- **No menu is taller than a phone's screen** (`menus.test.ts`, with the ruler of 20261225's measurements in
+  [`test/helpers/phone.ts`](test/helpers/phone.ts)): every page behind a lobby card, found by pressing its buttons, at
+  each game's largest table, in both languages and both modes, under every value of every rule; and no label is cut. A new
+  page is measured by itself; a new button that *does* something goes in the test's `ACTS`.
 - **The offline bot** ([`test/helpers/offline-bot.ts`](test/helpers/offline-bot.ts)): `new Bot('TEST:TOKEN',
   {botInfo})` skips getMe, a transformer answers and records every API call, and `bot.handleUpdate()` drives the
   handlers. `bot.test.ts` wires it to the full core and the Telegram transport.

@@ -143,6 +143,16 @@ export function world(opts: WorldOptions = {}) {
     return answer;
   };
 
+  /**
+   * The host on ⚙️ moves a rule to its next value: `path` is its label, or "<its page> › <its label>" for one a page
+   * down (and back to ⚙️).
+   */
+  const setRule = async (host: Person, path: string): Promise<void> => {
+    const steps = path.split(' › ');
+    for (const label of steps) await tap(host, label);
+    if (steps.length > 1) await tap(host, '返回');
+  };
+
   /** A press with raw data (a stale or forged button). */
   const pressData = async (who: Person, data: string) => {
     const answer = core.app.press(caller(who), data);
@@ -183,6 +193,7 @@ export function world(opts: WorldOptions = {}) {
     caller,
     say,
     tap,
+    setRule,
     find,
     pressData,
     settle,

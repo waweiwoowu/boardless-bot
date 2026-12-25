@@ -5,10 +5,11 @@ import type {SeatRow} from '../store/seats.js';
 import type {TableRow} from '../store/tables.js';
 import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
-import {fitted, type LobbyChange} from './lobby.js';
+import {fitted} from './layout.js';
+import type {LobbyChange} from './lobby.js';
 import {carrySettings} from './menus.js';
 import type {TableServiceOptions} from './service.js';
-import type {TableParts} from './shared.js';
+import {lastSeatedFirst, type TableParts} from './shared.js';
 
 /** What a change of game makes of the seats: people stay whatever the game. */
 interface Seating {
@@ -129,7 +130,13 @@ export class GameChange {
       for (const seat of left.toSorted((a, b) => b.seat_no - a.seat_no)) {
         store.seats.remove(table.id, seat.seat_no);
       }
-      store.tables.setGame(table.id, id, JSON.stringify(this.rulesFor(table, game)), now);
+      const rules = this.rulesFor(game, {
+        hostId: table.host_user_id,
+        mode: table.mode,
+        players: store.seats.list(table.id).length,
+        tableId: table.id,
+      });
+      store.tables.setGame(table.id, id, JSON.stringify(rules), now);
       store.audit.record(
         {
           action: 'game_changed',
@@ -158,12 +165,8 @@ export class GameChange {
     this.rt.menus.dropMenus(table.id);
     this.rt.menus.forgetUntimed(table.id);
     this.rt.menus.forgetTyping(hostId);
-    this.rt.service.refreshLobby(table.id, opts.fresh ? {fresh: hostId} : {});
-    if (opts.fresh && this.o.runner.outroHeld(table.id, hostId)) {
-      // Their review comes first, as its two ▶️ would bring it; then the card.
-      this.o.runner.outroReady(table.id, hostId, 'result');
-      this.o.runner.outroReady(table.id, hostId, 'review');
-    }
+    if (opts.fresh) this.rt.service.bringCard(table.id, hostId);
+    else this.rt.service.refreshLobby(table.id);
     return done;
   }
 
@@ -203,29 +206,31 @@ export class GameChange {
     const staying = seats.filter((s) => !unplayed.includes(s));
     const spare = staying
       .filter((s) => s.kind !== 'human')
-      .toSorted((a, b) => b.joined_at - a.joined_at || b.seat_no - a.seat_no)
+      .toSorted(lastSeatedFirst)
       .slice(0, Math.max(0, staying.length - game.module.players.max));
     for (const seat of spare) players.delete(seat.seat_no);
     return {players, unplayed, spare};
   }
 
   /**
-   * The rules the table gets with a game: its host's own from the last time they finished one, else the game's defaults.
-   * Last played in the other mode, what they had changed stays and the rest takes this mode's defaults, as at a switch
+   * The rules a table gets with a game, a new table's (no `tableId` yet) like one that changes its game: the host's own
+   * from the last time they finished one, else the game's defaults. Last played in the other mode, what they had changed stays and the rest takes this mode's defaults, as at a switch
    * of the mode (20261002's Q52). A setting typed by hand (誰是臥底's 🎨 自訂主題) comes back only at the table it was typed
    * at: it is words a group wrote about itself, and another table may be other people.
    */
-  private rulesFor(table: TableRow, game: GameDef): Record<string, unknown> {
+  rulesFor(
+    game: GameDef,
+    at: {hostId: number; mode: Mode; players: number; tableId?: number},
+  ): Record<string, unknown> {
     const {fields, schema} = game.module.settings;
-    const players = this.o.store.seats.list(table.id).length;
     const defaults = (mode: Mode) =>
-      game.module.settings.defaults(players, mode) as Record<string, unknown>;
-    const fresh = defaults(table.mode);
-    const last = this.o.store.games.lastSettings(table.host_user_id, game.module.id);
+      game.module.settings.defaults(at.players, mode) as Record<string, unknown>;
+    const fresh = defaults(at.mode);
+    const last = this.o.store.games.lastSettings(at.hostId, game.module.id);
     if (!last) return fresh;
     const own = this.rt.parseSettings(game, last.settings_json);
-    const rules = last.mode === table.mode ? own : carrySettings(own, defaults(last.mode), fresh);
-    if (last.table_id !== table.id) {
+    const rules = last.mode === at.mode ? own : carrySettings(own, defaults(last.mode), fresh);
+    if (last.table_id !== at.tableId) {
       for (const field of fields) if (field.text) rules[field.key] = fresh[field.key];
     }
     return schema.parse(rules) as Record<string, unknown>;

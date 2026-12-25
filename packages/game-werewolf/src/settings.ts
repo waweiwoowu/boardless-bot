@@ -237,18 +237,19 @@ const timed = (s: WerewolfSettings): boolean => s.timers;
 const campaignBooms = (s: WerewolfSettings): boolean => s.sheriff && s.boom;
 
 /**
- * The host's ⚙️ menu, in order: a tap moves a setting to its next value. Three submenus keep it short: 🎭 the roles
- * (under 自訂), 📜 the house rules, ⏱️ each stage's time (with the timers on). A button carries its field's index, so a
- * new field goes at the end: a menu still on screen after a deploy keeps pointing at the same fields.
+ * The host's settings: a tap moves one to its next value. What stands on the ⚙️ page and what one page down is `menu`
+ * and the fields' groups: 🎭 the roles (the picks under 自訂 only), ⏱️ the timers, 🌙 the night, 📜 the rarer rules. A
+ * button carries its field's index, so a new field goes at the end: a menu still on screen after a deploy keeps pointing
+ * at the same fields.
  */
 const fields: SettingField<WerewolfSettings>[] = [
-  {key: 'roles', values: ['preset', 'custom']},
-  {key: 'wolves', values: [0, 1, 2, 3, 4], shown: custom, group: 'roleset'},
-  {key: 'seer', values: [true, false], shown: custom, group: 'roleset'},
-  {key: 'witch', values: [true, false], shown: custom, group: 'roleset'},
-  {key: 'hunter', values: [true, false], shown: custom, group: 'roleset'},
-  {key: 'guard', values: [true, false], shown: custom, group: 'roleset'},
-  {key: 'idiot', values: [true, false], shown: custom, group: 'roleset'},
+  {key: 'roles', values: ['preset', 'custom'], group: 'roleset', lead: true, setup: true},
+  {key: 'wolves', values: [0, 1, 2, 3, 4], shown: custom, group: 'roleset', setup: true},
+  {key: 'seer', values: [true, false], shown: custom, group: 'roleset', setup: true},
+  {key: 'witch', values: [true, false], shown: custom, group: 'roleset', setup: true},
+  {key: 'hunter', values: [true, false], shown: custom, group: 'roleset', setup: true},
+  {key: 'guard', values: [true, false], shown: custom, group: 'roleset', setup: true},
+  {key: 'idiot', values: [true, false], shown: custom, group: 'roleset', setup: true},
   {key: 'win', values: ['sides', 'all'], group: 'houserules'},
   {key: 'witchSelfSave', values: ['first_night', 'never', 'always'], group: 'houserules'},
   {key: 'witchSeesAfterSave', values: [false, true], group: 'houserules'},
@@ -258,9 +259,9 @@ const fields: SettingField<WerewolfSettings>[] = [
   {key: 'exileTie', values: ['pk', 'none'], group: 'houserules'},
   {key: 'idiotImmune', values: [true, false], group: 'houserules'},
   {key: 'deadSeeAll', values: [false, true]},
-  {key: 'decoys', values: [true, false]},
-  {key: 'nightMin', values: [0, 10, 20, 30, 45, 60, 90], stepper: true},
-  {key: 'timers', values: [false, true]},
+  {key: 'decoys', values: [true, false], group: 'night'},
+  {key: 'nightMin', values: [0, 10, 20, 30, 45, 60, 90], stepper: true, group: 'night'},
+  {key: 'timers', values: [false, true], group: 'timerset', lead: true},
   // Steppers since the two-account live check (Q29): ➖ / ➕, and 0 = 不限時 for that stage alone. Every earlier
   // value is still in its list, so a stored one keeps its place.
   {
@@ -295,13 +296,13 @@ const fields: SettingField<WerewolfSettings>[] = [
   {key: 'sheriff', values: [true, false]},
   {key: 'boom', values: [true, false], group: 'houserules'},
   {key: 'campaignBoom', values: ['lost', 'next_day'], shown: campaignBooms, group: 'houserules'},
-  {key: 'knight', values: [false, true], shown: custom, group: 'roleset'},
-  {key: 'wolfKing', values: [false, true], shown: custom, group: 'roleset'},
-  {key: 'whiteWolf', values: [false, true], shown: custom, group: 'roleset'},
+  {key: 'knight', values: [false, true], shown: custom, group: 'roleset', setup: true},
+  {key: 'wolfKing', values: [false, true], shown: custom, group: 'roleset', setup: true},
+  {key: 'whiteWolf', values: [false, true], shown: custom, group: 'roleset', setup: true},
   // The review before P6 (Q24): whether a voter may vote for themselves, the table's custom.
   {key: 'selfVote', values: [true, false], group: 'houserules'},
   // The two-account live check (Q27): the two-part night, where everyone taps alike (with decoys only).
-  {key: 'twoPart', values: [true, false], shown: (s) => s.decoys},
+  {key: 'twoPart', values: [true, false], shown: (s) => s.decoys, group: 'night'},
 ];
 
 export const werewolfSettings: SettingsSpec<WerewolfSettings> = {
@@ -318,4 +319,5 @@ export const werewolfSettings: SettingsSpec<WerewolfSettings> = {
   }),
   validate,
   fields,
+  menu: ['roleset', 'sheriff', 'deadSeeAll', 'timerset', 'night', 'houserules'],
 };

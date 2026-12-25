@@ -142,15 +142,24 @@ export interface SettingField<S = any> {
   values: ReadonlyArray<string | number | boolean>;
   /**
    * Whether the field applies to these settings (Avalon's role toggles only under 自訂): a field that doesn't is
-   * left out of the menu and the settings line. Default: always.
+   * left out of the menu and of what the card and `/rules` say. Default: always.
    */
   shown?(settings: S): boolean;
   /**
-   * Fields of one group (Avalon's role toggles) get a submenu of their own, opened from the settings menu by one
-   * button labelled `settingLabel(group)`, and are left out of the settings line: the game's lobby lines say what
-   * they come to.
+   * Fields of one group (Avalon's roles, the timers, the rarer rules) get a page of their own, opened from the ⚙️ page by
+   * one button labelled `settingLabel(group)`.
    */
   group?: string;
+  /**
+   * The group's button says this field's value (`⏱️ 時限：開 ›`): the first of the group's leads that applies. None: the
+   * button is the group's name alone (`📜 規則細節 ›`).
+   */
+  lead?: boolean;
+  /**
+   * What the field comes to is said by the game's own lobby lines ({@link GameUi.lobby}: the roles in play), so the card
+   * doesn't list it again among the rules that differ from the default.
+   */
+  setup?: boolean;
   /**
    * A number the host moves step by step (the two-account live check, Q29: the timers): the menu draws
    * `[ ➖ ] [ label: value ] [ ➕ ]`, ➖ and ➕ moving one value down or up the list. Put the values in order, the
@@ -177,8 +186,13 @@ export interface SettingsSpec<S> {
   defaults(players: number, mode: Mode): S;
   /** Every problem with this combination for this many players and this mode; empty = the game can start. */
   validate(settings: S, players: number, mode: Mode): Issue[];
-  /** The menu, in order. */
+  /** Every setting. A ⚙️ button carries its field's index here, so a new one goes at the end. */
   fields: readonly SettingField<S>[];
+  /**
+   * The ⚙️ page's buttons in order, two to a row: a field's key, or a group's. Whatever it doesn't name comes after, in
+   * the fields' order. The rarer a rule, the better it sits in a group: the page has to fit a phone (20261225's 04 §3).
+   */
+  menu?: readonly string[];
 }
 
 export interface SetupInput<S> {
@@ -237,7 +251,11 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   readonly id: string;
   /** Stored with each game; bumped when a rules change means an older log can't be replayed (03 §6). */
   readonly rulesVersion: number;
-  readonly players: {min: number; max: number};
+  /**
+   * How many it seats. `usual`: the sizes people usually play it at, smallest first, which the host's 🤖 補到 N 人 fills the
+   * table up to (20261225's 04 §2); absent: only one AI player at a time.
+   */
+  readonly players: {min: number; max: number; usual?: readonly number[]};
   /** What `/new` and `/rules` accept: `阿瓦隆`, `avalon`, … */
   readonly aliases: readonly string[];
   /** Registered only outside prod: real players never see it (the toy game). */
@@ -438,16 +456,19 @@ export interface GameUi<View, Action, Settings = unknown> {
    */
   history?(view: View, ctx: RenderContext): UiMessage[];
   /**
-   * Lines the lobby card adds under the settings: what these settings mean at this many players (Avalon's roles
-   * and team sizes). The composition of a game is public; never anything dealt.
+   * What these settings come to at this many players, in as few words as it takes: the roles in play, one line on the
+   * lobby card. `detail`: with what a host who sets the rules wants beside it (Avalon's team sizes), on the ⚙️ page and in
+   * `/rules`. With fewer players than the game needs, the smallest game's, which the line then says. The composition of a
+   * game is public; never anything dealt. The rules that differ from the default are the bot's to list.
    */
-  lobby?(settings: Settings, players: number, lang: Lang): string[];
+  lobby?(settings: Settings, players: number, lang: Lang, detail?: boolean): string[];
   /** `/rules <game>`. */
   rules(lang: Lang): string;
   /** A role's name, one of {@link GameModule.composition}'s (the dev tools' 🎭 buttons and `/dev role`). */
   roleName?(role: string, lang: Lang): string;
   settingLabel(key: string, lang: Lang): string;
-  settingValue(key: string, value: unknown, lang: Lang): string;
+  /** A setting's value in words. `short`: on a stepper's button, a third of a row wide (a time as `1:30`, 不限時 as 不限). */
+  settingValue(key: string, value: unknown, lang: Lang, short?: boolean): string;
   /** What to type for a typed setting (a field's `text`, 6b): a line of examples under its question. */
   settingHint?(key: string, lang: Lang): string | undefined;
   issue(issue: Issue, lang: Lang): string;

@@ -16,11 +16,11 @@ side — the 白板 is on it — wins if one of them is still in when only three
 
 ## A game, step by step
 
-1. **Open a table:** `/new 誰是臥底` (or `/new` and tap 🕵️ 誰是臥底; `/new 臥底`, `/new spy` work too; at a table that
-   is open already, 🎮 換遊戲). The lobby card says what the table will play at its size and where the words come from:
+1. **Open a table:** 🎲 開新桌 (or `/new`), 線上 or 面對面, 🕵️ 誰是臥底; `/new 誰是臥底` in one go (`/new 臥底`, `/new spy`
+   work too); at a table that is open already, 🎮 換遊戲. The lobby card shows who sits where, what the table will play at its
+   size — a blank, a category or a difficulty only where you set one — and the rules you changed (不同於預設：…):
    ```
-   本局：6 人・1 位臥底・沒有白板（依人數）
-   題目：隨機類別・不限難度（詞語只有中文）
+   1 位臥底・1 位白板・食物題・簡單難度
    ```
 2. **Seats matter** — each round's descriptions go clockwise — so in person the host taps 🔀 座位 and taps everyone in
    clockwise order (online, seats are shuffled at the start).
@@ -53,15 +53,18 @@ its 📜 本局紀錄 turns it into the whole game's record.
 
 ## Settings (⚙️)
 
+A button that ends in `›` opens a page of its own; the others change with a tap. A new table starts with the rules of the
+last game of this kind you hosted to its end, online or in person as your last table was.
+
 | Setting | Values | Default |
 |---|---|---|
-| 🕵️ 臥底人數 (spies) | 依人數 (1 at 4–6, 2 at 7–10, 3 at 11–12) · 1 · 2 · 3 | 依人數 |
+| 🕵️ 臥底 (spies) | 依人數 (1 at 4–6, 2 at 7–10, 3 at 11–12) · 1 · 2 · 3 | 依人數 |
 | ⬜ 白板 (blank) | 無 · 有 — one player with no word, on the spies' side | 無 |
-| 題目類別 (category) | **➖ / ➕** through 16 categories (食物, 飲料, 蔬果, 零食甜點, 動物, 居家用品, 地點, 交通, 職業, 運動休閒, 身體, 學校辦公, 自然天氣, 3C 科技, 節日文化, 穿搭); the middle button sets **隨機** and, pressed again, gives the category back | 隨機 |
+| 題目 › 類別 (category) | **➖ / ➕** through 16 categories (食物, 飲料, 蔬果, 零食甜點, 動物, 居家用品, 地點, 交通, 職業, 運動休閒, 身體, 學校辦公, 自然天氣, 3C 科技, 節日文化, 穿搭); the middle button sets **隨機** and, pressed again, gives the category back | 隨機 |
+| 題目 › 🎨 自訂主題 (custom theme, 6b) | typed: tap it, then send the theme (up to 20 characters); 🗑️ 不用了 clears it. In the category's place while set. Only on a bot with its local LLMs | 無 |
 | 難度 (difficulty) | 不限 · 簡單 · 普通 · 困難 | 不限 |
-| 📜 本桌規則 › (house rules) | **出局公布身分** 公布 / 不公布 · **臥底獲勝** 剩 3 人 / 人數一樣多 · **白板出局猜詞** 不行 / 可以 (with the 白板; needs 公布) · **平票** PK 一次 / 沒人出局 · **每輪發言** 隨機 / 上輪的下一位 | 公布 · 剩 3 人 · 不行 · PK 一次 · 隨機 |
-| ⏱️ 時限 (timers) | 關 · 開 — each stage on its own menu (⏱️ 各階段時限 ›) with ➖ / ➕ and 不限時 on the middle button: 描述 30 s–2 min, 投票 15 s–1 min 30 s, 白板猜詞 30 s–2 min | 開 online (1 min · 45 s · 1 min), 關 in person |
-| 🎨 自訂主題 (custom theme, 6b) | typed: tap it, then send the theme (up to 20 characters); 🗑️ 不用了 clears it. In the category's place while set. Only on a bot with its local LLMs | 無 |
+| ⏱️ 時限 (timers) | 關 · 開 — each stage on the same page (⏱️ 時限 ›) with ➖ / ➕ and 不限時 on the middle button: 描述 30 s–2 min, 投票 15 s–1 min 30 s, 白板猜詞 30 s–2 min | 開 online (1 min · 45 s · 1 min), 關 in person |
+| 📜 規則細節 › (finer rules) | **出局公布身分** 公布 / 不公布 · **臥底獲勝** 剩 3 人 / 人數一樣多 · **白板出局猜詞** 不行 / 可以 (with the 白板; needs 公布) · **平票** PK 一次 / 沒人出局 · **每輪發言** 隨機 / 接著輪 (from the player after last round's first) | 公布 · 剩 3 人 · 不行 · PK 一次 · 隨機 |
 
 The civilians must outnumber the spies' side, or the game would be over at once: a deal that can't ("6 人放 3 位臥底，
 平民要比臥底方多") blocks ▶️ with the reason on the lobby card. When the category and difficulty have no pair the table and its players haven't seen lately

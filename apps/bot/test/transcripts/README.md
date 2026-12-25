@@ -53,7 +53,7 @@ wall-clock time or randomness, or the transcripts flake.
 | `werewolf-6p-dev-tools` | six with the owner's dev tools (16): 🧪 pins 女巫, 🛡️ 盾, 🔮; on day 2 🔱 矛 |
 | `spy-6p` | 誰是臥底 at six in person: the category stepper, 🔮, a civilian out, a PK tied twice, the spy caught in a PK, 👍 (P6a) |
 | `spy-6p-online` | online: descriptions typed and relayed, one refused for its word, the vote's table talk |
-| `spy-6p-online-ai` | online with four AI players (N6b): seated from 🤖 AI 玩家, their descriptions and votes, table talk as their news, `/admin`'s results by role |
+| `spy-6p-online-ai` | online with four AI players (N6b): seated by 🤖 補到 6 人, their descriptions and votes, table talk as their news, `/admin`'s results by role |
 | `change-game-6p-online-ai` | 🎮 換遊戲: the same table online with four AI players plays 誰是臥底 to its end, then 狼人殺 and 阿瓦隆, each ended early, goes back to 誰是臥底 with its host's rules, and answers `/new` both ways (0.3.0's U1) |
 | `toy-3p`, `toy-fakes` | the dev-only toy game: the framework, a restart mid-round, fake players |
 
@@ -84,6 +84,9 @@ wall-clock time or randomness, or the transcripts flake.
   `:wait 1` first. Fake players type nothing, so a channel needs a second script player.
 - **Ten script players make a long transcript** (every chat's edits): a Werewolf script uses four and fakes for the
   rest, and `:auto on` lets the other three play their turns.
+- **A tap that finds no button fails the test:** the script has lost its game, most often because an AI seat's think time
+  moved (it is drawn from the game's step, so a seat change more or less before the start moves it). Give the `:wait`
+  before it more room.
 - `:tap` takes the rest of the line: `:tap 2 阿華` is a label with a space in it, `:tap 2` the second button.
 - **Typed game commands** (`/boom`, `/duel 5`) are typed as the current player: `:as 3` first. `:as` itself moves
   nobody; the next command settles, and the `:auto` players act then — `:auto off` keeps a speech from ending while the

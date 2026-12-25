@@ -1,5 +1,5 @@
 # 誰是臥底 at six seats, in person (P6a): the owner and five fake players, the static word list. The host moves the
-# category one step with ⚙️'s ➕ (題目類別：隨機 → 食物), so the pair comes from the food list in word_pairs. 🔮 透視 is on,
+# category one step with ➕ under ⚙️'s 題目 (類別：隨機 → 食物), so the pair comes from the food list in word_pairs. 🔮 透視 is on,
 # so the owner's board shows the fakes' sides (seat 3 is the spy). The role card is the same for every seat; the word
 # is in 👁 only. Each round the speakers say their description out loud and tap ✅ 說完了 (the fakes at once); then
 # everyone votes, pick then ✅. Round 1 the owner votes 4 out — a civilian, told as such; round 2 ties 1 and 3, whose
@@ -8,7 +8,9 @@
 # rate the pair: 👍.
 /new 誰是臥底
 :tap 設定
+:tap 題目
 :tap ➕
+:tap 返回
 :tap 返回
 /dev fake 5
 /dev god on

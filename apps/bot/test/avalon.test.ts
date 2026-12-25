@@ -33,7 +33,7 @@ async function started(opts: {settings?: string[]; artDir?: string} = {}) {
   for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
   await w.tap(ming, '設定');
   await w.tap(ming, '首任隊長'); // random → seat 1
-  for (const label of opts.settings ?? []) await w.tap(ming, label);
+  for (const rule of opts.settings ?? []) await w.setRule(ming, rule);
   await w.tap(ming, '返回');
   await w.say(ming, '/go');
   const table = w.tableOf(ming)!;
@@ -73,26 +73,37 @@ async function voteAll(w: World, votes: boolean[]) {
 }
 
 describe('a table of Avalon', () => {
-  it('describes the setup on the lobby card; 自訂’s role toggles are a submenu of their own', async () => {
+  it('describes the setup on the lobby card; ⚙️ is a page of two to a row, the roles one page down', async () => {
     const w = world({codes: ['4821'], games});
     await w.say(ming, '/new 阿瓦隆');
-    expect(w.pinned(ming)[0]).toContain(
-      '\n角色（5 人）：梅林、派西維爾、忠臣｜刺客、莫甘娜\n各輪任務人數：2・3・2・3・3\n',
-    );
+    // Fewer than five yet: the five-player setup, said so.
+    expect(w.pinned(ming)[0]).toContain('\n5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜\n');
+    expect(w.pinned(ming)[0]).not.toContain('任務人數');
     await w.tap(ming, '設定');
-    const labels = () => w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label);
-    expect(labels()).not.toContain('奧伯倫：無');
-    await w.tap(ming, '角色：標準'); // → 基本版
-    await w.tap(ming, '角色：基本版'); // → 自訂
-    // One blue button opens the toggles, apart from the other settings; the settings line leaves them out.
-    expect(labels()).not.toContain('奧伯倫：無');
-    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!)).toContainEqual(
-      expect.objectContaining({label: '🎭 選擇角色 ›', style: 'primary'}),
+    const page = () => w.transport.pinned(ming.id)[0]!.message;
+    const rows = () => page().buttons!.map((r) => r.map((b) => b.label));
+    const labels = () => rows().flat();
+    expect(page().text).toBe(
+      [
+        '⚙️ 阿瓦隆・1 人',
+        '5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜',
+        '任務人數 2・3・2・3・3',
+      ].join('\n'),
     );
-    expect(w.pinned(ming)[0]).not.toContain('奧伯倫 無');
-    await w.tap(ming, '選擇角色');
-    expect(w.pinned(ming)[0]).toContain('🎭 選擇角色：點一下切換');
+    expect(rows()).toEqual([
+      ['線上', '面對面 ✓'],
+      ['🎭 角色：標準 ›', '🌊 湖中女神：關'],
+      ['改票：可以', '⏱️ 時限：關 ›'],
+      ['首任隊長：隨機', '📜 規則細節 ›'],
+      ['↩️ 恢復預設', '⬅️ 返回'],
+    ]);
+    await w.tap(ming, '🎭 角色');
+    expect(rows()).toEqual([['角色：標準'], ['⬅️ 返回']]);
+    await w.tap(ming, '角色：標準'); // → 基本版
+    await w.tap(ming, '角色：基本版'); // → 自訂: its toggles, on the same page
+    expect(page().text).toBe('🎭 角色・1 人\n5 人時：梅林、派西維爾、忠臣｜刺客、莫甘娜');
     expect(labels()).toEqual([
+      '角色：自訂',
       '梅林與刺客：有',
       '派西維爾：有',
       '莫甘娜：有',
@@ -100,15 +111,13 @@ describe('a table of Avalon', () => {
       '奧伯倫：無',
       '⬅️ 返回',
     ]);
-    // Short labels: two to a row.
-    expect(w.transport.pinned(ming.id)[0]!.message.buttons!.map((r) => r.length)).toEqual([
-      2, 2, 1, 1,
-    ]);
+    // Two to a row.
+    expect(rows().map((r) => r.length)).toEqual([2, 2, 2, 1]);
     await w.tap(ming, '梅林與刺客'); // Percival without Merlin: explained, not fixed
     expect(w.pinned(ming)[0]).toContain('⚠️ 派西維爾需要梅林');
     expect(labels()).toContain('梅林與刺客：無'); // still on the roles' menu
     await w.tap(ming, '返回');
-    expect(labels()).toContain('🎭 選擇角色 ›');
+    expect(labels()).toContain('🎭 角色：自訂 ›');
     for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
     await w.say(ming, '/go');
     expect(w.last(ming)).toBe('還不能開始：派西維爾需要梅林');
@@ -119,9 +128,9 @@ describe('a table of Avalon', () => {
     const w = world({codes: ['4821'], games});
     await w.say(ming, '/new 阿瓦隆');
     await w.tap(ming, '設定');
-    await w.tap(ming, '模式');
-    await w.tap(ming, '身分資訊');
-    expect(w.pinned(ming)[0]).toContain('⚠️ 閉眼唸稿只適用面對面；線上請用「機器人告知」');
+    await w.tap(ming, '線上');
+    await w.setRule(ming, '規則細節 › 身分資訊');
+    expect(w.pinned(ming)[0]).toContain('⚠️ 閉眼唸稿只適用面對面；線上請用「機器人說」');
   });
 
   it('deals: a role card the same for every role (the role in 👁 only), the board, one prompt', async () => {
@@ -195,7 +204,7 @@ describe('a table of Avalon', () => {
     expect(w.last(ming)).toContain('⚔️ 提名：2 號 阿華、4 號 Amy');
     // Only the leader can pick: someone else's typed numbers aren't for the game.
     await w.say(hua, '1 2');
-    expect(w.last(hua)).toBe('請用按鈕操作喔（/table 會把看板和按鈕再傳一次）。');
+    expect(w.last(hua)).toMatch(/^🗳️ 第 1 輪/); // the board and the vote again, at the bottom
     expect(w.store.games.events(w.runner.gameOf(table.id)!).map((e) => e.type)).toEqual([
       'Dealt',
       'TeamBuilding',
@@ -424,8 +433,8 @@ describe('/role, and /history gone', () => {
     await w.say(hua, '/rules');
     expect(w.last(hua)).toMatch(/^🏰 阿瓦隆（5–10 人）\n/);
     expect(w.last(hua)).toContain(
-      '\n\n這桌的設定 —— 設定：角色 標準｜身分資訊 機器人告知｜第 5 次否決 邪惡方勝｜首任隊長 隨機｜改票 公布前可改｜🌊 湖中女神 關｜⏱️ 時限 關｜↩️ 隊長可撤回一次 開\n' +
-        '角色（5 人）：梅林、派西維爾、忠臣｜刺客、莫甘娜\n各輪任務人數：2・3・2・3・3',
+      '\n\n這桌的設定 —— 設定：身分資訊 機器人說｜第五次否決 邪惡方勝｜首任隊長 隨機｜改票 可以｜湖中女神 關｜時限 關｜隊長撤回一次 可以\n' +
+        '梅林、派西維爾、忠臣｜刺客、莫甘娜\n任務人數 2・3・2・3・3',
     );
   });
 
@@ -542,12 +551,11 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     await w.say(ming, '/new 阿瓦隆');
     for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
     await w.tap(ming, '設定');
-    await w.tap(ming, '模式'); // → 線上: the online defaults, timers on
+    await w.tap(ming, '線上'); // the online defaults, timers on
     await w.tap(ming, '首任隊長'); // random → seat 1
     await w.tap(ming, '返回');
-    expect(w.pinned(ming)[0]).toContain(
-      '\n⏱️ 時限：選隊伍 2 分・投票 1 分 30 秒・出任務 1 分・刺殺 3 分',
-    );
+    // Online's timers are its default, so the card says only what the host changed.
+    expect(w.pinned(ming)[0]).toContain('\n不同於預設：首任隊長 1 號\n');
     await w.say(ming, '/go');
     const table = w.tableOf(ming)!;
     return {w, table, gameId: w.runner.gameOf(table.id)!};
@@ -638,9 +646,9 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     await w.say(ming, '/new 阿瓦隆');
     for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
     await w.tap(ming, '設定');
-    await w.tap(ming, '模式'); // → 線上: the timers on
+    await w.tap(ming, '線上'); // the timers on
     await w.tap(ming, '首任隊長'); // random → seat 1
-    await w.tap(ming, '各階段時限');
+    await w.tap(ming, '⏱️ 時限');
     const card = () => {
       const row = w.store.ui.live(ming.id, w.tableOf(ming)!.id, 'lobby')!;
       return w.transport.get(ming.id, row.message_id)!.message;
@@ -649,31 +657,38 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     const press = (row: number, col: number) =>
       w.pressData(ming, (card().buttons![row]![col] as {data: string}).data);
     expect(rows()).toEqual([
-      '➖ 選隊伍：2 分 ➕',
-      '➖ 投票：1 分 30 秒 ➕',
-      '➖ 出任務：1 分 ➕',
-      '➖ 湖中女神（開啟時）：1 分 30 秒 ➕',
-      '➖ 刺殺：3 分 ➕',
+      '⏱️ 時限：開',
+      '➖ 選隊伍 2 分 ➕',
+      '➖ 投票 1:30 ➕',
+      '➖ 出任務 1 分 ➕',
+      '➖ 湖中女神 1:30 ➕',
+      '➖ 刺殺 3 分 ➕',
       '⬅️ 返回',
     ]);
-    await press(1, 2);
-    expect(rows()[1]).toBe('➖ 投票：2 分 ➕');
+    const vote = 2;
+    await press(vote, 2);
+    expect(rows()[vote]).toBe('➖ 投票 2 分 ➕');
     // ➖ stops at the lowest timed value: 不限時 is the middle button's (the owner's check, 2026-10-09).
-    for (let i = 0; i < 7; i++) await press(1, 0);
-    expect(rows()[1]).toBe('➖ 投票：15 秒 ➕');
-    await press(1, 1);
-    expect(rows()[1]).toBe('➖ 投票：不限時 ➕');
-    await press(1, 0);
-    expect(rows()[1]).toBe('➖ 投票：不限時 ➕');
-    await press(1, 1); // pressed again: the value set before (Q32)
-    expect(rows()[1]).toBe('➖ 投票：15 秒 ➕');
-    await press(1, 2);
-    await press(1, 1);
-    expect(rows()[1]).toBe('➖ 投票：不限時 ➕');
-    await press(1, 2); // ➕ leaves 不限時 for the lowest timed value
-    expect(rows()[1]).toBe('➖ 投票：15 秒 ➕');
-    await press(1, 1);
-    expect(card().text).toContain('\n⏱️ 時限：選隊伍 2 分・投票 不限時・出任務 1 分・刺殺 3 分');
+    for (let i = 0; i < 7; i++) await press(vote, 0);
+    expect(rows()[vote]).toBe('➖ 投票 15 秒 ➕');
+    await press(vote, 1);
+    expect(rows()[vote]).toBe('➖ 投票 不限 ➕');
+    await press(vote, 0);
+    expect(rows()[vote]).toBe('➖ 投票 不限 ➕');
+    // 線上 pressed at an online table changes nothing, nor forgets the value set before.
+    await w.tap(ming, '返回');
+    await w.tap(ming, '線上');
+    await w.tap(ming, '⏱️ 時限');
+    await press(vote, 1); // pressed again: the value set before (Q32)
+    expect(rows()[vote]).toBe('➖ 投票 15 秒 ➕');
+    await press(vote, 2);
+    await press(vote, 1);
+    expect(rows()[vote]).toBe('➖ 投票 不限 ➕');
+    await press(vote, 2); // ➕ leaves 不限時 for the lowest timed value
+    expect(rows()[vote]).toBe('➖ 投票 15 秒 ➕');
+    await press(vote, 1);
+    // Everyone's card says the one that differs.
+    expect(w.pinned(hua)[0]).toContain('\n不同於預設：首任隊長 1 號、投票 不限時\n');
     await w.say(ming, '/go');
     // Online the seats are reversed in the test world: 1 Ken leads.
     expect(w.last(ken)).toMatch(/\n\n⏰ 2 min to answer \(closes at 12:02:00\)$/);
@@ -691,20 +706,20 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
     await w.say(ming, '/new 阿瓦隆');
     for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
     await w.tap(ming, '設定');
-    await w.tap(ming, '模式'); // → 線上: the timers on, the vote's 1 分 30 秒
-    await w.tap(ming, '各階段時限');
+    await w.tap(ming, '線上'); // the timers on, the vote's 1 分 30 秒
+    await w.tap(ming, '⏱️ 時限');
     const card = (at: typeof w) => {
       const row = at.store.ui.live(ming.id, at.tableOf(ming)!.id, 'lobby')!;
       return at.transport.get(ming.id, row.message_id)!.message;
     };
-    const vote = (at: typeof w) => card(at).buttons![1]!;
+    const vote = (at: typeof w) => card(at).buttons![2]!; // under 時限：開 and 選隊伍
     await w.pressData(ming, (vote(w)[2] as {data: string}).data); // 2 分
     await w.pressData(ming, (vote(w)[1] as {data: string}).data); // 不限時, 2 分 kept in memory
     expect(
       vote(w)
         .map((b) => b.label)
         .join(' '),
-    ).toBe('➖ 投票：不限時 ➕');
+    ).toBe('➖ 投票 不限 ➕');
     // A restart forgets it: the middle button gives the mode's default instead.
     const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
     await again.pressData(ming, (vote(again)[1] as {data: string}).data);
@@ -712,7 +727,7 @@ describe('deadlines online, and the host’s 🔔 and ⏭️ (05 §4, 04 §9)', 
       vote(again)
         .map((b) => b.label)
         .join(' '),
-    ).toBe('➖ 投票：1 分 30 秒 ➕');
+    ).toBe('➖ 投票 1:30 ➕');
   });
 
   it('relays "ok" typed during an online vote as table talk, not a vote (Q23; 14 F8, C9)', async () => {
@@ -877,7 +892,7 @@ describe('leaving, and a host who went quiet (04 §9)', () => {
     });
     expect(w.texts(hua)).toContain('👑 你現在是牌桌 4821 的房主。');
     expect(w.texts(wang)).toContain('👑 2 號 阿華 接手了房主：原房主超過 10 分鐘沒有動作。');
-    expect(labels(hua)).toContain('▶️ 開始遊戲（3 人）');
+    expect(labels(hua)).toContain('▶️ 開始遊戲');
   });
 });
 
@@ -924,8 +939,9 @@ describe('the Lady of the Lake at a table', () => {
     await w.tap(owner, '設定');
     await w.tap(owner, '首任隊長'); // random → seat 1
     await w.tap(owner, '湖中女神'); // off → on
-    expect(w.pinned(owner)[0]).toContain('🌊 湖中女神：第 2、3、4 輪任務後使用');
+    expect(w.pinned(owner)[0]).toContain('⚙️ 阿瓦隆・7 人\n');
     await w.tap(owner, '返回');
+    expect(w.pinned(owner)[0]).toContain('\n不同於預設：首任隊長 1 號、湖中女神 開');
     await w.say(owner, '/go');
     const table = w.tableOf(owner)!;
     const gameId = w.runner.gameOf(table.id)!;
@@ -1004,9 +1020,9 @@ describe('the intro: a new game opens with the role card alone (the owner’s li
     await w.say(ming, '/new 阿瓦隆');
     for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
     await w.tap(ming, '設定');
-    if (opts.online) await w.tap(ming, '模式');
+    if (opts.online) await w.tap(ming, '線上');
     await w.tap(ming, '首任隊長'); // random → seat 1
-    for (const label of opts.settings ?? []) await w.tap(ming, label);
+    for (const rule of opts.settings ?? []) await w.setRule(ming, rule);
     await w.tap(ming, '返回');
     await w.say(ming, '/go');
     const table = w.tableOf(ming)!;
@@ -1089,7 +1105,7 @@ describe('the intro: a new game opens with the role card alone (the owner’s li
   });
 
   it('gives the host the eyes-closed script when the board comes, not under the card', async () => {
-    const {w} = await dealt({settings: ['身分資訊']});
+    const {w} = await dealt({settings: ['規則細節 › 身分資訊']});
     expect(w.texts(ming).some((t) => t.startsWith('📖'))).toBe(false);
     await w.tap(ming, '看好了');
     const texts = w.texts(ming);
@@ -1411,6 +1427,7 @@ describe('🖼 the role picture (game images, 2026-10-05)', () => {
     await w.tap(amy, 'Role picture');
     const kept = w.transport.last(amy.id)!;
     expect(kept.message.text).toBe('🖼 Your role (tap to reveal)');
+    await w.tap(ming, '更多');
     await w.tap(ming, '結束牌桌'); // on the post-game card: it asks in place
     await w.tap(ming, '確定結束牌桌');
     expect(w.transport.get(amy.id, kept.id)!.deleted).toBe(true);
@@ -1445,7 +1462,7 @@ describe('🖼 role pictures from ART_DIR (20261012_role-images 05)', () => {
     const art = artDir();
     try {
       // 基本版 at five: Merlin, two servants, the Assassin, a minion.
-      const {w, gameId, roles} = await started({settings: ['角色：標準'], artDir: art});
+      const {w, gameId, roles} = await started({settings: ['🎭 角色 › 角色：標準'], artDir: art});
       const seatsOf = (role: RoleId) => FIVE.filter((_, i) => roles[i] === role);
       const [s1, s2] = seatsOf('servant');
       const servants = [await shown(w, s1!), await shown(w, s2!)];
@@ -1486,7 +1503,7 @@ describe('🖼 role pictures from ART_DIR (20261012_role-images 05)', () => {
   it('falls back to the placeholder for a picture gone from disk since the boot', async () => {
     const art = artDir();
     try {
-      const {w, roles} = await started({settings: ['角色：標準'], artDir: art});
+      const {w, roles} = await started({settings: ['🎭 角色 › 角色：標準'], artDir: art});
       const merlin = FIVE[roles.indexOf('merlin')]!;
       rmSync(join(art, 'avalon', 'roles', 'merlin'), {recursive: true, force: true});
       expect(await shown(w, merlin)).toMatch(/assets[\\/]roles[\\/]merlin\.png$/);

@@ -1,7 +1,7 @@
 # apps/bot/src/ai — AGENTS.md
 
 AI players on the bot's side (0.2.0's N6b): the AI service's client, the profiles it offers, asking each AI seat for
-its move and falling back, and the host's 🤖 AI 玩家 menu. What an AI seat reads, and how its moves are applied, is the
+its move and falling back, and the host's 🤖 buttons. What an AI seat reads, and how its moves are applied, is the
 runtime's (`runtime/ai.ts`, [its guide](../runtime/AGENTS.md#ai-seats)); the contract both sides keep is
 [`packages/ai-protocol`](../../../../packages/ai-protocol/AGENTS.md); the service itself is N7's
 [`apps/ai`](../../../ai/AGENTS.md). Design:
@@ -27,7 +27,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   never with what was sent or answered. Why: an answer may quote what a seat saw, and the owner reads the logs and
   plays.
 - **No AI service, no AI players:** without `AI_SERVICE_URL`, `buildCore` builds neither the profiles nor `AiPlayers`;
-  a host sees no 🤖 (the owner, in dev, still sees it for 🎲 fake players) and `/health`'s `ai` is null. The AI service
+  a host sees no 🤖 and `/health`'s `ai` is null. The AI service
   down never turns `/health` 503: its seats fall back. Check: `ai-lobby.test.ts`, without an AI service;
   `health.test.ts`.
 
@@ -94,30 +94,37 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 ### The lobby (`lobby.ts`)
 
-- **The host's 🤖 AI 玩家 is a part of the table service of its own** (`AiLobby`, as `dev/lobby.ts` is), on the host's
-  card at an **online** table whose game has profiles offered here: a `🤖 +1 <about>` per profile; in
-  dev the owner's menu starts with 🎲 假玩家（測試）+1, so fakes and AI players are added in one place. Its notes say
-  why it offers none (in person, switched off, none offered, the service down). Check: `ai-lobby.test.ts`, the host's
-  🤖 AI 玩家 menu.
-- **Its buttons are the bot's own namespace `ai`** (`ai:<code>:<step>:<arg>`: `menu`, `back`, `fk`, `p_<name>`),
-  **answered by state:** for the host, at their table, in the lobby or after a game; anyone else's press, another
+- **The host's 🤖 are a part of the table service of their own** (`AiLobby`, as `dev/lobby.ts` is), on the host's card at an
+  **online** table whose game has profiles offered here: 🤖 +1, which seats one at once, or opens a page of the profiles
+  where several are offered; and **🤖 補到 N 人**, which fills the seats to the game's next usual size
+  (`players.usual`), of the profile seated here last, else the first that prod offers (`usual`). The host's card says when
+  the service is down. Check: `ai-lobby.test.ts`, the host's 🤖.
+- **🤖 −1 takes away the AI player who sat down last** (`lastSeatedFirst`), as 👢 does (`kickSeat`: audited, no message).
+  It is on the card, and on the page of profiles, while an AI player sits at the table, **whatever else is missing**: in
+  person, without the service, or switched off, since that is when they are in the way. The four then share a row, +1 first
+  and ⋯ last, and 補到 N 人 says 「補到 N」 there: a fourth button leaves room for about five characters, and a row more makes a
+  full 誰是臥底 table taller than the screen. Check: the same `describe`, takes the one who sat down last away;
+  `menus.test.ts`.
+- **Its buttons are the bot's own namespace `ai`** (`ai:<code>:<step>:<arg>`: `menu`, `back`, `p_<name>`, `f_<size>`,
+  `less`), **answered by state:** for the host, at their table, in the lobby or after a game; anyone else's press, another
   table's or one mid-game has expired. Check: the same `describe`, is for the host alone.
-- **Each `+1` checks the limits then** (Q70): the game's most seats, `AI_MAX_SEATS` across the open tables
-  (`seats.countAi()`), and the switch — a popup when one is reached. The seat (`seats.addAi`: kind `ai`, its name, the
+- **Each press checks the limits then** (Q70): the game's most seats, `AI_MAX_SEATS` across the open tables
+  (`seats.countAi()`), and the switch — a popup when one is reached; 補到 seats as many as they leave, in one
+  transaction and one step, and a second tap on it does nothing. The seat (`seats.addAi`: kind `ai`, its name, the
   profile as `<id>@<version>`) and the step's move are one transaction, then the open menus and every card are redrawn
   (`seatsChanged`, `refreshLobby`); the log line names the stored profile. Check: the same `describe`, refuses past the
-  table's seats and past the cap.
+  table's seats and past the cap; fills the table in one tap.
 - **An AI seat's name is the profile's next one** (`aiName`): its names in order, 🤖 first, the first the table doesn't
-  use; when each is taken, the same again with a number. It is never the host (👑 skips it), and leaves as any seat
-  does (👥 → 👢). Check: `ai-lobby.test.ts`, an AI seat's name; takes an AI seat away.
+  use; when each is taken, the same again with a number. It is never the host (👑 skips it), and leaves by 🤖 −1 or as
+  any seat does (⋯ → 👥 → 👢). Check: `ai-lobby.test.ts`, an AI seat's name; takes an AI seat away.
 - **When the table changes its game (🎮), the new game's player of the same name takes each AI seat over**
   (`counterpart`: `spy.steady@2` → `werewolf.steady@1`, the version offered now; `seats.setAiProfile`): the seat's
   number, its name and when it sat stay. One without a player of that name here leaves, and the card says so
   ([the tables' guide](../tables/AGENTS.md#another-game-at-the-same-table--changets)); the switch being off changes
   nothing. Check: `change-game.test.ts`, AI players after a change of game.
-- **AI players are online only** (Q68: they can't hear what is said aloud): no 🤖 at an in-person table, and a table
-  switched to 在場 after AI seats sat lists why on its card, and ▶️ refuses. Check: the same `describe`, isn't at an
-  in-person table.
+- **AI players are online only** (Q68: they can't hear what is said aloud): none can be seated at an in-person table, and
+  a table switched to 面對面 after AI seats sat lists why on its card, with 🤖 −1 under it, and ▶️ refuses. Check:
+  the same `describe`, isn't at an in-person table.
 
 ## Gotchas
 
@@ -134,7 +141,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 ## Tests
 
 `ai.test.ts` (the runtime's side, asking, the client over HTTP, news and words, whole games through the core),
-`ai-lobby.test.ts` (the 🤖 menu, the profiles' cache, the names), `admin.test.ts` (the switch, the results) and the
+`ai-lobby.test.ts` (the host's 🤖, the profiles' cache, the names), `admin.test.ts` (the switch, the results) and the
 golden transcripts `spy-6p-online-ai` and `change-game-6p-online-ai` (`:ai steady`); how to run them:
 [the bot's Tests](../../AGENTS.md#tests).
 

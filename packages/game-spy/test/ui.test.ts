@@ -287,12 +287,12 @@ describe('the host’s ⏭️ question', () => {
 });
 
 describe('the lobby and /stats', () => {
-  it('says the composition, the words and what differs from the standard', () => {
-    expect(spyUi.lobby!(spyRules.settings.defaults(6, 'in_person'), 6, 'zh')).toEqual([
-      '本局：6 人・1 位臥底・沒有白板（依人數）',
-      '題目：隨機類別・不限難度（詞語只有中文）',
-      '📜 本桌規則：標準（/rules 看細節）',
-    ]);
+  it('says the deal and the words picked in one line', () => {
+    const defaults = spyRules.settings.defaults(6, 'in_person');
+    expect(spyUi.lobby!(defaults, 6, 'zh')).toEqual(['1 位臥底']);
+    expect(spyUi.lobby!(defaults, 2, 'zh')).toEqual(['4 人時：1 位臥底']);
+    // The words are in Chinese only: said where the reader may not know.
+    expect(spyUi.lobby!(defaults, 6, 'en')).toEqual(['1 spy · words in Chinese']);
     const custom = {
       ...spyRules.settings.defaults(8, 'online'),
       blank: true,
@@ -300,25 +300,21 @@ describe('the lobby and /stats', () => {
       difficulty: 'hard' as const,
       reveal: false,
     };
-    expect(spyUi.lobby!(custom, 8, 'zh')).toEqual([
-      '本局：8 人・2 位臥底・1 位白板（依人數）',
-      '題目：食物・困難（詞語只有中文）',
-      '📜 本桌規則（和標準不同）：出局公布身分 不公布',
-      '⏱️ 時限：描述 1 分・投票 45 秒',
-    ]);
+    expect(spyUi.lobby!(custom, 8, 'zh')).toEqual(['2 位臥底・1 位白板・食物題・困難難度']);
   });
 
   it('says a custom theme in the category’s place, and the 🎨 setting’s words (P6b)', () => {
     const themed = {...spyRules.settings.defaults(6, 'in_person'), theme: '京都旅行'};
-    expect(spyUi.lobby!(themed, 6, 'zh')[1]).toBe(
-      '題目：主題「京都旅行」・不限難度（AI 出題，詞語只有中文）',
-    );
-    expect(spyUi.lobby!(themed, 6, 'en')[1]).toBe(
-      'Words: the theme “京都旅行” · any difficulty (written by the AI, in Chinese)',
-    );
+    expect(spyUi.lobby!(themed, 6, 'zh')).toEqual(['1 位臥底・主題「京都旅行」']);
+    expect(spyUi.lobby!(themed, 6, 'en')).toEqual(['1 spy · theme “京都旅行” · words in Chinese']);
     expect(spyUi.settingLabel('theme', 'zh')).toBe('🎨 自訂主題');
     expect(spyUi.settingValue('theme', '京都旅行', 'zh')).toBe('京都旅行');
     expect(spyUi.settingValue('theme', null, 'zh')).toBe('無');
+    // On a stepper's button, a time is short.
+    const short = [0, 45, 60, 90, 120].map((s) => spyUi.settingValue('voteSeconds', s, 'zh', true));
+    expect(short).toEqual(['不限', '45 秒', '1 分', '1:30', '2 分']);
+    expect(spyUi.settingValue('voteSeconds', 0, 'en', true)).toBe('off');
+    expect(spyUi.settingValue('voteSeconds', 90, 'zh')).toBe('1 分 30 秒');
     // The category doesn't apply while a theme is set: its stepper is left out.
     const category = spyRules.settings.fields.find((f) => f.key === 'category')!;
     expect(category.shown!(themed)).toBe(false);

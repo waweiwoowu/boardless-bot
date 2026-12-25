@@ -2,14 +2,17 @@ import type {DevStance, GameDef, Lang, Mode, UiButton, UiMessage} from '@boardle
 import type {TableContext} from '../runtime/context.js';
 import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
+import {fitsThird, fitted, packed, pairs, seatLines} from './layout.js';
 
 /** Which view the host's lobby card shows: the main card, or one of the host's menus drawn on it. */
 export type LobbyView =
   | {kind: 'main'}
   | {kind: 'settings'}
-  /** A group of settings on a submenu of its own (Avalon's 自訂 role toggles). */
+  /** A group of settings, one page down from ⚙️ (the roles, the timers, the rarer rules). */
   | {kind: 'group'; group: string}
   | {kind: 'seats'; order: number[]}
+  /** ⋯ 更多 (20261225's 04 §2): what is used once an evening. */
+  | {kind: 'more'}
   | {kind: 'players'}
   | {kind: 'player'; seat: number}
   /** 🏁 結束牌桌's question, asked on the card itself (the owner's check, 2026-10-11: a new message went unseen). */
@@ -18,7 +21,7 @@ export type LobbyView =
   | {kind: 'game'}
   /** The owner's 🧪 dev menu (16, dev only), on their own card whether or not they host. */
   | {kind: 'dev'}
-  /** The host's 🤖 AI 玩家 menu (N6b, 04 §10): a +1 per AI profile, and the owner's 🎲 in dev. */
+  /** 🤖 +1 where the AI service offers several players for the game: which one? */
   | {kind: 'ai'}
   /** A typed setting's question (6b: 🎨 自訂主題): the host's next text is its value. */
   | {kind: 'text'; field: number};
@@ -40,15 +43,19 @@ export interface LobbyDev {
   stance?: DevStance | null;
   /** Whether 🔮 透視 is on (the fake players' roles on the owner's board); absent: the game has no roles to show. */
   sight?: boolean;
+  /** 🎲 補到 N 人: the next size the game is usually played at. Absent: none is left. */
+  fill?: number;
 }
 
-/** The host's 🤖 menu (N6b, 04 §10): what it offers this reader now. Absent: no 🤖 button. */
+/** The host's 🤖 (N6b; 20261225's 04 §2). Absent: no 🤖 button. */
 export interface LobbyAi {
-  /** The AI profiles offered for this game here: a +1 each, by its own name (after the dot) and its lobby line. */
+  /** The AI profiles offered for this game here, by their own name (after the dot) and their lobby line; none in person. */
   profiles: Array<{name: string; about: string}>;
-  /** 🎲 假玩家（測試）+1: the owner's, in dev. */
-  fakes: boolean;
-  /** Lines under the menu: why there is no +1 (in person, switched off, none for this game), the service down. */
+  /** 🤖 補到 N 人: the next size the game is usually played at. Absent: none is left. */
+  fill?: number;
+  /** 🤖 −1: an AI player sits here, in person too (switched there after they sat), where the start waits for them to go. */
+  remove: boolean;
+  /** Lines for the host's card: the AI service isn't answering. */
   notes: string[];
 }
 
@@ -87,7 +94,7 @@ export interface LobbyCardInput {
   claim?: boolean;
   /** The owner's own card with the dev tools on (16): 🧪, and what they have set. Absent for everyone else. */
   dev?: LobbyDev;
-  /** The host's 🤖 menu (N6b): absent for everyone else, or with nothing to offer. */
+  /** The host's 🤖 (N6b): absent for everyone else, or with nothing to offer. */
   ai?: LobbyAi;
   /** What else keeps the table from starting, in words (N6b: AI seats at an in-person table). */
   issues?: string[];
@@ -102,6 +109,12 @@ export interface LobbyCardInput {
   preparing?: boolean;
 }
 
+/** A setting that applies now, with its index in the game's list. */
+export interface ShownField {
+  field: GameDef['module']['settings']['fields'][number];
+  index: number;
+}
+
 /**
  * The menu's fields that apply to these settings and that this bot can offer (a field's `needs`, 6b), with their
  * index in the game's list (the button's `s<i>`).
@@ -110,7 +123,7 @@ export function shownFields(
   game: GameDef,
   settings: Record<string, unknown>,
   capabilities?: ReadonlySet<string>,
-): Array<{field: GameDef['module']['settings']['fields'][number]; index: number}> {
+): ShownField[] {
   return game.module.settings.fields.flatMap((field, index) =>
     (field.shown?.(settings) ?? true) &&
     (field.needs === undefined || (capabilities?.has(field.needs) ?? false))
@@ -119,9 +132,21 @@ export function shownFields(
   );
 }
 
+/** A setting's name without its emoji, for a list of several in one line. */
+const bare = (label: string): string =>
+  label.replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, '');
+
+/** "警長 不選" / "Sheriff: none". */
+function said(game: GameDef, key: string, value: unknown, lang: Lang): string {
+  return tableCopy(lang).setting(
+    bare(game.ui.settingLabel(key, lang)),
+    game.ui.settingValue(key, value, lang),
+  );
+}
+
 /**
- * The game's settings as one line: "輪數 3 輪｜先知 開｜投票時限 無". A group's fields are left out: the game's lobby
- * lines say what they come to (Avalon's roles at this count).
+ * Every rule of the table as one line, for `/rules` at it: "警長 選｜上帝視角 開｜時限 開｜夜晚 1 分…". What the game's own
+ * lines say (the roles in play) is left out.
  */
 export function settingsSummary(
   game: GameDef,
@@ -129,17 +154,35 @@ export function settingsSummary(
   lang: Lang,
   capabilities?: ReadonlySet<string>,
 ): string {
-  const copy = tableCopy(lang);
-  return copy.settingsLine(
+  return tableCopy(lang).settingsLine(
     shownFields(game, settings, capabilities)
-      .filter(({field}) => field.group === undefined)
-      .map(({field}) =>
-        copy.setting(
-          game.ui.settingLabel(field.key, lang),
-          game.ui.settingValue(field.key, settings[field.key], lang),
-        ),
-      ),
+      .filter(({field}) => !field.setup)
+      .map(({field}) => said(game, field.key, settings[field.key], lang)),
   );
+}
+
+/** Rules that differ, named one by one on the card; from one more on, the first few and how many there are. */
+const CHANGES_MAX = 4;
+
+/**
+ * The rules that aren't this mode's default, each in a few words (20261225's 04 §2): all a reader who knows the game has to
+ * be told. Whatever the game's own lines say isn't repeated.
+ */
+export function changedSettings(
+  game: GameDef,
+  settings: Record<string, unknown>,
+  players: number,
+  mode: Mode,
+  lang: Lang,
+  capabilities?: ReadonlySet<string>,
+): string[] {
+  const defaults = game.module.settings.defaults(players, mode) as Record<string, unknown>;
+  return shownFields(game, settings, capabilities)
+    .filter(
+      ({field}) =>
+        !field.setup && JSON.stringify(settings[field.key]) !== JSON.stringify(defaults[field.key]),
+    )
+    .map(({field}) => said(game, field.key, settings[field.key], lang));
 }
 
 /** The problems that keep this table from starting, in words. */
@@ -155,46 +198,89 @@ export function settingsIssues(
     .map((issue) => game.ui.issue(issue, lang));
 }
 
+/** Everything that keeps this table from starting but too few players, a ⚠️ line each. */
+function issueLines({ctx, game, settings, lang, issues}: LobbyCardInput): string[] {
+  const copy = tableCopy(lang);
+  const {max} = game.module.players;
+  const count = ctx.infos.length;
+  return [
+    // People don't leave with a change of game (🎮): the table waits until the new one can seat them all.
+    ...(count > max ? [copy.tooMany(count, max)] : []),
+    ...settingsIssues(game, settings, count, ctx.table.mode, lang),
+    ...(issues ?? []),
+  ].map((issue) => copy.issue(issue));
+}
+
+type Press = (label: string, arg: string, style?: UiButton['style']) => UiButton;
+
+/** The makers of the card's buttons: the table's own (`h`), the host's 🤖 (`ai`), the owner's 🧪 (`dv`). */
+function presses({table}: TableContext): {btn: Press; aiBtn: Press; devBtn: Press} {
+  const maker =
+    (ns: string): Press =>
+    (label, arg, style) => ({
+      label,
+      data: encodeCallback({ns, code: table.code, step: table.step, arg}),
+      ...(style ? {style} : {}),
+    });
+  return {btn: maker('h'), aiBtn: maker('ai'), devBtn: maker('dv')};
+}
+
 /**
- * The lobby card (04 §4): the same card in every seat's chat, edited live, with "（你）" on the reader's own seat.
- * The host's carries the host's buttons and menus; everyone else's, the invite and 🚪.
+ * The lobby card (04 §4; short since 20261225's 04 §2–§3): the same facts in every seat's chat, edited live. It has to fit
+ * a phone's screen with its buttons, so the seats stand three to a line and only the rules that differ from the default
+ * are said. A page of the host's (⚙️, ⋯, 👥…) is about that page alone, not under the whole lobby.
  */
 export function lobbyCard(input: LobbyCardInput): UiMessage {
-  const {ctx, game, settings, lang, me, host, view, capabilities} = input;
+  const page = (input.host || input.view.kind === 'dev') && menuPage(input);
+  return {...(page || mainCard(input)), silent: true};
+}
+
+function mainCard(input: LobbyCardInput): UiMessage {
+  const {ctx, game, settings, lang, me, host, capabilities, dev, rating, ai} = input;
   const copy = tableCopy(lang);
   const {table, infos} = ctx;
   const {min, max} = game.module.players;
-  const hostName = infos.find((s) => s.host)?.name ?? '?';
+  const {btn, aiBtn, devBtn} = presses(ctx);
+  const online = table.mode === 'online';
+  const count = infos.length;
   // The table plays another game than its last one (🎮).
   const changed = input.lastGame?.name !== undefined;
-  const lines = [
+  const again = table.status === 'finished' && !changed;
+  const changes = changedSettings(game, settings, count, table.mode, lang, capabilities);
+
+  const top = [
     copy.title(game.ui.icon, game.ui.name(lang), table.code),
-    copy.hostAndMode(hostName, table.mode),
-    copy.players(infos.length, min, max),
-    ...infos.map(
-      (s) =>
-        ` ${copy.seat(s.seat, s.name)}${s.host ? ' 🏠' : ''}${s.seat === me ? copy.you() : ''}` +
-        (s.status === 'unreachable' ? ' 📵' : s.status === 'left' ? ' 🚪' : ''),
+    copy.tableLine({
+      mode: table.mode,
+      count,
+      min,
+      max,
+      locked: Boolean(table.locked),
+      public: Boolean(table.public),
+    }),
+    '',
+    ...seatLines(
+      infos.map(
+        (s) =>
+          `${s.seat} ${s.seat === me ? copy.you() : s.name}${s.host ? ' 🏠' : ''}` +
+          (s.status === 'unreachable' ? ' 📵' : s.status === 'left' ? ' 🚪' : ''),
+      ),
     ),
-    settingsSummary(game, settings, lang, capabilities),
-    // What the settings come to at this many players (Avalon: the roles and the team sizes).
-    ...(game.ui.lobby?.(settings, infos.length, lang) ?? []),
-    // People don't leave with a change of game (🎮): the table waits until the new one can seat them all.
-    ...(infos.length > max ? [copy.issue(copy.tooMany(infos.length, max))] : []),
-    ...settingsIssues(game, settings, infos.length, table.mode, lang).map((i) => copy.issue(i)),
-    ...(input.issues ?? []).map((i) => copy.issue(i)),
+  ];
+  const lines = [
+    // What the settings come to at this many players (Avalon: the roles).
+    ...(game.ui.lobby?.(settings, count, lang) ?? []),
+    ...(changes.length ? [copy.changedLine(changes.slice(0, CHANGES_MAX), changes.length)] : []),
+    ...issueLines(input),
     ...(input.notes ?? []),
+    ...(host ? (ai?.notes ?? []) : []),
   ];
   if (input.preparing) lines.push(copy.preparingLine());
-  if (table.locked) lines.push(copy.locked());
-  if (table.public) lines.push(copy.publicTable());
-  if (table.mode === 'online') lines.push(copy.onlineTalk());
-  // Saying it (Q69): what is typed here reaches the AI service too.
-  if (table.mode === 'online' && ctx.ai.length > 0) lines.push(copy.aiReadsTalk());
   if (input.lastGame) lines.push(copy.lastGame(input.lastGame.result, input.lastGame.name));
-  if (input.rating) lines.push(copy.rateLine(input.rating.words));
+  if (rating) lines.push(copy.rateLine(rating.words));
+  // Saying it (20261103's Q69): what is typed here reaches the AI service too.
+  if (online) lines.push(copy.onlineTalk(ctx.ai.length > 0));
   // The owner's dev tools (16): what the next deal gives them, said wherever they look at the table.
-  const dev = input.dev;
   if (dev && (dev.pin || dev.stance || dev.sight)) {
     lines.push(
       copy.devLine([
@@ -204,20 +290,12 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
       ]),
     );
   }
-  if (host) lines.push(copy.invite(table.code));
-  else if (me !== undefined)
-    lines.push(table.status === 'finished' && !changed ? copy.finishedWaiting() : copy.waiting(me));
+  // One line of advice at most: how the friends get in, until there are enough of them.
+  if (host && count < min) lines.push(copy.invite(table.code));
+  if (!host && me !== undefined) lines.push(again ? copy.finishedWaiting() : copy.waiting());
 
-  const data = (arg: string): string =>
-    encodeCallback({ns: 'h', code: table.code, step: table.step, arg});
-  const btn = (label: string, arg: string, style?: UiButton['style']): UiButton => ({
-    label,
-    data: data(arg),
-    ...(style ? {style} : {}),
-  });
   const invite: UiButton[] = input.inviteLink
     ? [
-        {label: copy.copyInviteButton(), copyText: input.inviteLink},
         {
           label: copy.shareButton(),
           url:
@@ -228,323 +306,327 @@ export function lobbyCard(input: LobbyCardInput): UiMessage {
         },
       ]
     : [];
-
   // After a game: its record (📜 本局紀錄), for everyone at the table.
   const history = input.history ? [btn(copy.historyButton(changed), 'hist')] : [];
   // 誰是臥底's pair, rated by those who played it (07 §5.5): the game's id rides in the step, answered by state.
-  const rating = input.rating;
-  const rateRow: UiButton[][] = rating
+  const rate = (label: string, arg: string, mine: boolean): UiButton => ({
+    label: `${label}${mine ? ' ✓' : ''}`,
+    data: encodeCallback({ns: 'wp', code: table.code, step: rating!.gameId, arg}),
+  });
+  const rateRow = rating
     ? [
-        [
-          {
-            label: `${copy.rateUpButton()}${rating.mine === 1 ? ' ✓' : ''}`,
-            data: encodeCallback({ns: 'wp', code: table.code, step: rating.gameId, arg: 'u'}),
-          },
-          {
-            label: `${copy.rateDownButton()}${rating.mine === -1 ? ' ✓' : ''}`,
-            data: encodeCallback({ns: 'wp', code: table.code, step: rating.gameId, arg: 'd'}),
-          },
-        ],
+        rate(copy.rateUpButton(), 'u', rating.mine === 1),
+        rate(copy.rateDownButton(), 'd', rating.mine === -1),
       ]
     : [];
-  // The owner's dev buttons (16): a namespace of their own, which only the owner's presses get through.
-  const devBtn = (label: string, arg: string): UiButton => ({
-    label,
-    data: encodeCallback({ns: 'dv', code: table.code, step: table.step, arg}),
-  });
-  const devRow = dev ? [[devBtn(copy.devButton(), 'menu')]] : [];
-  // The host's 🤖 menu (N6b): the bot's own namespace `ai`, answered by state.
-  const aiBtn = (label: string, arg: string): UiButton => ({
-    label,
-    data: encodeCallback({ns: 'ai', code: table.code, step: table.step, arg}),
-  });
-  // Under ▶️: another game (🎮), and who fills the seats (🤖).
-  const gameRow = [
-    ...(input.change ? [btn(copy.changeGameButton(), 'mg')] : []),
-    ...(input.ai ? [aiBtn(copy.aiButton(), 'menu')] : []),
+  const devRow = dev ? [devBtn(copy.devButton(), 'menu')] : [];
+  // Who fills the seats (🤖): one more, one fewer, or as many as the game is usually played with. One row, four at most:
+  // +1 stays first and ⋯ last, whatever stands between them.
+  const [only, ...others] = ai?.profiles ?? [];
+  const seatsRow = [
+    ...(online ? [] : [btn(copy.seatsButton(), 'ma')]),
+    ...(only ? [aiBtn(copy.aiAddButton(), others.length ? 'menu' : `p_${only.name}`)] : []),
+    ...(ai?.remove ? [aiBtn(copy.aiRemoveButton(), 'less')] : []),
+    ...(ai?.fill ? [aiBtn(copy.aiFillButton(ai.fill, ai.remove), `f_${ai.fill}`)] : []),
+    btn(copy.moreButton(), 'mx'),
   ];
+  const rows: UiButton[][] = host
+    ? [
+        [btn(again ? copy.againButton() : copy.startButton(), 'go', 'success'), ...history],
+        [
+          ...(input.change ? [btn(copy.changeGameButton(), 'mg')] : []),
+          btn(copy.settingsButton(), 'ms'),
+          ...invite,
+        ],
+        seatsRow,
+        rateRow,
+        devRow,
+      ]
+    : [
+        history,
+        rateRow,
+        [
+          {
+            label: copy.rulesButton(),
+            data: encodeCallback({ns: 'r', code: '0', step: 0, arg: game.module.id}),
+          },
+          ...invite,
+          btn(copy.leaveButton(), 'leave'),
+        ],
+        input.claim ? [btn(copy.claimButton(), 'claim')] : [],
+        devRow,
+      ];
+  return {
+    text: [...top, ...(lines.length ? ['', ...lines] : [])].join('\n'),
+    buttons: rows.filter((row) => row.length > 0),
+  };
+}
 
-  if (dev && view.kind === 'dev') {
-    lines.push(
-      '',
-      copy.devMenu(
-        dev.pins,
-        dev.stance !== undefined,
-        dev.sight !== undefined,
-        dev.count,
-        dev.roles.length,
-      ),
-    );
-    const mark = (on: boolean) => (on ? ' ✓' : '');
-    return {
-      text: lines.join('\n'),
-      silent: true,
-      buttons: [
-        ...(dev.pins
-          ? fitted([
-              ...dev.roles.map((r) =>
-                devBtn(`${r.name}${mark(dev.pin?.role === r.role)}`, `r_${r.role}`),
-              ),
-              devBtn(`${copy.devRandomButton()}${mark(dev.pin === null)}`, 'rx'),
-            ])
-          : []),
-        // 矛盾: one at a time, so a row of three with ✓ on the one the next game starts with — 矛 before 盾, as the
-        // word reads (the owner's check, 2026-10-12).
-        ...(dev.stance !== undefined
-          ? [
-              (['spear', 'shield', null] as const).map((s) =>
-                devBtn(`${copy.devStanceButton(s)}${mark(dev.stance === s)}`, STANCE_ARG[`${s}`]),
-              ),
-            ]
-          : []),
-        ...(dev.sight !== undefined ? [[devBtn(copy.devSightButton(dev.sight), 'sg')]] : []),
-        [devBtn(copy.backButton(), 'back')],
-      ],
-    };
-  }
-
-  if (!host) {
-    return {
-      text: lines.join('\n'),
-      silent: true,
-      buttons: [
-        ...rateRow,
-        ...(invite.length ? [invite] : []),
-        ...(input.claim ? [[btn(copy.claimButton(), 'claim')]] : []),
-        [...history, btn(copy.leaveButton(), 'leave')],
-        ...devRow,
-      ],
-    };
-  }
-
-  const fieldButton = ({field, index}: ReturnType<typeof shownFields>[number]): UiButton =>
-    btn(
-      copy.settingButton(
-        game.ui.settingLabel(field.key, lang),
-        game.ui.settingValue(field.key, settings[field.key], lang),
-      ),
-      `s${index}`,
-    );
-  // A stepper (Q29, the timers): ➖ and ➕ beside the field's own button, which sets 不限時 and gives the value back.
-  const fieldRow = (entry: ReturnType<typeof shownFields>[number]): UiButton[] =>
-    entry.field.stepper
-      ? [
-          btn(copy.stepDown(), `d${entry.index}`),
-          fieldButton(entry),
-          btn(copy.stepUp(), `u${entry.index}`),
-        ]
-      : [fieldButton(entry)];
+/** The host's page, or the owner's 🧪; undefined for the main card, or for a page that has nothing to show any more. */
+function menuPage(input: LobbyCardInput): UiMessage | undefined {
+  const {ctx, game, settings, lang, view} = input;
+  const copy = tableCopy(lang);
+  const {table, infos} = ctx;
+  const {btn, aiBtn} = presses(ctx);
+  const back = (arg: string): UiButton[] => [btn(copy.backButton(), arg)];
+  const page = (lines: string[], buttons: UiButton[][]): UiMessage => ({
+    text: lines.join('\n'),
+    buttons,
+  });
   switch (view.kind) {
-    case 'settings': {
-      lines.push('', copy.settingsMenu(), copy.modeNote());
-      const rows: UiButton[][] = [[btn(copy.modeSetting(table.mode), 'sm')]];
-      const groups = new Set<string>();
-      for (const entry of shownFields(game, settings, capabilities)) {
-        const {group} = entry.field;
-        if (group === undefined) {
-          rows.push(fieldRow(entry));
-        } else if (!groups.has(group)) {
-          // One blue button opens the group's own menu, where its first field was.
-          groups.add(group);
-          rows.push([
-            btn(copy.groupButton(game.ui.settingLabel(group, lang)), `g${entry.index}`, 'primary'),
-          ]);
-        }
-      }
-      rows.push([btn(copy.backButton(), 'mm')]);
-      return {text: lines.join('\n'), silent: true, buttons: rows};
-    }
+    case 'main':
+      return undefined;
+    case 'settings':
+      return settingsPage(input);
+    case 'group':
+      return groupPage(input, view.group);
     case 'text': {
       // A typed setting (6b): the host's next text is its value; 🗑️ takes it back to its default.
       const field = game.module.settings.fields[view.field];
-      if (!field?.text) break;
+      if (!field?.text) return undefined;
       const value = settings[field.key];
-      lines.push(
-        '',
-        copy.typedSettingPrompt(
-          game.ui.settingLabel(field.key, lang),
-          field.text.max,
-          game.ui.settingValue(field.key, value, lang),
-          game.ui.settingHint?.(field.key, lang),
-        ),
-      );
-      return {
-        text: lines.join('\n'),
-        silent: true,
-        buttons: [
+      return page(
+        [
+          copy.typedSettingPrompt(
+            game.ui.settingLabel(field.key, lang),
+            field.text.max,
+            game.ui.settingValue(field.key, value, lang),
+            game.ui.settingHint?.(field.key, lang),
+          ),
+        ],
+        [
           ...(value !== null && value !== undefined
             ? [[btn(copy.clearSettingButton(), `x${view.field}`)]]
             : []),
-          [btn(copy.backButton(), 'ms')],
+          back('ms'),
         ],
-      };
-    }
-    case 'group': {
-      const fields = shownFields(game, settings, capabilities).filter(
-        ({field}) => field.group === view.group,
       );
-      lines.push('', copy.groupMenu(game.ui.settingLabel(view.group, lang)));
-      return {
-        text: lines.join('\n'),
-        silent: true,
-        buttons: [
-          // A menu with a stepper gives every field its own row; else two a row when they fit.
-          ...(fields.some((f) => f.field.stepper)
-            ? fields.map(fieldRow)
-            : fitted(fields.map(fieldButton))),
-          [btn(copy.backButton(), 'ms')],
-        ],
-      };
     }
-    case 'seats': {
-      lines.push('', copy.seatsMenu());
-      if (view.order.length > 0) {
-        const name = (seat: number) => infos.find((s) => s.seat === seat)?.name ?? '?';
-        lines.push(copy.seatsSoFar(view.order.map((s) => copy.seat(s, name(s))).join(' → ')));
-      }
-      const left = infos.filter((s) => !view.order.includes(s.seat));
-      return {
-        text: lines.join('\n'),
-        silent: true,
-        buttons: [
-          ...pairs(left.map((s) => btn(copy.seat(s.seat, s.name), `a${s.seat}`))),
+    case 'more':
+      return page(
+        [copy.moreMenu(table.code), copy.moreHint()],
+        [
           [
-            btn(copy.randomButton(), 'ar'),
-            btn(copy.resetButton(), 'ax'),
-            btn(copy.backButton(), 'mm'),
+            btn(copy.playersButton(), 'mp'),
+            ...(input.inviteLink
+              ? [{label: copy.copyInviteButton(), copyText: input.inviteLink}]
+              : []),
           ],
+          [
+            table.public ? btn(copy.privateButton(), 'priv') : btn(copy.publicButton(), 'pub'),
+            table.locked ? btn(copy.unlockButton(), 'unlock') : btn(copy.lockButton(), 'lock'),
+          ],
+          [btn(copy.closeButton(), 'close')],
+          back('mm'),
         ],
-      };
-    }
-    case 'players': {
-      lines.push('', copy.playersMenu());
-      const others = infos.filter((s) => !s.host);
-      return {
-        text: lines.join('\n'),
-        silent: true,
-        buttons: [
-          ...pairs(others.map((s) => btn(copy.seat(s.seat, s.name), `p${s.seat}`))),
-          [btn(copy.backButton(), 'mm')],
+      );
+    case 'seats': {
+      const name = (seat: number) => infos.find((s) => s.seat === seat)?.name ?? '?';
+      const left = infos.filter((s) => !view.order.includes(s.seat));
+      return page(
+        [
+          copy.seatsMenu(),
+          ...(view.order.length > 0
+            ? [copy.seatsSoFar(view.order.map((s) => `${s} ${name(s)}`).join(' → '))]
+            : []),
         ],
-      };
+        [
+          ...pairs(left.map((s) => btn(copy.seat(s.seat, s.name), `a${s.seat}`))),
+          [btn(copy.randomButton(), 'ar'), btn(copy.resetButton(), 'ax'), ...back('mm')],
+        ],
+      );
     }
+    case 'players':
+      return page(
+        [copy.playersMenu()],
+        [
+          ...pairs(
+            infos.filter((s) => !s.host).map((s) => btn(copy.seat(s.seat, s.name), `p${s.seat}`)),
+          ),
+          back('mx'),
+        ],
+      );
     case 'player': {
       const target = infos.find((s) => s.seat === view.seat);
-      if (target) {
-        lines.push('', copy.playerMenu(copy.seat(target.seat, target.name)));
-        const row = [
-          // A host is a person: no 👑 for a fake or an AI player.
-          ...(ctx.seats.find((s) => s.seat_no === target.seat)?.kind === 'human'
-            ? [btn(copy.makeHostButton(), `t${target.seat}`)]
-            : []),
-          btn(copy.kickButton(), `k${target.seat}`, 'danger'),
-        ];
-        return {
-          text: lines.join('\n'),
-          silent: true,
-          buttons: [row, [btn(copy.backButton(), 'mp')]],
-        };
-      }
-      break;
-    }
-    case 'ai': {
-      const ai = input.ai;
-      if (!ai) break;
-      const said = [...(ai.profiles.length ? [copy.aiMenu()] : []), ...ai.notes];
-      if (said.length) lines.push('', ...said);
-      return {
-        text: lines.join('\n'),
-        silent: true,
-        buttons: [
-          ...(ai.fakes ? [[aiBtn(copy.aiFakeButton(), 'fk')]] : []),
-          ...ai.profiles.map((p) => [aiBtn(copy.aiAddButton(p.about), `p_${p.name}`)]),
-          [aiBtn(copy.backButton(), 'back')],
+      if (!target) return undefined;
+      return page(
+        [copy.playerMenu(copy.seat(target.seat, target.name))],
+        [
+          [
+            // A host is a person: no 👑 for a fake or an AI player.
+            ...(ctx.seats.find((s) => s.seat_no === target.seat)?.kind === 'human'
+              ? [btn(copy.makeHostButton(), `t${target.seat}`)]
+              : []),
+            btn(copy.kickButton(), `k${target.seat}`, 'danger'),
+          ],
+          back('mp'),
         ],
-      };
+      );
     }
-    case 'game': {
-      // Short on purpose (04 §1): the question, what stays, the games — not the whole lobby above them.
-      if (!input.change) break;
-      return {
-        text: copy.changeGameMenu(input.change.ai),
-        silent: true,
-        buttons: [
-          ...fitted(input.change.games.map((g) => btn(g.label, `to_${g.id}`))),
-          [btn(copy.backButton(), 'mm')],
+    case 'ai':
+      if (!input.ai?.profiles.length) return undefined;
+      return page(
+        [copy.aiMenu(), ...input.ai.notes],
+        [
+          ...input.ai.profiles.map((p) => [
+            aiBtn(`${copy.aiAddButton()} ${p.about}`, `p_${p.name}`),
+          ]),
+          [
+            ...(input.ai.remove ? [aiBtn(copy.aiRemoveButton(), 'less')] : []),
+            aiBtn(copy.backButton(), 'back'),
+          ],
         ],
-      };
-    }
-    case 'dev':
-      // Drawn above for the owner's card; anyone else's (the dev tools off) gets the main card.
-      break;
+      );
+    case 'game':
+      if (!input.change) return undefined;
+      return page(
+        [copy.changeGameMenu(input.change.ai)],
+        [...fitted(input.change.games.map((g) => btn(g.label, `to_${g.id}`))), back('mm')],
+      );
     case 'close':
-      lines.push('', copy.confirmCloseTable());
-      return {
-        text: lines.join('\n'),
-        silent: true,
-        buttons: [
-          [btn(copy.confirmCloseButton(), 'closeyes', 'danger'), btn(copy.cancelButton(), 'mm')],
-        ],
-      };
-    case 'main':
-      break;
+      return page(
+        [copy.confirmCloseTable()],
+        [[btn(copy.confirmCloseButton(), 'closeyes', 'danger'), btn(copy.cancelButton(), 'mm')]],
+      );
+    case 'dev':
+      // Anyone else's (the dev tools off) is the main card.
+      return input.dev && devPage(input, input.dev);
   }
-  const count = infos.length;
+}
+
+/**
+ * ⚙️ (20261225's 04 §3): the settings alone, two to a row, what they come to above them. Online or in person comes first,
+ * since most of the rest depends on it; what is rarer is one page down, behind a ›.
+ */
+function settingsPage(input: LobbyCardInput): UiMessage {
+  const {ctx, game, settings, lang, capabilities} = input;
+  const copy = tableCopy(lang);
+  const {table, infos} = ctx;
+  const {btn} = presses(ctx);
+  const shown = shownFields(game, settings, capabilities);
+  const keyOf = ({field}: ShownField): string => field.group ?? field.key;
+  const keys = shown.map(keyOf);
+  const order = (game.module.settings.menu ?? []).filter((key) => keys.includes(key));
+  const items = [...new Set([...order, ...keys])].map((key): UiButton | UiButton[][] => {
+    const entries = shown.filter((entry) => keyOf(entry) === key);
+    const [first] = entries;
+    if (first!.field.group === undefined) return fieldItem(input, first!);
+    const lead = entries.find(({field}) => field.lead)?.field;
+    return btn(
+      copy.groupButton(
+        game.ui.settingLabel(key, lang),
+        lead && game.ui.settingValue(lead.key, settings[lead.key], lang),
+      ),
+      `g${first!.index}`,
+    );
+  });
+  const mode = (which: Mode, arg: string): UiButton =>
+    btn(`${copy.mode(which)}${table.mode === which ? ' ✓' : ''}`, arg);
   return {
-    text: lines.join('\n'),
-    silent: true,
+    text: [
+      copy.settingsMenu(game.ui.name(lang), infos.length),
+      ...(game.ui.lobby?.(settings, infos.length, lang, true) ?? []),
+      ...issueLines(input),
+    ].join('\n'),
     buttons: [
-      [
-        btn(copy.settingsButton(), 'ms'),
-        btn(copy.seatsButton(), 'ma'),
-        btn(copy.playersButton(), 'mp'),
-      ],
-      [
-        table.status === 'finished' && !changed
-          ? btn(copy.againButton(count), 'go', 'success')
-          : btn(copy.startButton(count), 'go', 'success'),
-        ...history,
-      ],
-      ...(gameRow.length ? [gameRow] : []),
-      ...rateRow,
-      ...(invite.length ? [invite] : []),
-      [
-        table.public ? btn(copy.privateButton(), 'priv') : btn(copy.publicButton(), 'pub'),
-        table.locked ? btn(copy.unlockButton(), 'unlock') : btn(copy.lockButton(), 'lock'),
-        btn(copy.closeButton(), 'close'),
-      ],
-      ...devRow,
+      [mode('online', 'mol'), mode('in_person', 'mip')],
+      ...packed(items),
+      [btn(copy.defaultsButton(), 'rd'), btn(copy.backButton(), 'mm')],
     ],
   };
 }
 
-/** Buttons two to a row. */
-function pairs(buttons: UiButton[]): UiButton[][] {
-  const rows: UiButton[][] = [];
-  for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
-  return rows;
+/** One group of settings, a page down from ⚙️; the roles' says what they come to. */
+function groupPage(input: LobbyCardInput, group: string): UiMessage {
+  const {ctx, game, settings, lang, capabilities} = input;
+  const copy = tableCopy(lang);
+  const {btn} = presses(ctx);
+  const entries = shownFields(game, settings, capabilities).filter(
+    ({field}) => field.group === group,
+  );
+  const setup = entries.some(({field}) => field.setup);
+  return {
+    text: [
+      copy.groupMenu(game.ui.settingLabel(group, lang), ctx.infos.length),
+      ...(setup ? (game.ui.lobby?.(settings, ctx.infos.length, lang) ?? []) : []),
+      ...issueLines(input),
+    ].join('\n'),
+    buttons: [
+      ...packed(entries.map((entry) => fieldItem(input, entry))),
+      [btn(copy.backButton(), 'ms')],
+    ],
+  };
 }
 
 /**
- * How wide a label is on a phone, in half-width units: a CJK character or an emoji counts two. Half a row shows about
- * 20 (「女巫自救：只有第一晚」 fits; 「解藥用完後看刀口：看得到」 is cut).
+ * One setting: a button that moves it to its next value. A stepper (20261002's Q29: the timers) is a row, ➖ and ➕ beside
+ * the button, which then sets 不限時 and gives the value back; when one of its values is too long for a third of a row,
+ * ➖ and ➕ stand under the button instead, whatever the value now, so nothing moves while someone presses.
  */
-export function labelWidth(label: string): number {
-  let width = 0;
-  for (const ch of label)
-    width += /[\p{Script=Han}\p{Emoji_Presentation}　-ヿ＀-￯]/u.test(ch) ? 2 : 1;
-  return width;
+function fieldItem(input: LobbyCardInput, {field, index}: ShownField): UiButton | UiButton[][] {
+  const {ctx, game, settings, lang} = input;
+  const copy = tableCopy(lang);
+  const {btn} = presses(ctx);
+  const label = game.ui.settingLabel(field.key, lang);
+  const press = `s${index}`;
+  const full = btn(
+    copy.settingButton(label, game.ui.settingValue(field.key, settings[field.key], lang)),
+    press,
+  );
+  if (!field.stepper) return full;
+  const down = btn(copy.stepDown(), `d${index}`);
+  const up = btn(copy.stepUp(), `u${index}`);
+  const short = (value: unknown) =>
+    copy.stepperButton(label, game.ui.settingValue(field.key, value, lang, true));
+  return field.values.every((value) => fitsThird(short(value)))
+    ? [[down, btn(short(settings[field.key]), press), up]]
+    : [[full], [down, up]];
 }
 
-/** The widest label that still fits half a row. */
-const HALF_ROW = 20;
+/** The owner's 🧪 (16, dev only), on their own card whether or not they host. */
+function devPage({ctx, lang}: LobbyCardInput, dev: LobbyDev): UiMessage {
+  const copy = tableCopy(lang);
+  const {devBtn} = presses(ctx);
+  const mark = (on: boolean) => (on ? ' ✓' : '');
+  return {
+    text: copy.devMenu(
+      dev.pins,
+      dev.stance !== undefined,
+      dev.sight !== undefined,
+      dev.count,
+      dev.roles.length,
+    ),
+    buttons: [
+      [
+        devBtn(copy.devFakeButton(), 'fk'),
+        ...(dev.fill ? [devBtn(copy.devFillButton(dev.fill), `f_${dev.fill}`)] : []),
+      ],
+      ...(dev.pins
+        ? fitted([
+            ...dev.roles.map((r) =>
+              devBtn(`${r.name}${mark(dev.pin?.role === r.role)}`, `r_${r.role}`),
+            ),
+            devBtn(`${copy.devRandomButton()}${mark(dev.pin === null)}`, 'rx'),
+          ])
+        : []),
+      // 矛盾: one at a time, so a row of three with ✓ on the one the next game starts with — 矛 before 盾, as the word
+      // reads (the owner's check, 2026-10-12).
+      ...(dev.stance !== undefined
+        ? [
+            (['spear', 'shield', null] as const).map((s) =>
+              devBtn(`${copy.devStanceButton(s)}${mark(dev.stance === s)}`, STANCE_ARG[`${s}`]),
+            ),
+          ]
+        : []),
+      [
+        ...(dev.sight !== undefined ? [devBtn(copy.devSightButton(dev.sight), 'sg')] : []),
+        devBtn(copy.backButton(), 'back'),
+      ],
+    ],
+  };
+}
 
-/**
- * Buttons two to a row while every label fits half a row, else one a row — all of them, so the menu stays even
- * (the owner's live check, 2026-10-05: Werewolf's house rules were cut to 「解藥用完後看刀口：…」).
- */
-export function fitted(buttons: UiButton[]): UiButton[][] {
-  return buttons.every((b) => labelWidth(b.label) <= HALF_ROW)
-    ? pairs(buttons)
-    : buttons.map((b) => [b]);
+/** The next size a game is usually played at with more than `count` players, if any: what 補到 N 人 fills up to. */
+export function nextSize(game: GameDef, count: number): number | undefined {
+  return game.module.players.usual?.find((size) => size > count);
 }

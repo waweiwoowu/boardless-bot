@@ -1,9 +1,11 @@
 import type {Mode, UiButton} from '@boardless/engine';
 import type {Answer, Caller} from '../app/caller.js';
 import type {TableRow} from '../store/tables.js';
+import {messages} from '../copy/i18n.js';
 import {displayName} from '../store/users.js';
 import {encodeCallback} from '../transport/callback.js';
 import {tableCopy} from './copy.js';
+import {newTableButtons, newTablePage, rulesButtons} from './entry.js';
 import type {LobbyView} from './lobby.js';
 import type {TableServiceOptions} from './service.js';
 import type {Seated, TableParts} from './shared.js';
@@ -14,9 +16,9 @@ const TYPED_SETTING_MS = 5 * 60_000;
 const PUBLIC_LIST_MAX = 8;
 
 /**
- * The host's menus on the lobby card (04 §4): the settings (toggles, steppers with 不限時, groups, typed settings), the
- * seats' clockwise arrangement, the players, 🎮's page; and the pickers sent as messages — the games, the rules, the
- * public tables.
+ * The host's pages on the lobby card (04 §4): the settings (toggles, steppers with 不限時, groups, typed settings), ⋯ and
+ * what is behind it, the seats' clockwise arrangement, the players, 🎮's page; and what is sent as a message — 🎲 開新桌's
+ * page, 📖 怎麼玩, the rules, the public tables.
  */
 export class Menus {
   constructor(private readonly rt: TableParts) {}
@@ -137,6 +139,7 @@ export class Menus {
     }
     if (arg === 'ms') return show({kind: 'settings'});
     if (arg === 'ma') return show({kind: 'seats', order: []});
+    if (arg === 'mx') return show({kind: 'more'});
     if (arg === 'mp') return show({kind: 'players'});
     // 🔀's 🎲 隨機 and 重來: drawn since P1, answered as expired until the owner's live run (2026-10-03).
     if (arg === 'ar') {
@@ -145,10 +148,19 @@ export class Menus {
     }
     if (arg === 'ax') return show({kind: 'seats', order: []});
     const game = this.o.games.get(table.game_type)!;
-    if (arg === 'sm') {
+    if (arg === 'rd') {
+      // ↩️ 恢復預設: every rule back to this mode's default; the mode itself stays.
+      const defaults = game.module.settings.defaults(store.seats.list(table.id).length, table.mode);
+      store.tables.setSettings(table.id, JSON.stringify(defaults), now);
+      this.forgetUntimed(table.id);
+      show({kind: 'settings'});
+      return {text: copy.defaultsSet()};
+    }
+    if (arg === 'mol' || arg === 'mip') {
       // Q52 (the friends' games on prod, 2026-10-18: 不公布 and 人數一樣多 lost on the way to 線上): what the host changed
       // stays; only a setting still at the old mode's default takes the new mode's (the timers follow the mode).
-      const mode: Mode = table.mode === 'online' ? 'in_person' : 'online';
+      const mode: Mode = arg === 'mol' ? 'online' : 'in_person';
+      if (mode === table.mode) return show({kind: 'settings'});
       const players = store.seats.list(table.id).length;
       const settings = carrySettings(
         this.rt.settingsOf(table, game),
@@ -346,7 +358,9 @@ export class Menus {
       ]);
       if (rows.length >= PUBLIC_LIST_MAX) break;
     }
-    if (rows.length === 0) return this.rt.reply(caller, copy.noPublicTables());
+    if (rows.length === 0) {
+      return this.rt.reply(caller, copy.noPublicTables(), newTableButtons(caller.lang));
+    }
     this.o.outbox.send(caller.user.telegram_id, {text: copy.publicTables(), buttons: rows});
   }
 
@@ -354,26 +368,38 @@ export class Menus {
   rulesPicker(caller: Caller): void {
     const games = this.o.games.list();
     if (games.length === 0) return this.rt.reply(caller, tableCopy(caller.lang).noGames());
-    const buttons: UiButton[][] = games.map((g) => [
-      {
-        label: `${g.ui.icon} ${g.ui.name(caller.lang)}`,
-        data: encodeCallback({ns: 'r', code: '0', step: 0, arg: g.module.id}),
-      },
-    ]);
-    this.o.outbox.send(caller.user.telegram_id, {
-      text: tableCopy(caller.lang).rulesPick(),
-      buttons,
-    });
+    this.rt.reply(caller, tableCopy(caller.lang).rulesPick(), rulesButtons(games, caller.lang));
   }
 
-  picker(caller: Caller): void {
-    const buttons: UiButton[][] = this.o.games.list().map((g) => [
-      {
-        label: `${g.ui.icon} ${g.ui.name(caller.lang)}`,
-        data: encodeCallback({ns: 'n', code: '0', step: 0, arg: g.module.id}),
-      },
+  /** 📖 怎麼玩 (`/help`): how a table comes about, the commands, the rules of each game; 🎲 for someone without a table. */
+  howTo(caller: Caller): void {
+    this.rt.reply(caller, messages(caller.lang).help(), [
+      ...rulesButtons(this.o.games.list(), caller.lang),
+      ...(this.rt.seated(caller.user) ? [] : newTableButtons(caller.lang)),
     ]);
-    this.o.outbox.send(caller.user.telegram_id, {text: tableCopy(caller.lang).pickGame(), buttons});
+  }
+
+  /** 🎲 開新桌's page, set as this host's last table was. */
+  picker(caller: Caller): void {
+    const mode = this.lastMode(caller);
+    this.o.outbox.send(
+      caller.user.telegram_id,
+      newTablePage(this.o.games.list(), mode, caller.lang),
+    );
+  }
+
+  /** 線上 or 面對面 pressed on 🎲's page: the page says so, in place. */
+  pickerMode(caller: Caller, mode: Mode, messageId: number): void {
+    this.o.outbox.edit(
+      caller.user.telegram_id,
+      messageId,
+      newTablePage(this.o.games.list(), mode, caller.lang),
+    );
+  }
+
+  /** What a new table of this host starts as: online or in person, as their last one; the first is in person. */
+  lastMode(caller: Caller): Mode {
+    return this.o.store.tables.lastMode(caller.user.telegram_id) ?? 'in_person';
   }
 
   /** The menu a chat's lobby card shows now, if not the main card. */

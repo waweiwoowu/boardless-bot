@@ -164,22 +164,31 @@ function validate(settings: SpySettings, players: number, _mode: Mode): Issue[] 
 const timed = (s: SpySettings): boolean => s.timers;
 
 /**
- * The host's ⚙️ menu, in order: a tap moves a setting to its next value. 題目類別 is a stepper (➖ / ➕ through the
- * categories; its middle button sets 隨機 and gives the category back) — left out while a custom theme is set, which
- * takes its place; 📜 the house rules and ⏱️ each stage's time are submenus; 🎨 自訂主題 is typed by the host (P6b), and
- * only offered by a bot with its local LLMs. A button carries its field's index, so a new field goes at the end.
+ * The host's settings: a tap moves one to its next value. What stands on the ⚙️ page and what one page down is `menu`
+ * and the fields' groups. 題目 is a page of its own: the category a stepper (➖ / ➕ through the categories; its middle
+ * button sets 隨機 and gives the category back), left out while a custom theme is set, which takes its place; 🎨 自訂主題
+ * is typed by the host (P6b), and only offered by a bot with its local LLMs. A button carries its field's index, so a new
+ * field goes at the end.
  */
 const fields: SettingField<SpySettings>[] = [
-  {key: 'spies', values: [0, 1, 2, 3]},
-  {key: 'blank', values: [false, true]},
-  {key: 'category', values: ['any', ...CATEGORIES], stepper: true, shown: (s) => s.theme === null},
-  {key: 'difficulty', values: ['any', ...DIFFICULTIES]},
+  {key: 'spies', values: [0, 1, 2, 3], setup: true},
+  {key: 'blank', values: [false, true], setup: true},
+  {
+    key: 'category',
+    values: ['any', ...CATEGORIES],
+    stepper: true,
+    shown: (s) => s.theme === null,
+    group: 'words',
+    lead: true,
+    setup: true,
+  },
+  {key: 'difficulty', values: ['any', ...DIFFICULTIES], setup: true},
   {key: 'reveal', values: [true, false], group: 'houserules'},
   {key: 'endAt', values: ['three', 'parity'], group: 'houserules'},
   {key: 'blankGuess', values: [false, true], shown: (s) => s.blank, group: 'houserules'},
   {key: 'exileTie', values: ['pk', 'none'], group: 'houserules'},
   {key: 'order', values: ['random', 'next'], group: 'houserules'},
-  {key: 'timers', values: [false, true]},
+  {key: 'timers', values: [false, true], group: 'timerset', lead: true},
   {
     key: 'describeSeconds',
     values: [0, 30, 45, 60, 90, 120],
@@ -201,7 +210,15 @@ const fields: SettingField<SpySettings>[] = [
     group: 'timerset',
     stepper: true,
   },
-  {key: 'theme', values: [], text: {max: THEME_MAX}, needs: 'llm'},
+  {
+    key: 'theme',
+    values: [],
+    text: {max: THEME_MAX},
+    needs: 'llm',
+    group: 'words',
+    lead: true,
+    setup: true,
+  },
 ];
 
 export const spySettings: SettingsSpec<SpySettings> = {
@@ -213,4 +230,5 @@ export const spySettings: SettingsSpec<SpySettings> = {
   }),
   validate,
   fields,
+  menu: ['spies', 'blank', 'words', 'difficulty', 'timerset', 'houserules'],
 };

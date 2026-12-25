@@ -15,6 +15,12 @@ export function duration(seconds: number, lang: Lang): string {
   return t(`${m} 分 ${s} 秒`, `${m} min ${s} s`);
 }
 
+/** A value short enough for a button of half a row: what a host typed can be 20 characters. */
+const clip = (value: string): string => {
+  const chars = [...value];
+  return chars.length > 12 ? `${chars.slice(0, 11).join('')}…` : value;
+};
+
 /**
  * The tables' and the game framework's own copy (04): the lobby card and its menus, joining and leaving, host
  * actions, and what the runtime says around a game. Plain text, seat first then the name (04 §13). The bot-level
@@ -22,6 +28,8 @@ export function duration(seconds: number, lang: Lang): string {
  */
 export function tableCopy(lang: Lang) {
   const t = pick(lang);
+  const people = (count: number): string =>
+    t(`${count} 人`, `${count} player${count === 1 ? '' : 's'}`);
   const seatNo = (seat: number): string => t(`${seat} 號`, `#${seat}`);
   /** What a change of game (🎮) keeps — `ai`: AI players too. */
   const keeps = (ai: boolean): string =>
@@ -32,31 +40,44 @@ export function tableCopy(lang: Lang) {
     seatNo,
     /** "3 號 小王" / "#3 Amy". */
     seat: (seat: number, name: string) => `${seatNo(seat)} ${name}`,
-    mode: (mode: Mode) => (mode === 'online' ? t('線上', 'online') : t('面對面', 'in person')),
+    mode: (mode: Mode) => (mode === 'online' ? t('線上', 'Online') : t('面對面', 'In person')),
 
-    // --- the lobby card (04 §4) --------------------------------------------------------------------------------
+    // --- the lobby card (04 §4; short since 20261225's 04 §2) ----------------------------------------------------
     title: (icon: string, game: string, code: string) =>
       `${icon} ${game}｜${t('桌號', 'table')} ${code}`,
-    hostAndMode: (host: string, mode: Mode) =>
-      t(`房主：${host}　模式：`, `Host: ${host} · mode: `) +
-      (mode === 'online' ? t('線上', 'online') : t('面對面', 'in person')),
-    players: (count: number, min: number, max: number) =>
-      t(`玩家 ${count} 人（需要 ${min}–${max} 人）`, `Players: ${count} (needs ${min}–${max})`),
-    you: () => t('（你）', ' (you)'),
+    /** "線上・9 人（6–12）", and whether it is locked or public. */
+    tableLine: (at: {
+      mode: Mode;
+      count: number;
+      min: number;
+      max: number;
+      locked: boolean;
+      public: boolean;
+    }) =>
+      [
+        at.mode === 'online' ? t('線上', 'Online') : t('面對面', 'In person'),
+        t(`${at.count} 人（${at.min}–${at.max}）`, `${people(at.count)} (${at.min}–${at.max})`),
+        ...(at.locked ? [t('🔒 已鎖', '🔒 locked')] : []),
+        ...(at.public ? [t('📣 公開', '📣 public')] : []),
+      ].join(t('・', ' · ')),
+    /** The reader's own seat, in place of their name. */
+    you: () => t('你', 'you'),
+    /** Every setting, for `/rules` at the table. */
     settingsLine: (parts: string[]) => t('設定：', 'Settings: ') + parts.join(t('｜', ' · ')),
+    /** The rules that aren't the default: the first few (`parts`) of `total`. */
+    changedLine: (parts: string[], total: number) =>
+      t('不同於預設：', 'Not the default: ') +
+      parts.join(t('、', ', ')) +
+      (total > parts.length ? t(`…等 ${total} 項`, ` and ${total - parts.length} more`) : ''),
     setting: (label: string, value: string) => t(`${label} ${value}`, `${label}: ${value}`),
     /** A line of the host's ⚙️ menu: tapping it moves to the next value. */
     settingButton: (label: string, value: string) => t(`${label}：${value}`, `${label}: ${value}`),
+    /** A stepper's own button, between ➖ and ➕: its value in short. */
+    stepperButton: (label: string, value: string) => `${label} ${value}`,
     /** A stepper's buttons (Q29): one value down or up its list. */
     stepDown: () => '➖',
     stepUp: () => '➕',
     issue: (text: string) => `⚠️ ${text}`,
-    locked: () => t('🔒 已鎖桌：不接受新玩家', '🔒 Locked: no new players'),
-    publicTable: () =>
-      t(
-        '📣 公開牌桌：別人只要輸入 /join 就看得到、點一下就能加入',
-        '📣 Public: anyone who sends /join sees this table and can join with a tap',
-      ),
     /** `game`: the last game's name, once the table has changed to another one (🎮). */
     lastGame: (result: string, game?: string) =>
       game === undefined
@@ -71,18 +92,11 @@ export function tableCopy(lang: Lang) {
     unrated: () => t('已取消評分', 'Rating taken back'),
     lastWinners: (names: string) => `🏆 ${names}`,
     lastAborted: () => t('提前結束', 'ended early'),
-    waiting: (seat: number) =>
-      t(`你是 ${seat} 號。等待房主開始…`, `You are seat #${seat}. Waiting for the host to start…`),
-    finishedWaiting: () =>
-      t(
-        '等房主決定：再來一局、換遊戲，或結束牌桌。',
-        'Waiting for the host: another round, another game, or close the table.',
-      ),
+    waiting: () => t('等房主開始', 'Waiting for the host to start'),
+    finishedWaiting: () => t('等房主開下一局', 'Waiting for the host to start the next game'),
+    /** How the friends get in, until there are enough of them. */
     invite: (code: string) =>
-      t(
-        `邀請朋友：輸入 /join ${code}，或把邀請連結傳給他們。`,
-        `Invite friends: they send /join ${code}, or open the invite link.`,
-      ),
+      t(`朋友直接打 ${code} 就能加入`, `Your friends just send ${code} to join`),
     shareText: (game: string, code: string) =>
       t(`一起來玩「${game}」！桌號 ${code}`, `Join my ${game} table! Code ${code}`),
 
@@ -90,10 +104,12 @@ export function tableCopy(lang: Lang) {
     settingsButton: () => t('⚙️ 設定', '⚙️ Settings'),
     seatsButton: () => t('🔀 座位', '🔀 Seats'),
     playersButton: () => t('👥 玩家', '👥 Players'),
-    startButton: (count: number) => t(`▶️ 開始遊戲（${count} 人）`, `▶️ Start (${count} players)`),
-    againButton: (count: number) => t(`🔁 再來一局（${count} 人）`, `🔁 Play again (${count})`),
-    copyInviteButton: () => t('📋 複製邀請連結', '📋 Copy invite link'),
-    shareButton: () => t('📤 分享', '📤 Share'),
+    startButton: () => t('▶️ 開始遊戲', '▶️ Start'),
+    againButton: () => t('🔁 再來一局', '🔁 Play again'),
+    copyInviteButton: () => t('📋 複製連結', '📋 Copy link'),
+    shareButton: () => t('📤 邀請', '📤 Invite'),
+    rulesButton: () => t('📖 規則', '📖 Rules'),
+    moreButton: () => t('⋯ 更多', '⋯ More'),
     publicButton: () => t('📣 公開', '📣 Public'),
     privateButton: () => t('🙈 改私人', '🙈 Private'),
     lockButton: () => t('🔒 鎖桌', '🔒 Lock'),
@@ -108,16 +124,20 @@ export function tableCopy(lang: Lang) {
     /** `changed`: the table plays another game now (🎮), so "this game" would be the wrong one. */
     historyButton: (changed = false) =>
       changed ? t('📜 上一局紀錄', '📜 Last game’s record') : t('📜 本局紀錄', '📜 Game record'),
-    changeGameButton: () => t('🎮 換遊戲', '🎮 Change game'),
+    changeGameButton: () => t('🎮 換遊戲', '🎮 Game'),
 
-    // the host's menus, drawn on the host's own lobby card
-    settingsMenu: () => t('⚙️ 點一下切換設定：', '⚙️ Tap a setting to change it:'),
-    modeSetting: (mode: Mode) =>
-      t('模式：', 'Mode: ') + (mode === 'online' ? t('線上', 'online') : t('面對面', 'in person')),
-    modeNote: () =>
+    // the host's pages, drawn on the host's own lobby card in its place
+    /** ⚙️: "⚙️ 狼人殺・9 人", then what the settings come to. */
+    settingsMenu: (game: string, count: number) =>
+      t(`⚙️ ${game}・${count} 人`, `⚙️ ${game} · ${people(count)}`),
+    defaultsButton: () => t('↩️ 恢復預設', '↩️ Defaults'),
+    defaultsSet: () => t('↩️ 已恢復預設', '↩️ Back to the defaults'),
+    /** ⋯: what is used once an evening. */
+    moreMenu: (code: string) => t(`⋯ 更多・桌號 ${code}`, `⋯ More · table ${code}`),
+    moreHint: () =>
       t(
-        '（切換模式：你改過的設定會保留，其他的換成該模式的預設）',
-        "(switching the mode keeps what you changed; the rest takes that mode's defaults)",
+        '📣 公開的牌桌不用桌號，誰都能點一下加入。',
+        '📣 A public table needs no code: anyone can tap in.',
       ),
     seatsMenu: () =>
       t(
@@ -127,9 +147,11 @@ export function tableCopy(lang: Lang) {
     seatsSoFar: (names: string) => t(`已點：${names}`, `So far: ${names}`),
     playersMenu: () => t('👥 選一位玩家：', '👥 Choose a player:'),
     playerMenu: (label: string) => t(`${label}：`, `${label}:`),
-    /** A group of settings (Avalon's 🎭 選擇角色): the button that opens it, and its menu's heading. */
-    groupButton: (label: string) => `${label} ›`,
-    groupMenu: (label: string) => t(`${label}：點一下切換`, `${label}: tap one to change it`),
+    /** A group of settings: the button that opens its page, with its lead's value if it has one ("⏱️ 時限：開 ›"). */
+    groupButton: (label: string, value?: string) =>
+      `${label}${value === undefined ? '' : t(`：${clip(value)}`, `: ${clip(value)}`)} ›`,
+    groupMenu: (label: string, count: number) =>
+      t(`${label}・${count} 人`, `${label} · ${people(count)}`),
     /** A typed setting's question (6b: 🎨 自訂主題): the host's next message is its value. */
     typedSettingPrompt: (label: string, max: number, current: string, hint?: string) =>
       t(
@@ -203,16 +225,16 @@ export function tableCopy(lang: Lang) {
         `🎨 主題「${theme}」這局沒出成題，改用一般題庫。`,
         `🎨 No words for the theme “${theme}” this time: this game uses the word list.`,
       ),
-    gameStarted: (online = false) =>
+    gameStarted: (online = false, ai = false) =>
       t(
         '🎲 遊戲開始！先看你的身分卡，看板會釘選在聊天室最上方。\n💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。',
         '🎲 The game is on! Read your role card first; the board gets pinned at the top of the chat.\n💡 If typing pushes things apart, /table lines them up again.',
-      ) + (online ? `\n${tableCopy(lang).onlineTalk()}` : ''),
-    /** At an online table (04 §8): typing here is table talk. */
-    onlineTalk: () =>
+      ) + (online ? `\n${tableCopy(lang).onlineTalk(ai)}` : ''),
+    /** At an online table typing is table talk (04 §8) — and, with AI seats, the AI service reads it too (20261103's Q69). */
+    onlineTalk: (ai = false) =>
       t(
-        '💬 線上牌桌：在這裡打的字會轉給同桌的人（能開語音更好）。',
-        '💬 Online table: what you type here goes to the others (a voice call is even better).',
+        `💬 打字大家都看得到${ai ? '，AI 也是' : ''}`,
+        `💬 Everyone reads what you type${ai ? ', the AI players too' : ''}`,
       ),
     channelTable: () => '💬',
     /** A relayed message: "💬 3 號 小王：……". */
@@ -252,8 +274,9 @@ export function tableCopy(lang: Lang) {
     cancelled: () => t('已取消', 'Cancelled'),
 
     // --- joining, leaving, closing ---------------------------------------------------------------------------
-    joinedNotice: (name: string, count: number) =>
-      t(`➕ ${name} 加入了（${count} 人）`, `➕ ${name} joined (${count} players)`),
+    /** The host's one buzz while friends join (20261225's Q6): there are enough of them now. */
+    enoughPlayers: (count: number) =>
+      t(`✅ 有 ${count} 人了，隨時可以開始！`, `✅ ${people(count)}: you can start any time!`),
     leftNotice: (name: string, count: number) =>
       t(`➖ ${name} 離開了（${count} 人）`, `➖ ${name} left (${count} players)`),
     youLeft: (code: string) => t(`👋 你已離開牌桌 ${code}。`, `👋 You left table ${code}.`),
@@ -326,8 +349,8 @@ export function tableCopy(lang: Lang) {
     // --- answers to commands ----------------------------------------------------------------------------------
     notSeated: () =>
       t(
-        '你目前不在任何牌桌。用 /new 開新牌桌，或用 /join 桌號 加入朋友的牌桌。',
-        "You're not at a table. Open one with /new, or join a friend's with /join <code>.",
+        '你目前不在任何牌桌。朋友開好桌了？直接打桌號就能加入。',
+        "You're not at a table. A friend opened one? Just send its code to join.",
       ),
     alreadySeated: (code: string) =>
       t(
@@ -356,17 +379,21 @@ export function tableCopy(lang: Lang) {
     unknownGame: (name: string) =>
       t(`我不認識「${name}」這個遊戲。`, `I don't know a game called "${name}".`),
     noGames: () => t('目前還沒有開放的遊戲，敬請期待！', 'No games are open yet. Coming soon!'),
-    pickGame: () => t('要玩哪個遊戲？', 'Which game?'),
+    /** 🎲 開新桌's page: online or in person, and a button per game. */
+    pickGame: () => t('🎲 開新桌：玩哪個？', '🎲 New table: which game?'),
+    newTableButton: () => t('🎲 開新桌', '🎲 New table'),
+    publicTablesButton: () => t('🌐 公開牌桌', '🌐 Public tables'),
+    howToButton: () => t('📖 怎麼玩', '📖 How to play'),
     rulesPick: () => t('📖 要看哪個遊戲的規則？', '📖 Which game’s rules?'),
     publicTables: () =>
       t(
-        '📣 公開的牌桌（點一下加入）：\n私人牌桌要輸入桌號：/join 4821，或直接傳桌號。',
-        '📣 Public tables (tap one to join):\nA private table needs its code: /join 4821, or just send the code.',
+        '🌐 公開的牌桌，點一下加入。\n朋友的牌桌：直接打桌號。',
+        '🌐 Public tables: tap one to join.\nA friend’s table: just send its code.',
       ),
     noPublicTables: () =>
       t(
-        '現在沒有公開的牌桌。\n私人牌桌要輸入桌號：/join 4821，或直接傳桌號；也可以 /new 自己開一桌。',
-        'No public tables right now.\nA private table needs its code: /join 4821, or just send the code; or /new opens one.',
+        '🌐 現在沒有公開的牌桌。\n朋友的牌桌：直接打桌號。',
+        '🌐 No public tables right now.\nA friend’s table: just send its code.',
       ),
     publicTableButton: (
       icon: string,
@@ -533,18 +560,15 @@ export function tableCopy(lang: Lang) {
     aiNoText: () => t('現在不能打字行動。', "Typed moves aren't read now."),
     aiNoCommand: (name: string) => t(`現在沒有 /${name} 這個指令。`, `There is no /${name} now.`),
 
-    // --- AI players (N6b): the host's 🤖 menu on the lobby card (04 §10) -------------------------------------------
-    aiButton: () => t('🤖 AI 玩家', '🤖 AI players'),
-    aiMenu: () =>
-      t(
-        '🤖 AI 玩家：按一下就有一位入座。他們只看得到自己座位看得到的，也會讀這桌的聊天；要請走就到 👥 玩家。',
-        '🤖 AI players: tap to seat one. Each sees only what its seat sees, and reads the table’s chat; remove one under 👥 Players.',
-      ),
-    /** A profile's +1: its line for the lobby (`about`). */
-    aiAddButton: (about: string) => `🤖 +1 ${about}`,
-    aiFakeButton: () => t('🎲 假玩家（測試）+1', '🎲 Fake player (test) +1'),
-    aiNone: () =>
-      t('這個遊戲現在沒有 AI 玩家可以加。', 'There are no AI players for this game right now.'),
+    // --- AI players (N6b): the host's 🤖 on the lobby card (20261225's 04 §2) --------------------------------------
+    /** One more AI player: the button, and with several to choose from the start of each one's (`about` after it). */
+    aiAddButton: () => '🤖 +1',
+    /** One AI player fewer: the one who sat down last. */
+    aiRemoveButton: () => '🤖 −1',
+    /** As many as it takes to be `size` people; `short` beside 🤖 −1, where four stand in a row. */
+    aiFillButton: (size: number, short = false) =>
+      short ? t(`補到 ${size}`, `Fill to ${size}`) : t(`🤖 補到 ${size} 人`, `🤖 Fill to ${size}`),
+    aiMenu: () => t('🤖 加哪一種 AI 玩家？', '🤖 Which AI player?'),
     aiOnlineOnly: () =>
       t(
         'AI 玩家只在線上桌：面對面說的話他們聽不到。',
@@ -552,8 +576,8 @@ export function tableCopy(lang: Lang) {
       ),
     aiDown: () =>
       t(
-        '⚠️ AI 服務暫時沒回應：現在入座的 AI 玩家會先照預設打法出手。',
-        '⚠️ The AI service isn’t answering: AI players seated now play the default moves until it is back.',
+        '⚠️ AI 服務沒回應：AI 玩家先照預設打法出手',
+        '⚠️ The AI service isn’t answering: AI players make the default moves for now',
       ),
     aiOff: () => t('AI 玩家暫停中，晚點再試。', 'AI players are switched off for now: try later.'),
     aiCapReached: (max: number) =>
@@ -564,8 +588,15 @@ export function tableCopy(lang: Lang) {
     /** The toast of a +1: "🤖 阿狼 入座（6/12）". */
     aiSeated: (name: string, count: number, max: number) =>
       t(`${name} 入座（${count}/${max}）`, `${name} sits down (${count}/${max})`),
-    /** On the lobby card while AI seats sit (Q69). */
-    aiReadsTalk: () => t('🤖 AI 玩家會讀這桌的聊天。', '🤖 AI players read this table’s chat.'),
+    /** …of a −1: "🤖 阿狼 離開了（5/12）". */
+    aiLeft: (name: string, count: number, max: number) =>
+      t(`${name} 離開了（${count}/${max}）`, `${name} left (${count}/${max})`),
+    /** …and of 補到 N 人, for `added` of them. */
+    aiFilled: (added: number, count: number, max: number) =>
+      t(
+        `🤖 ${added} 位 AI 入座（${count}/${max}）`,
+        `🤖 ${added} AI player${added === 1 ? '' : 's'} sat down (${count}/${max})`,
+      ),
 
     // --- the owner's dev tools (16, dev only: 🎭 a pinned role, 矛盾 in Werewolf, 🔮 透視) -----------------------
     devButton: () => t('🧪 開發工具', '🧪 Dev tools'),
@@ -594,32 +625,35 @@ export function tableCopy(lang: Lang) {
           ? [
               roles > 0
                 ? t(
-                    `🎭 指定角色：點一個，之後每局開始都發給你，直到選 🎲 隨機。這局的角色（${count} 人）：`,
-                    `🎭 Pin a role: tap one and every game dealt from now on gives it to you, until 🎲 Random. This deal’s roles (${count} players):`,
+                    `🎭 點一個角色，之後每局都發給你（${count} 人的牌）。`,
+                    `🎭 Tap a role: every deal gives it to you (at ${count} players).`,
                   )
                 : t(
-                    `🎭 指定角色：這些設定在 ${count} 人發不出牌，先改設定或人數。`,
-                    `🎭 Pin a role: these settings deal nothing at ${count} players; change them or the count first.`,
+                    `🎭 這些設定在 ${count} 人發不出牌。`,
+                    `🎭 These settings deal nothing at ${count} players.`,
                   ),
             ]
           : []),
         ...(stance
           ? [
               t(
-                '🔱🛡️ 矛盾（一次一個，每局開局就開著，遊戲中用看板上的按鈕隨時換）：🔱 矛＝假玩家的刀、毒、票、槍、決鬥和警徽都衝著你來（守衛和解藥不救你），用來測試獵人、狼王這些死了才發動的角色；🛡️ 盾＝別人的刀、毒、放逐票、開槍和決鬥都選不到你。',
-                '🔱🛡️ Spear and shield (one at a time, on from the start of every game; switch any time with your board’s buttons): 🔱 Spear = the fake players’ kill, poison, votes, shots, duels and badge all go to you (the guard and the antidote never save you) — to test the hunter, the wolf king and every role that acts when it dies; 🛡️ Shield = nobody else’s kill, poison, exile vote, shot or duel can pick you.',
+                '🔱 矛＝假玩家都衝著你來；🛡️ 盾＝別人選不到你。',
+                '🔱 Spear: the fakes come for you. 🛡️ Shield: nobody can pick you.',
               ),
             ]
           : []),
         ...(sight
           ? [
               t(
-                '🔮 透視：開著的話，遊戲中你的看板會列出每個假玩家的身分（真人的不列）。',
-                '🔮 God view: when on, your board lists every fake player’s role during a game (not real players’).',
+                '🔮 透視＝看板列出假玩家的身分。',
+                '🔮 God view: your board lists the fakes’ roles.',
               ),
             ]
           : []),
       ].join('\n'),
+    /** 🎲 one fake player, or as many as it takes to be `size` people. */
+    devFakeButton: () => t('🎲 假玩家 +1', '🎲 Fake +1'),
+    devFillButton: (size: number) => t(`🎲 補到 ${size} 人`, `🎲 Fill to ${size}`),
     devRandomButton: () => t('🎲 隨機', '🎲 Random'),
     /** One of the 矛盾 buttons — on 🧪's menu and on the owner's board: 🔱 矛, 🛡️ 盾, 關. */
     devStanceButton: (stance: DevStance | null) =>

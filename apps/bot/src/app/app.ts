@@ -1,3 +1,4 @@
+import type {UiButton} from '@boardless/engine';
 import {whitelistCommand} from './access.js';
 import type {Admin} from '../ops/admin.js';
 import type {Answer, Caller} from './caller.js';
@@ -9,6 +10,7 @@ import type {StatsService} from '../stats/stats.js';
 import type {Store} from '../store/database.js';
 import type {TableService} from '../tables/service.js';
 import {langFor, messages} from '../copy/i18n.js';
+import {isStartCommand, startButtons} from '../tables/entry.js';
 import {decodeCallback, encodeCallback} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
 import {typoDistance} from '../copy/typo.js';
@@ -123,7 +125,7 @@ const LANG_WORDS: Readonly<Record<string, 'zh' | 'en' | 'auto'>> = {
 /**
  * Everything a player can send, routed — grammY-free (01 §4.6), so the Telegram adapter and the tests drive the very
  * same paths. Text: a command, typed input the player's game reads (`1`, `1 3 4`), a bare table code, `開桌`;
- * buttons: the bot's own (`h:`, `n:`, `pk:`) or a game prompt's. Every answer goes out through the outbox; a button
+ * buttons: the bot's own (`st:`, `h:`, `n:`, `pk:`) or a game prompt's. Every answer goes out through the outbox; a button
  * press also returns its popup. Owner-only commands answer exactly like an unknown command for anyone else.
  */
 export class BoardlessApp {
@@ -148,11 +150,16 @@ export class BoardlessApp {
     if (user.active_table_id === null) {
       if (tables.isCode(text)) return tables.join(caller, text);
       if (text.normalize('NFKC').trim() === '開桌') return tables.newTable(caller);
-      return this.reply(caller, messages(caller.lang).textFallback());
+      return this.reply(
+        caller,
+        messages(caller.lang).textFallback(this.o.config.tableCodeDigits),
+        startButtons(caller.lang),
+      );
     }
     // At an online table, the rest is table talk (04 §8); in person, people talk out loud.
     if (tables.relay(caller, text)) return;
-    this.reply(caller, messages(caller.lang).textAtTable());
+    // What nobody reads brings the table back to the bottom, its buttons included, as `/table` does (20261225's 04 §4).
+    tables.table(caller);
   }
 
   /** Whether this user's next text is a typed setting's value (6b: 🎨 自訂主題), which the log masks. */
@@ -162,7 +169,12 @@ export class BoardlessApp {
 
   /** A sticker, a photo, a voice note…: the bot reads text and buttons only. */
   nonText(caller: Caller): void {
-    this.reply(caller, messages(caller.lang).nonText());
+    const seated = this.fresh(caller).active_table_id !== null;
+    this.reply(
+      caller,
+      messages(caller.lang).nonText(),
+      seated ? undefined : startButtons(caller.lang),
+    );
   }
 
   /** A button press. Never trusted: data the bot didn't make, or a stale step, gets the "expired" popup. */
@@ -182,6 +194,13 @@ export class BoardlessApp {
     ) {
       return this.o.tables.press(caller, cb, messageId);
     }
+    if (cb.ns === 'st') {
+      // 🎲 開新桌, 🌐 公開牌桌, 📖 怎麼玩: the command of that name, as if typed.
+      if (!isStartCommand(cb.arg)) return expired;
+      this.o.tables.cancelRename(caller.user);
+      this.command(caller, cb.arg, '');
+      return {};
+    }
     if (cb.ns === 'ad') return this.o.admin.press(caller, cb, messageId);
     if (cb.ns === 'dv') {
       // The owner's dev buttons (16): expired for anyone else, and wherever the dev tools are off (prod).
@@ -190,7 +209,7 @@ export class BoardlessApp {
     if (cb.ns === 'l') {
       const choice = LANG_WORDS[cb.arg];
       if (!choice) return expired;
-      // The picker is settled into the choice, like the game picker.
+      // The picker is settled into the choice.
       if (messageId !== undefined) {
         this.o.outbox.edit(caller.user.telegram_id, messageId, {text: `🌐 ${langLabel(choice)}`});
       }
@@ -225,10 +244,16 @@ export class BoardlessApp {
           this.o.log(
             `[bot] ${caller.user.telegram_id} started with payload "${args.slice(0, 64)}"`,
           );
-        return this.reply(caller, m.welcome());
+        // At a table, the way in is that table.
+        if (this.fresh(caller).active_table_id !== null) return tables.table(caller);
+        return this.reply(
+          caller,
+          m.welcome(this.o.config.tableCodeDigits),
+          startButtons(caller.lang),
+        );
       }
       case 'help':
-        return this.reply(caller, m.help());
+        return tables.howTo(caller);
       case 'new':
       case 'create':
       case 'open':
@@ -340,8 +365,8 @@ export class BoardlessApp {
     return this.o.store.users.get(caller.user.telegram_id) ?? caller.user;
   }
 
-  private reply(caller: Caller, text: string): void {
-    this.o.outbox.send(caller.user.telegram_id, {text});
+  private reply(caller: Caller, text: string, buttons?: UiButton[][]): void {
+    this.o.outbox.send(caller.user.telegram_id, {text, ...(buttons ? {buttons} : {})});
   }
 }
 

@@ -7,12 +7,15 @@ import {tableCopy} from '../src/tables/copy.js';
 const cjk = /[㐀-鿿]/;
 
 /** The strings that take a list. */
-const LISTS = new Set(['settingsLine', 'rulesList', 'devLine', 'devSightLine']);
+const LISTS = new Set(['settingsLine', 'changedLine', 'devLine', 'devSightLine']);
+/** Those that cut a text short. */
+const TEXTS = new Set(['groupButton']);
 
-/** Every string the copy can produce, its arguments filled with `1` (or a list of one). */
+/** Every string the copy can produce, its arguments filled with `1` (as a text, or in a list of one, where it must be). */
 function all(lang: 'zh' | 'en'): Array<[string, string]> {
   return Object.entries(tableCopy(lang)).map(([name, fn]) => {
     const call = fn as (...args: unknown[]) => string;
+    if (TEXTS.has(name)) return [name, call('1', '1')];
     return [name, LISTS.has(name) ? call(['1'], ['1']) : call(1, 1, 1)];
   });
 }
@@ -24,11 +27,12 @@ describe('the tables’ copy', () => {
     const neutral = new Set([
       'issue',
       'lastWinners',
-      'groupButton',
       'channelTable',
       'stepDown',
       'stepUp',
+      'stepperButton',
       'aiAddButton',
+      'aiRemoveButton',
     ]);
     for (const [name, text] of all('en')) {
       expect(text, name).not.toMatch(cjk);

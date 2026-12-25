@@ -89,7 +89,7 @@ What it does:
 **The rehearsal:** on the test bot, `/new`, a short game played to the end (fake players are off in staging: a second
 phone, or a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
 `-dirty`, and the AI service's `starting boardless-ai <version>+<sha> (env=staging, …)`. From 0.2.0, an **online**
-table with AI seats too: the host's 🤖 AI 玩家 offers the three games' baselines (and N8's `spy.steady`,
+table with AI seats too: the host's 🤖 +1 offers the three games' baselines (and N8's `spy.steady`,
 `werewolf.steady` and `avalon.steady` when `.env.ai.staging` names the LLMs), and a game with them plays to the end ([AI players](#ai-players-020)). If it passes, **deploy those exact images** — `scripts\deploy\docker-up.bat
 <version>-<sha>` — not a new build. Stop
 staging before you start `scripts\dev\dev.bat` again. Staging's database survives `down`, so the next build migrates it as

@@ -95,7 +95,7 @@ describe('a game, end to end (the toy game)', () => {
     ).toEqual(['board', 'prompt', 'role']);
   });
 
-  it('reads typed input: 1 or 2 votes, with a quiet ack; other text gets a pointer', async () => {
+  it('reads typed input: 1 or 2 votes, with a quiet ack; other text brings the board and the prompt back', async () => {
     const {w} = await started();
     await w.say(hua, '２');
     // The quiet ack says how to line the chat up again: the reply lands below the board's messages.
@@ -104,7 +104,7 @@ describe('a game, end to end (the toy game)', () => {
       silent: true,
     });
     await w.say(hua, 'hello');
-    expect(w.last(hua)).toBe('請用按鈕操作喔（/table 會把看板和按鈕再傳一次）。');
+    expect(w.last(hua)).toMatch(/^🗳️ 第 1\/3 輪：選 1 或 2\n/);
   });
 
   it('refuses a stale press: an old step, another table, an option not offered, someone not playing', async () => {
@@ -210,9 +210,7 @@ describe('a game, end to end (the toy game)', () => {
     );
     expect(w.pinned(hua)[0]).toMatch(/🏁 本局提前結束$/);
     expect(w.last(hua)).toContain('上一局：提前結束');
-    expect(w.buttonsOf(w.transport.last(ming.id)!).map((b) => b.label)).toContain(
-      '🔁 再來一局（3 人）',
-    );
+    expect(w.buttonsOf(w.transport.last(ming.id)!).map((b) => b.label)).toContain('🔁 再來一局');
   });
 
   it('shows the role again as a popup (👁, ≤ 200 characters)', async () => {
@@ -488,7 +486,7 @@ describe('fake players and /dev (dev only)', () => {
     await w.say(owner, '/new toy');
     await w.say(owner, '/dev fake 4');
     expect(w.last(owner)).toBe('🎲 +4 (5/10)');
-    expect(w.pinned(owner)[0]).toContain(' 2 號 🎲 阿福');
+    expect(w.pinned(owner)[0]).toContain('　2 🎲 阿福　');
     await w.say(owner, '/go');
     for (let round = 1; round <= 3; round++) await w.tap(owner, '1');
     expect(w.texts(owner).some((t) => t.startsWith('🏆 遊戲結束'))).toBe(true);
