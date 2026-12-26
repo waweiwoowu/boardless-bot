@@ -80,7 +80,7 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
   it('is one message, the last one, with nothing of the old screens', async () => {
     const w = await started();
     for (const p of THREE) {
-      expect(card(w, p).message.text).toMatch(/^選 1 或 2｜第 1 輪\n\n1 /);
+      expect(card(w, p).message.text).toMatch(/^選 1 或 2｜第 1 輪\n🪑 你是 \d 號\n\n1 /);
       expect(card(w, p).message.text).toMatch(/\n\n等 1、2、3 號$/);
       expect(card(w, p).message.silent).toBeUndefined(); // it asks: a buzz
       expect(labels(w, p)).toEqual([
@@ -90,6 +90,29 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
       expect(w.pinned(p)).toEqual([]);
       expect(w.texts(p).some((t) => t.includes('多數決（測試）｜桌號'))).toBe(false);
     }
+  });
+
+  it('says whose seat it is under the first line, on every page, from the first one on', async () => {
+    const w = await started({online: true, intro: 20_000});
+    // Online the seats are shuffled: the test world reverses them.
+    const second = (p: Person) => /^🪑 .*$/m.exec(card(w, p).message.text)?.[0];
+    const seats = () => THREE.map(second);
+    const all = ['🪑 你是 3 號', '🪑 你是 2 號', '🪑 你是 1 號'];
+    expect(card(w, ming).message.text).toMatch(/^🎲 開始了/);
+    expect(seats()).toEqual(all);
+    for (const p of THREE) await w.tap(p, '準備好了');
+    expect(card(w, ming).message.text).toMatch(/^選 1 或 2｜第 1 輪\n🪑 你是 3 號\n/);
+    expect(seats()).toEqual(all);
+    for (const [open, close] of [
+      ['紀錄', '紀錄'],
+      ['⋯', '返回'],
+    ] as const) {
+      await w.tap(ming, open);
+      expect(second(ming), open).toBe('🪑 你是 3 號');
+      await w.tap(ming, close);
+    }
+    await w.say(ming, '/end');
+    expect(card(w, ming).message.text).toMatch(/\n🪑 你是 3 號\n+確定要結束本局嗎/);
   });
 
   it('edits everyone’s, silently, when someone moves', async () => {
@@ -115,10 +138,10 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
       },
     };
     const w = await started({games: [short]});
-    expect(card(w, hua).message.text).toBe('選 1 或 2 吧\n\n等 3 人');
+    expect(card(w, hua).message.text).toBe('選 1 或 2 吧\n🪑 你是 2 號\n\n等 3 人');
     await w.tap(ming, '1 號球');
     // Two numbers are no longer than the first line.
-    expect(card(w, hua).message.text).toBe('選 1 或 2 吧\n\n等 2、3 號');
+    expect(card(w, hua).message.text).toBe('選 1 或 2 吧\n🪑 你是 2 號\n\n等 2、3 號');
   });
 
   it('gives the seat’s own part a line of its own where the last line would be the longest, for as long as it asks', async () => {
@@ -137,9 +160,13 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
     const w = await started({games: [own]});
     await w.tap(ming, '1 號球');
     // With all three missing it would be too long: decided by that, so it doesn't change as the others answer.
-    expect(card(w, ming).message.text).toBe('選 1 或 2，還可以改\n\n✅ 你選好了\n等 2、3 號');
+    expect(card(w, ming).message.text).toBe(
+      '選 1 或 2，還可以改\n🪑 你是 1 號\n\n✅ 你選好了\n等 2、3 號',
+    );
     await w.tap(hua, '1 號球');
-    expect(card(w, ming).message.text).toBe('選 1 或 2，還可以改\n\n✅ 你選好了\n等 3 號');
+    expect(card(w, ming).message.text).toBe(
+      '選 1 或 2，還可以改\n🪑 你是 1 號\n\n✅ 你選好了\n等 3 號',
+    );
   });
 
   it('in person comes again with a buzz at every new question, the old one gone', async () => {
@@ -236,7 +263,9 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
     const w = await started();
     await w.say(hua, '/lang en');
     expect(labels(w, hua).at(-1)).toEqual(['👁 Role', '📜 Record', '⋯']);
-    expect(card(w, hua).message.text).toMatch(/^Pick 1 or 2 \| round 1\n\n1 小明 0\n2 you 0\n/);
+    expect(card(w, hua).message.text).toMatch(
+      /^Pick 1 or 2 \| round 1\n🪑 You are #2\n\n1 小明 0\n2 you 0\n/,
+    );
     expect(
       w.transport.screen(hua.id).filter((m) => /第 1 輪|round 1/.test(m.message.text)),
     ).toHaveLength(1);
@@ -265,7 +294,9 @@ describe('a card’s pages (03 §2)', () => {
     const {id} = card(w, hua);
     const game = card(w, hua).message.text;
     await w.tap(hua, '紀錄');
-    expect(card(w, hua).message.text).toBe('選 1 或 2｜第 1 輪\n\n紀錄：0 輪\n\n等 1、2、3 號');
+    expect(card(w, hua).message.text).toBe(
+      '選 1 或 2｜第 1 輪\n🪑 你是 2 號\n\n紀錄：0 輪\n\n等 1、2、3 號',
+    );
     expect(labels(w, hua)).toEqual([
       ['1 號球', '2 號球'],
       ['👁 身分', '📜 紀錄 ✓', '⋯'],
@@ -287,7 +318,7 @@ describe('a card’s pages (03 §2)', () => {
     await w.tap(hua, '紀錄');
     const {text} = card(w, hua).message;
     expect(text.length).toBeLessThanOrEqual(4096);
-    expect(text).toMatch(/^選 1 或 2｜第 1 輪\n\n…\n/);
+    expect(text).toMatch(/^選 1 或 2｜第 1 輪\n🪑 你是 2 號\n\n…\n/);
     expect(text).toMatch(/尾\n\n等 1、2、3 號$/);
   });
 

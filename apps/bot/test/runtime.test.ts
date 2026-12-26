@@ -28,7 +28,16 @@ describe('a game, end to end (the toy game)', () => {
   it('gives every chat its game on one card, in the lobby card’s place', async () => {
     const {w} = await started();
     expect(w.texts(hua)).toEqual([
-      ['選 1 或 2｜第 1 輪', '', '1 小明 0', '2 你 0', '3 小王 0', '', '等 1、2、3 號'].join('\n'),
+      [
+        '選 1 或 2｜第 1 輪',
+        '🪑 你是 2 號',
+        '',
+        '1 小明 0',
+        '2 你 0',
+        '3 小王 0',
+        '',
+        '等 1、2、3 號',
+      ].join('\n'),
     ]);
     const [card] = w.transport.messages(hua.id);
     expect(card!.message.silent).toBeUndefined(); // your turn: it buzzes
@@ -65,7 +74,7 @@ describe('a game, end to end (the toy game)', () => {
     expect(tail[0]).toBe(
       '🗳️ 第 1 輪結果：1 勝出（2 對 1）\n投 1：1 號 小明、3 號 小王\n投 2：2 號 阿華',
     );
-    expect(tail[1]).toMatch(/^選 1 或 2｜第 2 輪\n\n1 小明 1\n2 你 0\n3 小王 1\n/);
+    expect(tail[1]).toMatch(/^選 1 或 2｜第 2 輪\n🪑 你是 2 號\n\n1 小明 1\n2 你 0\n3 小王 1\n/);
     expect(w.store.ui.liveOfTable(table.id, hua.id).map((r) => r.kind)).toEqual(['card']);
   });
 
@@ -150,7 +159,7 @@ describe('a game, end to end (the toy game)', () => {
     const table = w.tableOf(ming)!;
     expect(table.status).toBe('playing');
     expect(w.store.games.latestOfTable(table.id)?.id).toBe(2);
-    expect(w.last(hua)).toMatch(/^選 1 或 2｜第 1 輪\n\n1 小明 0\n/);
+    expect(w.last(hua)).toMatch(/^選 1 或 2｜第 1 輪\n🪑 你是 2 號\n\n1 小明 0\n/);
     expect(await w.pressData(hua, oldPeek)).toEqual({text: '這個按鈕已過期'});
     expect(await w.tap(hua, '👁 身分')).toMatchObject({alert: true});
   });
@@ -243,7 +252,7 @@ describe('deadlines (03 §7)', () => {
     expect(w.texts(ming)).toContain(
       '🗳️ 第 1 輪結果：2 勝出（1 對 0）\n投 2：2 號 阿華\n沒投：1 號 小明、3 號 小王',
     );
-    expect(w.last(ming)).toMatch(/^選 1 或 2｜第 2 輪\n\n1 你 0\n2 阿華 1\n/);
+    expect(w.last(ming)).toMatch(/^選 1 或 2｜第 2 輪\n🪑 你是 1 號\n\n1 你 0\n2 阿華 1\n/);
     expect(w.logs).toContain('[game] 4821 g1 system -> RoundRevealed, RoundStarted');
   });
 

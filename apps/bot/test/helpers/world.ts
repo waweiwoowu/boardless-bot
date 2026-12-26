@@ -212,3 +212,7 @@ export async function lobby(w: World, people: readonly Person[]): Promise<string
   for (const p of others) await w.say(p, `/join ${table.code}`);
   return table.code;
 }
+
+/** A card's text without the line that says whose seat it is: all that differs between two seats' cards. */
+export const withoutSeat = (text: string): string =>
+  text.replace(/\n🪑 (你是 \d+ 號|You are #\d+)(?=\n|$)/, '');

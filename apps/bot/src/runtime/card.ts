@@ -30,6 +30,7 @@ export type CardPage = 'start' | 'record' | 'more' | 'end' | 'skip' | 'leave' | 
 
 /** The card's text in blocks, with a blank line between them. */
 export interface Blocks {
+  /** The first line, and under it the reader's own seat. */
   title: string;
   /** May have blank lines of its own (a result's). */
   table: readonly string[];
@@ -243,16 +244,17 @@ export class CardView {
     a: Audience,
     opts: {recovered?: boolean} = {},
   ): UiMessage {
+    const copy = tableCopy(a.lang);
+    // The reader's own seat, on every page and in the same place: the others are named by number all game.
+    const headed = (title: string) => `${title}\n${copy.cardOwnSeat(a.seat)}`;
     if (this.starting(live, a)) {
       const rows = this.rt.start.rows(live, ctx, a);
-      return {
-        text: fit({...this.rt.start.text(live, ctx, a), tail: []}, rows.length),
-        buttons: rows,
-      };
+      const {title, table} = this.rt.start.text(live, ctx, a);
+      return {text: fit({title: headed(title), table, tail: []}, rows.length), buttons: rows};
     }
-    const copy = tableCopy(a.lang);
     const prompts = live.def.module.prompts(live.state, a.seat);
     const card = this.gameCard(live, ctx, a);
+    const title = headed(card.title);
     const question = this.question(live, ctx, a, copy);
     const page = question ? undefined : this.pages.get(this.key(live, a.chatId));
     const record = page === 'record' ? this.record(live, ctx, a) : undefined;
@@ -263,7 +265,7 @@ export class CardView {
     // Laid out for the game's own page, so 📜 leaves the options where they are, and always with a last line: 狼人殺's
     // clock stops once its night is answered, over buttons that stay.
     const width = columns(
-      {title: card.title, table: card.table ?? [], tail: [...advice, own || '⏰']},
+      {title, table: card.table ?? [], tail: [...advice, own || '⏰']},
       card.choices?.length ?? 0,
       (card.rows?.length ?? 0) + 1,
     );
@@ -283,10 +285,10 @@ export class CardView {
       ...(question || record !== undefined ? [] : advice),
       ...(foot ? [foot] : []),
     ];
-    if (record !== undefined) return {text: onRecord(card.title, record, tail), buttons: rows};
+    if (record !== undefined) return {text: onRecord(title, record, tail), buttons: rows};
     const sight = page === 'more' ? this.rt.dev.sightLines(live, ctx, a) : '';
     const blocks = {
-      title: card.title,
+      title,
       table: question ? [question.text] : (card.table ?? []),
       tail,
     };

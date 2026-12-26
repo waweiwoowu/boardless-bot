@@ -7,7 +7,7 @@ import {describe, expect, it} from 'vitest';
 import {INTRO_MS} from '../src/runtime/runner.js';
 import {decodeCallback} from '../src/transport/callback.js';
 import {dealtRoles, evil, FIVE, games, started, tick, voteAll} from './helpers/avalon.js';
-import {PEOPLE, world, type Person, type World} from './helpers/world.js';
+import {PEOPLE, world, type Person, type World, withoutSeat} from './helpers/world.js';
 
 /**
  * Avalon through the whole core (P2): the lobby, the dispatch pipeline, the store and the outbox, with the memory
@@ -109,9 +109,15 @@ describe('a table of Avalon', () => {
       expect(card.message.silent).toBe(p === ming ? undefined : true);
       expect(w.transport.pinned(p.id)).toEqual([]);
     }
-    expect(w.last(ming)).toBe('👑 你是隊長：選 2 人出任務｜第 1 輪\n\n任務 ⏳ 3 2 3 3　否決 0/5');
-    expect(w.last(hua)).toBe('👑 1 小明 選 2 人中｜第 1 輪\n\n任務 ⏳ 3 2 3 3　否決 0/5');
-    expect(w.last(amy)).toBe('👑 1 小明 picks 2｜Round 1\n\nQuests ⏳ 3 2 3 3  Rejected 0/5');
+    expect(w.last(ming)).toBe(
+      '👑 你是隊長：選 2 人出任務｜第 1 輪\n🪑 你是 1 號\n\n任務 ⏳ 3 2 3 3　否決 0/5',
+    );
+    expect(w.last(hua)).toBe(
+      '👑 1 小明 選 2 人中｜第 1 輪\n🪑 你是 2 號\n\n任務 ⏳ 3 2 3 3　否決 0/5',
+    );
+    expect(w.last(amy)).toBe(
+      '👑 1 小明 picks 2｜Round 1\n🪑 You are #4\n\nQuests ⏳ 3 2 3 3  Rejected 0/5',
+    );
     // 👁 says what the role knows, as a popup: Merlin sees the evil seats (05 §7; no Mordred at five).
     const merlin = FIVE[roles.indexOf('merlin')]!;
     const seen = roles.flatMap((r, i) => (evil(r) ? [i + 1] : []));
@@ -215,7 +221,7 @@ describe('a table of Avalon', () => {
     expect(w.last(ken)).not.toMatch(/👍|👎/); // nobody sees a vote before the last one is in
     await w.tap(ken, 'Reject');
     for (const p of [ming, wang]) {
-      expect(w.last(p)).toBe(
+      expect(withoutSeat(w.last(p))).toBe(
         '👑 2 阿華 選 2 人中｜第 1 輪\n\n任務 ⏳ 3 2 3 3　否決 1/5\n上一隊 1、2：否決\n👍 2、4　👎 1、3、5',
       );
     }
@@ -235,7 +241,7 @@ describe('a table of Avalon', () => {
     /** A member's card without who is on the team: there each reads 你 at their own seat. */
     const same = (p: Person) => ({
       ...card(p),
-      text: card(p).text.replace(/^⚔️ (隊員|Team).*$/m, ''),
+      text: withoutSeat(card(p).text).replace(/^⚔️ (隊員|Team).*$/m, ''),
     });
     if (g.lang === b.lang) expect(same(g)).toEqual(same(b));
     const fail = g.lang === 'en' ? 'Fail' : '失敗';
@@ -264,7 +270,7 @@ describe('a table of Avalon', () => {
     // The next card says how it went: the count of Fails and who went, never who played which card.
     const team = [good, bad].sort((x, y) => x - y).join('、');
     expect(w.last(wang)).toBe(
-      `👑 2 阿華 選 3 人中｜第 2 輪\n\n任務 ❌ ⏳ 2 3 3　否決 0/5\n上一隊 ${team}：❌ 1 張失敗\n👍 1、2、3、4、5　👎 無`,
+      `👑 2 阿華 選 3 人中｜第 2 輪\n🪑 你是 3 號\n\n任務 ❌ ⏳ 2 3 3　否決 0/5\n上一隊 ${team}：❌ 1 張失敗\n👍 1、2、3、4、5　👎 無`,
     );
   });
 
@@ -324,7 +330,7 @@ describe('a table of Avalon', () => {
       expect(size()).toBe(from);
     }
     expect(w.last(ming)).toBe(
-      '👑 3 小王 選 2 人中｜第 3 輪\n\n任務 ✅ ✅ ⏳ 3 3　否決 0/5\n上一隊 1、2、3：✅ 任務成功\n👍 1、2、3、4、5　👎 無',
+      '👑 3 小王 選 2 人中｜第 3 輪\n🪑 你是 1 號\n\n任務 ✅ ✅ ⏳ 3 3　否決 0/5\n上一隊 1、2、3：✅ 任務成功\n👍 1、2、3、4、5　👎 無',
     );
     // /table brings it back to the bottom, once; /lang redraws it in place.
     await w.say(ming, '/table');
@@ -929,13 +935,15 @@ describe('a new game’s first page (20261225’s 03 §7)', () => {
       const {message} = w.transport.last(p.id)!;
       expect(message.silent).toBe(true);
       if (p.lang !== 'en')
-        pages.add(JSON.stringify([message.text, w.buttonsOf(w.transport.last(p.id)!)]));
+        pages.add(
+          JSON.stringify([withoutSeat(message.text), w.buttonsOf(w.transport.last(p.id)!)]),
+        );
     }
     // The same page for every role: what the deal is made of is public, who has what isn't on it.
     expect(new Set(roles).size).toBe(5);
     expect(pages.size).toBe(1);
     expect(w.last(ming)).toBe(
-      '🎲 開始了！先看你的身分\n按 👁 看，按 OK 就收起來。\n\n梅林、派西維爾、忠臣｜刺客、莫甘娜',
+      '🎲 開始了！先看你的身分\n按 👁 看，按 OK 就收起來。\n🪑 你是 1 號\n\n梅林、派西維爾、忠臣｜刺客、莫甘娜',
     );
     const {id, message} = w.transport.last(ming.id)!;
     expect(message.buttons!.map((r) => r.map((b) => b.label))).toEqual([
