@@ -276,12 +276,14 @@ async function main(): Promise<void> {
     log(`setMyCommands failed: ${errorText(err)}`),
   );
   // Messages go out from here on. Then the games that were running when the bot stopped carry on (03 §6): each is
-  // rebuilt from its log, its deadlines re-armed and every board marked "🔄 已恢復".
+  // rebuilt from its log, its deadlines re-armed and every card marked "🔄 已恢復"; and a result stays its chat's last
+  // message.
   outbox.attach(new TelegramTransport(bot.api));
   const recovered = runner.recover(core.scheduler.now());
   if (recovered.resumed + recovered.ended > 0) {
     log(`recovery: ${recovered.resumed} game(s) resumed, ${recovered.ended} ended`);
   }
+  tables.recover();
   tables.sweep();
   // The nightly backup is taken at the first minute it is due (from 04:00 in TZ): at boot too, after a night off.
   core.backups?.tick(Date.now());

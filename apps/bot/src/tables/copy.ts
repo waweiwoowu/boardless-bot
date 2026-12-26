@@ -73,11 +73,11 @@ export function tableCopy(lang: Lang) {
       game === undefined
         ? t(`上一局：${result}`, `Last game: ${result}`)
         : t(`上一局（${game}）：${result}`, `Last game (${game}): ${result}`),
-    /** 誰是臥底's pair on the post-game card, for those who played it (07 §5.5): rate it. */
+    /** 誰是臥底's pair on the lobby card after a game, for those who played it (07 §5.5): rate it. */
     rateLine: (words: string) =>
-      t(`🔤 上一局的詞：${words}——好玩嗎？`, `🔤 Last game's words: ${words} — any good?`),
-    rateUpButton: () => t('👍 好玩', '👍 Good pair'),
-    rateDownButton: () => t('👎 不好玩', '👎 Bad pair'),
+      t(`🔤 上一局的詞：${words}，出得好嗎？`, `🔤 Last game's words: ${words} — any good?`),
+    rateUpButton: () => t('👍 好題', '👍 Good pair'),
+    rateDownButton: () => t('👎 不好題', '👎 Bad pair'),
     rated: (up: boolean) => (up ? t('👍 謝謝評分', '👍 Thanks!') : t('👎 謝謝評分', '👎 Thanks!')),
     unrated: () => t('已取消評分', 'Rating taken back'),
     lastWinners: (names: string) => `🏆 ${names}`,
@@ -95,7 +95,7 @@ export function tableCopy(lang: Lang) {
     seatsButton: () => t('🔀 座位', '🔀 Seats'),
     playersButton: () => t('👥 玩家', '👥 Players'),
     startButton: () => t('▶️ 開始遊戲', '▶️ Start'),
-    againButton: () => t('🔁 再來一局', '🔁 Play again'),
+    againButton: () => t('▶️ 再來一局', '▶️ Play again'),
     copyInviteButton: () => t('📋 複製連結', '📋 Copy link'),
     shareButton: () => t('📤 邀請', '📤 Invite'),
     rulesButton: () => t('📖 規則', '📖 Rules'),
@@ -468,16 +468,6 @@ export function tableCopy(lang: Lang) {
         `🖼 Your picture is one message up, gone in ${seconds} s`,
       ),
     noRoleImage: () => t('這局沒有角色圖', 'No role picture in this game'),
-    /** A finished game's result, alone in the chat until this is pressed (no timer since the owner's check, 2026-10-11). */
-    outroButton: () => t('▶️ 看復盤', '▶️ See the review'),
-    /** The review's own ▶️: the post-game card comes on it, so the review isn't pushed away (the friends' notes). */
-    reviewButton: () => t('▶️ 繼續', '▶️ Continue'),
-    reviewHint: () =>
-      t(
-        '聊完了，按「▶️ 繼續」回到牌桌。',
-        'Done talking it over? Press "▶️ Continue" to go back to the table.',
-      ),
-
     // --- a game on a card (20261225's 03) ---------------------------------------------------------------------------
     /** Its first page: look at your role, then ▶️. */
     startPage: () =>
@@ -502,15 +492,20 @@ export function tableCopy(lang: Lang) {
     cardClock: (clock: string) => `⏰ ${clock}`,
     cardCountdown: (left: number) => t(`⏳ 剩 ${left} 秒`, `⏳ ${left} s left`),
 
-    /** A finished game's review turns into its record and back, in place. */
+    // --- its result (20261225's 03 §7) ------------------------------------------------------------------------------
+    /** The review, a page of the result, and what an older result keeps. */
+    reviewButton: () => t('📜 復盤', '📜 Review'),
+    /** The record, a page of the review. */
     recordButton: () => t('📜 本局紀錄', '📜 Game record'),
-    /** A finished game's review turned into its record (📜, Q28) goes back with this. */
-    reviewBackButton: () => t('⬅️ 回到復盤', '⬅️ Back to the review'),
-    outroHint: () =>
+    /** 📜 on a game that this build can't rebuild. */
+    pastGone: () =>
       t(
-        '按「▶️ 看復盤」看每個人的身分和經過。',
-        'Press "▶️ See the review" for everyone’s role and how it went.',
+        '這一局打不開了：之後機器人更新過，玩法不一樣了。',
+        'This game can’t be opened any more: the bot was updated since, and its rules changed.',
       ),
+    /** The heading over what is said after the game, in its talk. */
+    talkAfter: () => t('賽後', 'After the game'),
+
     endGameButton: () => t('🏁 結束本局', '🏁 End game'),
     recovered: () =>
       t('🔄 已恢復：機器人剛剛重新啟動，可以繼續玩了。', '🔄 Back: the bot restarted; carry on.'),

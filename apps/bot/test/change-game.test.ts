@@ -306,21 +306,24 @@ describe('the rules of a new table (20261225 04 §1)', () => {
 });
 
 describe('the last game after a change of game', () => {
-  it('is still drawn as the game it was: its name, its record, its words to rate and its 👁', async () => {
+  it('is still drawn as the game it was: its name, its record and its words to rate', async () => {
     const w = await seated('誰是臥底', SIX);
     await w.say(ming, '/go');
     const tableId = w.tableOf(ming)!.id;
     const gameId = w.runner.gameOf(tableId)!;
     await playToEnd(w, gameId, dealOf(w, gameId), SIX);
+    // ⋯ brings the lobby card under the result: this table's game still.
+    await w.tap(ming, '⋯ 更多');
+    await w.tap(ming, '返回');
     expect(labels(w, ming)).toEqual(
-      expect.arrayContaining(['🔁 再來一局', '📜 本局紀錄', '🎮 換遊戲']),
+      expect.arrayContaining(['▶️ 再來一局', '📜 本局紀錄', '🎮 換遊戲']),
     );
-    expect(text(w, hua)).toContain('\n等房主開下一局');
+    expect(text(w, ming)).toMatch(/\n上一局：🏆 \d 號 /);
 
     await change(w, '狼人殺');
     // ▶️ starts a game, not another round; the result and the record say whose they are.
     expect(labels(w, ming)).toEqual(expect.arrayContaining(['▶️ 開始遊戲', '📜 上一局紀錄']));
-    expect(labels(w, ming)).not.toContain('🔁 再來一局');
+    expect(labels(w, ming)).not.toContain('▶️ 再來一局');
     for (const p of [ming, hua]) {
       expect(text(w, p)).toMatch(/^🐺 狼人殺｜桌號 4821\n/);
       expect(text(w, p)).toMatch(/\n上一局（誰是臥底）：🏆 \d 號 /);
@@ -328,14 +331,14 @@ describe('the last game after a change of game', () => {
     }
     expect(text(w, amy)).toMatch(/\nLast game \(Who's the Spy\): 🏆 #\d /);
     expect(text(w, hua)).toContain('\n等房主開始');
-    expect(await w.tap(hua, '👍 好玩')).toEqual({text: '👍 謝謝評分'});
-    expect(labels(w, hua)).toContain('👍 好玩 ✓');
+    expect(await w.tap(hua, '👍 好題')).toEqual({text: '👍 謝謝評分'});
+    expect(labels(w, hua)).toContain('👍 好題 ✓');
     await w.tap(hua, '📜 上一局紀錄');
     expect(w.last(hua)).toContain('誰是臥底');
 
     // Changed back, it is this table's game again.
     await change(w, '誰是臥底');
-    expect(labels(w, ming)).toEqual(expect.arrayContaining(['🔁 再來一局', '📜 本局紀錄']));
+    expect(labels(w, ming)).toEqual(expect.arrayContaining(['▶️ 再來一局', '📜 本局紀錄']));
     expect(text(w, ming)).toMatch(/\n上一局：🏆 \d 號 /);
   });
 });
@@ -649,21 +652,20 @@ describe('/new by the host of an open table', () => {
     expect((await w.pressData(hua, old)).alert).toBe(true);
   });
 
-  it('brings a host still on the last result the review, then the new game’s card; the others read on', async () => {
-    const w = await seated('誰是臥底', SIX, {outro: true});
+  it('typed at a result: the question comes under it, then the new game’s card, and everyone’s result stays', async () => {
+    const w = await seated('誰是臥底', SIX);
     await w.say(ming, '/go');
     const gameId = w.runner.gameOf(w.tableOf(ming)!.id)!;
     await playToEnd(w, gameId, dealOf(w, gameId), SIX);
-    expect(newest(w, ming).rows).toEqual([['▶️ 看復盤']]);
     await w.say(ming, '/new 狼人殺');
+    expect(w.texts(ming).at(-1)).toMatch(/^🎮 你的牌桌 4821 還開著/);
     await w.tap(ming, '🐺 換成狼人殺');
-    const [review, now] = w.texts(ming).slice(-2);
-    expect(review).toMatch(/^📜 復盤｜誰是臥底 4821\n/);
-    expect(now).toMatch(/^🐺 狼人殺｜桌號 4821\n/);
-    expect(w.last(hua)).toContain('按「▶️ 看復盤」');
-    await w.tap(hua, '▶️ 看復盤');
-    await w.tap(hua, '▶️ 繼續');
-    expect(w.last(hua)).toMatch(/^🐺 狼人殺｜桌號 4821\n/);
+    for (const p of [ming, hua]) {
+      const [result, now] = w.transport.messages(p.id).slice(-2);
+      expect(result!.message.text).toMatch(/^🏆 平民贏了！/);
+      expect(w.buttonsOf(result!).map((b) => b.label)).toEqual(['📜 復盤']);
+      expect(now!.message.text).toMatch(/^🐺 狼人殺｜桌號 4821\n/);
+    }
   });
 });
 

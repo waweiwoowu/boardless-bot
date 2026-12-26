@@ -44,8 +44,6 @@ export interface WorldOptions {
   backupDir?: string;
   /** A new game's intro (the role card alone, ▶️), in ms: none by default, so a test plays from the start. */
   intro?: number;
-  /** A finished game's outro (the result alone, ▶️ 看復盤): off by default. */
-  outro?: boolean;
   /** 誰是臥底's word generator (6b): a mock LLM — none by default, the static list only. */
   wordLlm?: WordLlm;
   /** The AI service (N6b): a stub — none by default, so no AI players. Asked without a debounce. */
@@ -74,7 +72,6 @@ export function world(opts: WorldOptions = {}) {
     shuffle: (items) => [...items].reverse(),
     fakeDelay: () => 0,
     introMs: opts.intro ?? 0,
-    outro: opts.outro ?? false,
     games: opts.games ?? [toyGame as GameDef],
     outbox: {now: () => scheduler.now(), sleep: () => Promise.resolve()},
     ...(opts.backupDir ? {backupDir: opts.backupDir, build: '0.1.0+test'} : {}),

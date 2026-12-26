@@ -135,22 +135,19 @@ y
 :tap 2 阿華
 :tap 4 Amy
 :tap Name
-# The result alone first (the outro): Ken goes on with ▶️ See the review.
-:tap See the review
-:tap Continue
-# The others go on when they like — no timer since the owner's check (2026-10-11): each presses ▶️ twice.
-:as 1
-:tap 看復盤
-:tap 繼續
-:as 2
-:tap 看復盤
-:tap 繼續
+# Every card turns into the result, and nobody has to press anything. Ken reads the review, then the vote track under it,
+# and goes back: pages of the same message.
+:tap Review
+:tap Game record
+:tap Back
+:tap Back
+# 小王 has the vote track open while Amy leaves the table: the lobby card comes under everyone's last game, which stays as
+# it is, with 📜 alone — for Amy too.
 :as 3
-:tap 看復盤
-:tap 繼續
-:as 4
-:tap See the review
-:tap Continue
-# After the game: the vote track from the post-game card (the review no longer sends it).
-:as 3
+:tap 復盤
 :tap 本局紀錄
+:as 4
+:tap Leave
+# The older result's own buttons still work, in place.
+:as 3
+:tap 返回

@@ -1,6 +1,6 @@
 # 🎮 換遊戲 (20261225's 04 §1): one table plays 誰是臥底, 狼人殺 and 阿瓦隆, and goes back to 誰是臥底; nobody leaves it. 小明 (the
 # owner, and the host) and 阿華 sit online with four seats a stub AI service plays (`:ai steady`). Each change is two taps
-# by 小明: everyone's card is edited in place, without a sound, and says whose the last result is. The AI players keep
+# by 小明, from the result: everyone's lobby card comes without a sound and says whose the last result is. The AI players keep
 # their seats and names; the new game's player of the same name takes over (the log: spy.steady, werewolf.steady,
 # avalon.steady). 誰是臥底 is played to its end — the course of spy-6p-online-ai: the same seed — and the other two are ended
 # early, so at the last change 誰是臥底's own rules come back: 難度 簡單, which 小明 chose before the first game. Then /new,
@@ -37,16 +37,15 @@
 :as 1
 :tap 3 小安
 :tap ✅ 確定
-:tap 看復盤
-:tap 繼續
-# 小明 changes the game while 阿華 is still on the result: 阿華's card comes when they have read it, already 狼人殺's.
+# They talk it over: the talk goes on above the result, for as long as they are on it.
 :edits on
+差一點就猜到了
+:as 2
+胡蘿蔔根本太明顯
+# 小明 changes the game: the lobby card, 狼人殺's now, comes under both results, which stay in the chats with 📜 alone.
+:as 1
 :tap 換遊戲
 :tap 狼人殺
-:as 2
-:tap 看復盤
-:tap 繼續
-:as 1
 :edits off
 :tap 開始
 :tap 準備好了

@@ -1,7 +1,8 @@
 import {cardSeat, type Lang} from '@boardless/engine';
 import {tableCopy} from '../tables/copy.js';
+import type {GameRow} from '../store/games.js';
 import type {Audience, TableContext} from './context.js';
-import type {LiveGame, RunnerOptions, Runtime} from './live.js';
+import type {RunnerOptions, Runtime} from './live.js';
 
 /** A talk's message is full at this many characters (Telegram's limit is 4,096): the next line starts another. */
 const TALK_MAX = 4_000;
@@ -43,9 +44,9 @@ interface ChatTalk {
 
 /**
  * An online game's table talk (20261225's 03 §5): one message per chat above the card, a line per
- * thing said, the newest at the bottom, the reader's own among them; what the wolves say at night goes at dawn. **In
- * memory only**: table talk is never stored or logged (04 §8), so after a restart the old message stays as it is and the
- * next line starts a new one.
+ * thing said, the newest at the bottom, the reader's own among them; what the wolves say at night goes at dawn. It goes on
+ * after the game, above the result, for as long as a chat is on it. **In memory only**: table talk is never stored or logged
+ * (04 §8), so after a restart the old message stays as it is and the next line starts a new one.
  */
 export class TalkLog {
   constructor(private readonly rt: Runtime) {}
@@ -58,70 +59,88 @@ export class TalkLog {
   private readonly talks = new Map<string, ChatTalk>();
 
   /** The game begins for a chat: its talk is there before the card, so that the first line said moves nothing. */
-  open(live: LiveGame, ctx: TableContext, a: Audience): void {
+  open(game: GameRow, ctx: TableContext, a: Audience): void {
     if (ctx.table.mode !== 'online') return;
-    this.write(live, ctx, a, this.of(live, ctx, a));
+    this.write(game, ctx, a, this.of(game, ctx, a));
   }
 
-  /** Something was said: a line for everyone the game lets hear it, and for whoever said it. */
-  hear(live: LiveGame, ctx: TableContext, from: number, text: string, route: TalkRoute): void {
-    const said = oneLine(text);
+  /** Something was said during the game: a line for everyone it lets hear it, and for whoever said it. */
+  hear(game: GameRow, ctx: TableContext, from: number, text: string, route: TalkRoute): void {
     for (const a of ctx.audience) {
-      const own = a.seat === from;
-      if (!own && !route.to.includes(a.seat)) continue;
+      if (a.seat !== from && !route.to.includes(a.seat)) continue;
       // An icon marks what not everyone hears (👻, 🐺, 😈); what the whole table hears is just said.
-      const all = route.to.length >= live.game.player_count - 1;
+      const all = route.to.length >= game.player_count - 1;
       const icon = all ? '' : `${route.label(a.lang).split(' ')[0]} `;
-      const colon = a.lang === 'en' ? ': ' : '：';
-      const line = `${icon}${cardSeat(from, this.rt.rc(ctx, a))}${colon}${said}`;
-      this.add(live, ctx, a, line, own, route.passing ?? false);
+      this.say(game, ctx, a, {from, text, icon, passing: route.passing ?? false});
     }
   }
 
+  /** One line for one chat: what a seat said. After the game everyone on its result hears everyone. */
+  say(
+    game: GameRow,
+    ctx: TableContext,
+    a: Audience,
+    said: {from: number; text: string; icon?: string; passing?: boolean},
+  ): void {
+    const who = `${said.icon ?? ''}${cardSeat(said.from, this.rt.rc(ctx, a))}`;
+    const line = `${who}${a.lang === 'en' ? ': ' : '：'}${oneLine(said.text)}`;
+    this.add(game, ctx, a, line, a.seat === said.from, said.passing ?? false);
+  }
+
+  /** The part of the game a chat is in, or after it. */
+  private chapter(game: GameRow, ctx: TableContext, a: Audience): string | undefined {
+    const live = this.rt.live.get(game.id);
+    return live ? this.rt.card.gameCard(live, ctx, a).chapter : tableCopy(a.lang).talkAfter();
+  }
+
   /** A phase is over: what was said for it alone goes, with a heading left without a line. */
-  pass(live: LiveGame, ctx: TableContext, a: Audience): void {
-    const talk = this.talks.get(`${live.game.id}:${a.chatId}`);
+  pass(game: GameRow, ctx: TableContext, a: Audience): void {
+    const talk = this.talks.get(`${game.id}:${a.chatId}`);
     if (!talk?.lines.some((x) => x.passing)) return;
     const kept = talk.lines.filter((x) => !x.passing);
     talk.lines = kept.filter((x, i) => !x.heading || (kept[i + 1] && !kept[i + 1]!.heading));
     const last = talk.lines.at(-1);
-    const chapter = last ? last.chapter : this.rt.card.gameCard(live, ctx, a).chapter;
+    const chapter = last ? last.chapter : this.chapter(game, ctx, a);
     if (chapter === undefined) delete talk.chapter;
     else talk.chapter = chapter;
-    this.write(live, ctx, a, talk, true);
+    this.write(game, ctx, a, talk, true);
   }
 
   /**
    * The bot's short answer to what a chat typed, as the talk's last line (`undefined` takes it back). False where there
    * is no talk to put it in: in person.
    */
-  answer(live: LiveGame, ctx: TableContext, a: Audience, text: string | undefined): boolean {
+  answer(game: GameRow, ctx: TableContext, a: Audience, text: string | undefined): boolean {
     if (ctx.table.mode !== 'online') return false;
-    const talk = this.of(live, ctx, a);
+    const talk = this.of(game, ctx, a);
     if (talk.answer === text) return true;
     if (text === undefined) delete talk.answer;
     else talk.answer = text;
-    this.write(live, ctx, a, talk);
+    this.write(game, ctx, a, talk);
     return true;
   }
 
-  forget(gameId: number): void {
-    for (const key of [...this.talks.keys()]) {
-      if (key.startsWith(`${gameId}:`)) this.talks.delete(key);
+  /** A game's talk is over, in every chat or in one: its message stays, and nothing more is written there. */
+  forget(gameId: number, chatId?: number): void {
+    if (chatId !== undefined) this.talks.delete(`${gameId}:${chatId}`);
+    else {
+      for (const key of [...this.talks.keys()]) {
+        if (key.startsWith(`${gameId}:`)) this.talks.delete(key);
+      }
     }
   }
 
   private add(
-    live: LiveGame,
+    game: GameRow,
     ctx: TableContext,
     a: Audience,
     text: string,
     own: boolean,
     passing: boolean,
   ): void {
-    const talk = this.of(live, ctx, a);
+    const talk = this.of(game, ctx, a);
     if (own) delete talk.answer;
-    const chapter = this.rt.card.gameCard(live, ctx, a).chapter;
+    const chapter = this.chapter(game, ctx, a);
     const part = chapter === undefined ? {} : {chapter};
     const lines: Line[] = [
       ...(chapter !== talk.chapter && chapter
@@ -132,7 +151,7 @@ export class TalkLog {
     if (chapter === undefined) delete talk.chapter;
     else talk.chapter = chapter;
     const full =
-      [this.text(live, ctx, a, talk), ...lines.map((x) => x.text)].join('\n').length > TALK_MAX;
+      [this.text(game, ctx, a, talk), ...lines.map((x) => x.text)].join('\n').length > TALK_MAX;
     if (full) {
       talk.lines = lines;
       talk.further = true;
@@ -140,40 +159,35 @@ export class TalkLog {
     } else {
       talk.lines.push(...lines);
     }
-    this.write(live, ctx, a, talk, !own);
+    this.write(game, ctx, a, talk, !own);
   }
 
   /** A chat's talk; the first time, or after a restart, one that begins now. */
-  private of(live: LiveGame, ctx: TableContext, a: Audience): ChatTalk {
-    const key = `${live.game.id}:${a.chatId}`;
+  private of(game: GameRow, ctx: TableContext, a: Audience): ChatTalk {
+    const key = `${game.id}:${a.chatId}`;
     let talk = this.talks.get(key);
     if (!talk) {
-      const {chapter} = this.rt.card.gameCard(live, ctx, a);
+      const chapter = this.chapter(game, ctx, a);
       talk = {lines: [], further: false, sent: false, ...(chapter === undefined ? {} : {chapter})};
       this.talks.set(key, talk);
     }
     return talk;
   }
 
-  private write(
-    live: LiveGame,
-    ctx: TableContext,
-    a: Audience,
-    talk: ChatTalk,
-    pace = false,
-  ): void {
+  private write(game: GameRow, ctx: TableContext, a: Audience, talk: ChatTalk, pace = false): void {
     this.o.outbox.show(
       this.rt.slot(ctx, a, 'talk'),
-      {text: this.text(live, ctx, a, talk), silent: true},
-      {track: this.rt.track(live, a, ctx.table.step), fresh: !talk.sent, pace},
+      {text: this.text(game, ctx, a, talk), silent: true},
+      {track: this.rt.track({game}, a, ctx.table.step), fresh: !talk.sent, pace},
     );
     talk.sent = true;
   }
 
-  private text(live: LiveGame, ctx: TableContext, a: Audience, talk: ChatTalk): string {
+  private text(game: GameRow, ctx: TableContext, a: Audience, talk: ChatTalk): string {
     const copy = tableCopy(a.lang);
     const ai = ctx.ai.length > 0;
-    const note = live.def.ui.talkNote?.(a.lang);
+    // Who reads what is typed in this game; after it, everyone does.
+    const note = this.rt.live.get(game.id)?.def.ui.talkNote?.(a.lang);
     const head = talk.further
       ? copy.talkFurther()
       : note === undefined

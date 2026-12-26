@@ -76,8 +76,6 @@ export interface CoreOptions {
   fakeDelay?: () => number;
   /** How long a new game's card stays on its first page (`INTRO_MS`, 20 s); most tests pass 0. */
   introMs?: number;
-  /** Whether a finished game shows each chat its result alone first, until its ▶️ (the outro); the tests turn it off. */
-  outro?: boolean;
   /** Replace the registered games (tests). Default: the games this profile offers. */
   games?: readonly GameDef[];
   /**
@@ -199,8 +197,6 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     tz: config.tz,
     ...(opts.seed ? {seed: opts.seed} : {}),
     ...(opts.introMs === undefined ? {} : {introMs: opts.introMs}),
-    ...(opts.outro === undefined ? {} : {outro: opts.outro}),
-    onOutroDone: (tableId, chatId) => tables?.outroDone(tableId, chatId),
     onGameEnded: (end) => tables?.onGameEnded(end),
     onAfterDispatch: (gameId) => {
       dev?.onAfterDispatch(gameId);

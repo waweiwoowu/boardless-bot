@@ -14,11 +14,9 @@ import {
 import {tableCopy, type TableCopy} from '../tables/copy.js';
 import {inRows} from '../tables/layout.js';
 import {encodeCallback, RESERVED_NS} from '../transport/callback.js';
-import {hostIdle, tableContext, type Audience, type TableContext} from './context.js';
+import {hostIdle, justHere, tableContext, type Audience, type TableContext} from './context.js';
 import type {LiveGame, RunnerOptions, Runtime} from './live.js';
 
-/** Online, whoever tapped or typed this recently is looking at the chat: a new question comes without a buzz (Q8). */
-export const JUST_HERE_MS = 30_000;
 /** Up to this many missing players are named by number; more are counted. */
 const NAMED = 3;
 /** A record that would pass Telegram's 4,096 characters keeps its latest part. */
@@ -31,8 +29,9 @@ const MESSAGE_MAX = 4_000;
 export type CardPage = 'start' | 'record' | 'more' | 'end' | 'skip' | 'leave' | `out${number}`;
 
 /** The card's text in blocks, with a blank line between them. */
-interface Blocks {
+export interface Blocks {
   title: string;
+  /** May have blank lines of its own (a result's). */
   table: readonly string[];
   /** The advice, and the line with whom the game waits for and until when. */
   tail: readonly string[];
@@ -44,7 +43,7 @@ interface Blocks {
  * options in place; nothing of a game is ever asked in a message of its own.
  *
  * **Sent again or edited** (03 §3): a question that newly opens for a player comes as a new card, with a buzz — or, at an
- * online table, in place when they tapped or typed within {@link JUST_HERE_MS} (Q8). Everything else edits it, silently.
+ * online table, in place when they tapped or typed just now ({@link justHere}, Q8). Everything else edits it, silently.
  * That it stays the chat's last message is the outbox's rule. **While whom the game waits for is a secret, no phone rings
  * alone in person** ({@link alike}): everyone's does, or nobody's.
  */
@@ -62,7 +61,7 @@ export class CardView {
 
   /** A chat's game begins: the talk, then the card, on its first page while the game has one. */
   begin(live: LiveGame, ctx: TableContext, a: Audience): void {
-    this.rt.talk.open(live, ctx, a);
+    this.rt.talk.open(live.game, ctx, a);
     if (this.rt.start.on(live.game.id)) this.pages.set(this.key(live, a.chatId), 'start');
     const buzz = !this.starting(live, a) && this.asks(live, ctx, a, live.state).size > 0;
     this.show(live, ctx, a, {again: true, buzz});
@@ -99,7 +98,8 @@ export class CardView {
 
   /** A question this chat hasn't seen: the card again, with a buzz, or in place for whoever is looking at it (Q8). */
   private call(live: LiveGame, ctx: TableContext, a: Audience): void {
-    if (ctx.table.mode === 'online' && this.justHere(a.chatId)) return this.show(live, ctx, a);
+    const here = justHere(this.o.store, a.chatId, this.o.scheduler.now());
+    if (ctx.table.mode === 'online' && here) return this.show(live, ctx, a);
     this.show(live, ctx, a, {again: true, buzz: true});
   }
 
@@ -189,12 +189,6 @@ export class CardView {
     return true;
   }
 
-  /** The game is over for a chat: its card goes, its talk stays as it is. */
-  end(ctx: TableContext, a: Audience): void {
-    this.o.outbox.remove(this.rt.slot(ctx, a, 'card'));
-    this.o.outbox.retireKind(a.chatId, ctx.table.id, 'talk');
-  }
-
   forget(gameId: number): void {
     for (const key of [...this.pages.keys()]) {
       if (key.startsWith(`${gameId}:`)) this.pages.delete(key);
@@ -223,11 +217,6 @@ export class CardView {
     const rc = this.rt.rc(ctx, a);
     const view = module.view(state, {seat: a.seat});
     return new Set(open.filter((p) => !ui.prompt(p, view, rc).silent).map((p) => p.key));
-  }
-
-  private justHere(chatId: number): boolean {
-    const at = this.o.store.users.get(chatId)?.last_seen_at;
-    return at != null && this.o.scheduler.now() - at < JUST_HERE_MS;
   }
 
   private key(live: LiveGame, chatId: number): string {
@@ -526,8 +515,10 @@ export function columns({title, table, tail}: Blocks, choices: number, others: n
  */
 export function fit(blocks: Blocks, rows: number): string {
   const {title, table, tail} = blocks;
-  const text = (lines: readonly string[], gap: string) =>
-    [title, lines.join('\n'), tail.join('\n')].filter((x) => x !== '').join(gap);
+  const text = (lines: readonly string[], gap: string) => {
+    const said = gap === '\n' ? lines.filter((x) => x !== '') : lines;
+    return [title, said.join('\n'), tail.join('\n')].filter((x) => x !== '').join(gap);
+  };
   const most = linesAbove(rows);
   const fits = (x: string) => textLines(x) <= most;
   for (const gap of ['\n\n', '\n']) if (fits(text(table, gap))) return text(table, gap);

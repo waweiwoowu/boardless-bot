@@ -1,4 +1,4 @@
-import type {GameCard, GameUi, Issue, Prompt, Rejection} from '../contract.js';
+import type {GameCard, GameResult, GameUi, Issue, Prompt, Rejection} from '../contract.js';
 import type {Lang, Seat} from '../types.js';
 import {
   cardSeat,
@@ -160,9 +160,22 @@ function announce(before: ToyView, after: ToyView, ctx: RenderContext): UiMessag
         `🏆 遊戲結束！贏家：${names(winners, ctx)}（${best} 分）`,
         `🏆 Game over! ${winners.length > 1 ? 'Winners' : 'Winner'}: ${names(winners, ctx)} (${best} pt)`,
       ),
+      onCard: true,
     });
   }
   return out;
+}
+
+function result(view: ToyView, ctx: RenderContext): GameResult {
+  const t = pick(ctx.lang);
+  const best = Math.max(0, ...view.scores);
+  return {
+    title: t(`🏆 遊戲結束｜最高 ${best} 分`, `🏆 Game over | best: ${best}`),
+    table: ctx.seats.map(
+      ({seat}) =>
+        `${cardSeat(seat, ctx)} ${view.scores[seat - 1] ?? 0}${view.winners?.includes(seat) ? ' 🏆' : ''}`,
+    ),
+  };
 }
 
 /** The visible lines are the same for every role (S4); only the spoilered span differs. */
@@ -268,6 +281,7 @@ export const toyUi: GameUi<ToyView, ToyAction> = {
   announce,
   roleCard,
   peek: (view, ctx) => pick(ctx.lang)('你是', 'You are: ') + roleText(view, ctx.lang),
+  result,
   summary,
   history,
   rules,

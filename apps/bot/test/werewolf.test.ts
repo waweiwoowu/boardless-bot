@@ -646,14 +646,16 @@ describe('nine seats with fake players (dev)', () => {
     const game = w.store.games.get(gameId)!;
     expect(game.status).toBe('finished');
     expect(w.store.games.players(gameId)).toHaveLength(9);
-    // The review tells every role.
-    const review = w.texts(owner).find((t) => t.startsWith('📜 復盤｜狼人殺 4821'))!;
-    expect(review).toMatch(/預言家/);
+    // The result tells every role, and so does its review.
+    expect(w.last(owner)).toMatch(/^(🏆 好人|🐺 狼人)贏了！/);
+    expect(w.last(owner)).toMatch(/\n預言家 \d /);
+    await w.tap(owner, '復盤');
+    expect(w.last(owner)).toMatch(/^📜 復盤｜狼人殺 4821\n[\s\S]*預言家/);
     // No role-revealing event follows a seat's move in the log, the whole game long.
     expect(w.logs.some((l) => /seat:\d+ -> .*(WolvesDecided|WitchActed)/.test(l))).toBe(false);
     await w.say(owner, '/stats 狼人殺');
-    expect(w.last(owner)).toMatch(/狼人殺/);
-    expect(w.last(owner)).toMatch(/1 局/);
+    expect(w.texts(owner).at(-2)).toMatch(/狼人殺/);
+    expect(w.texts(owner).at(-2)).toMatch(/1 局/);
   });
 });
 

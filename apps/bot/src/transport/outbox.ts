@@ -60,7 +60,7 @@ type Op =
   | {type: 'edit'; chatId: number; messageId: number; message: UiMessage}
   | {type: 'delete'; chatId: number; messageId: number}
   | ShowOp
-  | {type: 'retire'; chatId: number; slot: Slot; message: UiMessage | null}
+  | {type: 'retire'; chatId: number; slot: Slot; message: UiMessage | null; buttons: boolean}
   | {type: 'remove'; chatId: number; slot: Slot}
   | {
       type: 'sweep';
@@ -224,7 +224,7 @@ export class Outbox {
       return;
     }
     // Another message of talk: what the one before still had to say goes first.
-    if (another) this.settleLatest({type: 'retire', chatId, slot, message: null});
+    if (another) this.settleLatest({type: 'retire', chatId, slot, message: null, buttons: false});
     if (!opts.fresh) {
       const running = this.running.get(chatId);
       const busy = pending !== undefined || (running !== undefined && touches(running, slot));
@@ -233,20 +233,28 @@ export class Outbox {
     this.enqueue({type: 'show', chatId, slot, message, opts, latest: !another});
   }
 
-  /** An op is about to end these slots: a card still waiting is moot, a talk's last lines go before it. */
+  /**
+   * An op is about to end these slots: a card still waiting is moot — unless it stays in the chat, retired — and a
+   * talk's last lines go before it.
+   */
   private settleLatest(op: Op): void {
     const queue = this.queues.get(op.chatId);
     if (!queue) return;
     for (const waiting of [...queue]) {
       if (waiting.type !== 'show' || !waiting.latest || !touches(op, waiting.slot)) continue;
-      if (waiting.slot.kind === 'card') queue.splice(queue.indexOf(waiting), 1);
+      const moot = waiting.slot.kind === 'card' && op.type !== 'retire';
+      if (moot) queue.splice(queue.indexOf(waiting), 1);
       else waiting.latest = false;
     }
   }
 
-  /** Edit a slot's live message into `message` without buttons (or leave its text, with null), unpin it, retire it. */
-  retire(slot: Slot, message: UiMessage | null): void {
-    this.enqueue({type: 'retire', chatId: slot.chatId, slot, message});
+  /**
+   * Edit a slot's live message into `message` (or leave it as it is, with null), unpin it, retire it. Its buttons go,
+   * unless they are asked for: those of a message that stays useful in the chat's history (a result's 📜).
+   */
+  retire(slot: Slot, message: UiMessage | null, opts: {buttons?: boolean} = {}): void {
+    const {buttons = false} = opts;
+    this.enqueue({type: 'retire', chatId: slot.chatId, slot, message, buttons});
   }
 
   /** Delete a slot's live message and retire it (a closed prompt whose outcome the game's sections show). */
@@ -461,7 +469,7 @@ export class Outbox {
       case 'show':
         return op.slot.kind === 'card' ? this.executeCard(op) : this.executeShow(op);
       case 'retire':
-        return this.executeRetire(op.slot, op.message);
+        return this.executeRetire(op.slot, op.message, op.buttons);
       case 'remove':
         return this.executeRemove(op.slot);
       case 'sweep':
@@ -598,10 +606,16 @@ export class Outbox {
     }
   }
 
-  private async executeRetire(slot: Slot, message: UiMessage | null): Promise<void> {
+  private async executeRetire(
+    slot: Slot,
+    message: UiMessage | null,
+    buttons: boolean,
+  ): Promise<void> {
     const live = this.opts.ui.live(slot.chatId, slot.tableId, slot.kind, slot.key ?? null);
     if (!live) return;
-    await this.retireRow(live, message);
+    // A retired card stays where it is, whatever comes under it.
+    if (slot.kind === 'card') this.dropCard(slot.chatId);
+    await this.retireRow(live, message && !buttons ? withoutButtons(message) : message);
   }
 
   private async executeRemove(slot: Slot): Promise<void> {
@@ -622,7 +636,8 @@ export class Outbox {
         await this.executeRemove({chatId: row.chat_id, tableId: row.table_id, kind: 'card'});
         continue;
       }
-      await this.retireRow(row, op.texts[row.kind] ?? null);
+      const text = op.texts[row.kind];
+      await this.retireRow(row, text ? withoutButtons(text) : null);
     }
     if (!op.unpin) return;
     for (const row of this.opts.ui.pinnedOfTable(op.tableId, op.chatId)) {
@@ -633,7 +648,7 @@ export class Outbox {
 
   private async retireRow(row: UiMessageRow, message: UiMessage | null): Promise<void> {
     if (message) {
-      await this.tolerant((t) => t.edit(row.chat_id, row.message_id, withoutButtons(message)));
+      await this.tolerant((t) => t.edit(row.chat_id, row.message_id, message));
     }
     if (row.pinned) {
       await this.quietly('unpin', row.chat_id, (t) => t.unpin(row.chat_id, row.message_id));

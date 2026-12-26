@@ -15,6 +15,7 @@ import type {AiLobby} from '../ai/lobby.js';
 import type {DevLobby} from '../dev/lobby.js';
 import type {Menus} from './menus.js';
 import type {Names} from './names.js';
+import type {Results} from './result.js';
 import type {TableService, TableServiceOptions} from './service.js';
 import type {Talk} from './talk.js';
 
@@ -40,7 +41,7 @@ function cryptoShuffle<T>(items: readonly T[]): T[] {
 /** What the parts call back on the facade ({@link TableService}). */
 export type Facade = Pick<
   TableService,
-  'bringCard' | 'isPreparing' | 'redraw' | 'refreshLobby' | 'remove' | 'start'
+  'isPreparing' | 'redraw' | 'refreshLobby' | 'remove' | 'start'
 >;
 
 /**
@@ -52,6 +53,7 @@ export class TableParts {
   names!: Names;
   talk!: Talk;
   ratings!: Ratings;
+  results!: Results;
   host!: HostPowers;
   menus!: Menus;
   change!: GameChange;
@@ -130,22 +132,6 @@ export class TableParts {
   /** Whether this bot offers what a setting needs (6b: `llm`). */
   capable(need: string): boolean {
     return this.o.capabilities?.has(need) ?? false;
-  }
-
-  /** Ask a yes/no question with buttons that answer it (leave mid-game, end the game, close the table). */
-  confirm(caller: Caller, table: TableRow, question: string, yes: string, arg: string): void {
-    const copy = tableCopy(caller.lang);
-    const data = (a: string) =>
-      encodeCallback({ns: 'h', code: table.code, step: table.step, arg: a});
-    this.o.outbox.send(caller.user.telegram_id, {
-      text: question,
-      buttons: [
-        [
-          {label: yes, data: data(arg), style: 'danger'},
-          {label: copy.cancelButton(), data: data('no')},
-        ],
-      ],
-    });
   }
 
   langOf(user: UserRow | undefined): Lang {

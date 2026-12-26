@@ -8,6 +8,7 @@ import {
   TextBuilder,
   type CardButton,
   type GameCard,
+  type GameResult,
   type GameUi,
   type Lang,
   type PlayerRecord,
@@ -37,6 +38,7 @@ import {
   ROLES,
   TEAM_OF,
   type EndReason,
+  type RoleDef,
   type RoleId,
   type Team,
 } from './roles.js';
@@ -1472,7 +1474,7 @@ function sections(view: WerewolfView, ctx: RenderContext): Section[] {
  */
 function announce(before: WerewolfView, after: WerewolfView, ctx: RenderContext): UiMessage[] {
   return before.stage !== 'over' && after.stage === 'over'
-    ? [{text: endText(after.reason, ctx.lang)}]
+    ? [{text: endText(after.reason, ctx.lang), onCard: true}]
     : [];
 }
 
@@ -2035,6 +2037,42 @@ function dayLines(n: number, view: WerewolfView, ctx: RenderContext): string[] {
   });
 }
 
+/** The end: which side won, how when it is the wolves, and every seat's role — the wolves, the gods, the villagers. */
+function result(view: WerewolfView, ctx: RenderContext): GameResult {
+  const t = pick(ctx.lang);
+  const roles = view.roles ?? [];
+  const side = (which: RoleDef['side']): string =>
+    ROLES.filter((role) => ROLE_DEFS[role].side === which && roles.includes(role))
+      .map((role) => {
+        const seats = roles.flatMap((r, i) => (r === role ? [cardSeat(i + 1, ctx)] : []));
+        return `${roleName(role, ctx.lang)} ${seats.join(sep(ctx.lang))}`;
+      })
+      .join(t('・', ' · '));
+  const how =
+    view.reason === 'gods_dead'
+      ? t('神職全數出局', 'Every god is out')
+      : view.reason === 'villagers_dead'
+        ? t('平民全數出局', 'Every villager is out')
+        : view.reason === 'good_dead'
+          ? t('好人全數出局', 'Every good player is out')
+          : undefined;
+  const when =
+    view.night > view.day ? nightName(view.night, ctx.lang) : dayName(view.day, ctx.lang);
+  return {
+    title:
+      (view.winner === 'good'
+        ? t('🏆 好人贏了！', '🏆 Good wins!')
+        : t('🐺 狼人贏了！', '🐺 The wolves win!')) +
+      t('｜', ' | ') +
+      when,
+    table: [
+      ...(how === undefined ? [] : [how, '']),
+      `🐺 ${side('wolf')}`,
+      ...(['god', 'villager'] as const).map(side).filter((line) => line !== ''),
+    ],
+  };
+}
+
 /**
  * The post-game review (復盤, 06 §11), from the omniscient view: every role, each night's actions — the guard, the
  * wolves, the witch, the seer — each day's election, exile, shots, self-destructs and duels, then the highlights.
@@ -2058,13 +2096,6 @@ function summary(view: WerewolfView, ctx: RenderContext): UiMessage[] {
   }
   const best = highlights(view, ctx);
   if (best.length > 0) lines.push('', t('✨ 本局亮點', '✨ Highlights'), ...best);
-  lines.push(
-    '',
-    t(
-      '📜 每一天誰投給誰、每一夜誰出局：按下面的「📜 本局紀錄」',
-      '📜 Who voted for whom each day, who died each night: "📜 Game record" below',
-    ),
-  );
   return [{text: lines.join('\n'), silent: true}];
 }
 
@@ -3233,6 +3264,7 @@ export const werewolfUi: GameUi<WerewolfView, WerewolfAction, WerewolfSettings> 
   announce,
   roleCard,
   peek,
+  result,
   summary,
   history,
   lobby: lobbyLines,

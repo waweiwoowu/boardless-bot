@@ -217,7 +217,6 @@ describe('the end (07 §4)', () => {
     expect(review!.text).toContain('🔤 平民的詞：牛奶｜臥底的詞：豆漿（飲料・簡單）');
     expect(review!.text).toContain('🕵️ 臥底：3 號 小王');
     expect(review!.text).toContain('第 1 輪：3 號 小王 出局（🕵️ 臥底），5 票');
-    expect(review!.text).toContain('📜 本局紀錄');
     const board = spyUi.board(v(s, 1), ctxFor(6, 'zh', 1)).text;
     expect(board).toContain(' 3 號 小王　💀 🕵️ 臥底\n');
     expect(board).toContain(' 1 號 小明 🏠（你）　🙂 平民 🏆\n');

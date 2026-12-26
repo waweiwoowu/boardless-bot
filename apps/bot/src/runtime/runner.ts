@@ -11,21 +11,23 @@ import {
   type DevStance,
   type GameDef,
   type GameEvent,
+  type GameResult,
   type Lang,
   type Outcome,
   type Rejection,
 } from '@boardless/engine';
 import {errorText} from '../log.js';
+import type {GameRow} from '../store/games.js';
 import {type UserRow} from '../store/users.js';
 import {tableCopy} from '../tables/copy.js';
 import type {CallbackData} from '../transport/callback.js';
 import {AiView, type AiAsk, type AiMoveResult} from './ai.js';
 import {CardView, type CardPage} from './card.js';
-import {renderContext, tableContext} from './context.js';
+import {renderContext, tableContext, type Audience, type TableContext} from './context.js';
 import type {Content, ContentRequest} from './content.js';
 import {Deadlines} from './deadlines.js';
 import {DevView} from './dev.js';
-import {IntroOutro} from './intro-outro.js';
+import {FinishedGames, type PastText} from './finished.js';
 import {Recovery} from './recovery.js';
 import {Render} from './render.js';
 import {RoleImages} from './role-image.js';
@@ -66,7 +68,7 @@ const actorName = (actor: Actor): string =>
  * This class is the facade: the pipeline, the presses and typed moves, the host's controls and what the bot asks of a
  * game. What a chat shows is in its parts (05 §3, N4), built here around one shared context ({@link Runtime}):
  * `render.ts` (a dispatch's effects), `card.ts`, `start.ts` and `talk.ts` (the game on one card, its first page, and the
- * talk above it), `intro-outro.ts`, `deadlines.ts`, `recovery.ts`, `role-image.ts`, `dev.ts` and `ai.ts` (what an AI seat
+ * talk above it), `finished.ts` (a game that is over), `deadlines.ts`, `recovery.ts`, `role-image.ts`, `dev.ts` and `ai.ts` (what an AI seat
  * reads, and its moves).
  */
 export class GameRunner {
@@ -85,7 +87,7 @@ export class GameRunner {
     this.rt.images = new RoleImages(this.rt);
     this.rt.deadlines = new Deadlines(this.rt);
     this.rt.start = new GameStart(this.rt);
-    this.rt.intro = new IntroOutro(this.rt);
+    this.rt.finished = new FinishedGames(this.rt);
     this.rt.render = new Render(this.rt);
     this.rt.card = new CardView(this.rt);
     this.rt.talk = new TalkLog(this.rt);
@@ -485,7 +487,7 @@ export class GameRunner {
     const live = this.rt.liveAt(tableId);
     if (!live) return false;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
-    this.rt.talk.hear(live, ctx, from, text, route);
+    this.rt.talk.hear(live.game, ctx, from, text, route);
     return true;
   }
 
@@ -499,14 +501,23 @@ export class GameRunner {
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a) return false;
+    this.answerTo(live.game, ctx, a, {text, ...(typed === undefined ? {} : {typed})});
+    return true;
+  }
+
+  private answerTo(
+    game: GameRow,
+    ctx: TableContext,
+    a: Audience,
+    {text, typed}: {text: string; typed?: string},
+  ): void {
     const words =
       typed === undefined
         ? text
         : `${text}\n${tableCopy(a.lang).youTyped(clipText(oneLine(typed), TYPED_MAX))}`;
-    if (!this.rt.talk.answer(live, ctx, a, words)) {
-      this.o.outbox.send(chatId, {text: words, silent: true});
+    if (!this.rt.talk.answer(game, ctx, a, words)) {
+      this.o.outbox.send(a.chatId, {text: words, silent: true});
     }
-    return true;
   }
 
   /** An answer that no longer holds, since the chat's next move was fine. */
@@ -515,12 +526,12 @@ export class GameRunner {
     if (!live) return;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
-    if (a) this.rt.talk.answer(live, ctx, a, undefined);
+    if (a) this.rt.talk.answer(live.game, ctx, a, undefined);
   }
 
   /**
    * End a game early (the host's 🏁, an idle game, a closing table): committed with the table back to finished,
-   * then every card goes and every seat is told why (unless the table itself is closing).
+   * then the table service turns every card into the end of it, which says why (a table that closes takes its cards along).
    */
   abort(gameId: number, reason: string, now: number): void {
     const live = this.rt.live.get(gameId);
@@ -534,12 +545,7 @@ export class GameRunner {
     });
     this.drop(gameId);
     const ctx = tableContext(store, live.game.table_id, this.o.defaultLang);
-    for (const a of ctx.audience) {
-      this.rt.card.end(ctx, a);
-      this.rt.images.dropImage(ctx.table.id, a.chatId);
-      if (reason === 'table_closed') continue;
-      this.o.outbox.send(a.chatId, {text: tableCopy(a.lang).gameEnded(reason)});
-    }
+    for (const a of ctx.audience) this.rt.images.dropImage(ctx.table.id, a.chatId);
     this.o.log(`[game] ${ctx.table.code} g${gameId} ended early: ${reason}`);
     this.rt.ai.ended(live, null);
     this.o.onGameEnded?.({tableId: ctx.table.id, gameId, aborted: reason});
@@ -571,40 +577,36 @@ export class GameRunner {
     if (a) this.rt.card.ready(live, ctx, a);
   }
 
-  /**
-   * 📜 本局紀錄: a page of the card while a game is played, from this seat's view (only what it may know), or else the
-   * table's last game, rebuilt from its log — from the omniscient view once it has an outcome (S2), the public one
-   * if it was ended early. False when there is nothing to show.
-   */
-  history(tableId: number, chatId: number, lang: Lang): boolean {
-    const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
-    const a = ctx.audience.find((x) => x.chatId === chatId);
-    if (!a) return false;
-    if (this.rt.liveAt(tableId)) return this.turnCard(tableId, chatId, 'record');
-    const game = this.o.store.games.latestOfTable(tableId);
-    const def = game && this.o.games.get(game.game_type);
-    if (!game || !def?.ui.history || def.module.rulesVersion !== game.rules_version) return false;
-    let state: unknown;
-    try {
-      state = this.rt.recovery.rebuild(def, game).state;
-    } catch (err) {
-      this.o.log(`[game] g${game.id} does not replay for its history: ${errorText(err)}`);
-      return false;
-    }
-    // A game ended early: nobody plays it on, so its record shows every role and night, like a finished one's —
-    // through the game's `reveal` (the two-account live check: a self-save "that failed" nobody could check).
-    const revealed =
-      !def.module.outcome(state) && game.status === 'aborted' && def.module.reveal
-        ? def.module.reveal(state)
-        : undefined;
-    const viewer = def.module.outcome(state) || revealed !== undefined ? 'omniscient' : 'public';
-    // The seats as they were in that game: the table may have renumbered them since.
-    const messages = def.ui.history(def.module.view(revealed ?? state, viewer), {
-      ...renderContext(ctx, lang),
-      seats: this.rt.recovery.playedSeats(game.id),
-    });
-    for (const message of messages) this.o.outbox.send(chatId, message);
-    return messages.length > 0;
+  // --- after a game (finished.ts, talk.ts) -------------------------------------------------------------------------
+
+  /** How a game that is over ended, for one of its chats. Undefined when this build can't read it any more. */
+  result(gameId: number, chatId: number, lang: Lang): GameResult | undefined {
+    return this.rt.finished.result(gameId, chatId, lang);
+  }
+
+  /** The review or the record of a game that is over, as one message's text; undefined as for {@link result}. */
+  pastText(gameId: number, chatId: number, lang: Lang, what: PastText): string | undefined {
+    return this.rt.finished.text(gameId, chatId, lang, what);
+  }
+
+  /** Table talk after a game, for one chat that is still on its result: a line of the talk above it. */
+  hearAfter(game: GameRow, ctx: TableContext, a: Audience, from: number, text: string): void {
+    this.rt.talk.say(game, ctx, a, {from, text});
+  }
+
+  /** A short answer to something typed at a result, as {@link answer} during the game. */
+  answerAfter(
+    game: GameRow,
+    ctx: TableContext,
+    a: Audience,
+    answer: {text: string; typed?: string},
+  ): void {
+    this.answerTo(game, ctx, a, answer);
+  }
+
+  /** A game's talk is over, in every chat or in one of them. */
+  forgetTalk(gameId: number, chatId?: number): void {
+    this.rt.talk.forget(gameId, chatId);
   }
 
   /**
@@ -868,31 +870,10 @@ export class GameRunner {
     }));
   }
 
-  /** 📜 / ⬅️ on a finished game's review: the record or the review, in place. False when it has expired. */
-  showReviewRecord(tableId: number, chatId: number, on: boolean): boolean {
-    return this.rt.intro.showReviewRecord(tableId, chatId, on);
-  }
-
-  /** Whether this chat is still on its last game's result (the table service holds its post-game card back). */
-  outroHeld(tableId: number, chatId: number): boolean {
-    return this.rt.intro.outroHeld(tableId, chatId);
-  }
-
-  /** ▶️ on the result (`result`) or on the review (`review`): this chat's outro moves on, answered by state. */
-  outroReady(tableId: number, chatId: number, from: 'result' | 'review'): void {
-    this.rt.intro.outroReady(tableId, chatId, from);
-  }
-
-  /** The table moves on (a rematch, closing): every outro ends at once, every review loses its 📜. */
-  flushOutro(tableId: number): void {
-    this.rt.intro.flushOutro(tableId);
-  }
-
   /** Stop every timer (shutdown, or a test's simulated restart). The games stay in the database. */
   stop(): void {
     this.rt.deadlines.stop();
     this.rt.start.stop();
-    this.rt.intro.stop();
     this.rt.images.stop();
     this.rt.live.clear();
     this.rt.byTable.clear();
@@ -955,7 +936,6 @@ export class GameRunner {
     this.rt.deadlines.forget(gameId);
     this.rt.start.forget(gameId);
     this.rt.card.forget(gameId);
-    this.rt.talk.forget(gameId);
     this.forgetRefusals(gameId);
     this.rt.images.forget(gameId);
     const live = this.rt.live.get(gameId);

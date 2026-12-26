@@ -105,8 +105,7 @@ export class GameChange {
 
   /**
    * Change the table's game, between games: the caller has checked that it is the host's press. `fresh`: asked for away
-   * from the card (`/new`'s question), so the host's card comes again at the bottom, past the last game's result if the
-   * host is still on it.
+   * from the card (`/new`'s question), so the host's card comes again at the bottom.
    */
   to(caller: Caller, table: TableRow, game: GameDef, opts: {fresh?: boolean} = {}): Answer {
     const copy = tableCopy(caller.lang);
@@ -165,8 +164,7 @@ export class GameChange {
     this.rt.menus.dropMenus(table.id);
     this.rt.menus.forgetUntimed(table.id);
     this.rt.menus.forgetTyping(hostId);
-    if (opts.fresh) this.rt.service.bringCard(table.id, hostId);
-    else this.rt.service.refreshLobby(table.id);
+    this.rt.service.refreshLobby(table.id, opts.fresh ? {fresh: hostId} : {});
     return done;
   }
 

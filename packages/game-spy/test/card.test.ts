@@ -1,4 +1,4 @@
-import {textLines, type GameCard, type RenderContext} from '@boardless/engine';
+import {linesAbove, textLines, type GameCard, type RenderContext} from '@boardless/engine';
 import {playRandom} from '@boardless/engine/testkit';
 import fc from 'fast-check';
 import {describe, expect, it} from 'vitest';
@@ -136,6 +136,75 @@ describe('what the card shows', () => {
     const s = left(dealt(SIX), 2);
     expect(card(s, 1).table![0]).toBe('🚪 離開：2 阿華（平民）');
     expect(card(s, 1).table!.slice(1).join('　')).not.toContain('阿華');
+  });
+});
+
+describe('the result, once it is over', () => {
+  const result = (s: SpyState, ctx?: Partial<RenderContext>) =>
+    spyUi.result(spyRules.view(s, 'omniscient'), {...ctxFor(s.players, 'zh', 1), ...ctx});
+
+  it('says who won, both words and, when the civilians did, who they were', () => {
+    const s = voteOut(describeAll(dealt(SIX)), 3, 1).state;
+    expect(result(s)).toEqual({
+      title: '🏆 平民贏了！｜第 1 輪',
+      table: [
+        '臥底：3 小王（豆漿）',
+        '平民的詞：牛奶',
+        '',
+        '🏅 1 你、2 阿華、4 Amy、5 Ken、6 小美',
+      ],
+    });
+    // Whoever left has no part in it.
+    const without = voteOut(describeAll(left(dealt(SIX), 2)), 3, 1).state;
+    expect(result(without).table.at(-1)).toBe('🏅 1 你、4 Amy、5 Ken、6 小美');
+  });
+
+  it('says why the spies won, which the title can’t', () => {
+    let s = dealt(SIX);
+    for (const seat of [1, 2, 4]) s = voteOut(describeAll(s), seat, 3).state;
+    expect(result(s, {me: 3})).toEqual({
+      title: '🕵️ 臥底贏了！｜第 3 輪',
+      table: ['只剩 3 人，臥底方還有人在', '', '臥底：3 你（豆漿）', '平民的詞：牛奶'],
+    });
+  });
+
+  it('names the spies and the blank, in both languages, and leaves room for five rows of buttons', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({min: 4, max: 12}),
+        fc.string({minLength: 1, maxLength: 24}),
+        fc.boolean(),
+        (players, seed, blank) => {
+          const settings = {
+            ...spyRules.settings.defaults(players, 'in_person'),
+            blank: blank && players >= 6,
+          };
+          const s = playRandom(spyRules, {players, seed, settings, content: PAIR})
+            .state as SpyState;
+          for (const lang of ['zh', 'en'] as const) {
+            const {title, table} = result(s, {
+              ...ctxFor(players, lang),
+              me: undefined,
+              seats: ctxFor(players).seats.map((x) => ({...x, name: `N${x.seat}`})),
+            });
+            const said = (mark: RegExp) =>
+              [...(table.find((l) => mark.test(l)) ?? '').matchAll(/(\d+) N\1(?!\d)/g)].map((m) =>
+                Number(m[1]),
+              );
+            const of = (role: RoleId) => s.roles.flatMap((r, i) => (r === role ? [i + 1] : []));
+            expect(said(/^(臥底：|Spy: |Spies: )/)).toEqual(of('spy'));
+            expect(said(/^(白板：|Blank: )/)).toEqual(of('blank'));
+            if (lang === 'en') {
+              expect([title, ...table].join('\n').replace(/牛奶|豆漿/g, '')).not.toMatch(/[一-鿿]/);
+            }
+            expect(textLines([title, '', ...table, '', '…'].join('\n'))).toBeLessThanOrEqual(
+              linesAbove(5),
+            );
+          }
+        },
+      ),
+      {numRuns: 60},
+    );
   });
 });
 

@@ -19,8 +19,9 @@ export interface CallbackData {
  * Namespaces the bot keeps for itself: `h` table and host actions, `pk` the 👁 peek, `n` 🎲 開新桌's page, `l` the
  * `/lang` picker, `j` the public tables `/join` lists (the table's id in the step), `r` the `/rules` picker, `ad`
  * the owner's /admin, `nm` `/name`'s ✏️, `dv` the owner's dev tools (🧪, 🎭, 🛡️ — dev only, 16), `wp` 誰是臥底's
- * 👍/👎 for a game's word pair on the post-game card (P6; the game's id in the step), `ai` the host's AI players (N6b:
- * 🤖 補到 N 人 and ⋯'s 🤖 page), `st` the start buttons (🎲 開新桌, 🌐 公開牌桌, 📖 怎麼玩: a command each).
+ * 👍/👎 for a game's word pair on its result (P6; the game's id in the step), `ai` the host's AI players (N6b:
+ * 🤖 補到 N 人 and ⋯'s 🤖 page), `st` the start buttons (🎲 開新桌, 🌐 公開牌桌, 📖 怎麼玩: a command each), `rs` the
+ * pages of a finished game's result (📜 復盤, its record, the way back; the game's id in the step).
  */
 export const RESERVED_NS: readonly string[] = [
   'h',
@@ -35,6 +36,7 @@ export const RESERVED_NS: readonly string[] = [
   'wp',
   'ai',
   'st',
+  'rs',
 ];
 
 export const CALLBACK_MAX_BYTES = 64;

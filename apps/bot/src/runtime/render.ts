@@ -1,4 +1,4 @@
-import {isOpen, type UiMessage} from '@boardless/engine';
+import {isOpen} from '@boardless/engine';
 import {tableContext, type TableContext} from './context.js';
 import type {LiveGame, RunnerOptions, Runtime} from './live.js';
 
@@ -53,7 +53,7 @@ export class Render {
 
   /**
    * The effects of one dispatch (or a start), per seat, from its views before and after (03 §4): what happened
-   * (announcements, then the review at the end), then the card. An AI seat is told what was announced to it, as news
+   * (announcements), then the card. An AI seat is told what was announced to it, as news
    * for its next request (`ai.ts`). `by`: the seat whose move it was.
    */
   effects(
@@ -64,54 +64,23 @@ export class Render {
   ): void {
     const {module, ui} = live.def;
     const phaseChanged = before.phase !== live.phase;
-    const outro = this.o.outro ?? true;
-    // The chats whose result is shown alone (the outro), and what each gets next.
-    const held = new Map<number, {end: UiMessage; review: UiMessage[]; record: boolean}>();
     for (const a of ctx.audience) {
       const rc = this.rt.rc(ctx, a);
-      const track = this.rt.track(live, a, ctx.table.step);
       const after = module.view(live.state, {seat: a.seat});
       const prior = module.view(before.state, {seat: a.seat});
       const announced = ui.announce(prior, after, rc);
       // What the card says too isn't sent beside it.
-      const notes = announced.filter((m) => !m.onCard);
-      if (opts.ended) this.rt.card.end(ctx, a);
-      // S2: the omniscient view only now that the game has an outcome.
-      const review =
-        opts.ended && module.outcome(live.state)
-          ? ui.summary(module.view(live.state, 'omniscient'), rc)
-          : [];
-      const end = review.length > 0 && outro ? notes.at(-1) : undefined;
-      for (const message of end ? notes.slice(0, -1) : notes) this.o.outbox.send(a.chatId, message);
-      // After what was announced: the card is the last message, and with a new question the one that buzzes.
+      for (const message of announced) if (!message.onCard) this.o.outbox.send(a.chatId, message);
+      if (phaseChanged && !opts.start) this.rt.talk.pass(live.game, ctx, a);
+      // After what was announced: the card is the last message, and with a new question the one that buzzes. At the end the
+      // table service turns it into the result (`onGameEnded`).
       if (opts.start) this.rt.card.begin(live, ctx, a);
-      else if (!opts.ended) {
+      else if (opts.ended) this.rt.images.dropImage(ctx.table.id, a.chatId);
+      else {
         const called = announced.some((m) => m.onCard);
-        if (phaseChanged) this.rt.talk.pass(live, ctx, a);
         this.rt.card.effects(live, before, ctx, a, {by: opts.by, called});
-      }
-      if (!end && review.length > 0) {
-        // No outro: the review at once, its last message with 📜 when the game has a record.
-        for (const message of ui.history ? review.slice(0, -1) : review) {
-          this.o.outbox.send(a.chatId, message);
-        }
-        if (ui.history) this.rt.intro.showReview(ctx.table.id, a.chatId, review.at(-1)!);
-      }
-      if (opts.ended) this.rt.images.dropImage(ctx.table.id, a.chatId);
-      if (end) {
-        // The outro: the result alone, with ▶️; the review and the post-game card wait for it.
-        held.set(a.chatId, {end, review, record: ui.history !== undefined});
-        this.o.outbox.show(
-          this.rt.intro.outroSlot(ctx.table.id, a.chatId),
-          this.rt.intro.outroMessage(ctx, a, end),
-          {
-            track,
-            fresh: true,
-          },
-        );
       }
     }
     this.rt.ai.effects(live, before, ctx, opts);
-    if (held.size > 0) this.rt.intro.startOutro(ctx.table.id, held);
   }
 }

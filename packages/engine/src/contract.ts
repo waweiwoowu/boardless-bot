@@ -451,7 +451,13 @@ export interface GameUi<View, Action, Settings = unknown> {
   roleImage?(view: View): string | undefined;
   /** The 👁 popup: the role again, ≤ 200 characters. */
   peek?(view: View, ctx: RenderContext): string;
-  /** The post-game review (復盤), from the omniscient view. */
+  /**
+   * What the card turns into once the game is over (20261225's 03 §7), from the omniscient view: who won in the title, then
+   * how, where that isn't plain, and who was what. All a table talks about at once, on one screen at the game's largest
+   * table; the rest is `summary`'s and `history`'s. `ctx.seats` and `ctx.me` are the seats of that game.
+   */
+  result(view: View, ctx: RenderContext): GameResult;
+  /** The post-game review (復盤), from the omniscient view: a page of the result, its last line no button's name. */
   summary(view: View, ctx: RenderContext): UiMessage[];
   /**
    * The game's record (`/history`, 📜 本局紀錄; Avalon's vote track): from a seat's view while the game runs, so only
@@ -552,6 +558,9 @@ export interface GameCard {
    */
   out?: true;
 }
+
+/** How a game ended ({@link GameUi.result}): plain text, its first line the one a phone's notification shows. */
+export type GameResult = Required<Pick<GameCard, 'title' | 'table'>>;
 
 /** One status section: its key and what it shows now. */
 export interface Section {

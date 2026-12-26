@@ -63,8 +63,8 @@ const BOT_COMMANDS: ReadonlySet<string> = new Set<string>([
   'create',
   'open',
   'language',
-  // No 'history': hidden since the two-account live check (Q28) — 📜 on the sections, the review and the post-game
-  // card does it — and removed in P7, after P6's -alpha.6. Typed now, it is any unknown command.
+  // No 'history': hidden since the two-account live check (Q28) — 📜 on a game's card, its result and the lobby card
+  // does it — and removed in P7, after P6's -alpha.6. Typed now, it is any unknown command.
 ]);
 
 /** The command a message is (`/Join 4821` → `join`), or undefined when it isn't one. */
@@ -137,6 +137,7 @@ export class BoardlessApp {
     const m = COMMAND.exec(text.trim());
     const {runner, tables} = this.o;
     runner.typedAt(this.fresh(caller), messageId, m !== null);
+    tables.typedAt(this.fresh(caller), messageId);
     if (m) {
       // A command ends a pending ✏️ rename: the next text is a command, not the name.
       tables.cancelRename(caller.user);
@@ -191,7 +192,8 @@ export class BoardlessApp {
       cb.ns === 'r' ||
       cb.ns === 'nm' ||
       cb.ns === 'wp' ||
-      cb.ns === 'ai'
+      cb.ns === 'ai' ||
+      cb.ns === 'rs'
     ) {
       return this.o.tables.press(caller, cb, messageId);
     }

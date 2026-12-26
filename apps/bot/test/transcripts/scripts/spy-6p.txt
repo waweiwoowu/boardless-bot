@@ -38,8 +38,8 @@
 :tap ✅ 確定
 :tap 3 小美
 :tap ✅ 確定
-:tap 看復盤
-:tap 繼續
-:tap 👍 好玩
+:tap 復盤
+:tap 返回
+:tap 👍 好題
 :edits on
 /table

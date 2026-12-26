@@ -1695,114 +1695,95 @@ boardless[4 Amy]> :tap Done
   │ [1 👁 身分] [2 📜 紀錄] [3 ⋯]
 boardless[4 Amy]> :wait 30
   · [game] 1000 g1 system -> DawnBroke, GameOver
-[2 阿華] 🗑 #44
   · [game] 1000 g1 over: gods_dead
 (30 s later)
+[2 阿華] 🗑 #44
 [3 小王] 🗑 #30
 [4 Amy] 🗑 #51
 [1 小明] 🗑 #46
 [2 阿華] 📨 #52
-  │ 🐺 狼人陣營獲勝！神職全數出局。
+  │ 🐺 狼人贏了！｜第 5 天
   │ 
-  │ 按「▶️ 看復盤」看每個人的身分和經過。
-  │ [1 ▶️ 看復盤]
+  │ 神職全數出局
+  │ 
+  │ 🐺 狼人 7 大雄、11 Momo・狼王 12 Kiki・白狼王 9 小明
+  │ 預言家 1 Pixel・女巫 10 Lulu・獵人 5 阿福・守衛 4 Amy・騎士 3 小王
+  │ 平民 2 你、6 小美、8 Nova
+  │ 
+  │ 等房主開下一局
+  │ [1 📜 復盤] [2 🚪 離開]
 [3 小王] 📨 #53
-  │ 🐺 狼人陣營獲勝！神職全數出局。
+  │ 🐺 狼人贏了！｜第 5 天
   │ 
-  │ 按「▶️ 看復盤」看每個人的身分和經過。
-  │ [1 ▶️ 看復盤]
+  │ 神職全數出局
+  │ 
+  │ 🐺 狼人 7 大雄、11 Momo・狼王 12 Kiki・白狼王 9 小明
+  │ 預言家 1 Pixel・女巫 10 Lulu・獵人 5 阿福・守衛 4 Amy・騎士 3 你
+  │ 平民 2 阿華、6 小美、8 Nova
+  │ 
+  │ 等房主開下一局
+  │ [1 📜 復盤] [2 🚪 離開]
 [4 Amy] 📨 #54
-  │ 🐺 The wolves win! Every god is out.
+  │ 🐺 The wolves win! | Day 5
   │ 
-  │ Press "▶️ See the review" for everyone’s role and how it went.
-  │ [1 ▶️ See the review]
-[1 小明] 📨 #55
-  │ 🐺 狼人陣營獲勝！神職全數出局。
+  │ Every god is out
   │ 
-  │ 按「▶️ 看復盤」看每個人的身分和經過。
-  │ [1 ▶️ 看復盤]
-boardless[4 Amy]> # The result alone first (the outro): ▶️ brings the review — the election, the duel, the self-destruct, the badge — then
-boardless[4 Amy]> # its own ▶️ the post-game card.
-boardless[4 Amy]> :tap See the review
-[4 Amy] ✏️ #54
-  │ 🐺 The wolves win! Every god is out.
-[4 Amy] 📨 #56 🔕
-  │ 📜 Review | Werewolf 1000
-  │ 🐺 The wolves win! Every god is out.
+  │ 🐺 Werewolf 7 大雄, 11 Momo · Wolf King 12 Kiki · White Wolf King 9 小明
+  │ Seer 1 Pixel · Witch 10 Lulu · Hunter 5 阿福 · Guard 4 you · Knight 3 小王
+  │ Villager 2 阿華, 6 小美, 8 Nova
   │ 
-  │ Good: #1 🎲 Pixel (Seer), #2 阿華 (Villager), #3 小王 (Knight), #4 Amy (Guard), #5 🎲 阿福 (Hunter), #6 🎲 小美 (Villager), #8 🎲 Nova (Villager), #10 🎲 Lulu (Witch)
-  │ the Wolves: #7 🎲 大雄 (Werewolf), #9 小明 (White Wolf King), #11 🎲 Momo (Werewolf), #12 🎲 Kiki (Wolf King)
-  │ 
-  │ 🌙 Night 1: guard 3 | wolves 3 | check 12 = wolf
-  │ ⭐ #5 🎲 阿福 is the sheriff
-  │ ⚔️ #3 小王 (the Knight) duelled #12 🎲 Kiki: a werewolf — out, and the day is over
-  │ 🌙 Night 2: guard 1 | wolves 1 | witch poisons 3 | check 9 = wolf
-  │ ☀️ Day 2: #7 🎲 大雄 is exiled (4.5 votes)
-  │ 🌙 Night 3: no guard | wolves 10 | check 11 = wolf
-  │ 💥 #9 小明 self-destructed
-  │ 💥 #9 小明 (the White Wolf King) took #5 🎲 阿福 along
-  │ ⭐ #5 🎲 阿福 passed the badge to #4 Amy
-  │ 💥 #5 🎲 阿福 (the Hunter) shot #2 阿華
-  │ 🌙 Night 4: guard 11 | wolves 8 | check 6 = good
-  │ ☀️ Day 4: #4 Amy is exiled (2 votes)
-  │ ⭐ #4 Amy passed the badge to #1 🎲 Pixel
-  │ 🌙 Night 5: wolves 1
-  │ 
-  │ ✨ Highlights
-  │ 🔮 The seer, #1 🎲 Pixel: 4 checks, 3 wolves found
-  │ ⭐ The sheriff elected: #5 🎲 阿福 (the Hunter)
-  │ 🎯 Sharpest vote: #4 Amy (2 of 2 votes on wolves)
-  │ 🐺 The wolves still standing: #11 🎲 Momo
-  │ 
-  │ 📜 Who voted for whom each day, who died each night: "📜 Game record" below
-  │ 
-  │ Done talking it over? Press "▶️ Continue" to go back to the table.
-  │ [1 📜 Game record]
-  │ [2 ▶️ Continue]
-boardless[4 Amy]> :tap Continue
-[4 Amy] ✏️ #56
-  │ 📜 Review | Werewolf 1000
-  │ 🐺 The wolves win! Every god is out.
-  │ 
-  │ Good: #1 🎲 Pixel (Seer), #2 阿華 (Villager), #3 小王 (Knight), #4 Amy (Guard), #5 🎲 阿福 (Hunter), #6 🎲 小美 (Villager), #8 🎲 Nova (Villager), #10 🎲 Lulu (Witch)
-  │ the Wolves: #7 🎲 大雄 (Werewolf), #9 小明 (White Wolf King), #11 🎲 Momo (Werewolf), #12 🎲 Kiki (Wolf King)
-  │ 
-  │ 🌙 Night 1: guard 3 | wolves 3 | check 12 = wolf
-  │ ⭐ #5 🎲 阿福 is the sheriff
-  │ ⚔️ #3 小王 (the Knight) duelled #12 🎲 Kiki: a werewolf — out, and the day is over
-  │ 🌙 Night 2: guard 1 | wolves 1 | witch poisons 3 | check 9 = wolf
-  │ ☀️ Day 2: #7 🎲 大雄 is exiled (4.5 votes)
-  │ 🌙 Night 3: no guard | wolves 10 | check 11 = wolf
-  │ 💥 #9 小明 self-destructed
-  │ 💥 #9 小明 (the White Wolf King) took #5 🎲 阿福 along
-  │ ⭐ #5 🎲 阿福 passed the badge to #4 Amy
-  │ 💥 #5 🎲 阿福 (the Hunter) shot #2 阿華
-  │ 🌙 Night 4: guard 11 | wolves 8 | check 6 = good
-  │ ☀️ Day 4: #4 Amy is exiled (2 votes)
-  │ ⭐ #4 Amy passed the badge to #1 🎲 Pixel
-  │ 🌙 Night 5: wolves 1
-  │ 
-  │ ✨ Highlights
-  │ 🔮 The seer, #1 🎲 Pixel: 4 checks, 3 wolves found
-  │ ⭐ The sheriff elected: #5 🎲 阿福 (the Hunter)
-  │ 🎯 Sharpest vote: #4 Amy (2 of 2 votes on wolves)
-  │ 🐺 The wolves still standing: #11 🎲 Momo
-  │ 
-  │ 📜 Who voted for whom each day, who died each night: "📜 Game record" below
-  │ [1 📜 Game record]
-[4 Amy] 📨 #57 🔕
-  │ 🐺 Werewolf｜table 1000
-  │ In person · 12 players (6–12)
-  │ 
-  │ 1 🎲 Pixel　2 阿華　3 小王
-  │ 4 you　5 🎲 阿福　6 🎲 小美
-  │ 7 🎲 大雄　8 🎲 Nova　9 小明 🏠
-  │ 10 🎲 Lulu　11 🎲 Momo
-  │ 12 🎲 Kiki
-  │ 
-  │ Seer, Witch, Hunter, Guard, Knight, 3 Villagers | 2 Werewolves, Wolf King, White Wolf King
-  │ Not the default: Two-part night: off
-  │ Last game: 🏆 #7 🎲 大雄, #9 小明, #11 🎲 Momo, #12 🎲 Kiki
   │ Waiting for the host to start the next game
-  │ [1 📜 Game record] [2 📖 Rules]
-  │ [3 📤 Invite ↗] [4 🚪 Leave]
+  │ [1 📜 Review] [2 🚪 Leave]
+[1 小明] 📨 #55
+  │ 🐺 狼人贏了！｜第 5 天
+  │ 
+  │ 神職全數出局
+  │ 
+  │ 🐺 狼人 7 大雄、11 Momo・狼王 12 Kiki・白狼王 9 你
+  │ 預言家 1 Pixel・女巫 10 Lulu・獵人 5 阿福・守衛 4 Amy・騎士 3 小王
+  │ 平民 2 阿華、6 小美、8 Nova
+  │ [1 ▶️ 再來一局] [2 🎮 換遊戲]
+  │ [3 📜 復盤] [4 ⚙️ 設定]
+  │ [5 ⋯ 更多] [6 🧪 開發工具]
+boardless[4 Amy]> # The card turns into the result, and 📜 Review is a page of it: the election, the duel, the self-destruct, the badge.
+boardless[4 Amy]> :tap Review
+[4 Amy] ✏️ #54
+  │ 📜 Review | Werewolf 1000
+  │ 🐺 The wolves win! Every god is out.
+  │ 
+  │ Good: #1 🎲 Pixel (Seer), #2 阿華 (Villager), #3 小王 (Knight), #4 Amy (Guard), #5 🎲 阿福 (Hunter), #6 🎲 小美 (Villager), #8 🎲 Nova (Villager), #10 🎲 Lulu (Witch)
+  │ the Wolves: #7 🎲 大雄 (Werewolf), #9 小明 (White Wolf King), #11 🎲 Momo (Werewolf), #12 🎲 Kiki (Wolf King)
+  │ 
+  │ 🌙 Night 1: guard 3 | wolves 3 | check 12 = wolf
+  │ ⭐ #5 🎲 阿福 is the sheriff
+  │ ⚔️ #3 小王 (the Knight) duelled #12 🎲 Kiki: a werewolf — out, and the day is over
+  │ 🌙 Night 2: guard 1 | wolves 1 | witch poisons 3 | check 9 = wolf
+  │ ☀️ Day 2: #7 🎲 大雄 is exiled (4.5 votes)
+  │ 🌙 Night 3: no guard | wolves 10 | check 11 = wolf
+  │ 💥 #9 小明 self-destructed
+  │ 💥 #9 小明 (the White Wolf King) took #5 🎲 阿福 along
+  │ ⭐ #5 🎲 阿福 passed the badge to #4 Amy
+  │ 💥 #5 🎲 阿福 (the Hunter) shot #2 阿華
+  │ 🌙 Night 4: guard 11 | wolves 8 | check 6 = good
+  │ ☀️ Day 4: #4 Amy is exiled (2 votes)
+  │ ⭐ #4 Amy passed the badge to #1 🎲 Pixel
+  │ 🌙 Night 5: wolves 1
+  │ 
+  │ ✨ Highlights
+  │ 🔮 The seer, #1 🎲 Pixel: 4 checks, 3 wolves found
+  │ ⭐ The sheriff elected: #5 🎲 阿福 (the Hunter)
+  │ 🎯 Sharpest vote: #4 Amy (2 of 2 votes on wolves)
+  │ 🐺 The wolves still standing: #11 🎲 Momo
+  │ [1 📜 Game record] [2 ⬅️ Back]
+boardless[4 Amy]> :tap Back
+[4 Amy] ✏️ #54
+  │ 🐺 The wolves win! | Day 5
+  │ 
+  │ Every god is out
+  │ 
+  │ 🐺 Werewolf 7 大雄, 11 Momo · Wolf King 12 Kiki · White Wolf King 9 小明
+  │ Seer 1 Pixel · Witch 10 Lulu · Hunter 5 阿福 · Guard 4 you · Knight 3 小王
+  │ Villager 2 阿華, 6 小美, 8 Nova
+  │ 
+  │ Waiting for the host to start the next game
+  │ [1 📜 Review] [2 🚪 Leave]

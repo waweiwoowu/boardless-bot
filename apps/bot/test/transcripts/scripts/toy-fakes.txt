@@ -13,6 +13,6 @@
 :tap 2
 :wait 29
 :wait 1
-# The result alone first (the outro): ▶️ 看復盤 brings the review and the post-game card.
-:tap 看復盤
-:tap 繼續
+# The card turns into the result, and 📜 復盤 is a page of it.
+:tap 復盤
+:tap 返回

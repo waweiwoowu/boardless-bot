@@ -8,6 +8,7 @@ import {
   TextBuilder,
   type CardButton,
   type GameCard,
+  type GameResult,
   type GameUi,
   type Lang,
   type PlayerRecord,
@@ -827,7 +828,12 @@ function sections(view: SpyView, ctx: RenderContext): Section[] {
 /** The only announcement is the end, with both words: the card says the rest, and an AI seat's section. */
 function announce(before: SpyView, after: SpyView, ctx: RenderContext): UiMessage[] {
   return before.stage !== 'over' && after.stage === 'over'
-    ? [{text: `${endText(after.reason, after, ctx.lang)}\n${wordsLine(after, ctx.lang)}`}]
+    ? [
+        {
+          text: `${endText(after.reason, after, ctx.lang)}\n${wordsLine(after, ctx.lang)}`,
+          onCard: true,
+        },
+      ]
     : [];
 }
 
@@ -967,6 +973,46 @@ function highlights(view: SpyView, ctx: RenderContext): string[] {
   return lines;
 }
 
+/** The end: who the spies were, both words, and the civilians when it is they who won. */
+function result(view: SpyView, ctx: RenderContext): GameResult {
+  const t = pick(ctx.lang);
+  const roles = view.roles ?? [];
+  const of = (role: RoleId): Seat[] => roles.flatMap((r, i) => (r === role ? [i + 1] : []));
+  const list = (seats: readonly Seat[]) => seats.map((s) => cardSeat(s, ctx)).join(sep(ctx.lang));
+  const won = view.winner === 'civilians';
+  const how =
+    view.reason === 'three_left'
+      ? t('只剩 3 人，臥底方還有人在', 'Three left, one of them on the spies’ side')
+      : view.reason === 'parity'
+        ? t('臥底方和平民一樣多了', 'The spies are as many as the civilians')
+        : view.reason === 'blank_guessed'
+          ? t('⬜ 白板猜中了平民的詞', '⬜ The blank guessed the word')
+          : undefined;
+  const {civilian = '', spy = ''} = view.words ?? {};
+  const spies = of('spy');
+  const blanks = of('blank');
+  const left = view.outs.filter((o) => o.how === 'left').map((o) => o.seat);
+  const winners = won ? of('civilian').filter((s) => !left.includes(s)) : [];
+  return {
+    title:
+      (won
+        ? t('🏆 平民贏了！', '🏆 The civilians win!')
+        : t('🕵️ 臥底贏了！', '🕵️ The spies win!')) +
+      t('｜', ' | ') +
+      roundName(view.round, ctx.lang),
+    table: [
+      ...(how === undefined ? [] : [how, '']),
+      t(
+        `臥底：${list(spies)}（${spy}）`,
+        `${spies.length > 1 ? 'Spies' : 'Spy'}: ${list(spies)} (${spy})`,
+      ),
+      ...(blanks.length > 0 ? [t(`白板：${list(blanks)}`, `Blank: ${list(blanks)}`)] : []),
+      t(`平民的詞：${civilian}`, `The civilians’ word: ${civilian}`),
+      ...(winners.length > 0 ? ['', `🏅 ${list(winners)}`] : []),
+    ],
+  };
+}
+
 /** The post-game review (復盤), from the omniscient view: both words, every role, each round's outcome, highlights. */
 function summary(view: SpyView, ctx: RenderContext): UiMessage[] {
   const t = pick(ctx.lang);
@@ -994,17 +1040,6 @@ function summary(view: SpyView, ctx: RenderContext): UiMessage[] {
   for (let n = 1; n <= view.round; n++) lines.push(...roundLines(view, n, ctx));
   const best = highlights(view, ctx);
   if (best.length > 0) lines.push('', t('✨ 本局亮點', '✨ Highlights'), ...best);
-  lines.push(
-    '',
-    t(
-      '📜 每一輪誰說了什麼、誰投給誰：按下面的「📜 本局紀錄」',
-      '📜 What each one said, who voted for whom: "📜 Game record" below',
-    ),
-    t(
-      '👍／👎 這組詞好不好玩：在牌桌訊息上評分',
-      '👍 / 👎 Was the pair any good? Rate it on the table’s card',
-    ),
-  );
   return [{text: lines.join('\n'), silent: true}];
 }
 
@@ -1203,6 +1238,7 @@ export const spyUi: GameUi<SpyView, SpyAction, SpySettings> = {
   announce,
   roleCard,
   peek,
+  result,
   summary,
   history,
   lobby: lobbyLines,

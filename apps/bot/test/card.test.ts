@@ -243,15 +243,19 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
     expect(labels(w, ming).at(-1)).toEqual(['👁 身分', '📜 紀錄', '⋯']);
   });
 
-  it('goes when the game is over; the result stays, and a rematch starts a new card', async () => {
+  it('turns into the result when the game is over, which stays; a rematch starts a new card below it', async () => {
     const w = await started();
     for (let round = 0; round < 3; round++) for (const p of THREE) await w.tap(p, '1 號球');
     for (const p of THREE) {
       expect(w.texts(p).some((t) => t.startsWith('選 1 或 2'))).toBe(false);
-      expect(w.texts(p).some((t) => t.startsWith('🏆 遊戲結束！'))).toBe(true);
+      expect(w.last(p)).toMatch(/^🏆 遊戲結束｜最高 3 分\n/);
     }
+    const results = THREE.map((p) => w.transport.last(p.id)!.id);
     await w.say(ming, '/go');
-    for (const p of THREE) expect(card(w, p).message.text).toContain('第 1 輪');
+    for (const [i, p] of THREE.entries()) {
+      expect(card(w, p).message.text).toContain('第 1 輪');
+      expect(w.transport.get(p.id, results[i]!)!.message.text).toMatch(/^🏆 遊戲結束｜最高 3 分\n/);
+    }
   });
 });
 

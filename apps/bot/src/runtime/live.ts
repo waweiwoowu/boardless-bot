@@ -21,7 +21,7 @@ import {renderContext, type Audience, type TableContext} from './context.js';
 import type {ContentPrepare, ContentSources} from './content.js';
 import type {Deadlines} from './deadlines.js';
 import type {DevView} from './dev.js';
-import type {IntroOutro} from './intro-outro.js';
+import type {FinishedGames} from './finished.js';
 import type {Recovery} from './recovery.js';
 import type {Render} from './render.js';
 import type {RoleImages} from './role-image.js';
@@ -69,16 +69,12 @@ export interface RunnerOptions {
   tz?: string;
   /** 128 crypto-random bits per game by default (03 §6); the tests pass a fixed source. */
   seed?: () => string;
-  /** After a game's end has been committed: the table service shows the post-game card. */
+  /** After a game's end has been committed: the table service turns every card into the result. */
   onGameEnded?: (end: GameEnd) => void;
   /** After every accepted dispatch, a start and a recovery: the dev tools' fake players take their turn. */
   onAfterDispatch?: (gameId: number) => void;
   /** How long a new game's card stays on its first page (`INTRO_MS`, start.ts); 0 = no such page (most tests). */
   introMs?: number;
-  /** Whether a finished game shows each chat its result alone first (the outro); off in most tests. Default: on. */
-  outro?: boolean;
-  /** A chat's outro is over: the table service shows it the post-game card. */
-  onOutroDone?: (tableId: number, chatId: number) => void;
   /**
    * The owner's chat when the dev tools are on (never in prod): their card's ⋯ carries the 矛盾 buttons while their
    * seat has one set (16), and — with {@link devSight} — the fake players' roles.
@@ -119,7 +115,7 @@ export class Runtime {
   images!: RoleImages;
   deadlines!: Deadlines;
   start!: GameStart;
-  intro!: IntroOutro;
+  finished!: FinishedGames;
   render!: Render;
   card!: CardView;
   talk!: TalkLog;
@@ -166,7 +162,7 @@ export class Runtime {
     return {chatId: a.chatId, tableId: ctx.table.id, kind, ...(key === undefined ? {} : {key})};
   }
 
-  track(live: LiveGame, a: Audience, step: number): Track {
+  track(live: Pick<LiveGame, 'game'>, a: Audience, step: number): Track {
     return {gameId: live.game.id, seat: a.seat, step};
   }
 

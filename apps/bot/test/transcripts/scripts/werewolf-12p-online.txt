@@ -65,6 +65,6 @@
 :edits on
 :tap 10 小王
 :tap ✅ 確定
-# The result alone first (the outro): ▶️ 看復盤 brings the review — every night's actions — then its own ▶️ the card.
-:tap 看復盤
-:tap 繼續
+# The card turns into the result, and 📜 復盤 is a page of it: every night's actions.
+:tap 復盤
+:tap 返回

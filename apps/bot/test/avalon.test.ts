@@ -285,18 +285,22 @@ describe('a table of Avalon', () => {
       reason: 'five_rejections',
       winners: roles.flatMap((r, i) => (evil(r) ? [i + 1] : [])),
     });
-    expect(w.texts(wang)).toContain('😈 邪惡方獲勝！同一輪 5 次提案都被否決。');
-    expect(w.texts(wang).some((t) => t.startsWith('📜 復盤｜阿瓦隆 4821'))).toBe(true);
+    // The card is the result: who won, how, and who was what.
+    expect(w.last(wang)).toMatch(
+      /^😈 邪惡贏了！\n\n😈 刺客 .+・莫甘娜 .+\n同一輪 5 次提案都被否決\n/,
+    );
+    expect(w.last(wang)).toMatch(/\n梅林 .+・派西維爾 .+・忠臣 .+\n\n等房主開下一局$/);
     // Every seat's role and result is stored (role and team only now, at the end: 08 §2).
     expect(w.store.games.players(gameId).map((p) => [p.role, p.won])).toEqual(
       roles.map((r) => [r, evil(r) ? 1 : 0]),
     );
-    // The game's card is gone; the post-game card offers 📜, which sends the record with the roles.
-    expect(w.store.ui.live(wang.id, w.tableOf(ming)!.id, 'card')).toBeUndefined();
+    // 📜 is the review, and the record under it, with the roles.
+    await w.tap(wang, '復盤');
+    expect(w.last(wang)).toMatch(/^📜 復盤｜阿瓦隆 4821\n/);
     await w.tap(wang, '本局紀錄');
     expect(w.last(wang)).toMatch(/^📜 投票紀錄｜阿瓦隆 4821\n\n正義方：/);
     expect(w.last(wang)).toContain(' 1-5 👑5');
-    // 🔁: the same seats and settings play again, with a fresh deal and a fresh record.
+    // ▶️: the same seats and settings play again, with a fresh deal and a fresh record.
     await w.tap(ming, '再來一局');
     const table = w.tableOf(ming)!;
     expect(table.status).toBe('playing');
@@ -398,7 +402,7 @@ describe('/role, and /history gone', () => {
     await w.tap(ming, '結束本局');
     await w.tap(ming, '確定結束');
     await w.say(wang, '/leave'); // the seats renumber: Amy is 3 now
-    await w.tap(amy, 'Game record'); // the post-game card's 📜
+    await w.tap(amy, 'Game record'); // the lobby card's 📜
     // Nobody plays it on: its record shows every role (the game's `reveal`), numbered as that game was — the
     // two-account live check's "failed" self-save nobody could check. Still no result: it has no outcome.
     expect(w.last(amy)).toMatch(
@@ -436,7 +440,7 @@ describe('a game ended mid-quest (P7, R26: D10 for an early end)', () => {
     expect(w.store.games.get(gameId)).toMatchObject({status: 'aborted'});
     expect(cards()).toEqual([null]);
     // The record of the ended game is rebuilt from the scrubbed log, every role out (15 §5).
-    expect(w.runner.history(w.tableOf(ming)!.id, ming.id, 'zh')).toBeTruthy();
+    expect(w.runner.pastText(gameId, ming.id, 'zh', 'record')).toMatch(/^📜 投票紀錄/);
   });
 
   it('erases them at boot for a game ended before this build (the log as an older build left it)', async () => {
@@ -905,7 +909,9 @@ describe('ten seats with fake players (dev)', () => {
     const game = w.store.games.get(gameId)!;
     expect(game.status).toBe('finished');
     expect(w.store.games.players(gameId)).toHaveLength(10);
-    expect(w.texts(owner).some((t) => t.startsWith('📜 復盤｜阿瓦隆 4821'))).toBe(true);
+    expect(w.last(owner)).toMatch(/^(🏆 正義|😈 邪惡)贏了！/);
+    await w.tap(owner, '復盤');
+    expect(w.last(owner)).toMatch(/^📜 復盤｜阿瓦隆 4821\n/);
   });
 });
 
@@ -1032,146 +1038,6 @@ describe('a new game’s first page (20261225’s 03 §7)', () => {
     await again.settle();
     for (const p of FIVE) expect(onFirst(again, p)).toBe(false);
     expect(again.last(ming)).toMatch(/^👑 /);
-  });
-});
-
-describe('the outro: the result alone first, then the review (the friends’ game, 2026-10-04)', () => {
-  const tick = async (w: World, ms: number) => {
-    w.scheduler.advance(ms);
-    await w.settle();
-  };
-  /** Five people at 4821; five teams rejected in a row: evil wins, with the real outro. */
-  async function ended() {
-    const w = world({codes: ['4821'], games, outro: true});
-    await w.say(ming, '/new 阿瓦隆');
-    for (const p of FIVE.slice(1)) await w.say(p, '/join 4821');
-    await w.tap(ming, '設定');
-    await w.tap(ming, '首任隊長'); // random → seat 1
-    await w.tap(ming, '返回');
-    await w.say(ming, '/go');
-    for (let attempt = 1; attempt <= 5; attempt++) {
-      const leader = FIVE[attempt - 1]!;
-      await w.say(leader, '1 2');
-      await w.tap(leader, leader.lang === 'en' ? 'Confirm' : '確認隊伍');
-      await voteAll(w, [false, false, false, false, false]);
-    }
-    return w;
-  }
-  const END = '😈 邪惡方獲勝！同一輪 5 次提案都被否決。';
-
-  it('shows the result with ▶️ 看復盤; the review and the post-game card follow on each press only', async () => {
-    const w = await ended();
-    for (const p of FIVE) {
-      expect(w.last(p)).toMatch(
-        p.lang === 'en'
-          ? /^😈 Evil wins! .+\n\nPress "▶️ See the review" for everyone’s role and how it went\.$/
-          : /^😈 邪惡方獲勝！同一輪 5 次提案都被否決。\n\n按「▶️ 看復盤」看每個人的身分和經過。$/,
-      );
-      expect(w.texts(p).some((t) => t.startsWith('📜'))).toBe(false);
-      expect(w.texts(p).some((t) => t.includes('上一局'))).toBe(false); // no post-game card yet
-    }
-    const result = w.transport.last(wang.id)!;
-    expect(await w.tap(wang, '看復盤')).toEqual({});
-    // The result loses ▶️ and its line; the review comes with a ▶️ of its own (the friends' notes: the card came
-    // right after it and pushed it away), then the post-game card on that press.
-    const tidied = w.transport.get(wang.id, result.id)!;
-    expect(tidied.message.text).toBe(END);
-    expect(w.buttonsOf(tidied)).toEqual([]);
-    const review = w.transport.last(wang.id)!;
-    expect(review.message.text).toMatch(
-      /^📜 復盤｜阿瓦隆 4821\n[\s\S]*\n📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」\n\n聊完了，按「▶️ 繼續」回到牌桌。$/,
-    );
-    const labels = (m: {message: {buttons?: unknown}}) =>
-      w.buttonsOf(m as Parameters<typeof w.buttonsOf>[0]).map((b) => b.label);
-    expect(labels(review)).toEqual(['📜 本局紀錄', '▶️ 繼續']);
-    // Q28 (the two-account live check): 📜 turns the review into the record in place, ⬅️ turns it back — no new
-    // message, ▶️ still there while the outro is on it.
-    const sent = w.transport.messages(wang.id).length;
-    expect(await w.tap(wang, '本局紀錄')).toEqual({});
-    const asRecord = w.transport.get(wang.id, review.id)!;
-    expect(asRecord.message.text).toMatch(
-      /^📜 投票紀錄｜阿瓦隆 4821\n[\s\S]*\n\n聊完了，按「▶️ 繼續」回到牌桌。$/,
-    );
-    expect(labels(asRecord)).toEqual(['⬅️ 回到復盤', '▶️ 繼續']);
-    expect(await w.tap(wang, '回到復盤')).toEqual({});
-    expect(w.transport.get(wang.id, review.id)!.message.text).toMatch(/^📜 復盤｜阿瓦隆 4821/);
-    expect(w.transport.messages(wang.id)).toHaveLength(sent);
-    expect(w.texts(wang).some((t) => t.includes('上一局'))).toBe(false);
-    expect(await w.tap(wang, '繼續')).toEqual({});
-    // The review keeps 📜 once the outro is over, for as long as the table stays on this game.
-    const kept = w.transport.get(wang.id, review.id)!;
-    expect(kept.message.text).toMatch(/按下面的「📜 本局紀錄」$/);
-    expect(labels(kept)).toEqual(['📜 本局紀錄']);
-    expect(w.last(wang)).toContain('\n上一局：');
-    // No vote track at the end any more: 📜 has it.
-    expect(w.texts(wang).some((t) => t.startsWith('📜 投票紀錄'))).toBe(false);
-    const toRecord = w.buttonsOf(kept).find((b) => b.label === '📜 本局紀錄')!;
-    expect(await w.pressData(wang, (toRecord as {data: string}).data)).toEqual({});
-    expect(w.transport.get(wang.id, review.id)!.message.text).toMatch(/^📜 投票紀錄｜阿瓦隆 4821/);
-    expect(labels(w.transport.get(wang.id, review.id)!)).toEqual(['⬅️ 回到復盤']);
-    // The others are still on the result — an hour later too: no timer moves a chat on (the owner's check,
-    // 2026-10-11: the table may want to talk it over).
-    await tick(w, 60 * 60_000);
-    for (const p of [ming, hua, amy, ken]) {
-      expect(w.last(p)).toMatch(/^😈 (邪惡方獲勝|Evil wins)/);
-      expect(w.texts(p).some((t) => t.startsWith('📜'))).toBe(false);
-    }
-    const late = w.find(hua, '看復盤').data;
-    await w.tap(hua, '看復盤'); // the review, with ▶️ 繼續
-    expect(w.last(hua)).toMatch(/^📜 復盤/);
-    await w.tap(hua, '繼續'); // the table
-    expect(
-      w.texts(hua).filter((t) => t.startsWith('📜 復盤') || t.startsWith('📜 Review')),
-    ).toHaveLength(1);
-    expect(w.last(hua)).toMatch(/\n上一局/);
-    // A ▶️ pressed after that does nothing; the record still comes from the post-game card's 📜.
-    const count = w.transport.messages(hua.id).length;
-    expect(await w.pressData(hua, late)).toEqual({});
-    expect(w.transport.messages(hua.id)).toHaveLength(count);
-    await w.tap(hua, '本局紀錄');
-    expect(w.last(hua)).toMatch(/^📜 投票紀錄｜阿瓦隆 4821/);
-  });
-
-  it('a rematch before everyone is past the result sends the review first, and no post-game card', async () => {
-    const w = await ended();
-    await w.tap(ming, '看復盤');
-    await w.tap(ming, '繼續');
-    await w.tap(ming, '再來一局');
-    const texts = w.texts(hua);
-    const review = texts.findIndex((t) => t.startsWith('📜 復盤'));
-    expect(review).toBeGreaterThan(-1);
-    expect(texts.some((t) => t.includes('上一局'))).toBe(false);
-    expect(texts.slice(review + 1).some((t) => t.startsWith('👑'))).toBe(true);
-    expect(w.runner.outroHeld(w.tableOf(ming)!.id, hua.id)).toBe(false);
-  });
-
-  it('keeps 📜 on the review until the table moves on — across a restart — then the button has expired (Q28)', async () => {
-    const w = await ended();
-    const reviewOf = (p: typeof hua) => {
-      const m = w.transport.messages(p.id).find((x) => x.message.text.startsWith('📜 復盤'))!;
-      const data = (w.buttonsOf(m).find((b) => b.label === '📜 本局紀錄') as {data: string}).data;
-      return {id: m.id, data};
-    };
-    for (const p of [hua, ming]) {
-      await w.tap(p, '看復盤');
-      await w.tap(p, '繼續');
-    }
-    const huas = reviewOf(hua);
-    const mings = reviewOf(ming);
-    // After a restart the review is rebuilt from the log on the press.
-    w.runner.stop();
-    const after = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
-    after.runner.recover(after.scheduler.now());
-    await after.settle();
-    expect(await after.pressData(hua, huas.data)).toEqual({});
-    expect(after.transport.get(hua.id, huas.id)!.message.text).toMatch(/^📜 投票紀錄｜阿瓦隆 4821/);
-    // A rematch: the table moves on. Hua's review — known again since the press — loses its button; Ming's, which
-    // the restart forgot, keeps its text and button, and the button has expired.
-    await after.tap(ming, '再來一局');
-    expect(after.buttonsOf(after.transport.get(hua.id, huas.id)!)).toEqual([]);
-    expect(after.transport.get(hua.id, huas.id)!.message.text).toMatch(/^📜 復盤｜阿瓦隆 4821/);
-    expect(await after.pressData(ming, mings.data)).toEqual({text: '這個按鈕已過期'});
-    expect(await after.pressData(hua, huas.data)).toEqual({text: '這個按鈕已過期'});
   });
 });
 

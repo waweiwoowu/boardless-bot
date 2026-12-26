@@ -1,4 +1,4 @@
-import {textLines, type GameCard, type RenderContext} from '@boardless/engine';
+import {linesAbove, textLines, type GameCard, type RenderContext} from '@boardless/engine';
 import {playRandom} from '@boardless/engine/testkit';
 import fc from 'fast-check';
 import {describe, expect, it} from 'vitest';
@@ -493,6 +493,63 @@ describe('⚡ on the card', () => {
     expect(told(lost)).toEqual(['⚔️ 騎士 3 小王 決鬥 5 Ken：好人，騎士出局']);
     const won = play(s, {seat: 3}, {type: 'duel', target: 7}).state;
     expect(card(won, 1).table![0]).toBe('活著 7/9　💀 4、7　🃏 3 騎士');
+  });
+});
+
+describe('the result, once it is over', () => {
+  const result = (s: WerewolfState, ctx?: Partial<RenderContext>) =>
+    werewolfUi.result(werewolfRules.view(s, 'omniscient'), {...ctxFor(s.players, 'zh', 1), ...ctx});
+
+  it('says who won, when, and who was what: the wolves, the gods, the villagers', () => {
+    const over = werewolfRules.evolve(speeches(), {
+      type: 'GameOver',
+      winner: 'good',
+      reason: 'wolves_dead',
+    });
+    expect(result(over)).toEqual({
+      title: '🏆 好人贏了！｜第 1 天',
+      table: [
+        '🐺 狼人 7 大雄、8 Lulu、9 阿土',
+        '預言家 1 你・女巫 2 阿華・獵人 3 小王',
+        '平民 4 Amy、5 Ken、6 小美',
+      ],
+    });
+  });
+
+  it('says why the wolves won, which the title can’t', () => {
+    const over = werewolfRules.evolve(dealt(NINE), {
+      type: 'GameOver',
+      winner: 'wolves',
+      reason: 'gods_dead',
+    });
+    expect(result(over)).toMatchObject({
+      title: '🐺 狼人贏了！｜第 1 夜',
+      table: ['神職全數出局', '', expect.any(String), expect.any(String), expect.any(String)],
+    });
+  });
+
+  it('names every seat once, in both languages, and leaves room for four rows of buttons', () => {
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        const s = playRandom(werewolfGame, {...g, settings: {...g.settings}})
+          .state as WerewolfState;
+        for (const lang of ['zh', 'en'] as const) {
+          const {title, table} = result(s, {
+            ...ctxFor(g.players, lang),
+            me: undefined,
+            seats: ctxFor(g.players).seats.map((x) => ({...x, name: `N${x.seat}`})),
+          });
+          const named = [...table.join('\n').matchAll(/(\d+) N\1(?!\d)/g)].map((m) => Number(m[1]));
+          expect(named.sort((a, b) => a - b)).toEqual(ctxFor(g.players).seats.map((x) => x.seat));
+          expect(table).not.toContain(undefined);
+          if (lang === 'en') expect([title, ...table].join('\n')).not.toMatch(/[一-鿿]/);
+          expect(textLines([title, '', ...table, '', '…'].join('\n'))).toBeLessThanOrEqual(
+            linesAbove(4),
+          );
+        }
+      }),
+      {numRuns: 60},
+    );
   });
 });
 

@@ -93,7 +93,7 @@ describe('a game, end to end (the toy game)', () => {
     });
   });
 
-  it('ends: results, the review and a post-game card; every seat’s result and stats are stored', async () => {
+  it('ends: the round’s result, then the game’s on the card; every seat’s result and stats are stored', async () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua, wang]);
     await w.tap(ming, '設定');
@@ -107,16 +107,14 @@ describe('a game, end to end (the toy game)', () => {
     await w.tap(ming, '1 號球');
     await w.tap(hua, '1 號球');
     await w.tap(wang, '2 號球');
-    const tail = w.texts(wang).slice(-4);
-    expect(tail[0]).toBe(
+    expect(w.texts(wang).slice(-2)).toEqual([
       '🗳️ 第 1 輪結果：1 勝出（2 對 1）\n投 1：1 號 小明、2 號 阿華\n投 2：3 號 小王',
-    );
-    expect(tail[1]).toBe('🏆 遊戲結束！贏家：1 號 小明、2 號 阿華（1 分）');
-    expect(tail[2]).toMatch(/^📜 復盤\n先知：\d 號 .+｜幸運數字：[12]\n第 1 輪：1 勝出/);
-    expect(tail[2]).toContain(`先知：${oracle} 號`);
-    expect(tail[3]).toMatch(/^🧪 多數決（測試）｜桌號 4821\n/);
-    expect(tail[3]).toContain('上一局：🏆 1 號 小明、2 號 阿華');
-    // The game's card is gone; the post-game card is not pinned.
+      '🏆 遊戲結束｜最高 1 分\n\n1 小明 1 🏆\n2 阿華 1 🏆\n3 你 0\n\n等房主開下一局',
+    ]);
+    await w.tap(wang, '復盤');
+    expect(w.last(wang)).toMatch(/^📜 復盤\n先知：\d 號 .+｜幸運數字：[12]\n第 1 輪：1 勝出/);
+    expect(w.last(wang)).toContain(`先知：${oracle} 號`);
+    // The question is gone, and nothing is pinned.
     expect(w.texts(ming).some((t) => t.startsWith('選 1 或 2'))).toBe(false);
     expect(w.pinned(ming)).toEqual([]);
     expect(w.store.games.get(gameId)).toMatchObject({status: 'finished'});
@@ -157,7 +155,7 @@ describe('a game, end to end (the toy game)', () => {
     expect(await w.tap(hua, '👁 身分')).toMatchObject({alert: true});
   });
 
-  it('the host can end it early: the card gone, everyone told, a post-game card to go again', async () => {
+  it('the host can end it early: every card says so, with the way to go again', async () => {
     const {w, gameId} = await started();
     // Asked on the card itself (the owner's check, 2026-10-11: 🏁 pressed five times, its question unseen below).
     const card = () => w.transport.last(ming.id)!;
@@ -177,10 +175,11 @@ describe('a game, end to end (the toy game)', () => {
       status: 'aborted',
       abort_reason: 'host_ended',
     });
-    expect(w.texts(hua)).toContain('🏁 房主結束了本局。');
-    expect(w.texts(hua).some((t) => t.startsWith('選 1 或 2'))).toBe(false);
-    expect(w.last(hua)).toContain('上一局：提前結束');
-    expect(w.buttonsOf(w.transport.last(ming.id)!).map((b) => b.label)).toContain('🔁 再來一局');
+    expect(w.texts(hua)).toEqual(['🏁 房主結束了本局。\n\n等房主開下一局']);
+    expect(w.last(ming)).toBe('🏁 房主結束了本局。');
+    // No review: it has no result. The record under 📜 instead.
+    expect(labels()).toEqual(expect.arrayContaining(['▶️ 再來一局', '📜 本局紀錄']));
+    expect(labels()).not.toContain('📜 復盤');
   });
 
   it('shows the role again as a popup (👁, ≤ 200 characters)', async () => {
@@ -333,8 +332,8 @@ describe('recovery after a restart (03 §6)', () => {
       abort_reason: 'rules_changed',
     });
     expect(again.store.tables.get(table.id)?.status).toBe('finished');
-    expect(again.texts(hua)).toContain('⚙️ 系統更新，本局提前結束。');
-    expect(again.store.ui.live(hua.id, table.id, 'card')).toBeUndefined();
+    expect(again.last(hua)).toBe('⚙️ 系統更新，本局提前結束。\n\n等房主開下一局');
+    expect(again.texts(hua).some((t) => t.startsWith('選 1 或 2'))).toBe(false);
   });
 
   it('ends a game of a game type this build does not offer', async () => {
@@ -474,7 +473,9 @@ describe('fake players and /dev (dev only)', () => {
     expect(w.texts(owner).some((t) => t.startsWith('🏆 遊戲結束'))).toBe(true);
     const gameId = w.store.games.latestOfTable(w.tableOf(owner)!.id)!.id;
     expect(w.store.games.players(gameId).filter((p) => p.kind === 'fake')).toHaveLength(4);
-    // The post-game card names every winner, fake players by their name (never "2 號 2 號").
+    // The lobby card names every winner, fake players by their name (never "2 號 2 號").
+    await w.tap(owner, '⋯ 更多');
+    await w.tap(owner, '返回');
     const card = w.last(owner);
     expect(card).toMatch(/\n上一局：🏆 /);
     expect(card).not.toMatch(/(\d+) 號 \1 號/);
@@ -584,6 +585,7 @@ describe('the erasure hook (D10, S8)', () => {
       }),
       history: undefined,
       announce: () => [],
+      result: () => ({title: 'over', table: []}),
       summary: () => [],
       roleCard: undefined,
       peek: undefined,

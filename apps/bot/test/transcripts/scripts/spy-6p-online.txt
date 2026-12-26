@@ -35,5 +35,5 @@
 :as 2
 :tap 3 小美
 :tap ✅ 確定
-:tap 看復盤
+:tap 復盤
 :tap 本局紀錄

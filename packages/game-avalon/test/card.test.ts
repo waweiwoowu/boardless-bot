@@ -1,4 +1,10 @@
-import {isRejection, textLines, type GameCard, type RenderContext} from '@boardless/engine';
+import {
+  isRejection,
+  linesAbove,
+  textLines,
+  type GameCard,
+  type RenderContext,
+} from '@boardless/engine';
 import {playRandom} from '@boardless/engine/testkit';
 import fc from 'fast-check';
 import {describe, expect, it} from 'vitest';
@@ -390,6 +396,79 @@ describe('the assassination says nothing of whom it waits for', () => {
       expect(told).toHaveLength(1);
       expect(told[0]).toMatchObject({onCard: true});
     }
+  });
+});
+
+describe('the result, once it is over', () => {
+  const result = (s: AvalonState, ctx?: Partial<RenderContext>) =>
+    avalonUi.result(avalonRules.view(s, 'omniscient'), {...ctxFor(s.players, 'zh', 1), ...ctx});
+  const names = (s: AvalonState, target: number) =>
+    play(play(s, {seat: 2}, {type: 'target', seat: target}).state, {seat: 2}, {type: 'assassinate'})
+      .state;
+
+  it('says who won, the quests, the Assassin’s shot and who was what, the reader as 你', () => {
+    const s = hunted(FIVE, [
+      [1, 3],
+      [1, 3, 4],
+      [3, 4],
+    ]);
+    expect(result(names(s, 4))).toEqual({
+      title: '🏆 正義贏了！｜任務 ✅ ✅ ✅',
+      table: [
+        '😈 刺客 2 阿華・莫甘娜 5 Ken',
+        '🗡️ 刺殺 4 Amy，沒中',
+        '梅林 1 你・派西維爾 3 小王・忠臣 4 Amy',
+      ],
+    });
+    expect(result(names(s, 1), {me: 2})).toMatchObject({
+      title: '😈 邪惡贏了！｜任務 ✅ ✅ ✅',
+      table: ['😈 刺客 2 你・莫甘娜 5 Ken', '🗡️ 刺殺 1 小明，就是梅林', expect.any(String)],
+    });
+  });
+
+  it('says how it ended only where the quests don’t', () => {
+    const failed = [
+      [2, 3],
+      [2, 3, 4],
+      [2, 5],
+    ].reduce((s, team) => round(s, team, [2]), dealt(FIVE));
+    expect(result(failed)).toMatchObject({title: '😈 邪惡贏了！｜任務 ❌ ❌ ❌'});
+    expect(result(failed).table).toHaveLength(2);
+    let s = dealt(FIVE);
+    while (s.stage !== 'over') s = down(s, [s.leader, (s.leader % 5) + 1]);
+    expect(result(s)).toMatchObject({
+      title: '😈 邪惡贏了！',
+      table: [expect.any(String), '同一輪 5 次提案都被否決', expect.any(String)],
+    });
+  });
+
+  it('names every seat once, in both languages, and leaves room for four rows of buttons', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({min: 5, max: 10}),
+        fc.string({minLength: 1, maxLength: 24}),
+        (players, seed) => {
+          const {state} = playRandom(avalonRules, {players, seed});
+          for (const lang of ['zh', 'en'] as const) {
+            const ctx = ctxFor(players, lang);
+            const seats = ctx.seats.map(({seat}) => ({seat, name: `N${seat}`}));
+            const {title, table} = result(state as AvalonState, {
+              ...ctx,
+              me: undefined,
+              seats: ctx.seats.map((x, i) => ({...x, ...seats[i]!})),
+            });
+            const roles = [table[0]!, table.at(-1)!].join('\n');
+            const named = [...roles.matchAll(/(\d+) N\1(?!\d)/g)].map((m) => Number(m[1]));
+            expect(named.sort((a, b) => a - b)).toEqual(seats.map((x) => x.seat));
+            if (lang === 'en') expect([title, ...table].join('\n')).not.toMatch(/[一-鿿]/);
+            expect(textLines([title, '', ...table, '', '…'].join('\n'))).toBeLessThanOrEqual(
+              linesAbove(4),
+            );
+          }
+        },
+      ),
+      {numRuns: 60},
+    );
   });
 });
 

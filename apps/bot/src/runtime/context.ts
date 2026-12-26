@@ -26,6 +26,15 @@ export interface AiSeat {
 /** After this long without a word from the host, any seated player may take the host's place (04 §9). */
 export const HOST_CLAIM_AFTER_MS = 10 * 60_000;
 
+/** Online, whoever tapped or typed this recently is looking at the chat: what is new there comes without a buzz (Q8). */
+export const JUST_HERE_MS = 30_000;
+
+/** Whether this chat's user has tapped or typed within {@link JUST_HERE_MS}. */
+export function justHere(store: Store, chatId: number, now: number): boolean {
+  const at = store.users.get(chatId)?.last_seen_at;
+  return at != null && now - at < JUST_HERE_MS;
+}
+
 /** One table as the renderers need it, read fresh from the store. */
 export interface TableContext {
   table: TableRow;

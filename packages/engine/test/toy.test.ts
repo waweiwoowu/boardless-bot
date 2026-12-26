@@ -470,6 +470,17 @@ describe('the UI', () => {
     ]);
   });
 
+  it('turns the card into the result: the best score, and everyone’s', () => {
+    const over = toyRules.view(
+      round(started(3, {rounds: 1}, {lucky: 2, oracle: 1}), [1, 2, 2]).state,
+      'omniscient',
+    );
+    expect(toyUi.result(over, {...ctx, me: 2})).toEqual({
+      title: '🏆 遊戲結束｜最高 1 分',
+      table: ['1 小明 0', '2 你 1 🏆', '3 小王 1 🏆'],
+    });
+  });
+
   it('spoilers the role on a card that looks the same for every role (S4, S5)', () => {
     const s = started(3, {}, {lucky: 2, oracle: 1});
     const oracle = toyUi.roleCard!(toyRules.view(s, {seat: 1}), {...ctx, me: 1});

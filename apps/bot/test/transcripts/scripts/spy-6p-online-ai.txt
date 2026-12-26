@@ -47,10 +47,6 @@
 :as 1
 :tap 3 小安
 :tap ✅ 確定
-:tap 看復盤
-:tap 繼續
-:as 2
-:tap 看復盤
-:tap 繼續
-:as 1
+:tap 復盤
+:tap 返回
 /admin

@@ -235,9 +235,14 @@ describe('Outbox', () => {
     t.outbox.show(t.slot(100, 'lobby'), {text: 'lobby'}, {track: t.track, pin: true});
     t.outbox.show(t.slot(100, 'board'), {text: 'board'}, {track: t.track, pin: true});
     t.outbox.show(t.slot(100, 'prompt', 'vote'), {text: 'vote'}, {track: t.track});
-    t.outbox.sweep(100, t.table.id, {lobby: {text: '🏁 closed'}, prompt: {text: '⌛ over'}});
+    const buttons = [[{label: '✅', data: 'v:4821:3:1'}]];
+    t.outbox.sweep(100, t.table.id, {
+      lobby: {text: '🏁 closed', buttons},
+      prompt: {text: '⌛ over'},
+    });
     await t.outbox.drain();
     expect(texts(t.transport, 100)).toEqual(['🏁 closed', 'board', '⌛ over']);
+    expect(t.transport.messages(100).some((m) => m.message.buttons)).toBe(false);
     expect(t.transport.pinned(100)).toEqual([]);
     expect(t.store.ui.liveOfTable(t.table.id)).toEqual([]);
     expect(t.store.ui.pinnedOfTable(t.table.id)).toEqual([]);
@@ -524,6 +529,42 @@ describe('Outbox: the card and the talk (20261225’s 03)', () => {
     t.outbox.sweep(100, t.table.id, {});
     await t.outbox.drain();
     expect(texts(t.transport, 100)).toEqual(['talk, the last line', 'the result']);
+  });
+
+  it('a card retired stays where it is, with the buttons asked for, whatever comes under it', async () => {
+    const t = await table();
+    // The last one is still waiting behind something else: the chat gets it before it becomes history.
+    t.outbox.send(100, {text: 'an answer'});
+    t.show('card', card('the result', false), {fresh: true});
+    t.outbox.retire(t.slot(100, 'card'), card('the result, 📜 alone'), {buttons: true});
+    t.outbox.send(100, {text: 'the lobby'});
+    await t.outbox.drain();
+    expect(calls(t)).toEqual([
+      'send an answer',
+      'delete -',
+      'send the result',
+      'edit the result, 📜 alone',
+      'send the lobby',
+    ]);
+    expect(t.transport.messages(100)[2]!.message.buttons).toHaveLength(1);
+    expect(t.store.ui.live(100, t.table.id, 'card')).toBeUndefined();
+    // The next card is a message of its own, and only that one is kept last.
+    t.show('card', card('the next game'), {fresh: true});
+    t.outbox.send(100, {text: 'a notice'});
+    await t.outbox.drain();
+    expect(texts(t.transport, 100)).toEqual([
+      'talk',
+      'an answer',
+      'the result, 📜 alone',
+      'the lobby',
+      'a notice',
+      'the next game',
+    ]);
+    // Without asking, a retired card loses them, as any message does.
+    t.outbox.retire(t.slot(100, 'card'), card('over'));
+    await t.outbox.drain();
+    expect(t.transport.last(100)!.message).toMatchObject({text: 'over'});
+    expect(t.transport.last(100)!.message.buttons).toBeUndefined();
   });
 
   it('what a player typed goes; if Telegram keeps it, the card goes under it', async () => {
