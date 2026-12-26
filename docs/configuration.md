@@ -23,8 +23,8 @@ truth for parsing and defaults is [`apps/bot/src/config.ts`](../apps/bot/src/con
 - The first log lines name the env file, the root and every resolved path, and never a token — so a wrong file
   shows at a glance, even when the boot then fails.
 - **The AI service reads its own file**, never `.env`: `.env.ai` on this machine (`AI_ENV_FILE` names another), and in
-  Docker compose's `.env.ai.staging` or `.env.ai.production` — optional: without one it runs with no LLM. The bot's
-  token never reaches it.
+  Docker compose's `.env.ai.staging` or `.env.ai.production` — optional: without one it runs with no LLM. The arena
+  reads `.env.ai.staging`. The bot's token never reaches either.
 
 ## Profiles: dev, staging, prod
 
@@ -177,7 +177,7 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 |---|---|---|
 | `APP_ENV` | `dev` | `dev`, `staging` or `prod`: which profiles are offered (each lists its environments), whether `note` (an answer's reason) reaches the bot (dev only, Q73), whether `mock` is allowed (dev only). Compose pins it. |
 | `AI_PORT` | `8091` | `/v1/*` and `/health`: on `127.0.0.1` in dev, every interface in the container; compose publishes `/health` on `127.0.0.1:18092` (prod) or `127.0.0.1:18093` (staging), and pins it. |
-| `AI_ENV_FILE` | `.env.ai` | A different env file for a host run (absolute or repo-relative); a missing one it names is an error. |
+| `AI_ENV_FILE` | `.env.ai`; the arena `.env.ai.staging` | A different env file for a host run (absolute or repo-relative); a missing one it names is an error. |
 | `AI_LLM_PROVIDER` | _(unset)_ | `openai` (an OpenAI-compatible server on this network), `mock` (made-up answers fitted to the answer's schema, from a seed: dev and the arena only) or unset: no LLM, and only the profiles that need none are offered (the baselines, not N8's `<game>.steady`). |
 | `AI_LLM_BASE_URL`, `AI_LLM_MODEL` | _(unset)_ | For `openai`: the primary server and its model (the owner's: `http://192.168.1.10:8000/v1`, `local-chat`). The boot asks each server's `/models` and warns about a name it doesn't list. |
 | `AI_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |

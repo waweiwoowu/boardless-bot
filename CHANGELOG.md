@@ -13,6 +13,11 @@ All notable changes to this project are documented here. The format is based on
 - **Staging's log outlives a new build** (the same branch): `staging-up.bat` writes the log of each container it replaces to
   `logs/staging/`, and the guides stop staging with `stop`, since `down` deletes the log.
 
+### Changed
+
+- **The arena takes its LLM from `.env.ai.staging`** (the same branch), where it read `.env.ai`: the settings that staging
+  then plays with. `AI_ENV_FILE` still names another file.
+
 ## [0.3.0] - 2026-12-26
 
 **An easier chat: a game is one message, always the last one.** What is asked, the table, whom the game waits for and the buttons

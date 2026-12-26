@@ -14,7 +14,8 @@ side of AI seats: [`apps/bot/src/ai/`](../bot/src/ai/AGENTS.md). Design:
 src/index.ts       boot: env (.env.ai) → config → the LLM provider → the catalog → AiService → HTTP; the banner, the
                    LLM's model check and its probe every minute (/health)
 src/config.ts      loadConfig: APP_ENV, AI_PORT (8091), AI_LLM_* (@boardless/llm's llmConfig)
-src/env.ts         loadEnvFile: <root>/.env.ai or AI_ENV_FILE, never the bot's .env (the bot's env.ts, copied)
+src/env.ts         loadEnvFile: <root>/.env.ai (the arena: .env.ai.staging) or AI_ENV_FILE, never the bot's .env
+                   (the bot's env.ts, copied)
 src/server.ts      Node's HTTP server: GET /v1/profiles, POST /v1/act, POST /v1/games/:id/end, GET /health
 src/service.ts     AiService: one seat's answer (its player, its memory, respondBy, an id answered once), a game's end,
                    /health
@@ -188,8 +189,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **A seed replays a run:** game n plays `<seed>-n`, its seats shuffled by that seed, the mock LLM seeded from it. A game
   that can't end (5,000 commands) or stalls is a failed seed, named in the report. Check: `arena-smoke.test.ts`;
   `baselines.test.ts`, plays the same game again from the same seed.
-- **Its LLM is the service's, local only:** `--llm openai` reads `AI_LLM_*` from `.env.ai` under dev's rules, `--llm
-  mock` the mock; none by default.
+- **Its LLM is staging's, local only:** `--llm openai` reads `AI_LLM_*` from `.env.ai.staging` (`AI_ENV_FILE` names
+  another) under dev's rules, `--llm mock` the mock; none by default. Check: `config.test.ts`, reads staging's for the
+  arena. Why: a profile is measured on the LLMs that staging then plays it with.
 - **The report, per player** (a profile, or the fake players): seats, wins by side and by role, answers, failures (by
   reason: the player's error's name, `cancelled` or the service's code, never what the error says), moves, refusals,
   fallback turns, words, an answer's time (median, p95, max; and by the seat's role and by the prompt answered: a role
