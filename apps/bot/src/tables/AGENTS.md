@@ -36,6 +36,10 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   `users.last_seen_at`): everyone else's lobby card, result and ⋯ get 👑 接手房主 when drawn (`/table` draws it); a press is
   answered by state (the host still quiet now), moves the host (audited `host_claim`) and tells the table. Check:
   `avalon.test.ts`, take over a host who has been quiet.
+- **A closed table says so once in each chat:** the lobby card is deleted, and the notice comes at the bottom, silent, with
+  🎲 under it. Only a card too old to delete (48 hours) stays, saying the same, without its buttons and its pin. Check:
+  `tables.test.ts`, closes the table after a confirmation; leaves a lobby card too old to delete. Why: the card used to
+  be edited into the notice as well, and the chat showed it twice.
 - **Kicks, host transfers, changes of game, table creation and closing are audited.** Check: `tables.test.ts`, host
   powers; `change-game.test.ts`, takes the host two taps.
 

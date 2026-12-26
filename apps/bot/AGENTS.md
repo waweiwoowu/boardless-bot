@@ -117,9 +117,9 @@ there).
   its talk, and a role picture (a `section`). The kinds `board`, `role` and `prompt` are what a build before 0.3.0's
   cards sent: a chat that still has one gets it closed (`closeOlder`). `show` edits the live message (or sends a fresh
   one, optionally pinned, deleting or unpinning the old); `retire` leaves it in the chat's history, edited or as it is,
-  without its buttons unless they are asked for (a result keeps its 📜); `remove` deletes it; `sweep` ends a table's
-  every live message in a chat. Outside the slots, `send` and `edit` handle one-off messages, and `delete` removes one
-  known message (the bot's own pin notice, what a player typed during a game).
+  without its buttons unless they are asked for (a result keeps its 📜); `remove` deletes it, or, given `orElse`, edits one
+  too old to delete (48 hours) into that, unpinned; `sweep` ends a table's every live message in a chat.
+  Outside the slots, `send` and `edit` handle one-off messages, and `delete` removes one known message (the bot's own pin notice, what a player typed during a game).
 - **An edit still waiting is replaced by a newer one for the same slot,** and an edit that changes nothing is skipped: compared
   when it is asked for, and again when its turn comes, since the one before it may have shown the same by then. Check:
   `transport.test.ts`, skips an edit that changes nothing by the time it is due. Why: Telegram answers such an edit with an
