@@ -61,7 +61,7 @@ export class TalkLog {
   /** The game begins for a chat: its talk is there before the card, so that the first line said moves nothing. */
   open(game: GameRow, ctx: TableContext, a: Audience): void {
     if (ctx.table.mode !== 'online') return;
-    this.write(game, ctx, a, this.of(game, ctx, a));
+    this.write(game, ctx, a, this.of(game, a));
   }
 
   /** Something was said during the game: a line for everyone it lets hear it, and for whoever said it. */
@@ -99,8 +99,7 @@ export class TalkLog {
     if (!talk?.lines.some((x) => x.passing)) return;
     const kept = talk.lines.filter((x) => !x.passing);
     talk.lines = kept.filter((x, i) => !x.heading || (kept[i + 1] && !kept[i + 1]!.heading));
-    const last = talk.lines.at(-1);
-    const chapter = last ? last.chapter : this.chapter(game, ctx, a);
+    const chapter = talk.lines.at(-1)?.chapter;
     if (chapter === undefined) delete talk.chapter;
     else talk.chapter = chapter;
     this.write(game, ctx, a, talk, true);
@@ -112,7 +111,7 @@ export class TalkLog {
    */
   answer(game: GameRow, ctx: TableContext, a: Audience, text: string | undefined): boolean {
     if (ctx.table.mode !== 'online') return false;
-    const talk = this.of(game, ctx, a);
+    const talk = this.of(game, a);
     if (talk.answer === text) return true;
     if (text === undefined) delete talk.answer;
     else talk.answer = text;
@@ -138,22 +137,23 @@ export class TalkLog {
     own: boolean,
     passing: boolean,
   ): void {
-    const talk = this.of(game, ctx, a);
+    const talk = this.of(game, a);
     if (own) delete talk.answer;
     const chapter = this.chapter(game, ctx, a);
     const part = chapter === undefined ? {} : {chapter};
-    const lines: Line[] = [
-      ...(chapter !== talk.chapter && chapter
-        ? [{text: `— ${chapter} —`, heading: true as const, ...part}]
-        : []),
-      {text, ...part, ...(passing ? {passing} : {})},
+    const line: Line = {text, ...part, ...(passing ? {passing} : {})};
+    const headed: Line[] = [
+      ...(chapter ? [{text: `— ${chapter} —`, heading: true as const, ...part}] : []),
+      line,
     ];
+    const lines = chapter === talk.chapter ? [line] : headed;
     if (chapter === undefined) delete talk.chapter;
     else talk.chapter = chapter;
     const full =
       [this.text(game, ctx, a, talk), ...lines.map((x) => x.text)].join('\n').length > TALK_MAX;
     if (full) {
-      talk.lines = lines;
+      // Another message says again which part of the game it goes on with.
+      talk.lines = headed;
       talk.further = true;
       talk.sent = false;
     } else {
@@ -163,12 +163,11 @@ export class TalkLog {
   }
 
   /** A chat's talk; the first time, or after a restart, one that begins now. */
-  private of(game: GameRow, ctx: TableContext, a: Audience): ChatTalk {
+  private of(game: GameRow, a: Audience): ChatTalk {
     const key = `${game.id}:${a.chatId}`;
     let talk = this.talks.get(key);
     if (!talk) {
-      const chapter = this.chapter(game, ctx, a);
-      talk = {lines: [], further: false, sent: false, ...(chapter === undefined ? {} : {chapter})};
+      talk = {lines: [], further: false, sent: false};
       this.talks.set(key, talk);
     }
     return talk;
@@ -194,7 +193,8 @@ export class TalkLog {
         ? copy.onlineTalk(ai)
         : [note, ...(ai ? [copy.talkReadByAi()] : [])].join('\n');
     const lines = [
-      ...talk.lines.map((x) => x.text),
+      // A blank line sets a part of the game off from the one before.
+      ...talk.lines.map((x, i) => (x.heading && i > 0 ? `\n${x.text}` : x.text)),
       ...(talk.answer === undefined ? [] : [talk.answer]),
     ];
     return lines.length > 0 ? `${head}\n\n${lines.join('\n')}` : head;

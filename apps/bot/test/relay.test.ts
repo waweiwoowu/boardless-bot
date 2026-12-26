@@ -66,12 +66,12 @@ describe('table talk (04 §8)', () => {
     await w.say(hua, '我選 2 好了');
     // In the talk above the card, a line of one message.
     const talk = () => w.texts(ming).at(-2)!;
-    expect(talk()).toBe('💬 打字大家都看得到\n\n2 阿華：我選 2 好了');
+    expect(talk()).toBe('💬 打字大家都看得到\n\n— 第 1 輪 —\n2 阿華：我選 2 好了');
     // A bare "1" is a pick: the game reads it (the cards are edited), and nothing is relayed.
     const others = count(w, wang);
     await w.say(hua, '1');
     expect(count(w, wang)).toBe(others);
-    expect(talk()).toBe('💬 打字大家都看得到\n\n2 阿華：我選 2 好了');
+    expect(talk()).toBe('💬 打字大家都看得到\n\n— 第 1 輪 —\n2 阿華：我選 2 好了');
   });
 
   it('cuts a long message and never logs what was said', async () => {

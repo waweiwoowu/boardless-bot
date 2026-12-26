@@ -448,17 +448,19 @@ function voteButtons(
  */
 function card(view: SpyView, prompts: readonly Prompt<SpyAction>[], ctx: RenderContext): GameCard {
   const t = pick(ctx.lang);
-  const chapter = roundName(view.round, ctx.lang);
+  const round = roundName(view.round, ctx.lang);
   const kind = view.turns?.kind ?? view.vote?.kind ?? 'round';
   const pk = kind === 'pk';
+  /** The talk's heading over what is said now. */
+  const chapter = (phase: string): string => `${round}${t('・', ' · ')}${phase}`;
   const living = view.alive.flatMap((alive, i) => (alive ? [i + 1] : []));
   const asked = prompts.find((p) => p.options.length > 0);
   const news = newsLines(view, ctx);
   if (view.stage === 'describe' && view.turns) {
     const {turns} = view;
     const where = t(
-      `${chapter} ${turns.at + 1}/${turns.order.length}`,
-      `${chapter}, ${turns.at + 1}/${turns.order.length}`,
+      `${round} ${turns.at + 1}/${turns.order.length}`,
+      `${round}, ${turns.at + 1}/${turns.order.length}`,
     );
     const seats = pk ? [...turns.order].sort((a, b) => a - b) : living;
     const who = turns.speaker === null ? '' : cardSeat(turns.speaker, ctx);
@@ -492,7 +494,7 @@ function card(view: SpyView, prompts: readonly Prompt<SpyAction>[], ctx: RenderC
             ],
           }
         : {}),
-      chapter,
+      chapter: chapter(pk ? t('⚖️ PK 描述', '⚖️ PK, describing') : t('🗣️ 描述', '🗣️ Describing')),
     };
   }
   if (view.stage === 'vote' && view.vote) {
@@ -506,7 +508,7 @@ function card(view: SpyView, prompts: readonly Prompt<SpyAction>[], ctx: RenderC
             : t('🗳️ 投票：誰是臥底？', '🗳️ Vote: who is the spy?')
           : pk
             ? t('⚖️ PK 投票中', '⚖️ The PK vote')
-            : t('🗳️ 投票中', '🗳️ The vote')) + `｜${chapter}`,
+            : t('🗳️ 投票中', '🗳️ The vote')) + `｜${round}`,
       table: [...news, ...saidLines(view, kind, pk ? vote.candidates : living, ctx)],
       waits: missing,
       ...(view.myVoteConfirmed
@@ -521,7 +523,7 @@ function card(view: SpyView, prompts: readonly Prompt<SpyAction>[], ctx: RenderC
           }
         : {}),
       ...(asked ? voteButtons(asked, view, ctx) : {}),
-      chapter,
+      chapter: chapter(pk ? t('⚖️ PK 投票', '⚖️ PK vote') : t('🗳️ 投票', '🗳️ The vote')),
     };
   }
   if (view.stage === 'guess' && view.guessing !== null) {
@@ -530,7 +532,7 @@ function card(view: SpyView, prompts: readonly Prompt<SpyAction>[], ctx: RenderC
       title:
         (asked
           ? t('⬜ 猜出平民的詞就贏', '⬜ Guess their word and win')
-          : t(`⬜ ${who} 是白板，正在猜詞`, `⬜ ${who}, the blank, guesses`)) + `｜${chapter}`,
+          : t(`⬜ ${who} 是白板，正在猜詞`, `⬜ ${who}, the blank, guesses`)) + `｜${round}`,
       table: news,
       ...(asked
         ? {
@@ -538,7 +540,7 @@ function card(view: SpyView, prompts: readonly Prompt<SpyAction>[], ctx: RenderC
             rows: [[{label: t('🙅 不猜', '🙅 No guess'), prompt: asked.key, option: '0'}]],
           }
         : {}),
-      chapter,
+      chapter: chapter(t('⬜ 白板猜詞', '⬜ The blank guesses')),
     };
   }
   return {title: endText(view.reason, view, ctx.lang)};

@@ -390,8 +390,8 @@ describe('the talk above the card (03 §5)', () => {
     await w.say(wang, '等我\n一下');
     const [m, h] = [talk(w, ming).message.text, talk(w, hua).message.text];
     // Online the seats are shuffled: the test world reverses them.
-    expect(m).toMatch(/\n\n2 阿華：我選好了\n1 小王：等我 一下$/);
-    expect(h).toMatch(/\n\n2 你：我選好了\n1 小王：等我 一下$/);
+    expect(m).toMatch(/\n\n— 第 1 輪 —\n2 阿華：我選好了\n1 小王：等我 一下$/);
+    expect(h).toMatch(/\n\n— 第 1 輪 —\n2 你：我選好了\n1 小王：等我 一下$/);
     expect(THREE.map((p) => [talk(w, p).id, card(w, p).id])).toEqual(ids);
     expect(THREE.flatMap((p) => typed(w, p))).toEqual([]);
   });
@@ -416,7 +416,7 @@ describe('the talk above the card (03 §5)', () => {
     expect(labels(w, hua)[0]).toEqual(['✓ 1 號球', '2 號球']);
   });
 
-  it('names the part of the game a line belongs to, once there is one to name', async () => {
+  it('names the part of the game over what is said in it, a blank line before each', async () => {
     const w = await started({online: true});
     await w.say(hua, '第一句');
     const {id} = talk(w, ming);
@@ -424,7 +424,7 @@ describe('the talk above the card (03 §5)', () => {
     await w.advance(2_000);
     await w.say(hua, '第二句');
     expect(w.transport.get(ming.id, id)!.message.text).toMatch(
-      /2 阿華：第一句\n— 第 2 輪 —\n2 阿華：第二句$/,
+      /\n\n— 第 1 輪 —\n2 阿華：第一句\n\n— 第 2 輪 —\n2 阿華：第二句$/,
     );
   });
 
@@ -440,7 +440,7 @@ describe('the talk above the card (03 §5)', () => {
       .filter((m) => m.message.text.startsWith('💬'))
       .map((m) => m.message.text);
     expect(all).toHaveLength(2);
-    expect(all[1]).toMatch(/^💬 接上一則\n\n/);
+    expect(all[1]).toMatch(/^💬 接上一則\n\n— 第 1 輪 —\n2 阿華：/);
     for (let i = 0; i < 10; i++) expect(all.join('\n')).toContain(`2 阿華：${i}字`);
     for (const text of all) expect(text.length).toBeLessThanOrEqual(4096);
     expect(w.transport.get(ming.id, first)!.deleted).toBe(false);

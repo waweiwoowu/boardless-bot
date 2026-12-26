@@ -29,12 +29,12 @@ describe('what the card shows', () => {
       table: ['1 小明✓　2 你🗣️　3 小王', '4 Amy　5 Ken　6 小美'],
       advice: '👉 說一句話描述你的詞',
       rows: [[{label: '✅ 說完了', prompt: 'describe', option: 'x', style: 'success'}]],
-      chapter: '第 1 輪',
+      chapter: '第 1 輪・🗣️ 描述',
     });
     expect(card(s, 1)).toEqual({
       title: '🕵️ 2 阿華 描述中｜第 1 輪 2/6',
       table: ['1 你✓　2 阿華🗣️　3 小王', '4 Amy　5 Ken　6 小美'],
-      chapter: '第 1 輪',
+      chapter: '第 1 輪・🗣️ 描述',
     });
   });
 
@@ -255,6 +255,29 @@ describe('the card at every step of random games', () => {
       }),
       {numRuns: 60},
     );
+  });
+
+  it('names each phase over the talk of it', () => {
+    const named: Record<string, Set<string>> = {};
+    fc.assert(
+      fc.property(games, (g) => {
+        everyState(g, (s) => {
+          const {chapter} = card(s, 1);
+          // A round between two events of one move, which nobody sees, has no speaker yet.
+          if (chapter === undefined) return;
+          const key = [s.stage, s.turns?.kind ?? s.vote?.kind].filter(Boolean).join(' ');
+          (named[key] ??= new Set()).add(chapter.replace(/^第 \d+ 輪・/, ''));
+        });
+      }),
+      {numRuns: 150, seed: 1},
+    );
+    expect(Object.fromEntries(Object.entries(named).map(([k, v]) => [k, [...v].join()]))).toEqual({
+      'describe round': '🗣️ 描述',
+      'vote round': '🗳️ 投票',
+      'describe pk': '⚖️ PK 描述',
+      'vote pk': '⚖️ PK 投票',
+      guess: '⬜ 白板猜詞',
+    });
   });
 
   it('is the same whatever word the seat holds, and says neither word (S4)', () => {

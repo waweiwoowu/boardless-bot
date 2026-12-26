@@ -201,7 +201,7 @@ role after it) is a button, **📜** — on the card, and after the game behind 
 
 At an **online** table (⚙️ 模式：線上) anything a player types that isn't for the game — not a team, a vote or a
 target — goes to everyone at the table, as a line in the one message above the card ("3 小王：……", your own lines too;
-silent; at most one a second each; never stored). During the **assassination**, what an evil player types reaches only the
+silent; at most one a second each; never stored), under a heading for each phase ("— 第 2 輪・👑 第 1 次提案 —"). During the **assassination**, what an evil player types reaches only the
 evil team (😈), so they can agree on Merlin; good players still talk to everyone. A voice call is better still. In person, nothing is
 relayed: people talk out loud.
 

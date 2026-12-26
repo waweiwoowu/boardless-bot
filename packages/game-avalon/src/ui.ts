@@ -516,7 +516,10 @@ function card(
   ctx: RenderContext,
 ): GameCard {
   const t = pick(ctx.lang);
-  const chapter = t(`第 ${view.round} 輪`, `Round ${view.round}`);
+  const round = t(`第 ${view.round} 輪`, `Round ${view.round}`);
+  /** The talk's heading over what is said now. */
+  const chapter = (phase: string): string => `${round}${t('・', ' · ')}${phase}`;
+  const nth = view.attempt;
   const asked = prompts.find((p) => p.options.length > 0);
   const leader = cardSeat(view.leader, ctx);
   const size = sizeOf(view);
@@ -549,7 +552,7 @@ function card(
         title:
           (asked
             ? t(`👑 你是隊長：選 ${size} 人出任務`, `👑 You lead: pick ${size}`)
-            : t(`👑 ${leader} 選 ${size} 人中`, `👑 ${leader} picks ${size}`)) + `｜${chapter}`,
+            : t(`👑 ${leader} 選 ${size} 人中`, `👑 ${leader} picks ${size}`)) + `｜${round}`,
         table: [...table, ...taken, ...roundNotes(view, ctx.lang)],
         ...showed,
         ...(asked
@@ -570,7 +573,7 @@ function card(
               ],
             }
           : {}),
-        chapter,
+        chapter: chapter(t(`👑 第 ${nth} 次提案`, `👑 Proposal ${nth}`)),
       };
     }
     case 'vote': {
@@ -582,7 +585,7 @@ function card(
             ? t('🗳️ 投票中', '🗳️ The vote')
             : view.myVote === null
               ? t('🗳️ 投票：這隊出任務嗎？', '🗳️ Send this team?')
-              : t('🗳️ 投好了，還可以改', '🗳️ Voted (can change)')) + `｜${chapter}`,
+              : t('🗳️ 投好了，還可以改', '🗳️ Voted (can change)')) + `｜${round}`,
         table: [
           ...table,
           ...taken,
@@ -599,14 +602,14 @@ function card(
             }),
         waits: ctx.seats.map((s) => s.seat).filter((s) => !view.voted.includes(s)),
         ...(asked ? {rows: voteRows(asked, view, ctx.lang)} : {}),
-        chapter,
+        chapter: chapter(t(`🗳️ 第 ${nth} 次提案投票`, `🗳️ Vote on proposal ${nth}`)),
       };
     }
     case 'quest':
       return {
         title:
           (asked ? t('⚔️ 請出牌', '⚔️ Play your card') : t('⚔️ 出任務中', '⚔️ On the quest')) +
-          `｜${chapter}`,
+          `｜${round}`,
         table: [...table, ...roundNotes(view, ctx.lang)],
         // Once the card is in it says so, never which one, good and evil alike (D10, S4).
         ...(view.me !== null && view.played.includes(view.me)
@@ -629,7 +632,7 @@ function card(
               ],
             }
           : {}),
-        chapter,
+        chapter: chapter(t('⚔️ 出任務', '⚔️ The quest')),
       };
     case 'lady': {
       const target = view.lady?.pick ?? null;
@@ -638,7 +641,7 @@ function card(
         title:
           (asked
             ? t('🌊 湖中女神：查驗誰？', '🌊 The Lady: examine whom?')
-            : t(`🌊 ${holder} 選人查驗中`, `🌊 ${holder} examines`)) + `｜${chapter}`,
+            : t(`🌊 ${holder} 選人查驗中`, `🌊 ${holder} examines`)) + `｜${round}`,
         table,
         ...(asked
           ? {
@@ -657,7 +660,7 @@ function card(
               ],
             }
           : {}),
-        chapter,
+        chapter: chapter(t('🌊 湖中女神', '🌊 The Lady of the Lake')),
       };
     }
     case 'assassin':
@@ -691,7 +694,7 @@ function card(
               ],
             }
           : {}),
-        chapter: t('刺殺梅林', 'The assassination'),
+        chapter: t('🗡️ 刺殺梅林', '🗡️ The assassination'),
       };
     default:
       return {title: endText(view.reason, ctx.lang)};
