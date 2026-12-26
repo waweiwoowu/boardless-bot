@@ -4,7 +4,7 @@ import {CATEGORIES, normalize, spyGame, type RoleId, type SpyEvent} from '@board
 import {CATEGORY_IDS, normalizeWord, STATIC_PAIRS, VARIANTS} from '@boardless/wordgen';
 import {describe, expect, it} from 'vitest';
 import {dealOf, playToEnd, say, SIX, speaker} from './helpers/spy.js';
-import {PEOPLE, world} from './helpers/world.js';
+import {PEOPLE, world, withoutSeat} from './helpers/world.js';
 
 /**
  * 誰是臥底 through the whole core (P6a): the lobby, the content hook drawing a pair from the static list in SQLite, the
@@ -57,7 +57,16 @@ describe('誰是臥底 through the core (P6a)', () => {
     expect(pair.times_used).toBe(1);
     // The same card in each language, whoever holds which word.
     for (const lang of ['zh-hant', 'en']) {
-      const cards = SIX.filter((p) => p.lang === lang).map((p) => w.last(p).split('\n')[1]);
+      const cards = SIX.flatMap((p, i) =>
+        p.lang === lang && !/輪到你|Your turn/.test(w.last(p))
+          ? [
+              withoutSeat(w.last(p)).replaceAll(
+                `${i + 1} ${lang === 'en' ? 'you' : '你'}`,
+                `${i + 1} ${p.name}`,
+              ),
+            ]
+          : [],
+      );
       expect(cards[0]).toBeDefined();
       expect(new Set(cards).size).toBe(1);
     }

@@ -470,6 +470,8 @@ export function tableCopy(lang: Lang) {
     noRoleImage: () => t('這局沒有角色圖', 'No role picture in this game'),
     // --- a game on a card (20261225's 03) ---------------------------------------------------------------------------
     /** Its first page: look at your role, then ▶️. */
+    /** Under a card's first line, all game: which seat its reader has. */
+    cardOwnSeat: (seat: number) => t(`🪑 你是 ${seat} 號`, `🪑 You are #${seat}`),
     startPage: () =>
       t(
         '🎲 開始了！先看你的身分\n按 👁 看，按 OK 就收起來。',

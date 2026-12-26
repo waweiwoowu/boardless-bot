@@ -53,7 +53,9 @@ above it. A game's board, sections, prompts and role card are drawn for AI seats
   `runtime.test.ts`, a pick edits the cards quietly; `avalon.test.ts`, the eyes-closed script for the host. Why: a view
   never holds what its seat may not know.
 - **The game says what is asked; the runtime puts the card together** (`draw`): the game's title, table, advice and
-  option rows, then whom it waits for and the clock (`foot`), then 👁, 📜 and ⋯, alike in every game. An option is bound to
+  option rows, then whom it waits for and the clock (`foot`), then 👁, 📜 and ⋯, alike in every game. **Under the first line
+  stands the reader's own seat** (「🪑 你是 7 號」, `cardOwnSeat`), on every page from the first one on: the others are named
+  by number all game. A test that compares two seats' cards leaves it out (`withoutSeat`). An option is bound to
   its prompt at this step, so a press goes through `press()` like any other; a button of a prompt that isn't there throws.
   Check: `card.test.ts`, a game on one card.
 - **A question that newly opens for a seat sends the card again, with a buzz; everything else edits it, silently**

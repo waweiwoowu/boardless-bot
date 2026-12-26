@@ -15,7 +15,7 @@ import {
   type CardSetup,
 } from './helpers/card-games.js';
 import {SCREEN} from './helpers/phone.js';
-import {world, type Person, type World} from './helpers/world.js';
+import {world, type Person, type World, withoutSeat} from './helpers/world.js';
 
 /**
  * 阿瓦隆 on its card through the whole core (20261225's 03 §4), over random games of five to ten people who pick teams,
@@ -180,7 +180,9 @@ describe('what the phones on one table must not tell', () => {
     const assassin = FIVE[dealtRoles(w, gameId).indexOf('assassin')]!;
     const cards = FIVE.map((p) => w.transport.last(p.id)!.message);
     for (const lang of ['zh-hant', 'en']) {
-      const read = FIVE.flatMap((p, i) => (p.lang === lang ? [{p, text: cards[i]!.text}] : []));
+      const read = FIVE.flatMap((p, i) =>
+        p.lang === lang ? [{p, text: withoutSeat(cards[i]!.text)}] : [],
+      );
       expect(new Set(read.map(({text}) => text.split('\n')[0])).size).toBe(1);
       // Whoever has nothing to answer reads the same, good or evil.
       expect(new Set(read.flatMap(({p, text}) => (p === assassin ? [] : [text]))).size).toBe(1);

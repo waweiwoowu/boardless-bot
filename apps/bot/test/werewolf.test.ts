@@ -21,7 +21,7 @@ import {
   started,
   tick,
 } from './helpers/werewolf.js';
-import {PEOPLE, world, type Person, type World} from './helpers/world.js';
+import {PEOPLE, world, type Person, type World, withoutSeat} from './helpers/world.js';
 
 /**
  * 狼人殺 through the whole core (P4): the lobby, the dispatch pipeline, the store and the outbox with the memory
@@ -107,10 +107,10 @@ describe('a table of 狼人殺', () => {
       p.lang === 'en'
         ? []
         : [
-            JSON.stringify(cardOf(w, p).message).replaceAll(
-              `"${i + 1} 你"`,
-              `"${i + 1} ${p.name}"`,
-            ),
+            JSON.stringify({
+              ...cardOf(w, p).message,
+              text: withoutSeat(cardOf(w, p).message.text),
+            }).replaceAll(`"${i + 1} 你"`, `"${i + 1} ${p.name}"`),
           ],
     );
     expect(new Set(zh).size).toBe(1);
@@ -185,7 +185,7 @@ describe('a table of 狼人殺', () => {
     await pick(w, bySeat[wolves[1]! - 1]!, bySeat, prey);
     expect(SIX.map((p) => cardOf(w, p).id)).toEqual(nightCards);
     for (const lang of ['zh-hant', 'en']) {
-      const asked = SIX.filter((p) => p.lang === lang).map((p) => w.last(p));
+      const asked = SIX.filter((p) => p.lang === lang).map((p) => withoutSeat(w.last(p)));
       for (const text of asked) expect(text).toMatch(/^🌙 .*(第 2\/3 步|step 2 of 3)\n/);
       expect(new Set(asked).size).toBe(1);
     }
@@ -292,7 +292,9 @@ describe('a table of 狼人殺', () => {
     expect(await controls()).toEqual(atNightfall);
     await w.tap(ming, '⋯');
     await w.tap(ming, '跳過等待');
-    expect(w.last(ming)).toMatch(/^🌙 第 1 夜\n+⏭️ 略過：還沒按確定的人，選好的就算數/);
+    expect(w.last(ming)).toMatch(
+      /^🌙 第 1 夜\n🪑 你是 1 號\n+⏭️ 略過：還沒按確定的人，選好的就算數/,
+    );
     const events = w.store.games.events(gameId).length;
     expect(await w.tap(ming, '確定略過')).toEqual({});
     expect(w.store.games.events(gameId)).toHaveLength(events);
