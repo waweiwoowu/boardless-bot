@@ -267,6 +267,20 @@ neither says what a seat saw, picked or said, nor, while a game runs, anything t
 online Werewolf with nine seats and seven AI seats, `docker compose -p boardless-staging -f docker-compose.staging.yml
 restart boardless-ai` mid-game (the seats fall back, then play on), and both `/health` (18091 and 18093).
 
+### Both LLM servers look down, but this PC reaches them
+
+Look for a Docker network whose range covers the LAN: a container's call to `192.168.1.10` then never leaves Docker. It
+happened on 2026-12-23. Docker had used up its usual ranges and gave another project `192.168.0.0/20`; in staging and prod
+alike, AI turns went to their fallback and the word pool stopped growing, until that network was removed. This lists every
+network with its range, and none may start with `192.168.`:
+
+```powershell
+docker network ls -q | ForEach-Object { docker network inspect $_ --format "{{.Name}}  {{range .IPAM.Config}}{{.Subnet}} {{end}}" }
+```
+
+Docker Desktop on this PC now gives new networks a `10.90.x.0/24` (read 2026-12-26), so it can only come back with a
+project that asks for such a range itself.
+
 ## Role pictures
 
 The placeholder role pictures are in the image; **the role pictures are not**: compose mounts the repo's `art/` folder

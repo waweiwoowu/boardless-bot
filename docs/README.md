@@ -16,6 +16,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Deploy to the Docker container, check it, roll back | [deployment.md](deployment.md) |
 | Know every environment variable and its default | [configuration.md](configuration.md) |
 | Add role pictures (角色圖) — a folder per role — or replace the placeholders | [role-art.md](role-art.md) (畫圖的人：[繁體中文](role-art.zh-TW.md)) |
+| Build a new role: every place it has to go | [adding-a-role.md](adding-a-role.md) |
 | Hand a new player one page (繁體中文): joining, the one message a game is played on, talking online, opening a table, what to do when stuck | [players.zh-TW.md](players.zh-TW.md) (玩家指南) |
 | Host an Avalon table: the flow, the settings, who knows what | [games/avalon.md](games/avalon.md) |
 | Host a Werewolf table: the night, the day, the house rules | [games/werewolf.md](games/werewolf.md) |

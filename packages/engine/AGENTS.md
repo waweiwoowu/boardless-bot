@@ -203,7 +203,8 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
 - **A new role takes its reserved id;** a role never reserved gets its id first: in `RESERVED_ROLES` (or straight in
   `ROLES`), a folder with a `.gitkeep` under `art/<game>/roles/`, and a row in `docs/role-art.md`. An id is
   lowerCamelCase, unique without regard to case, and never renamed once pictures exist. Check: the bot's
-  `role-art.test.ts`, which checks the three agree.
+  `role-art.test.ts`, which checks the three agree. Every place a role goes:
+  [adding-a-role.md](../../docs/adding-a-role.md).
 
 ### The owner's dev tools
 

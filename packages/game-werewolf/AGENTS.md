@@ -225,9 +225,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   hunter: all but the poison; the wolf king: an exile or the pack's kill, never a skill's death nor his own
   self-destruct), its self-destruct (`take`: the white wolf king takes one along) and its duel (the knight). Check:
   `full.test.ts`, the role registry.
-- **A new role is a registry entry, its copy, its placeholder (every role needs one) and its tests**, under its
-  reserved id when it has one (moved from `RESERVED_ROLES`, its `art/` folder already in git); the special wolves
-  replace plain ones in the 自訂 count, and its 自訂 toggle is a new setting like any other (the engine's Settings).
+- **A new role goes in more places than the compiler and the tests ask for:**
+  [adding-a-role.md](../../docs/adding-a-role.md) lists them. The special wolves replace plain ones in the 自訂 count.
 - **A seat that leaves plays on as an empty chair until the host's 🚪** (Q22): `leave` → `SeatLeft` (public,
   `departed`), the seat on its defaults; 🚪 (`remove`, a living departed seat) → `SeatRemoved`: dead, cause `left` —
   no step, no last words, no ability, the role told at the end, the badge lost (the `left` moment says so). The
