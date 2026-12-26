@@ -35,7 +35,7 @@ pre-releases; its scope was an easier chat ([the plan](../.tasks/analysis/202612
 | `v0.3.0-alpha.1` | Change the game, short menus | U1–U2 (tagged 2026-12-25 on `b14e812`) |
 | `v0.3.0-alpha.2` | The game as one card, 誰是臥底 | U3 (tagged 2026-12-25 on `8840175`) |
 | `v0.3.0-alpha.3` | The card in all three games, from the start to the result | U4–U6 (tagged 2026-12-26 on `3701fe5`) |
-| `v0.3.0` | The players' guide, and fixes for what the owner ran into while playing (2026-12-26, [release notes](release-notes/v0.3.0.md)), after a staging rehearsal of both images; the evening with friends comes after it | U7 |
+| `v0.3.0` | The players' guide, and fixes for what the owner ran into while playing (2026-12-26, [release notes](release-notes/v0.3.0.md)), after a staging rehearsal of both images; the evening with friends comes after it | U7 (tagged 2026-12-26 on `31a7f03`; in prod) |
 
 `0.2.0`'s tags. It was opened on 2026-11-03 (step C, PR #36), every `package.json` reading `0.2.0` through its
 pre-releases (Q80, [the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)):
