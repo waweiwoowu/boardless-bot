@@ -236,11 +236,11 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
   has an outcome. Why: the views are the secrecy the property tests prove.
 - **No secret is ever in a message's text.** A role, what it knows, a Lady result, the evil team: only in the 👁 popup,
   which closes on OK. Why: a spoiler once tapped stays open on a phone.
-- **The board is public:** a seat's own secret never goes on its pinned board. What a phone shows beyond the views —
-  alerts, the host's buttons, log lines — is in the engine's "Look past the views".
+- **The card is public:** a seat's own secret never goes on its game card, which a neighbour may read. What a phone shows
+  beyond the views — alerts, the host's buttons, log lines — is in the engine's "Look past the views".
 - **Same screen for everyone** where alignment could leak: the same buttons, words and toasts for every role; a refused
-  pick is a secret popup, never a missing button; role cards alike, with `protect_content`. Each game's guide says how
-  (Avalon's quest prompt, Werewolf's night prompt, death step and ⚡ 發動技能, 誰是臥底's card).
+  pick is a secret popup, never a missing button; a game's first page alike, and 🖼 with `protect_content`. Each game's
+  guide says how (Avalon's quest, Werewolf's night, death step and ⚡ 發動技能, 誰是臥底's card).
 - **Mask secrets in logs** — the owner plays too. A dispatch logs event types, never payloads; a game button's choice
   (`v:4821:37:*`) and text typed at a playing table or at any online table are masked; a rejection a game marks
   `secret` isn't logged at all. **The event types a seat's dispatch appends are logged with its seat**, so neither they

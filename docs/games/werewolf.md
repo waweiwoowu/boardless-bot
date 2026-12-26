@@ -3,7 +3,8 @@
 How Werewolf plays on Boardless — for whoever hosts a table, and for the owner preparing a game night. Players get
 the rules in their own chat with `/rules 狼人殺` (繁體中文, or English on an English phone); this page is the same
 game seen from the outside. Design and rationale:
-[06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md).
+[06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md). **0.3.0** (2026-12): the whole game on
+one card, by day and by night ([20261225](../../.tasks/analysis/20261225_chat-ux/03_the-card.md)).
 
 ## The game in one paragraph
 
@@ -240,7 +241,7 @@ own badge, last words and any shot are over, never during them.
 
 ## Role pictures
 
-The card has **🖼 角色圖** beside 👁 before the game begins, and behind ⋯ after that: your role's picture, **blurred** (tap
+The card has **🖼 看圖** beside 👁 before the game begins, and behind ⋯ after that: your role's picture, **blurred** (tap
 to see) and protected, deleted after **15 seconds**.
 **Each role has a folder of pictures** (`art/werewolf/roles/<role>/`): every game, each player gets
 one of their role's, the same all game long; players who share a role (the wolves, the villagers) get different ones
@@ -308,12 +309,12 @@ itself: 🏁 確定結束 or 取消).
 
 ## When something goes wrong
 
-- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on — whenever it waits only
-  for seats that left, their defaults apply at once. The seat stays alive until **the host takes it out**: the host's
+- **Someone leaves mid-game** (⋯ → 🚪 離開, or `/leave`; it asks first): a message above everyone's card says so, their seat
+  has 🚪 among the buttons, and the game goes on — whenever it waits only for seats that left, their defaults apply at once. The seat stays alive until **the host takes it out**: the host's
   ⋯ has **🚪 讓 3 號 小王 出局**, and after a question the seat is out — like a death, but without last words or an
   ability; its role is told at the end, a sheriff's badge is lost, and every card says "🚪 3 小王 離開，算出局". The game checks who wins,
   and goes on without the seat: its night move, its speech, its vote (a ballot for it is cast again), its candidacy. A player who left gets no result in the statistics, win or loss.
-- **Someone blocked the bot**: the seat shows 📵 and the host is told; the game waits for its deadline, or the host's
+- **Someone blocked the bot**: the host gets a message that says who (📵); the game waits for its deadline, or the host's
   ⏭️.
 - **The host went quiet** (nothing from them for 10 minutes): everyone else's ⋯ offers **👑 接手房主**.
 - **The bot restarted**: nothing is lost — a night carries on where it was, an election too, and every card says
@@ -335,29 +336,14 @@ your own lines too): silent, at most one a second each, never stored. The messag
 Anything else — a good player at night, someone out of turn, anyone during a vote or the election's deciding — gets
 "💬 現在不能聊天". A voice call is better still. In person, nothing is relayed: people talk out loud.
 
-## Known issues (2026-10-06)
-
-**Found in the two-account live check** (the evening of 2026-10-06,
-[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) and fixed on
-`feat/live-check-2` — on `@BoardlessBot` since 2026-10-13 (before that, 👻 上帝視角 had to stay off):
-
-- **上帝視角 during one's own last words:** a dead player's 👁 showed every role from the moment of death, so a hunter or
-  a wolf king could aim, a white wolf king take and a sheriff pass the badge knowing every role. The sight now begins
-  once their own badge, last words and shot are over.
-- **The witch's 👁 said "今晚救了 null 號"** after any save (the save itself worked); it names the seat now.
-- **"My self-save didn't work"** — it was 同守同救: the guard had protected the witch the same night, and at a 死亡 table
-  that kills. The review now says "同守同救：2 號出局", and the guard's and witch's 👁 say "同守同救會死".
-
-[The review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)'s findings are
-fixed (`fix/p5-review`, merged as PR #19; 14 §10): no grey ✅ (a ✅ before a pick is plain and says "先點一位玩家"); after ✅ your
-night prompt no longer says whom you picked (👁 does); in person a refused tap's popup is the same for everyone —
-"這一下沒有作用：按 👁 看為什麼" — and 👁 then says why, once; the host's 🔔/⏭️ at night as above; anyone may aim at a
-death step; a player who leaves can be taken out (🚪) and gets no result; self-votes are a house rule; Telegram Web shows every prompt (checked 2026-10-06). What remains:
+## Known issues
 
 - **In person, a refused tap at night still tells something**: a villager's pick is never refused, so a neighbour who
-  sees "這一下沒有作用" on your screen knows you have a role (not which). Tap carefully — the witch waits for
+  sees "這一下沒有作用：按 👁 看為什麼" on your screen knows you have a role (not which). Tap carefully — the witch waits for
   "🐺 狼人決定了" (or the night's second part).
 - **Your vote shows on your card until the reveal** ("✅ 你投 5 Nova"): lay the phone down after voting.
+- **"My self-save didn't work"** is usually 同守同救: the guard protected the witch the same night, and at a 死亡 table that
+  kills. The review says so ("同守同救：2 號出局"), and the guard's and the witch's 👁 warn of it.
 
 ## Statistics
 

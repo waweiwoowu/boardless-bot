@@ -1,8 +1,8 @@
 # art/ — role pictures
 
-The pictures Boardless shows a player of their own role (🖼 on the role card, blurred, deleted after 15 seconds —
-kept once the game is over): **a folder per role**, as many pictures in it as you like, under any file names. Each game, each player gets one of
-their role's pictures at random; players who share a role get different ones while there are enough; a role whose
+The pictures Boardless shows a player of their own role (🖼 看圖 on the game's card, blurred, deleted after 15 seconds or
+when the game ends): **a folder per role**, as many pictures in it as you like, under any file names. Each game, each
+player gets one of their role's pictures at random; players who share a role get different ones while there are enough; a role whose
 folder is empty shows its placeholder (in the game's package).
 
 ```

@@ -507,6 +507,13 @@ An easier chat, asked for by the owner the day `v0.2.0` came out
   player's phone rings at nightfall and none after it until dawn; the dead's stay silent, since the whole table knows. Online
   the wolves' words leave their chats in the morning. The random games found a fault again: a night fully answered lost its
   clock line, and its seats moved from three to a row to two.
+- **U6, the start and the end on the card** (`feat/one-card`): a game begins on it with 👁 and ▶️ 準備好了 and ends on it as the
+  result, two taps from the next game; a finished game leaves one message in the chat, two online. The pinned board is gone for
+  people; the AI players' requests are still made of it. The owner played 誰是臥底, 狼人殺 and 阿瓦隆 in a row at one table on the
+  test bot, with five AI players, no turn by the fallback.
+- **`v0.3.0-alpha.3`** (2026-12-26, on `3701fe5`): U4 to U6, a pre-release on GitHub and in production the same day.
+- **U7, the guides** (`docs/chat-ux-release`): the players' page written anew, every other guide brought to the new screens, and
+  one fault from the owner's games fixed, an edit that changed nothing. The evening with friends is still to come.
 
 ## The test count
 
@@ -546,4 +553,4 @@ files, `transport` 14, `bot` one); **1,487** in 92 with its bigger buttons (`wid
 (0.3.0's U4: game-avalon's `card` 20 and the bot's `board` 14 and `avalon-card` 7 in three new files, `card` one; `avalon` one fewer); **1,563** in 97 with
 狼人殺's (0.3.0's U5: game-werewolf's `card` 24 and the bot's `werewolf-card` 10 in two new files, `avalon-card` one); **1,601** in 97 with
 the start and the end on the card (0.3.0's U6: the bot's `result` 32 in a new file, `menus` 12, each game's `card` 3, `runtime` and
-the engine's `toy` one each; its `board` 14 gone, and `avalon` 3 fewer).
+the engine's `toy` one each; its `board` 14 gone, and `avalon` 3 fewer); **1,602** with U7's fix (`transport` one).

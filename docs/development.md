@@ -57,7 +57,7 @@ starting boardless 0.1.0+88b8d20 (env=dev, node 24.22.2, TZ=Asia/Taipei, lang=zh
   telegram : token set; owner 123456789, 0 blocked, whitelist on
   tables   : 4-digit codes, idle close 120 min, idle game end 12 h, outbox 25/s
 log file: C:\…\boardless-bot\data\logs\dev-2026-10-05.log
-games: avalon, werewolf, toy; dev tools on (fake players, /dev)
+games: avalon, werewolf, spy, toy; dev tools on (fake players, /dev)
 database C:\…\boardless-bot\data\boardless.db: schema v1 -> v2 (v2 tables, seats, games, the event log and ui messages)
 /health listening on 127.0.0.1:8090
 telegram @BoardlessTestBot starting long polling
@@ -79,11 +79,12 @@ Without a token the bot still boots and serves `/health` (503, `telegram: "disab
 
 ## Playing a test table
 
-The dev bot offers **阿瓦隆** (Avalon, P2–P3; [how it plays](games/avalon.md)) and **狼人殺** (Werewolf, P4–P5;
-[how it plays](games/werewolf.md)) — the games prod offers too — and **多數決** (Majority), the dev-only toy that P1
-built the framework with (it never appears in prod). The steps below are Avalon's; a Werewolf table is the same
-up to ▶️ (`/new 狼人殺`, `/dev fake 8` for nine seats or `/dev fake 11` for twelve), and fake players pick and
-confirm at night, pass their steps, end their speeches and vote at once. Your own night pick is a seat, then ✅ 確定.
+The dev bot offers prod's three games, **阿瓦隆** ([how it plays](games/avalon.md)), **狼人殺**
+([how it plays](games/werewolf.md)) and **誰是臥底** ([how it plays](games/spy.md)), and **多數決** (Majority), the dev-only
+toy the framework was built with. The steps below are Avalon's. A 誰是臥底 table is the same from four seats
+(`/dev fake 5`): fake players describe with a line that fits any word, and vote. A Werewolf table is the same up to ▶️
+(`/new 狼人殺`, `/dev fake 8` for nine seats or `/dev fake 11` for twelve): fake players pick and confirm at night, pass
+their steps, end their speeches and vote at once. Your own night pick is a seat, then ✅ 確定.
 As a wolf you lead the fake wolves: they follow your pick (👁 shows theirs, ✓ once confirmed), and your ✅, the last,
 decides. In person the night lasts at least 20 seconds, so dawn comes on its own a little after your ✅. With the
 sheriff on (the default) the first dawn opens the election — fake players run now and then, withdraw and vote — and
@@ -94,18 +95,21 @@ by day ⚡ 發動技能 on your card opens your own abilities (the knight's and 
    your host buttons and the roles at the current size.
 2. Friends join with `/join <code>`, by sending just the code, or through the invite link (📤 on the card, 📋 behind
    ⋯ 更多).
-3. Alone? **`/dev fake 9`**, or 🧪 → 🎲 補到 N 人 on the card, seats nine fake players who play their turns at once (owner only, dev tools on): a fake
-   leader picks a random team, fakes vote, good fakes play Success and evil ones mostly Fail, a fake Assassin guesses.
-   **`/dev as 3`** swaps you into fake player #3's seat, to see the game from there.
+3. Alone? **`/dev fake 9`** seats nine fake players, and 🧪 → 🎲 補到 N 人 on the card as many as it takes (owner only, dev
+   tools on). They play their turns at once: a fake leader picks a random team, fakes vote, good fakes play Success and
+   evil ones mostly Fail, a fake Assassin guesses. **`/dev as 3`** swaps you into fake player #3's seat, to see the game
+   from there.
 4. ⚙️ settings (the roles, how roles learn what they know, the fifth rejection, the first leader, vote changes; the
    mode), 🔀 seats (tap players in clockwise order), ⋯ 更多 (👥 players: remove, make host; 📣 public, 🔒 lock, 🏁 close),
    then ▶️ 開始遊戲.
-5. Each seat's card first asks it to look at its role: the secret is in the 👁 popup, 🖼 is its picture (both behind ⋯ later, which `/role` opens; pictures are
-   `packages/game-avalon/assets/`, PNG or JPEG: swap a file and restart the bot, which remembers Telegram's id for the
-   old one; prod needs the image rebuilt). ▶️ 準備好了 (or 20 seconds) turns the same message, always the last one, into the game, with the buttons when it is their turn: the leader taps or types seats (`1 3 4`), everyone votes (or types 贊成/反對, approve/reject),
-   the team plays its cards. 📜 on the card shows the vote track; `/table` sends the card again; `/leave`
-   asks first during a game.
-6. Stop the bot mid-game (Ctrl+C) and start it again: the game resumes, every card marked "🔄 已恢復".
+5. Every seat gets one card, always the last message of its chat. It first asks you to look at your role: 👁 is the popup
+   with the secret, 🖼 your role's picture (from `art/`, else its placeholder: [role-art.md](role-art.md)). ▶️ 準備好了 (or 20
+   seconds) turns the same message into the game: the leader taps or types seats (`1 3 4`), everyone votes (in person also
+   typed: 贊成/反對, approve/reject), the team plays its cards. 👁 and 📜, the vote track, stay on the card, 🖼 goes behind ⋯;
+   `/table` sends the card again; `/leave` asks first during a game.
+6. At the end the card turns into the result: ▶️ 再來一局 plays again, 🎮 換遊戲 changes the game at the same table, 📜 復盤
+   opens the review.
+7. Stop the bot mid-game (Ctrl+C) and start it again: the game resumes, every card marked "🔄 已恢復".
 
 `/dev` with no argument prints its usage. The dev tools exist only outside prod (`DEV_FAKE_PLAYERS`, on by default in
 dev); for anyone but the owner `/dev` answers like an unknown command.

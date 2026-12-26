@@ -120,7 +120,10 @@ there).
   without its buttons unless they are asked for (a result keeps its 📜); `remove` deletes it; `sweep` ends a table's
   every live message in a chat. Outside the slots, `send` and `edit` handle one-off messages, and `delete` removes one
   known message (the bot's own pin notice, what a player typed during a game).
-- **An edit still waiting is replaced by a newer one for the same slot,** and an edit that changes nothing is skipped.
+- **An edit still waiting is replaced by a newer one for the same slot,** and an edit that changes nothing is skipped: compared
+  when it is asked for, and again when its turn comes, since the one before it may have shown the same by then. Check:
+  `transport.test.ts`, skips an edit that changes nothing by the time it is due. Why: Telegram answers such an edit with an
+  error, which `/health` counts.
 - **The card stays the chat's last message, and only the outbox sees to it** (20261225's 03): whatever else is sent under
   it (`bury`), or a typed message Telegram wouldn't delete, the card is deleted and sent again below, silently. A caller
   never thinks of it. The old card goes **before** the new one comes: the calmer order in the phone check, and a stop in

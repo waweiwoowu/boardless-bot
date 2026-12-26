@@ -389,6 +389,41 @@ describe('Outbox: the card and the talk (20261225’s 03)', () => {
     expect(texts(t.transport, 100)).toEqual(['talk', 'two']);
   });
 
+  it('skips an edit that changes nothing by the time it is due', async () => {
+    const t = await table();
+    // Every call tried: the memory transport lists only those that went through.
+    const tried = async (what: () => void) => {
+      const before = t.outbox.stats().calls;
+      what();
+      await t.outbox.drain();
+      return t.outbox.stats().calls - before;
+    };
+    // Somebody votes while the card is on its way under a role picture (the owner's game, 2026-12-26).
+    t.transport.onCall = (call) => {
+      if (call.message?.text === 'one') t.show('card', card('one'), {pace: true});
+    };
+    expect(await tried(() => t.outbox.send(100, {text: 'a picture'}))).toBe(3);
+    expect(calls(t)).toEqual(['send a picture', 'delete -', 'send one']);
+    t.transport.onCall = undefined;
+    // A change taken back before its edit went out: the card's, the talk's, another slot's.
+    const lobby = (text: string) => t.outbox.show(t.slot(100, 'lobby'), {text}, {track: t.track});
+    lobby('lobby');
+    await t.outbox.drain();
+    const back = await tried(() => {
+      t.outbox.edit(100, t.transport.messages(100)[1]!.id, {text: 'the picture'});
+      t.show('card', card('two'));
+      t.show('card', card('one'));
+      t.show('talk', {text: 'a line', silent: true});
+      t.show('talk', {text: 'talk', silent: true});
+      lobby('three join');
+      lobby('lobby');
+    });
+    expect(back).toBe(1);
+    // The next real change is made.
+    expect(await tried(() => t.show('card', card('two')))).toBe(1);
+    expect(texts(t.transport, 100)).toEqual(['talk', 'the picture', 'lobby', 'two']);
+  });
+
   it('a new question: the old card goes first, then the new one comes, with its buzz', async () => {
     const t = await table();
     t.show('card', card('two', false), {fresh: true});
