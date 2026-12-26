@@ -112,7 +112,7 @@ by day ⚡ 發動技能 on your card opens your own abilities (the knight's and 
 7. Stop the bot mid-game (Ctrl+C) and start it again: the game resumes, every card marked "🔄 已恢復".
 
 `/dev` with no argument prints its usage. The dev tools exist only outside prod (`DEV_FAKE_PLAYERS`, on by default in
-dev); for anyone but the owner `/dev` answers like an unknown command.
+dev and switched on in staging); for anyone but the owner `/dev` answers like an unknown command.
 
 ### Testing one role: 🎭, 矛盾 and 🔮
 

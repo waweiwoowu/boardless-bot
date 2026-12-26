@@ -89,8 +89,8 @@ What it does:
    waits until both are healthy, then prints the boot logs and both `/health`. It never touches prod's containers,
    `:latest` or `boardless-data`, and they never restart by themselves (a restart would knock the dev bot off).
 
-**The rehearsal:** on the test bot, `/new`, a short game played to the end (fake players are off in staging: a second
-phone, or a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
+**The rehearsal:** on the test bot, `/new`, a short game played to the end (alone with fake players, `/dev fake 5` or 🧪 on
+the lobby card, or with a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
 `-dirty`, and the AI service's `starting boardless-ai <version>+<sha> (env=staging, …)`. From 0.2.0, an **online**
 table with AI seats too: the host's 🤖 +1 offers the three games' baselines (and N8's `spy.steady`,
 `werewolf.steady` and `avalon.steady` when `.env.ai.staging` names the LLMs), and a game with them plays to the end ([AI players](#ai-players-020)). If it passes, **deploy those exact images** — `scripts\deploy\docker-up.bat

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **The owner's dev tools on staging** (`feat/staging-replaces-dev`): fake players, `/dev`, 🎭, 矛盾 and 🔮, so one person can
+  test a whole game there, in person too. Nobody else sees them, and prod still refuses to start with them.
+
 ## [0.3.0] - 2026-12-26
 
 **An easier chat: a game is one message, always the last one.** What is asked, the table, whom the game waits for and the buttons
