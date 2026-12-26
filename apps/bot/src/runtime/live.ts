@@ -38,6 +38,8 @@ export interface LiveGame {
   /** The last event's seq. */
   seq: number;
   phase: string;
+  /** Who has said something in which phase, of the phases begun since the bot started; in memory only, like the talk. */
+  spoken?: Map<string, Set<number>>;
 }
 
 export type DispatchResult =

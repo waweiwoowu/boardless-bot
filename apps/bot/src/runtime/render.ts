@@ -1,4 +1,4 @@
-import {isOpen} from '@boardless/engine';
+import {isOpen, type GameEvent} from '@boardless/engine';
 import {tableContext, type TableContext} from './context.js';
 import type {LiveGame, RunnerOptions, Runtime} from './live.js';
 
@@ -54,16 +54,17 @@ export class Render {
   /**
    * The effects of one dispatch (or a start), per seat, from its views before and after (03 §4): what happened
    * (announcements), then the card. An AI seat is told what was announced to it, as news
-   * for its next request (`ai.ts`). `by`: the seat whose move it was.
+   * for its next request (`ai.ts`). `by`: the seat whose move it was; `events`: what it came to.
    */
   effects(
     live: LiveGame,
     before: {state: unknown; phase: string},
     ctx: TableContext,
-    opts: {start?: boolean; ended?: boolean; by?: number},
+    opts: {start?: boolean; ended?: boolean; by?: number; events?: readonly GameEvent[]},
   ): void {
     const {module, ui} = live.def;
     const phaseChanged = before.phase !== live.phase;
+    if (phaseChanged || opts.start) this.rt.talk.begin(live);
     for (const a of ctx.audience) {
       const rc = this.rt.rc(ctx, a);
       const after = module.view(live.state, {seat: a.seat});
@@ -81,6 +82,8 @@ export class Render {
         this.rt.card.effects(live, before, ctx, a, {by: opts.by, called});
       }
     }
+    // After the cards: a chat gets one unasked edit a second, and who speaks now comes before who said nothing.
+    if (opts.events) this.rt.talk.silent(live, before, opts.events, ctx);
     this.rt.ai.effects(live, before, ctx, opts);
   }
 }

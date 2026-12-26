@@ -326,7 +326,8 @@ itself: 🏁 確定結束 or 取消).
 At an **online** table what you type goes where the game says, as a line in the one message above the card ("3 小王：……",
 your own lines too): silent, at most one a second each, never stored. The message's first lines say it too: "💬
 輪到你發言時打字，大家都看得到", "🐺 夜裡狼人打字，只有狼隊友看得到". A heading stands over what is said in each phase: "— 第 1 天・⭐
-競選警長 —", then 💀 遺言, 🗣️ 白天發言, ⚖️ 放逐 PK.
+競選警長 —", then 💀 遺言, 🗣️ 白天發言, ⚖️ 放逐 PK. Whoever's speech or last words end without a line typed has one all the
+same: "7 小王：（未發言）" — also at a table that talks in a voice call, since the bot knows only what is typed.
 
 - **At night** the wolves talk among themselves (🐺 before each line); nobody else hears it, and at dawn it leaves their
   chats (after a restart in the middle of a night, that night's stays).

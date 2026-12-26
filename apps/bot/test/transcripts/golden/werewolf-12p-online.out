@@ -546,16 +546,28 @@ boardless[1 小明]> :tap 說完了
 [2 阿華] ✏️ #12: 🗣️ 10 小王 發言中｜第 1 天
 [1 小明] ✏️ #13: 🗣️ 10 小王 發言中｜第 1 天
 [4 Amy] ✏️ #10: 🗣️ 10 小王 speaks｜Day 1
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
   · [game] 1000 g1 seat:10 -> SpeechEnded
 [3 小王] ✏️ #11: 🗣️ 11 阿華 發言中｜第 1 天
 [2 阿華] ✏️ #12: 🗣️ 輪到你發言｜第 1 天
 [4 Amy] ✏️ #10: 🗣️ 11 阿華 speaks｜Day 1
 [1 小明] ✏️ #13: 🗣️ 11 阿華 發言中｜第 1 天
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
   · [game] 1000 g1 seat:11 -> SpeechEnded, VoteBegan
 [4 Amy] ✏️ #10: 🗳️ Vote: exile whom?｜Day 1
 [3 小王] ✏️ #11: 🗳️ 投票：放逐誰？｜第 1 天
 [2 阿華] ✏️ #12: 🗳️ 投票：放逐誰？｜第 1 天
 [1 小明] ✏️ #13: 🗳️ 投票：放逐誰？｜第 1 天
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
   · [game] 1000 g1 seat:1 -> VoteCast
   · [game] 1000 g1 seat:2 -> VoteCast
   · [game] 1000 g1 seat:3 -> VoteCast
@@ -640,6 +652,10 @@ boardless[1 小明]> :wait 45
   │ ⏰ 12:02:36
   │ [1 ⏭️ Done]
   │ [2 👁 Role] [3 📜 Record] [4 ⋯]
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
   · [game] 1000 g1 seat:9 -> SpeechEnded, VoteBegan
 [4 Amy] ✏️ #15: ⚖️ The PK vote｜Day 1
 [3 小王] 🗑 #11
@@ -690,6 +706,10 @@ boardless[1 小明]> :wait 45
   │ [1 3 Lulu] [2 9 Amy]
   │ [3 🙅 棄票] [4 ✅ 確定]
   │ [5 👁 身分] [6 📜 紀錄] [7 ⋯]
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
   · [game] 1000 g1 seat:1 -> VoteCast
   · [game] 1000 g1 seat:2 -> VoteCast
   · [game] 1000 g1 seat:4 -> VoteCast
@@ -794,8 +814,12 @@ boardless[1 小明]> :tap ✅ 確定
   │ [11 12 小明]
   │ [12 🙅 不選] [13 ✅ 確定]
   │ [14 👁 身分] [15 📜 紀錄] [16 ⋯]
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
 [4 Amy] ✏️ #20: 🌙 Night 2
 [2 阿華] ✏️ #21: 🌙 第 2 夜
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
 boardless[1 小明]> # Night 2: the owner picks 8, and the rest of the pack follows and confirms (✓ in 👁); the owner's ✅ decides. The
 boardless[1 小明]> # witch is asked when the wolves have decided; her antidote is gone (night 1), so she is asked about the poison
 boardless[1 小明]> # alone — and poisons the seer.
@@ -882,7 +906,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ ⏰ 12:02:36
   │ [1 ⏭️ 說完了]
   │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
 [4 Amy] ✏️ #23: 🗣️ 10 小王 speaks｜Day 2
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
   · [game] 1000 g1 seat:10 -> SpeechEnded
 [3 小王] ✏️ #24: 🗣️ 11 阿華 發言中｜第 2 天
 [2 阿華] 🗑 #21
@@ -900,11 +928,19 @@ boardless[1 小明]> :tap ✅ 確定
   │ ⏰ 12:02:36
   │ [1 ⏭️ 說完了]
   │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
   · [game] 1000 g1 seat:11 -> SpeechEnded
 [2 阿華] ✏️ #25: 🗣️ 12 小明 發言中｜第 2 天
 [1 小明] ✏️ #19: 🗣️ 輪到你發言｜第 2 天
 [4 Amy] ✏️ #23: 🗣️ 12 小明 speaks｜Day 2
 [3 小王] ✏️ #24: 🗣️ 12 小明 發言中｜第 2 天
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
 boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:12 -> SpeechEnded, VoteBegan
   💬 toast: ✅ 發言結束
@@ -957,6 +993,10 @@ boardless[1 小明]> :tap 說完了
   │ [9 12 小明]
   │ [10 🙅 棄票] [11 ✅ 確定]
   │ [12 👁 身分] [13 📜 紀錄] [14 ⋯]
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
   · [game] 1000 g1 seat:2 -> VoteCast
   · [game] 1000 g1 seat:4 -> VoteCast
   · [game] 1000 g1 seat:5 -> VoteCast
@@ -1041,8 +1081,12 @@ boardless[1 小明]> :tap ✅ 確定
   │ [7 11 你] [8 12 小明]
   │ [9 🙅 不選] [10 ✅ 確定]
   │ [11 👁 身分] [12 📜 紀錄] [13 ⋯]
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
 [4 Amy] ✏️ #29: 🌙 Night 3
 [2 阿華] ✏️ #30: 🌙 第 3 夜
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
 boardless[1 小明]> # Night 3: the owner leads the pack to 5, the hunter, who shoots 4, the idiot, at dawn (a shot kills him like anyone).
 boardless[1 小明]> :tap 5 Nova
   · [game] 1000 g1 seat:12 -> NightMove
@@ -1096,7 +1140,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ ⏰ 12:02:36
   │ [1 ⏭️ 說完了]
   │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
 [4 Amy] ✏️ #31: 🗣️ 10 小王 speaks｜Day 3
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
   · [game] 1000 g1 seat:10 -> SpeechEnded
 [3 小王] ✏️ #32: 🗣️ 11 阿華 發言中｜第 3 天
 [2 阿華] 🗑 #30
@@ -1115,11 +1163,19 @@ boardless[1 小明]> :tap ✅ 確定
   │ ⏰ 12:02:36
   │ [1 ⏭️ 說完了]
   │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
   · [game] 1000 g1 seat:11 -> SpeechEnded
 [2 阿華] ✏️ #33: 🗣️ 12 小明 發言中｜第 3 天
 [1 小明] ✏️ #19: 🗣️ 輪到你發言｜第 3 天
 [4 Amy] ✏️ #31: 🗣️ 12 小明 speaks｜Day 3
 [3 小王] ✏️ #32: 🗣️ 12 小明 發言中｜第 3 天
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
 boardless[1 小明]> # Day 3: the owner lets the speech run out — a speech has a deadline online, without a halfway buzz. /table sends the
 boardless[1 小明]> # card again at the bottom — in full.
 boardless[1 小明]> :wait 90
@@ -1194,6 +1250,10 @@ boardless[1 小明]> :wait 90
   │ [5 11 你] [6 12 小明]
   │ [7 🙅 棄票] [8 ✅ 確定]
   │ [9 👁 身分] [10 📜 紀錄] [11 ⋯]
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
   · [game] 1000 g1 seat:9 -> VoteCast
   · [game] 1000 g1 seat:10 -> VoteCast
   · [game] 1000 g1 seat:11 -> VoteCast
@@ -1280,6 +1340,10 @@ boardless[1 小明]> :tap ✅ 確定
   │ [5 12 小明]
   │ [6 🙅 不選] [7 ✅ 確定]
   │ [8 👁 身分] [9 📜 紀錄] [10 ⋯]
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
 [2 阿華] ✏️ #40: 🌙 第 4 夜

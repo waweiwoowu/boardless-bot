@@ -105,8 +105,10 @@ above it. A game's board, sections, prompts and role card are drawn for AI seats
   second message says its own again. Lines are flattened (`oneLine`), so nobody can type one that looks like another
   player's; an icon (🐺, 👻, 😈) stands before one that not everyone reads. A `passing` line (the game's `talk`) goes when
   its phase ends (`pass`), with a heading left empty. It goes on after the game, under 賽後 (`hearAfter`), until the chat
-  leaves the result (`forgetTalk`). **In memory only:** after a restart the old message stays and the next line starts a
-  new one. Check: the same file, the talk above the card; `werewolf.test.ts` and `werewolf-card.test.ts`, what the
+  leaves the result (`forgetTalk`). A turn to speak that ends without a word (the game's `turnEnded`) gets a line, under the
+  heading it was in (`silent`), but not one that a restart fell into, whose words are forgotten (`LiveGame.spoken`): check,
+  `werewolf-card.test.ts`, a turn to speak that ends without a word. **In memory only:** after a restart
+  the old message stays and the next line starts a new one. Check: the same file, the talk above the card; `werewolf.test.ts` and `werewolf-card.test.ts`, what the
   wolves said.
 - **At a restart, `/lang` or `/dev as`, `catchUp` edits the card in place,** or sends one where there is none: a stop
   between the old card and the new one, or a game begun under a build without cards, whose board and prompts it closes

@@ -74,6 +74,8 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
 - **A Claude Code session may start staging** (`chore/guard-staging`), so that the owner finds a pull request running on
   the test bot. The git guard lets `staging-up.bat` and `docker-compose.staging.yml` pass; prod, and staging's database,
   stay the owner's ([docs/development.md](docs/development.md#the-git-guard)).
+- **狼人殺's talk says who had their turn and typed nothing** (`feat/silent-turn`): 「7 小王：（未發言）」, for a speech, a campaign speech,
+  a PK's and last words, at an online table.
 - **Your own seat number is on the game's message** (`feat/own-seat`): 「🪑 你是 7 號」 under the first line, in every game and on every
   page of it, from 👁 看身分 on.
 - **The talk of an online game says in which phase something was said** (`feat/talk-phases`): a blank line and a heading such as
