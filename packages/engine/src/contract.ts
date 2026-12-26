@@ -438,14 +438,10 @@ export interface GameUi<View, Action, Settings = unknown> {
    * says (Avalon's first leader).
    */
   announce(before: View, after: View, ctx: RenderContext): UiMessage[];
-  /**
-   * Sent at the start (spoilered, `protect_content`); the runtime adds the 👁 button. When what it says changes during
-   * the game (Avalon's Lady of the Lake), the runtime edits it in place — but not at the end, where every secret
-   * comes out anyway.
-   */
+  /** What an AI seat reads of the deal (the roles in play, the rules that count), the same for every role. */
   roleCard?(view: View, ctx: RenderContext): UiMessage;
   /**
-   * The seat's role picture, as an asset id (`roles/merlin`): the runtime's 🖼 button on the role card sends it,
+   * The seat's role picture, as an asset id (`roles/merlin`): the runtime's 🖼 button on the card sends it,
    * blurred and protected, and deletes it again after a few seconds. Undefined: no picture for this seat.
    */
   roleImage?(view: View): string | undefined;
@@ -460,7 +456,7 @@ export interface GameUi<View, Action, Settings = unknown> {
   /** The post-game review (復盤), from the omniscient view: a page of the result, its last line no button's name. */
   summary(view: View, ctx: RenderContext): UiMessage[];
   /**
-   * The game's record (`/history`, 📜 本局紀錄; Avalon's vote track): from a seat's view while the game runs, so only
+   * The game's record (📜 本局紀錄; Avalon's vote track): from a seat's view while the game runs, so only
    * what that seat may know; from the omniscient view once it is over, with the reveal.
    */
   history?(view: View, ctx: RenderContext): UiMessage[];

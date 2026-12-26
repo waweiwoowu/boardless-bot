@@ -30,11 +30,10 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   ⏭️ instead. Check: `avalon.test.ts`, goes on without a seat that left.
 - **The host's 🚪 takes a departed seat out where the game can** (`removable`, `removeSeat`; Werewolf: a living one): a
   row "🚪 讓 3 號 小王 出局" behind ⋯ on the host's card (`h:…:out3`) asks first, on the card itself (`outyes3`, answered by
-  state; on a board, a message with `outok3`);
-  the leave notice tells the host. A seat that left gets no result: the outcome marks it `left`,
+  state); the leave notice tells the host. A seat that left gets no result: the outcome marks it `left`,
   `game_players.won` stays NULL, and the statistics skip it. Check: `werewolf.test.ts`, an empty chair until 🚪.
 - **A host who went quiet can be replaced** (no update for `HOST_CLAIM_AFTER_MS`, 10 minutes, from
-  `users.last_seen_at`): everyone else's lobby card and board get 👑 接手房主 when drawn (`/table` draws it); a press is
+  `users.last_seen_at`): everyone else's lobby card, result and ⋯ get 👑 接手房主 when drawn (`/table` draws it); a press is
   answered by state (the host still quiet now), moves the host (audited `host_claim`) and tells the table. Check:
   `avalon.test.ts`, take over a host who has been quiet.
 - **Kicks, host transfers, changes of game, table creation and closing are audited.** Check: `tables.test.ts`, host
@@ -44,8 +43,9 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 - **The lobby card is short** (20261225's 04 §2; `lobby.ts`): the game and the code, the mode and the count, the seats
   three to a line, what the settings come to, only the rules that differ from the default (the first four by name), and
-  what keeps ▶️ from starting. The host has eight buttons at most (and 📜 after a game), a
-  friend three. What is used once an evening (👥, 📣, 🔒, 📋, 🏁) is behind ⋯ 更多. Check: `tables.test.ts`, the lobby card; `menus.test.ts`.
+  what keeps ▶️ from starting; after a game, how the last one ended, with its rating and 📜. The host has eight buttons
+  at most (and 📜 after a game), a friend three. What is used once an evening (👥, 📣, 🔒, 📋, 🏁) is behind ⋯ 更多. Check:
+  `tables.test.ts`, the lobby card; `menus.test.ts`.
 - **Two buttons to a row** (the owner's check, 2026-12-25: "buttons are too small on both mobile and web"; Telegram sets a
   button's height, only its width is ours). Three only for a stepper, the owner's 矛盾, and the host's 🤖 at a table so full that
   one more row would be past the screen even without the card's blank lines. 🤖 補到 N stands above 🤖 +1 and 🤖 −1: it comes and
@@ -115,15 +115,16 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   memory, until the step moves). With more people than it seats, the game still changes, the card says so and ▶️ refuses.
   Check: the same file, a new game that seats fewer; AI players after a change of game.
 - **The last game is drawn as the game it was,** by its own `games.game_type`, never the table's: its name beside the
-  result, its record, 👍/👎 and 👁; ▶️ says 開始遊戲, not 再來一局. Check: the same file, the last game after a change of
-  game.
+  result, its record and 👍/👎; the lobby card's ▶️ says 開始遊戲, not 再來一局. Check: the same file, the last game after a
+  change of game.
 - **What the host was in the middle of goes with the old game:** the open menus, the timers' values from before 不限時
   (the games share their timers' names) and a typed setting's wait. Check: the same file, leave behind.
 - **`/new` by the host of an open table, between games, asks instead of refusing** (`ask`; an old picker's button too):
   another game here (`qg_<game>`), or this table closed and another opened (`qn`, `qn_<game>`). With a game named, only
-  that one is offered. After a change from here the host's card comes again at the bottom, past the last result if they
-  are still on it (`to`'s `fresh`). In maintenance the table isn't closed, since no other could open. A guest, or a host
-  mid-game, is told where they sit, as before. Check: the same file, /new by the host of an open table.
+  that one is offered. At a result the lobby card comes under it first, then the question; after a change from here the
+  host's card comes again at the bottom (`to`'s `fresh`). In maintenance the table isn't closed, since no other could
+  open. A guest, or a host mid-game, is told where they sit, as before. Check: the same file, /new by the host of an
+  open table.
 
 ### The way in (`entry.ts`)
 
@@ -133,40 +134,62 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **The host's phone buzzes once while friends join** (20261225's Q6): for the one who makes them enough to start
   (`toldEnough`, in memory; a start, a close or a change of game begins anew). Every other join shows on the card, and a
   leave is a notice without a sound. Check: `tables.test.ts`, buzzes the host once.
-- **Asking for the table never gets silence** (`bringCard`): someone still on the last result gets their review, then the
-  card. Check: `entry.test.ts`, brings whoever is still on the last result.
+
+### A finished game (`result.ts`)
+
+20261225's U6; the design is [03 §7](../../../../.tasks/analysis/20261225_chat-ux/03_the-card.md). Its checks are in
+`result.test.ts`.
+
+- **The game's card turns into its result, with the next game on it, and nothing moves on by itself** (`Results.open`,
+  from the runner's `onGameEnded`): the game's own words (`GameUi.result`), then for the host ▶️ 再來一局 and 🎮 換遊戲,
+  ⚙️ 設定 and ⋯ 更多; for the others 🚪 and a line that the host starts the next one; for everyone 📜 復盤 and, for those
+  who played 誰是臥底, 👍 / 👎. A game ended early says why, with 📜 本局紀錄 and nothing to rate. It comes with a buzz, or
+  online in place for whoever was just here (Q8). Check: a finished game on its card. Why no timer and no button in
+  between: a table talks about a game for as long as it likes, and the result is what it talks about.
+- **It is the chat's card until the table moves on:** a join, a leave or a change of game puts the lobby card under
+  every result, pinned and silent; a page of the host's (⚙️, ⋯, 🎮, `/end`) under the host's alone; the next game's card
+  under whatever is there. `refreshLobby` asks `keep` for every chat, so nobody else decides it. Check: from the result
+  to the next game.
+- **What is left in the chat is the result with 📜 復盤 alone** (`leave`: the outbox's `retire` with its buttons), above
+  it the talk of an online game: that is all a finished game leaves. Its other buttons have expired. Check: all that a
+  finished game leaves in a chat; the old buttons of a result that is history.
+- **📜 names its game, not the table's step** (`rs:<code>:<game id>:<rs|rv|rc>`, the result, the review, the record), so
+  it opens on any result of the evening, in place, for whoever played that game, wherever they sit now, after a restart
+  too. A game this build can't rebuild answers why (`pastGone`). Check: 📜 of the evening's games.
+- **Which chat is on a result is in memory** (`shown`), and after a restart read from the card's row in `ui_messages`: a
+  card whose game is over is a result, or was about to be one (`recover`, which `index.ts` calls after the runner's).
+  Check: a result after a restart.
+- **What is typed at a result is deleted, as during a game** (`typedAt`): table talk goes on above it, under 賽後, in the
+  same message (`hear`), and a command's short answer goes there too (`answer`). A chat already back on the lobby card
+  gets talk as one message a line, as in any lobby. Check: what is typed at a result.
+- **It fits a phone's screen** at the largest tables with the longest names. Check: a result fits a phone's screen.
 
 ### Questions
 
-- **🏁 asks where it was pressed:** 🏁 結束牌桌 on the lobby or post-game card turns the host's own card into the
-  question (`{kind: 'close'}`, ✅ `closeyes`, 取消 back to the card), and 🏁 結束本局 on the host's board turns the board
-  into it (`runner.askEnd`, `ending` by game and chat, ✅ `endyes`, 取消 `endno`) — both answered by state; the typed
-  `/close` and `/end` still ask in a message. Why: a question sent as a new message under a card at the top of the
-  chat went unseen, and 🏁 was pressed five times.
-- **In a game on a card every question is a page of it** (`runner.turnCard`), typed or pressed: `/leave` and 🚪 (✅
-  `leaveyes`), `/end` and 🏁 (`endyes`), ⏭️ (`skipyes`, step-checked like `skipok`); ⋯ is `cm`, and `cb` the way back from it
-  and from any question. `turnCard` returns false where there is no card (another game, a chat still on its role card), and the
-  question is then asked as above. Check: `card.test.ts`, a card's pages.
-- **A question is answered by state, not by step** — leaving mid-game, ending the game, closing the table, `/new` at
-  the host's own table — and so are
-  📜 本局紀錄 (`h:…:hist`) on the post-game card, for anyone at the table, and ▶️ on a new game's role card
-  (`h:…:ready`). The exception is ⏭️'s question (`skipok`): it is about this phase, so it carries the step. Check:
-  `tables.test.ts`, asks first during a game. Why: a game's phase may move on while the player reads the question,
-  and a record doesn't go stale with the seats.
-- **An answered question is deleted** (`settle`): what it did shows on the board, the card or a message of its own; a
-  cancel is a popup, and a ⏭️ question its phase overtook goes too, with the expired popup. Why: "好的。" after every
-  ⏭️ was spam.
+- **Every question is asked on a card, never in a message of its own** (but `/new`'s at the host's own table): 🏁 結束牌桌
+  and `/end` between games turn the host's lobby card into it (`{kind: 'close'}`, ✅ `closeyes`, 取消 back to the card);
+  during a game 🏁 and `/end` (✅ `endyes`), `/leave` and 🚪 (`leaveyes`), ⏭️ (`skipyes`) and the host's 🚪 for a seat that
+  left (`outyes<N>`) are pages of the game's card (`runner.turnCard`); ⋯ is `cm`, and `cb` the way back from it and from
+  any question. Check: `card.test.ts`, a card's pages; `result.test.ts`, /end asks under the host's result. Why: a
+  question sent as a new message under a card at the top of the chat went unseen, and 🏁 was pressed five times.
+- **A question is answered by state, not by step** — leaving mid-game, ending the game, closing the table, `/new` at the
+  host's own table — and so are 📜 on the lobby card after a game (`h:…:hist`, the record as a message), for anyone at
+  the table, and ▶️ on a new game's first page (`h:…:ready`). The exception is ⏭️'s (`skipyes`): it is about this phase,
+  so it carries the step, and the page goes with the phase. Check: `tables.test.ts`, asks first during a game. Why: a
+  game's phase may move on while the player reads the question, and a record doesn't go stale with the seats.
+- **`/new`'s question is deleted once answered** (`settle`); a cancel is a popup.
 
 ### Talk, ratings and public tables
 
 - **Table talk** (`relay`, 04 §8): at an **online** table, plain text the game didn't read (the router asks
-  `runner.typed` first) goes to the other seats as "💬 3 號 小王：……", silent, in each reader's language; during a game
-  the runner's `talk` routes it (the game's `talk`: Avalon's evil team only hears itself during the assassination,
-  labelled by `GameUi.channel`). One message per player per second (a send per seat each), cut at 500 characters,
-  masked in the log by the middleware. In person, and in an online
-  lobby where nobody else is a person, it isn't talk: the router brings the table back. Check: `relay.test.ts`.
-  **In a game on a card** it is a line of the talk above the card, the speaker's own too (`runner.hear`), and what can't be
-  said is answered there (`runner.answer`): [the runtime's guide](../runtime/AGENTS.md#a-game-on-one-card-cardts-talkts-20261225s-u3).
+  `runner.typed` first) goes to the other seats as "💬 3 號 小王：……", silent, in each reader's language; during a game the
+  runner's `talk` routes it (the game's `talk`: Avalon's evil team only hears itself during the assassination, labelled
+  by `GameUi.channel`). One message per player per second (a send per seat each), cut at 500 characters, masked in the
+  log by the middleware. In person, and in an online lobby where nobody else is a person, it isn't talk: the router
+  brings the table back. Check: `relay.test.ts`. **During a game** it is a line of the talk above the card, the
+  speaker's own too (`runner.hear`), and what can't be said is answered there (`runner.answer`):
+  [the runtime's guide](../runtime/AGENTS.md#a-game-on-one-card-cardts-talkts-20261225s-u3); at a result it goes on
+  there.
 - **AI seats hear table talk and talk back the same way** (N6b, Q85): during a game, what the route lets an AI seat
   hear goes to it as news (`onAiTalk`, saying whether a person spoke), and an AI seat's words come back through
   `aiSay` — online only, on the channel its request named and only while the game still routes it there, one a second
@@ -175,8 +198,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **Every lobby card at an online table with AI seats says they read the table's chat** (`onlineTalk`), so nobody
   types there what they wouldn't say to the AI service. Check: `ai-lobby.test.ts`, seats AI players.
 - **👍 / 👎 for 誰是臥底's pair go to those who played it** (07 §5.5): at a finished table whose last game finished with
-  a pair (`games.pair_id`), the post-game card of each of them says the words ("🔤 上一局的詞：牛奶／豆漿——好玩嗎？")
-  and carries 👍 好玩 · 👎 不好玩 (`wp:<code>:<gameId>:u|d`, answered by state: the game must still be the table's
+  a pair (`games.pair_id`), the result of each of them, and the lobby card that comes under it, says the words
+  and carries 👍 好題 · 👎 不好題 (`wp:<code>:<gameId>:u|d`, answered by state: the game must still be the table's
   latest, and the presser in its `game_players`), ✓ on their rating; the same button again takes it back.
   `WordPairs.rate` keeps one rating per player and game (`pair_ratings`) and retires the pair once its 👎 lead by three
   (`[words] pair 37 retired by its ratings`), bringing it back if they change their minds. Check: `spy.test.ts`, rate
@@ -193,10 +216,12 @@ None of its own; the bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
 ## Tests
 
-`tables.test.ts` (the lobby, joining, leaving, the host's powers, public tables), `entry.test.ts` (the way in: `/start`, 🎲,
-📖, text nobody reads), `menus.test.ts` (every page fits a phone), `change-game.test.ts` (🎮, a new table's rules, and `/new`
-at the host's own table), `relay.test.ts` (table talk), `ai-lobby.test.ts` (the host's 🤖), and the games' tables through the core in `avalon.test.ts`, `werewolf.test.ts`, `spy.test.ts` and `spy-themes.test.ts`; how to
-run them: [the bot's Tests](../../AGENTS.md#tests).
+`tables.test.ts` (the lobby, joining, leaving, the host's powers, public tables), `entry.test.ts` (the way in: `/start`,
+🎲, 📖, text nobody reads), `menus.test.ts` (every page fits a phone), `change-game.test.ts` (🎮, a new table's rules, and
+`/new` at the host's own table), `result.test.ts` (a finished game on its card, and the way to the next),
+`relay.test.ts` (table talk), `ai-lobby.test.ts` (the host's 🤖), and the games' tables through the core in
+`avalon.test.ts`, `werewolf.test.ts`, `spy.test.ts` and `spy-themes.test.ts`; how to run them:
+[the bot's Tests](../../AGENTS.md#tests).
 
 ## Read more
 

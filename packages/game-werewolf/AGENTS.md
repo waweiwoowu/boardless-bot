@@ -19,9 +19,8 @@ src/rules.ts      the decider: the night in parallel, dawn, the sheriff election
                   stats (no typed input)
 src/view.ts       what a viewer may know: WerewolfView and DeathView, and view() (an AI seat's input too)
 src/copy.ts       role and team names, the settings' words, refusals, /rules, the lobby lines
-src/ui.ts         the screens: the card (what people play on: `card`, a function per stage, ⚡ added to any), the role
-                  card and 👁, the end's announcement, the review, the record; the public board, the prompts and the day
-                  section, for AI seats' requests only since 20261225's U5
+src/ui.ts         the screens: the card (`card`, a function per stage, ⚡ added to any), 👁, the result, the review, the
+                  record; for AI seats' requests only, the role card, the public board, the prompts and the day section
 ```
 
 ## Rules
@@ -118,7 +117,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `Dueled`, `BadgeMoved`); a choice still secret is one event type whatever it is (`RunPicked`, `WithdrawPicked`,
   `BadgePicked`), and `Shot` names no role (the hunter's and the wolf king's alike). Check: the same property.
 - **The night is one phase** (`night:N`): the step doesn't move while the wolves pick, when they decide or when the
-  witch acts, so prompts are edited in place; the board and the night prompt say publicly when the wolves have
+  witch acts, so cards are edited in place; they say publicly when the wolves have
   decided, like a narrator's "狼人請閉眼". Why: an edit doesn't buzz, so the witch's turn can't be heard.
 - **Dawn's timing tells nothing in person:** the shortest night (plus up to 10 s) or a few seconds after the last
   move, whichever is later, both drawn at nightfall (06 §4); online, no wait. Check: `rules.test.ts`, the night in
@@ -147,9 +146,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   step are over** (`deadSight`: not while the seat is in `queue`, at its step or its badge; the secrecy property's
   model, `classOf`, too). Check: `full.test.ts`, 上帝視角 after one's own steps. Why: Gotchas, the dying hunter.
 - **One day section, no news messages** (for AI seats; people have the news on their card): `sections` is one slot,
-  `day`, the latest day in the order it happened (the election, the night's deaths told after it, shots, the badge, a self-destruct, a duel, the vote seat by seat with
-  its PK, the idiot's card), edited in place and silent; `announce` says only the end. Dawn and a shot don't buzz:
-  the next prompt does. Check: `ui.test.ts`, the day.
+  `day`, the latest day in the order it happened (the election, the night's deaths told after it, shots, the badge, a
+  self-destruct, a duel, the vote seat by seat with its PK, the idiot's card). `announce` says only the end (`onCard`).
+  Dawn and a shot don't buzz: the next question does. Check: `ui.test.ts`, the day.
 - **The day is told in order:** `log` is the public moments (the election, a dawn, a shot, the badge, a self-destruct,
   a duel, an exile vote), which the board, the day section, the record (📜) and the review walk; a sheriff vote is
   told with its election.
@@ -303,9 +302,10 @@ vitest run test/rules.test.ts`. Each `describe` names what it checks:
   between seats a viewer can't tell apart (a werewolf that self-destructed or lost a duel shows its side, a shooter or
   the knight its role), in the request an AI seat is sent too; the same night prompt (✅ by the seat's own pick only)
   and death step for everyone.
-- `test/card.test.ts`: the card at each question, by night, by day, in the election and with ⚡ open, and at every step of random
-  games (`test/random.ts`, `properties.test.ts`'s too) — every option once, the same whatever the role, the same words for every
-  living seat, the same table on every card, a first line that fits, no Chinese in English.
+- `test/card.test.ts`: the card at each question, by night, by day, in the election and with ⚡ open, and at every step
+  of random games (`test/random.ts`, `properties.test.ts`'s too) — every option once, the same whatever the role, the
+  same words for every living seat, the same table on every card, a first line that fits, no Chinese in English — and
+  the result.
 - `test/ui.test.ts`: the board, the night prompt, the death step and the role card alike for every role; popups
   within 200 characters at twelve seats; English with no Chinese left in it.
 - `test/dev.test.ts`: the dev tools (16) — a pinned deal; the shield and the spear move by move, each with a property
