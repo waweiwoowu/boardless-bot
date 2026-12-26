@@ -25,16 +25,17 @@ deploy stay the owner's.
 ## Current release and the cycle
 
 Which release is current, the open cycle and what runs in prod: **[status.md](status.md)**, which a release's step 6
-updates. The tables record each cycle's tags. **`0.3.0` is open** since 2026-12-25 (step C), every `package.json` reading
-`0.3.0` through its pre-releases. Its scope is an easier chat
-([the plan](../.tasks/analysis/20261225_chat-ux/05_implementation-plan.md)):
+updates. The tables record each cycle's tags. No cycle is open after `0.3.0` until step C opens the next one.
+
+`0.3.0`'s tags. It was opened on 2026-12-25 (step C, PR #95), every `package.json` reading `0.3.0` through its
+pre-releases; its scope was an easier chat ([the plan](../.tasks/analysis/20261225_chat-ux/05_implementation-plan.md)):
 
 | Tag | Milestone | Plan phase |
 |---|---|---|
 | `v0.3.0-alpha.1` | Change the game, short menus | U1–U2 (tagged 2026-12-25 on `b14e812`) |
 | `v0.3.0-alpha.2` | The game as one card, 誰是臥底 | U3 (tagged 2026-12-25 on `8840175`) |
-| `v0.3.0-alpha.3` | The card in all three games, from the start to the result | U4–U6 (tagged 2026-12-26 on `3701fe5`; in prod) |
-| `v0.3.0` | The players' guide; after an evening with friends and a staging rehearsal of both images | U7 |
+| `v0.3.0-alpha.3` | The card in all three games, from the start to the result | U4–U6 (tagged 2026-12-26 on `3701fe5`) |
+| `v0.3.0` | The players' guide, and fixes for what the owner ran into while playing (2026-12-26, [release notes](release-notes/v0.3.0.md)), after a staging rehearsal of both images; the evening with friends comes after it | U7 |
 
 `0.2.0`'s tags. It was opened on 2026-11-03 (step C, PR #36), every `package.json` reading `0.2.0` through its
 pre-releases (Q80, [the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)):
@@ -44,7 +45,7 @@ pre-releases (Q80, [the plan](../.tasks/analysis/20261103_restructure-and-ai-pla
 | `v0.2.0-alpha.1` | The restructure: the console retired, the guides, the layout, the split, the views and the LLM package — nothing a player sees | N1–N5 (tagged 2026-11-04 on `150b22f`) |
 | `v0.2.0-alpha.2` | AI seats end to end: the contract, the bot's AI side, the AI service with its baseline players (dev and staging only) | N6–N7 (tagged 2026-12-07 on `835a11e`) |
 | `v0.2.0-alpha.3`… | The first LLM player in prod (誰是臥底), then one alpha per game | N8 (alpha.3, 誰是臥底, tagged 2026-12-23 on `d5187cb`; alpha.4, 狼人殺, 2026-12-24 on `e7d3719`; alpha.5, 阿瓦隆, 2026-12-24 on `72ab473`) |
-| `v0.2.0` | AI players in all three games (2026-12-25, [release notes](release-notes/v0.2.0.md)), after a staging rehearsal of both images with four online games, the owner and AI players | after N8 (tagged 2026-12-25 on `8064263`; in prod) |
+| `v0.2.0` | AI players in all three games (2026-12-25, [release notes](release-notes/v0.2.0.md)), after a staging rehearsal of both images with four online games, the owner and AI players | after N8 (tagged 2026-12-25 on `8064263`) |
 
 `0.1.0`'s tags, for the record — the whole first plan, P0–P7 (the owner's decision, 2026-10-03), with a pre-release at
 the end of each phase from P2:

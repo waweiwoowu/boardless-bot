@@ -36,6 +36,9 @@ on one page, **[status.md](status.md)**, each fact with where it was read. How t
 
 Newest first; per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+- [**v0.3.0**](release-notes/v0.3.0.md) — 2026-12-26, an easier chat: a game is one message, always the last one in the
+  chat, from the deal to the result; short menus; 🎮 換遊戲 at the same table. It rolls up `v0.3.0-alpha.1` (🎮 and the menus,
+  U1–U2), `-alpha.2` (誰是臥底's card, U3) and `-alpha.3` (all three games', U4–U6).
 - [**v0.2.0**](release-notes/v0.2.0.md) — 2026-12-25, AI players: the host of an online table seats 🤖 in 阿瓦隆,
   狼人殺 and 誰是臥底, played by a service of its own on the owner's local LLMs. It rolls up `v0.2.0-alpha.1` (the
   restructure, N1–N5), `-alpha.2` (AI seats, N6–N7), `-alpha.3` (誰是臥底's LLM player), `-alpha.4` (狼人殺's) and

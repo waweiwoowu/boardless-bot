@@ -6,8 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-Heading for `0.3.0` (opened 2026-12-25): every `package.json` reads `0.3.0` from here on. Its scope is an
-easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.md)).
+## [0.3.0] - 2026-12-26
+
+**An easier chat: a game is one message, always the last one.** What is asked, the table, whom the game waits for and the buttons
+stand on one card, from the first look at the role to the result, in 阿瓦隆, 狼人殺 and 誰是臥底. An online game's talk is one message
+above it. The menus fit a phone's screen, and 🎮 換遊戲 plays another game at the same table. It rolls up the pre-releases
+`v0.3.0-alpha.1` … `v0.3.0-alpha.3` and, since alpha.3, the guides written anew and fixes for what the owner ran into while
+playing ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.md)). Release notes:
+[docs/release-notes/v0.3.0.md](docs/release-notes/v0.3.0.md).
 
 ### Added
 
@@ -1012,6 +1018,7 @@ pictures, nightly backups, the owner's `/admin`, staging and an external heartbe
 - **🔀's 🎲 隨機 and ↩️ 重來 work.** Both had been on the seat menu since P1 but answered "這個按鈕已過期": 🎲 now shuffles
   the seats, ↩️ starts the tapped order over (P3's live checks).
 
-[Unreleased]: https://github.com/waweiwoowu/boardless-bot/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/waweiwoowu/boardless-bot/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.3.0
 [0.2.0]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.2.0
 [0.1.0]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.1.0
