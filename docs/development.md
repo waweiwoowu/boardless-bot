@@ -374,8 +374,10 @@ deny rules for the usual spellings. It blocks what the standing grant
 
 **Staging passes:** `scripts\deploy\staging-up.bat`, and `docker compose` `up`, `down`, `start`, `stop` and
 `restart` when the line names `docker-compose.staging.yml` and no other file. A line that also names prod's project, an
-env file or a variable that compose reads (`COMPOSE_PROJECT_NAME`, `BOT_IMAGE_TAG`) is blocked, and so is `down -v`,
-which deletes staging's database. The guard doesn't see an open table: the session looks in `/health` first.
+env file or a variable that compose reads (`COMPOSE_PROJECT_NAME`, `BOT_IMAGE_TAG`) is blocked. `down -v`, which deletes
+staging's database, passes on this project's own file only: the owner's other projects have one of the same name. The
+guard sees neither an open table nor the reason: the session looks in `/health` first, and keeps
+[the rule](#the-database).
 
 It splits a command into its parts in either shell's quoting, follows `cd`, `Set-Location`, `pushd` and `git -C`,
 reads inside `bash -c`, `powershell -Command` (and `-EncodedCommand`), `cmd /c`, `iex`, `$(…)` and each line of a
@@ -437,8 +439,10 @@ docker compose -f docker-compose.staging.yml down -v   # both containers and the
 scripts\deploy\staging-up.bat                          # starts with a new, empty one
 ```
 
-It holds test data only: tables, statistics, who is approved, the word pairs the LLM wrote, the dev tools' settings.
-**Never prod's:** a rollback there restores a backup ([deployment.md](deployment.md#stop-restart-roll-back)).
+It holds test data only: tables, statistics, who is approved, the word pairs the LLM wrote, the dev tools' settings. A
+session may do this by itself for one reason: the boot log says `the database is at schema v…, newer than this build
+knows`, and no table was open there before it started the build. It tells the owner that it did. **Never prod's:** a
+rollback there restores a backup ([deployment.md](deployment.md#stop-restart-roll-back)).
 
 ## Layout
 

@@ -17,6 +17,8 @@ All notable changes to this project are documented here. The format is based on
 
 - **The arena takes its LLM from `.env.ai.staging`** (the same branch), where it read `.env.ai`: the settings that staging
   then plays with. `AI_ENV_FILE` still names another file.
+- **A session may delete staging's database** (`chore/retire-dev-server`) when a newer build's migration keeps the one it
+  tries from starting, and no table is open there. The git guard lets `down -v` pass on this project's staging file only.
 
 ### Removed
 

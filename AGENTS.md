@@ -163,12 +163,14 @@ branches cut from an up-to-date `main`.
 A session **may always** work on a branch of its own: create it from an up-to-date `main`, commit on it, merge its own
 sub-branches into it, push it and open its pull request when it hands over, and push again after the changes a review
 asks for. On the owner's PC it may also start and stop staging (`scripts\deploy\staging-up.bat`) while no table is open
-there (`tables` in its `/health`). It needs no permission in the prompt. It may **never**: commit to, merge into or push
-`main` (its one move there is `git pull --ff-only`); create or push a tag; publish a GitHub release; merge a pull
-request; force-push; skip a hook; amend a pushed commit; rewrite history; delete a remote branch; change a setting on
-GitHub; deploy to prod (`scripts\deploy\docker-up.bat`, `docker compose`); delete staging's database; or commit a secret
-(`.env*`, a token, `data/`). Those stay with people even when a prompt asks for one — a pull request's author merges it,
-the rest is the owner's ([CONTRIBUTING.md](CONTRIBUTING.md)) — and the session prints the command for them.
+there (`tables` in its `/health`), and delete staging's database when a newer build's migration keeps the one it tries
+from starting ([when and how](docs/development.md#the-database)). It needs no permission in the prompt. It may **never**:
+commit to, merge into or push `main` (its one move there is `git pull --ff-only`); create or push a tag; publish a GitHub
+release; merge a pull request; force-push; skip a hook; amend a pushed commit; rewrite history; delete a remote branch;
+change a setting on GitHub; deploy to prod (`scripts\deploy\docker-up.bat`, `docker compose`); delete any other database,
+or staging's for another reason; or commit a secret (`.env*`, a token, `data/`). Those stay with people even when a
+prompt asks for one — a pull request's author merges it, the rest is the owner's ([CONTRIBUTING.md](CONTRIBUTING.md)) —
+and the session prints the command for them.
 In Claude Code the git guard and `.claude/settings.json`'s deny rules block them
 ([docs/development.md](docs/development.md#the-git-guard)); neither is a lock: the reviewer is the last word.
 

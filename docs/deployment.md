@@ -73,8 +73,9 @@ docker compose -f docker-compose.staging.yml logs -f
 docker compose -f docker-compose.staging.yml stop       # stop both, their logs kept; `down` deletes those, `down -v` the staging database too
 ```
 
-A Claude Code session on this PC may run these too, to try a pull request or what is merged, but not `down -v`. It
-looks first whether somebody plays there: `tables` in `http://127.0.0.1:18091/health`.
+A Claude Code session on this PC may run these too, to try a pull request or what is merged, but `down -v` only when
+[a migration stands in the way](development.md#the-database). It looks first whether somebody plays there: `tables` in
+`http://127.0.0.1:18091/health`.
 
 What it does:
 

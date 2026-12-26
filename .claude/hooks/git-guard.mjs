@@ -11,7 +11,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {posix, win32} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 
 /** The branch only people commit to, merge into and push. */
 export const PROTECTED = 'main';
@@ -439,9 +439,9 @@ function judgeWords(all, ctx, state, depth) {
     case 'gh':
       return judgeGh(args);
     case 'docker':
-      return judgeDocker(args, state);
+      return judgeDocker(args, ctx, state);
     case 'docker-compose':
-      return judgeCompose(args, state);
+      return judgeCompose(args, ctx, state);
     case 'bash':
     case 'sh':
     case 'zsh':
@@ -840,19 +840,23 @@ const COMPOSE_VALUES = new Set([
 
 // Staging is a session's to start and stop: its containers, images and database are its own, on the test bot.
 const STAGING_FILE = /(?:^|[\\/])docker-compose\.staging\.yml$/i;
+/** This project's: `down -v` deletes a database, and the owner's other projects have a file of that name too. */
+const OWN_STAGING_FILE = fileURLToPath(
+  new URL('../../docker-compose.staging.yml', import.meta.url),
+);
 const STAGING_PROJECT = 'boardless-staging';
 const STAGING_CHANGES = new Set(['up', 'down', 'start', 'stop', 'restart']);
 /** Variables that point compose at another project, file or image than the line itself says. */
 const COMPOSE_ENV = /\b(?:COMPOSE_[A-Z_]+|(?:BOT|AI)_IMAGE_TAG)\b/i;
 
-function judgeDocker(args, state) {
+function judgeDocker(args, ctx, state) {
   let k = 0;
   for (; k < args.length && args[k].startsWith('-'); k++)
     if (/^(?:-H|--host|-c|--context|--config|-l|--log-level)$/.test(args[k])) k++;
-  return args[k] === 'compose' ? judgeCompose(args.slice(k + 1), state) : null;
+  return args[k] === 'compose' ? judgeCompose(args.slice(k + 1), ctx, state) : null;
 }
 
-function judgeCompose(args, state) {
+function judgeCompose(args, ctx, state) {
   const options = []; // compose's own, before the action: [name, value]
   let k = 0;
   for (; k < args.length && args[k].startsWith('-'); k++) {
@@ -866,14 +870,24 @@ function judgeCompose(args, state) {
   if (!isStaging(options, state)) return `docker compose ${action}: deploying is the owner's`;
   if (!STAGING_CHANGES.has(action))
     return `docker compose ${action} on staging: a session only starts and stops it`;
-  if (action === 'down' && args.slice(k + 1).some((a) => /^(?:--volumes\b|-[a-z]*v)/i.test(a)))
-    return "docker compose down -v deletes staging's database: that is the owner's";
+  const deletes =
+    action === 'down' && args.slice(k + 1).some((a) => /^(?:--volumes\b|-[a-z]*v)/i.test(a));
+  if (deletes && !options.filter(isFile).every(([, file]) => isOwnStaging(file, ctx, state)))
+    return "docker compose down -v deletes a database, and not by this project's docker-compose.staging.yml";
   return null;
+}
+
+const isFile = ([name]) => name === '-f' || name === '--file';
+
+/** Is it this project's own staging file, seen from the folder the line runs in? */
+function isOwnStaging(file, ctx, state) {
+  const path = resolveDir(state.dir, file, ctx.platform);
+  const same = (p) => (ctx.platform === 'win32' ? p.toLowerCase() : p);
+  return path !== null && same(path) === same(OWN_STAGING_FILE);
 }
 
 /** Staging and nothing else, by what the line says: its file, by itself, and no project name but its own. */
 function isStaging(options, state) {
-  const isFile = ([name]) => name === '-f' || name === '--file';
   return (
     !state.composeEnv &&
     options.some(isFile) &&
