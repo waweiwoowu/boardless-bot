@@ -153,10 +153,11 @@ describe('blocked anywhere (05 §8)', () => {
       [
         'scripts\\deploy\\docker-up.bat',
         'scripts/deploy/docker-up.bat previous',
-        'scripts\\deploy\\staging-up.bat',
         'cmd /c scripts\\deploy\\docker-up.bat',
+        'scripts/deploy/staging-up.bat && scripts/deploy/docker-up.bat',
         'docker compose up -d',
         'docker compose -p boardless down',
+        'docker compose -f docker-compose.yml up -d',
         'docker-compose restart',
       ],
       opts,
@@ -169,6 +170,54 @@ describe('blocked anywhere (05 §8)', () => {
       },
     );
   });
+  it('what only looks like staging: prod by its file, its project or a variable', () => {
+    expectBlocked(
+      [
+        'docker compose -f docker-compose.staging.yml up -d && docker compose up -d',
+        'docker compose -f docker-compose.staging.yml -f docker-compose.yml up -d',
+        'docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d',
+        'docker compose -p boardless-staging up -d',
+        'docker compose -p boardless -f docker-compose.staging.yml down',
+        'docker compose -f docker-compose.staging.yml -pboardless down',
+        'docker compose -f docker-compose.staging.yml --project-name=boardless stop',
+        'docker compose -f docker-compose.staging.yml --env-file .env.production up -d',
+        'docker compose -f docker-compose.staging.yml --project-directory ../x up -d',
+        'docker compose --file= up -d',
+        'docker compose -f my-docker-compose.staging.yml up -d',
+        'cmd /c "set COMPOSE_PROJECT_NAME=boardless&& docker compose -f docker-compose.staging.yml down"',
+      ],
+      opts,
+    );
+    expectBlocked(
+      [
+        'COMPOSE_PROJECT_NAME=boardless docker compose -f docker-compose.staging.yml down',
+        'export COMPOSE_PROJECT_NAME=boardless; docker compose -f docker-compose.staging.yml down',
+        'BOT_IMAGE_TAG=latest docker compose -f docker-compose.staging.yml up -d --build',
+        'F=docker-compose.yml; docker compose -f $F up -d',
+      ],
+      {...opts, shells: ['bash']},
+    );
+    expectBlocked(
+      [
+        "$env:COMPOSE_PROJECT_NAME = 'boardless'; docker compose -f docker-compose.staging.yml down",
+        "$env:AI_IMAGE_TAG = 'latest'; docker compose -f docker-compose.staging.yml up -d --build",
+        `powershell -EncodedCommand ${Buffer.from("$env:COMPOSE_PROJECT_NAME='boardless'; docker compose -f docker-compose.staging.yml down", 'utf16le').toString('base64')}`,
+      ],
+      {...opts, shells: ['powershell']},
+    );
+  });
+  it('staging’s database, and more than starting and stopping it', () =>
+    expectBlocked(
+      [
+        'docker compose -f docker-compose.staging.yml down -v',
+        'docker compose -f docker-compose.staging.yml down --volumes',
+        'docker compose -f docker-compose.staging.yml down --volumes=true',
+        'docker compose -p boardless-staging -f docker-compose.staging.yml down -t 5 -v',
+        'docker compose -f docker-compose.staging.yml rm -f',
+        'docker compose -f docker-compose.staging.yml run boardless-bot sh',
+      ],
+      opts,
+    ));
   it('through a folder, a nested shell or a substitution', () => {
     expectBlocked(
       [
@@ -241,6 +290,30 @@ describe('allowed (05 §8)', () => {
       'git merge --abort',
       'git switch main; git pull --ff-only origin main; git branch -d feat/login',
     ]));
+  it('anywhere: staging, started and stopped', () => {
+    for (const on of ['main', 'feat/login']) {
+      expectAllowed(
+        [
+          'scripts/deploy/staging-up.bat',
+          'scripts/deploy/staging-up.bat 0.3.0-8840175',
+          'cmd /c scripts\\deploy\\staging-up.bat',
+          'docker compose -f docker-compose.staging.yml up -d --build --wait',
+          'docker compose -f docker-compose.staging.yml down',
+          'docker compose -f docker-compose.staging.yml down --remove-orphans -t 5',
+          'docker compose -p boardless-staging -f docker-compose.staging.yml restart boardless-bot',
+          'docker compose --project-name=boardless-staging --file=docker-compose.staging.yml stop',
+          'docker compose --ansi never -f"C:/a folder/docker-compose.staging.yml" start',
+          'docker-compose -f ./docker-compose.staging.yml up -d',
+          'docker compose -f docker-compose.staging.yml logs -f',
+        ],
+        {on},
+      );
+      expectAllowed(
+        ['.\\scripts\\deploy\\staging-up.bat', 'Start-Process scripts\\deploy\\staging-up.bat'],
+        {on, shells: ['powershell']},
+      );
+    }
+  });
   it('anywhere: fetches, reads, branch housekeeping, a pull request opened or read, the image’s boot check', () => {
     for (const on of ['main', 'feat/login'])
       expectAllowed(
