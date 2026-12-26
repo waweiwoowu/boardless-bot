@@ -520,9 +520,12 @@ An easier chat, asked for by the owner the day `v0.2.0` came out
 
 ## `v0.3.0` (2026-12-26)
 
-**`v0.3.0` is prepared** (2026-12-26): a game is one message, always the last one in the chat, in all three games, rolling up
-`-alpha.1` … `-alpha.3` ([release notes](release-notes/v0.3.0.md)). Its release pull request is docs only: every `package.json`
-already read `0.3.0`. The plan put an evening with friends before it; the owner asked for the release first. **Still open:** that
+**`v0.3.0` is released** (2026-12-26): a game is one message, always the last one in the chat, in all three games, rolling up
+`-alpha.1` … `-alpha.3` ([release notes](release-notes/v0.3.0.md)). Its release pull request, PR #112, was docs only: every
+`package.json` already read `0.3.0`. The plan put an evening with friends before it; the owner asked for the release first.
+**The rehearsal on staging** passed: the owner and AI players at one online table, 狼人殺 at nine seats and then 誰是臥底 at seven,
+each to its end, 113 requests to the AI players, no turn by the fallback. Tagged on `31a7f03`, a GitHub release, and deployed to
+prod the same afternoon, the rehearsed images; no migration and no env key. **Still open:** that
 evening, in person and online, with an Android phone; and what `v0.2.0` left (above).
 
 ## The test count
