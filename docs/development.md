@@ -59,7 +59,7 @@ The first log lines say exactly what was loaded — check them whenever somethin
 
 ```
 starting boardless 0.3.0+31a7f03 (env=staging, node 24.22.2, TZ=Asia/Taipei, lang=zh)
-  env file : none (the container env comes from compose)
+  env file : none (the env comes from compose or the shell)
   root     : /app
   data     : /data
   health   : *:8090/health

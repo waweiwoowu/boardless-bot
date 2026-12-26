@@ -11,7 +11,7 @@ The one running process. The game contract it runs is in
 index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile)
            → the outbox's transport → recovery of open games → the idle sweep → long polling
   │        (the top keeps the entrypoints and what everything imports: index.ts, health-check.ts — the Docker
-  │         probe — config.ts, env.ts, log.ts: stdout, in dev also DATA_DIR/logs/dev-<date>.log)
+  │         probe — config.ts, env.ts, log.ts)
   │
   ├─ app/           composition, the router and the gate
   │    core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, ai?, app, metrics}: no grammY;
@@ -84,13 +84,14 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### Config and env loading
 
-- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `cli/`), before
-  `loadConfig()`: it finds the workspace root from its own location and loads `<root>/.env` (or `ENV_FILE`), never
-  overriding a variable already set. Check: `env.test.ts`. Why `override: false` is explicit: dotenv ≥ 18 would
-  otherwise take its default from a `DOTENV_OVERRIDE` in the shell.
+- **The bot reads no env file it wasn't given:** compose injects its env, and `loadEnvFile` (`env.ts`, called by
+  entrypoints only, `index.ts` and `cli/`, before `loadConfig()`) loads the file `ENV_FILE` names, if any, never
+  overriding a variable already set. Check: `env.test.ts`. Why: a bot started by hand would else take staging's token
+  from under it. Why `override: false` is explicit: dotenv ≥ 18 would otherwise take its default from a
+  `DOTENV_OVERRIDE` in the shell.
 - **`config.ts` stays side-effect free:** it reads `process.env` and nothing else; never `import 'dotenv/config'` (or
-  any file loading) in a module the tests import. Why: it would pour the developer's `.env`, with the live token,
-  into every test run.
+  any file loading) in a module the tests import. Why: it would pour a real env file, with the live token, into every
+  test run.
 - **Fail loud, never guess:** every helper throws on a value it can't read (`APP_ENV=production`,
   `WHITELIST_ENABLED=ture`, `HEALTH_PORT=80x`, an unknown `TZ`, a non-numeric id, `TABLE_CODE_DIGITS=3`), `boolEnv`
   on a typo, and `DEV_FAKE_PLAYERS=true` with `APP_ENV=prod` is refused too. Check: `config.test.ts`. Why: a mistyped
@@ -277,8 +278,8 @@ compares with `.nvmrc`; the boot banner says it too), `appEnv`, the bot, `db.sch
 the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`, `ai` (N6b: the
 switch, whether the AI service answers, its profiles, the AI seats against `AI_MAX_SEATS`; null without one — it never
 turns the status 503), and the metrics.
-Without a token it is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a dev host it
-listens on `127.0.0.1` only. Check: `health.test.ts`.
+Without a token it is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. With
+`APP_ENV=dev`, outside the container, it listens on `127.0.0.1` only. Check: `health.test.ts`.
 
 ## Gotchas
 

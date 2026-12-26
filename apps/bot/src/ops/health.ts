@@ -131,7 +131,7 @@ export interface HealthServer {
 export interface HealthServerOptions {
   appEnv: AppEnv;
   build?: BuildInfo;
-  /** The interface to bind: `127.0.0.1` on a dev host, every interface in the container (compose publishes it). */
+  /** The interface to bind: every one in the container (compose publishes it), `127.0.0.1` in dev, outside it. */
   host?: string;
   now?: () => number;
 }

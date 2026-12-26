@@ -23,6 +23,9 @@ All notable changes to this project are documented here. The format is based on
 - **The dev server** (`chore/retire-dev-server`): `scripts/dev/` (`dev.bat`, `db-reset.ts`, the card lab), `pnpm dev`,
   `pnpm ai:dev`, `pnpm db:reset` and `pnpm stats:rebuild`, `.env.example` and `.env.ai.example`. Every change is tried on
   staging, which a contributor runs with a test bot of their own. `.env`, `.env.ai` and `data/` on a PC can go.
+- **What only a dev server used** (the same branch): reading `.env` and `.env.ai` unasked, so a bot started by hand can't
+  take staging's token from under it (`ENV_FILE` and `AI_ENV_FILE` still name a file); the dev log file; the revision
+  asked of git.
 
 ## [0.3.0] - 2026-12-26
 
