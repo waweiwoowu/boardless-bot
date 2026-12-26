@@ -2047,13 +2047,13 @@ boardless[4 Amy]> :tap Leave
   │ Waiting for the host to start the next game
   │ [1 📜 Game record] [2 📖 Rules]
   │ [3 📤 Invite ↗] [4 🚪 Leave]
-[4 Amy] 📨 #74
-  │ 👋 You left table 1000.
-  │ [1 🎲 New table]
 [1 小明] 📌 #70
 [2 阿華] 📌 #71
 [3 小王] 📌 #72
 [5 Ken] 📌 #73
+[4 Amy] 📨 #74
+  │ 👋 You left table 1000.
+  │ [1 🎲 New table]
 [1 小明] 📨 #75 🔕
   │ ➖ Amy 離開了（4 人）
 boardless[4 Amy]> # The older result's own buttons still work, in place.
