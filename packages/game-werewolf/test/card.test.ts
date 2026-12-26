@@ -189,7 +189,7 @@ describe('the card by day', () => {
         '🌙 昨晚 4 Amy 出局',
         `1/8　接著 ${second}、${third}、${fourth} 號`,
       ],
-      chapter: '第 1 天',
+      chapter: '第 1 天・🗣️ 白天發言',
     });
     expect(mine).not.toHaveProperty('advice');
     expect(rowsOf(mine)).toEqual([['⏭️ 說完了'], ['⚡ 發動技能']]);
@@ -601,6 +601,38 @@ describe('the card at every step of random games', () => {
       'speech',
       'vote',
     ]);
+  });
+
+  it('names each phase over the talk of it, the election’s apart from the day’s', () => {
+    const named: Record<string, Set<string>> = {};
+    fc.assert(
+      fc.property(gameArb, (g) => {
+        everyState(g, (s) => {
+          const kind =
+            (s.stage === 'speech' && s.speeches?.kind) || (s.stage === 'vote' && s.vote?.kind);
+          const words = s.stage === 'death' ? (s.step!.lastWords ? 'words' : 'none') : kind;
+          const key = [s.stage, words].filter(Boolean).join(' ');
+          (named[key] ??= new Set()).add(card(s, 1).chapter!.replace(/^第 \d+ [天夜]・?/, ''));
+        });
+      }),
+      {numRuns: 150, seed: 1},
+    );
+    expect(Object.fromEntries(Object.entries(named).map(([k, v]) => [k, [...v].join()]))).toEqual({
+      night: '',
+      enlist: '⭐ 競選警長',
+      'speech sheriff': '⭐ 競選警長',
+      'vote sheriff': '⭐ 競選警長',
+      'speech sheriffPk': '⭐ 警長 PK',
+      'vote sheriffPk': '⭐ 警長 PK',
+      direction: '🗣️ 白天發言',
+      'speech day': '🗣️ 白天發言',
+      'vote day': '🗳️ 放逐投票',
+      'speech pk': '⚖️ 放逐 PK',
+      'vote pk': '⚖️ 放逐 PK',
+      'death words': '💀 遺言',
+      'death none': '💀 出局',
+      badge: '⭐ 警徽',
+    });
   });
 
   it('is the same whatever the seat’s role and whatever it knows (S4)', () => {

@@ -166,7 +166,8 @@ would show who the 白板 was anyway.
 At an **online** table (⚙️ 模式：線上): during a round only the speaker's text counts, and it is their description —
 "打一句話描述你的詞", so **don't chat while it's your turn**: your next message is your move. Everyone else can't talk
 until the vote. During the vote, anything typed goes to the table — discuss who the spy is. It is a line in the one
-message above the card ("3 小王：……", your own lines too; silent, one a second each, never stored). Those already out talk
+message above the card ("3 小王：……", your own lines too; silent, one a second each, never stored), under a heading for each
+phase ("— 第 1 輪・🗳️ 投票 —"). Those already out talk
 among themselves (👻). On a voice call a speaker may describe out loud instead and tap ⏭️ 跳過 — the card then says
 "（跳過）" for them, and the record keeps nothing.
 

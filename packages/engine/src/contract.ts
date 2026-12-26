@@ -546,7 +546,10 @@ export interface GameCard {
   choices?: readonly CardButton[];
   /** The other options, in rows: two to a row at most. */
   rows?: readonly (readonly CardButton[])[];
-  /** The part of the game the table talk now belongs to ("第 2 輪"): a line of its own in the talk when it changes. */
+  /**
+   * The part of the game the table talk now belongs to, down to its phase ("第 1 天・⭐ 競選警長"): a heading in the talk
+   * over what is said in it. Public, the same for every seat.
+   */
   chapter?: string;
   /**
    * This seat is out of the game, and everyone knows: its phone stays silent where everyone else's rings alike, while

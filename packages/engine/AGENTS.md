@@ -148,8 +148,10 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
 - **`talk(state, seat)` says who hears a seat's typed text at an online table now, and on which channel** (null:
   nobody); `GameUi.channel` labels a channel ("😈 邪惡方"). Default: everyone else, 💬. A line that is `passing: true` leaves
   everyone's talk when its phase ends (what the wolves say at night), and `GameUi.talkNote` says who reads what is
-  typed, where that isn't the whole table all the time. Check: the bot's `relay.test.ts`; `avalon.test.ts`, the evil
-  channel; `werewolf.test.ts`, the wolves' talk.
+  typed, where that isn't the whole table all the time. The card's `chapter` is the heading over what is said now: it names
+  the phase, not the day or round alone, so that a reader can tell a campaign speech from the day's. Check: the bot's
+  `relay.test.ts`; `avalon.test.ts`, the evil channel; `werewolf.test.ts`, the wolves' talk; `werewolf-card.test.ts`, what
+  is said in the election.
 
 ### Settings
 

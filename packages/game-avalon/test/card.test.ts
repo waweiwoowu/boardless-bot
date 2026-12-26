@@ -66,12 +66,12 @@ describe('what the card shows', () => {
         option: String(i + 1),
       })),
       rows: [[{label: '✅ 確認隊伍（0/2）', prompt: 'team', option: 'ok'}]],
-      chapter: '第 1 輪',
+      chapter: '第 1 輪・👑 第 1 次提案',
     });
     expect(card(s, 2)).toEqual({
       title: '👑 1 小明 選 2 人中｜第 1 輪',
       table: ['任務 ⏳ 3 2 3 3　否決 0/5'],
-      chapter: '第 1 輪',
+      chapter: '第 1 輪・👑 第 1 次提案',
     });
     const picked = play(s, {seat: 1}, {type: 'draft', team: [1, 4]}).state;
     expect(labels(card(picked, 1))).toEqual([
@@ -94,7 +94,7 @@ describe('what the card shows', () => {
           {label: '❌ 反對', prompt: 'vote', option: 'n', style: 'danger'},
         ],
       ],
-      chapter: '第 1 輪',
+      chapter: '第 1 輪・🗳️ 第 1 次提案投票',
     });
     expect(card(s, 4).table!.at(-1)).toBe('👑 1 小明 提名：1 小明、4 你');
     const voted = play(s, {seat: 2}, {type: 'vote', approve: false}).state;
@@ -168,6 +168,13 @@ describe('what the card shows', () => {
     ]);
   });
 
+  it('names each proposal over the talk of it, and the Lady', () => {
+    const second = down(dealt(FIVE), [1, 4]);
+    expect(card(second, 3).chapter).toBe('第 1 輪・👑 第 2 次提案');
+    expect(card(propose(second, [2, 3]), 3).chapter).toBe('第 1 輪・🗳️ 第 2 次提案投票');
+    expect(card(second, 3, {lang: 'en'}).chapter).toBe('Round 1 · 👑 Proposal 2');
+  });
+
   it('at a quest: the same card for good and evil, before and after the card, which it never names', () => {
     const s = votes(propose(dealt(FIVE), [1, 2]));
     const of = (state: AvalonState, seat: number) => {
@@ -184,7 +191,7 @@ describe('what the card shows', () => {
           {label: '❌ 失敗', prompt: 'quest', option: 'f', style: 'danger'},
         ],
       ],
-      chapter: '第 1 輪',
+      chapter: '第 1 輪・⚔️ 出任務',
     });
     expect(of(s, 2)).toEqual(of(s, 1)); // the Assassin's, beside Merlin's
     expect(card(s, 3)).toMatchObject({title: '⚔️ 出任務中｜第 1 輪', waits: [1, 2]});
@@ -197,7 +204,7 @@ describe('what the card shows', () => {
         title: '⚔️ 出任務中｜第 1 輪',
         mine: '🃏 你已出牌',
         waits: [1],
-        chapter: '第 1 輪',
+        chapter: '第 1 輪・⚔️ 出任務',
       });
       expect(card(done, 1)).toEqual({...card(s, 1), waits: [1]});
     }
@@ -353,7 +360,7 @@ describe('the assassination says nothing of whom it waits for', () => {
         '😈 邪惡方：按 👁 看全隊，和刺客討論',
         '🏰 正義方：等刺客決定',
       ],
-      chapter: '刺殺梅林',
+      chapter: '🗡️ 刺殺梅林',
     });
     // Neither whom it waits for, nor whether anybody has picked.
     const picked = play(s, {seat: 5}, {type: 'target', seat: 3}).state;

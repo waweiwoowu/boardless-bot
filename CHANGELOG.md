@@ -74,6 +74,9 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
 - **A Claude Code session may start staging** (`chore/guard-staging`), so that the owner finds a pull request running on
   the test bot. The git guard lets `staging-up.bat` and `docker-compose.staging.yml` pass; prod, and staging's database,
   stay the owner's ([docs/development.md](docs/development.md#the-git-guard)).
+- **The talk of an online game says in which phase something was said** (`feat/talk-phases`): a blank line and a heading such as
+  「— 第 1 天・⭐ 競選警長 —」, 「💀 遺言」 or 「⚖️ 放逐 PK」 in 狼人殺, 「— 第 2 輪・👑 第 1 次提案 —」 in 阿瓦隆 and 「— 第 1 輪・🗳️ 投票 —」 in
+  誰是臥底, where there was only the day or the round.
 - **The guides say what the screens show now** (`docs/chat-ux-release`, U7 of that plan). The players' page
   ([docs/players.zh-TW.md](docs/players.zh-TW.md)) is written anew around the one card; the three games' guides, the role
   pictures' and the developers' follow the new buttons, and their known issues list only what is still true.

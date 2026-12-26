@@ -3216,6 +3216,33 @@ function stageCard(
   }
 }
 
+/** The talk's heading over what is said now: the night or the day, and by day which of its phases. */
+function chapterOf(view: WerewolfView, lang: Lang): string {
+  const t = pick(lang);
+  if (view.stage === 'night') return nightName(view.night, lang);
+  const phase = (): string => {
+    const kind = view.speeches?.kind ?? view.vote?.kind;
+    if (view.stage === 'enlist' || kind === 'sheriff')
+      return t('⭐ 競選警長', '⭐ Sheriff election');
+    if (kind === 'sheriffPk') return t('⭐ 警長 PK', '⭐ Sheriff PK');
+    if (kind === 'pk') return t('⚖️ 放逐 PK', '⚖️ Exile PK');
+    switch (view.stage) {
+      case 'direction':
+      case 'speech':
+        return t('🗣️ 白天發言', '🗣️ Speeches');
+      case 'vote':
+        return t('🗳️ 放逐投票', '🗳️ Exile vote');
+      case 'death':
+        return view.step?.lastWords ? t('💀 遺言', '💀 Last words') : t('💀 出局', '💀 Out');
+      case 'badge':
+        return t('⭐ 警徽', '⭐ The badge');
+      default:
+        return '';
+    }
+  };
+  return [dayName(view.day, lang), phase()].filter(Boolean).join(t('・', ' · '));
+}
+
 /**
  * The one message a person plays on (20261225's 03 §2): what is asked and when, who is still in, the day's latest news with
  * its last vote seat by seat, and the options. **The same for every role** (S4): at night every living player's card
@@ -3230,7 +3257,7 @@ function card(
   const day = dayName(view.day, ctx.lang);
   return {
     ...withAbilityOn(stageCard(view, prompts, day, ctx), prompts, ctx),
-    chapter: view.stage === 'night' ? nightName(view.night, ctx.lang) : day,
+    chapter: chapterOf(view, ctx.lang),
     ...(view.me !== null && !view.alive[view.me - 1] ? {out: true as const} : {}),
   };
 }

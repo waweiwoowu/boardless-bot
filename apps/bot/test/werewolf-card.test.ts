@@ -293,6 +293,50 @@ describe('online, where nobody hears a phone', () => {
     }
   });
 
+  it('what is said in the election, the day and at a death stands under a heading each', async () => {
+    const {w, gameId} = await started({online: true});
+    const talkOf = (p: Person) =>
+      w.transport.screen(p.id).find((m) => m.message.text.startsWith('💬'))!.message.text;
+    const said = new Map<string, string>();
+    const kinds: Array<[RegExp, string]> = [
+      [/^⭐ (輪到你競選發言|Your campaign speech)/, '⭐ 競選警長'],
+      [/^🗣️ (輪到你發言|Your turn to speak)/, '🗣️ 白天發言'],
+      [/^💀 (你出局了，說遺言吧|You are out: last words)/, '💀 遺言'],
+    ];
+    // Everybody plays as fakes would, and says a line whenever they have the floor.
+    for (let i = 0; i < 60 && w.tableOf(ming)!.status === 'playing'; i++) {
+      for (const p of SIX) {
+        const title = w.last(p).split('\n')[0]!;
+        const kind = kinds.find(([re]) => re.test(title))?.[1];
+        const day = /第 (\d+) 天|Day (\d+)/.exec(title);
+        const line = `line ${kind} ${p.id} ${day?.[1] ?? day?.[2]}`;
+        if (!kind || said.has(line)) continue;
+        said.set(line, `第 ${day![1] ?? day![2]} 天・${kind}`);
+        await w.advance(2_000);
+        await w.say(p, line);
+      }
+      const moved = w.runner
+        .awaited(gameId)
+        .some((seat) => w.runner.autoplay(gameId, seat, i, w.scheduler.now()) === 'acted');
+      if (!moved) w.scheduler.advance(31_000);
+      await w.settle();
+    }
+    const text = talkOf(ming);
+    expect(new Set([...said.values()].map((x) => x.slice(6)))).toEqual(
+      new Set(kinds.map(([, kind]) => kind)),
+    );
+    // Each block: a blank line, its heading, then what was said in that phase and nothing else.
+    const blocks = text.split('\n\n').slice(1);
+    for (const block of blocks) {
+      const [heading, ...lines] = block.split('\n');
+      expect(heading).toMatch(/^— .+ —$/);
+      for (const line of lines.filter((x) => !x.startsWith('👻'))) {
+        expect(`— ${said.get(line.split('：')[1]!)} —`).toBe(heading);
+      }
+    }
+    expect(blocks.join('\n').match(/line /g)).toHaveLength(said.size);
+  });
+
   it('what the wolves said in a later night goes at dawn with its heading', async () => {
     const {w, gameId, roles, bySeat} = await started({online: true, settings: [NO_SHERIFF]});
     await untilNight(w, gameId);

@@ -390,8 +390,8 @@ describe('a table of 狼人殺', () => {
     expect(talkOf(villager)).toMatch(/💬 (現在不能聊天。|You can't talk right now\.)/);
     await tick(w, 120_000);
     expect(w.store.games.events(gameId).map((e) => e.type)).toContain('DawnBroke');
-    // By day anyone may glance at the screen: nothing in the chat says who had said it. What is said now is the talk's
-    // first line again.
+    // By day anyone may glance at the screen: nothing in the chat says who had said it. What is said now begins the talk
+    // again, under its own phase.
     for (const p of bySeat) {
       expect(JSON.stringify(w.transport.screen(p.id))).not.toContain('刀 3 號');
       const note = said(
@@ -404,7 +404,9 @@ describe('a table of 狼人殺', () => {
     const speaker = bySeat.find((p) => /^(🗣️ (輪到你|Your turn)|💀 (你|You))/.test(w.last(p)))!;
     await w.say(speaker, '早安');
     const [first] = [a!, b!].filter((p) => p !== speaker);
-    expect(talkOf(first!)!.split('\n').slice(3).join('\n')).toMatch(/^\d \S+[：:] ?早安$/);
+    expect(talkOf(first!)!.split('\n').slice(3).join('\n')).toMatch(
+      /^— (第 1 天・(🗣️ 白天發言|💀 遺言)|Day 1 · (🗣️ Speeches|💀 Last words)) —\n\d \S+[：:] ?早安$/,
+    );
   });
 
   it('keeps a night across a restart: the picks stay, and dawn still comes', async () => {

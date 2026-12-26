@@ -98,8 +98,9 @@ above it. A game's board, sections, prompts and role card are drawn for AI seats
   person as a silent message; the seat's next accepted move takes it back (`answer`, `takeAnswerBack`). Check: the same
   file, what is typed at the table; `bot.test.ts`, 誰是臥底 through Telegram.
 - **The talk** (`TalkLog`) is one message per chat and game, sent before the card so that the first line moves nothing:
-  a line per thing said, the speaker's own too, the newest last, a heading where the game's `chapter` changes, a second
-  message when one is full (`TALK_MAX`). Lines are flattened (`oneLine`), so nobody can type one that looks like another
+  a line per thing said, the speaker's own too, the newest last, a second message when one is full (`TALK_MAX`). Over the
+  first line, and wherever the game's `chapter` changes, stands a heading after a blank line ("— 第 1 天・⭐ 競選警長 —"); a
+  second message says its own again. Lines are flattened (`oneLine`), so nobody can type one that looks like another
   player's; an icon (🐺, 👻, 😈) stands before one that not everyone reads. A `passing` line (the game's `talk`) goes when
   its phase ends (`pass`), with a heading left empty. It goes on after the game, under 賽後 (`hearAfter`), until the chat
   leaves the result (`forgetTalk`). **In memory only:** after a restart the old message stays and the next line starts a
