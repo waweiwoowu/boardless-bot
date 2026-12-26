@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format is based on
   test a whole game there, in person too. Nobody else sees them, and prod still refuses to start with them.
 - **Staging's log outlives a new build** (the same branch): `staging-up.bat` writes the log of each container it replaces to
   `logs/staging/`, and the guides stop staging with `stop`, since `down` deletes the log.
+- **A page for whoever builds a role** (`chore/retire-tasks`): [docs/adding-a-role.md](docs/adding-a-role.md), every place a
+  new role goes, half of which neither the compiler nor a test asks for.
 
 ### Changed
 
@@ -22,6 +24,9 @@ All notable changes to this project are documented here. The format is based on
 
 ### Removed
 
+- **The analysis folders** (`chore/retire-tasks`): `.tasks/` and the `/analysis` skill. A plan, its decisions and its proof
+  go in the pull request; what comes next, and the ideas for later, are in [docs/status.md](docs/status.md#next). The old
+  folders stay readable at `v0.3.0` ([how](AGENTS.md#numbers-in-comments)), and git ignores a copy of them on a PC.
 - **The dev server** (`chore/retire-dev-server`): `scripts/dev/` (`dev.bat`, `db-reset.ts`, the card lab), `pnpm dev`,
   `pnpm ai:dev`, `pnpm db:reset` and `pnpm stats:rebuild`, `.env.example` and `.env.ai.example`. Every change is tried on
   staging, which a contributor runs with a test bot of their own. `.env`, `.env.ai` and `data/` on a PC can go.

@@ -1,6 +1,6 @@
 // Tests for the git guard (node --test .claude/hooks/git-guard.test.mjs). The branch, the tags and the remote are
 // stubbed, so they run anywhere, CI's Linux included; the last ones run the hook as Claude Code does, as a process.
-// The cases are 05 section 8's (.tasks/analysis/20261120_agent-guides-and-git-grant/05_target.md), in both shells.
+// Every case runs in both shells.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {resolve} from 'node:path';

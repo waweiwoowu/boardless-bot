@@ -1,5 +1,5 @@
-// The CI planner: what a run must check, from the files it changes. The first step of ci.yml's `verify` job; the
-// design is in .tasks/analysis/20261102_ci-actions-minutes/05_target-design.md (§3).
+// The CI planner: what a run must check, from the files it changes. The first step of ci.yml's `verify` job; what each
+// change costs is a table in docs/development.md ("`verify`, on GitHub").
 //   node .github/scripts/ci-plan.mjs                             in CI: reads the event, writes $GITHUB_OUTPUT
 //   node .github/scripts/ci-plan.mjs --base <rev> [--head <rev>]  a dry run: the plan for any two commits
 //   ... --json                                                    the plan as one JSON line (the replay reads it)
@@ -16,7 +16,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 /** ci.yml's `paths` filter: docs start no run, but the two docs a test reads (TEST_INPUTS). Its test compares. */
-export const WORKFLOW_PATHS = ['**', '!**/*.md', '!.tasks/**', 'docs/role-art.md', 'art/**'];
+export const WORKFLOW_PATHS = ['**', '!**/*.md', 'docs/role-art.md', 'art/**'];
 
 /**
  * Files a test reads outside its own package, which no manifest can declare: a change to one runs its readers'
@@ -69,7 +69,7 @@ const IMAGE_BUILD = new Set([
 ]);
 /** The files Prettier formats here. On a partial run it checks only these, among the changed files. */
 const PRETTIER = /\.(?:[cm]?[jt]s|json5?|ya?ml)$/;
-const isDoc = (f) => f.endsWith('.md') || f.startsWith('.tasks/');
+const isDoc = (f) => f.endsWith('.md');
 /** No check reads them: the launchers (scripts/<purpose>/*.bat) and the env templates (.env.ai.staging.example too). */
 const readByNothing = (f) =>
   /^scripts\/(?:[\w-]+\/)*[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)*\.example$/.test(f);

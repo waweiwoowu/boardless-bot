@@ -4,12 +4,12 @@
 // - A `#fragment` into a Markdown file is one of its heading ids by GitHub's rules (github-slugger: lower case;
 //   punctuation and symbols dropped, `§`, `&` and `/` included; letters of any script, digits, `_`, `-` and spaces
 //   kept; spaces to `-`; a repeat gets -1, -2…), or an `<a id>` / `<a name>` in it.
-// - History is listed, never failed: `.tasks/`, `CHANGELOG.md`'s released sections (its `[Unreleased]` is checked),
+// - History is listed, never failed: `CHANGELOG.md`'s released sections (its `[Unreleased]` is checked),
 //   `docs/history.md`, `docs/release-notes/`. A link there may point at what has since moved, and is left as written.
-// - The cited headings (CITED below) exist: other files and past folders cite them by name or by anchor, so a rename
-//   would break a citation that no link check sees (the 20261120 analysis, 03 §3 and Q12).
+// - The cited headings (CITED below) exist: other files cite them by name, so a rename would break a citation that no
+//   link check sees.
 // - No guide (`AGENTS.md`, `CLAUDE.md`) is over CAP characters: past 40,000, a 200K-token session keeps only the start
-//   of one (the 20261120 analysis, Q7).
+//   of one.
 // Exit 1 on a failure. It prints how many files and links it read: a count that is too small means it read too little.
 // Usage: pnpm docs:check  [--root <dir>]
 import {execFileSync} from 'node:child_process';
@@ -24,31 +24,22 @@ const root =
     ? resolve(args[at + 1])
     : resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** The guides' size cap, in characters (code points): 20261120 Q7. */
+/** The guides' size cap, in characters (code points). */
 const CAP = 30_000;
 
 /**
- * Headings other files cite by name or by an anchor in history, which the link check alone can't hold in place.
- * `bold` is a bold lead in a list rather than a heading. Rename one only with every citation of it.
+ * Headings other files cite by name, which the link check alone can't hold in place. `bold` is a bold lead in a list
+ * rather than a heading. Rename one only with every citation of it.
  */
 const CITED = [
-  {
-    file: 'AGENTS.md',
-    text: 'Where we are',
-    by: 'analysis folders by name; now a stub pointing at docs/status.md',
-  },
-  {
-    file: 'AGENTS.md',
-    text: 'Build / test / format',
-    by: 'a past analysis folder (#build--test--format)',
-  },
   {file: 'AGENTS.md', text: 'Git workflow', by: 'CLAUDE.md, CONTRIBUTING.md'},
   {
     file: 'AGENTS.md',
     text: 'What a session may do with git: the standing grant',
     by: '.claude/hooks/git-guard.mjs (every block names it), docs/development.md',
   },
-  {file: 'AGENTS.md', text: 'Things easy to get wrong', by: 'a past analysis folder'},
+  {file: 'AGENTS.md', text: 'Numbers in comments', by: '.gitignore'},
+  {file: 'AGENTS.md', text: 'Things easy to get wrong', by: "every package's guide"},
   {file: 'apps/bot/AGENTS.md', text: 'Layer map (after N3)', by: 'AGENTS.md (#layer-map-after-n3)'},
   {file: 'packages/engine/AGENTS.md', text: 'Look past the views', bold: true, by: 'AGENTS.md'},
 ];
@@ -64,7 +55,7 @@ for (const f of files) {
   for (let d = posix.dirname(f); d !== '.'; d = posix.dirname(d)) dirs.add(d);
 }
 
-const isHistoryFile = (f) => /^(?:\.tasks\/|docs\/history\.md$|docs\/release-notes\/)/.test(f);
+const isHistoryFile = (f) => /^docs\/(?:history\.md$|release-notes\/)/.test(f);
 
 /** Lines outside fenced code blocks, with their 1-based numbers. */
 function* prose(text) {

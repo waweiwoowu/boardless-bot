@@ -219,8 +219,9 @@ which left `main` after `v0.3.0`. Git keeps them.
 | `S1` to `S8` | the secrecy rules below, still in force |
 
 **The rule stands where the number is;** the plan only says how it came to be. To read one,
-`git show v0.3.0:.tasks/analysis/README.md` prints the index, and with a file's path in its place, that file. **New text
-cites none of them, and no folder is added:** [the table above](#architecture) says where a plan and its reasons go now.
+`git show v0.3.0:.tasks/analysis/README.md` prints the index, and with a file's path in its place, that file;
+`git restore --source v0.3.0 -- .tasks` puts them all on your disk, where git ignores them. **New text cites none of
+them, and no folder is added:** [the table above](#architecture) says where a plan and its reasons go now.
 
 **The secrecy rules.** S1: a UI gets views only. S2: the view of everything exists only once there is an outcome. S3: what
 a seat is told comes from its own views. S4: the same screen for every role. S5: no secret in a message's text, only in

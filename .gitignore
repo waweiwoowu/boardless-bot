@@ -1,6 +1,9 @@
 # READ-ONLY integration history — never a build input
 references/
 
+# The plans up to v0.3.0, gone from main: a copy of them may lie here (AGENTS.md, "Numbers in comments")
+.tasks/
+
 # Dependencies
 node_modules/
 .pnpm-store/

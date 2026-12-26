@@ -6,7 +6,7 @@
 //   node --test .claude/hooks/git-guard.test.mjs           (its tests, the branch stubbed)
 // It reads text, not a shell: a script that runs git, an alias or Node's child_process passes it, and so do the deny
 // rules beside it. It is not a security boundary; the reviewer who merges is. It errs toward blocking: a person can
-// always run the command. Design: .tasks/analysis/20261120_agent-guides-and-git-grant/05_target.md (section 8).
+// always run the command. What it blocks and what it lets pass: docs/development.md, "The git guard".
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {homedir} from 'node:os';
