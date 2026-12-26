@@ -249,7 +249,7 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
 - **`sections(view)` are what an AI seat reads under the board** (optional): one per key, in order (Avalon's last vote,
   Werewolf's day), drawn from the view, public like the board (S4); `null`: nothing to show yet. Check: each game's
   `ui.test.ts`, the section.
-- **What only this seat knows goes in the 👁 popup (`peek`),** as the root's rules say (the board is public; no secret in
+- **What only this seat knows goes in the 👁 popup (`peek`),** as the root's rules say (the card is public; no secret in
   a message's text): 👁 is on every card, whose text and buttons are the same for every role, their meaning in the popup
   (Werewolf's night). Keep spoilers for what may be read, not for what must stay hidden. Check: the bot's
   `werewolf.test.ts`, the same card for everyone, with 👁. Why: a spoiler, once tapped, stays open on a phone.
