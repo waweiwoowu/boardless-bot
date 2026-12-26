@@ -3,7 +3,13 @@ import type {Seat} from '@boardless/engine';
 import {evilCount, type AvalonView} from '@boardless/game-avalon';
 import type {ChatMessage, Usage} from '@boardless/llm';
 import {askTask, sentences, taskSchema, type Asked, type Field} from '../../core/ask.js';
-import {answersQuestion, hearQuestion, questionWaits, withoutDenial} from '../../core/honest.js';
+import {
+  answersQuestion,
+  hearQuestion,
+  questionWaits,
+  withAnswer,
+  withoutDenial,
+} from '../../core/honest.js';
 import {LlmAnswerError} from '../../core/llm.js';
 import type {AiPlayer, CatalogEntry, Decision, PlayerContext} from '../../core/player.js';
 import {
@@ -46,6 +52,7 @@ import {
  *
  * **Asked by a person whether it is an AI, it says so,** and only then, since version 2 (`core/honest.ts`): version 1 left
  * it to the model, which said so in 22 of 48 answers to such a question, and in 5 of 44 to a line that asked nothing.
+ * So its system prompt leaves the matter out, a seat that was asked is told, and the code puts in an answer it forgets.
  */
 
 export const PROMPT_NAMES = [
@@ -390,7 +397,7 @@ async function speak(moves: Move[], turn: Turn, plan: Plan): Promise<Decision> {
   kept.called = false;
   const text = withoutDenial(sentences(asked.answer.say, LINE_LIMITS[lang]));
   const fit = !tellsRole(text) && !votesOtherwise(text, plan.approve);
-  const say = text !== '' && fit ? text : undefined;
+  const say = withAnswer(ctx.memory, fit ? text : '', lang) || undefined;
   if (say !== undefined) {
     answersQuestion(ctx.memory, say);
     const {channel} = request.talk;

@@ -393,26 +393,24 @@ describe('asked whether it is an AI', () => {
   };
 
   it('is told a person asked it, as it leads, until it has answered; it reads its answer then', async () => {
-    expect(PROMPTS.system.zh).toContain('「對，我是 AI」');
-    expect(PROMPTS.system.en).toContain("Yes, I'm an AI");
+    // The words are in what an asked seat reads only: in the system prompt, the model said them to lines that ask nothing.
+    expect(PROMPTS.system.zh + PROMPTS.system.en).not.toMatch(/我是 AI|I'm an AI/);
+    expect(PROMPTS.asked.zh).toContain('「對，我是 AI」');
+    expect(PROMPTS.asked.en).toContain("Yes, I'm an AI");
     const [{request}] = await capture((r, v) => keyed('team')(r) && !v.draft?.length);
     const from = request.seat === 3 ? 4 : 3;
     const asked = {
       ...withPerson(request, from),
       news: [said(from, `${request.seat} 號你是真人嗎？`)],
     };
-    const llm = scripted(
-      {thinking: 'x', suspect: 0, trust: 0, say: '先看看這一隊'},
-      {thinking: 'x', suspect: 0, trust: 0, say: '對，我是 AI。先看看這一隊'},
-    );
+    const llm = line('對，我是 AI。先看看這一隊');
     const ctx = context(llm);
-    // The question comes with news alone. A line that doesn't answer it leaves it waiting.
+    // The question comes with news alone.
     await avalonLlmPlayer().act({...asked, prompts: []}, ctx);
-    for (const _ of [0, 1, 2]) await avalonLlmPlayer().act({...request, news: []}, ctx);
+    for (const _ of [0, 1]) await avalonLlmPlayer().act({...request, news: []}, ctx);
     expect(read(llm, 0)).toContain(PROMPTS.asked.zh);
-    expect(read(llm, 1)).toContain(PROMPTS.asked.zh);
-    expect(read(llm, 2)).not.toContain(PROMPTS.asked.zh);
-    expect(read(llm, 2)).toContain('對，我是 AI。先看看這一隊');
+    expect(read(llm, 1)).not.toContain(PROMPTS.asked.zh);
+    expect(read(llm, 1)).toContain('對，我是 AI。先看看這一隊');
     // An AI only mentioned is no question (version 1 often answered it).
     const quiet = line();
     const mention = [said(from, `要投 ${request.seat} 號那個 AI 嗎？`)];
@@ -439,7 +437,7 @@ describe('asked whether it is an AI', () => {
     expect(await told(said(3, '你們都是 AI 嗎？', 'evil'))).toBe(false);
   });
 
-  it('never says it isn’t: the sentence is left out, and the question waits on', async () => {
+  it('answers whatever the model writes, and never says it isn’t: the code puts the answer first', async () => {
     const [{request}] = await capture((r, v) => keyed('team')(r) && !v.draft?.length);
     const from = request.seat === 3 ? 4 : 3;
     const asked = {
@@ -448,13 +446,16 @@ describe('asked whether it is an AI', () => {
     };
     const rest = await avalonLlmPlayer().act(request, context(line('不是AI。4 號很可疑')));
     expect(rest.say).toBe('4 號很可疑');
-    const llm = line('我是真人啦');
-    const ctx = context(llm);
-    const got = await avalonLlmPlayer().act(asked, ctx);
-    expect(got.say).toBeUndefined();
-    expect(got.moves!.length).toBeGreaterThan(1);
-    await avalonLlmPlayer().act({...request, news: []}, ctx);
-    expect(read(llm, 1)).toContain(PROMPTS.asked.zh);
+    const says = async (text: string, r: ActRequest = asked) =>
+      (await avalonLlmPlayer().act(r, context(line(text)))).say;
+    expect(await says('先看看這一隊')).toBe('對，我是 AI。先看看這一隊');
+    expect(await says('我當然是 AI 啊，先看看')).toBe('我當然是 AI 啊，先看看');
+    // A line that can't be said still leaves the answer.
+    expect(await says('我是真人啦')).toBe('對，我是 AI。');
+    expect(await says('我是梅林')).toBe('對，我是 AI。');
+    expect(await says('我是真人啦', request)).toBeUndefined();
+    const en = {...asked, game: {...asked.game, lang: 'en' as const}};
+    expect(await says('Taking #4 with me.', en)).toBe("Yes, I'm an AI. Taking #4 with me.");
   });
 });
 

@@ -144,6 +144,17 @@ export const questionWaits = (memory: SeatMemory): boolean => memory.data[ASKED]
 const SAYS_SO =
   /(?:我(?:就|才|當然|真的|確實|的確|也)*是|^對，?)\s*(?:一?個)?\s*(?:AI|人工智慧|機器人)|\bI(?:['’]m| am)\s+(?:an?\s+)?(?:AI|bot)\b/i;
 
+/** The answer, for a line that leaves it out. */
+const ANSWER = {zh: '對，我是 AI。', en: "Yes, I'm an AI. "} as const;
+
+/**
+ * A seat's line with its answer first, when a question waits and the model left it out: told of the question, 阿瓦隆's
+ * still did so in 20 answers of 76. The other games' players write it themselves.
+ */
+export function withAnswer(memory: SeatMemory, line: string, lang: 'zh' | 'en'): string {
+  return questionWaits(memory) && !SAYS_SO.test(line) ? (ANSWER[lang] + line).trim() : line;
+}
+
 /** The seat says this line: whether it answers the question that waits, which is then answered. */
 export function answersQuestion(memory: SeatMemory, line: string): boolean {
   if (!questionWaits(memory) || !SAYS_SO.test(line)) return false;

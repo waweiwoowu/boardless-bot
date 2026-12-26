@@ -178,14 +178,16 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **An AI player asked whether it is an AI says yes, and never says otherwise,** whatever its role (`core/honest.ts`,
   誰是臥底's and 狼人殺's since their version 3, 阿瓦隆's since its version 2): a person's question waits in the seat's
   memory (`hearQuestion`) and the task that writes its next line is told so (`asked`, a prompt file) until it has
-  answered; a sentence that denies it is dropped (`withoutDenial`, `deniesAi`). Only what the whole table hears counts: a
-  packmate's question at night, answered in a speech, would show the pack. Check: `honest.test.ts`; each game's
-  `*-llm.test.ts`, asked whether it is an AI. Why: with the rule in the system prompt alone, `werewolf.steady` version 2,
-  asked 64 times, never said it was an AI, and twice said it was a person; `avalon.steady` version 1 said it was one in
-  22 of 48.
+  answered; a sentence that denies it is dropped (`withoutDenial`, `deniesAi`). 阿瓦隆's code also puts the answer first
+  when the model leaves it out (`withAnswer`), and its system prompt doesn't hold the words: with them, the model said so
+  to lines that asked nothing (11 of 28 in English); without them, it left the answer out in 20 of 76. Only what the whole
+  table hears counts: a packmate's question at night, answered in a speech, would show the pack. Check: `honest.test.ts`;
+  each game's `*-llm.test.ts`, asked whether it is an AI. Why: with the rule in the system prompt alone,
+  `werewolf.steady` version 2, asked 64 times, never said it was an AI, and twice said it was a person; `avalon.steady`
+  version 1 said it was one in 22 of 48.
 - **It says so only when somebody asks** (`asksIfAi`, since version 4 of the first two): one part of the line has to ask
-  who is an AI, and the seats that part is about are asked, by number or by name. "要投 3 號那個 AI 嗎？" and "3 號講話好像 AI" ask nothing;
-  "你是 AI", told to its face, does. The code decides, not the prompt: told of every line that mentions an AI, with "if they
+  who is an AI, and the seats that part is about are asked, by number or by name. "要投 3 號那個 AI 嗎？" and "3 號講話好像
+  AI" ask nothing; "你是 AI", told to its face, does. The code decides, not the prompt: told of every line that mentions an AI, with "if they
   only mention one, don't say you are one", the local model said so 43 times in 44. A line it reads wrong becomes a case of
   the test before the patterns change, and a question missed is worse than an answer too many. Check: `honest.test.ts`, a
   line that asks a seat whether it is an AI. Why: version 3 answered every line that named its seat and an AI.
