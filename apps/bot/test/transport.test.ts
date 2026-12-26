@@ -217,19 +217,6 @@ describe('Outbox', () => {
     expect(t.store.ui.live(100, t.table.id, 'prompt', 'quest')).toBeUndefined();
   });
 
-  it('retires one kind as it is: a game’s sections stay, and the next show starts a new one', async () => {
-    const t = setup();
-    const vote = t.slot(100, 'section', 'vote');
-    t.outbox.show(vote, {text: 'vote 1'}, {track: t.track});
-    t.outbox.show(t.slot(100, 'board'), {text: 'board'}, {track: t.track});
-    t.outbox.retireKind(100, t.table.id, 'section');
-    t.outbox.show(vote, {text: 'vote 2'}, {track: t.track});
-    await t.outbox.drain();
-    expect(texts(t.transport, 100)).toEqual(['vote 1', 'board', 'vote 2']);
-    expect(t.transport.calls.map((c) => c.method)).toEqual(['send', 'send', 'send']);
-    expect(t.store.ui.live(100, t.table.id, 'board')).toBeDefined();
-  });
-
   it('sweeps a table out of a chat: lobby and prompts edited, the board left as it was, all unpinned', async () => {
     const t = setup();
     t.outbox.show(t.slot(100, 'lobby'), {text: 'lobby'}, {track: t.track, pin: true});
@@ -510,17 +497,16 @@ describe('Outbox: the card and the talk (20261225’s 03)', () => {
     expect(t.store.ui.liveOfTable(t.table.id, 100).map((r) => r.kind)).toEqual(['talk', 'card']);
   });
 
-  it('the end: the card goes, the talk stays with its last line, a card still waiting is moot', async () => {
+  it('a table left: the card goes, the talk stays with its last line, a card still waiting is moot', async () => {
     const t = await table();
     t.show('talk', {text: 'talk, the last line'}, {pace: true});
     t.show('card', card('too late'), {pace: true});
-    t.outbox.remove(t.slot(100, 'card'));
-    t.outbox.retireKind(100, t.table.id, 'talk');
-    t.outbox.send(100, {text: 'the result'});
+    t.outbox.sweep(100, t.table.id, {});
+    t.outbox.send(100, {text: 'you left'});
     await t.outbox.drain();
-    expect(texts(t.transport, 100)).toEqual(['talk, the last line', 'the result']);
+    expect(texts(t.transport, 100)).toEqual(['talk, the last line', 'you left']);
     expect(t.store.ui.liveOfTable(t.table.id, 100)).toEqual([]);
-    // Leaving a table takes its card along too.
+    // One sent again since goes too, whether it is still waiting or there already.
     t.show('card', card('again'), {fresh: true});
     t.outbox.sweep(100, t.table.id, {});
     await t.outbox.drain();
@@ -528,7 +514,7 @@ describe('Outbox: the card and the talk (20261225’s 03)', () => {
     await t.outbox.drain();
     t.outbox.sweep(100, t.table.id, {});
     await t.outbox.drain();
-    expect(texts(t.transport, 100)).toEqual(['talk, the last line', 'the result']);
+    expect(texts(t.transport, 100)).toEqual(['talk, the last line', 'you left']);
   });
 
   it('a card retired stays where it is, with the buttons asked for, whatever comes under it', async () => {
