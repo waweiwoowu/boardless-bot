@@ -29,7 +29,8 @@ import {WordPool, type WordLlm} from '../words/pool.js';
 
 /**
  * Everything the bot runs on that is not Telegram (01 §4.1): built once from the config and shared by `index.ts`
- * (which attaches the Telegram transport and starts polling) and the tests (with the memory transport). The outbox starts detached: nothing is sent until a transport is attached.
+ * (which attaches the Telegram transport and starts polling) and the tests (with the memory transport). The outbox
+ * starts detached: nothing is sent until a transport is attached.
  *
  * `buildCore` itself prints nothing: whatever is worth logging at boot comes back as data (`store.schema`,
  * `devTools`), and the runtime's own lines go to `log`.

@@ -32,8 +32,8 @@ import {PEOPLE, world, type Person, type World} from './helpers/world.js';
 /**
  * 狼人殺 on its card through the whole core (20261225's 03 §4), over random games of six to twelve people who pick at
  * night, run for sheriff, speak, vote, open ⚡, talk, turn pages and let the time run out: whatever anybody else does while
- * a question is open, nothing moves under a finger, and no card is taller than a phone's screen. Then what the phones on one
- * table must not tell by night: who acts, who has done, and whom the game waits for.
+ * a question is open, nothing moves under a finger, and no card is taller than a phone's screen. Then what the phones
+ * on one table must not tell by night: who acts, who has done, and whom the game waits for.
  */
 
 interface Setup extends CardSetup {

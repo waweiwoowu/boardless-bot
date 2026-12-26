@@ -38,9 +38,10 @@ export interface Blocks {
 }
 
 /**
- * The one live message a person plays a game on (20261225's 03): the game's part (`GameUi.card`), whom it waits for, the deadline, the options and the last row — 👁, 📜, ⋯ — composed here for every game alike,
- * and never taller than a phone's screen. Its pages (📜, ⋯ and the questions asked there) replace the text or the
- * options in place; nothing of a game is ever asked in a message of its own.
+ * The one live message a person plays a game on (20261225's 03): the game's part (`GameUi.card`), whom it waits for,
+ * the deadline, the options and the last row — 👁, 📜, ⋯ — composed here for every game alike, and never taller than a
+ * phone's screen. Its pages (📜, ⋯ and the questions asked there) replace the text or the options in place; nothing of
+ * a game is ever asked in a message of its own.
  *
  * **Sent again or edited** (03 §3): a question that newly opens for a player comes as a new card, with a buzz — or, at an
  * online table, in place when they tapped or typed just now ({@link justHere}, Q8). Everything else edits it, silently.

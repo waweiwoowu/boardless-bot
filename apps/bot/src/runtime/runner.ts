@@ -68,8 +68,8 @@ const actorName = (actor: Actor): string =>
  * This class is the facade: the pipeline, the presses and typed moves, the host's controls and what the bot asks of a
  * game. What a chat shows is in its parts (05 §3, N4), built here around one shared context ({@link Runtime}):
  * `render.ts` (a dispatch's effects), `card.ts`, `start.ts` and `talk.ts` (the game on one card, its first page, and the
- * talk above it), `finished.ts` (a game that is over), `deadlines.ts`, `recovery.ts`, `role-image.ts`, `dev.ts` and `ai.ts` (what an AI seat
- * reads, and its moves).
+ * talk above it), `finished.ts` (a game that is over), `deadlines.ts`, `recovery.ts`, `role-image.ts`, `dev.ts` and
+ * `ai.ts` (what an AI seat reads, and its moves).
  */
 export class GameRunner {
   /**
@@ -368,7 +368,8 @@ export class GameRunner {
   }
 
   /**
-   * Typed input from a seated player (seat numbers, a vote): handled when the game reads it. False when the text isn't for the game (or the user isn't playing), so the router can try other things.
+   * Typed input from a seated player (seat numbers, a vote): handled when the game reads it. False when the text
+   * isn't for the game (or the user isn't playing), so the router can try other things.
    */
   typed(user: UserRow, text: string, lang: Lang, now: number): boolean {
     const seated = this.rt.seatOf(user);
@@ -403,9 +404,9 @@ export class GameRunner {
   }
 
   /**
-   * A typed move (or the game's refusal of the text): accepted, the card says it all; refused, why is said once, with what was typed —
-   * the bot deleted it, and it may be worth sending again — but for a refusal that is a secret: what it was about stays
-   * out of every text (誰是臥底's word).
+   * A typed move (or the game's refusal of the text): accepted, the card says it all; refused, why is said once, with
+   * what was typed — the bot deleted it, and it may be worth sending again — but for a refusal that is a secret: what
+   * it was about stays out of every text (誰是臥底's word).
    */
   private typedMove(
     user: UserRow,
@@ -696,7 +697,8 @@ export class GameRunner {
   }
 
   /**
-   * The host's 🔔 (04 §9): every awaited seat's card again, at the bottom of its chat — a new message, so it buzzes. Returns how many chats were reminded (fake players have none).
+   * The host's 🔔 (04 §9): every awaited seat's card again, at the bottom of its chat — a new message, so it buzzes.
+   * Returns how many chats were reminded (fake players have none).
    */
   remind(tableId: number): number {
     const live = this.rt.liveAt(tableId);

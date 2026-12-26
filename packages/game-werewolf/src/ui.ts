@@ -3218,9 +3218,9 @@ function stageCard(
 
 /**
  * The one message a person plays on (20261225's 03 §2): what is asked and when, who is still in, the day's latest news with
- * its last vote seat by seat, and the options. **The same for every role** (S4): at night every living player's card has the
- * same words and buttons, a dead player's step reads the same for a hunter and a villager, and ⚡ is on every living
- * player's. It never says whom the night waits for, nor what a pick does: that is behind 👁.
+ * its last vote seat by seat, and the options. **The same for every role** (S4): at night every living player's card
+ * has the same words and buttons, a dead player's step reads the same for a hunter and a villager, and ⚡ is on every
+ * living player's. It never says whom the night waits for, nor what a pick does: that is behind 👁.
  */
 function card(
   view: WerewolfView,
