@@ -48,10 +48,10 @@ async function table(opts: WorldOptions & {online?: boolean} = {}) {
  * it).
  */
 async function play(w: World, last?: (who: Person) => Promise<void>) {
-  const {id, mode} = w.tableOf(ming)!;
+  const {id} = w.tableOf(ming)!;
   const gameId = w.runner.gameOf(id)!;
   // An online start turns the seats round, in the test world.
-  const bySeat = mode === 'online' ? [...SIX].reverse() : SIX;
+  const bySeat = w.store.seats.list(id).map((s) => SIX.find((p) => p.id === s.user_id)!);
   for (let i = 0; i < 6; i++) await w.tap(speaker(w, gameId, bySeat)!, /說完了|Done|跳過|Skip/);
   const spy = dealOf(w, gameId).roles.indexOf('spy') + 1;
   for (const [i, p] of bySeat.entries()) {
@@ -190,6 +190,20 @@ describe('from the result to the next game (04 §5)', () => {
       expect(labelsOf(w, result!)).toEqual([say(p, '📜 復盤', '📜 Review')]);
       expect(now!.message.text).not.toMatch(/^🏆/);
     }
+  });
+
+  it.each([
+    ['in person: its result', false, 1],
+    ['online: its talk and its result', true, 2],
+  ] as const)('all that a finished game leaves in a chat, %s', async (_, online, each) => {
+    const {w} = await ended({online});
+    const before = SIX.map((p) => w.texts(p).length);
+    for (let i = 0; i < 3; i++) {
+      await w.tap(ming, '▶️ 再來一局');
+      await w.say(hua, '再來');
+      await play(w);
+    }
+    expect(SIX.map((p, i) => w.texts(p).length - before[i]!)).toEqual(SIX.map(() => 3 * each));
   });
 
   it('🎮, the game, ▶️ and ✅: four taps to another game', async () => {
