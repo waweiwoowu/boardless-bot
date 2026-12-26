@@ -24,8 +24,8 @@ const NAMED = 3;
 /** A record that would pass Telegram's 4,096 characters keeps its latest part. */
 const MESSAGE_MAX = 4_000;
 
-/** What a card shows in place of the game: its record (📜), the ⋯ page, or a question asked there. */
-export type CardPage = 'record' | 'more' | 'end' | 'skip' | 'leave';
+/** What a card shows in place of the game: its record (📜), the ⋯ page, or a question asked there (🚪 of a seat that left). */
+export type CardPage = 'record' | 'more' | 'end' | 'skip' | 'leave' | `out${number}`;
 
 /** The card's text in blocks, with a blank line between them. */
 interface Blocks {
@@ -266,7 +266,14 @@ export class CardView {
     a: Audience,
     copy: TableCopy,
   ): {text: string; yes: string; arg: string} | undefined {
-    switch (this.pages.get(this.key(live, a.chatId))) {
+    const page = this.pages.get(this.key(live, a.chatId));
+    if (page?.startsWith('out')) {
+      const seat = Number(page.slice('out'.length));
+      if (!a.host || !this.rt.runner.removable(ctx.table.id).includes(seat)) return undefined;
+      const text = copy.confirmRemove(copy.seat(seat, this.nameOf(ctx, seat)));
+      return {text, yes: copy.confirmRemoveButton(), arg: `outyes${seat}`};
+    }
+    switch (page) {
       case 'end':
         return {text: copy.confirmEndGame(), yes: copy.confirmEndButton(), arg: 'endyes'};
       case 'leave':
@@ -349,6 +356,8 @@ export class CardView {
     const waiting =
       this.rt.runner.awaited(live.game.id).length > 0 || Boolean(module.waitSecret?.(live.state));
     const claim = !a.host && hostIdle(ctx.hostSeenAt, this.o.scheduler.now());
+    // A seat that left, which the game lets the host take out (Q22: 狼人殺's, while it is alive).
+    const out = a.host ? this.rt.runner.removable(ctx.table.id) : [];
     return [
       ...this.rt.dev.stanceRow(live, ctx, a),
       ...(a.host && waiting
@@ -360,6 +369,13 @@ export class CardView {
           ]
         : []),
       ...(claim ? [[this.host(ctx, copy.claimButton(), 'claim')]] : []),
+      ...out.map((seat) => [
+        this.host(
+          ctx,
+          copy.removeSeatButton(copy.seat(seat, this.nameOf(ctx, seat))),
+          `out${seat}`,
+        ),
+      ]),
       [
         {
           label: copy.rulesButton(),
@@ -371,6 +387,10 @@ export class CardView {
         ...(a.host ? [this.host(ctx, copy.endGameButton(), 'end')] : []),
       ],
     ];
+  }
+
+  private nameOf(ctx: TableContext, seat: Seat): string {
+    return ctx.infos.find((i) => i.seat === seat)?.name ?? '';
   }
 
   private host(ctx: TableContext, label: string, arg: string, style?: 'danger'): UiButton {

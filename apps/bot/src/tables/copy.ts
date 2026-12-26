@@ -27,7 +27,7 @@ const clip = (value: string): string => {
  * strings (/start, /help, menus, the invite gate) stay in `copy/i18n.ts`; each game's copy is in its package.
  */
 export function tableCopy(lang: Lang) {
-  /** Where the host finds 🏁: behind a card's ⋯, or on the board. */
+  /** Where the host finds 🏁 and 🚪: behind a card's ⋯, or on the board. */
   const where = (card: boolean): [zh: string, en: string] =>
     card ? [' ⋯ 裡', 'behind ⋯'] : ['看板上', 'on the board'];
   const t = pick(lang);
@@ -340,10 +340,10 @@ export function tableCopy(lang: Lang) {
         `The host can also end the game with 🏁 ${where(card)[1]}.`,
       ),
     /** The host, when the game lets them take a seat that left out of it (Q22: Werewolf). */
-    seatLeftHostRemove: () =>
+    seatLeftHostRemove: (card = false) =>
       t(
-        '房主可以按看板上的「🚪 讓他出局」：他就算出局（身分到遊戲結束才公布），遊戲照常進行。',
-        'The host can press "🚪 Take … out" on the board: they count as out (their role told at the end), and the game goes on.',
+        `房主可以按${where(card)[0]}的「🚪 讓他出局」：他就算出局（身分到遊戲結束才公布），遊戲照常進行。`,
+        `The host can press "🚪 Take … out" ${where(card)[1]}: they count as out (their role told at the end), and the game goes on.`,
       ),
     removeSeatButton: (label: string) => t(`🚪 讓 ${label} 出局`, `🚪 Take ${label} out`),
     confirmRemove: (label: string) =>
