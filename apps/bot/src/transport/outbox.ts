@@ -61,7 +61,7 @@ type Op =
   | {type: 'delete'; chatId: number; messageId: number}
   | ShowOp
   | {type: 'retire'; chatId: number; slot: Slot; message: UiMessage | null; buttons: boolean}
-  | {type: 'remove'; chatId: number; slot: Slot}
+  | {type: 'remove'; chatId: number; slot: Slot; orElse?: UiMessage}
   | {type: 'sweep'; chatId: number; tableId: number; texts: SweepTexts};
 
 export interface OutboxOptions {
@@ -249,9 +249,12 @@ export class Outbox {
     this.enqueue({type: 'retire', chatId: slot.chatId, slot, message, buttons});
   }
 
-  /** Delete a slot's live message and retire it (the lobby card at a start, a role picture after a while). */
-  remove(slot: Slot): void {
-    this.enqueue({type: 'remove', chatId: slot.chatId, slot});
+  /**
+   * Delete a slot's live message and retire it (the lobby card at a start, a role picture after a while). One that
+   * Telegram won't delete any more (after 48 hours) is edited into `orElse`, if given, without buttons, and unpinned.
+   */
+  remove(slot: Slot, orElse?: UiMessage): void {
+    this.enqueue({type: 'remove', chatId: slot.chatId, slot, ...(orElse ? {orElse} : {})});
   }
 
   /** Retire every live message of a table in one chat (the table closed, or this seat left it), unpinning them. */
@@ -455,7 +458,7 @@ export class Outbox {
       case 'retire':
         return this.executeRetire(op.slot, op.message, op.buttons);
       case 'remove':
-        return this.executeRemove(op.slot);
+        return this.executeRemove(op.slot, op.orElse);
       case 'sweep':
         return this.executeSweep(op);
     }
@@ -609,13 +612,22 @@ export class Outbox {
     await this.retireRow(live, message && !buttons ? withoutButtons(message) : message);
   }
 
-  private async executeRemove(slot: Slot): Promise<void> {
+  private async executeRemove(slot: Slot, orElse?: UiMessage): Promise<void> {
     const live = this.opts.ui.live(slot.chatId, slot.tableId, slot.kind, slot.key ?? null);
     if (!live) return;
     this.opts.ui.retire(live.chat_id, live.message_id, this.now());
     this.shown.delete(slotKey(slot));
     if (slot.kind === 'card') this.dropCard(slot.chatId);
-    await this.quietly('delete', slot.chatId, (t) => t.delete(live.chat_id, live.message_id));
+    let kept = false;
+    await this.quietly('delete', slot.chatId, async (t) => {
+      try {
+        await t.delete(live.chat_id, live.message_id);
+      } catch (err) {
+        kept = errorKind(err) === 'failed';
+        if (!kept || !orElse) throw err;
+      }
+    });
+    if (kept && orElse) return this.retireRow(live, withoutButtons(orElse));
     if (live.pinned) this.opts.ui.setPinned(live.chat_id, live.message_id, false, this.now());
   }
 

@@ -16,7 +16,7 @@ import type {Store} from '../store/database.js';
 import type {TableRow} from '../store/tables.js';
 import {displayName, type UserRow} from '../store/users.js';
 import type {CallbackData} from '../transport/callback.js';
-import type {Outbox} from '../transport/outbox.js';
+import type {Outbox, Slot} from '../transport/outbox.js';
 import type {WordPairs} from '../words/pairs.js';
 import {Ratings} from '../words/ratings.js';
 import {GameChange} from './change.js';
@@ -995,8 +995,8 @@ export class TableService {
   }
 
   /**
-   * Close a table: its game (if one is running) ends, every seat is freed, and every chat's lobby card is closed and
-   * unpinned, with a notice. The rows stay for history.
+   * Close a table: its game (if one is running) ends, every seat is freed, and in every chat a notice takes the
+   * lobby card's place, at the bottom, with 🎲 under it. The rows stay for history.
    */
   private close(table: TableRow, reason: string): void {
     const {store} = this.o;
@@ -1027,7 +1027,10 @@ export class TableService {
           : reason === 'admin_closed'
             ? copy.tableClosedByAdmin(table.code)
             : copy.tableClosed(table.code);
-      this.o.outbox.sweep(a.chatId, table.id, {lobby: {text: notice}});
+      // The card goes instead of saying the same as the notice; one too old to delete says it too.
+      const lobby: Slot = {chatId: a.chatId, tableId: table.id, kind: 'lobby'};
+      this.o.outbox.remove(lobby, {text: notice});
+      this.o.outbox.sweep(a.chatId, table.id, {});
       this.o.outbox.send(a.chatId, {
         text: notice,
         silent: true,

@@ -3,7 +3,7 @@ import {toyGame} from '@boardless/engine/toy';
 import {spyGame} from '@boardless/game-spy';
 import {describe, expect, it} from 'vitest';
 import {tableCopy} from '../src/tables/copy.js';
-import {startButtons} from '../src/tables/entry.js';
+import {newTableButtons, startButtons} from '../src/tables/entry.js';
 import {seatLines} from '../src/tables/layout.js';
 import {carrySettings} from '../src/tables/service.js';
 import {decodeCallback} from '../src/transport/callback.js';
@@ -453,7 +453,7 @@ describe('host powers', () => {
     expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label)).toContain('🚪 離開');
   });
 
-  it('closes the table after a confirmation: every seat freed, cards closed and unpinned', async () => {
+  it('closes the table after a confirmation: every seat freed, the cards gone, one notice each', async () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua]);
     const t = w.tableOf(ming)!;
@@ -475,7 +475,10 @@ describe('host powers', () => {
     for (const p of [ming, hua]) {
       expect(w.tableOf(p)).toBeUndefined();
       expect(w.pinned(p)).toEqual([]);
+      // Said once: the lobby card goes, the notice comes with the way to a new table.
       expect(w.last(p)).toBe('🏁 牌桌 4821 已結束，謝謝遊玩！');
+      expect(w.texts(p).filter((text) => text.includes('4821'))).toHaveLength(1);
+      expect(w.transport.last(p.id)?.message.buttons).toEqual(newTableButtons('zh'));
     }
     expect(w.store.audit.recent()[0]).toMatchObject({
       action: 'table_closed',
@@ -541,6 +544,24 @@ describe('starting a game', () => {
 });
 
 describe('the idle sweep', () => {
+  it('leaves a lobby card too old to delete without its buttons and its pin', async () => {
+    const w = world({codes: ['4821'], config: {tableIdleCloseMinutes: 120}});
+    await lobby(w, [ming, hua]);
+    const card = w.transport.get(
+      hua.id,
+      w.store.ui.live(hua.id, w.tableOf(hua)!.id, 'lobby')!.message_id,
+    )!;
+    // Telegram deletes nothing older than 48 hours: the bot was down over a weekend.
+    w.transport.fail = (call) => (call.method === 'delete' ? 'failed' : undefined);
+    w.scheduler.advance(72 * 3_600_000);
+    w.tables.sweep();
+    await w.settle();
+    expect(card.message.text).toBe('⌛ 牌桌 4821 閒置太久，已自動結束。');
+    expect(w.buttonsOf(card)).toEqual([]);
+    expect(w.pinned(hua)).toEqual([]);
+    expect(w.transport.last(hua.id)?.message.buttons).toEqual(newTableButtons('zh'));
+  });
+
   it('closes a lobby idle for TABLE_IDLE_CLOSE_MINUTES, with a notice', async () => {
     const w = world({codes: ['4821'], config: {tableIdleCloseMinutes: 120}});
     await lobby(w, [ming, hua]);
