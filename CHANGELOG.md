@@ -75,6 +75,12 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
   the test bot. The git guard lets `staging-up.bat` and `docker-compose.staging.yml` pass; prod, and staging's database,
   stay the owner's ([docs/development.md](docs/development.md#the-git-guard)).
 
+### Fixed
+
+- **No edit goes to Telegram that changes nothing** (`docs/chat-ux-release`). When two changes to a card came close together, the
+  second could repeat what the first had just shown, and Telegram answered with an error. No player saw it; it cost a call and
+  showed up in `/health`.
+
 ## [0.2.0] - 2026-12-25
 
 **AI players at an online table, one for each game.** A host seats them from 🤖 AI 玩家; they run in a service of their

@@ -486,23 +486,10 @@ export class Outbox {
     const {chatId} = slot;
     const live = this.opts.ui.live(chatId, slot.tableId, slot.kind, null);
     if (live && !opts.fresh && !this.buried.has(chatId)) {
-      try {
-        await this.call((t) => {
-          this.paced(chatId);
-          return t.edit(chatId, live.message_id, message);
-        });
-        this.opts.ui.update(chatId, live.message_id, opts.track, this.now());
-        this.shown.set(slotKey(slot), face(message));
+      const gone = await this.editLive(slot, live, message, opts.track);
+      if (!gone) {
         this.cards.set(chatId, op);
         return;
-      } catch (err) {
-        const kind = errorKind(err);
-        if (kind === 'not_modified') {
-          this.cards.set(chatId, op);
-          return;
-        }
-        if (kind !== 'not_found') throw err;
-        this.opts.ui.retire(chatId, live.message_id, this.now());
       }
     } else if (live) {
       await this.deleteCard(live, message);
@@ -542,25 +529,45 @@ export class Outbox {
     const {slot, message, opts} = op;
     const live = this.opts.ui.live(slot.chatId, slot.tableId, slot.kind, slot.key ?? null);
     if (live && !opts.fresh) {
+      const gone = await this.editLive(slot, live, message, opts.track);
+      // Deleted by the user, or too old: a fresh one takes its place.
+      if (gone) await this.sendFresh(op, undefined);
+      return;
+    }
+    await this.sendFresh(op, live);
+  }
+
+  /**
+   * A slot's live message edited in place. What it shows is compared again, now that the edit is due: content that was
+   * asked for while another call was under way may be there already, and on Telegram Web an edit can swallow a tap. True:
+   * the message is gone, and its row retired.
+   */
+  private async editLive(
+    slot: Slot,
+    live: UiMessageRow,
+    message: UiMessage,
+    track: Track,
+  ): Promise<boolean> {
+    const {chatId} = slot;
+    const key = slotKey(slot);
+    if (this.shown.get(key) !== face(message)) {
       try {
         await this.call((t) => {
-          if (slot.kind === 'talk') this.paced(slot.chatId);
-          return t.edit(slot.chatId, live.message_id, message);
+          if (slot.kind === 'card' || slot.kind === 'talk') this.paced(chatId);
+          return t.edit(chatId, live.message_id, message);
         });
       } catch (err) {
         const kind = errorKind(err);
         if (kind === 'not_found') {
-          // The message is gone (deleted by the user, or too old): a fresh one takes its place.
-          this.opts.ui.retire(live.chat_id, live.message_id, this.now());
-          return this.sendFresh(op, undefined);
+          this.opts.ui.retire(chatId, live.message_id, this.now());
+          return true;
         }
         if (kind !== 'not_modified') throw err;
       }
-      this.opts.ui.update(live.chat_id, live.message_id, opts.track, this.now());
-      this.shown.set(slotKey(slot), face(message));
-      return;
+      this.shown.set(key, face(message));
     }
-    await this.sendFresh(op, live);
+    this.opts.ui.update(chatId, live.message_id, track, this.now());
+    return false;
   }
 
   private async sendFresh(op: ShowOp, previous: UiMessageRow | undefined): Promise<void> {
