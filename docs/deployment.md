@@ -130,6 +130,9 @@ first LLM player in prod, 2026-12-23) is `0.2.0-d5187cb`, named `boardless-bot:0
 **`v0.2.0-alpha.5`** (阿瓦隆's first LLM player in prod, 2026-12-24) is `0.2.0-72ab473`, named
 `boardless-bot:0.2.0-alpha.5` and `boardless-ai:0.2.0-alpha.5` before its deploy. **`v0.2.0`** (AI players in
 all three games, 2026-12-25) is `0.2.0-8064263`, named `boardless-bot:0.2.0` and `boardless-ai:0.2.0` before its deploy.
+**`v0.3.0-alpha.2`** (誰是臥底 on one card, 2026-12-25) is `0.3.0-8840175`, and **`v0.3.0-alpha.3`** (all three games on it,
+2026-12-26; the tag is on `3701fe5`, a merge that adds the git guard and docs only) is `0.3.0-9073997`, both images of each
+named by its tag.
 Releases are tagged with `git tag -a` (alpha.1–6 are lightweight tags; re-creating them would rewrite pushed tags).
 
 ## Check it

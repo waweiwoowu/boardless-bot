@@ -514,6 +514,16 @@ An easier chat, asked for by the owner the day `v0.2.0` came out
 - **`v0.3.0-alpha.3`** (2026-12-26, on `3701fe5`): U4 to U6, a pre-release on GitHub and in production the same day.
 - **U7, the guides** (`docs/chat-ux-release`): the players' page written anew, every other guide brought to the new screens, and
   one fault from the owner's games fixed, an edit that changed nothing. The evening with friends is still to come.
+- **What the owner ran into while playing** (PRs #107 to #111, 2026-12-26), on the test bot at online tables: a closed table, and a
+  player who left or was removed, were told twice; the talk now has a heading for each phase and a line for a player who said
+  nothing in their turn; the card says which seat is yours.
+
+## `v0.3.0` (2026-12-26)
+
+**`v0.3.0` is prepared** (2026-12-26): a game is one message, always the last one in the chat, in all three games, rolling up
+`-alpha.1` … `-alpha.3` ([release notes](release-notes/v0.3.0.md)). Its release pull request is docs only: every `package.json`
+already read `0.3.0`. The plan put an evening with friends before it; the owner asked for the release first. **Still open:** that
+evening, in person and online, with an Android phone; and what `v0.2.0` left (above).
 
 ## The test count
 
@@ -553,4 +563,5 @@ files, `transport` 14, `bot` one); **1,487** in 92 with its bigger buttons (`wid
 (0.3.0's U4: game-avalon's `card` 20 and the bot's `board` 14 and `avalon-card` 7 in three new files, `card` one; `avalon` one fewer); **1,563** in 97 with
 狼人殺's (0.3.0's U5: game-werewolf's `card` 24 and the bot's `werewolf-card` 10 in two new files, `avalon-card` one); **1,601** in 97 with
 the start and the end on the card (0.3.0's U6: the bot's `result` 32 in a new file, `menus` 12, each game's `card` 3, `runtime` and
-the engine's `toy` one each; its `board` 14 gone, and `avalon` 3 fewer); **1,602** with U7's fix (`transport` one).
+the engine's `toy` one each; its `board` 14 gone, and `avalon` 3 fewer); **1,602** with U7's fix (`transport` one); **1,612** as released in `v0.3.0`, with the
+owner's five fixes.
