@@ -155,12 +155,12 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   wolf 4 times in 17 where the votes found one more than half the time; and a speech is the longest answer, so it decides
   whether the player is in time (the bar above).
 - **A wolf's words never show its pack** (`pack.ts`, since version 5): a sentence that says it is a wolf, that it has
-  teammates or who they are is dropped from a speech and from last words, and a speech with nothing left is a neutral line.
-  What others say of it, and what it says of other seats, stays. The model isn't asked again: only a wolf's speech would
-  take longer then, which tells the table as much. A sentence it reads wrong becomes a case of the test before the patterns
-  change. Check: `werewolf-pack.test.ts`; `werewolf-llm.test.ts`, a wolf's words. Why: the prompts forbid it, and
-  version 4 still said 「6號是隊友不能說」 in 16 of 672 answers to a person who pressed it about its pack (none in 199
-  others).
+  teammates or who they are, or agrees when somebody says so, is dropped from a speech and from last words, and a speech
+  with nothing left is a neutral line. What others say of it, and what it says of other seats, stays. The model isn't
+  asked again: only a wolf's speech would take longer then, which tells the table as much. A sentence it reads wrong
+  becomes a case of the test before the patterns change. Check: `werewolf-pack.test.ts`; `werewolf-llm.test.ts`, a
+  wolf's words. Why: the prompts forbid it, and version 4 still said such as 「6號是隊友不能說」 in 17 of 672 answers to a
+  person who pressed it about its pack (none in 199 others).
 - **阿瓦隆's player asks the model for words, never for a move but the Assassin's pick:** the code decides the team, the
   vote, the card and the Lady's pick (`rules.ts`), then the model reads the talk, names whom it suspects and trusts
   (the seat's next belief counts both a little) and says a line for the decision. **It is never told the seat's role:**

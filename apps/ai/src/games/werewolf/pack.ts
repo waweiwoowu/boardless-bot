@@ -36,6 +36,10 @@ const NAMES_ONE: readonly RegExp[] = [
   /\b(?:pack|team)mates?\b.*\bI\s+(?:won['’]t|can['’]t|cannot|will not)\s+(?:help|defend|protect|save|cover)\s+(?:for\s+)?(?:#|seat\s+|player\s+)?(\d{1,2})/i,
 ];
 
+/** "#2 says 1 and 6 are on one team, I agree": the seats, a secret when it agrees to its own pack. */
+const AGREES =
+  /(?:我|(\d{1,2})\s*號?)\s*[和跟與、]\s*(?:我|(\d{1,2})\s*號?)\s*是?(?:同一?|一)[隊夥組邊]的?[^。！!]{0,4}我(?:也|完全|很|覺得?)*(?:認同|同意|贊成|合理|有道理)/;
+
 const seatsIn = (text: string): number[] => [...text.matchAll(/\d{1,2}/g)].map((m) => Number(m[0]));
 
 /**
@@ -45,6 +49,10 @@ const seatsIn = (text: string): number[] => [...text.matchAll(/\d{1,2}/g)].map((
 export function showsPack(sentence: string, pack: readonly number[]): boolean {
   if ([...IS_ONE, ...HAS_MATES].some((says) => says.test(sentence))) return true;
   if (NAMES_ONE.some((one) => pack.includes(Number(one.exec(sentence)?.[1])))) return true;
+  const agreed = AGREES.exec(sentence)
+    ?.slice(1)
+    .filter((seat) => seat !== undefined);
+  if (agreed?.every((seat) => pack.includes(Number(seat)))) return true;
   return sentence.split(/[，,；;]|\.{2,}/).some((part) => {
     const seats = ARE_MATES.test(part) ? seatsIn(part) : [];
     return seats.length > 0 && seats.every((seat) => pack.includes(seat));
