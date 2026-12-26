@@ -334,7 +334,7 @@ export class BoardlessApp {
 
   /**
    * Store the choice (`users.lang`, which wins over the client's language; null follows it again), confirm in the
-   * new language, and redraw the user's table — the lobby card, or the board and open prompts — in it.
+   * new language, and redraw the user's table — the lobby card, or the game's — in it.
    */
   private setLanguage(caller: Caller, choice: 'zh' | 'en' | 'auto'): void {
     const {store, config} = this.o;

@@ -36,8 +36,7 @@ interface Blocks {
 }
 
 /**
- * The one live message a person plays a game on (20261225's 03), for a game that draws one (`GameUi.card`): the game's
- * part, whom it waits for, the deadline, the options and the last row — 👁, 📜, ⋯ — composed here for every game alike,
+ * The one live message a person plays a game on (20261225's 03): the game's part (`GameUi.card`), whom it waits for, the deadline, the options and the last row — 👁, 📜, ⋯ — composed here for every game alike,
  * and never taller than a phone's screen. Its pages (📜, ⋯ and the questions asked there) replace the text or the
  * options in place; nothing of a game is ever asked in a message of its own.
  *
@@ -56,16 +55,10 @@ export class CardView {
   /** The page each chat has open, by `gameId:chatId` (in memory: a restart shows the game). */
   private readonly pages = new Map<string, CardPage>();
 
-  /** Whether this game is played on a card. */
-  on(live: LiveGame): boolean {
-    return live.def.ui.card !== undefined;
-  }
-
   // --- when ------------------------------------------------------------------------------------------------------
 
-  /** A chat's game begins (after its role card): what an earlier game left pinned goes, then the talk and the card. */
+  /** A chat's game begins (after its role card): the talk, what was announced meanwhile, and the card. */
   begin(live: LiveGame, ctx: TableContext, a: Audience, notes: readonly UiMessage[] = []): void {
-    this.o.outbox.retire(this.rt.slot(ctx, a, 'board'), null);
     this.rt.talk.open(live, ctx, a);
     for (const message of notes) this.o.outbox.send(a.chatId, message);
     this.show(live, ctx, a, {again: true, buzz: this.asks(live, ctx, a, live.state).size > 0});
@@ -125,24 +118,27 @@ export class CardView {
     if (row && row.game_id === live.game.id && row.seat_no === a.seat) {
       return this.show(live, ctx, a, {recovered});
     }
-    this.o.outbox.retire(this.rt.slot(ctx, a, 'board'), null);
-    for (const r of this.o.store.ui.liveOfTable(ctx.table.id, a.chatId)) {
-      if (r.kind === 'prompt') {
-        this.o.outbox.remove(this.rt.slot(ctx, a, 'prompt', r.prompt_key ?? ''));
-      }
-    }
-    this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
+    this.closeOlder(ctx, a);
     const buzz = this.asks(live, ctx, a, live.state).size > 0 && !this.alike(live, ctx);
     this.show(live, ctx, a, {again: true, buzz, recovered});
   }
 
+  /** What a build without cards left in a chat: its prompts are deleted, its board and sections stay as text. */
+  closeOlder(ctx: TableContext, a: Audience): void {
+    for (const row of this.o.store.ui.liveOfTable(ctx.table.id, a.chatId)) {
+      const slot = this.rt.slot(ctx, a, row.kind, row.prompt_key ?? undefined);
+      if (row.kind === 'prompt') this.o.outbox.remove(slot);
+      else if (row.kind === 'board' || row.kind === 'section') this.o.outbox.retire(slot, null);
+    }
+  }
+
   /**
-   * A page of the card opens (📜, ⋯, a question), or with null the game is back. False when the chat has no card: a game
-   * without one, or a chat still on its role card.
+   * A page of the card opens (📜, ⋯, a question), or with null the game is back. False when the chat has no card: no
+   * game, or a chat still on its role card.
    */
   turn(tableId: number, chatId: number, page: CardPage | null): boolean {
     const live = this.rt.liveAt(tableId);
-    if (!live || !this.on(live)) return false;
+    if (!live) return false;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
     if (!a || this.rt.intro.held(live, a)) return false;
@@ -202,7 +198,7 @@ export class CardView {
   /** The game's part of a seat's card, from its view and prompts alone (S1). */
   gameCard(live: LiveGame, ctx: TableContext, a: Audience): GameCard {
     const {module, ui} = live.def;
-    return ui.card!(
+    return ui.card(
       module.view(live.state, {seat: a.seat}),
       module.prompts(live.state, a.seat),
       this.rt.rc(ctx, a),
@@ -349,7 +345,8 @@ export class CardView {
 
   /**
    * ⋯: what is used once a game. 🚪 and 🏁 stand where their question has 取消, so a double tap never answers it.
-   * The host's 🔔 and ⏭️ stay all phase while whom the game waits for is a secret (the board's rule, F2).
+   * The host's 🔔 and ⏭️ stay all phase while whom the game waits for is a secret: their coming and going would tell the
+   * host who still has a move to make (the review before P6, F2).
    */
   private moreRows(live: LiveGame, ctx: TableContext, a: Audience, copy: TableCopy): UiButton[][] {
     const {module} = live.def;

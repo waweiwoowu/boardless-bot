@@ -86,7 +86,7 @@ export interface Prompt<A> {
   key: string;
   ns: string;
   options: ReadonlyArray<PromptOption<A>>;
-  /** What the UI needs to draw the prompt, and its retired form later: the round it belongs to, … */
+  /** What the UI needs to draw the prompt: the round it belongs to, … */
   context?: Readonly<Record<string, string | number>>;
 }
 
@@ -405,38 +405,31 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
 
 /**
  * A game's UI half (03 §3): views in, transport-neutral messages out. It never sees the state or an event — only
- * views — so it can't leak what a seat may not know (S1, S3).
+ * views — so it can't leak what a seat may not know (S1, S3). A person plays on the `card`; the `board`, the `prompt`s, the
+ * `sections` and the `roleCard` are what an AI seat reads.
  */
 export interface GameUi<View, Action, Settings = unknown> {
   /** `阿瓦隆` / `Avalon`. */
   name(lang: Lang): string;
   /** The emoji in titles: 🏰, 🐺, 🕵️ (🧪 for the toy game). */
   readonly icon: string;
-  /** The pinned board for one seat (or the public one): silent, edited in place. */
+  /** The whole table for one seat (or the public one), for an AI seat. */
   board(view: View, ctx: RenderContext): UiMessage;
-  /** A live prompt: text and buttons (`{option: arg}`). */
+  /**
+   * An open prompt in words, with its buttons (`{option: arg}`), for an AI seat. `silent`: it is a part already done, or
+   * waits on nobody, so a person's card that opens it doesn't buzz either.
+   */
   prompt(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage;
   /**
    * The one live message a person plays the game on (20261225's 03): what is asked, the table as this question needs it,
-   * the options of the seat's `prompts`. The runtime adds the deadline and the last row (👁, 📜, ⋯), keeps it the last
-   * message of the chat, and shows no board, no sections and no prompts beside it: those are then drawn for AI seats
-   * only. Absent: the game is drawn as a board, sections and prompts. Drawn from the view alone, in the same words for
-   * every role. While a question is open and the reader does nothing, its lines, its rows and its longest line stay as
-   * they are.
+   * the options of the seat's `prompts`. The runtime adds the deadline and the last row (👁, 📜, ⋯) and keeps it the last
+   * message of the chat. Drawn from the view alone, in the same words for every role. While a question is open and the
+   * reader does nothing, its lines, its rows and its longest line stay as they are.
    */
-  card?(view: View, prompts: readonly Prompt<Action>[], ctx: RenderContext): GameCard;
+  card(view: View, prompts: readonly Prompt<Action>[], ctx: RenderContext): GameCard;
   /**
-   * A prompt once it closed, edited in place without buttons ("🗳️ 你投了：✅ 贊成"); null deletes it instead, when the
-   * game's sections already show the outcome (Avalon). Default: its text, marked ⌛.
-   */
-  retired?(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage | null;
-  /**
-   * The game's status sections under the board (Avalon's last vote): one message per `key` per chat,
-   * **edited in place** as the game moves instead of a new message per result, and drawn from the seat's view like
-   * the board, so the runtime can redraw them (a restart, `/lang`, `/table`). `null`: nothing to show yet. Silent,
-   * without buttons, and public like the board (S4). They stay as they are when the game ends. **The order is the
-   * chat's, top to bottom**: when a section first appears, the ones after it are sent again below it — put the one
-   * that changes most often last.
+   * What an AI seat reads under the board (Avalon's last vote), from its view; `null`: nothing to show yet. Public like the
+   * board (S4).
    */
   sections?(view: View, ctx: RenderContext): Section[];
   /**
@@ -560,16 +553,10 @@ export interface GameCard {
   out?: true;
 }
 
-/** One status section: its key (one message per key per chat) and what it shows now. */
+/** One status section: its key and what it shows now. */
 export interface Section {
   key: string;
   message: UiMessage | null;
-  /**
-   * News everyone should see (P5's live check: a shot, a duel, a self-destruct edited into a section far up the chat
-   * went unnoticed): when it differs from the section's `bump` in the seat's previous view, the section is sent again
-   * at the bottom of the chat — the old one deleted, still silent — instead of edited in place. The chat doesn't grow.
-   */
-  bump?: string;
 }
 
 /** A role not built yet, or a picture that isn't a role: its id — its folder's name under `ART_DIR` — and its names. */

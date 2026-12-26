@@ -133,7 +133,7 @@ export class Recovery {
       this.o.log(`[game] erased what ${cleaned} game(s) ended early still held (D10)`);
   }
 
-  /** A game recovery can't load: ended in the database, its prompts closed, its players told. */
+  /** A game recovery can't load: ended in the database, its card gone, its players told. */
   private endUnloaded(game: GameRow, reason: string, now: number): void {
     const {store} = this.o;
     store.transaction(() => {
@@ -146,15 +146,8 @@ export class Recovery {
     const ctx = tableContext(store, game.table_id, this.o.defaultLang);
     for (const a of ctx.audience) {
       const copy = tableCopy(a.lang);
-      for (const row of store.ui.liveOfTable(game.table_id, a.chatId)) {
-        if (row.kind === 'prompt') {
-          this.o.outbox.retire(this.rt.slot(ctx, a, 'prompt', row.prompt_key ?? ''), {
-            text: copy.promptClosed(),
-          });
-        }
-      }
+      this.rt.card.closeOlder(ctx, a);
       this.rt.card.end(ctx, a);
-      this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
       this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
     }
     this.o.log(`[game] ${ctx.table.code} g${game.id} ended at boot: ${reason}`);

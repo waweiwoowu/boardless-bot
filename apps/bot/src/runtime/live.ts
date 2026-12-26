@@ -79,11 +79,11 @@ export interface RunnerOptions {
   /** A chat's outro is over: the table service shows it the post-game card. */
   onOutroDone?: (tableId: number, chatId: number) => void;
   /**
-   * The owner's chat when the dev tools are on (never in prod): their board carries the 矛盾 buttons while their seat
-   * has one set (16), and — with {@link devSight} — the fake players' roles.
+   * The owner's chat when the dev tools are on (never in prod): their card's ⋯ carries the 矛盾 buttons while their
+   * seat has one set (16), and — with {@link devSight} — the fake players' roles.
    */
   devOwner?: number;
-  /** Whether the owner's 🔮 透視 is on (16, dev only): their board lists the fake players' roles. */
+  /** Whether the owner's 🔮 透視 is on (16, dev only): their card's ⋯ lists the fake players' roles. */
   devSight?: () => boolean;
   /**
    * The content a game's deal may need, by kind (P6: `wordPair`, 誰是臥底's word pair): asked in the runner's `start`

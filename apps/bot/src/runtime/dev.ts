@@ -33,7 +33,7 @@ export class DevView {
   }
 
   /**
-   * The owner's 矛盾 (16), on their own board once their seat has one set (from the deal, `/dev shield` or
+   * The owner's 矛盾 (16), behind their own card's ⋯ once their seat has one set (from the deal, `/dev shield` or
    * `/dev spear`): 🔱 矛, 🛡️ 盾 and 關, ✓ on the one on now; a tap sets it. Answered by state (the step is the game's
    * first), like 👁.
    */
@@ -51,9 +51,9 @@ export class DevView {
   }
 
   /**
-   * 🔮 透視 (16, dev only): with the owner's on, their board ends with the fake players' roles — a line per role, in the
+   * 🔮 透視 (16, dev only): with the owner's on, their card's ⋯ ends with the fake players' roles — a line per role, in the
    * order the seats hold them, 💀 on a seat out of the game. Never a person's seat (a friend in a two-account check),
-   * never the owner's own; nothing once the game is over (the board shows every role then).
+   * never the owner's own; nothing once the game is over (every role is out then).
    */
   sightLines(live: LiveGame, ctx: TableContext, a: Audience): string {
     if (this.o.devOwner === undefined || a.chatId !== this.o.devOwner) return '';

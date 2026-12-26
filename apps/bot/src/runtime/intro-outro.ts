@@ -7,9 +7,9 @@ import {renderContext, tableContext, type Audience, type TableContext} from './c
 import type {LiveGame, RunnerOptions, Runtime} from './live.js';
 
 /**
- * A new game opens with each chat's role card alone, with ▶️ 看好了，繼續: the board, the sections and the prompts
- * come when the player presses it, or after this long — so nobody's role scrolls away under the rest (the owner's
- * live run, 2026-10-03). The first stage's clock starts when the intro ends.
+ * A new game opens with each chat's role card alone, with ▶️ 看好了，繼續: the game's card comes when the player
+ * presses it, or after this long — so nobody's role scrolls away under the rest (the owner's live run, 2026-10-03). The
+ * first stage's clock starts when the intro ends.
  */
 export const INTRO_MS = 20_000;
 
@@ -72,8 +72,8 @@ export class IntroOutro {
   }
 
   /**
-   * The intro ends for one chat (▶️, the timer, 🔔, `/table`…): its role card loses ▶️, then the board (pinned), the
-   * sections, what was announced meanwhile and the prompts arrive, drawn from the state as it is now.
+   * The intro ends for one chat (▶️, the timer, 🔔, `/table`…): its role card loses ▶️, then what was announced
+   * meanwhile and the card arrive, drawn from the state as it is now.
    */
   release(live: LiveGame, chatId: number): void {
     const intro = this.intros.get(live.game.id);
@@ -92,9 +92,7 @@ export class IntroOutro {
         track: this.rt.track(live, a, ctx.table.step),
       });
     }
-    if (this.rt.card.on(live)) return this.rt.card.begin(live, ctx, a, notes);
-    // The last game's final board stays in the chat, unpinned, as at any start.
-    this.rt.render.lineUp(live, ctx, a, {previous: 'keep', notes});
+    this.rt.card.begin(live, ctx, a, notes);
   }
 
   /** The intro's time is up: every chat still on its role card gets the rest. */
@@ -105,7 +103,7 @@ export class IntroOutro {
     for (const chatId of [...intro.chats]) this.release(live, chatId);
   }
 
-  /** The game was ended early during its intro: the held cards lose ▶️, no board follows. Returns the chats held. */
+  /** The game was ended early during its intro: the held cards lose ▶️, no card follows. Returns the chats held. */
   closeIntro(live: LiveGame): Set<number> {
     const intro = this.intros.get(live.game.id);
     if (!intro) return new Set();
@@ -201,7 +199,7 @@ export class IntroOutro {
 
   /**
    * The review's last message as this chat has it: the review with 📜 本局紀錄, or the record with ⬅️ 回到復盤 (Q28: the
-   * button instead of `/history`, toggled in place like the sections' 📜) — and, while the outro is on it, the hint and
+   * button instead of `/history`, toggled in place) — and, while the outro is on it, the hint and
    * ▶️ 繼續 (the friends' notes). Without a record (no `GameUi.history`), the review with ▶️ only.
    */
   private drawReview(tableId: number, chatId: number, last: UiMessage, fresh: boolean): void {
@@ -351,7 +349,7 @@ export class IntroOutro {
     });
   }
 
-  /** What was announced to a chat still on its role card: it comes after the board, when its intro ends. */
+  /** What was announced to a chat still on its role card: it comes above the card, when its intro ends. */
   note(gameId: number, chatId: number, notes: readonly UiMessage[]): void {
     const intro = this.intros.get(gameId)!;
     intro.notes.set(chatId, [...(intro.notes.get(chatId) ?? []), ...notes]);

@@ -25,45 +25,34 @@ async function started(opts: Parameters<typeof world>[0] = {}) {
 }
 
 describe('a game, end to end (the toy game)', () => {
-  it('gives every chat its role card, a pinned board and its prompt, in that order', async () => {
+  it('gives every chat its role card, then its game on one card', async () => {
     const {w} = await started();
     const texts = w.texts(hua);
-    expect(texts).toHaveLength(4);
+    expect(texts).toHaveLength(3);
     expect(texts[0]).toBe(tableCopy('zh').gameStarted());
-    expect(texts[0]).toContain('/table');
     expect(texts[1]).toMatch(/^🎭 你的身分（點一下顯示）：\n(先知|村民)/);
     expect(texts[2]).toBe(
-      [
-        '🧪 多數決（測試）｜桌號 4821',
-        '第 1/3 輪・🗳️ 投票中 0/3',
-        '1 號 小明 🏠　0 分 ⏳',
-        '2 號 阿華（你）　0 分 ⏳',
-        '3 號 小王　0 分 ⏳',
-        '幸運數字：？',
-      ].join('\n'),
+      ['選 1 或 2｜第 1 輪', '', '1 小明 0', '2 你 0', '3 小王 0', '', '等 1、2、3 號'].join('\n'),
     );
-    // The board is public: the oracle's shows the same "？" (S4); the number is on the spoilered role card.
-    for (const p of [ming, hua, wang]) expect(w.pinned(p)[0]).toMatch(/\n幸運數字：？$/);
-    expect(texts[3]).toMatch(/^🗳️ 第 1\/3 輪：選 1 或 2/);
-    const [lobbyCard, role, board, prompt] = w.transport.messages(hua.id);
+    const [lobbyCard, role, card] = w.transport.messages(hua.id);
     expect(lobbyCard!.message.buttons).toBeUndefined();
     expect(role).toMatchObject({message: {protect: true, silent: true}});
     expect(role!.message.spoilers).toHaveLength(1);
-    expect(board).toMatchObject({pinned: true, message: {silent: true}});
-    expect(prompt!.message.silent).toBeUndefined(); // your turn: it buzzes
-    // The host's board also carries 🔔 for whoever the game waits for (no ⏭️: the toy game has no defaults) and 🏁.
-    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!).map((b) => b.label)).toEqual([
-      '🔔 提醒',
-      '🏁 結束本局',
-    ]);
-    expect(w.buttonsOf(board!)).toEqual([]);
+    expect(card!.message.silent).toBeUndefined(); // your turn: it buzzes
+    expect(w.pinned(hua)).toEqual([]);
+    // What the host has over a slow table is behind ⋯: 🔔 (no ⏭️: the toy game has no defaults) and 🏁.
+    await w.tap(ming, '⋯');
+    const more = w.buttonsOf(w.transport.last(ming.id)!).map((b) => b.label);
+    expect(more).toContain('🔔 提醒');
+    expect(more).toContain('🏁 結束本局');
+    expect(more).not.toContain('⏭️ 跳過等待');
   });
 
-  it('a pick edits the prompt and the boards quietly; the last one reveals and opens round 2', async () => {
+  it('a pick edits the cards quietly; the last one reveals and opens round 2', async () => {
     const {w, table} = await started();
     const before = w.transport.calls.length;
-    expect(await w.tap(ming, '1')).toEqual({text: '✅ 已投票'});
-    // Edits only: ming's prompt shows the pick, every board shows ✅ for seat 1.
+    expect(await w.tap(ming, '1 號球')).toEqual({text: '✅ 已投票'});
+    // Edits only: ming's card shows the pick, every card whom the game still waits for.
     expect(w.transport.calls.slice(before).map((c) => [c.method, c.chatId])).toEqual(
       expect.arrayContaining([
         ['edit', ming.id],
@@ -72,10 +61,10 @@ describe('a game, end to end (the toy game)', () => {
       ]),
     );
     expect(w.transport.calls.slice(before).every((c) => c.method === 'edit')).toBe(true);
-    expect(w.last(ming)).toContain('你目前選：1（大家投完前都可以改）');
-    expect(w.pinned(hua)[0]).toContain('1 號 小明 🏠　0 分 ✅');
+    expect(w.find(ming, '✓ 1 號球').message).toBe(w.transport.last(ming.id));
+    expect(w.last(hua)).toMatch(/\n等 2、3 號$/);
     const step = w.tableOf(ming)!.step;
-    await w.tap(hua, '2');
+    await w.tap(hua, '2 號球');
     expect(w.tableOf(ming)!.step).toBe(step); // the same phase: nobody's buttons went stale
     await w.say(wang, '1');
     expect(w.tableOf(ming)!.step).toBe(step + 1);
@@ -83,36 +72,32 @@ describe('a game, end to end (the toy game)', () => {
     expect(tail[0]).toBe(
       '🗳️ 第 1 輪結果：1 勝出（2 對 1）\n投 1：1 號 小明、3 號 小王\n投 2：2 號 阿華',
     );
-    expect(tail[1]).toMatch(/^🗳️ 第 2\/3 輪：選 1 或 2/);
-    // The round-1 prompt was edited into what this seat did.
-    expect(w.texts(hua)).toContain('🗳️ 第 1 輪：你投了 2');
-    expect(w.texts(ming)).toContain('🗳️ 第 1 輪：你投了 1（+1 分 ✅）');
+    expect(tail[1]).toMatch(/^選 1 或 2｜第 2 輪\n\n1 小明 1\n2 你 0\n3 小王 1\n/);
     expect(
       w.store.ui
         .liveOfTable(table.id, hua.id)
         .map((r) => r.kind)
         .sort(),
-    ).toEqual(['board', 'prompt', 'role']);
+    ).toEqual(['card', 'role']);
   });
 
-  it('reads typed input: 1 or 2 votes, with a quiet ack; other text brings the board and the prompt back', async () => {
+  it('reads typed input: 1 or 2 votes, which the card shows; other text brings the card back', async () => {
     const {w} = await started();
+    const sent = w.texts(hua).length;
     await w.say(hua, '２');
-    // The quiet ack says how to line the chat up again: the reply lands below the board's messages.
-    expect(w.transport.last(hua.id)?.message).toEqual({
-      text: `✅ 已投票\n${tableCopy('zh').tableHint()}`,
-      silent: true,
-    });
+    expect(w.texts(hua)).toHaveLength(sent);
+    expect(w.find(hua, '✓ 2 號球').message).toBe(w.transport.last(hua.id));
     await w.say(hua, 'hello');
-    expect(w.last(hua)).toMatch(/^🗳️ 第 1\/3 輪：選 1 或 2\n/);
+    expect(w.last(hua)).toMatch(/^選 1 或 2｜第 1 輪\n/);
+    expect(w.texts(hua)).toHaveLength(sent);
   });
 
   it('refuses a stale press: an old step, another table, an option not offered, someone not playing', async () => {
     const {w} = await started();
-    const old = w.find(hua, '1').data;
-    for (const p of [ming, hua, wang]) await w.tap(p, '1');
+    const old = w.find(hua, '1 號球').data;
+    for (const p of [ming, hua, wang]) await w.tap(p, '1 號球');
     expect(await w.pressData(hua, old)).toEqual({text: '這個按鈕已過期'});
-    const now = decodeCallback(w.find(hua, '1').data)!;
+    const now = decodeCallback(w.find(hua, '1 號球').data)!;
     expect(await w.pressData(hua, `v:9999:${now.step}:1`)).toEqual({text: '這個按鈕已過期'});
     expect(await w.pressData(hua, `v:4821:${now.step}:7`)).toEqual({text: '這個按鈕已過期'});
     expect(await w.pressData(amy, `v:4821:${now.step}:1`)).toEqual({
@@ -131,9 +116,9 @@ describe('a game, end to end (the toy game)', () => {
     const table = w.tableOf(ming)!;
     const gameId = w.runner.gameOf(table.id)!;
     const {oracle} = dealt(w, gameId);
-    await w.tap(ming, '1');
-    await w.tap(hua, '1');
-    await w.tap(wang, '2');
+    await w.tap(ming, '1 號球');
+    await w.tap(hua, '1 號球');
+    await w.tap(wang, '2 號球');
     const tail = w.texts(wang).slice(-4);
     expect(tail[0]).toBe(
       '🗳️ 第 1 輪結果：1 勝出（2 對 1）\n投 1：1 號 小明、2 號 阿華\n投 2：3 號 小王',
@@ -143,9 +128,9 @@ describe('a game, end to end (the toy game)', () => {
     expect(tail[2]).toContain(`先知：${oracle} 號`);
     expect(tail[3]).toMatch(/^🧪 多數決（測試）｜桌號 4821\n/);
     expect(tail[3]).toContain('上一局：🏆 1 號 小明、2 號 阿華');
-    // The final board stays pinned (without 🏁); the post-game card is not pinned.
-    expect(w.pinned(ming)).toEqual([expect.stringContaining('🏁 遊戲結束')]);
-    expect(w.buttonsOf(w.transport.pinned(ming.id)[0]!)).toEqual([]);
+    // The game's card is gone; the post-game card is not pinned.
+    expect(w.texts(ming).some((t) => t.startsWith('選 1 或 2'))).toBe(false);
+    expect(w.pinned(ming)).toEqual([]);
     expect(w.store.games.get(gameId)).toMatchObject({status: 'finished'});
     expect(JSON.parse(w.store.games.get(gameId)!.outcome_json!)).toMatchObject({
       winners: [1, 2],
@@ -173,31 +158,31 @@ describe('a game, end to end (the toy game)', () => {
     await w.tap(ming, '輪數');
     await w.tap(ming, '開始遊戲').catch(() => undefined);
     await w.say(ming, '/go');
-    for (const p of [ming, hua, wang]) await w.tap(p, '1');
+    for (const p of [ming, hua, wang]) await w.tap(p, '1 號球');
     const oldPeek = w.find(hua, '看身分').data;
-    const boardsBefore = w.transport.pinned(hua.id).length;
     await w.tap(ming, '再來一局');
     const table = w.tableOf(ming)!;
     expect(table.status).toBe('playing');
     expect(w.store.games.latestOfTable(table.id)?.id).toBe(2);
-    expect(w.transport.pinned(hua.id)).toHaveLength(boardsBefore); // the new board replaced the old pin
-    expect(w.pinned(hua)[0]).toContain('第 1/1 輪・🗳️ 投票中 0/3');
+    expect(w.last(hua)).toMatch(/^選 1 或 2｜第 1 輪\n\n1 小明 0\n/);
     expect(await w.pressData(hua, oldPeek)).toEqual({text: '這個按鈕已過期'});
-    expect(await w.tap(hua, '看身分')).toMatchObject({alert: true});
+    expect(await w.tap(hua, '👁 身分')).toMatchObject({alert: true});
   });
 
-  it('the host can end it early: prompts closed, everyone told, a post-game card to go again', async () => {
+  it('the host can end it early: the card gone, everyone told, a post-game card to go again', async () => {
     const {w, gameId} = await started();
-    // Asked on the board itself (the owner's check, 2026-10-11: 🏁 pressed five times, its question unseen below).
-    const board = () =>
-      w.transport.get(ming.id, w.store.ui.live(ming.id, w.tableOf(ming)!.id, 'board')!.message_id)!;
+    // Asked on the card itself (the owner's check, 2026-10-11: 🏁 pressed five times, its question unseen below).
+    const card = () => w.transport.last(ming.id)!;
+    await w.tap(ming, '⋯');
     const sent = w.transport.messages(ming.id).length;
     await w.tap(ming, '結束本局');
     expect(w.transport.messages(ming.id)).toHaveLength(sent);
-    expect(board().message.text).toMatch(/\n\n確定要結束本局嗎？$/);
-    expect(w.buttonsOf(board()).map((b) => b.label)).toEqual(['🏁 確定結束', '取消']);
-    expect(await w.tap(ming, '取消')).toEqual({text: '已取消'});
-    expect(w.buttonsOf(board()).map((b) => b.label)).toContain('🏁 結束本局');
+    expect(card().message.text).toMatch(/\n\n確定要結束本局嗎？\n\n/);
+    const labels = () => w.buttonsOf(card()).map((b) => b.label);
+    expect(labels().slice(0, 2)).toEqual(['🏁 確定結束', '取消']);
+    await w.tap(ming, '取消');
+    expect(labels()).toContain('1 號球');
+    await w.tap(ming, '⋯');
     await w.tap(ming, '結束本局');
     await w.tap(ming, '確定結束');
     expect(w.store.games.get(gameId)).toMatchObject({
@@ -205,10 +190,7 @@ describe('a game, end to end (the toy game)', () => {
       abort_reason: 'host_ended',
     });
     expect(w.texts(hua)).toContain('🏁 房主結束了本局。');
-    expect(w.texts(hua)).toContain(
-      '🗳️ 第 1/3 輪：選 1 或 2\n多數的一方每人得 1 分；平手時幸運數字勝出。\n（也可以直接輸入 1 或 2）\n⌛ 已結束',
-    );
-    expect(w.pinned(hua)[0]).toMatch(/🏁 本局提前結束$/);
+    expect(w.texts(hua).some((t) => t.startsWith('選 1 或 2'))).toBe(false);
     expect(w.last(hua)).toContain('上一局：提前結束');
     expect(w.buttonsOf(w.transport.last(ming.id)!).map((b) => b.label)).toContain('🔁 再來一局');
   });
@@ -230,10 +212,10 @@ describe('the step token and snapshots (03 §6, §8)', () => {
     const start = w.store.games.get(gameId)!;
     expect(start.start_step).toBe(w.tableOf(ming)!.step);
     expect(start.snapshot_seq).toBe(2); // Dealt, RoundStarted
-    await w.tap(ming, '1');
+    await w.tap(ming, '1 號球');
     expect(w.store.games.get(gameId)!.snapshot_seq).toBe(2);
-    await w.tap(hua, '1');
-    await w.tap(wang, '1');
+    await w.tap(hua, '1 號球');
+    await w.tap(wang, '1 號球');
     const after = w.store.games.get(gameId)!;
     expect(after.snapshot_seq).toBe(w.store.games.events(gameId).length);
     expect(JSON.parse(after.snapshot_json!)).toMatchObject({round: 2, scores: [1, 1, 1]});
@@ -242,7 +224,7 @@ describe('the step token and snapshots (03 §6, §8)', () => {
 
   it('logs one line per dispatch, with event types only — never a pick (S6)', async () => {
     const {w} = await started();
-    await w.tap(ming, '2');
+    await w.tap(ming, '2 號球');
     await w.say(hua, '1');
     expect(w.logs.filter((l) => l.startsWith('[game]'))).toEqual([
       '[game] 4821 g1 started: toy, 3 players',
@@ -265,16 +247,16 @@ describe('deadlines (03 §7)', () => {
     await w.tap(ming, '設定');
     await w.tap(ming, '投票時限'); // 0 → 30 s
     await w.say(ming, '/go');
-    await w.tap(hua, '2');
+    await w.tap(hua, '2 號球');
     w.scheduler.advance(29_000);
     await w.settle();
-    expect(w.pinned(ming)[0]).toContain('第 1/3 輪');
+    expect(w.last(ming)).toMatch(/^選 1 或 2｜第 1 輪\n/);
     w.scheduler.advance(1_000);
     await w.settle();
     expect(w.texts(ming)).toContain(
       '🗳️ 第 1 輪結果：2 勝出（1 對 0）\n投 2：2 號 阿華\n沒投：1 號 小明、3 號 小王',
     );
-    expect(w.texts(ming)).toContain('🗳️ 第 1 輪：你沒有投票');
+    expect(w.last(ming)).toMatch(/^選 1 或 2｜第 2 輪\n\n1 你 0\n2 阿華 1\n/);
     expect(w.logs).toContain('[game] 4821 g1 system -> RoundRevealed, RoundStarted');
   });
 
@@ -284,7 +266,7 @@ describe('deadlines (03 §7)', () => {
     await w.tap(ming, '設定');
     await w.tap(ming, '投票時限');
     await w.say(ming, '/go');
-    for (const p of [ming, hua, wang]) await w.tap(p, '1'); // round 1 closes before its timer
+    for (const p of [ming, hua, wang]) await w.tap(p, '1 號球'); // round 1 closes before its timer
     const gameId = w.runner.gameOf(w.tableOf(ming)!.id)!;
     const stale = w.runner.dispatch(
       gameId,
@@ -300,9 +282,9 @@ describe('deadlines (03 §7)', () => {
 });
 
 describe('recovery after a restart (03 §6)', () => {
-  it('rebuilds a game mid-round: same state, boards marked 🔄, no prompt sent twice, and it goes on', async () => {
+  it('rebuilds a game mid-round: same state, cards marked 🔄, none sent twice, and it goes on', async () => {
     const {w, table, gameId} = await started();
-    await w.tap(ming, '1');
+    await w.tap(ming, '1 號球');
     const boardsBefore = w.runner.boards(table.id, 'zh');
     const messagesBefore = w.transport.calls.filter((c) => c.method === 'send').length;
     w.runner.stop(); // the process dies (timers and cache gone; the database and the chats remain)
@@ -312,18 +294,18 @@ describe('recovery after a restart (03 §6)', () => {
     await again.settle();
     expect(again.runner.boards(table.id, 'zh')).toEqual(boardsBefore);
     for (const p of [ming, hua, wang]) {
-      expect(again.pinned(p)[0]).toMatch(/\n🔄 已恢復：機器人剛剛重新啟動，可以繼續玩了。$/);
+      expect(again.last(p)).toContain('\n🔄 已恢復：機器人剛剛重新啟動，可以繼續玩了。\n');
     }
-    // Nothing new was sent: the live prompts were found and edited in place.
+    // Nothing new was sent: the live cards were found and edited in place.
     expect(again.transport.calls.filter((c) => c.method === 'send').length).toBe(messagesBefore);
-    expect(again.last(ming)).toContain('你目前選：1');
+    again.find(ming, '✓ 1 號球');
     // And the game goes on.
-    await again.tap(hua, '2');
-    await again.tap(wang, '1');
+    await again.tap(hua, '2 號球');
+    await again.tap(wang, '1 號球');
     expect(again.texts(hua)).toContain(
       '🗳️ 第 1 輪結果：1 勝出（2 對 1）\n投 1：1 號 小明、3 號 小王\n投 2：2 號 阿華',
     );
-    expect(again.pinned(hua)[0]).not.toContain('🔄');
+    expect(again.last(hua)).not.toContain('🔄');
     expect(again.store.games.get(gameId)?.status).toBe('playing');
   });
 
@@ -364,9 +346,7 @@ describe('recovery after a restart (03 §6)', () => {
     });
     expect(again.store.tables.get(table.id)?.status).toBe('finished');
     expect(again.texts(hua)).toContain('⚙️ 系統更新，本局提前結束。');
-    expect(again.store.ui.liveOfTable(table.id, hua.id).filter((r) => r.kind === 'prompt')).toEqual(
-      [],
-    );
+    expect(again.store.ui.live(hua.id, table.id, 'card')).toBeUndefined();
   });
 
   it('ends a game of a game type this build does not offer', async () => {
@@ -409,14 +389,14 @@ describe('recovery after a restart (03 §6)', () => {
       {seq, ts: T0, actor: 'system', type: 'Later', payloadJson: '{"type":"Later"}', secret: false},
     ]);
     w.runner.stop();
-    // The second one replays, but its board can't be drawn: the throw came after the replay's `try`.
+    // The second one replays, but its card can't be drawn: the throw came after the replay's `try`.
     const fragile: GameDef = {
       module: toyRules,
       ui: {
         ...toyUi,
-        board: (view, ctx) => {
-          if (ctx.code === undrawn.code) throw new Error('cannot draw this board');
-          return toyUi.board(view, ctx);
+        card: (view, prompts, ctx) => {
+          if (ctx.code === undrawn.code) throw new Error('cannot draw this card');
+          return toyUi.card(view, prompts, ctx);
         },
       },
     };
@@ -438,19 +418,19 @@ describe('recovery after a restart (03 §6)', () => {
       `[game] g${unfolded.gameId} does not recover: the toy game can't fold an unknown event: Later`,
     );
     expect(again.logs).toContain(
-      `[game] g${undrawn.gameId} does not recover: cannot draw this board`,
+      `[game] g${undrawn.gameId} does not recover: cannot draw this card`,
     );
     expect(again.texts(wang)).toContain('⚙️ 系統更新，本局提前結束。');
     // The third game plays on.
     expect(again.store.games.get(fine.gameId)?.status).toBe('playing');
     expect(again.runner.gameOf(again.tableOf(owner)!.id)).toBe(fine.gameId);
-    await again.tap(owner, '1');
+    await again.tap(owner, '1 號球');
     expect(again.store.games.events(fine.gameId).at(-1)?.type).toBe('Voted');
   });
 });
 
 describe('the intro (the role card alone first, 2026-10-03)', () => {
-  it('a game over before the card was read: its board comes first, and the last game’s board is left alone', async () => {
+  it('a game over before the role card was read: the card loses its ▶️, and a rematch plays the same', async () => {
     const w = world({codes: ['4821'], intro: 20_000});
     await w.say(owner, '/new toy');
     await w.say(owner, '/dev fake 2');
@@ -466,16 +446,10 @@ describe('the intro (the role card alone first, 2026-10-03)', () => {
     };
     await w.say(owner, '/go');
     await play();
-    const first = w.transport.pinned(owner.id)[0]!;
-    expect(first.message.text).toMatch(/^🧪 多數決（測試）｜桌號 4821\n🏁 遊戲結束\n/);
     const card = w.transport.messages(owner.id).find((m) => m.message.text.startsWith('🎭'))!;
     expect(card.message.text).not.toContain('▶️');
-    // A rematch: its own board, and the first game's final board untouched.
-    const edits = first.edits;
     await w.tap(owner, '再來一局');
     await play();
-    expect(w.transport.get(owner.id, first.id)!.edits).toBe(edits);
-    expect(w.transport.pinned(owner.id)[0]!.id).not.toBe(first.id);
     expect(w.logs.filter((l) => l.includes('intro failed'))).toEqual([]);
   });
 });
@@ -488,7 +462,7 @@ describe('fake players and /dev (dev only)', () => {
     expect(w.last(owner)).toBe('🎲 +4 (5/10)');
     expect(w.pinned(owner)[0]).toContain('　2 🎲 阿福　');
     await w.say(owner, '/go');
-    for (let round = 1; round <= 3; round++) await w.tap(owner, '1');
+    for (let round = 1; round <= 3; round++) await w.tap(owner, '1 號球');
     expect(w.texts(owner).some((t) => t.startsWith('🏆 遊戲結束'))).toBe(true);
     const gameId = w.store.games.latestOfTable(w.tableOf(owner)!.id)!.id;
     expect(w.store.games.players(gameId).filter((p) => p.kind === 'fake')).toHaveLength(4);
@@ -506,7 +480,7 @@ describe('fake players and /dev (dev only)', () => {
     const table = w.tableOf(owner)!;
     await w.say(owner, '/dev as 3');
     expect(w.store.seats.ofUser(table.id, owner.id)?.seat_no).toBe(3);
-    expect(w.pinned(owner)[0]).toContain('3 號 Owner 🏠（你）');
+    expect(w.last(owner)).toContain('\n3 你 ');
     // The fake now in seat 1 picks at once, which was the last pick of round 1.
     expect(w.texts(owner).some((t) => t.startsWith('🗳️ 第 1 輪結果'))).toBe(true);
     const gameId = w.runner.gameOf(table.id)!;
@@ -590,20 +564,21 @@ describe('the erasure hook (D10, S8)', () => {
       ...toyUi,
       name: () => 'Cards',
       board: () => ({text: 'board'}),
-      prompt: () => ({
-        text: 'play',
-        buttons: [
+      prompt: () => ({text: 'play'}),
+      card: () => ({
+        title: 'play',
+        rows: [
           [
-            {label: 'A', option: 'a'},
-            {label: 'B', option: 'b'},
+            {label: 'A', prompt: 'card', option: 'a'},
+            {label: 'B', prompt: 'card', option: 'b'},
           ],
         ],
       }),
+      history: undefined,
       announce: () => [],
       summary: () => [],
       roleCard: undefined,
       peek: undefined,
-      retired: undefined,
     } as GameDef['ui'],
   };
 

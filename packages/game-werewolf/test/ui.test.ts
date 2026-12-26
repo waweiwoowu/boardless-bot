@@ -67,13 +67,12 @@ describe('the board is public (S4)', () => {
 });
 
 describe('the night prompt (S4, 06 §9)', () => {
-  it('is the same for every role in person — the text, the buttons, the 👁 row', () => {
+  it('is the same for every role in person — the text, the buttons', () => {
     const s = dealt(NINE, {decoys: true});
     const rendered = seats(9).map((seat) =>
       werewolfUi.prompt(promptOf(s, seat), view(s, seat), ctxFor(9, 'zh', seat)),
     );
     for (const r of rendered) expect(r).toEqual(rendered[0]);
-    expect(rendered[0]!.peek).toBe(true);
     // The 👁 hint names every role that uses it — the same line for everyone; nothing else names one.
     const hint =
       '👁 看身分會隨時更新：狼人看隊友選了誰，女巫看今晚誰被刀（還有解藥時），預言家看查驗結果。';

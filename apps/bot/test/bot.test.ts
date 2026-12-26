@@ -512,7 +512,7 @@ describe('a table through Telegram', () => {
     expect(start.text).toBe('▶️ 開始遊戲');
     await t.send(callbackUpdate(start.callback_data!));
     expect(t.store.tables.openByCode('4821')?.status).toBe('playing');
-    // Role cards are protected and spoilered; the vote prompt's buttons are step-checked game options.
+    // Role cards are protected and spoilered; the game's buttons are step-checked options.
     const role = t.sent().find((s) => s.chat_id === BOB.id && s.text.startsWith('🎭'))!;
     expect(role).toMatchObject({protect_content: true, disable_notification: true});
     expect(role.entities).toEqual([expect.objectContaining({type: 'spoiler'})]);
@@ -533,20 +533,20 @@ describe('a table through Telegram', () => {
     expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
       expect.not.objectContaining({text: expect.anything() as unknown}),
     ]);
-    // The card loses ▶️ and its line; the board (pinned) and the prompt follow.
+    // The role card loses ▶️ and its line; the game's card follows, and nothing is pinned.
     const tidied = t
       .calls('editMessageText')
       .filter((p) => p.chat_id === BOB.id)
       .at(-1)!;
     expect(tidied.text).not.toContain('▶️');
-    expect(t.calls('pinChatMessage').filter((p) => p.chat_id === BOB.id).length).toBe(pinned + 1);
-    const prompt = t
+    expect(t.calls('pinChatMessage').filter((p) => p.chat_id === BOB.id).length).toBe(pinned);
+    const game = t
       .sent()
       .filter((s) => s.chat_id === BOB.id)
       .at(-1)!;
-    const [one] = prompt.reply_markup!.inline_keyboard[0]!;
+    const [one] = game.reply_markup!.inline_keyboard[0]!;
     expect(one).toMatchObject({
-      text: '1',
+      text: 'Ball 1',
       callback_data: expect.stringMatching(/^v:4821:\d+:1$/) as unknown,
     });
     answered = t.calls('answerCallbackQuery').length;

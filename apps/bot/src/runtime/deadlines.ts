@@ -4,8 +4,8 @@ import {tableContext} from './context.js';
 import type {LiveGame, RunnerOptions, Runtime} from './live.js';
 
 /**
- * The countdown in a timed prompt's last seconds (Q30, the two-account live check: five deadlines passed unnoticed in
- * one game): the deadline line is edited at each of these, silently — six edits, one a second from 5 (the owner's check,
+ * The countdown in a deadline's last seconds (Q30, the two-account live check: five deadlines passed unnoticed in
+ * one game): the card's clock is edited at each of these, silently — six edits, one a second from 5 (the owner's check,
  * 2026-10-09, added 4), within Telegram's one message a second per chat.
  */
 export const COUNTDOWN_TICKS: readonly number[] = [10, 5, 4, 3, 2, 1];
@@ -121,7 +121,7 @@ export class Deadlines {
     }
   }
 
-  /** Halfway to a deadline: the awaited seats' prompts of that kind again, so their phones buzz (04 §9). */
+  /** Halfway to a deadline: the card again for the awaited seats it times, so their phones buzz (04 §9). */
   private halfway(gameId: number, key: string, step: number): void {
     const live = this.rt.live.get(gameId);
     const table = live && this.o.store.tables.get(live.game.table_id);
@@ -140,8 +140,8 @@ export class Deadlines {
   }
 
   /**
-   * A countdown tick (Q30): every prompt that shows this deadline's line gets it edited to the seconds left — every
-   * one, awaited or not, so a phone never says more than the line does (whom a Werewolf night awaits is a secret).
+   * A countdown tick (Q30): every card that shows this deadline gets it edited to the seconds left — every one,
+   * awaited or not, so a phone never says more than its clock does (whom a Werewolf night awaits is a secret).
    * Silent edits; nothing if the phase moved on or the deadline did (the witch's window).
    */
   private countdown(gameId: number, key: string, step: number, at: number, left: number): void {
@@ -154,21 +154,8 @@ export class Deadlines {
       if (this.rt.intro.held(live, a)) continue;
       const timed = live.def.module
         .prompts(live.state, a.seat)
-        .filter((p) => p.key === key && isOpen(p));
-      if (this.rt.card.on(live)) {
-        if (timed.length > 0) this.rt.card.show(live, ctx, a, {pace: true});
-        continue;
-      }
-      const view = live.def.module.view(live.state, {seat: a.seat});
-      for (const p of timed) {
-        this.o.outbox.show(
-          this.rt.slot(ctx, a, 'prompt', p.key),
-          this.rt.render.prompt(live, ctx, a, p, view),
-          {
-            track: this.rt.track(live, a, step),
-          },
-        );
-      }
+        .some((p) => p.key === key && isOpen(p));
+      if (timed) this.rt.card.show(live, ctx, a, {pace: true});
     }
   }
 
@@ -182,26 +169,16 @@ export class Deadlines {
   }
 
   /**
-   * What an open prompt says about its deadline (03 §7): when it closes and how long it allows, both fixed for the phase,
-   * so that a later edit doesn't change them; in its last seconds, how many are `left` (Q30), as long as the tick was for
-   * this very deadline. Undefined: it isn't timed.
+   * What the card says about an open prompt's deadline (03 §7): when it closes, fixed for the phase, so that a later edit
+   * doesn't change it; in its last seconds, how many are `left` (Q30), as long as the tick was for this very deadline.
+   * Undefined: it isn't timed.
    */
-  shown(
-    live: LiveGame,
-    key: string,
-    step: number,
-  ): {at: number; seconds?: number; left?: number} | undefined {
+  shown(live: LiveGame, key: string, step: number): {at: number; left?: number} | undefined {
     const deadline = this.deadlineOf(live, key);
     if (!deadline) return undefined;
     const c = this.countdowns.get(live.game.id);
     const ticking = c && c.key === key && c.at === deadline.at && c.step === step;
-    return {
-      at: deadline.at,
-      ...(deadline.from === undefined
-        ? {}
-        : {seconds: Math.round((deadline.at - deadline.from) / 1000)}),
-      ...(ticking ? {left: c.left} : {}),
-    };
+    return {at: deadline.at, ...(ticking ? {left: c.left} : {})};
   }
 
   /** A game is over: its timers stop and its countdown is forgotten. */

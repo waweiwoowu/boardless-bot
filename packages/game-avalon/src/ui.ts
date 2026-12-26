@@ -1025,18 +1025,9 @@ function prompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): 
 }
 
 /**
- * A prompt once its phase is over is deleted, not kept as a line of history: the vote section and the board show
- * the outcome, and the next prompt or the game over follows (the owner's ask after the live checks). A vote whose team
- * was taken back goes too: the next vote prompt says why (the friends' notes: an edited prompt was one message more).
- */
-function retired(): null {
-  return null;
-}
-
-/**
  * The vote section (05 §8): the last revealed proposal, titled as such — the votes, seat by seat, and what follows,
- * with the quest's outcome once it is over — edited in place when that changes or the next one is revealed. Drawn
- * from the current view, so "the next leader" is said only while it is true.
+ * with the quest's outcome once it is over. Drawn from the current view, so "the next leader" is said only while it is
+ * true.
  */
 function proposalResult(p: Proposal, view: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
@@ -1169,9 +1160,8 @@ function questLog(view: AvalonView, ctx: RenderContext): string[] {
 }
 
 /**
- * The status section under the board: the last revealed proposal, edited in place (the owner's ask after the live
- * checks: a result per message was too many messages). The last quest was a section too until P3's live checks; the
- * board's quest log has every quest now. Public facts only, the same for every role (S4).
+ * The status section under the board: the last revealed proposal; the board's quest log has every quest. Public facts
+ * only, the same for every role (S4).
  */
 function sections(view: AvalonView, ctx: RenderContext): Section[] {
   const vote = view.proposals.filter((p) => p.approved !== null).at(-1);
@@ -1204,7 +1194,7 @@ function assassinationCall(after: AvalonView, ctx: RenderContext): UiMessage {
       ),
     );
   }
-  return {text: lines.join('\n'), peek: true, onCard: true};
+  return {text: lines.join('\n'), onCard: true};
 }
 
 function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): UiMessage[] {
@@ -1230,11 +1220,10 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
       ),
       protect: true,
       silent: true,
-      peek: true,
       onCard: true,
     });
   }
-  // Votes and quests are not announced: their results are the sections, edited in place.
+  // Votes and quests are not announced: the card says their results, and an AI seat's board and section.
   if (before.stage !== 'assassin' && after.stage === 'assassin') {
     out.push(assassinationCall(after, ctx));
   }
@@ -1773,7 +1762,6 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
   board,
   card,
   prompt,
-  retired,
   sections,
   announce,
   roleCard,

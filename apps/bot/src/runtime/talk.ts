@@ -42,7 +42,7 @@ interface ChatTalk {
 }
 
 /**
- * An online game's table talk, for a game with a card (20261225's 03 §5): one message per chat above the card, a line per
+ * An online game's table talk (20261225's 03 §5): one message per chat above the card, a line per
  * thing said, the newest at the bottom, the reader's own among them; what the wolves say at night goes at dawn. **In
  * memory only**: table talk is never stored or logged (04 §8), so after a restart the old message stays as it is and the
  * next line starts a new one.

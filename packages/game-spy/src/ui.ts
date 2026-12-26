@@ -609,7 +609,6 @@ function describePrompt(view: SpyView, ctx: RenderContext): UiMessage {
   }
   b.line(t('（你的詞：按 👁 看）', '(Your word: tap 👁)'));
   return b.build({
-    peek: true,
     buttons: [
       [
         ctx.mode === 'online'
@@ -697,11 +696,6 @@ function prompt(p: Prompt<SpyAction>, view: SpyView, ctx: RenderContext): UiMess
   }
 }
 
-/** A prompt whose phase is over is deleted: the board and the round's section say what came of it. */
-function retired(): null {
-  return null;
-}
-
 // --- the round's section -----------------------------------------------------------------------------------------
 
 /** Whether a round has anything the section shows yet: a typed description (online), a vote, a leaver, the guess. */
@@ -777,11 +771,10 @@ function descriptionLines(view: SpyView, n: number, kind: Kind, ctx: RenderConte
 }
 
 /**
- * The round's section (07 §4, §5's relay): **one message for the latest round, edited in place** — online its
+ * The round's section (07 §4, §5's relay): the latest round — online its
  * descriptions as they are typed, then its vote seat by seat, the PK, who is out and their side, the 白板's guess; in
  * person the vote onwards (the descriptions were said out loud), the last round's until the next is revealed. Public
- * facts, the same for every seat (S4). **Moved to the bottom** of every chat (`bump`) at each new description, reveal
- * or guess: news to read, without a message more.
+ * facts, the same for every seat (S4).
  */
 function sections(view: SpyView, ctx: RenderContext): Section[] {
   let n = view.round;
@@ -826,19 +819,12 @@ function sections(view: SpyView, ctx: RenderContext): Section[] {
   // Who is left, after a vote that put someone out — as it stands now (nothing changes before the next vote).
   const left = leftLine(view, ctx);
   if (left && view.reveals.some((r) => r.round === n && r.out !== null)) b.line().line(left);
-  const said = view.mode === 'online' ? view.descriptions.filter((d) => d.round === n).length : 0;
-  return [
-    {
-      key: 'round',
-      message: b.build({silent: true}),
-      bump: `${n}:${said}:${view.reveals.filter((r) => r.round === n).length}:${view.guess?.round === n ? 1 : 0}:${view.outs.length}`,
-    },
-  ];
+  return [{key: 'round', message: b.build({silent: true})}];
 }
 
 // --- announcements, the role card and 👁 ---------------------------------------------------------------------------
 
-/** The only announcement is the end, with both words: the round's section says the rest, edited in place. */
+/** The only announcement is the end, with both words: the card says the rest, and an AI seat's section. */
 function announce(before: SpyView, after: SpyView, ctx: RenderContext): UiMessage[] {
   return before.stage !== 'over' && after.stage === 'over'
     ? [{text: `${endText(after.reason, after, ctx.lang)}\n${wordsLine(after, ctx.lang)}`}]
@@ -1213,7 +1199,6 @@ export const spyUi: GameUi<SpyView, SpyAction, SpySettings> = {
   board,
   prompt,
   card,
-  retired,
   sections,
   announce,
   roleCard,

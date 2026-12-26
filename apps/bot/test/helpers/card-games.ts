@@ -9,6 +9,15 @@ import type {Person, World} from './world.js';
  * {@link fitsTheScreen}.
  */
 
+/** As if the bot had stopped after deleting these chats' cards, before it sent new ones. */
+export async function loseCards(w: World, people: readonly Person[]): Promise<void> {
+  for (const {id} of people) {
+    const row = w.store.ui.live(id, w.store.users.get(id)!.active_table_id!, 'card')!;
+    await w.transport.delete(id, row.message_id);
+    w.store.ui.retire(id, row.message_id, w.scheduler.now());
+  }
+}
+
 const NAMES = [
   '小明',
   '阿華',
