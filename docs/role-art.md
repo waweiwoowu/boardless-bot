@@ -1,7 +1,7 @@
 # Role pictures (角色圖)
 
-Boardless can show each player a picture of their own role: **🖼 角色圖** on their role card sends it, blurred until they
-tap it, and deletes it after 15 seconds (once the game is over it stays, until the table's next game).
+Boardless can show each player a picture of their own role: **🖼 角色圖** on the game's card sends it, blurred until they
+tap it, and deletes it after 15 seconds.
 **Every role has a folder of pictures**; each game, each player gets one of
 their role's pictures at random. This page is for **whoever draws them** — where a picture goes, how to send it — and,
 at the end, for the **owner**, who installs them. 繁體中文：[role-art.zh-TW.md](role-art.zh-TW.md).
@@ -198,9 +198,9 @@ get different ones while there are enough, and the next game likely deals anothe
 ### Replacing a placeholder
 
 The placeholders are the pictures a role shows while its folder is empty; they live in the game packages
-(`packages/game-<id>/assets/roles/<id>.png`), in git and in the image. Replace one under the same name, record it in that
-folder's `CREDITS.md`, and rebuild the image. Every role the bot deals must keep one (a test checks), so 🖼 is on every
-role card alike.
+(`packages/game-<id>/assets/roles/<id>.png`), in git and in the image. Replace one under the same name, record it in
+that folder's `CREDITS.md`, and rebuild the image. Every role the bot deals must keep one (a test checks), so 🖼 is on
+every card alike.
 
 ### A new role
 

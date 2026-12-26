@@ -26,12 +26,12 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 2. **Seats matter.** The leader passes clockwise, so in person the host taps 🔀 座位 and taps everyone in clockwise
    order, or 🎲 隨機 for a random order (online, seats are shuffled at the start).
 3. **Settings (⚙️, the host):** see below. ▶️ starts once 5–10 people are seated and the settings work.
-4. **The deal.** Every chat gets a **role card** with **👁 看身分**: the role and what it knows show in a **popup**
-   that closes on OK, so nothing stays on the screen for a neighbour to read (a tapped spoiler stayed open on a phone
-   — the friends' first game). The card itself, the same for everyone, says every role in this game ("本局角色：…",
-   so you know whether Mordred or Oberon is about); `/role` sends it again. It comes alone at first, so nobody misses it.
-   Read it, then press **▶️ 看好了，繼續** (or wait 20 seconds): the game's own card follows (below). With deadlines on, the
-   first leader's clock starts when the role cards are done.
+4. **The deal.** The lobby card gives way to the game's own card, the same for everyone, which first asks you to look at
+   your role: **👁 看身分** shows it, and what the role knows, in a **popup** that closes on OK, so nothing stays on the
+   screen for a neighbour to read (a tapped spoiler stayed open on a phone — the friends' first game). The card says
+   every role in this game, so you know whether Mordred or Oberon is about. Then press **▶️ 準備好了** (or wait 20 seconds)
+   and the same message becomes the game. With deadlines on, the first leader's clock starts when the 20 seconds are
+   over.
 5. **The leader picks a team:** tap the seats (✓ marks them) or type the numbers — `1 3 4`, `1,3,4`, `１３４`, or
    `134` at up to nine seats — then **✅ 確認隊伍（2/2）** (green once the team has the right number; before that a press
    says how many are missing). Everyone else reads **👑 3 小王 選 2 人中｜第 1 輪**.
@@ -68,15 +68,15 @@ the **Assassin** gets one guess at **Merlin** — right, evil wins; wrong, good 
 9. **Three successes:** everyone's card says the same, **🗡️ 三個任務成功，刺客在找梅林**, and in person every phone
    buzzes. Evil players find the whole evil team (Oberon included) in their 👁 popup, and the Assassin has a button for
    each good seat: tap one (you can change your mind), then **🗡️ 確定刺殺**.
-10. **The end:** the result alone — who won and how — with **▶️ 看復盤**; the review (復盤: every role, the Lady's
-   results, the highlights) follows on the press (nothing moves on by itself: the table may want to talk it over, and 👁
-   on the role card still answers until the next game), with **▶️ 繼續** and **📜 本局紀錄**, which turns the review into
-   the vote track in place (⬅️ 回到復盤 turns it back) and stays on it until the table moves on; then the post-game card,
-   with 🔁 再來一局 and 🎮 換遊戲 (host) and 📜 本局紀錄 (everyone).
+10. **The end:** the card turns into the **result**: who won, the quests, the Assassin's shot and who was what, with the
+    next game right under it — ▶️ 再來一局 and 🎮 換遊戲 for the host, 🚪 離開 for the others. Nothing moves on by itself: it stays
+    the last message for as long as the table talks it over. **📜 復盤** turns it into the review (every role, the Lady's
+    results, the highlights), with **📜 本局紀錄**, the vote track, behind it and ⬅️ back. The next game's card comes below,
+    and the result stays in the chat with its 📜 復盤, which opens the rest of the evening too.
 
 ## The card
 
-After the role card the whole game is **one message, always the last one in the chat**, as in
+The whole game is **one message, always the last one in the chat**, as in
 [誰是臥底](spy.md#the-card): what is asked, the table as you need it now, whom the game waits for ("等 2、4 號"), until when
 (⏰), and your buttons. While a question is open for you, nothing on it moves because of what somebody else does.
 
@@ -101,7 +101,7 @@ last game of this kind you hosted to its end, online or in person as your last t
 | 改票 (changing a vote) | 可以 (until the last vote) · 不行 (final on the tap) | 可以 |
 | 首任隊長 (first leader) | 隨機 · 1 號 | 隨機 |
 | 📜 規則細節 › (finer rules) | the three below | |
-| 身分資訊 (role info) | 機器人說 (each role card says what the role knows) · 閉眼唸稿 (role only; the host gets the eyes-closed script to read aloud — in person only) | 機器人說 |
+| 身分資訊 (role info) | 機器人說 (👁 says what the role knows) · 閉眼唸稿 (role only; the host gets the eyes-closed script to read aloud — in person only) | 機器人說 |
 | 第五次否決 (5th rejection) | 邪惡方勝 (official) · 自動通過 (the round's fifth team goes without a vote) | 邪惡方勝 |
 | 隊長撤回一次 (take a team back) | 可以 · 不行 — a house rule: until the last vote is in, the leader may take the team back and pick again, once per turn | 可以 |
 
@@ -133,21 +133,19 @@ evil), and only they see it until the end.
 
 ## Role pictures
 
-The role card has **🖼 角色圖** beside 👁: it sends your role's picture, **blurred** (tap to see) and protected, and
-deletes it after **15 seconds** — a tapped picture stays visible on a phone, so it doesn't stay. Once the game is
-over, 🖼 still answers (like 👁) and the picture stays, until the table's next game. **Each role has a
-folder of pictures** (`art/avalon/roles/<role>/`): every game, each player gets one of their role's, the same all game
-long; players who share a role (the servants, the minions) get different ones while there are enough. A role whose
-folder is empty shows its placeholder (a pale card: blue for good, red for evil, in `packages/game-avalon/assets/roles/`).
-Adding pictures: [role-art.md](../role-art.md).
+The card has **🖼 角色圖** beside 👁 before the game begins, and behind ⋯ after that: it sends your role's picture,
+**blurred** (tap to see) and protected, and deletes it after **15 seconds** — a tapped picture stays visible on a phone,
+so it doesn't stay. **Each role has a folder of pictures** (`art/avalon/roles/<role>/`): every game, each player gets
+one of their role's, the same all game long; players who share a role (the servants, the minions) get different ones
+while there are enough. A role whose folder is empty shows its placeholder (a pale card: blue for good, red for evil, in
+`packages/game-avalon/assets/roles/`). Adding pictures: [role-art.md](../role-art.md).
 
 ## Anti-peek, around one table
 
 - **The card is the same for everyone** but for 你 and what you are asked: the same words whatever the role; nothing on it is
   a secret. While the Assassin chooses, it names nobody as waited for.
 - **No secret is ever in a message's text:** the role, what it knows, the Lady's result and the evil team are in
-  the 👁 popup, which closes on OK (Telegram can't hide a spoiler again once it is tapped). Role cards have
-  `protect_content` (no forwarding).
+  the 👁 popup, which closes on OK (Telegram can't hide a spoiler again once it is tapped).
 - **The quest is asked in the same words** for good and evil; after the card is in it says the same thing for everyone, and
   the toast is "🃏 已出牌" whichever card it was. Typing a quest card isn't possible.
 - **Nobody ever learns who played a Fail** — not after the game, not in the record, not even the owner in the
@@ -155,12 +153,12 @@ Adding pictures: [role-art.md](../role-art.md).
 
 ## Commands at an Avalon table
 
-`/role` (the role card again) · `/table` (the card again, at the bottom) · `/rules` (the rules, with this table's settings; away from a table,
-a button per game) · `/leave`. The vote track (public facts during the game, every role after it) is a button, **📜** —
-on the card, the review and the post-game card; `/history` is gone (unlisted since Q28, removed in
-P7). Joining: `/join 4821` (or just `4821`); `/join` alone lists the **public** tables as
-buttons — the host makes a table public with ⋯ 更多 → 📣 公開 on the lobby card (tables are private by default).
-Behind ⋯ on the host's card is 🏁, to end a game early (it asks on the card itself: 🏁 確定結束 or 取消).
+`/role` (👁 and 🖼 again, on the card's ⋯) · `/table` (the card again, at the bottom) · `/rules` (the rules, with this
+table's settings; away from a table, a button per game) · `/leave`. The vote track (public facts during the game, every
+role after it) is a button, **📜** — on the card, and after the game behind 📜 復盤. Joining: `/join 4821` (or just `4821`);
+`/join` alone lists the **public** tables as buttons — the host makes a table public with ⋯ 更多 → 📣 公開 on the lobby card
+(tables are private by default). Behind ⋯ on the host's card is 🏁, to end a game early (it asks on the card itself: 🏁
+確定結束 or 取消).
 
 ## Deadlines, 🔔 and ⏭️
 
@@ -178,15 +176,16 @@ Behind ⋯ on the host's card is 🏁, to end a game early (it asks on the card 
 
 ## When something goes wrong
 
-- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on without them —
-  whenever it waits only for seats that left, their defaults apply at once ("🚪 2 沒投"; as
-  leader, their team is filled in). If the **Assassin** has left, the evil team's lowest-numbered seat still at the table names Merlin instead (its 👁 says so); with no evil player left, the three successes win for good. A player who leaves gets no result in the statistics. The host can
-  still end the game with 🏁 behind ⋯ (after a confirmation); the post-game card offers 🔁 with the seats that are
-  left.
+- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on without them — whenever it
+  waits only for seats that left, their defaults apply at once ("🚪 2 沒投"; as leader, their team is filled in). If the
+  **Assassin** has left, the evil team's lowest-numbered seat still at the table names Merlin instead (its 👁 says so);
+  with no evil player left, the three successes win for good. A player who leaves gets no result in the statistics. The
+  host can still end the game with 🏁 behind ⋯ (after a confirmation); the result's ▶️ 再來一局 plays on with the seats that
+  are left.
 - **Someone blocked the bot**: the seat shows 📵 and the host is told; it's back as soon as that player writes again.
   Until then the game waits for its deadline, or the host's ⏭️.
-- **The host went quiet** (nothing from them for 10 minutes): everyone else finds **👑 接手房主** on the lobby card, and
-  during a game behind ⋯ (`/table` brings it up); a tap makes you the host, and the table is told.
+- **The host went quiet** (nothing from them for 10 minutes): everyone else finds **👑 接手房主** on the lobby card or the
+  result, and during a game behind ⋯ (`/table` brings it up); a tap makes you the host, and the table is told.
 - **The bot restarted**: no move is lost — every card says "🔄 已恢復" and the game carries on, the talk of an online table
   starting anew (it is never stored); a button pressed during
   the downtime still works if its phase hasn't moved on (it counts, though Telegram may no longer let the bot show its
@@ -194,8 +193,8 @@ Behind ⋯ on the host's card is 🏁, to end a game early (it asks on the card 
 - **A short chat:** nothing arrives as a message of its own but that somebody left or can't be reached, above the card.
   Results don't buzz; the next question does.
 - **The language** follows each phone's Telegram language (繁體中文 for Chinese, English for English); anyone can
-  switch with `/lang` (繁體中文, English, or back to Telegram's). A role card already sent stays as it was: `/role`
-  sends it again in the new language.
+  switch with `/lang` (繁體中文, English, or back to Telegram's). What is on your
+  screen changes with it.
 - **A stale button** (from an earlier round, or another game) answers "這個按鈕已過期"; `/table` sends the card again.
 
 ## Online: talking
