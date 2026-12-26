@@ -6,9 +6,7 @@ tap it, and deletes it after 15 seconds.
 their role's pictures at random. This page is for **whoever draws them** — where a picture goes, how to send it — and,
 at the end, for the **owner**, who installs them. 繁體中文：[role-art.zh-TW.md](role-art.zh-TW.md).
 
-Decided by the owner on 2026-10-13 (Q36–Q45); the design is
-[20261012_role-images](../.tasks/analysis/20261012_role-images/00_overview.md). It replaces the art styles (畫風) of
-Q31: there is no style to choose any more.
+There is no drawing style (畫風) to choose: a role's folder takes pictures of any style (the owner, 2026-10-13).
 
 ## Where a picture goes
 
@@ -206,4 +204,5 @@ every card alike.
 
 A reserved role (the "Later" tables) takes its folder's name when it is built: its folder is already in git, and its
 pictures may already be waiting. A role that isn't listed gets its name reserved first — in its game's `RESERVED_ROLES`,
-a folder with a `.gitkeep` under `art/`, and a row here (tests check the three agree).
+a folder with a `.gitkeep` under `art/`, and a row here (tests check the three agree). Everything else a new role needs, in
+the code and the docs: [adding-a-role.md](adding-a-role.md).

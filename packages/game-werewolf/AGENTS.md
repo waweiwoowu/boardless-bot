@@ -225,9 +225,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   hunter: all but the poison; the wolf king: an exile or the pack's kill, never a skill's death nor his own
   self-destruct), its self-destruct (`take`: the white wolf king takes one along) and its duel (the knight). Check:
   `full.test.ts`, the role registry.
-- **A new role is a registry entry, its copy, its placeholder (every role needs one) and its tests**, under its
-  reserved id when it has one (moved from `RESERVED_ROLES`, its `art/` folder already in git); the special wolves
-  replace plain ones in the 自訂 count, and its 自訂 toggle is a new setting like any other (the engine's Settings).
+- **A new role goes in more places than the compiler and the tests ask for:**
+  [adding-a-role.md](../../docs/adding-a-role.md) lists them. The special wolves replace plain ones in the 自訂 count.
 - **A seat that leaves plays on as an empty chair until the host's 🚪** (Q22): `leave` → `SeatLeft` (public,
   `departed`), the seat on its defaults; 🚪 (`remove`, a living departed seat) → `SeatRemoved`: dead, cause `left` —
   no step, no last words, no ability, the role told at the end, the badge lost (the `left` moment says so). The
@@ -321,9 +320,5 @@ The bot plays Werewolf through the whole core in `apps/bot/test/werewolf.test.ts
 ## Read more
 
 The rules every game keeps: the root's "Things easy to get wrong"
-([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. Design:
-[06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md). The review before P6:
-[14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); the two-account live check:
-[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md); the dev tools:
-[16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md); the role pictures, and
-adding a role: [20261012_role-images](../../.tasks/analysis/20261012_role-images/07_adding-a-role.md).
+([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. The game as a
+host sees it: [docs/games/werewolf.md](../../docs/games/werewolf.md).

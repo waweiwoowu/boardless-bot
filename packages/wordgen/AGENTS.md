@@ -111,7 +111,5 @@ The bot stores, deals, rates and pools them in `apps/bot/test/` (`store-word-pai
 
 ## Read more
 
-Design: [07 §5](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md), as built in §8 and
-§9; the word generator's live checks:
-[18](../../.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md). The bot's side of the
-words: [`apps/bot/src/words/`](../../apps/bot/src/words/AGENTS.md).
+The bot's side of the words: [`apps/bot/src/words/`](../../apps/bot/src/words/AGENTS.md); running it:
+[docs/deployment.md](../../docs/deployment.md#誰是臥底s-word-generator-p6b).

@@ -16,6 +16,5 @@ labels: 'type:feature'
 ## How big
 
 <!--
-Small (a PR is enough) or a design (an analysis folder under .tasks/analysis/ first)? Anything that needs a decision
-gets the needs:decision label.
+One pull request, or several? Anything that needs a decision gets the needs:decision label.
 -->

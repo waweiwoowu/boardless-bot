@@ -149,7 +149,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **The role pictures are in the repo's `art/avalon/roles/<role>/`** (20261012_role-images): `GameDef.art` names its
   folders — `ROLES`, `RESERVED_ROLES` (`roles.ts`: Good and Evil Lancelot, reserved for later) and `EXTRAS` (the card
   back, the Lady of the Lake, Excalibur). A new role takes its reserved id, moved from `RESERVED_ROLES` into `ROLES` in
-  the pull request that builds it. Check: the bot's `role-art.test.ts`, the ids.
+  the pull request that builds it. Check: the bot's `role-art.test.ts`, the ids. Every place a role goes:
+  [adding-a-role.md](../../docs/adding-a-role.md).
 - **The owner's pinned role** (dev only, 16): `setup` applies `SetupInput.dev.pins` with the engine's `pinRoles` after
   its shuffle — the first leader is drawn as before, the deal recorded as dealt — and `composition` / `roleName` give
   the dev tools' 🎭 its choices; `seatRoles` gives 🔮 透視 who holds what (the owner's board lists the fake players').
@@ -190,8 +191,5 @@ card in `avalon-card.test.ts`.
 ## Read more
 
 The rules every game keeps: the root's "Things easy to get wrong"
-([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. Design:
-[05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md). The review before P6:
-[14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); the dev tools:
-[16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md); the role pictures, and
-adding a role: [20261012_role-images](../../.tasks/analysis/20261012_role-images/07_adding-a-role.md).
+([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. The game as a
+host sees it: [docs/games/avalon.md](../../docs/games/avalon.md).

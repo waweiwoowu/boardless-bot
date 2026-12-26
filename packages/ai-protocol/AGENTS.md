@@ -1,10 +1,9 @@
 # packages/ai-protocol — AGENTS.md
 
-`@boardless/ai-protocol`: the contract between the bot and the AI service
-([04 §5–§7](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md)) — what the bot sends for an AI
-seat, what the service answers, and the function that builds the first from a game. Both sides import it; nothing else
-is shared. Read the root [`AGENTS.md`](../../AGENTS.md) first, for its secrecy rules and its Words (an **AI player**, an
-**AI profile**, never "bot").
+`@boardless/ai-protocol`: the contract between the bot and the AI service — what the bot sends for an AI seat, what the
+service answers, and the function that builds the first from a game. Both sides import it; nothing else is shared. Read
+the root [`AGENTS.md`](../../AGENTS.md) first, for its secrecy rules and its Words (an **AI player**, an **AI profile**,
+never "bot").
 
 ## Map
 
@@ -77,7 +76,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 - **A prompt's `deadline` says what people's ⏰ line says,** so a game's deadlines are part of its secrecy: Werewolf's
   one-part night stretched only for a living witch who hadn't acted, found by N6a and fixed in
-  `fix/werewolf-night-deadline` ([09 §2 N6a](../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
+  `fix/werewolf-night-deadline`.
 - **Comparing requests is slow** (a whole screen drawn per seat): a property over many pairs samples its states, as
   誰是臥底's does, and compares only states a game rests in, as Werewolf's does.
 
@@ -98,8 +97,5 @@ hands it to the engine's `assertHidden` as `see`.
 
 ## Read more
 
-The design: 0.2.0's [04](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md) (§5 the contract,
-§6 what an AI seat sees, §7 how the bot applies an answer, §8 the side channels); structured outputs:
-[12 §5](../../.tasks/analysis/20261103_restructure-and-ai-players/12_friend-architecture-review.md); the decisions:
-[10](../../.tasks/analysis/20261103_restructure-and-ai-players/10_decisions-and-risks.md). What an AI seat reads, a
-game's view and screens: [the engine's guide](../engine/AGENTS.md).
+What an AI seat reads, a game's view and screens: [the engine's guide](../engine/AGENTS.md). How the bot applies an
+answer: [`apps/bot/src/ai/`](../../apps/bot/src/ai/AGENTS.md); who answers: [`apps/ai`](../../apps/ai/AGENTS.md).

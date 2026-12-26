@@ -4,6 +4,7 @@
 references/
 .git/
 .github/
+# The plans up to v0.3.0, where a PC keeps a copy.
 .tasks/
 node_modules/
 **/node_modules/

@@ -29,7 +29,7 @@ describe('.dockerignore', () => {
   const out = repo.excluded;
   it('leaves out what the image never reads', () => {
     for (const f of [
-      '.tasks/x/00_overview.md',
+      '.tasks/x/artifacts/index.html',
       '.github/workflows/ci.yml',
       'apps/bot/test/app.test.ts',
       'apps/ai/test/arena.test.ts',
@@ -82,14 +82,9 @@ describe('.dockerignore', () => {
   });
 });
 
-describe('what a changed file costs (05 §3.2)', () => {
+describe('what a changed file costs', () => {
   it('docs: nothing', () => {
-    const p = plan(
-      'README.md',
-      'docs/games/avalon.md',
-      '.tasks/x/01.md',
-      'packages/engine/AGENTS.md',
-    );
+    const p = plan('README.md', 'docs/games/avalon.md', 'packages/engine/AGENTS.md');
     assert.deepEqual(outputs(p), {
       ...outputs(p),
       full: 'false',
@@ -212,7 +207,7 @@ describe('what a changed file costs (05 §3.2)', () => {
       'scripts/check/env-check.mjs',
       '.claude/settings.json',
     ]);
-    assert.equal(plan('.claude/skills/analysis/SKILL.md').reason, 'nothing to check');
+    assert.equal(plan('.claude/skills/x/SKILL.md').reason, 'nothing to check');
     assert.equal(plan('.claude/settings.json').guard, false);
   });
   it('the git guard (.claude/hooks/): its tests and Prettier on the files; nothing else', () => {
@@ -281,7 +276,7 @@ describe('failing open', () => {
   });
 });
 
-describe('the affected packages (05 §3.3)', () => {
+describe('the affected packages', () => {
   const tests = (...files) => [plan(...files).tests, plan(...files).filters];
   it('a package: its own tests and every dependent’s', () => {
     assert.deepEqual(tests('apps/bot/src/app/app.ts'), ['bot', '--filter bot']);
@@ -336,7 +331,7 @@ describe('the affected packages (05 §3.3)', () => {
   });
 });
 
-describe('the verified-tree skip (05 §4)', () => {
+describe('the verified-tree skip', () => {
   const env = {GITHUB_REPOSITORY: 'o/r', GH_TOKEN: 't', GITHUB_EVENT_NAME: 'push'};
   const answer =
     (artifacts, status = 200) =>

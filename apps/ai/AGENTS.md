@@ -5,8 +5,7 @@ would see, as a request of the contract; it answers the seat's moves, and the bo
 token, no database and no Telegram: what it remembers is in memory. Read the root [`AGENTS.md`](../../AGENTS.md)
 first, for its secrecy rules and its Words (an **AI player**, an **AI profile**, never "bot"), and the contract's guide,
 [`packages/ai-protocol`](../../packages/ai-protocol/AGENTS.md) (Claude Code loads both with any file here). The bot's
-side of AI seats: [`apps/bot/src/ai/`](../bot/src/ai/AGENTS.md). Design:
-[04](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md).
+side of AI seats: [`apps/bot/src/ai/`](../bot/src/ai/AGENTS.md).
 
 ## Map
 
@@ -77,7 +76,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   Check: `architecture.test.ts`, builds an LLM's clients in its entry points only. Why: the tests never reach a server.
 - **No app depends on another** (03 §10's rule 7, this app's own copy of the bot's), and nothing here imports grammY,
   SQLite or another app's file. Check: `architecture.test.ts`. Why: the bot and the service share packages only, and
-  this test runs when `apps/ai` changes ([09 N3](../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
+  this test runs when `apps/ai` changes.
 - **It listens on every interface in the container, and on `127.0.0.1` in dev, outside it:** compose publishes its `/health` on
   `127.0.0.1:18092` (prod) or `:18093` (staging), and the bot reaches it on compose's network at
   `http://boardless-ai:8091`, which compose pins. Check: the image's boot in CI (`.github/scripts/image.sh`). The
@@ -119,9 +118,12 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **A profile is offered where its `environments` list `APP_ENV`, and one that needs an LLM only with one;** the boot
   refuses an id that isn't `<game>.<name>` of its own game, a name over 30 characters (the bot carries it in a button),
   an id twice. Check: `catalog.test.ts`, Catalog.
-- **A profile starts in dev and staging, and reaches prod after its numbers:** its arena numbers against the baseline on
-  prod's model clear 20261103 Q86's bar, then a live check on staging (the owner with AI seats, friends when they
-  can; Q82, N8), and then its `environments` list `prod`. The baselines are dev and staging's, as fake players are;
+- **A profile starts in dev and staging, and reaches prod after its numbers** (Q82, Q86). First the bar, in the arena,
+  against the baseline at the same tables and seeds, on prod's model: **clean** (under 1% of its answers failed, none
+  refused for a word), **in time** (an answer's p95 under `AI_THINK_MS`'s top, 9 s by default) and **better than the
+  baseline on each side it plays**. Then a live check on staging, the owner with AI seats. Then its `environments` list
+  `prod`. Why each side: a win rate at a table of one profile measures the game, not the player, and a player sharp as a
+  civilian may give itself away as the spy. The baselines are dev and staging's, as fake players are;
   `spy.steady` (2026-12-23) and `werewolf.steady` (2026-12-24) list it since their version 2, `avalon.steady`
   (2026-12-24) since its version 1 (N8). Check: `catalog.test.ts`, the profiles this build offers. A change to how a
   profile plays is a new `version`, which the bot stores with each seat and `/admin`'s results keep apart (Q71).
@@ -148,8 +150,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   the witch's save at the first chance the rules allow, the guard, the enlisting, the direction. Before a spoken line
   its thinking is short (80 characters, 160 in English), and the line is cut back to its last full sentence under its
   limit. Check: `werewolf-llm.test.ts`. Why: a night has one right move the view tells; a shot asked at the step found a
-  wolf 4 times in 17 where the votes found one more than half the time; and a speech's time is the bar's (20261103
-  Q86).
+  wolf 4 times in 17 where the votes found one more than half the time; and a speech is the longest answer, so it decides
+  whether the player is in time (the bar above).
 - **阿瓦隆's player asks the model for words, never for a move but the Assassin's pick:** the code decides the team, the
   vote, the card and the Lady's pick (`rules.ts`), then the model reads the talk, names whom it suspects and trusts
   (the seat's next belief counts both a little) and says a line for the decision. **It is never told the seat's role:**
@@ -160,8 +162,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   a prompt's length.
 - **A move waits 12 s at most for its words** (阿瓦隆's): a line that fails or takes longer is dropped, the move plays, and the
   answer says what it went without (`Decision.missed`, an error's name or `Late`), counted apart from a failure by the
-  tally and the arena. Check: `avalon-llm.test.ts`; `service.test.ts`. Why: Q86's "clean" would read 0 failed with the
-  LLM down.
+  tally and the arena. Check: `avalon-llm.test.ts`; `service.test.ts`. Why: "clean" (the bar above) would read 0 failed with
+  the LLM down.
 - **An AI player asked whether it is an AI says yes, and never says otherwise,** whatever its role (`core/honest.ts`,
   誰是臥底's and 狼人殺's since their version 3): a person's question waits in the seat's memory (`hearQuestion`) and the
   task that writes its next line is told so (`asked`, a prompt file) until it has answered; a sentence that denies it is
@@ -266,6 +268,4 @@ pnpm --filter ai arena -- --game avalon --mix "steady:4 baseline:3" --llm openai
 
 The contract: [`packages/ai-protocol`](../../packages/ai-protocol/AGENTS.md); the LLM plumbing and its providers:
 [`packages/llm`](../../packages/llm/AGENTS.md). Configuration: [docs/configuration.md](../../docs/configuration.md#the-ai-service-020);
-deployment: [docs/deployment.md](../../docs/deployment.md#ai-players-020). The design:
-[04 §5–§13](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md), the plan's
-[N7 and N8](../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md).
+deployment: [docs/deployment.md](../../docs/deployment.md#ai-players-020).

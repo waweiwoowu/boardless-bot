@@ -101,9 +101,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **`loadConfig({root, platform})` resolves a relative `DATA_DIR` against the root, never the cwd** (both options exist
   for tests); a dev `DATA_DIR=/data` on Windows is refused, since it means `C:\data`. Check: `config.test.ts`, paths
   and the Windows /data guard.
-- **A key lands with the phase that reads it** (03 §12): nothing in `BotConfig` is a setting that does nothing yet. A
-  key comes with its parsing, a test, `docs/configuration.md`, and both `*.example` files (staging, prod).
-  Check: `pnpm env:check` compares each env file with its template by name.
+- **A key lands with the code that reads it:** nothing in `BotConfig` is a setting that does nothing yet. A key comes
+  with its parsing, a test, `docs/configuration.md`, and both `*.example` files (staging, prod). Check:
+  `pnpm env:check` compares each env file with its template by name.
 
 ### The runtime (`runtime/`)
 
@@ -330,7 +330,4 @@ test/<file>.test.ts`.
 
 The rules every package keeps: the root's "Things easy to get wrong"
 ([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) — the outbox, `dispatch()`, no slow work in a handler, the
-packages imported built. Design:
-[`.tasks/analysis/20261002_party-game-telegram-bot/`](../../.tasks/analysis/20261002_party-game-telegram-bot/) (03 is
-the architecture, 04 the tables and chat UX); the role pictures:
-[20261012_role-images](../../.tasks/analysis/20261012_role-images/00_overview.md).
+packages imported built.

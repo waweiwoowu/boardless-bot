@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- **A page for whoever builds a role** (`chore/retire-tasks`): [docs/adding-a-role.md](docs/adding-a-role.md), every place a
+  new role goes, half of which neither the compiler nor a test asks for.
 - **The owner's dev tools on staging** (`feat/staging-replaces-dev`): fake players, `/dev`, 🎭, 矛盾 and 🔮, so one person can
   test a whole game there, in person too. Nobody else sees them, and prod still refuses to start with them.
 - **Staging's log outlives a new build** (the same branch): `staging-up.bat` writes the log of each container it replaces to
@@ -22,6 +24,9 @@ All notable changes to this project are documented here. The format is based on
 
 ### Removed
 
+- **The analysis folders** (`chore/retire-tasks`): `.tasks/` and the `/analysis` skill. A plan, its decisions and its proof
+  go in the pull request; what comes next, and the ideas for later, are in [docs/status.md](docs/status.md#next). The old
+  folders stay readable at `v0.3.0` ([how](AGENTS.md#numbers-in-comments)), and git ignores a copy of them on a PC.
 - **The dev server** (`chore/retire-dev-server`): `scripts/dev/` (`dev.bat`, `db-reset.ts`, the card lab), `pnpm dev`,
   `pnpm ai:dev`, `pnpm db:reset` and `pnpm stats:rebuild`, `.env.example` and `.env.ai.example`. Every change is tried on
   staging, which a contributor runs with a test bot of their own. `.env`, `.env.ai` and `data/` on a PC can go.
@@ -35,7 +40,7 @@ All notable changes to this project are documented here. The format is based on
 stand on one card, from the first look at the role to the result, in 阿瓦隆, 狼人殺 and 誰是臥底. An online game's talk is one message
 above it. The menus fit a phone's screen, and 🎮 換遊戲 plays another game at the same table. It rolls up the pre-releases
 `v0.3.0-alpha.1` … `v0.3.0-alpha.3` and, since alpha.3, the guides written anew and fixes for what the owner ran into while
-playing ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.md)). Release notes:
+playing ([the plan](https://github.com/waweiwoowu/boardless-bot/blob/v0.3.0/.tasks/analysis/20261225_chat-ux/05_implementation-plan.md)). Release notes:
 [docs/release-notes/v0.3.0.md](docs/release-notes/v0.3.0.md).
 
 ### Added
@@ -48,12 +53,12 @@ playing ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.md))
   ([docs/deployment.md](docs/deployment.md#deploy)).
 - **The chat analysed, and a plan to make it easier** (`docs/chat-ux-analysis`): what a player gets today, measured on a
   simulated phone; the game as one card that is always the last message; 🎮 換遊戲; shorter menus and words. The
-  owner took its seven recommendations ([20261225_chat-ux](.tasks/analysis/20261225_chat-ux/00_overview.md)).
+  owner took its seven recommendations ([20261225_chat-ux](https://github.com/waweiwoowu/boardless-bot/blob/v0.3.0/.tasks/analysis/20261225_chat-ux/00_overview.md)).
 - **The card lab** (`feat/card-lab`, U0 of that plan): `scripts/dev/card-lab.ts` plays seven short scenes on the test bot,
   in the owner's own chat, and counts whether buttons move and taps get lost while messages are edited. Nothing in the
   bot changes. On the owner's iPhone and on Telegram Web the buttons never moved, so the design stays; the iPhone lost no
   tap, and on the web 27 of 30 arrived
-  ([the record](.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)).
+  ([the record](https://github.com/waweiwoowu/boardless-bot/blob/v0.3.0/.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)).
 - **🎮 換遊戲: another game at the same table** (`feat/change-game`, U1 of that plan). Two taps by the host, in the lobby or
   after a game; nobody else does anything. The code, the seats, the mode and the AI players stay: the new game's player of
   the same name plays each AI seat on. The rules are the ones the host last finished that game with. When the new game
@@ -133,7 +138,7 @@ would: `spy.steady` for 誰是臥底, `werewolf.steady` for 狼人殺, `avalon.s
 say they are AI. Before them the cycle retired the console simulator and restructured the repository for two
 contributors, which no player sees. It rolls up the five pre-releases `v0.2.0-alpha.1` … `v0.2.0-alpha.5` and, since
 alpha.5, version 3 of 誰是臥底's and 狼人殺's players
-([the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)). Release notes:
+([the plan](https://github.com/waweiwoowu/boardless-bot/blob/v0.3.0/.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)). Release notes:
 [docs/release-notes/v0.2.0.md](docs/release-notes/v0.2.0.md).
 
 ### Added

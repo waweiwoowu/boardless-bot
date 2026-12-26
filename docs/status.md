@@ -1,11 +1,9 @@
 # Status
 
 **Last checked 2026-12-26**, on `main` at `31a7f03` (PR #112's merge), tagged `v0.3.0`; prod runs it since 17:30 (Taipei) that
-day. The one page that says what is true
-now: the release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it
-can be read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds
-its own section to [history.md](history.md); nothing else repeats what is here. How the project got here:
-[history.md](history.md). Each design's own status: [the analysis index](../.tasks/analysis/README.md).
+day. The one page that says what is true now: the release, what runs where, the gates, the switches, what comes next and
+what may come later. Each fact says where it was read, so it can be read again. The pull request that changes one of them
+updates this page; nothing else repeats what is here. How the project got to `v0.3.0`: [history.md](history.md).
 
 ## Release
 
@@ -29,7 +27,7 @@ All on the owner's PC.
 | Gate | Now | Read from |
 |---|---|---|
 | `land check` | `PASS` on `main` at `31a7f03` (tree `26a31d304d`), 2026-12-26: build, typecheck, test, format:check, docs:check, the git guard's and the planner's tests, both images built and started. **1,612 tests** pass. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
-| CI (`verify`) | **switched off** on GitHub since 2026-12-24, to save Actions minutes, until 2027-01-01 (Next, 5). Until then the owner runs `land check origin/<branch>` on another person's pull request. Once on, it runs for those and by hand, not for the owner's and not after a merge. The last run, **#121**, 2026-12-24: PR #86's merge (`027fcdb`), success | `gh workflow list --all`, `gh run list` |
+| CI (`verify`) | **switched off** on GitHub since 2026-12-24, to save Actions minutes, until 2027-01-01 (under Next). Until then the owner runs `land check origin/<branch>` on another person's pull request. Once on, it runs for those and by hand, not for the owner's and not after a merge. The last run, **#121**, 2026-12-24: PR #86's merge (`027fcdb`), success | `gh workflow list --all`, `gh run list` |
 
 ## Switches (prod)
 
@@ -44,20 +42,40 @@ All on the owner's PC.
 
 ## Next
 
-1. **An evening with friends** (the owner), which was planned before `v0.3.0`: on `@BoardlessBot`, in person and online, somebody
-   on Android; what they trip over goes in a `v0.3.1`.
-   Not in `v0.3.0`: 3 and 4 below, and [the first plan's later backlog](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#later-backlog).
-2. **Two analysis pages** republished from the owner's main account, each to its own link: 0.2.0's (step 47 of
-   [its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)'s §5) and
-   [the chat's](../.tasks/analysis/20261225_chat-ux/00_overview.md), whose published copy is from before its questions were
-   decided; `v0.2.0-alpha.5`'s GitHub release, a pre-release, if wanted.
-3. **The AI players' next version:** a remark that names a seat and an AI, with no question in it, gets 「對，我是 AI」 too
-   ([the record](../.tasks/analysis/20261103_restructure-and-ai-players/records/n8-steady-v3-live-check.md)); and a table of
-   several people with AI players, not played yet.
-4. **Still open from 0.1.0:** online 阿瓦隆 and 狼人殺 with a table of people, and 20261002's Q6 confirmed in a real
-   game; real role art (白痴 not drawn yet: `art/werewolf/roles/idiot/` is empty); the friends' check of their notes;
-   P7's H6 and H9, after the release (H4–H5 deferred); 20261002's Q34–Q35 (the dev tools' choices).
-5. **CI on again, from 2027-01-01** (the owner): `gh workflow enable ci.yml`, then one run by hand on `main`,
+One line each; a line goes when it is done.
+
+1. **An evening with friends** (the owner) on `@BoardlessBot`, in person and online, somebody on Android:
+   [what to look at](#the-evening-with-friends). What they trip over goes in a `v0.3.1`.
+2. **The AI players' next version:** 誰是臥底's and 狼人殺's answer 「對，我是 AI」 to a mere remark that names their seat and
+   an AI (`asksIfAi` in `apps/ai/src/core/honest.ts`), and 阿瓦隆's still has a copy of its own instead of that file.
+3. **A picture for 白痴**, the one role without any (`art/werewolf/roles/idiot/`).
+4. **CI on again, from 2027-01-01** (the owner): `gh workflow enable ci.yml`, then one run by hand on `main`,
    `gh workflow run ci.yml --ref main`, since the workflow as it is now has never run on GitHub.
-6. **`.tasks` retired, as the dev server was:** what exists only there moves into the guides and this page, then the folder
-   leaves git and is ignored.
+
+## The evening with friends
+
+- On Android: does a button move away under a finger while the others talk? Does anybody ask what to do next? Does a phone
+  ring at night, in person, when it shouldn't?
+- Not played yet: 阿瓦隆 and 狼人殺 online with a table of people, and several people at one table with AI players.
+- Would the friends play 狼人殺 by [its default house rules](games/werewolf.md#settings-️)?
+- Give [the players' page](players.zh-TW.md) to somebody who has never played: is it enough?
+- Afterwards, `metrics.telegramErrorKinds` in prod's `/health`: a 403 is a player who has blocked the bot.
+
+## Later
+
+Ideas, in no order, promised to nobody. One that gets a date moves to Next.
+
+- **More games:** 一夜終極狼人, Spyfall, The Chameleon, 海龜湯, Codenames, Coup.
+- **More roles** ([how](adding-a-role.md)): 狼人殺's 隱狼, 石像鬼, 攝夢人, 丘比特 and the other reserved ones, 阿瓦隆's two
+  蘭斯洛特; and 阿瓦隆's variant in which the leader also chooses the quest.
+- **Around the table:** a QR code for the invite link; somebody else taking over a seat in the middle of a game; spectators.
+- **Beyond private chats:** a group that mirrors a table; a board as a Telegram Mini App.
+- **For players:** hints in somebody's first games; notes on a seat (never in the event log); achievements; a
+  leaderboard for one trip; `/forgetme`.
+- **For the owner:** how balanced each preset is (the data is recorded, nothing shows it); a script that replays a game from
+  its log.
+- **Tidying up:** `/role` out of the menu, since 👁 is on every card; Telegram's `file_id`s kept across a restart, once there
+  are many pictures.
+- **Running it:** the external heartbeat (built, off until `HEARTBEAT_URL` is set); this repo's two Docker networks pinned to
+  a range of their own ([why](deployment.md#both-llm-servers-look-down-but-this-pc-reaches-them)); role pictures in Git LFS;
+  TLS to the LLM servers.

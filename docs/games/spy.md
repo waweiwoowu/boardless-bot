@@ -2,11 +2,8 @@
 
 How 誰是臥底 plays on Boardless — for whoever hosts a table, and for the owner preparing a game night. Players get the
 rules in their own chat with `/rules 誰是臥底` (繁體中文, or English on an English phone); this page is the same game
-seen from the outside. Design and rationale:
-[07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md). **P6a** (2026-10-14): the
-static word list; **P6b** (2026-10-17): more pairs from the owner's local LLMs, and custom themes (*The words*, below);
-**0.3.0** (2026-12): the whole game on one card, from the deal to the result
-([20261225](../../.tasks/analysis/20261225_chat-ux/03_the-card.md)).
+seen from the outside. The words come from a static list and from the owner's local LLMs, which also make custom themes
+(*The words*, below). Since **0.3.0** (2026-12) the whole game is on one card, from the deal to the result.
 
 ## The game in one paragraph
 
@@ -205,14 +202,13 @@ that types the same theme shares its pairs. 🗑️ 不用了 on 🎨's question
 
 ## Known issues
 
-- **Big online games are long**
-  ([17](../../.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md), O8): nine or ten people typing, with
-  剩 3 人, took 22 and 32 minutes. For shorter games: 📜 規則細節 › 臥底獲勝 → 人數一樣多, fewer spies, or in person.
+- **Big online games are long:** nine or ten people typing, with 剩 3 人, took 22 and 32 minutes. For shorter games:
+  📜 規則細節 › 臥底獲勝 → 人數一樣多, fewer spies, or in person.
 - **The LLM's taste:** about one pair in ten that survives the checks is still odd (a word few Taiwanese use, two things
   not quite alike). 👎 them: three net 👎 retire a pair.
 - **A 👍/👎 pressed just as the host starts the next game is lost** (it answers "expired"): rate before the rematch
   (Q48: kept so).
-- **Online, a speaker can't chat during their turn:** whatever they type is the description (07 §4's design). Say
+- **Online, a speaker can't chat during their turn:** whatever they type is the description (by design). Say
   "我想一下" out loud on a call, or let the deadline pass.
 - **The word-leak check is literal:** it catches the word in any spacing or punctuation, not a hint, a homophone or
   simplified characters (豆浆).
@@ -223,5 +219,4 @@ Every finished game counts (an ended-early one doesn't; fake players never do). 
 — games, wins, as 平民方 and 臥底方 — and how often your votes as a civilian found the spies' side; **`/stats 誰是臥底`**
 the whole card: each role with its win rate, how many rounds you last as a spy and how often you were caught in round
 1, the 白板's guesses, the descriptions you typed online. **`/top 誰是臥底`** ranks you and the people you played with,
-from five games. The review adds "🎯 最會抓臥底" and the spy who lasted longest
-([08 §4.4](../../.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)).
+from five games. The review adds "🎯 最會抓臥底" and the spy who lasted longest.

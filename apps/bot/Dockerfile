@@ -7,9 +7,9 @@
 
 # The Node both stages run, pinned to the patch: the same commit builds the same runtime, and a bump is a reviewed
 # change. Keep it equal to .nvmrc (CI's Node; CI's boot check compares /health's `node` with it) and at or above
-# package.json's engines (.tasks/analysis/20261030_runtime-cves: 24.22.1 fixed CVE-2026-111497 and trusts no
-# eMudhra intermediate). A floating tag gave prod the fix only by a build's timing, and a copy of a tag in the local
-# image store wins over Docker Hub's: the launchers build with --pull.
+# package.json's engines (24.22.1 fixed CVE-2026-111497 and trusts no eMudhra intermediate). A floating tag gave prod
+# the fix only by a build's timing, and a copy of a tag in the local image store wins over Docker Hub's: the launchers
+# build with --pull.
 # The AI service's image (apps/ai/Dockerfile) has the same base and builder stages, line for line: built one after the
 # other, the second reuses the first's layers. Keep them equal.
 # ---- base: pnpm, the native toolchain and the workspace manifests ------------

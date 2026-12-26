@@ -4,13 +4,13 @@
 
 Claude Code's notes for **Boardless**. The canonical, tool-neutral guide is [`AGENTS.md`](AGENTS.md), imported above;
 each app's and package's guide loads when a session reads or edits a file there. Status:
-[docs/status.md](docs/status.md). Releases: [docs/releasing.md](docs/releasing.md). Design:
-[the analysis index](.tasks/analysis/README.md).
+[docs/status.md](docs/status.md). Releases: [docs/releasing.md](docs/releasing.md).
 
 ## Working in a session
 
-- **A phase's prompt is one line:** `proceed with <phase> in <plan file>`. That is the whole instruction: branching,
-  committing, pushing the session's own branch and opening its pull request need no more permission
+- **A prompt is one line:** a change in the person's own words, or a line of
+  [`docs/status.md`'s Next](docs/status.md#next). That is the whole instruction: branching, committing, pushing the
+  session's own branch and opening its pull request need no more permission
   ([`AGENTS.md`, the standing grant](AGENTS.md#git-workflow)).
 - **Start from the remote** (the grant's step 2). The session-start git snapshot is stale: live output wins.
 - **End every turn with the live state and the next steps:** the branch, its commits ahead of `origin/main` and anything
@@ -21,8 +21,7 @@ each app's and package's guide loads when a session reads or edits a file there.
   [docs/releasing.md](docs/releasing.md#the-procedure-release-vxyz): the file edits on `chore/release-vX.Y.Z`,
   committed, checked and opened as a pull request; the merge, the tag, the GitHub release and the deploy stay the
   owner's.
-- **`/analysis`** (`.claude/skills/analysis/`) starts or updates an analysis folder and publishes its page. Personal
-  notes go in `CLAUDE.local.md`, personal settings in `.claude/settings.local.json` (both git-ignored).
+- **Personal notes** go in `CLAUDE.local.md`, personal settings in `.claude/settings.local.json` (both git-ignored).
 
 ## The shell (Windows)
 

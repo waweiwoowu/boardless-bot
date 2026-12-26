@@ -60,5 +60,5 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 ## Read more
 
-Design: [16](../../../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md). The rest
-of the bot: [`apps/bot/AGENTS.md`](../../AGENTS.md).
+How to use them: [docs/development.md](../../../../docs/development.md#testing-one-role--矛盾-and-). The rest of the bot:
+[`apps/bot/AGENTS.md`](../../AGENTS.md).

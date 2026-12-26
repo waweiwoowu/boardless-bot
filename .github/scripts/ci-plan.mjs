@@ -1,5 +1,5 @@
-// The CI planner: what a run must check, from the files it changes. The first step of ci.yml's `verify` job; the
-// design is in .tasks/analysis/20261102_ci-actions-minutes/05_target-design.md (§3).
+// The CI planner: what a run must check, from the files it changes. The first step of ci.yml's `verify` job; what each
+// change costs is a table in docs/development.md ("`verify`, on GitHub").
 //   node .github/scripts/ci-plan.mjs                             in CI: reads the event, writes $GITHUB_OUTPUT
 //   node .github/scripts/ci-plan.mjs --base <rev> [--head <rev>]  a dry run: the plan for any two commits
 //   ... --json                                                    the plan as one JSON line (the replay reads it)
@@ -16,7 +16,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 /** ci.yml's `paths` filter: docs start no run, but the two docs a test reads (TEST_INPUTS). Its test compares. */
-export const WORKFLOW_PATHS = ['**', '!**/*.md', '!.tasks/**', 'docs/role-art.md', 'art/**'];
+export const WORKFLOW_PATHS = ['**', '!**/*.md', 'docs/role-art.md', 'art/**'];
 
 /**
  * Files a test reads outside its own package, which no manifest can declare: a change to one runs its readers'
@@ -39,7 +39,7 @@ export const TEST_INPUTS = [
 /** The step outputs ci.yml reads (`steps.plan.outputs.<name>`): its test checks the workflow uses no other. */
 export const OUTPUTS = ['full', 'node', 'tests', 'filters', 'format', 'image', 'guard', 'reason'];
 
-// What a changed file costs (05 §3.2). The first rule that matches wins; a file no rule knows means everything.
+// What a changed file costs. The first rule that matches wins; a file no rule knows means everything.
 // .nvmrc is CI's Node (and the image's, by the boot check); .npmrc tells pnpm to refuse an older one.
 const TOOLCHAIN = new Set([
   'package.json',
@@ -69,7 +69,7 @@ const IMAGE_BUILD = new Set([
 ]);
 /** The files Prettier formats here. On a partial run it checks only these, among the changed files. */
 const PRETTIER = /\.(?:[cm]?[jt]s|json5?|ya?ml)$/;
-const isDoc = (f) => f.endsWith('.md') || f.startsWith('.tasks/');
+const isDoc = (f) => f.endsWith('.md');
 /** No check reads them: the launchers (scripts/<purpose>/*.bat) and the env templates (.env.ai.staging.example too). */
 const readByNothing = (f) =>
   /^scripts\/(?:[\w-]+\/)*[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)*\.example$/.test(f);
@@ -278,7 +278,7 @@ export function planBetween(base, head) {
 }
 
 /**
- * Whether a PR run of this repository verified `tree` (05 §4): the last steps of a PR run that passed uploaded an
+ * Whether a PR run of this repository verified `tree`: the last steps of a PR run that passed uploaded an
  * artifact named verified-tree-<tree of its test merge> (until 2026-12-24: the top of this file). A merge whose tree
  * is the same repeats a result, so it checks nothing more. Only a marker that hasn't expired and came from this
  * repository, not a fork, counts; any error means no, and the run checks as usual.

@@ -2,9 +2,7 @@
 
 How Avalon plays on Boardless — for whoever hosts a table, and for the owner preparing a game night. Players get
 the rules in their own chat with `/rules 阿瓦隆` (繁體中文, or English on an English phone); this page is the same
-game seen from the outside. Design and rationale:
-[05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md). **0.3.0** (2026-12): the whole game on
-one card, from the deal to the result ([20261225](../../.tasks/analysis/20261225_chat-ux/03_the-card.md)).
+game seen from the outside. Since **0.3.0** (2026-12) the whole game is on one card, from the deal to the result.
 
 ## The game in one paragraph
 
@@ -221,5 +219,4 @@ with its win rate, how your teams fared as leader (approved, with yourself on th
 good how often you read the table right: approving clean teams, rejecting teams with evil), your quests and the
 Lady's finds. **`/top 阿瓦隆`** ranks, by win rate, you and the people you have played with who have five games or
 more. The review at the end of a game adds two or three highlights ("👑 最會組隊", "🎯 最會看人", "🙅 最常被否決").
-None of it ever uses who played a quest card: the bot doesn't know
-([08 §4](../../.tasks/analysis/20261002_party-game-telegram-bot/08_data-model-and-statistics.md)).
+None of it ever uses who played a quest card: the bot doesn't know.

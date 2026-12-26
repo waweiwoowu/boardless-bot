@@ -1,6 +1,6 @@
 // Tests for the git guard (node --test .claude/hooks/git-guard.test.mjs). The branch, the tags and the remote are
 // stubbed, so they run anywhere, CI's Linux included; the last ones run the hook as Claude Code does, as a process.
-// The cases are 05 section 8's (.tasks/analysis/20261120_agent-guides-and-git-grant/05_target.md), in both shells.
+// Every case runs in both shells.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {resolve} from 'node:path';
@@ -40,7 +40,7 @@ function expectAllowed(commands, opts = {}) {
     }
 }
 
-describe('blocked on main (05 §8)', () => {
+describe('blocked on main', () => {
   const onMain = [
     'git commit -m x',
     'git commit -nm x',
@@ -84,7 +84,7 @@ describe('blocked on main (05 §8)', () => {
   });
 });
 
-describe('blocked anywhere (05 §8)', () => {
+describe('blocked anywhere', () => {
   const opts = {on: 'feat/login'};
   it('pushes of main, by force, deleting, of tags', () =>
     expectBlocked(
@@ -287,7 +287,7 @@ describe('blocked anywhere (05 §8)', () => {
   });
 });
 
-describe('allowed (05 §8)', () => {
+describe('allowed', () => {
   it('on a branch: commit from a file, push it, merge a sub-branch', () =>
     expectAllowed(
       [

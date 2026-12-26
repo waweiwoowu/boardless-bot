@@ -141,8 +141,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 ### A finished game (`result.ts`)
 
-20261225's U6; the design is [03 §7](../../../../.tasks/analysis/20261225_chat-ux/03_the-card.md). Its checks are in
-`result.test.ts`.
+Its checks are in `result.test.ts`.
 
 - **The game's card turns into its result, with the next game on it, and nothing moves on by itself** (`Results.open`,
   from the runner's `onGameEnded`): the game's own words (`GameUi.result`), then for the host ▶️ 再來一局 and 🎮 換遊戲,

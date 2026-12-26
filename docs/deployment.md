@@ -193,11 +193,11 @@ before N6b); `docker compose stop boardless-ai` if you like. The AI service keep
 loses only the memory of the games in flight, which the bot's next request makes up for.
 
 **A named build from before 2026-10-28 runs a vulnerable Node** (24.21.0 or 24.22.0: alpha.1–alpha.6 and their
-`0.1.0-<sha>` tags) — CVE-2026-111497 in the Brotli decoder, and trust in eMudhra's compromised intermediates
-([20261030_runtime-cves](../.tasks/analysis/20261030_runtime-cves/00_overview.md)). Don't deploy one by name: rebuild
-its commit first (a worktree at the tag, `docker compose build --pull` with its `BOT_VERSION` and `BOT_REVISION`). Its
-Dockerfile names the floating `node:24-trixie-slim`, so the rebuild gets the newest 24.x. Since `fix/node-runtime-pin`
-the Dockerfile names the Node to the patch, and `/health`'s `node` says which one an image runs.
+`0.1.0-<sha>` tags) — CVE-2026-111497 in the Brotli decoder, and trust in eMudhra's compromised intermediates.
+Don't deploy one by name: rebuild its commit first (a worktree at the tag, `docker compose build --pull` with its
+`BOT_VERSION` and `BOT_REVISION`). Its Dockerfile names the floating `node:24-trixie-slim`, so the rebuild gets the newest
+24.x. Since `fix/node-runtime-pin` the Dockerfile names the Node to the patch, and `/health`'s `node` says which one an
+image runs.
 
 **Roll back only with no game in flight.** A rules-version change already ends a game in flight. But a build that
 added an event type *without* one (Avalon's ↩️ take-back, Werewolf's ⚡) is fine going forward, while an older build
@@ -266,6 +266,20 @@ neither says what a seat saw, picked or said, nor, while a game runs, anything t
 **Staging's AI check** (each release from `v0.2.0-alpha.2`): an online 誰是臥底 with two people and four AI seats, an
 online Werewolf with nine seats and seven AI seats, `docker compose -p boardless-staging -f docker-compose.staging.yml
 restart boardless-ai` mid-game (the seats fall back, then play on), and both `/health` (18091 and 18093).
+
+### Both LLM servers look down, but this PC reaches them
+
+Look for a Docker network whose range covers the LAN: a container's call to `192.168.1.10` then never leaves Docker. It
+happened on 2026-12-23. Docker had used up its usual ranges and gave another project `192.168.0.0/20`; in staging and prod
+alike, AI turns went to their fallback and the word pool stopped growing, until that network was removed. This lists every
+network with its range, and none may start with `192.168.`:
+
+```powershell
+docker network ls -q | ForEach-Object { docker network inspect $_ --format "{{.Name}}  {{range .IPAM.Config}}{{.Subnet}} {{end}}" }
+```
+
+Docker Desktop on this PC now gives new networks a `10.90.x.0/24` (read 2026-12-26), so it can only come back with a
+project that asks for such a range itself.
 
 ## Role pictures
 

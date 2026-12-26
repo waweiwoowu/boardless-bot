@@ -166,6 +166,5 @@ The bot plays 誰是臥底 through the whole core in `apps/bot/test/spy.test.ts`
 ## Read more
 
 The rules every game keeps: the root's "Things easy to get wrong"
-([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. Design:
-[07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md) (the rules; §8 and §9 as built);
-the word pairs: [`packages/wordgen`](../wordgen/AGENTS.md).
+([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. The game as a
+host sees it: [docs/games/spy.md](../../docs/games/spy.md); the word pairs: [`packages/wordgen`](../wordgen/AGENTS.md).
