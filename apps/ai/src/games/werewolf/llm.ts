@@ -44,6 +44,7 @@ import {factSheet, HEARD_KEPT, heardOf, werewolfView, type Heard, type Kept} fro
  *
  * **Asked by a person whether it is an AI,** it says so in its next line, a wolf too, since version 3 (step 46,
  * `core/honest.ts`): version 2, asked 64 times, never said so, and twice said it was a person.
+ * Since version 4 a line that only mentions an AI and its seat is no question.
  *
  * Its thinking reaches the bot as `note` in dev only (Q73), is never logged or stored, and is shown to the seat on its
  * next turn, with what it last judged. News alone gets no answer.
@@ -582,12 +583,12 @@ async function ask(
 /**
  * The profile: offered with an LLM, in every environment: in prod since its arena numbers cleared 20261103 Q86's bar
  * and its live check on staging passed (Q82; N8, 2026-12-24).
- * Version 3: it says it is an AI when a person asks (step 46).
+ * Version 3: it says it is an AI when a person asks (step 46); version 4: only then.
  */
 export const WEREWOLF_STEADY_PROFILE: Profile = {
   id: 'werewolf.steady',
   game: 'werewolf',
-  version: 3,
+  version: 4,
   names: [
     '阿月',
     '小森',

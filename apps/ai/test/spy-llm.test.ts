@@ -399,6 +399,14 @@ describe('asked whether it is an AI', () => {
     expect(user(0)).toContain(PROMPTS.asked.zh);
     expect(user(1)).not.toContain(PROMPTS.asked.zh);
     expect(user(1)).toContain('對，我是 AI，投他');
+    // An AI only mentioned is no question (version 3 answered it).
+    const mention = {
+      ...asked.news[0]!,
+      text: `要投 ${request.seat} 號那個 AI 嗎？`,
+    } as (typeof asked.news)[0];
+    const quiet = scripted({thinking: 'x', side: 'civilian', vote: 0, say: ''});
+    await spyLlmPlayer().act({...asked, news: [mention]}, context(quiet));
+    expect(quiet.calls[0]!.messages.at(-1)!.content).not.toContain(PROMPTS.asked.zh);
     // A description is about the word alone.
     const [{request: turn}] = await capture(worded('describe'));
     const line = scripted({
@@ -524,7 +532,7 @@ describe('the player', () => {
 
   it('is spy.steady: an LLM player in every environment', () => {
     const {profile, needsLlm} = spySteady();
-    expect(profile).toMatchObject({id: 'spy.steady', game: 'spy', method: 'llm', version: 3});
+    expect(profile).toMatchObject({id: 'spy.steady', game: 'spy', method: 'llm', version: 4});
     expect(profile.environments).toEqual(['dev', 'staging', 'prod']);
     expect(needsLlm).toBe(true);
     expect(new Set(profile.names).size).toBe(profile.names.length);

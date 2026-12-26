@@ -351,6 +351,8 @@ describe('asked whether it is an AI', () => {
     for (const not of [
       request,
       asking(request, {text: `${other.seat} 號你是 AI 嗎？`}),
+      // It is named, and so is an AI, but nobody asks (version 3 answered "yes, I'm an AI").
+      asking(request, {text: `${other.seat} 號是 AI，${request.seat} 號你怎麼看？`}),
       {...asking(request), seats: request.seats},
       // The pack's night: answered in a speech, it would show who asked, and so the pack.
       asking(request, {channel: 'wolves'}),
@@ -686,7 +688,7 @@ describe('the player', () => {
       id: 'werewolf.steady',
       game: 'werewolf',
       method: 'llm',
-      version: 3,
+      version: 4,
     });
     expect(profile.environments).toEqual(['dev', 'staging', 'prod']);
     expect(needsLlm).toBe(true);
