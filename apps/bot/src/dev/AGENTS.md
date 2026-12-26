@@ -1,7 +1,7 @@
 # apps/bot/src/dev — AGENTS.md
 
-Fake players, `/dev as <seat>`, and the owner's 🎭 a pinned role, 矛盾 (🛡️ the shield, 🔱 the spear) and 🔮 透視: dev
-only.
+Fake players, `/dev as <seat>`, and the owner's 🎭 a pinned role, 矛盾 (🛡️ the shield, 🔱 the spear) and 🔮 透視: never
+in prod. Dev has them by default, and staging because its compose file sets `DEV_FAKE_PLAYERS`.
 
 ## Map
 

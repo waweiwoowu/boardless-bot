@@ -12,7 +12,8 @@
 # It shares the TEST token with scripts\dev\dev.bat, and a token allows one polling process: the bot that starts
 # second knocks the first off (Telegram 409), and the one knocked off exits.
 #   Logs:  docker compose -f docker-compose.staging.yml logs -f
-#   Stop:  docker compose -f docker-compose.staging.yml down    (-v also deletes the staging database)
+#   Stop:  docker compose -f docker-compose.staging.yml stop
+# `down` also deletes the containers, and their logs with them; `down -v` the staging database too.
 name: boardless-staging
 
 services:
@@ -31,10 +32,12 @@ services:
     env_file: .env.staging
     environment:
       # Container-critical values, pinned here so a mis-copied env file can't break them (these win).
-      # STAGING: prod's paths and defaults; APP_ENV=staging marks the bot's texts as a test bot's (🧪) and keeps
-      # the dev tools off, as in prod.
+      # STAGING: prod's paths and defaults; APP_ENV=staging marks the bot's texts as a test bot's (🧪).
       APP_ENV: staging
       TZ: Asia/Taipei
+      # STAGING: the owner's dev tools (fake players, /dev), so one person can test a whole game. Nobody else sees
+      # them, and in prod the bot refuses to start with them.
+      DEV_FAKE_PLAYERS: 'true'
       HEALTH_PORT: '8090'
       DATA_DIR: /data
       ART_DIR: /art

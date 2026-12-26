@@ -3,7 +3,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {loadConfig} from '../src/config.js';
-import {loadEnvFile} from '../src/env.js';
+import {ARENA_ENV_FILE, loadEnvFile} from '../src/env.js';
 
 // The service's own config (04 §11, §11.1): fail loud on what no environment may run.
 
@@ -51,6 +51,7 @@ describe('loadEnvFile: the service’s own file, never the bot’s', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ai-env-'));
     writeFileSync(join(dir, '.env'), 'TELEGRAM_BOT_TOKEN=the-bots-token\n');
     writeFileSync(join(dir, '.env.ai'), 'AI_PORT=9100\nAPP_ENV=dev\n');
+    writeFileSync(join(dir, '.env.ai.staging'), 'AI_LLM_PROVIDER=openai\n');
     writeFileSync(join(dir, 'other.env'), 'AI_PORT=9200\n');
     return dir;
   };
@@ -60,6 +61,19 @@ describe('loadEnvFile: the service’s own file, never the bot’s', () => {
     const env: NodeJS.ProcessEnv = {};
     expect(loadEnvFile({root: dir, env}).file).toBe(join(dir, '.env.ai'));
     expect(env).toEqual({AI_PORT: '9100', APP_ENV: 'dev'});
+  });
+
+  it('reads staging’s for the arena, unless AI_ENV_FILE names another', () => {
+    const dir = root();
+    const env: NodeJS.ProcessEnv = {};
+    expect(loadEnvFile({root: dir, env, file: ARENA_ENV_FILE}).file).toBe(
+      join(dir, '.env.ai.staging'),
+    );
+    expect(env).toEqual({AI_LLM_PROVIDER: 'openai'});
+    const named = {AI_ENV_FILE: 'other.env'};
+    expect(loadEnvFile({root: dir, env: named, file: ARENA_ENV_FILE}).file).toBe(
+      join(dir, 'other.env'),
+    );
   });
 
   it('reads AI_ENV_FILE instead, never overriding what is set, and fails on a file it names that is missing', () => {

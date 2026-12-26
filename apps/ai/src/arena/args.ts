@@ -31,7 +31,7 @@ export const USAGE = `pnpm --filter ai arena -- --game spy|avalon|werewolf [opti
   --seed S           game n plays seed S-n (default arena)
   --settings JSON    the table's settings, over the game's online defaults
   --lang zh|en       the screens' language (default zh)
-  --llm none|mock|openai   the LLM: none, the mock, or AI_LLM_* from .env.ai (default none)
+  --llm none|mock|openai   the LLM: none, the mock, or AI_LLM_* from .env.ai.staging (default none)
   --think            let the LLM player think first (Q83)
   --answer-ms N      an answer's time (default 60000)
   --parallel N       games played at once (default 1; a real LLM answers several seats at a time)

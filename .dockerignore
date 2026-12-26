@@ -10,6 +10,8 @@ node_modules/
 **/dist/
 **/test/
 data/
+# The logs staging-up.bat keeps: in the context, each new one would spoil the build cache.
+logs/
 # Role pictures (art/) are mounted at run time, never baked into the image (docs/role-art.md).
 art/
 *.db

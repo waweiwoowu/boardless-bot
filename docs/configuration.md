@@ -23,8 +23,8 @@ truth for parsing and defaults is [`apps/bot/src/config.ts`](../apps/bot/src/con
 - The first log lines name the env file, the root and every resolved path, and never a token — so a wrong file
   shows at a glance, even when the boot then fails.
 - **The AI service reads its own file**, never `.env`: `.env.ai` on this machine (`AI_ENV_FILE` names another), and in
-  Docker compose's `.env.ai.staging` or `.env.ai.production` — optional: without one it runs with no LLM. The bot's
-  token never reaches it.
+  Docker compose's `.env.ai.staging` or `.env.ai.production` — optional: without one it runs with no LLM. The arena
+  reads `.env.ai.staging`. The bot's token never reaches either.
 
 ## Profiles: dev, staging, prod
 
@@ -42,7 +42,7 @@ including any Windows host. **Staging** (P7: `docker-compose.staging.yml`, `scri
 | `/health` listens on | `127.0.0.1` only | every interface; compose publishes it on `127.0.0.1:18091` (staging) or `127.0.0.1:18090` (prod) |
 | Bot profile texts | 🧪 test-bot name and texts | prod (`APP_ENV=prod`) or 🧪 (staging) |
 | Games offered | 阿瓦隆, 狼人殺, 誰是臥底 and the dev-only toy game (多數決) | 阿瓦隆, 狼人殺 and 誰是臥底 (staging also the toy game); never the toy game in prod |
-| Dev tools (fake players, `/dev`, 🎭, 矛盾 and 🔮) | on (`DEV_FAKE_PLAYERS`) | off; refused in prod |
+| Dev tools (fake players, `/dev`, 🎭, 矛盾 and 🔮) | on (`DEV_FAKE_PLAYERS`) | on in staging, pinned by compose; off in prod, which refuses them |
 
 ## Boot checks
 
@@ -104,7 +104,7 @@ answers like an unknown command.
 | `TABLE_CODE_DIGITS` | `4` | Digits in a table code (`4821`), 4–6. 5 if the code space ever gets crowded. |
 | `TABLE_IDLE_CLOSE_MINUTES` | `120` | A lobby, or a table between games, with no activity for this long is closed (5–10080). Its players are told. |
 | `GAME_IDLE_ABORT_HOURS` | `12` | A game with no activity for this long is ended and its table closed (1–168). The history stays. |
-| `DEV_FAKE_PLAYERS` | `true` in dev, `false` elsewhere | The owner's dev tools: `/dev fake <n>` seats fake players who play random moves, `/dev as <seat>` takes a fake player's seat, `/dev role <role>` pins the role every deal gives the owner (🎭, also on 🧪 開發工具 on their lobby card), `/dev shield` keeps them in a 狼人殺 game (🛡️ 盾) and `/dev spear` turns every fake player's attack on them (🔱 矛) — one at a time, switched on their board — and `/dev god` lists the fake players' roles on their board (🔮 透視) — the last three kept in `DATA_DIR/dev-prefs.json`. **Refused in prod** — the bot won't start with it on. |
+| `DEV_FAKE_PLAYERS` | `true` in dev, `false` elsewhere; staging's compose file sets `true` | The owner's dev tools: `/dev fake <n>` seats fake players who play random moves, `/dev as <seat>` takes a fake player's seat, `/dev role <role>` pins the role every deal gives the owner (🎭, also on 🧪 開發工具 on their lobby card), `/dev shield` keeps them in a 狼人殺 game (🛡️ 盾) and `/dev spear` turns every fake player's attack on them (🔱 矛) — one at a time, switched on their board — and `/dev god` lists the fake players' roles on their board (🔮 透視) — the last three kept in `DATA_DIR/dev-prefs.json`. **Refused in prod** — the bot won't start with it on. |
 | `OUTBOX_MAX_CALLS_PER_SEC` | `25` | At most this many Bot API calls start per second (1–30), below Telegram's ~30/s. |
 
 ### Operations (P3)
@@ -177,7 +177,7 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 |---|---|---|
 | `APP_ENV` | `dev` | `dev`, `staging` or `prod`: which profiles are offered (each lists its environments), whether `note` (an answer's reason) reaches the bot (dev only, Q73), whether `mock` is allowed (dev only). Compose pins it. |
 | `AI_PORT` | `8091` | `/v1/*` and `/health`: on `127.0.0.1` in dev, every interface in the container; compose publishes `/health` on `127.0.0.1:18092` (prod) or `127.0.0.1:18093` (staging), and pins it. |
-| `AI_ENV_FILE` | `.env.ai` | A different env file for a host run (absolute or repo-relative); a missing one it names is an error. |
+| `AI_ENV_FILE` | `.env.ai`; the arena `.env.ai.staging` | A different env file for a host run (absolute or repo-relative); a missing one it names is an error. |
 | `AI_LLM_PROVIDER` | _(unset)_ | `openai` (an OpenAI-compatible server on this network), `mock` (made-up answers fitted to the answer's schema, from a seed: dev and the arena only) or unset: no LLM, and only the profiles that need none are offered (the baselines, not N8's `<game>.steady`). |
 | `AI_LLM_BASE_URL`, `AI_LLM_MODEL` | _(unset)_ | For `openai`: the primary server and its model (the owner's: `http://192.168.1.10:8000/v1`, `local-chat`). The boot asks each server's `/models` and warns about a name it doesn't list. |
 | `AI_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |

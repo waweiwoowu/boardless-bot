@@ -1,7 +1,7 @@
 import {writeFileSync} from 'node:fs';
 import {deriveRng} from '@boardless/engine';
 import {buildLlm, llmConfig, llmLine, type LlmConfig, type LlmProvider} from '@boardless/llm';
-import {loadEnvFile} from '../env.js';
+import {ARENA_ENV_FILE, loadEnvFile} from '../env.js';
 import {log} from '../log.js';
 import {parseArenaArgs, USAGE} from './args.js';
 import {ARENA_GAMES, arenaEntries} from './players.js';
@@ -10,9 +10,9 @@ import {arenaPlayers, runArena, seatMix} from './run.js';
 
 /**
  * The arena's command line (0.2.0's 04 §12): `pnpm --filter ai arena -- --game werewolf --mix steady:5,baseline:4
- * --games 100 --llm openai`. An entry point, like `index.ts`: it alone builds the LLM's clients here, from `.env.ai`'s
- * `AI_LLM_*` (local only, as the service), and only for `--llm openai`. It prints the report; `--out` writes it as JSON
- * with the arguments, so a run can be repeated.
+ * --games 100 --llm openai`. An entry point, like `index.ts`: it alone builds the LLM's clients here, from staging's
+ * `AI_LLM_*` (`.env.ai.staging`; local only, as the service), and only for `--llm openai`. It prints the report;
+ * `--out` writes it as JSON with the arguments, so a run can be repeated.
  */
 async function main(): Promise<void> {
   let args;
@@ -27,10 +27,13 @@ async function main(): Promise<void> {
   if (args.llm !== 'none') {
     let config: LlmConfig | undefined = {provider: 'mock', prefix: 'AI_LLM'};
     if (args.llm === 'openai') {
-      loadEnvFile();
+      const {file, lookedFor} = loadEnvFile({file: ARENA_ENV_FILE});
+      log(`[arena] env file: ${file ?? `none (looked for ${lookedFor})`}`);
       config = llmConfig(process.env, 'AI_LLM', 'dev');
       if (config?.provider !== 'openai') {
-        throw new Error('--llm openai reads AI_LLM_* from .env.ai: set AI_LLM_PROVIDER=openai');
+        throw new Error(
+          `--llm openai reads AI_LLM_* from ${ARENA_ENV_FILE}: set AI_LLM_PROVIDER=openai`,
+        );
       }
     }
     llm = buildLlm(config, {

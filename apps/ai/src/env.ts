@@ -21,6 +21,9 @@ export interface EnvLoadResult {
 /** The file the service reads on a dev host, at the workspace root: never `.env`, the bot's, with its token. */
 export const ENV_FILE = '.env.ai';
 
+/** The file the arena reads there: staging's, so a profile is measured on the LLMs that staging then plays it with. */
+export const ARENA_ENV_FILE = '.env.ai.staging';
+
 /** Walk up from `from` (this module's folder) to the first folder holding `pnpm-workspace.yaml`. */
 export function findWorkspaceRoot(
   from: string = dirname(fileURLToPath(import.meta.url)),
@@ -35,17 +38,20 @@ export function findWorkspaceRoot(
 }
 
 /**
- * Load the service's env file: `AI_ENV_FILE` (absolute, or relative to the workspace root) if set, else
- * `<root>/.env.ai`. It never overrides a variable already set, so compose's `environment:` and a launcher's `set X=…`
- * still win. A missing `.env.ai` is not an error (Docker has none); a missing file `AI_ENV_FILE` names is.
+ * Load the service's env file: `AI_ENV_FILE` (absolute, or relative to the workspace root) if set, else `opts.file`
+ * there, `.env.ai` unless the arena asks for its own. It never overrides a variable already set, so compose's
+ * `environment:` and a launcher's `set X=…` still win. A missing default is not an error (Docker has none); a missing
+ * file `AI_ENV_FILE` names is.
  *
  * Call it from the entrypoint only, before `loadConfig()`; never from a module the tests import.
  */
-export function loadEnvFile(opts: {root?: string; env?: NodeJS.ProcessEnv} = {}): EnvLoadResult {
+export function loadEnvFile(
+  opts: {root?: string; env?: NodeJS.ProcessEnv; file?: string} = {},
+): EnvLoadResult {
   const env = opts.env ?? process.env;
   const root = opts.root ?? findWorkspaceRoot() ?? process.cwd();
   const requested = env.AI_ENV_FILE?.trim();
-  const lookedFor = requested ? resolve(root, requested) : join(root, ENV_FILE);
+  const lookedFor = requested ? resolve(root, requested) : join(root, opts.file ?? ENV_FILE);
   if (!existsSync(lookedFor)) {
     if (requested) throw new Error(`AI_ENV_FILE=${requested} not found (looked for ${lookedFor})`);
     return {root, file: undefined, lookedFor};

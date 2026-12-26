@@ -70,7 +70,7 @@ Once: `Copy-Item .env.staging.example .env.staging` and fill in the **test** bot
 scripts\deploy\staging-up.bat           # build this working tree as boardless-bot and boardless-ai:candidate (and :<version>-<sha>), run them
 scripts\deploy\staging-up.bat <tag>     # run images that already exist, no build
 docker compose -f docker-compose.staging.yml logs -f
-docker compose -f docker-compose.staging.yml down       # stop both; add -v to delete the staging database
+docker compose -f docker-compose.staging.yml stop       # stop both, their logs kept; `down` deletes those, `down -v` the staging database too
 ```
 
 A Claude Code session on this PC may run these too, to try a pull request or what is merged, but not `down -v`. It
@@ -84,18 +84,21 @@ What it does:
    With a tag from before the AI service, the AI service runs `boardless-ai:candidate`, or with none only the bot
    starts.
 3. Names the settings that `.env.staging` or `.env.ai.staging` lacks, as a [deploy](#deploy) does, and goes on.
-4. Starts them as their own compose project, `boardless-staging` — `APP_ENV=staging`, the volume
+4. Keeps the log of each container it is about to replace, since a new container starts a new one: a file in
+   `logs\staging\` (git-ignored) named by when that container was created, in UTC as its lines are
+   (`2026-12-26T08-59-48Z_boardless-bot.log`). Nothing deletes old ones.
+5. Starts them as their own compose project, `boardless-staging` — `APP_ENV=staging`, the volume
    `boardless-data-staging`, the bot's `/health` on `127.0.0.1:18091` and the AI service's on `127.0.0.1:18093` — and
    waits until both are healthy, then prints the boot logs and both `/health`. It never touches prod's containers,
    `:latest` or `boardless-data`, and they never restart by themselves (a restart would knock the dev bot off).
 
-**The rehearsal:** on the test bot, `/new`, a short game played to the end (fake players are off in staging: a second
-phone, or a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
+**The rehearsal:** on the test bot, `/new`, a short game played to the end (alone with fake players, `/dev fake 5` or 🧪 on
+the lobby card, or with a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
 `-dirty`, and the AI service's `starting boardless-ai <version>+<sha> (env=staging, …)`. From 0.2.0, an **online**
 table with AI seats too: the host's 🤖 +1 offers the three games' baselines (and N8's `spy.steady`,
 `werewolf.steady` and `avalon.steady` when `.env.ai.staging` names the LLMs), and a game with them plays to the end ([AI players](#ai-players-020)). If it passes, **deploy those exact images** — `scripts\deploy\docker-up.bat
 <version>-<sha>` — not a new build. Stop
-staging before you start `scripts\dev\dev.bat` again. Staging's database survives `down`, so the next build migrates it as
+staging before you start `scripts\dev\dev.bat` again. Staging's database survives a stop, and `down` too, so the next build migrates it as
 prod's will be migrated: a migration is rehearsed too.
 
 ## Deploy a tagged build by name

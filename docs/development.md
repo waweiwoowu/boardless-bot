@@ -69,7 +69,8 @@ After a restart with a game in progress, a `recovery: 1 game(s) resumed, 0 ended
 **In dev the log is saved too:** every line also goes to `data\logs\dev-<date>.log` (the UTC date at boot; `tsx
 watch` appends a new boot to the same day's file). After a live check, point the agent at that file instead of
 pasting the console — a long log gets cut off in a chat. The lines are masked as on the console; `data\` is
-git-ignored, and staging and prod don't write it (Docker keeps their output).
+git-ignored, and staging and prod don't write it (Docker keeps their output, and
+`staging-up.bat` the last build's: [deployment.md](deployment.md#rehearse-on-staging-first)).
 
 **Any launcher works:** the bot loads `.env` from the repo root and resolves `./data` against it, whatever folder it
 starts in, so `scripts\dev\dev.bat`, `pnpm dev` and `pnpm --filter bot dev` all boot the same dev stack. Saving a source
@@ -112,7 +113,7 @@ by day ⚡ 發動技能 on your card opens your own abilities (the knight's and 
 7. Stop the bot mid-game (Ctrl+C) and start it again: the game resumes, every card marked "🔄 已恢復".
 
 `/dev` with no argument prints its usage. The dev tools exist only outside prod (`DEV_FAKE_PLAYERS`, on by default in
-dev); for anyone but the owner `/dev` answers like an unknown command.
+dev and switched on in staging); for anyone but the owner `/dev` answers like an unknown command.
 
 ### Testing one role: 🎭, 矛盾 and 🔮
 

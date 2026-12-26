@@ -121,7 +121,7 @@ git switch main; git pull --ff-only origin main
 node ../dev-kit/land/land.mjs check main    # its last line: PASS, and the merge commit
 scripts\deploy\staging-up.bat         # builds boardless-bot and boardless-ai:candidate = :X.Y.Z-<sha> (no -dirty), runs them
 # play a short game on @BoardlessTestBot, and an online one with AI seats; /stats; then:
-docker compose -f docker-compose.staging.yml down
+docker compose -f docker-compose.staging.yml stop
 git tag -a vX.Y.Z -m "vX.Y.Z"
 git push origin vX.Y.Z
 ```
