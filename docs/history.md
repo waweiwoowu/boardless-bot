@@ -503,6 +503,10 @@ An easier chat, asked for by the owner the day `v0.2.0` came out
   hadn't settled: in person the assassination now rings every phone, since the Assassin's alone would tell the table; and what
   the Lady showed has no message of its own any more, only 👁. The random games found a third, a last line that was the card's
   longest and changed the buttons' width at the countdown.
+- **U5, 狼人殺 on one card** (`feat/card-werewolf`), so no game people play has a pinned board any more. In person every living
+  player's phone rings at nightfall and none after it until dawn; the dead's stay silent, since the whole table knows. Online
+  the wolves' words leave their chats in the morning. The random games found a fault again: a night fully answered lost its
+  clock line, and its seats moved from three to a row to two.
 
 ## The test count
 
@@ -539,4 +543,5 @@ files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one 
 two new files, `ai-lobby` and `tables` 4 each, `change-game` 2, `dev` one), **1,411** as merged with 🤖 −1; **1,478** in 91 with
 誰是臥底's card (0.3.0's U3: the bot's `card` 32 and `spy-card` 3, game-spy's `card` 12 and the engine's `phone` 5 in four new
 files, `transport` 14, `bot` one); **1,487** in 92 with its bigger buttons (`widen` 5 in a new file, `card` 2, `spy-card` and `bot` one each); **1,528** in 95 with 阿瓦隆's card
-(0.3.0's U4: game-avalon's `card` 20 and the bot's `board` 14 and `avalon-card` 7 in three new files, `card` one; `avalon` one fewer).
+(0.3.0's U4: game-avalon's `card` 20 and the bot's `board` 14 and `avalon-card` 7 in three new files, `card` one; `avalon` one fewer); **1,563** in 97 with
+狼人殺's (0.3.0's U5: game-werewolf's `card` 24 and the bot's `werewolf-card` 10 in two new files, `avalon-card` one).
