@@ -19,18 +19,38 @@ src/rules.ts      the decider: the night in parallel, dawn, the sheriff election
                   stats (no typed input)
 src/view.ts       what a viewer may know: WerewolfView and DeathView, and view() (an AI seat's input too)
 src/copy.ts       role and team names, the settings' words, refusals, /rules, the lobby lines
-src/ui.ts         the screens: the public board (with the game's log, in order), the uniform night prompt with ✅,
-                  the 上警 prompt, the campaign's 退水, the badge, the sheriff's order, the death step, speeches, votes,
-                  the day section, the end's announcement, the role card and 👁, the review, the record
+src/ui.ts         the screens: the card (what people play on: `card`, a function per stage, ⚡ added to any), the role
+                  card and 👁, the end's announcement, the review, the record; the public board, the prompts and the day
+                  section, for AI seats' requests only since 20261225's U5
 ```
 
 ## Rules
 
 A rule's "Check:" is a file in `test/` and the test, or its `describe`, that holds it.
 
+### The card
+
+- **People play on one card** (`card()`; the engine's rule): what is asked and the day; who is still in, the sheriff, who is
+  out; the day's last three pieces of news (the last two in the night after), the latest vote among them seat by seat; who runs
+  for sheriff; a rule that decides this very question. Everything else is behind 📜. The board, the prompts and the day section
+  must go on saying the same: an AI seat reads those. Check: `card.test.ts`; the bot's `werewolf-card.test.ts`, over random
+  games. Why: who died and who voted for whom are what a speech and a vote are judged on.
+- **The same words and buttons for every living player at the same moment,** but for 你 and their own pick, and a table alike on
+  every card, the dead's too: a role is only behind 👁, and after the tap on ⚡. By night no card says whom the table waits for
+  (no `waits`). Check: `card.test.ts`, the night, and at every step of random games.
+- **By night, in person, every living player's phone rings once at nightfall, then none until dawn** but by 🔔 or
+  the halfway reminder, which ring them alike again; whoever moves, every other card changes as often as the next. A dead
+  player's phone doesn't ring (`out`): the whole table knows. Check: the bot's
+  `werewolf-card.test.ts`, what the phones on one table must not tell.
+- **Nothing is under a finger that wasn't there** (the engine's rule): ✅ is there from the start; 💥 stands beside ⏭️ once a
+  dying player aims; ✅ 確定退水 comes above everything, ↩️ 不退了 exactly where 🏳️ was; opened, ⚡ puts 💥 above everything and
+  ↩️ where it stood itself; 競選 and 退水 have a line each from the start (「退水：無」). Check: `card.test.ts`, the election and ⚡.
+- **What the wolves say at night leaves their chats at dawn** (`passing`), and an online talk's first lines say who reads what
+  and when (`talkNote`). Check: the bot's `werewolf.test.ts`, the wolves' talk. Why: 🐺 in a chat by day is a role on a screen.
+
 ### The night
 
-- **In person every living player gets the same night prompt (S4)** while decoys are on (the in-person default): the
+- **In person every living player gets the same night card and prompt (S4)** while decoys are on (the in-person default): the
   same words, a button per living seat, 🙅, ✅, the 👁 row (`peek: true`), and the same toast for every pick and every
   ✅. What a pick means — kill, protect, check, save, poison, or a "suspect" that does nothing — is only in the role's
   👁. Check: `ui.test.ts`, the night prompt (each role's screen, side by side), and `properties.test.ts`, the same
@@ -39,8 +59,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   witch before the wolves have decided). The role-specific refusal words (F7) stay in `copy.ts`, marked `secret`: the
   runner shows them online only, and in person in the seat's 👁. Check: `rules.test.ts`, the guard and the night in
   person.
-- **The night prompt's line about 👁 names every role it keeps up to date** (the wolves, the witch, the seer). Why: a
-  line naming only the reader's role would be a secret in a message's text.
+- **The night prompt's line about 👁 (an AI seat reads it) names every role it keeps up to date** (the wolves, the
+  witch, the seer). Why: a line naming only the reader's role would be a secret in a message's text.
 - **Every night pick is confirmed with ✅, and final once confirmed:** a pick (`night`) can change until the seat's
   `confirm`; after it a tap gets the same non-secret `confirmed` refusal, and in person the buttons stay all night.
   The seer's check and the witch's potion happen at the confirmation. Check: `rules.test.ts`, the wolves.
@@ -82,8 +102,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   with a question open, `pickFinal` is ✅ alone, the second part's deadline is half a night after the decision, and
   defaults finish every question (`confirmTwoPart` in a loop); each seat's progress and the witch's `saving` are secret
   (the property flips them). The title names the step ("第 1 夜 · 第 2／3 步", "3 步都完成了 ✅"); after step 1 the wait
-  says steps 2 and 3 appear in that same message — an edit, never a buzz. Check: `ui.test.ts`, the night prompt. Why:
-  only phones through step 1 would ring, and no wolf is still on it once the pack has decided.
+  says to keep looking at the phone: steps 2 and 3 come as an edit, never a buzz. Check: `ui.test.ts`, the night
+  prompt. Why: only phones through step 1 would ring, and no wolf is still on it once the pack has decided.
 - **The night's ⏰ is one for everyone and stretches on public grounds only:** once the wolves decide late, by half a
   night, in a one-part night whether or not a witch is left to act (`deadlines`). Check: `rules.test.ts`, one deadline
   for everyone. Why: every night prompt shows it, so a stretch for the witch alone told a seer still picking whether she
@@ -126,12 +146,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **The dead see every role only in their 👁, only at a 上帝視角 table (off in person), and only once their own badge and
   step are over** (`deadSight`: not while the seat is in `queue`, at its step or its badge; the secrecy property's
   model, `classOf`, too). Check: `full.test.ts`, 上帝視角 after one's own steps. Why: Gotchas, the dying hunter.
-- **One day section, no news messages:** `sections` is one slot, `day`, the latest day in the order it happened (the
-  election, the night's deaths told after it, shots, the badge, a self-destruct, a duel, the vote seat by seat with
+- **One day section, no news messages** (for AI seats; people have the news on their card): `sections` is one slot,
+  `day`, the latest day in the order it happened (the election, the night's deaths told after it, shots, the badge, a self-destruct, a duel, the vote seat by seat with
   its PK, the idiot's card), edited in place and silent; `announce` says only the end. Dawn and a shot don't buzz:
   the next prompt does. Check: `ui.test.ts`, the day.
-- **A shot (the hunter's, the wolf king's, the white wolf king's take), a self-destruct or a duel moves the day section
-  to the bottom** of every chat (`bump`: how many the log has). Why: news that must be seen, without spamming the room.
 - **The day is told in order:** `log` is the public moments (the election, a dawn, a shot, the badge, a self-destruct,
   a duel, an exile vote), which the board, the day section, the record (📜) and the review walk; a sheriff vote is
   told with its election.
@@ -169,11 +187,11 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   night death, or the sheriff on a quiet night, one way round, the sheriff last (`DirectionAsked`, `dayOrder`); the
   badge passed or torn at their death — a `badge` stage before their step — or when a sheriff idiot shows the card,
   never to a revealed idiot. Check: `full.test.ts`, the sheriff.
-- **⚡ 發動技能 is on every living player's latest message, the same for every role, while a day ability could be
-  used** (`dayAbilities`, public facts only: the self-destruct while the day talks, with the house rule on; the duel
+- **⚡ 發動技能 is the last of the game's rows on every living player's card, the same for every role, while a day ability
+  could be used** (`dayAbilities`, public facts only: the self-destruct while the day talks, with the house rule on; the duel
   in the day's speeches while the table's knight hasn't duelled): on their prompt (上警, a speech, the campaign's 退水,
   a sheriff vote), else on a silent `ability` prompt of its own saying who speaks. Its options are `aside` (nobody
-  waits for them). Check: `properties.test.ts`, ⚡ alike.
+  waits for them). Check: `properties.test.ts`, ⚡ alike; the bot's `werewolf-card.test.ts`, ⚡ by day.
 - **A press opens the opener's own screen, and the log names no role:** `ability` → `AbilityOpened`, one event type
   for anyone; `ownAbilities` — the knight's ⚔️ per other living player while he may duel, a werewolf's 💥 while it may
   self-destruct (`take` for the white wolf king), else why not (`duel_later`, `duel_used`, `boom_off`), or `none` — in
@@ -239,7 +257,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   everyone (the step still lists it: the screen draws every living seat); the knight's duel on it is refused secretly
   whatever it is, and ⚡'s screen has no ⚔️ for it; a kill or poison decided on it before it came on does nothing at
   dawn (`nightDeaths`). Its own moves stay its own; **fake players** aim elsewhere (a pick of it counts as none);
-  `view.shielded` puts 🛡️ on the board.
+  `view.shielded` puts 🛡️ on everyone's card.
 - **Turning the shield on** (`shieldOn`) **takes the seat out of what already aims at it:** the wolves' picks
   (confirmed ones too, while the pack hasn't decided, or `wolf_tie` could leave the last wolf stuck), the witch's
   unconfirmed poison, exile ballots (cast again), a dying player's aim.
@@ -247,7 +265,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   stay theirs): a fake that would target targets the speared seat — the pack's kill (a wolf's own seat too, unless a
   packmate confirmed another pick: never a fake ✅ on a tie), the seer's check, the poison (unless the kill is on it),
   a shot or a take, the knight's duel, a ballot, the badge — and never protects it (the guard, the antidote);
-  `view.speared` puts 🔱 on the board. Why: how often a fake acts doesn't change, so without a spear every draw is
+  `view.speared` puts 🔱 on everyone's card. Why: how often a fake acts doesn't change, so without a spear every draw is
   what it was.
 - **`seatRoles` gives 🔮 透視 who holds what** (`out` once dead).
 
@@ -285,12 +303,18 @@ vitest run test/rules.test.ts`. Each `describe` names what it checks:
   between seats a viewer can't tell apart (a werewolf that self-destructed or lost a duel shows its side, a shooter or
   the knight its role), in the request an AI seat is sent too; the same night prompt (✅ by the seat's own pick only)
   and death step for everyone.
+- `test/card.test.ts`: the card at each question, by night, by day, in the election and with ⚡ open, and at every step of random
+  games (`test/random.ts`, `properties.test.ts`'s too) — every option once, the same whatever the role, the same words for every
+  living seat, the same table on every card, a first line that fits, no Chinese in English.
 - `test/ui.test.ts`: the board, the night prompt, the death step and the role card alike for every role; popups
   within 200 characters at twelve seats; English with no Chinese left in it.
 - `test/dev.test.ts`: the dev tools (16) — a pinned deal; the shield and the spear move by move, each with a property
   over random games (150: the pinned, shielded seat 1 is always the witch and never dies of anyone else's move; 120:
   every fake aim, duel, ballot and badge the spear can draw goes to seat 1, which dies in more than 90% of them);
   `seatRoles`.
+
+The bot plays Werewolf through the whole core in `apps/bot/test/werewolf.test.ts`, and random games of it on the card in
+`werewolf-card.test.ts`.
 
 ## Read more
 

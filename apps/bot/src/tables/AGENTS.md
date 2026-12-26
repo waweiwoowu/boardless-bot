@@ -29,7 +29,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   — the game goes on, and everyone is told so; a 📵 seat might come back, so it waits for the deadline or the host's
   ⏭️ instead. Check: `avalon.test.ts`, goes on without a seat that left.
 - **The host's 🚪 takes a departed seat out where the game can** (`removable`, `removeSeat`; Werewolf: a living one): a
-  row "🚪 讓 3 號 小王 出局" on the host's board (`h:…:out3`, step-checked) asks first (`outok3`, answered by state);
+  row "🚪 讓 3 號 小王 出局" behind ⋯ on the host's card (`h:…:out3`) asks first, on the card itself (`outyes3`, answered by
+  state; on a board, a message with `outok3`);
   the leave notice tells the host. A seat that left gets no result: the outcome marks it `left`,
   `game_players.won` stays NULL, and the statistics skip it. Check: `werewolf.test.ts`, an empty chair until 🚪.
 - **A host who went quiet can be replaced** (no update for `HOST_CLAIM_AFTER_MS`, 10 minutes, from
