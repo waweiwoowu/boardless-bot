@@ -21,8 +21,11 @@ REM Staging uses the dev bot's TEST token, and one token allows one polling
 REM process: this script refuses to start while scripts\dev\dev.bat is
 REM running, and starting dev.bat later knocks staging off (it never restarts
 REM by itself).
+REM A new container starts a new log, so the log of the one it replaces is
+REM written to logs\staging first (git-ignored).
 REM Logs:  docker compose -f docker-compose.staging.yml logs -f
-REM Stop:  docker compose -f docker-compose.staging.yml down
+REM Stop:  docker compose -f docker-compose.staging.yml stop
+REM        (not down: it deletes the containers, and their logs with them)
 REM ---------------------------------------------------------------------------
 setlocal
 cd /d "%~dp0..\.."
@@ -122,6 +125,8 @@ if exist "%ENV_CHECK%" (
   echo [staging] The env files are not checked for missing settings: there is no dev-kit beside this folder.
 )
 if defined MISSING echo [staging] The rehearsal goes on without them.
+call :keep_log boardless-bot
+call :keep_log boardless-ai
 echo [staging] Starting %IMAGE%:%BOT_IMAGE_TAG% on the TEST bot, then waiting until the containers are healthy...
 %COMPOSE% up -d --no-build --wait --wait-timeout 180 %SERVICES%
 if errorlevel 1 (
@@ -147,4 +152,24 @@ echo [staging] Now on the test bot: /new, a short game played to the end, /stats
 echo [staging] from the host's AI players menu. Steps: docs\deployment.md
 echo [staging] If the rehearsal passes, deploy these exact images to prod:  scripts\deploy\docker-up.bat %TAG%
 echo [staging] Logs: %COMPOSE% logs -f
-echo [staging] Stop: %COMPOSE% down   - before you start scripts\dev\dev.bat again
+echo [staging] Stop: %COMPOSE% stop   - before you start scripts\dev\dev.bat again
+exit /b
+
+REM ---- Write what the service's container has logged so far to logs\staging, named by when the container was created
+REM      (UTC, as its lines are). A log that can't be kept is a warning: it stops no rehearsal. ----
+:keep_log
+set OLD=
+for /f %%i in ('%COMPOSE% ps -a -q %1 2^>nul') do set OLD=%%i
+if not defined OLD exit /b 0
+set CREATED=
+for /f %%t in ('docker inspect -f "{{.Created}}" %OLD%') do set CREATED=%%t
+set KEPT=%CREATED:~0,19%Z_%1.log
+set KEPT=logs\staging\%KEPT::=-%
+if not exist "logs\staging" mkdir "logs\staging"
+docker logs %OLD% >"%KEPT%" 2>&1
+if errorlevel 1 (
+  echo [staging] WARNING: the log of the last %1 could not be kept in %KEPT%.
+) else (
+  echo [staging] The log of the last %1 is kept in %KEPT%
+)
+exit /b 0

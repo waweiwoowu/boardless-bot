@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format is based on
 
 - **The owner's dev tools on staging** (`feat/staging-replaces-dev`): fake players, `/dev`, 🎭, 矛盾 and 🔮, so one person can
   test a whole game there, in person too. Nobody else sees them, and prod still refuses to start with them.
+- **Staging's log outlives a new build** (the same branch): `staging-up.bat` writes the log of each container it replaces to
+  `logs/staging/`, and the guides stop staging with `stop`, since `down` deletes the log.
 
 ## [0.3.0] - 2026-12-26
 

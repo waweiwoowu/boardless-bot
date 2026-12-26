@@ -12,7 +12,8 @@
 # It shares the TEST token with scripts\dev\dev.bat, and a token allows one polling process: the bot that starts
 # second knocks the first off (Telegram 409), and the one knocked off exits.
 #   Logs:  docker compose -f docker-compose.staging.yml logs -f
-#   Stop:  docker compose -f docker-compose.staging.yml down    (-v also deletes the staging database)
+#   Stop:  docker compose -f docker-compose.staging.yml stop
+# `down` also deletes the containers, and their logs with them; `down -v` the staging database too.
 name: boardless-staging
 
 services:
