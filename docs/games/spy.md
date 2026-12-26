@@ -5,7 +5,7 @@ rules in their own chat with `/rules 誰是臥底` (繁體中文, or English on 
 seen from the outside. Design and rationale:
 [07](../../.tasks/analysis/20261002_party-game-telegram-bot/07_game-whos-the-spy.md). **P6a** (2026-10-14): the
 static word list; **P6b** (2026-10-17): more pairs from the owner's local LLMs, and custom themes (*The words*, below);
-**0.3.0's U3** (2026-12-25): the whole game on one card
+**0.3.0** (2026-12): the whole game on one card, from the deal to the result
 ([20261225](../../.tasks/analysis/20261225_chat-ux/03_the-card.md)).
 
 ## The game in one paragraph
@@ -65,8 +65,9 @@ A vote, online:
 6 你：煮湯常常會放
 
 等 5、6 號　⏰ 12:01:05
-[1 Nova] [2 大雄] [3 小美]
-[4 阿福] [5 阿華] [🙅 棄票]
+[1 Nova] [2 大雄]
+[3 小美] [4 阿福]
+[5 阿華] [🙅 棄票]
 [✅ 確定]
 [👁 身分] [📜 紀錄] [⋯]
 ```
@@ -78,6 +79,8 @@ A vote, online:
   the card just turns into the question, without a buzz. Everything else changes it in place, without a sound.
 - **What you type at the table disappears**, commands too, so that nothing pushes the card away. Online it shows up on the
   card (your description) or in the one message above it (the talk).
+- **The buttons stand two to a row.** At a big table online, or over long descriptions, the vote has three, so that
+  everything still fits the screen.
 
 ## Settings (⚙️)
 
@@ -152,7 +155,7 @@ would show who the 白板 was anyway.
 - **Someone leaves mid-game** (⋯ → 🚪 離開, or `/leave`; it asks first): they are **out at once**, their side told as for anyone out, and the
   game goes on — their turn passes, they leave the vote (a ballot for them is cast again), a guess they were making is
   lost. If they were the last spy, the civilians win. A player who leaves gets no result in the statistics.
-- **Someone blocked the bot**: the seat shows 📵 and the host is told; the game waits for its deadline, or ⏭️.
+- **Someone blocked the bot**: the host gets a message that says who (📵); the game waits for its deadline, or ⏭️.
 - **The host went quiet** (10 minutes): everyone else finds **👑 接手房主** behind ⋯.
 - **The bot restarted**: the game carries on, with "🔄 已恢復" on every card. Only the table talk starts anew: it is never
   stored.
@@ -190,7 +193,7 @@ nothing on screen tells them apart. With the servers down nothing changes for a 
 `/admin` shows how many there are and what the pool is doing.
 
 **A custom theme** (🎨 自訂主題 in ⚙️, only with the LLMs): tap it, then send the theme as a message — 京都旅行, 哈利波特,
-我們公司, up to 20 characters. While set it replaces the category (the lobby says `題目：主題「京都旅行」…`). On ▶️ the bot
+我們公司, up to 20 characters. While set it replaces the category (the lobby says `1 位臥底・主題「京都旅行」`). On ▶️ the bot
 asks the LLMs for a dozen pairs on the theme while every card says **🎲 AI 正在照主題出題，好了就開始（最多 30 秒）…**, and
 the game starts with one of them (the review names the theme); the next games deal the others without waiting. If no
 pair comes in 30 seconds (the bot asks twice if the first answer has nothing usable), the game starts from the list and
@@ -199,14 +202,11 @@ The theme's words are its own: 量子力學 gets 薛丁格／海森堡 and 電�
 may still come back empty: try 普通. Every table
 that types the same theme shares its pairs. 🗑️ 不用了 on 🎨's question takes the theme back.
 
-## Known issues (2026-10-28)
+## Known issues
 
-- **Checked live** ([17](../../.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md), P6's checks
-  done 2026-10-27): friends in person (four, then six and more) and **ten online** on `@BoardlessBot`, the 白板's guess,
-  the word-leak refusal, the timers, the reveal off, `/leave` mid-round and mid-vote; **the LLM's pairs and custom
-  themes** ([18](../../.tasks/analysis/20261002_party-game-telegram-bot/18_word-generator-verification.md), W1–W13).
-- **Big online games are long** (17 O8): nine or ten players typing with 三人局 took 22 and 32 minutes. For shorter games:
-  📜 臥底獲勝 → 人數一樣多, fewer spies, or in person.
+- **Big online games are long**
+  ([17](../../.tasks/analysis/20261002_party-game-telegram-bot/17_spy-verification.md), O8): nine or ten people typing, with
+  剩 3 人, took 22 and 32 minutes. For shorter games: 📜 規則細節 › 臥底獲勝 → 人數一樣多, fewer spies, or in person.
 - **The LLM's taste:** about one pair in ten that survives the checks is still odd (a word few Taiwanese use, two things
   not quite alike). 👎 them: three net 👎 retire a pair.
 - **A 👍/👎 pressed just as the host starts the next game is lost** (it answers "expired"): rate before the rematch

@@ -21,7 +21,7 @@ The bot sets its own name, descriptions and command menus at boot.
 ## Deploy
 
 Deploy **between game sessions**. A restart doesn't lose a game: at boot the bot rebuilds every open game from its
-event log, re-arms its timers and marks every board "🔄 已恢復" (the log says `recovery: 1 game(s) resumed`). But a
+event log, re-arms its timers and marks every card "🔄 已恢復" (the log says `recovery: 1 game(s) resumed`). But a
 deploy that changes a game's rules (its `rules_version`) ends that game in flight, with a "⚙️ 系統更新，本局提前結束"
 notice, rather than guess.
 

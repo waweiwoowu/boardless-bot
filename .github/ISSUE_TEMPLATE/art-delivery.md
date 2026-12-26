@@ -33,4 +33,4 @@ with `pnpm art:check --list` before closing the issue. docs/role-art.md has the 
 
 - [ ] Copied into `art/`
 - [ ] `pnpm art:check --list`: every picture in the folder this list names
-- [ ] Seen in a game on the test bot (🖼 on the role card)
+- [ ] Seen in a game on the test bot (🖼 看圖 on the game's card)

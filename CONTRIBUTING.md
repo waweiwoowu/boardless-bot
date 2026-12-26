@@ -75,7 +75,7 @@ for the right reviewer; it can't require one.
 5. **An LLM to develop AI players against** (Q81, Q83; from N7): an OpenAI-compatible server on your own PC or network,
    in the AI service's own `.env.ai` (copy `.env.ai.example`), or its `mock` provider. Every environment accepts a local
    address only; before a profile reaches prod, the owner runs the arena on prod's model (Q82). `pnpm ai:dev` runs the
-   service, and `AI_SERVICE_URL=http://127.0.0.1:8091` in `.env` gives your bot's online tables 🤖 AI 玩家
+   service, and `AI_SERVICE_URL=http://127.0.0.1:8091` in `.env` gives your bot's online tables the 🤖 buttons
    ([apps/ai's guide](apps/ai/AGENTS.md)).
 6. **Pictures:** not in git (Q78 B). Your bot shows the placeholders until you copy pictures into your own `art/`
    folders — which is also how you see your art in a game before delivering it ([docs/role-art.md](docs/role-art.md)).

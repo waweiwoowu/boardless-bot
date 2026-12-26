@@ -1,6 +1,6 @@
 # Role pictures (角色圖)
 
-Boardless can show each player a picture of their own role: **🖼 角色圖** on the game's card sends it, blurred until they
+Boardless can show each player a picture of their own role: **🖼 看圖** on the game's card sends it, blurred until they
 tap it, and deletes it after 15 seconds.
 **Every role has a folder of pictures**; each game, each player gets one of
 their role's pictures at random. This page is for **whoever draws them** — where a picture goes, how to send it — and,

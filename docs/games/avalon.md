@@ -3,8 +3,8 @@
 How Avalon plays on Boardless — for whoever hosts a table, and for the owner preparing a game night. Players get
 the rules in their own chat with `/rules 阿瓦隆` (繁體中文, or English on an English phone); this page is the same
 game seen from the outside. Design and rationale:
-[05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md). **0.3.0's U4** (2026-12-25): the whole
-game on one card ([20261225](../../.tasks/analysis/20261225_chat-ux/03_the-card.md)).
+[05](../../.tasks/analysis/20261002_party-game-telegram-bot/05_game-avalon.md). **0.3.0** (2026-12): the whole game on
+one card, from the deal to the result ([20261225](../../.tasks/analysis/20261225_chat-ux/03_the-card.md)).
 
 ## The game in one paragraph
 
@@ -133,7 +133,7 @@ evil), and only they see it until the end.
 
 ## Role pictures
 
-The card has **🖼 角色圖** beside 👁 before the game begins, and behind ⋯ after that: it sends your role's picture,
+The card has **🖼 看圖** beside 👁 before the game begins, and behind ⋯ after that: it sends your role's picture,
 **blurred** (tap to see) and protected, and deletes it after **15 seconds** — a tapped picture stays visible on a phone,
 so it doesn't stay. **Each role has a folder of pictures** (`art/avalon/roles/<role>/`): every game, each player gets
 one of their role's, the same all game long; players who share a role (the servants, the minions) get different ones
@@ -176,14 +176,14 @@ role after it) is a button, **📜** — on the card, and after the game behind 
 
 ## When something goes wrong
 
-- **Someone leaves mid-game** (`/leave` asks first): their seat shows 🚪 and the game goes on without them — whenever it
-  waits only for seats that left, their defaults apply at once ("🚪 2 沒投"; as leader, their team is filled in). If the
+- **Someone leaves mid-game** (⋯ → 🚪 離開, or `/leave`; it asks first): a message above everyone's card says so, their seat
+  has 🚪 among the leader's buttons, and the game goes on without them — whenever it waits only for seats that left, their defaults apply at once ("🚪 2 沒投"; as leader, their team is filled in). If the
   **Assassin** has left, the evil team's lowest-numbered seat still at the table names Merlin instead (its 👁 says so);
   with no evil player left, the three successes win for good. A player who leaves gets no result in the statistics. The
   host can still end the game with 🏁 behind ⋯ (after a confirmation); the result's ▶️ 再來一局 plays on with the seats that
   are left.
-- **Someone blocked the bot**: the seat shows 📵 and the host is told; it's back as soon as that player writes again.
-  Until then the game waits for its deadline, or the host's ⏭️.
+- **Someone blocked the bot**: the host gets a message that says who (📵); they are back as soon as they write to the bot
+  again. Until then the game waits for its deadline, or the host's ⏭️.
 - **The host went quiet** (nothing from them for 10 minutes): everyone else finds **👑 接手房主** on the lobby card or the
   result, and during a game behind ⋯ (`/table` brings it up); a tap makes you the host, and the table is told.
 - **The bot restarted**: no move is lost — every card says "🔄 已恢復" and the game carries on, the talk of an online table
@@ -205,21 +205,12 @@ silent; at most one a second each; never stored). During the **assassination**, 
 evil team (😈), so they can agree on Merlin; good players still talk to everyone. A voice call is better still. In person, nothing is
 relayed: people talk out loud.
 
-## Known issues (2026-10-06)
+## Known issues
 
-**Found in the two-account live check** (the evening of 2026-10-06,
-[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md)) and fixed on
-`feat/live-check-2`: 📜's record listed a round's ↩️ 撤回 lines before its proposals; they now come in order, each before
-the team that took its number. The 湖中女神's timer is in ⏱️ whether she is on or not (it was there only once she was), and every timer has ➖ / ➕ and 不限時.
-
-[The review before P6](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)'s findings are
-fixed (`fix/p5-review`, merged as PR #19; 14 §10): **online, a typed "ok" or "好" is table talk**, never a vote — vote with the buttons
-(in person typing still votes); the team's ✅ is never grey (plain until the team is full; a press says how many are
-missing); in person a good player's ❌ gets the popup anyone gets for a refused tap — "這一下沒有作用：按 👁 看為什麼" — and
-👁 then says why, once; **a departed Assassin's call passes** to the evil team's lowest-numbered seat still at the table
-(its 👁 says so), and a player who leaves gets no result in the statistics; Telegram Web shows every prompt. What remains:
-
-- **The card shows your own vote** ("✅ 你投贊成") until the reveal: keep your phone to yourself.
+- **Your card shows your own vote** ("✅ 你投贊成") until the reveal: keep your phone to yourself.
+- **Online, a typed "ok" or "好" is table talk**, never a vote: vote with the buttons. In person typing still votes.
+- **An Assassin who leaves while choosing:** in person, whoever stands in for them is asked without a buzz, which would
+  tell the table who it is. If nothing happens, ask everyone to look at their card.
 
 ## Statistics
 
