@@ -82,7 +82,7 @@ describe('.dockerignore', () => {
   });
 });
 
-describe('what a changed file costs (05 §3.2)', () => {
+describe('what a changed file costs', () => {
   it('docs: nothing', () => {
     const p = plan('README.md', 'docs/games/avalon.md', 'packages/engine/AGENTS.md');
     assert.deepEqual(outputs(p), {
@@ -276,7 +276,7 @@ describe('failing open', () => {
   });
 });
 
-describe('the affected packages (05 §3.3)', () => {
+describe('the affected packages', () => {
   const tests = (...files) => [plan(...files).tests, plan(...files).filters];
   it('a package: its own tests and every dependent’s', () => {
     assert.deepEqual(tests('apps/bot/src/app/app.ts'), ['bot', '--filter bot']);
@@ -331,7 +331,7 @@ describe('the affected packages (05 §3.3)', () => {
   });
 });
 
-describe('the verified-tree skip (05 §4)', () => {
+describe('the verified-tree skip', () => {
   const env = {GITHUB_REPOSITORY: 'o/r', GH_TOKEN: 't', GITHUB_EVENT_NAME: 'push'};
   const answer =
     (artifacts, status = 200) =>

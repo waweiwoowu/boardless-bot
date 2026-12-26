@@ -40,7 +40,7 @@ function expectAllowed(commands, opts = {}) {
     }
 }
 
-describe('blocked on main (05 §8)', () => {
+describe('blocked on main', () => {
   const onMain = [
     'git commit -m x',
     'git commit -nm x',
@@ -84,7 +84,7 @@ describe('blocked on main (05 §8)', () => {
   });
 });
 
-describe('blocked anywhere (05 §8)', () => {
+describe('blocked anywhere', () => {
   const opts = {on: 'feat/login'};
   it('pushes of main, by force, deleting, of tags', () =>
     expectBlocked(
@@ -287,7 +287,7 @@ describe('blocked anywhere (05 §8)', () => {
   });
 });
 
-describe('allowed (05 §8)', () => {
+describe('allowed', () => {
   it('on a branch: commit from a file, push it, merge a sub-branch', () =>
     expectAllowed(
       [

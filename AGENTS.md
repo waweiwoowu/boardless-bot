@@ -213,8 +213,8 @@ which left `main` after `v0.3.0`. Git keeps them.
 
 | It says | It means |
 |---|---|
-| `03 §5` | a plan's file, and its section: of `20261103` where it is about AI players or the LLMs, of `20261012` where it is about role pictures, else of `20261002`, the first plan. `20261225's 03` names its plan itself |
-| `P6b`, `N8`, `U3` | a phase of the plan of `0.1.0`, `0.2.0`, `0.3.0` |
+| `03 §5` | a plan's file, and its section. The plan is the one named beside it or at the top of the file (`20261225's 03`, `0.2.0's 04`), else the one about its subject: `20261103` for AI players, `20261012` for role pictures, `20261225` for a game's card, `20261002`, the first plan, for the rest |
+| `P6b`, `N8`, `U3` | a phase of the plan of `0.1.0` (`20261002`), `0.2.0` (`20261103`), `0.3.0` (`20261225`) |
 | `Q50`, `R26` | a decision, a risk. Another letter (`D10`, `F12`) is a list of one plan or review |
 | `S1` to `S8` | the secrecy rules below, still in force |
 

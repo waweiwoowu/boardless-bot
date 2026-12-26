@@ -39,7 +39,7 @@ export const TEST_INPUTS = [
 /** The step outputs ci.yml reads (`steps.plan.outputs.<name>`): its test checks the workflow uses no other. */
 export const OUTPUTS = ['full', 'node', 'tests', 'filters', 'format', 'image', 'guard', 'reason'];
 
-// What a changed file costs (05 §3.2). The first rule that matches wins; a file no rule knows means everything.
+// What a changed file costs. The first rule that matches wins; a file no rule knows means everything.
 // .nvmrc is CI's Node (and the image's, by the boot check); .npmrc tells pnpm to refuse an older one.
 const TOOLCHAIN = new Set([
   'package.json',
@@ -278,7 +278,7 @@ export function planBetween(base, head) {
 }
 
 /**
- * Whether a PR run of this repository verified `tree` (05 §4): the last steps of a PR run that passed uploaded an
+ * Whether a PR run of this repository verified `tree`: the last steps of a PR run that passed uploaded an
  * artifact named verified-tree-<tree of its test merge> (until 2026-12-24: the top of this file). A merge whose tree
  * is the same repeats a result, so it checks nothing more. Only a marker that hasn't expired and came from this
  * repository, not a fork, counts; any error means no, and the run checks as usual.
