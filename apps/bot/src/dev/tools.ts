@@ -23,10 +23,9 @@ export interface DevToolsOptions {
  * The owner's dev tools (12 P1): fake players that fill seats and play random legal moves, so one person can test a
  * ten-player game, and `/dev as <seat>` to play a fake player's seat; since 2026-10-12 (16) the role a game deals the
  * owner (`/dev role`, 🎭), the owner's 矛盾 in Werewolf (`/dev shield`, 🛡️; `/dev spear`, 🔱) and the fake players'
- * roles on the owner's board (`/dev god`, 🔮), also on the 🧪 buttons of the owner's lobby card and board (the `dv`
- * namespace). **Structurally absent in prod**, guarded twice like the
- * reference's `/role` (01 L16): `buildCore` never builds this in prod, and `loadConfig` refuses `DEV_FAKE_PLAYERS=true`
- * there; without it, `/dev` answers like an unknown command and a `dv` button has expired.
+ * roles behind ⋯ on the owner's card (`/dev god`, 🔮), also on the 🧪 buttons of the owner's lobby card and behind that ⋯
+ * (the `dv` namespace). **Structurally absent in prod**, guarded twice like the reference's `/role` (01 L16):
+ * `buildCore` never builds this in prod, and `loadConfig` refuses `DEV_FAKE_PLAYERS=true` there; without it, `/dev` answers like an unknown command and a `dv` button has expired.
  */
 export class DevTools {
   /** A fake seat's move waiting to happen, per `<game>:<seat>`. */
@@ -62,7 +61,7 @@ export class DevTools {
     this.o.outbox.send(caller.user.telegram_id, {text: reply});
   }
 
-  /** A `dv` button (the app lets only the owner's through): 🧪's menu on the lobby card, 矛盾 on the board. */
+  /** A `dv` button (the app lets only the owner's through): 🧪's menu on the lobby card, 矛盾 in a game. */
   press(caller: Caller, cb: CallbackData): Answer {
     return this.o.tables.devPress(caller, cb);
   }

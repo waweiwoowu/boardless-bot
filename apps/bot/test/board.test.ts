@@ -6,8 +6,8 @@ import {PEOPLE, world, type Person, type World} from './helpers/world.js';
 
 /**
  * A game without a card (the runtime's "What a seat sees"): the pinned board, the sections edited in place, a prompt per
- * question. 狼人殺 is played this way until U5 of 20261225; 阿瓦隆 was until U4, so it plays here without its card. An AI
- * seat reads the same three. This file goes with the board (U6).
+ * question. No game is played this way since 20261225's U5, so 阿瓦隆 plays here with its card taken off; an AI seat reads
+ * the same three. This file goes with the board (U6).
  */
 
 const {ming, hua, wang, amy, ken} = PEOPLE;

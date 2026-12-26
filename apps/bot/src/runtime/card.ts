@@ -24,8 +24,8 @@ const NAMED = 3;
 /** A record that would pass Telegram's 4,096 characters keeps its latest part. */
 const MESSAGE_MAX = 4_000;
 
-/** What a card shows in place of the game: its record (📜), the ⋯ page, or a question asked there. */
-export type CardPage = 'record' | 'more' | 'end' | 'skip' | 'leave';
+/** What a card shows in place of the game: its record (📜), the ⋯ page, or a question asked there (🚪 of a seat that left). */
+export type CardPage = 'record' | 'more' | 'end' | 'skip' | 'leave' | `out${number}`;
 
 /** The card's text in blocks, with a blank line between them. */
 interface Blocks {
@@ -71,19 +71,24 @@ export class CardView {
     this.show(live, ctx, a, {again: true, buzz: this.asks(live, ctx, a, live.state).size > 0});
   }
 
-  /** What a dispatch changed on a chat's card. `by`: the seat that acted, whose own tap comes before the others'. */
+  /**
+   * What a dispatch changed on a chat's card. `by`: the seat that acted, whose own tap comes before the others'; `called`:
+   * the game announced something that the card says (`UiMessage.onCard`).
+   */
   effects(
     live: LiveGame,
     before: {state: unknown; phase: string},
     ctx: TableContext,
     a: Audience,
-    by: Seat | undefined,
+    {by, called}: {by: Seat | undefined; called: boolean},
   ): void {
     const renewed = before.phase !== live.phase;
     const asked = renewed ? new Set<string>() : this.asks(live, ctx, a, before.state);
     const secret = Boolean(live.def.module.waitSecret?.(live.state));
-    // A phase whose awaited seats are a secret begins alike for everyone, whoever it asks (阿瓦隆's assassination).
-    const begins = renewed && secret;
+    // A phase whose awaited seats are a secret begins alike for everyone in the game, whoever it asks: in person, where a
+    // phone is heard (狼人殺's nightfall). Online, for whoever it asks and whomever it calls (阿瓦隆's assassination).
+    const begins =
+      renewed && secret && (ctx.table.mode === 'in_person' ? this.rings(live, ctx, a) : called);
     const isNew = begins || [...this.asks(live, ctx, a, live.state)].some((key) => !asked.has(key));
     const key = this.key(live, a.chatId);
     // A new question is never behind a page; ⏭️'s question is about the phase it was asked in.
@@ -98,6 +103,11 @@ export class CardView {
   /** Whether one phone ringing alone would tell the table whom the game waits for: in person, while that is a secret. */
   alike(live: LiveGame, ctx: TableContext): boolean {
     return ctx.table.mode === 'in_person' && Boolean(live.def.module.waitSecret?.(live.state));
+  }
+
+  /** Whether this phone rings with everyone's: not that of a seat the whole table knows to be out of the game. */
+  rings(live: LiveGame, ctx: TableContext, a: Audience): boolean {
+    return !this.gameCard(live, ctx, a).out;
   }
 
   /** The card again, at the bottom: with a buzz (🔔, the reminder halfway) or without (`/table`). */
@@ -216,9 +226,10 @@ export class CardView {
     const foot =
       record === undefined ? own : this.foot(live, ctx, card, prompts, copy, record.split('\n'));
     const advice = card.advice ? [card.advice] : [];
-    // Laid out for the game's own page, so 📜 leaves the options where they are.
+    // Laid out for the game's own page, so 📜 leaves the options where they are, and always with a last line: 狼人殺's
+    // clock stops once its night is answered, over buttons that stay.
     const width = columns(
-      {title: card.title, table: card.table ?? [], tail: [...advice, ...(own ? [own] : [])]},
+      {title: card.title, table: card.table ?? [], tail: [...advice, own || '⏰']},
       card.choices?.length ?? 0,
       (card.rows?.length ?? 0) + 1,
     );
@@ -255,7 +266,14 @@ export class CardView {
     a: Audience,
     copy: TableCopy,
   ): {text: string; yes: string; arg: string} | undefined {
-    switch (this.pages.get(this.key(live, a.chatId))) {
+    const page = this.pages.get(this.key(live, a.chatId));
+    if (page?.startsWith('out')) {
+      const seat = Number(page.slice('out'.length));
+      if (!a.host || !this.rt.runner.removable(ctx.table.id).includes(seat)) return undefined;
+      const text = copy.confirmRemove(copy.seat(seat, this.nameOf(ctx, seat)));
+      return {text, yes: copy.confirmRemoveButton(), arg: `outyes${seat}`};
+    }
+    switch (page) {
       case 'end':
         return {text: copy.confirmEndGame(), yes: copy.confirmEndButton(), arg: 'endyes'};
       case 'leave':
@@ -338,6 +356,8 @@ export class CardView {
     const waiting =
       this.rt.runner.awaited(live.game.id).length > 0 || Boolean(module.waitSecret?.(live.state));
     const claim = !a.host && hostIdle(ctx.hostSeenAt, this.o.scheduler.now());
+    // A seat that left, which the game lets the host take out (Q22: 狼人殺's, while it is alive).
+    const out = a.host ? this.rt.runner.removable(ctx.table.id) : [];
     return [
       ...this.rt.dev.stanceRow(live, ctx, a),
       ...(a.host && waiting
@@ -349,6 +369,13 @@ export class CardView {
           ]
         : []),
       ...(claim ? [[this.host(ctx, copy.claimButton(), 'claim')]] : []),
+      ...out.map((seat) => [
+        this.host(
+          ctx,
+          copy.removeSeatButton(copy.seat(seat, this.nameOf(ctx, seat))),
+          `out${seat}`,
+        ),
+      ]),
       [
         {
           label: copy.rulesButton(),
@@ -360,6 +387,10 @@ export class CardView {
         ...(a.host ? [this.host(ctx, copy.endGameButton(), 'end')] : []),
       ],
     ];
+  }
+
+  private nameOf(ctx: TableContext, seat: Seat): string {
+    return ctx.infos.find((i) => i.seat === seat)?.name ?? '';
   }
 
   private host(ctx: TableContext, label: string, arg: string, style?: 'danger'): UiButton {

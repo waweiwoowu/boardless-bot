@@ -661,7 +661,7 @@ describe('誰是臥底 through Telegram: a game on one card (20261225’s 03)', 
 });
 
 describe('no grey buttons (Q20: Telegram Web, 14 F11)', () => {
-  it('sends a prompt whose ✅ waits for a pick as a plain button; its press says why, the same for everyone', async () => {
+  it('sends a card whose ✅ waits for a pick with a plain button; its press says why, the same for everyone', async () => {
     const t = setup({}, undefined, [werewolfGame as GameDef]);
     await t.send(textUpdate('/new 狼人殺', OWNER));
     await t.send(textUpdate('/dev fake 5', OWNER));
@@ -677,13 +677,19 @@ describe('no grey buttons (Q20: Telegram Web, 14 F11)', () => {
         'style' in b ? ['callback_data', 'style', 'text'] : ['callback_data', 'text'],
       );
     }
-    expect(rows.slice(-3)).toEqual([
-      [{text: '🙅 不選', callback_data: expect.stringMatching(/^nt:4821:\d+:0$/)}],
-      [{text: '✅ 確定', callback_data: expect.stringMatching(/^nt:4821:\d+:ok$/)}],
-      [{text: '👁 看身分', callback_data: expect.stringMatching(/^pk:4821:\d+:$/)}],
+    expect(rows.slice(-2)).toEqual([
+      [
+        {text: '🙅 不選', callback_data: expect.stringMatching(/^nt:4821:\d+:0$/)},
+        {text: '✅ 確定', callback_data: expect.stringMatching(/^nt:4821:\d+:ok$/)},
+      ],
+      [
+        {text: '👁 身分', callback_data: expect.stringMatching(/^pk:4821:\d+:$/)},
+        {text: '📜 紀錄', callback_data: expect.stringMatching(/^h:4821:\d+:rec$/)},
+        {text: '⋯', callback_data: expect.stringMatching(/^h:4821:\d+:cm$/)},
+      ],
     ]);
     const answered = t.calls('answerCallbackQuery').length;
-    await t.send(callbackUpdate(rows.at(-2)![0]!.callback_data!, OWNER));
+    await t.send(callbackUpdate(rows.at(-2)![1]!.callback_data!, OWNER));
     expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
       expect.objectContaining({text: '先點一位玩家（或 🙅），再按 ✅ 確定', show_alert: true}),
     ]);

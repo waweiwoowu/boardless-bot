@@ -57,6 +57,11 @@ export interface CardGame<S extends CardSetup> {
   /** The table, started. */
   table(s: S): Promise<{w: World; all: Person[]}>;
   answer(turn: Turn, s: S): Promise<void>;
+  /**
+   * The question a card asks, where its options outlive one: 狼人殺's night asks up to three over the same buttons, which
+   * stay once all are answered (null). Between two questions, and after the last, only the rows must stay.
+   */
+  asks?(message: UiMessage): string | null;
   /** Who moves next, when the game would hardly move by itself with anyone at all. */
   who?(w: World, all: Person[], n: number): Person;
 }
@@ -174,7 +179,11 @@ export async function staysStill<S extends CardSetup>(
           continue;
         }
         compared += 1;
-        expect(shape(message), `${was.text}\n→\n${message.text}\n`).toEqual(shape(was));
+        const [now, then] = [shape(message), shape(was)];
+        const told = `${was.text}\n→\n${message.text}\n`;
+        const asks = game.asks?.(message);
+        if (asks !== null && asks === game.asks?.(was)) expect(now, told).toEqual(then);
+        else expect(now.rows, told).toEqual(then.rows);
       }
       if (!playing(w, all)) return;
       for (const p of all) {

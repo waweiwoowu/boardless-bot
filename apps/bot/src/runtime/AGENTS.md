@@ -46,7 +46,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 ### A game on one card (`card.ts`, `talk.ts`; 20261225's U3)
 
-A game whose UI has `card` (誰是臥底 and 阿瓦隆; 狼人殺 from U5) is played on one live message per chat, always the
+A game whose UI has `card` (every one but the toy game) is played on one live message per chat, always the
 last one, with the talk of an online table in one message above it. The board, the sections and the prompts of the next
 section are then never sent: they are drawn for AI seats alone. `rt.card.on(live)` is the one question that tells the
 two ways apart. Design: [20261225's 03](../../../../.tasks/analysis/20261225_chat-ux/03_the-card.md).
@@ -60,30 +60,33 @@ two ways apart. Design: [20261225's 03](../../../../.tasks/analysis/20261225_cha
   it silent. **Online, whoever tapped or typed within `JUST_HERE_MS` (30 s, `users.last_seen_at`) gets it in place**
   (20261225's Q8): no buzz, and no new message to make the chat jump. Never in person, where the others hear whose phone
   buzzes. 🔔 and the halfway reminder always send it again. Check: the same file, sent again or edited.
-- **While whom the game awaits is a secret, no phone rings alone in person** (`alike`: the game's `waitSecret`; 阿瓦隆's
-  assassination): such a phase begins with the card again and a buzz for everyone; 🔔 and the halfway reminder send everyone's
-  again; a question that opens later in it, for one seat (the call an Assassin who left passes on), only edits their card.
-  Online everyone's still comes at the start, in place for whoever was just here. Check: `avalon-card.test.ts`, what the
-  phones on one table must not tell. Why: at one table, whose phone buzzes is heard.
+- **While whom the game awaits is a secret, no phone rings alone in person** (`alike`: the game's `waitSecret`; 狼人殺's
+  night, 阿瓦隆's assassination): such a phase begins with the card again and a buzz for everyone; 🔔 and the halfway reminder
+  send everyone's again; a question that opens later in it, for one seat (the witch's, the call an Assassin who left passes
+  on), only edits their card. Not a seat the whole table knows to be out (`GameCard.out`, `rings`): its card is edited.
+  **Online**, where nobody hears a phone, the phase rings whom it asks, and everyone where the game announces its start with
+  an `onCard` message (the assassination), in place for whoever was just here. Check: `avalon-card.test.ts` and
+  `werewolf-card.test.ts`, what the phones on one table must not tell. Why: at one table, whose phone buzzes is heard.
 - **What a game announces and its card says too** (`UiMessage.onCard`) **isn't sent to people,** only to AI seats as news.
   Check: `avalon.test.ts`, the evil channel.
 - **Nobody else's move may shift a button:** while a seat has an open question, its card keeps its place, its number of
   lines, its rows and its longest line. So `foot`, which changes as others answer and as the clock counts down, is never the
   longest: it names who is missing only where that fits, and counts them otherwise; and where it could still get too long, the
   seat's own part (`mine`) has a line of its own, from what the question can come to and not from what it is now. 📜 is
-  measured by its own lines. Check: `spy-card.test.ts` and `avalon-card.test.ts`, over random games. Why: the longest line sets the buttons' width, and a
-  moved button is a wrong tap.
+  measured by its own lines. Check: the three `<game>-card.test.ts`, over random games. Why: the longest line sets the
+  buttons' width, and a moved button is a wrong tap.
 - **A card fits a phone's screen** (`fit`, by the engine's `phone.ts`): the blank lines go when that is all it takes, else the
   table's long lines are cut alike, never the title or the tail. 📜's record alone may be longer; past Telegram's limit it
   keeps its latest part. Check: `card.test.ts`, fits a phone's screen; `spy-card.test.ts`, twelve seats.
 - **A game's `choices` stand two to a row** (`columns`) while the card still says everything, three while every line of its
   table is there, else four (誰是臥底's vote online: three from eleven seats, or over long descriptions). Counted from the game's
-  own page, so 📜 leaves them where they are, and never from what changes while the question is open. Check: `card.test.ts`, two choices to a row;
+  own page, so 📜 leaves them where they are, always with a last line, since 狼人殺's clock stops once its night is answered,
+  and never from what changes while the question is open. Check: `card.test.ts`, two choices to a row;
   `spy-card.test.ts`, the vote's buttons. Why: the wider a button, the easier the tap.
 - **📜, ⋯ and the questions of 🏁, ⏭️ and 🚪 are pages of the card** (`turn`, `CardPage`), by game and chat, in memory: no
   question is a message of its own. 📜 changes the text and leaves the options; ⋯ and a question replace the options, 取消
   standing where 🏁 and 🚪 were, so a double tap never answers. A new question closes any page; ⏭️'s also goes with its
-  phase. Check: `card.test.ts`, a card's pages.
+  phase. ⋯ has the host's 🚪 for a seat that left (`out<N>`) while the game can take it out. Check: `card.test.ts`, a card's pages.
 - **What a game announces is sent before its card is drawn** (`render.ts`'s `effects`). Check: the same file, comes once,
   below what the game announces. Why: sent after it, the announcement pushes the card up, and the outbox sends it a second
   time, without its buzz.
@@ -95,15 +98,18 @@ two ways apart. Design: [20261225's 03](../../../../.tasks/analysis/20261225_cha
 - **The talk** (`TalkLog`) is one message per chat and game, sent before the card so that the first line moves nothing: a
   line per thing said, the speaker's own too, the newest last, a heading where the game's `chapter` changes, a second
   message when one is full (`TALK_MAX`). Lines are flattened (`oneLine`), so nobody can type one that looks like another
-  player's. **In memory only:** after a restart the old message stays and the next line starts a new one. Check: the same
-  file, the talk above the card.
+  player's; an icon (🐺, 👻, 😈) stands before one that not everyone reads. A `passing` line (the game's `talk`) goes when its
+  phase ends (`pass`), with a heading left empty. **In memory only:** after a restart the old message stays and the next line
+  starts a new one. Check: the same file, the talk above the card; `werewolf.test.ts` and `werewolf-card.test.ts`, what the
+  wolves said.
 - **At a restart, `/lang` or `/dev as`, `catchUp` edits the card in place,** or sends one where there is none: a stop
   between the old card and the new one, or a game begun under a build without cards, whose board and prompts it closes.
   Check: the same file, a card after a restart.
 
 ### What a seat sees
 
-For a game without a card; one on a card keeps the role card, the announcements and the review of these.
+For a game without a card; one on a card keeps the role card, the announcements and the review of these. Since 20261225's
+U5 only the toy game is played this way; what is said of 狼人殺 here is how an AI seat reads it.
 
 - **Effects are computed from views only**, per seat, in this order: the board (silent, edited in place); the role card
   (edited in place when the game's `roleCard` of the view before and after differ, but not at the end); the prompts that
@@ -260,7 +266,7 @@ For a game without a card; one on a card keeps the role card, the announcements 
 - **What a chat shows outside the store is lost at a restart:** the intro (recovery lines every chat up, and `resync`
   edits the role card in place, which removes a ▶️ the restart left); a pending outro's review (the post-game card's 📜
   has the record); the reviews and 📜's state; the refusals waiting for 👁; Telegram's `file_id`s; a card's open page (the
-  game is back on it) and the talk (the old message stays, the next line starts a new one). A review the restart
+  game is back on it) and the talk (the old message stays, with what the wolves said that night, and the next line starts a new one). A review the restart
   forgot keeps a 📜 that has expired: its slot isn't live.
 - **The bot's own:** [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
@@ -268,8 +274,8 @@ For a game without a card; one on a card keeps the role card, the announcements 
 
 `runtime.test.ts` plays the toy game end to end — the step and snapshots, deadlines, recovery, the intro, fake players,
 the erasure hook — `avalon.test.ts`, `werewolf.test.ts` and `spy.test.ts` play each game through the whole core,
-`card.test.ts` the card and the talk (when each is sent or edited, the pages, a restart, `fit`), `spy-card.test.ts` and
-`avalon-card.test.ts` a game in random games on the card (nothing moves under a finger, one screen; the harness is
+`card.test.ts` the card and the talk (when each is sent or edited, the pages, a restart, `fit`), `spy-card.test.ts`,
+`avalon-card.test.ts` and `werewolf-card.test.ts` a game in random games on the card (nothing moves under a finger, one screen; the harness is
 `helpers/card-games.ts`, a game's own part a `CardGame`), `board.test.ts` a game without one (阿瓦隆 with its card taken off,
 until U6), and `ai.test.ts` an AI seat (what it reads, its moves, its news);
 how to run them, the world and the golden transcripts: [the bot's Tests](../../AGENTS.md#tests).

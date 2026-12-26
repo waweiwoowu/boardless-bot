@@ -50,6 +50,7 @@
 :edits off
 :tap 開始
 :tap 看好了
+:tap ⋯
 :tap 結束本局
 :tap 確定結束
 :edits on

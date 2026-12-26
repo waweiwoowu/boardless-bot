@@ -523,14 +523,15 @@ export class TableService {
         // 📜 / ⬅️ on a finished game's review (Q28, in place of /history): until the table moves on.
         return this.o.runner.showReviewRecord(table.id, chatId, cb.arg === 'rvrec') ? {} : expired;
     }
-    // 🚪 on the host's board (Q22): `out<N>` asks, `outok<N>` takes the seat out — answered by state (whether it can
-    // still be taken out), since the phase may well have moved on while the host read the question.
-    const out = /^out(ok)?(\d{1,2})$/.exec(cb.arg);
+    // 🚪 on the host's board or behind their card's ⋯ (Q22): `out<N>` asks, `outok<N>` (in a message) and `outyes<N>`
+    // (on the card) take the seat out — answered by state (whether it can still be taken out), since the phase may well
+    // have moved on while the host read the question.
+    const out = /^out(ok|yes)?(\d{1,2})$/.exec(cb.arg);
     if (out?.[1]) {
       if (!this.rt.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
-      return this.o.runner.removeSeat(table.id, Number(out[2]), this.rt.now()).ok
-        ? settle()
-        : settle(expired.text);
+      const {ok} = this.o.runner.removeSeat(table.id, Number(out[2]), this.rt.now());
+      if (out[1] === 'yes') return ok ? {} : expired;
+      return ok ? settle() : settle(expired.text);
     }
     // `/new`'s question at the host's own table (20261225's 04 §1): `qg_<game>` changes its game, `qn` or `qn_<game>`
     // closes it and opens another. A refusal leaves the question where it is.
@@ -572,6 +573,7 @@ export class TableService {
     if (out) {
       const seatNo = Number(out[2]);
       if (!this.o.runner.removable(table.id).includes(seatNo)) return expired;
+      if (this.o.runner.turnCard(table.id, chatId, `out${seatNo}`)) return {};
       const info = tableContext(this.o.store, table.id, this.o.config.defaultLang).infos.find(
         (i) => i.seat === seatNo,
       );
@@ -1093,7 +1095,7 @@ export class TableService {
         const text =
           c.seatLeftGame(c.seat(seat.seat_no, name)) +
           (goesOn ? `\n${c.seatLeftGoesOn()}` : '') +
-          (a.host && removable ? `\n${c.seatLeftHostRemove()}` : '') +
+          (a.host && removable ? `\n${c.seatLeftHostRemove(card)}` : '') +
           (a.host ? `\n${goesOn ? c.seatLeftHostEnd(card) : c.seatLeftHostHint(card)}` : '');
         this.o.outbox.send(a.chatId, {text});
       }

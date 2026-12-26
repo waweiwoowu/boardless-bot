@@ -46,7 +46,7 @@ wall-clock time or randomness, or the transcripts flake.
 | `avalon-5p` | a whole five-player 阿瓦隆 game, on one card (0.3.0's U4) |
 | `avalon-10p` | ten seats with fake players |
 | `avalon-7p-online` | online, seven seats, the Lady of the Lake and the timers — a reminder and a deadline's default (P3) |
-| `werewolf-9p` | 狼人殺 at nine seats in person, the owner against eight fakes (P4) |
+| `werewolf-9p` | 狼人殺 at nine seats in person, on one card as in every 狼人殺 script (0.3.0's U5), the owner against eight fakes (P4) |
 | `werewolf-12p-online` | twelve online, four script players and eight fakes (P4) |
 | `werewolf-12p-sheriff` | twelve in person with the sheriff and the advanced roles: the election and its PK before the first dawn, a duel, a self-destruct and its take, the badge twice, 1.5 votes, the sheriff's order on an English client (P5) |
 | `werewolf-6p-two-part` | six with the two-part night (Q27): the witch's suspect, the pack's decision opening everyone's second part, her antidote and her poison's 🙅 |

@@ -27,7 +27,7 @@ const clip = (value: string): string => {
  * strings (/start, /help, menus, the invite gate) stay in `copy/i18n.ts`; each game's copy is in its package.
  */
 export function tableCopy(lang: Lang) {
-  /** Where the host finds 🏁: behind a card's ⋯, or on the board. */
+  /** Where the host finds 🏁 and 🚪: behind a card's ⋯, or on the board. */
   const where = (card: boolean): [zh: string, en: string] =>
     card ? [' ⋯ 裡', 'behind ⋯'] : ['看板上', 'on the board'];
   const t = pick(lang);
@@ -242,6 +242,8 @@ export function tableCopy(lang: Lang) {
         `💬 打字大家都看得到${ai ? '，AI 也是' : ''}`,
         `💬 Everyone reads what you type${ai ? ', the AI players too' : ''}`,
       ),
+    /** Under a game's own words on who reads what is typed (`talkNote`), with AI seats at the table. */
+    talkReadByAi: () => t('🤖 AI 也看得到', '🤖 The AI players do too'),
     channelTable: () => '💬',
     /** A relayed message: "💬 3 號 小王：……". */
     talkLine: (label: string, who: string, text: string) =>
@@ -338,10 +340,10 @@ export function tableCopy(lang: Lang) {
         `The host can also end the game with 🏁 ${where(card)[1]}.`,
       ),
     /** The host, when the game lets them take a seat that left out of it (Q22: Werewolf). */
-    seatLeftHostRemove: () =>
+    seatLeftHostRemove: (card = false) =>
       t(
-        '房主可以按看板上的「🚪 讓他出局」：他就算出局（身分到遊戲結束才公布），遊戲照常進行。',
-        'The host can press "🚪 Take … out" on the board: they count as out (their role told at the end), and the game goes on.',
+        `房主可以按${where(card)[0]}的「🚪 讓他出局」：他就算出局（身分到遊戲結束才公布），遊戲照常進行。`,
+        `The host can press "🚪 Take … out" ${where(card)[1]}: they count as out (their role told at the end), and the game goes on.`,
       ),
     removeSeatButton: (label: string) => t(`🚪 讓 ${label} 出局`, `🚪 Take ${label} out`),
     confirmRemove: (label: string) =>
@@ -676,26 +678,21 @@ export function tableCopy(lang: Lang) {
             ]
           : []),
         ...(sight
-          ? [
-              t(
-                '🔮 透視＝看板列出假玩家的身分。',
-                '🔮 God view: your board lists the fakes’ roles.',
-              ),
-            ]
+          ? [t('🔮 透視＝ ⋯ 裡列出假玩家的身分。', '🔮 God view: ⋯ lists the fakes’ roles.')]
           : []),
       ].join('\n'),
     /** 🎲 one fake player, or as many as it takes to be `size` people. */
     devFakeButton: () => t('🎲 假玩家 +1', '🎲 Fake +1'),
     devFillButton: (size: number) => t(`🎲 補到 ${size} 人`, `🎲 Fill to ${size}`),
     devRandomButton: () => t('🎲 隨機', '🎲 Random'),
-    /** One of the 矛盾 buttons — on 🧪's menu and on the owner's board: 🔱 矛, 🛡️ 盾, 關. */
+    /** One of the 矛盾 buttons — on 🧪's menu and behind ⋯ on the owner's card: 🔱 矛, 🛡️ 盾, 關. */
     devStanceButton: (stance: DevStance | null) =>
       stance === 'shield'
         ? t('🛡️ 盾', '🛡️ Shield')
         : stance === 'spear'
           ? t('🔱 矛', '🔱 Spear')
           : t('關', 'Off'),
-    /** The board's 矛盾 pressed, or `/dev shield` / `/dev spear` during a game. */
+    /** The card's 矛盾 pressed, or `/dev shield` / `/dev spear` during a game. */
     devStanceNow: (stance: DevStance | null) =>
       stance === 'shield'
         ? t('🛡️ 盾：別人選不到你', '🛡️ Shield: nobody else can pick you')
@@ -706,13 +703,13 @@ export function tableCopy(lang: Lang) {
     devStancePref: (stance: DevStance | null) =>
       stance === 'shield'
         ? t(
-            '🛡️ 盾：之後每局開局就開著，遊戲中用看板上的按鈕隨時換。',
-            '🛡️ Shield: on from the start of every game from now on; your board’s buttons switch it.',
+            '🛡️ 盾：之後每局開局就開著，遊戲中按 ⋯ 隨時換。',
+            '🛡️ Shield: on from the start of every game from now on; ⋯ switches it.',
           )
         : stance === 'spear'
           ? t(
-              '🔱 矛：之後每局開局就開著，遊戲中用看板上的按鈕隨時換。',
-              '🔱 Spear: on from the start of every game from now on; your board’s buttons switch it.',
+              '🔱 矛：之後每局開局就開著，遊戲中按 ⋯ 隨時換。',
+              '🔱 Spear: on from the start of every game from now on; ⋯ switches it.',
             )
           : t('矛盾：關。之後的遊戲照常。', 'Spear and shield: off. Games play as usual.'),
     devNoStance: (game: string) =>
@@ -723,12 +720,12 @@ export function tableCopy(lang: Lang) {
     devSightNow: (on: boolean) =>
       on
         ? t(
-            '🔮 透視：開。遊戲中你的看板會列出假玩家的身分。',
-            '🔮 God view: on. Your board lists the fake players’ roles during a game.',
+            '🔮 透視：開。遊戲中按 ⋯，假玩家的身分列在上面。',
+            '🔮 God view: on. In a game, ⋯ lists the fake players’ roles.',
           )
         : t('🔮 透視：關。', '🔮 God view: off.'),
     devNoSight: (game: string) => t(`${game}沒有身分可以透視。`, `${game} has no roles to see.`),
-    /** The owner's board with 🔮 on: a title, then a line per role. */
+    /** Behind ⋯ on the owner's card with 🔮 on: a title, then a line per role. */
     devSightTitle: () => t('🔮 透視（假玩家）', '🔮 God view (fake players)'),
     /** One role's seats; `💀` marks a seat out of the game. */
     devSightLine: (role: string, seats: string[]) =>

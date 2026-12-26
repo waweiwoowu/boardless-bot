@@ -115,7 +115,12 @@ describe('a card while a question is open (03 §4)', () => {
  * Three quests won by a team everyone approves, seat 1 leading first: on to the assassination, in person. How many calls
  * the chats had got before the card that begins it.
  */
-async function assassination(w: World, people: readonly Person[] = FIVE): Promise<number> {
+async function assassination(
+  w: World,
+  people: readonly Person[] = FIVE,
+  /** How long everyone has been away when the last card is played. */
+  away = 0,
+): Promise<number> {
   let before = 0;
   const teams = [
     [1, 2],
@@ -129,6 +134,7 @@ async function assassination(w: World, people: readonly Person[] = FIVE): Promis
     await voteAll(w, [true, true, true, true, true]);
     for (const seat of team) {
       const p = people[seat - 1]!;
+      if (away > 0 && i === teams.length - 1 && seat === team.at(-1)) await tick(w, away);
       before = w.transport.calls.length;
       await w.tap(p, p.lang === 'en' ? 'Success' : '成功');
     }
@@ -180,6 +186,14 @@ describe('what the phones on one table must not tell', () => {
     }
     // Nobody is named as waited for, on any card.
     for (const card of cards) expect(card.text).not.toMatch(/等 \d|waiting for/);
+  });
+
+  it('online the assassination calls everyone too, but whoever was there a moment ago', async () => {
+    const {w} = await started({online: true});
+    const bySeat = [...FIVE].reverse();
+    const from = await assassination(w, bySeat, 31_000);
+    // Seat 2 played the last card.
+    expect(rang(w, from, bySeat)).toEqual(bySeat.map((_, i) => (i === 1 ? [] : ['buzz'])));
   });
 
   it('🔔 in the assassination: every phone rings again, and the host learns no number', async () => {

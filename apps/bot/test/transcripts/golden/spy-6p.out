@@ -99,7 +99,7 @@ boardless[1 小明]> /dev god on
   │ [6 🔀 座位]
   │ [7 🧪 開發工具]
 [1 小明] 📨 #3
-  │ 🔮 透視：開。遊戲中你的看板會列出假玩家的身分。
+  │ 🔮 透視：開。遊戲中按 ⋯，假玩家的身分列在上面。
 boardless[1 小明]> :edits off
 edits one line each
 boardless[1 小明]> :tap 開始

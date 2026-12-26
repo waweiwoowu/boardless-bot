@@ -1,6 +1,7 @@
 import type {Lang} from '@boardless/engine';
 import type {Caller} from '../app/caller.js';
 import {tableContext} from '../runtime/context.js';
+import type {TalkRoute} from '../runtime/talk.js';
 import type {TableRow} from '../store/tables.js';
 import {displayName} from '../store/users.js';
 import {tableCopy} from './copy.js';
@@ -13,7 +14,7 @@ const TALK_INTERVAL_MS = 1_000;
 const TALK_MAX = 500;
 
 /** Who hears a seat now, as the runner routes it (undefined: no game, everyone else at the table). */
-type Route = {to: number[]; channel: string; label: (lang: Lang) => string} | undefined;
+type Route = (TalkRoute & {to: number[]}) | undefined;
 
 /**
  * Table talk at an online table (04 §8): a seated player's plain text, relayed to whoever may hear it now — never

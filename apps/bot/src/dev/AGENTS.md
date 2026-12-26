@@ -33,15 +33,13 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **The deal gets the owner's pin and stance, and the log never the role:** `devDeal` puts the owner's seat's pin and
   stance in the runner's `start(…, dev)` → `setup({…, dev})`, after an online table's seats are dealt; the runner logs
   which seats ("seat 1 shielded", "seat 1 speared"). Check: `dev.test.ts`, 🎭 a pinned role.
-- **In a game, the owner's board carries 🔱 矛｜🛡️ 盾｜關** once their seat has a stance set (`stanceRow`, `devOwner`);
+- **In a game, ⋯ on the owner's card carries 🔱 矛｜🛡️ 盾｜關** (`runtime/card.ts`, `moreRows`) once their seat has a stance set (`stanceRow`, `devOwner`);
   `stanceOf` / `setStance` read and dispatch the game's `stance` as the system. `/dev as` moves the stance with the
   owner (off where they were, as it was where they sit now). Check: `dev.test.ts`, 矛盾.
-- **🔮 shows the fake players' roles on the owner's board alone** while the game runs (`devSight`; `sightLines`:
+- **🔮 shows the fake players' roles behind ⋯ on the owner's card alone** while the game runs (`devSight`; `sightLines`:
   `seatRoles`, a line per role, 💀 out) — never a person's seat or the owner's own. Check: `dev.test.ts`, 🔮 透視.
-- **In a game on a card both are behind ⋯** (`runtime/card.ts`, `moreRows` and `draw`), the texts still saying 看板:
-  狼人殺, the one game with stances, comes to the card in 20261225's U5.
 - **The buttons are the bot's own namespace `dv`** (`dv:<code>:<step>:<arg>`: `menu`, `back`, `fk`, `f_<size>`,
-  `r_<role>`, `rx`; `sh`, `sp`, `sn` (矛盾 for the next games), `sg` (🔮) on the lobby card; `gs`, `gp`, `gn` (矛盾 now) on the board), passed
+  `r_<role>`, `rx`; `sh`, `sp`, `sn` (矛盾 for the next games), `sg` (🔮) on the lobby card; `gs`, `gp`, `gn` (矛盾 now) behind ⋯ in a game), passed
   by the app to `DevTools.press` only for the owner and answered by state; anyone else's has expired. Check:
   `dev.test.ts`, has expired for anyone but the owner.
 - **The commands:** `/dev role [<role>|off]` (a role of this deal, by name in either language, id or a unique part of a
