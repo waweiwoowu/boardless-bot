@@ -1,6 +1,6 @@
 import {randomInt} from 'node:crypto';
 import type {News} from '@boardless/ai-protocol';
-import type {DevStance, GameDef, GameRegistry, Lang, Mode} from '@boardless/engine';
+import type {DevStance, GameDef, GameRegistry, Lang, Mode, UiMessage} from '@boardless/engine';
 import {AiLobby} from '../ai/lobby.js';
 import type {AiProfiles} from '../ai/profiles.js';
 import type {Answer, Caller} from '../app/caller.js';
@@ -16,7 +16,7 @@ import type {Store} from '../store/database.js';
 import type {TableRow} from '../store/tables.js';
 import {displayName, type UserRow} from '../store/users.js';
 import type {CallbackData} from '../transport/callback.js';
-import type {Outbox, Slot} from '../transport/outbox.js';
+import type {Outbox} from '../transport/outbox.js';
 import type {WordPairs} from '../words/pairs.js';
 import {Ratings} from '../words/ratings.js';
 import {GameChange} from './change.js';
@@ -947,12 +947,7 @@ export class TableService {
     this.o.log(`[table] ${table.code} seat ${seat.seat_no} ${how}`);
     if (userId !== null) {
       this.rt.results.leave(table, userId);
-      this.o.outbox.sweep(userId, table.id, {
-        lobby: {
-          text: how === 'kicked' ? copy.youWereRemoved(table.code) : copy.youLeft(table.code),
-        },
-      });
-      this.o.outbox.send(userId, {
+      this.farewell(userId, table.id, {
         text: how === 'kicked' ? copy.youWereRemoved(table.code) : copy.youLeft(table.code),
         buttons: newTableButtons(lang),
       });
@@ -1027,15 +1022,22 @@ export class TableService {
           : reason === 'admin_closed'
             ? copy.tableClosedByAdmin(table.code)
             : copy.tableClosed(table.code);
-      // The card goes instead of saying the same as the notice; one too old to delete says it too.
-      const lobby: Slot = {chatId: a.chatId, tableId: table.id, kind: 'lobby'};
-      this.o.outbox.remove(lobby, {text: notice});
-      this.o.outbox.sweep(a.chatId, table.id, {});
-      this.o.outbox.send(a.chatId, {
+      this.farewell(a.chatId, table.id, {
         text: notice,
         silent: true,
         buttons: newTableButtons(a.lang),
       });
     }
+  }
+
+  /**
+   * The last a chat hears of a table it is no longer at (left, removed, closed), said once: the lobby card goes instead
+   * of saying the same as `notice`, which comes at the bottom. A card too old to delete says it too.
+   */
+  private farewell(chatId: number, tableId: number, notice: UiMessage): void {
+    const {outbox} = this.o;
+    outbox.remove({chatId, tableId, kind: 'lobby'}, {text: notice.text});
+    outbox.sweep(chatId, tableId, {});
+    outbox.send(chatId, notice);
   }
 }

@@ -121,14 +121,14 @@ describe('🎲 開新桌’s page', () => {
 });
 
 describe('left without a table', () => {
-  it('has 🎲 under the message of a leave, a removal and a closed table', async () => {
+  it('says a leave, a removal and a closed table once, with 🎲 under it', async () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua, amy]);
     await w.say(hua, '/leave');
-    expect(w.last(hua)).toBe('👋 你已離開牌桌 4821。');
+    expect(w.texts(hua)).toEqual(['👋 你已離開牌桌 4821。']);
     expect(labels(w, hua)).toEqual([['🎲 開新桌']]);
     await w.say(ming, '/kick 2');
-    expect(w.last(amy)).toBe('👢 The host removed you from table 4821.');
+    expect(w.texts(amy)).toEqual(['👢 The host removed you from table 4821.']);
     expect(labels(w, amy)).toEqual([['🎲 New table']]);
     await w.say(ming, '/end');
     await w.tap(ming, '結束牌桌');

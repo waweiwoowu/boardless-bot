@@ -83,6 +83,8 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
 - **A closed table says so once** (`fix/table-closed-twice`). The lobby card turned into 「🏁 牌桌 … 已結束，謝謝遊玩！」 and the same
   line came again as a message with 🎲 開新桌. Now the card goes and that message stays, also when a table is closed for
   being idle or by the admin.
+- **So does leaving a table, or being removed from one** (`fix/left-table-twice`): 「👋 你已離開牌桌 …」 and 「👢 房主請你離開了牌桌 …」
+  came twice in the same way.
 - **No edit goes to Telegram that changes nothing** (`docs/chat-ux-release`). When two changes to a card came close together, the
   second could repeat what the first had just shown, and Telegram answered with an error. No player saw it; it cost a call and
   showed up in `/health`.
