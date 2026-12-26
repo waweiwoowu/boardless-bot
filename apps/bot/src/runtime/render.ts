@@ -318,7 +318,7 @@ export class Render {
   /**
    * The open prompts of these seats again, at the bottom of their chats (the old ones deleted): new messages, so
    * they buzz — the host's 🔔 and a deadline's halfway reminder. On a card everyone's comes again where one phone
-   * alone would tell whom the game waits for. Returns how many of the seats' chats got one.
+   * alone would tell whom the game waits for, but for a seat out of the game. Returns how many of the seats' chats got one.
    */
   sendAgain(live: LiveGame, seats: readonly number[]): number {
     const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
@@ -326,7 +326,8 @@ export class Render {
     const alike = seats.length > 0 && this.rt.card.on(live) && this.rt.card.alike(live, ctx);
     for (const a of ctx.audience) {
       if (!seats.includes(a.seat)) {
-        if (alike && !this.rt.intro.held(live, a)) this.rt.card.again(live, ctx, a, true);
+        const rings = alike && !this.rt.intro.held(live, a) && this.rt.card.rings(live, ctx, a);
+        if (rings) this.rt.card.again(live, ctx, a, true);
         continue;
       }
       const open = live.def.module.prompts(live.state, a.seat).filter((p) => isOpen(p));
@@ -541,8 +542,8 @@ export class Render {
         else this.o.outbox.retire(slot, outcome);
       }
       if (!onCard) this.sections(live, ctx, a, {view: after, prior, ended: opts.ended});
-      const notes = ui
-        .announce(prior, after, rc)
+      const announced = ui.announce(prior, after, rc);
+      const notes = announced
         .filter((m) => !(onCard && m.onCard))
         .map((m) => (opts.ended ? m : this.withPeek(live, ctx, a, m)));
       // S2: the omniscient view only now that the game has an outcome.
@@ -554,7 +555,9 @@ export class Render {
       for (const message of end ? notes.slice(0, -1) : notes) this.o.outbox.send(a.chatId, message);
       // After what was announced: the card is the last message, and with a new question the one that buzzes.
       if (onCard && !opts.start && !opts.ended) {
-        this.rt.card.effects(live, before, ctx, a, opts.by);
+        const called = announced.some((m) => m.onCard);
+        if (phaseChanged) this.rt.talk.pass(live, ctx, a);
+        this.rt.card.effects(live, before, ctx, a, {by: opts.by, called});
       }
       if (!end && review.length > 0) {
         // No outro: the review at once, its last message with 📜 when the game has a record.

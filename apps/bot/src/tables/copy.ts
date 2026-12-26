@@ -242,6 +242,8 @@ export function tableCopy(lang: Lang) {
         `💬 打字大家都看得到${ai ? '，AI 也是' : ''}`,
         `💬 Everyone reads what you type${ai ? ', the AI players too' : ''}`,
       ),
+    /** Under a game's own words on who reads what is typed (`talkNote`), with AI seats at the table. */
+    talkReadByAi: () => t('🤖 AI 也看得到', '🤖 The AI players do too'),
     channelTable: () => '💬',
     /** A relayed message: "💬 3 號 小王：……". */
     talkLine: (label: string, who: string, text: string) =>

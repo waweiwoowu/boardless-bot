@@ -14,12 +14,23 @@ export interface TalkRoute {
   to: readonly number[];
   channel: string;
   label: (lang: Lang) => string;
+  /** Gone from the talk once the phase it was said in is over (what the werewolves say at night). */
+  passing?: boolean;
+}
+
+/** One line of a talk: something said, or the heading of the part of the game that begins (`chapter`). */
+interface Line {
+  text: string;
+  /** The part of the game it belongs to. */
+  chapter?: string;
+  heading?: true;
+  passing?: true;
 }
 
 /** One chat's talk in one game. */
 interface ChatTalk {
   /** The lines of the message being written. */
-  lines: string[];
+  lines: Line[];
   /** Whether an earlier message is full, and this one goes on. */
   further: boolean;
   /** Whether this message is in the chat: the first time it is sent, whatever message a restart left there. */
@@ -32,8 +43,9 @@ interface ChatTalk {
 
 /**
  * An online game's table talk, for a game with a card (20261225's 03 §5): one message per chat above the card, a line per
- * thing said, the newest at the bottom, the reader's own among them. **In memory only**: table talk is never stored or
- * logged (04 §8), so after a restart the old message stays as it is and the next line starts a new one.
+ * thing said, the newest at the bottom, the reader's own among them; what the wolves say at night goes at dawn. **In
+ * memory only**: table talk is never stored or logged (04 §8), so after a restart the old message stays as it is and the
+ * next line starts a new one.
  */
 export class TalkLog {
   constructor(private readonly rt: Runtime) {}
@@ -57,11 +69,26 @@ export class TalkLog {
     for (const a of ctx.audience) {
       const own = a.seat === from;
       if (!own && !route.to.includes(a.seat)) continue;
-      const icon = route.channel === 'table' ? '' : `${route.label(a.lang).split(' ')[0]} `;
+      // An icon marks what not everyone hears (👻, 🐺, 😈); what the whole table hears is just said.
+      const all = route.to.length >= live.game.player_count - 1;
+      const icon = all ? '' : `${route.label(a.lang).split(' ')[0]} `;
       const colon = a.lang === 'en' ? ': ' : '：';
       const line = `${icon}${cardSeat(from, this.rt.rc(ctx, a))}${colon}${said}`;
-      this.add(live, ctx, a, line, own);
+      this.add(live, ctx, a, line, own, route.passing ?? false);
     }
+  }
+
+  /** A phase is over: what was said for it alone goes, with a heading left without a line. */
+  pass(live: LiveGame, ctx: TableContext, a: Audience): void {
+    const talk = this.talks.get(`${live.game.id}:${a.chatId}`);
+    if (!talk?.lines.some((x) => x.passing)) return;
+    const kept = talk.lines.filter((x) => !x.passing);
+    talk.lines = kept.filter((x, i) => !x.heading || (kept[i + 1] && !kept[i + 1]!.heading));
+    const last = talk.lines.at(-1);
+    const chapter = last ? last.chapter : this.rt.card.gameCard(live, ctx, a).chapter;
+    if (chapter === undefined) delete talk.chapter;
+    else talk.chapter = chapter;
+    this.write(live, ctx, a, talk, true);
   }
 
   /**
@@ -84,14 +111,28 @@ export class TalkLog {
     }
   }
 
-  private add(live: LiveGame, ctx: TableContext, a: Audience, line: string, own: boolean): void {
+  private add(
+    live: LiveGame,
+    ctx: TableContext,
+    a: Audience,
+    text: string,
+    own: boolean,
+    passing: boolean,
+  ): void {
     const talk = this.of(live, ctx, a);
     if (own) delete talk.answer;
     const chapter = this.rt.card.gameCard(live, ctx, a).chapter;
-    const lines = [...(chapter !== talk.chapter && chapter ? [`— ${chapter} —`] : []), line];
+    const part = chapter === undefined ? {} : {chapter};
+    const lines: Line[] = [
+      ...(chapter !== talk.chapter && chapter
+        ? [{text: `— ${chapter} —`, heading: true as const, ...part}]
+        : []),
+      {text, ...part, ...(passing ? {passing} : {})},
+    ];
     if (chapter === undefined) delete talk.chapter;
     else talk.chapter = chapter;
-    const full = [this.text(ctx, a, talk), ...lines].join('\n').length > TALK_MAX;
+    const full =
+      [this.text(live, ctx, a, talk), ...lines.map((x) => x.text)].join('\n').length > TALK_MAX;
     if (full) {
       talk.lines = lines;
       talk.further = true;
@@ -125,16 +166,25 @@ export class TalkLog {
   ): void {
     this.o.outbox.show(
       this.rt.slot(ctx, a, 'talk'),
-      {text: this.text(ctx, a, talk), silent: true},
+      {text: this.text(live, ctx, a, talk), silent: true},
       {track: this.rt.track(live, a, ctx.table.step), fresh: !talk.sent, pace},
     );
     talk.sent = true;
   }
 
-  private text(ctx: TableContext, a: Audience, talk: ChatTalk): string {
+  private text(live: LiveGame, ctx: TableContext, a: Audience, talk: ChatTalk): string {
     const copy = tableCopy(a.lang);
-    const head = talk.further ? copy.talkFurther() : copy.onlineTalk(ctx.ai.length > 0);
-    const lines = [...talk.lines, ...(talk.answer === undefined ? [] : [talk.answer])];
+    const ai = ctx.ai.length > 0;
+    const note = live.def.ui.talkNote?.(a.lang);
+    const head = talk.further
+      ? copy.talkFurther()
+      : note === undefined
+        ? copy.onlineTalk(ai)
+        : [note, ...(ai ? [copy.talkReadByAi()] : [])].join('\n');
+    const lines = [
+      ...talk.lines.map((x) => x.text),
+      ...(talk.answer === undefined ? [] : [talk.answer]),
+    ];
     return lines.length > 0 ? `${head}\n\n${lines.join('\n')}` : head;
   }
 }

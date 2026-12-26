@@ -353,9 +353,10 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
    * Table talk at an online table (04 §8): who hears what this seat types now, and on which channel (the UI labels
    * it); null = nobody (the seat can't talk now). Default: everyone else, on `table`. Avalon's evil players talk only
    * to each other during the assassination. The routing may follow secrets — it is acted on, never shown — but a
-   * receiver learns the sender is on that channel.
+   * receiver learns the sender is on that channel. `passing`: in a game on a card, the line goes from everyone's talk
+   * once this phase is over (what the werewolves said at night).
    */
-  talk?(state: State, seat: Seat): {channel: string; to: Seat[]} | null;
+  talk?(state: State, seat: Seat): {channel: string; to: Seat[]; passing?: true} | null;
   /**
    * A fake player's move (dev), or an AI seat's fallback ({@link AutoplayFor}; `fake` when not given); without it, both
    * pick a random option of a random open prompt.
@@ -493,6 +494,11 @@ export interface GameUi<View, Action, Settings = unknown> {
   /** A relayed message's label on one of the game's `talk` channels ("😈 邪惡方"). Default: 💬. */
   channel?(channel: string, lang: Lang): string;
   /**
+   * Who reads what is typed, where that isn't the whole table all the time (狼人殺): the first lines of an online game's
+   * talk on a card, the same for everyone. Default: everyone does.
+   */
+  talkNote?(lang: Lang): string;
+  /**
    * A player's record in words (`/stats`, 08 §5): one or two lines for the overview, or (`detail`) the whole card for
    * `/stats <game>` — teams, roles, the game's own numbers. The bot writes the games, wins and streaks above it.
    */
@@ -547,6 +553,11 @@ export interface GameCard {
   rows?: readonly (readonly CardButton[])[];
   /** The part of the game the table talk now belongs to ("第 2 輪"): a line of its own in the talk when it changes. */
   chapter?: string;
+  /**
+   * This seat is out of the game, and everyone knows: its phone stays silent where everyone else's rings alike, while
+   * whom the game waits for is a secret (狼人殺's night).
+   */
+  out?: true;
 }
 
 /** One status section: its key (one message per key per chat) and what it shows now. */

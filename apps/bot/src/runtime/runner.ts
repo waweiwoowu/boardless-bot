@@ -902,14 +902,11 @@ export class GameRunner {
    * in each reader's language — the game's `talk`, else everyone else on `table`. Null: the seat can't talk now;
    * undefined: no game at this table.
    */
-  talk(
-    tableId: number,
-    seat: number,
-  ): {to: number[]; channel: string; label: (lang: Lang) => string} | null | undefined {
+  talk(tableId: number, seat: number): (TalkRoute & {to: number[]}) | null | undefined {
     const live = this.rt.liveAt(tableId);
     if (!live) return undefined;
     const {module, ui} = live.def;
-    const route = module.talk
+    const route: {channel: string; to: number[]; passing?: true} | null = module.talk
       ? module.talk(live.state, seat)
       : {
           channel: 'table',
@@ -921,6 +918,7 @@ export class GameRunner {
     return {
       to: route.to,
       channel: route.channel,
+      ...(route.passing ? {passing: true} : {}),
       label: (lang) => ui.channel?.(route.channel, lang) ?? tableCopy(lang).channelTable(),
     };
   }

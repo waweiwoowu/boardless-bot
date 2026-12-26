@@ -71,19 +71,24 @@ export class CardView {
     this.show(live, ctx, a, {again: true, buzz: this.asks(live, ctx, a, live.state).size > 0});
   }
 
-  /** What a dispatch changed on a chat's card. `by`: the seat that acted, whose own tap comes before the others'. */
+  /**
+   * What a dispatch changed on a chat's card. `by`: the seat that acted, whose own tap comes before the others'; `called`:
+   * the game announced something that the card says (`UiMessage.onCard`).
+   */
   effects(
     live: LiveGame,
     before: {state: unknown; phase: string},
     ctx: TableContext,
     a: Audience,
-    by: Seat | undefined,
+    {by, called}: {by: Seat | undefined; called: boolean},
   ): void {
     const renewed = before.phase !== live.phase;
     const asked = renewed ? new Set<string>() : this.asks(live, ctx, a, before.state);
     const secret = Boolean(live.def.module.waitSecret?.(live.state));
-    // A phase whose awaited seats are a secret begins alike for everyone, whoever it asks (阿瓦隆's assassination).
-    const begins = renewed && secret;
+    // A phase whose awaited seats are a secret begins alike for everyone in the game, whoever it asks: in person, where a
+    // phone is heard (狼人殺's nightfall). Online, for whoever it asks and whomever it calls (阿瓦隆's assassination).
+    const begins =
+      renewed && secret && (ctx.table.mode === 'in_person' ? this.rings(live, ctx, a) : called);
     const isNew = begins || [...this.asks(live, ctx, a, live.state)].some((key) => !asked.has(key));
     const key = this.key(live, a.chatId);
     // A new question is never behind a page; ⏭️'s question is about the phase it was asked in.
@@ -98,6 +103,11 @@ export class CardView {
   /** Whether one phone ringing alone would tell the table whom the game waits for: in person, while that is a secret. */
   alike(live: LiveGame, ctx: TableContext): boolean {
     return ctx.table.mode === 'in_person' && Boolean(live.def.module.waitSecret?.(live.state));
+  }
+
+  /** Whether this phone rings with everyone's: not that of a seat the whole table knows to be out of the game. */
+  rings(live: LiveGame, ctx: TableContext, a: Audience): boolean {
+    return !this.gameCard(live, ctx, a).out;
   }
 
   /** The card again, at the bottom: with a buzz (🔔, the reminder halfway) or without (`/table`). */
@@ -216,9 +226,10 @@ export class CardView {
     const foot =
       record === undefined ? own : this.foot(live, ctx, card, prompts, copy, record.split('\n'));
     const advice = card.advice ? [card.advice] : [];
-    // Laid out for the game's own page, so 📜 leaves the options where they are.
+    // Laid out for the game's own page, so 📜 leaves the options where they are, and always with a last line: 狼人殺's
+    // clock stops once its night is answered, over buttons that stay.
     const width = columns(
-      {title: card.title, table: card.table ?? [], tail: [...advice, ...(own ? [own] : [])]},
+      {title: card.title, table: card.table ?? [], tail: [...advice, own || '⏰']},
       card.choices?.length ?? 0,
       (card.rows?.length ?? 0) + 1,
     );
