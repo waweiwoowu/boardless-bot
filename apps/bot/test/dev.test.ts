@@ -318,9 +318,8 @@ describe('矛盾: the shield and the spear (狼人殺)', () => {
 });
 
 describe('🔮 透視', () => {
-  /** The roles the owner's board lists under 🔮, by seat (empty when it has none). */
-  const seen = (w: World): Map<number, string> => {
-    const board = card(w, owner);
+  /** The roles listed under 🔮, by seat (empty when there are none): on the owner's board, or behind their card's ⋯. */
+  const seen = (w: World, board = card(w, owner)): Map<number, string> => {
     const at = board.indexOf('🔮 透視（假玩家）');
     const out = new Map<number, string>();
     if (at < 0) return out;
@@ -353,7 +352,7 @@ describe('🔮 透視', () => {
     expect(card(w, owner)).not.toContain('🔮');
   });
 
-  it('works at Avalon, from 🧪’s menu', async () => {
+  it('is behind ⋯ on a game’s card (阿瓦隆), set from 🧪’s menu', async () => {
     const w = world({codes: ['4821'], games});
     await w.say(owner, '/new 阿瓦隆');
     await w.say(owner, '/dev fake 4');
@@ -363,9 +362,13 @@ describe('🔮 透視', () => {
     await w.tap(owner, '返回');
     await w.say(owner, '/go');
     await w.say(owner, '/table');
+    expect(w.last(owner)).not.toContain('🔮');
+    await w.tap(owner, '⋯');
     const roles = dealt(w, gameOf(w, owner));
     const name = avalonGame.ui.roleName!;
-    expect(seen(w)).toEqual(new Map([2, 3, 4, 5].map((s) => [s, name(roles[s - 1]!, 'zh')])));
+    expect(seen(w, w.last(owner))).toEqual(
+      new Map([2, 3, 4, 5].map((s) => [s, name(roles[s - 1]!, 'zh')])),
+    );
   });
 });
 

@@ -31,7 +31,7 @@ Ten players, one private chat each: 1 小明 (the owner, with the dev tools on),
 | `:join <code> [n]` | the next n players not seated join the table (default 1) |
 | `:tap <n>` · `:tap <msg>.<n>` · `:tap <label>` | button n of your newest message with buttons (or of message #msg), or the newest button whose label contains the text (spaces allowed) |
 | `:auto [on\|off]` | everyone but you plays their turns (the game's `autoplay`) |
-| `:views` | every seat's board at your table, fake players' too |
+| `:views` | every seat's board at your table, fake players' too (at a game on a card only an AI seat reads it) |
 | `:wait <seconds>` | let time pass (deadlines fire) |
 | `:restart` | the bot restarts on the same database and chats: open games are recovered |
 | `:edits [on\|off]` | print edits in full (default) or one line each |
@@ -43,7 +43,7 @@ wall-clock time or randomness, or the transcripts flake.
 
 | Script | What it plays |
 |---|---|
-| `avalon-5p` | a whole five-player 阿瓦隆 game |
+| `avalon-5p` | a whole five-player 阿瓦隆 game, on one card (0.3.0's U4) |
 | `avalon-10p` | ten seats with fake players |
 | `avalon-7p-online` | online, seven seats, the Lady of the Lake and the timers — a reminder and a deadline's default (P3) |
 | `werewolf-9p` | 狼人殺 at nine seats in person, the owner against eight fakes (P4) |

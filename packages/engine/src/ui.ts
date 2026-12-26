@@ -55,6 +55,11 @@ export interface UiMessage {
    * stays open on a phone (the friends' game, 2026-10-04).
    */
   peek?: boolean;
+  /**
+   * An announcement that the game's card (`GameUi.card`) says as well: people who play on a card aren't sent it, an AI
+   * seat, which has no card, still gets it as news.
+   */
+  onCard?: boolean;
 }
 
 /**
@@ -137,6 +142,13 @@ export function cardSeat(seat: Seat, ctx: Pick<RenderContext, 'lang' | 'seats' |
   if (seat === ctx.me) return `${seat} ${ctx.lang === 'en' ? 'you' : '你'}`;
   const name = ctx.seats.find((s) => s.seat === seat)?.name;
   return name ? `${seat} ${clipText(bareName(name), CARD_NAME)}` : String(seat);
+}
+
+/** The same on a button, where the app cuts what doesn't fit: the whole name. A mark goes before it. */
+export function buttonSeat(seat: Seat, ctx: Pick<RenderContext, 'lang' | 'seats' | 'me'>): string {
+  if (seat === ctx.me) return cardSeat(seat, ctx);
+  const name = ctx.seats.find((s) => s.seat === seat)?.name;
+  return name ? `${seat} ${bareName(name)}` : String(seat);
 }
 
 /** A seat's status marker for boards and lists: 🚪 left, 📵 unreachable, nothing when active. */

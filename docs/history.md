@@ -496,7 +496,13 @@ An easier chat, asked for by the owner the day `v0.2.0` came out
   shift an open question's lines, rows or width, one of the tests that found a card sent twice, the second time without its
   buzz. Then the owner played three games on the test bot, on an iPhone and on Telegram Web, and found one thing wrong: the
   buttons were too small. So two stand in a row wherever the screen has room, in the lobby, its pages and the vote, where it was
-  up to four; and every message with buttons is as wide as a phone lets it be.
+  up to four; and every message with buttons is as wide as a phone lets it be. In prod the same evening, as
+  `v0.3.0-alpha.2`.
+- **U4, 阿瓦隆 on one card** (`feat/card-avalon`): the quests, the rejections and the last team's votes stand beside the
+  question, where they were on two other messages. The other games' transcripts didn't change by a byte. Two things the design
+  hadn't settled: in person the assassination now rings every phone, since the Assassin's alone would tell the table; and what
+  the Lady showed has no message of its own any more, only 👁. The random games found a third, a last line that was the card's
+  longest and changed the buttons' width at the countdown.
 
 ## The test count
 
@@ -532,4 +538,5 @@ files, the arena's smoke 3, the catalog, the service, the bot and 阿瓦隆 one 
 `store-tables` 2, and the fourteenth transcript); **1,408** in 87 with short menus (0.3.0's U2: `menus` 24 and `entry` 11 in
 two new files, `ai-lobby` and `tables` 4 each, `change-game` 2, `dev` one), **1,411** as merged with 🤖 −1; **1,478** in 91 with
 誰是臥底's card (0.3.0's U3: the bot's `card` 32 and `spy-card` 3, game-spy's `card` 12 and the engine's `phone` 5 in four new
-files, `transport` 14, `bot` one); **1,487** in 92 with its bigger buttons (`widen` 5 in a new file, `card` 2, `spy-card` and `bot` one each).
+files, `transport` 14, `bot` one); **1,487** in 92 with its bigger buttons (`widen` 5 in a new file, `card` 2, `spy-card` and `bot` one each); **1,528** in 95 with 阿瓦隆's card
+(0.3.0's U4: game-avalon's `card` 20 and the bot's `board` 14 and `avalon-card` 7 in three new files, `card` one; `avalon` one fewer).

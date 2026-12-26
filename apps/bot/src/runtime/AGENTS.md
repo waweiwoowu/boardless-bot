@@ -24,7 +24,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **Typed input goes through the game's `parseText`,** which may return a `Rejection`: its words as a quiet reply (seat
   12 at a ten-seat table). An accepted move's reply goes **before** its effects (`dispatch`'s `beforeEffects`), and
   every reply to typed game input ends with the `/table` hint, which `/table` (`resend`) answers by lining the
-  sections and the prompt up again. Check: `avalon.test.ts`, a typed vote answered before what it opens. Why: a typed
+  sections and the prompt up again. Check: `board.test.ts`, a typed vote answered before what it opens. Why: a typed
   last vote's "✅ 已投票" lands above the prompt it opens, not below it. A game on a card answers otherwise (below).
 - **A rejection a game marks `secret` isn't logged at all.** Check: `avalon.test.ts`, a good Fail refused unlogged.
   Why: its seat would say who is good, and even a line without one would follow the presser's own `tapped` line;
@@ -46,7 +46,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 ### A game on one card (`card.ts`, `talk.ts`; 20261225's U3)
 
-A game whose UI has `card` (誰是臥底; 阿瓦隆 and 狼人殺 from U4 and U5) is played on one live message per chat, always the
+A game whose UI has `card` (誰是臥底 and 阿瓦隆; 狼人殺 from U5) is played on one live message per chat, always the
 last one, with the talk of an online table in one message above it. The board, the sections and the prompts of the next
 section are then never sent: they are drawn for AI seats alone. `rt.card.on(live)` is the one question that tells the
 two ways apart. Design: [20261225's 03](../../../../.tasks/analysis/20261225_chat-ux/03_the-card.md).
@@ -60,9 +60,18 @@ two ways apart. Design: [20261225's 03](../../../../.tasks/analysis/20261225_cha
   it silent. **Online, whoever tapped or typed within `JUST_HERE_MS` (30 s, `users.last_seen_at`) gets it in place**
   (20261225's Q8): no buzz, and no new message to make the chat jump. Never in person, where the others hear whose phone
   buzzes. 🔔 and the halfway reminder always send it again. Check: the same file, sent again or edited.
+- **While whom the game awaits is a secret, no phone rings alone in person** (`alike`: the game's `waitSecret`; 阿瓦隆's
+  assassination): such a phase begins with the card again and a buzz for everyone; 🔔 and the halfway reminder send everyone's
+  again; a question that opens later in it, for one seat (the call an Assassin who left passes on), only edits their card.
+  Online everyone's still comes at the start, in place for whoever was just here. Check: `avalon-card.test.ts`, what the
+  phones on one table must not tell. Why: at one table, whose phone buzzes is heard.
+- **What a game announces and its card says too** (`UiMessage.onCard`) **isn't sent to people,** only to AI seats as news.
+  Check: `avalon.test.ts`, the evil channel.
 - **Nobody else's move may shift a button:** while a seat has an open question, its card keeps its place, its number of
-  lines, its rows and its longest line. So `foot` names who is missing only where that can't become the longest line, and
-  counts them otherwise. Check: `spy-card.test.ts`, over random games. Why: the longest line sets the buttons' width, and a
+  lines, its rows and its longest line. So `foot`, which changes as others answer and as the clock counts down, is never the
+  longest: it names who is missing only where that fits, and counts them otherwise; and where it could still get too long, the
+  seat's own part (`mine`) has a line of its own, from what the question can come to and not from what it is now. 📜 is
+  measured by its own lines. Check: `spy-card.test.ts` and `avalon-card.test.ts`, over random games. Why: the longest line sets the buttons' width, and a
   moved button is a wrong tap.
 - **A card fits a phone's screen** (`fit`, by the engine's `phone.ts`): the blank lines go when that is all it takes, else the
   table's long lines are cut alike, never the title or the tail. 📜's record alone may be longer; past Telegram's limit it
@@ -108,7 +117,7 @@ For a game without a card; one on a card keeps the role card, the announcements 
   sends them again at the bottom) **and retired as they are when a game ends** (`retireKind`, an early end too), so a
   rematch starts its own instead of editing the last game's. A section whose `bump` changed between the seat's two
   views is sent again at the bottom (`fresh`, the old one deleted), the sections after it below it, then the prompts
-  that open. Check: `avalon.test.ts`, the vote section edited in place.
+  that open. Check: `board.test.ts`, the vote section edited in place.
 - **A message the game marks `peek` gets the 👁 row** (`withPeek`; the role card has it anyway), a **prompt** too,
   under its options and after its deadline note. Why: Werewolf's night prompt and
   death step, whose meaning is the seat's role, are answered from 👁 without leaving the prompt.
@@ -148,7 +157,7 @@ For a game without a card; one on a card keeps the role card, the announcements 
   (`retireReviews`). Typed, `/history` is any unknown command. Check: `avalon.test.ts`, 📜 on the review (Q28).
 - **The last section carries 📜 本局紀錄 too** (`h:…:rec`) when the game has a `history`: a press (`showRecord`,
   answered by state) draws that slot as the record, ⬅️ (`h:…:sec`) back — per game and chat, in memory, redrawn with
-  every dispatch like any section; the end draws it back without 📜. Check: `avalon.test.ts`, 📜 on the vote section.
+  every dispatch like any section; the end draws it back without 📜. Check: `board.test.ts`, 📜 on the vote section.
 - **The record** (`history()`, for 📜) **is the live game from the seat's view**; else the table's last game rebuilt
   from its snapshot and log — the omniscient view once it has an outcome (S2); one ended early (aborted) shows every
   role too, through the game's `reveal` (15 §5: nobody plays it on); else the public view — drawn with the seats as
@@ -229,7 +238,7 @@ For a game without a card; one on a card keeps the role card, the announcements 
 
 - **The role card gets 🖼 beside 👁 when the seat's role has a picture** (`hasRoleImage`: every role has its
   placeholder): a press (`pk:…:img`, `roleImage`) shows it in a section slot keyed `role-image` — blurred, protected,
-  silent — and `outbox.remove`s it after `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync. Check:
+  silent, above a game's card (the alert says where) — and `outbox.remove`s it after `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync. Check:
   `avalon.test.ts`, 🖼 the role picture.
 - **After a finished game a press is answered like 👁's `peekFinished`** (`roleImageFinished`): the game rebuilt from
   its log (`lastFinished`), the same draw, the picture sent into the same slot but **kept** (no timer, "🖼 你的角色
@@ -259,8 +268,10 @@ For a game without a card; one on a card keeps the role card, the announcements 
 
 `runtime.test.ts` plays the toy game end to end — the step and snapshots, deadlines, recovery, the intro, fake players,
 the erasure hook — `avalon.test.ts`, `werewolf.test.ts` and `spy.test.ts` play each game through the whole core,
-`card.test.ts` the card and the talk (when each is sent or edited, the pages, a restart, `fit`), `spy-card.test.ts` 誰是臥底
-in random games (nothing moves under a finger, one screen), and `ai.test.ts` an AI seat (what it reads, its moves, its news);
+`card.test.ts` the card and the talk (when each is sent or edited, the pages, a restart, `fit`), `spy-card.test.ts` and
+`avalon-card.test.ts` a game in random games on the card (nothing moves under a finger, one screen; the harness is
+`helpers/card-games.ts`, a game's own part a `CardGame`), `board.test.ts` a game without one (阿瓦隆 with its card taken off,
+until U6), and `ai.test.ts` an AI seat (what it reads, its moves, its news);
 how to run them, the world and the golden transcripts: [the bot's Tests](../../AGENTS.md#tests).
 
 ## Read more

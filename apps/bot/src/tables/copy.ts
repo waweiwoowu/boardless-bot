@@ -29,7 +29,7 @@ const clip = (value: string): string => {
 export function tableCopy(lang: Lang) {
   /** Where the host finds 🏁: behind a card's ⋯, or on the board. */
   const where = (card: boolean): [zh: string, en: string] =>
-    card ? ['⋯ 裡', 'behind ⋯'] : ['看板上', 'on the board'];
+    card ? [' ⋯ 裡', 'behind ⋯'] : ['看板上', 'on the board'];
   const t = pick(lang);
   const people = (count: number): string =>
     t(`${count} 人`, `${count} player${count === 1 ? '' : 's'}`);
@@ -505,11 +505,17 @@ export function tableCopy(lang: Lang) {
         `🖼 你的角色（點一下顯示）｜${seconds} 秒後自動刪除`,
         `🖼 Your role (tap to reveal) | deleted in ${seconds} s`,
       ),
-    roleImageSent: (seconds: number) =>
-      t(
-        `🖼 角色圖在最下面，${seconds} 秒後刪除`,
-        `🖼 Your picture is at the bottom, gone in ${seconds} s`,
-      ),
+    /** Where it went: under everything, or right above a game's card, which stays the last message. */
+    roleImageSent: (seconds: number, aboveCard = false) =>
+      aboveCard
+        ? t(
+            `🖼 角色圖在上一則訊息，${seconds} 秒後刪除`,
+            `🖼 Your picture is one message up, gone in ${seconds} s`,
+          )
+        : t(
+            `🖼 角色圖在最下面，${seconds} 秒後刪除`,
+            `🖼 Your picture is at the bottom, gone in ${seconds} s`,
+          ),
     /** 🖼 once the game is over (the owner's check, 2026-10-13): the roles are out, so the picture stays. */
     roleImageCaptionKept: () => t('🖼 你的角色（點一下顯示）', '🖼 Your role (tap to reveal)'),
     roleImageKept: () => t('🖼 角色圖在最下面', '🖼 Your picture is at the bottom'),

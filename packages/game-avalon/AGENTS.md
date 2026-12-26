@@ -13,8 +13,8 @@ src/rules.ts      the decider: state, events, decide/evolve, phase, prompts, out
                   autoplay (fake players), secret, scrub (D10), stats; rulesVersion
 src/view.ts       what a viewer may know: AvalonView and LadyView, and view() (an AI seat's input too)
 src/copy.ts       role and team names, settings words, refusals, /rules, the eyes-closed script
-src/ui.ts         the screens: board (with the quest log), the vote section, prompts, announcements, role card,
-                  👁, review, record
+src/ui.ts         the screens: the card (what people play on), role card, 👁, announcements, review, record; the board
+                  (with the quest log), the vote section and the prompts, for AI seats' requests only since 20261225's U4
 src/index.ts      the GameDef: the rules, the screens, assets/ and the role art
 assets/           the placeholders: manifest.json, roles/<role>.png, CREDITS.md
 ```
@@ -26,6 +26,17 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### What every seat sees
 
+- **People play on one card** (`card()`; the engine's rule), the same words for every role, but for 你 and their own turn or
+  vote: what is asked and the round; the quests and the rejections; the last team, what became of it and who voted how; the
+  Lady; a rule that decides this very round. While a team is on its quest, that team is the last one. The board, the vote
+  section and the prompts must go on saying the same: an AI seat reads those. Check: `card.test.ts`; the bot's
+  `avalon-card.test.ts`, over random games. Why: the quests and the last votes are what a team and a vote are judged on.
+- **The assassination's card says nothing of whom the table waits for:** the same first line and the same table on every card,
+  the Assassin's too, whose own line and buttons come under them, and no `waits`. The call itself is on the card
+  (`onCard`), and in person every phone rings alike (the runtime's rule). Check: `card.test.ts`, the assassination; the bot's
+  `avalon-card.test.ts`, what the phones on one table must not tell.
+- **A button that confirms a pick (✅, 🌊, 🗡️) is on the card from the start,** coloured once the pick is whole. Check:
+  `card.test.ts`, what each question shows. Why: one that came with the first pick would push the others up.
 - **Quest cards are never attributed (D10, S8):** a card's value is in the state only until its quest resolves.
   `QuestResolved` keeps the number of Fails, the state drops the cards, and `scrub` erases every value from the stored
   log in the same commit; a game **ended early** mid-quest has the cards already played erased in the commit that ends
@@ -38,7 +49,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **Every member gets the same quest prompt (S4),** good or evil: identical buttons and text, before and after the
   card. A good player's Fail is refused by `decide` with a `secret` rejection (`good_must_succeed`), which the bot
   handles like any (the engine's "Mark every refusal"). Check: `properties.test.ts`, the same quest
-  prompt for good and evil members; `ui.test.ts`, before and after the card.
+  prompt for good and evil members; `ui.test.ts`, before and after the card; the bot's `avalon-card.test.ts`, a refused
+  Fail changes no card and rings no phone.
 - **The board shows the quests, the sizes, the leader, the team and who has voted or played — never how, nor anything
   a role knows (S4).** What a role knows (Merlin's evil players, Percival's candidates, an evil
   role's partners, and what to keep in mind: "莫德雷德不在名單上"…) is in the 👁 popup only (`peek`, seat numbers, ≤ 200
@@ -97,10 +109,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### The Lady, the Assassin and a seat that leaves
 
-- **What the Lady showed is in the holder's view only, until the game is over:** in their 👁 popup; the holder's
-  message names whom they examined (`peek: true`, so it carries 👁). Who holds her, who has held her and who examined
+- **What the Lady showed is in the holder's view only, until the game is over:** in their 👁 popup, to which their card
+  points through the next round's first proposal (an AI seat's news does it: `peek: true`, `onCard`). Who holds her, who has held her and who examined
   whom are public; the holder's pick is theirs alone until confirmed. Check: `ui.test.ts`, the Lady: what she saw in
-  the 👁 popup only, never in a message.
+  the 👁 popup only, never in a message; `card.test.ts`, the Lady.
 - **The Lady's result is never in an event:** `LadyExamined` names the two seats, and the view derives the loyalty
   from the roles. Check: `rules.test.ts`, the Lady shows the holder alone what she saw (no event says good or evil).
 - **A game from before the Lady has no `lady` field in its state,** and plays as a table without her. Check:
@@ -119,7 +131,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `TargetChanged` line still names their seat.
 - **The evil channel (05 §8):** at an online table, during the assassination an evil player's typed text reaches the
   evil team only (Oberon included: it has just shown itself), labelled 😈; good players still talk to everyone. The
-  assassination's call, the same text for everyone with 👁 for the evil team, says so aloud online. Check:
+  assassination's card, the same words for everyone with 👁 for the evil team, says so aloud online. Check:
   `rules.test.ts`, table talk; `ui.test.ts`, the Assassin called with the same text for everyone. Why: it is a rule,
   not a secret.
 
@@ -168,8 +180,11 @@ vitest run test/rules.test.ts`. Each `describe` names what it checks:
 - `test/ui.test.ts`: the board and the role card the same for every role, the prompts, the vote section and the quest
   log, the announcements, the record, the Lady, the defaults told, statistics in words, and the copy (popups within
   200 characters, English with no Chinese left in it).
+- `test/card.test.ts`: the card at each question, in both languages, and at every step of random games — every option
+  once, the same whatever the role, the same table for every seat, a first line that fits.
 
-The bot plays Avalon through the whole core in `apps/bot/test/avalon.test.ts`.
+The bot plays Avalon through the whole core in `apps/bot/test/avalon.test.ts`, random games of it on the card in
+`avalon-card.test.ts`, and without its card in `board.test.ts`, which keeps the board's rules checked until U6.
 
 ## Read more
 

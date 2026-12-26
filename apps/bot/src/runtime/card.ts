@@ -43,7 +43,8 @@ interface Blocks {
  *
  * **Sent again or edited** (03 §3): a question that newly opens for a player comes as a new card, with a buzz — or, at an
  * online table, in place when they tapped or typed within {@link JUST_HERE_MS} (Q8). Everything else edits it, silently.
- * That it stays the chat's last message is the outbox's rule.
+ * That it stays the chat's last message is the outbox's rule. **While whom the game waits for is a secret, no phone rings
+ * alone in person** ({@link alike}): everyone's does, or nobody's.
  */
 export class CardView {
   constructor(private readonly rt: Runtime) {}
@@ -80,13 +81,23 @@ export class CardView {
   ): void {
     const renewed = before.phase !== live.phase;
     const asked = renewed ? new Set<string>() : this.asks(live, ctx, a, before.state);
-    const isNew = [...this.asks(live, ctx, a, live.state)].some((key) => !asked.has(key));
+    const secret = Boolean(live.def.module.waitSecret?.(live.state));
+    // A phase whose awaited seats are a secret begins alike for everyone, whoever it asks (阿瓦隆's assassination).
+    const begins = renewed && secret;
+    const isNew = begins || [...this.asks(live, ctx, a, live.state)].some((key) => !asked.has(key));
     const key = this.key(live, a.chatId);
     // A new question is never behind a page; ⏭️'s question is about the phase it was asked in.
     if (isNew || (renewed && this.pages.get(key) === 'skip')) this.pages.delete(key);
     if (!isNew) return this.show(live, ctx, a, {pace: a.seat !== by});
     if (ctx.table.mode === 'online' && this.justHere(a.chatId)) return this.show(live, ctx, a);
+    // Later in that phase a question is one seat's alone (the call passed on by an Assassin who left): without a sound.
+    if (!begins && this.alike(live, ctx)) return this.show(live, ctx, a);
     this.show(live, ctx, a, {again: true, buzz: true});
+  }
+
+  /** Whether one phone ringing alone would tell the table whom the game waits for: in person, while that is a secret. */
+  alike(live: LiveGame, ctx: TableContext): boolean {
+    return ctx.table.mode === 'in_person' && Boolean(live.def.module.waitSecret?.(live.state));
   }
 
   /** The card again, at the bottom: with a buzz (🔔, the reminder halfway) or without (`/table`). */
@@ -111,7 +122,7 @@ export class CardView {
       }
     }
     this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
-    const buzz = this.asks(live, ctx, a, live.state).size > 0;
+    const buzz = this.asks(live, ctx, a, live.state).size > 0 && !this.alike(live, ctx);
     this.show(live, ctx, a, {again: true, buzz, recovered});
   }
 
@@ -200,11 +211,14 @@ export class CardView {
     const card = this.gameCard(live, ctx, a);
     const question = this.question(live, ctx, a, copy);
     const page = question ? undefined : this.pages.get(this.key(live, a.chatId));
-    const foot = this.foot(live, ctx, card, prompts, copy);
+    const record = page === 'record' ? this.record(live, ctx, a) : undefined;
+    const own = this.foot(live, ctx, card, prompts, copy, card.table ?? []);
+    const foot =
+      record === undefined ? own : this.foot(live, ctx, card, prompts, copy, record.split('\n'));
     const advice = card.advice ? [card.advice] : [];
     // Laid out for the game's own page, so 📜 leaves the options where they are.
     const width = columns(
-      {title: card.title, table: card.table ?? [], tail: [...advice, ...(foot ? [foot] : [])]},
+      {title: card.title, table: card.table ?? [], tail: [...advice, ...(own ? [own] : [])]},
       card.choices?.length ?? 0,
       (card.rows?.length ?? 0) + 1,
     );
@@ -221,12 +235,10 @@ export class CardView {
     ];
     const tail = [
       ...(opts.recovered ? [copy.recovered()] : []),
-      ...(question || page === 'record' ? [] : advice),
+      ...(question || record !== undefined ? [] : advice),
       ...(foot ? [foot] : []),
     ];
-    if (page === 'record') {
-      return {text: this.record(live, ctx, a, card.title, tail), buttons: rows};
-    }
+    if (record !== undefined) return {text: onRecord(card.title, record, tail), buttons: rows};
     const sight = page === 'more' ? this.rt.dev.sightLines(live, ctx, a) : '';
     const blocks = {
       title: card.title,
@@ -359,8 +371,9 @@ export class CardView {
   }
 
   /**
-   * The last line: the seat's own part, whom the game waits for, until when. The numbers of who is missing change while
-   * a question is open, so they never make the longest line, which sets the buttons' width (03 §4): then a count.
+   * The last line: the seat's own part, whom the game waits for, until when. Who is missing and the countdown change
+   * while a question is open, so they never make the longest line, which sets the buttons' width (03 §4): the numbers
+   * become a count, and the seat's own part gets a line of its own above a card's short ones.
    */
   private foot(
     live: LiveGame,
@@ -368,6 +381,8 @@ export class CardView {
     card: GameCard,
     prompts: readonly Prompt<unknown>[],
     copy: TableCopy,
+    /** What stands between the title and it. */
+    above: readonly string[],
   ): string {
     const timed = prompts
       .filter((p) => isOpen(p))
@@ -378,33 +393,41 @@ export class CardView {
       : timed.left === undefined
         ? copy.cardClock(this.rt.clock(timed.at))
         : copy.cardCountdown(timed.left);
-    const line = (waits: string | undefined) =>
-      [card.mine, waits, clock].filter((x) => x !== undefined).join('　');
+    const joined = (...parts: (string | undefined)[]) =>
+      parts.filter((x) => x !== undefined).join('　');
+    const longest = Math.min(LINE_WIDTH, Math.max(...[card.title, ...above].map(textWidth)));
+    // As wide as it gets while the question is open: everyone still missing, and the clock before its countdown.
+    const widest = joined(
+      card.mine,
+      card.waits && copy.cardWaitsCount(ctx.infos.length),
+      timed && copy.cardClock(this.rt.clock(timed.at)),
+    );
+    const apart = card.mine !== undefined && textWidth(widest) > longest;
+    const line = (waits?: string) =>
+      apart
+        ? [card.mine, joined(waits, clock)].filter((x) => x !== '').join('\n')
+        : joined(card.mine, waits, clock);
     const missing = card.waits ?? [];
-    if (missing.length === 0) return line(undefined);
-    const count = line(copy.cardWaitsCount(missing.length));
-    if (missing.length > NAMED) return count;
+    if (missing.length === 0) return line();
     const named = line(copy.cardWaits(missing));
-    const longest = Math.max(...[card.title, ...(card.table ?? [])].map(textWidth));
-    return textWidth(named) <= Math.min(longest, LINE_WIDTH) ? named : count;
+    const fits = missing.length <= NAMED && named.split('\n').every((x) => textWidth(x) <= longest);
+    return fits ? named : line(copy.cardWaitsCount(missing.length));
   }
 
-  /** 📜: the game's record so far, from the seat's view, between what is asked and the last line. */
-  private record(
-    live: LiveGame,
-    ctx: TableContext,
-    a: Audience,
-    title: string,
-    tail: readonly string[],
-  ): string {
+  /** 📜: the game's record so far, from the seat's view. */
+  private record(live: LiveGame, ctx: TableContext, a: Audience): string {
     const view = live.def.module.view(live.state, {seat: a.seat});
-    const text = live.def.ui.history!(view, this.rt.rc(ctx, a))
+    return live.def.ui.history!(view, this.rt.rc(ctx, a))
       .map((m) => m.text)
       .join('\n\n');
-    const room = MESSAGE_MAX - title.length - tail.join('\n').length;
-    const record = text.length > room ? `…\n${text.slice(2 - room)}` : text;
-    return [title, record, ...(tail.length ? [tail.join('\n')] : [])].join('\n\n');
   }
+}
+
+/** The record between what is asked and the last line: its latest part, when a message can't hold it all. */
+function onRecord(title: string, text: string, tail: readonly string[]): string {
+  const room = MESSAGE_MAX - title.length - tail.join('\n').length;
+  const record = text.length > room ? `…\n${text.slice(2 - room)}` : text;
+  return [title, record, ...(tail.length ? [tail.join('\n')] : [])].join('\n\n');
 }
 
 /**

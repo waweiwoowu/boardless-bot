@@ -1,8 +1,12 @@
 import {
+  buttonSeat,
+  cardSeat,
   pick,
   seatLabel,
   seatStatusMark,
   TextBuilder,
+  type CardButton,
+  type GameCard,
   type GameUi,
   type Lang,
   type PlayerRecord,
@@ -322,6 +326,378 @@ function board(view: AvalonView, ctx: RenderContext): UiMessage {
   }
   return b.build({silent: true});
 }
+
+// --- the card -----------------------------------------------------------------------------------------------------
+
+/** "2、3、5": seats by number alone, for a line of many. */
+const bare = (seats: readonly Seat[], lang: Lang): string => seats.join(sep(lang));
+
+/** ⏰ time ran out, ⏭️ the host skipped, 🚪 they had left: why a default was applied, in one mark. */
+const lapseMark = (l: Lapse): string => (l.by === 'host' ? '⏭️' : l.by === 'absent' ? '🚪' : '⏰');
+
+/** "任務 ✅ ❌ ⏳ 5 5　否決 2/5": the quests (those to come by their size) and how close five rejections are. */
+function questsLine(view: AvalonView, lang: Lang): string {
+  const t = pick(lang);
+  const quests = view.sizes
+    .map((size, i) => {
+      const q = view.quests.find((x) => x.round === i + 1);
+      if (q) return questMark(q);
+      return playing(view) && view.round === i + 1 ? '⏳' : String(size);
+    })
+    .join(' ');
+  const rejected = Math.max(0, view.attempt - 1);
+  return (
+    t(`任務 ${quests}`, `Quests ${quests}`) +
+    (playing(view) ? t(`　否決 ${rejected}/5`, `  Rejected ${rejected}/5`) : '')
+  );
+}
+
+/** Who voted for a team and who against, by number: what the next vote is judged on. */
+function votesLine(p: Proposal, view: AvalonView, lang: Lang): string {
+  const t = pick(lang);
+  if (p.auto) return t('🔨 第 5 次提案，自動通過', '🔨 Fifth team: went without a vote');
+  const of = (vote: boolean | null) =>
+    (p.votes ?? []).flatMap((v, i) => (v === vote ? [i + 1] : []));
+  const side = (seats: Seat[]) => (seats.length > 0 ? bare(seats, lang) : t('無', 'none'));
+  const none = of(null);
+  const lapse = lapseOf(view, 'vote', p.round, p.attempt);
+  return [
+    `👍 ${side(of(true))}`,
+    `👎 ${side(of(false))}`,
+    ...(none.length > 0
+      ? [`${lapse ? lapseMark(lapse) : '⏳'} ${bare(none, lang)} ${t('沒投', 'no vote')}`]
+      : []),
+  ].join(t('　', '  '));
+}
+
+/** How a quest went, in a few words: "✅ 任務成功", "❌ 2 張失敗", and "✅ 成功，1 張失敗" where it takes two. */
+function questShort(q: QuestResult, lang: Lang): string {
+  const t = pick(lang);
+  const fails = t(`${q.fails} 張失敗`, failsEn(q.fails));
+  if (!q.success) return `❌ ${fails}`;
+  return q.fails > 0
+    ? t(`✅ 成功，${fails}`, `✅ Success, ${fails}`)
+    : t('✅ 任務成功', '✅ Success');
+}
+
+/** The team voted on or on the quest was filled up by the system, its leader's time being up. */
+function filledLines(view: AvalonView, lang: Lang): string[] {
+  const l = lapseOf(view, 'team', view.round, view.attempt);
+  if (!l) return [];
+  const mark = lapseMark(l);
+  return [pick(lang)(`${mark} 隊長沒送出，由系統補齊`, `${mark} Not sent in time: filled up`)];
+}
+
+/**
+ * The last team put to the vote: who was on it, what became of it, who voted how, and whose card the system played.
+ * While that team is on its quest, it is the team the quest is about.
+ */
+function lastTeamLines(view: AvalonView, ctx: RenderContext): string[] {
+  const t = pick(ctx.lang);
+  const p = view.proposals.filter((x) => x.approved !== null).at(-1);
+  if (!p) return [];
+  const q = p.approved ? view.quests.find((x) => x.round === p.round) : undefined;
+  const unplayed = q && lapseOf(view, 'quest', q.round);
+  const team = p.team.map((s) => cardSeat(s, ctx)).join(sep(ctx.lang));
+  const nums = bare(p.team, ctx.lang);
+  return [
+    view.stage === 'quest'
+      ? t(`⚔️ 隊員：${team}`, `⚔️ Team: ${team}`)
+      : t(`上一隊 ${nums}：`, `Last team ${nums}: `) +
+        (q ? questShort(q, ctx.lang) : t('否決', 'rejected')),
+    ...(view.stage === 'quest' ? filledLines(view, ctx.lang) : []),
+    votesLine(p, view, ctx.lang),
+    ...(unplayed
+      ? [
+          t(
+            `${lapseMark(unplayed)} ${bare(unplayed.seats, 'zh')} 沒出牌，算成功`,
+            `${lapseMark(unplayed)} ${bare(unplayed.seats, 'en')}: no card, a Success`,
+          ),
+        ]
+      : []),
+  ];
+}
+
+/** Who holds the Lady; for the round after she was used, who examined whom instead — never what they saw. */
+function ladyLines(view: AvalonView, ctx: RenderContext): string[] {
+  const {lady} = view;
+  if (!lady || !playing(view)) return [];
+  const t = pick(ctx.lang);
+  const use = lady.uses.find((u) => u.round === view.round - 1);
+  const lapse = use && lapseOf(view, 'lady', use.round);
+  const mark = lapse ? `${lapseMark(lapse)} ` : '';
+  if (!use) {
+    const holder = cardSeat(lady.holder, ctx);
+    return [t(`🌊 湖中女神：${holder}`, `🌊 The Lady: ${holder}`)];
+  }
+  const by = cardSeat(use.holder, ctx);
+  if (use.target === null) return [`🌊 ${mark}${t(`${by} 沒有查驗`, `${by}: nobody examined`)}`];
+  const target = cardSeat(use.target, ctx);
+  return [
+    `🌊 ${mark}${t(`${by} 查驗了 ${target}，女神給 ${use.target} 號`, `${by} examined ${target}, now the holder`)}`,
+  ];
+}
+
+/** A house rule that decides this very round, said while it can still be used: the last proposal, the two-Fail quest. */
+function roundNotes(view: AvalonView, lang: Lang): string[] {
+  const t = pick(lang);
+  return [
+    ...(view.twoFails === view.round
+      ? [t('🛡️ 這輪要 2 張失敗才算失敗', '🛡️ This quest takes two Fails')]
+      : []),
+    ...(view.attempt >= 5 && view.stage !== 'quest'
+      ? [
+          view.fifthRejection === 'auto_approve'
+            ? t('🔨 第 5 次提案：不投票，直接出發', '🔨 Fifth team: it goes without a vote')
+            : t('⚠️ 再否決一次，邪惡方就贏了！', '⚠️ Rejected again, evil wins!'),
+        ]
+      : []),
+  ];
+}
+
+/** The seats to pick from, the ✓ and 🚪 in front: the app cuts a long name at its end. */
+function seatChoices(
+  p: Prompt<AvalonAction>,
+  ctx: RenderContext,
+  chosen: (seat: Seat) => boolean,
+): CardButton[] {
+  return p.options
+    .filter((o) => o.arg !== 'ok')
+    .map((o) => {
+      const seat = Number(o.arg);
+      const gone = ctx.seats.find((s) => s.seat === seat)?.status === 'left';
+      return {
+        label: `${chosen(seat) ? '✓ ' : ''}${gone ? '🚪 ' : ''}${buttonSeat(seat, ctx)}`,
+        prompt: p.key,
+        option: o.arg,
+      };
+    });
+}
+
+/** What confirms a pick: always there, so that no button moves once somebody is picked, and coloured then. */
+const confirmButton = (
+  p: Prompt<AvalonAction>,
+  label: string,
+  style: CardButton['style'],
+  ready: boolean,
+): CardButton => ({label, prompt: p.key, option: 'ok', ...(ready && style ? {style} : {})});
+
+/** 贊成 and 反對, the reader's own vote ticked and the only one still coloured, and the leader's ↩️ under them. */
+function voteRows(p: Prompt<AvalonAction>, view: AvalonView, lang: Lang): CardButton[][] {
+  const choice = (
+    option: 'y' | 'n',
+    approve: boolean,
+    style: 'success' | 'danger',
+  ): CardButton => ({
+    label: voteLabel(approve, lang).replace(/^\S+/u, (icon) =>
+      view.myVote === approve ? '✓' : icon,
+    ),
+    prompt: p.key,
+    option,
+    ...(view.myVote === null || view.myVote === approve ? {style} : {}),
+  });
+  const has = (arg: string) => p.options.some((o) => o.arg === arg);
+  return [
+    ...(has('y') ? [[choice('y', true, 'success'), choice('n', false, 'danger')]] : []),
+    ...(has('w') ? [[{...withdrawButton(lang), prompt: p.key, option: 'w'}]] : []),
+  ];
+}
+
+/**
+ * The one message a person plays on (20261225's 03 §2): what is asked and where in the game, the quests and the last
+ * team's votes, which a team and a vote are judged on, and the options. The same words for every role (S4): a member's
+ * card at a quest is the same good or evil, and while the Assassin chooses every card has the same first line, the
+ * Assassin's too, and says nothing of whom the table waits for.
+ */
+function card(
+  view: AvalonView,
+  prompts: readonly Prompt<AvalonAction>[],
+  ctx: RenderContext,
+): GameCard {
+  const t = pick(ctx.lang);
+  const chapter = t(`第 ${view.round} 輪`, `Round ${view.round}`);
+  const asked = prompts.find((p) => p.options.length > 0);
+  const leader = cardSeat(view.leader, ctx);
+  const size = sizeOf(view);
+  const table = [questsLine(view, ctx.lang), ...lastTeamLines(view, ctx), ...ladyLines(view, ctx)];
+  // Taken back this turn: the votes cast on that team are gone, and nobody ever sees them.
+  const back = view.withdrawals.find((w) => w.round === view.round && w.attempt === view.attempt);
+  const taken = back
+    ? [
+        t(
+          `↩️ 隊長撤回了 ${bare(back.team, 'zh')}，票不算`,
+          `↩️ ${bare(back.team, 'en')} taken back, votes void`,
+        ),
+      ]
+    : [];
+  // The holder's own: what she showed is behind 👁, never on the card (S5).
+  const seen = view.lady?.findings.at(-1);
+  const showed =
+    seen && seen.holder === view.me && seen.round === view.round - 1 && view.attempt === 1
+      ? {
+          advice: t(
+            `👉 ${cardSeat(seen.target, ctx)} 是哪一方：看 👁`,
+            `👉 Which side is ${cardSeat(seen.target, ctx)}? See 👁`,
+          ),
+        }
+      : {};
+  switch (view.stage) {
+    case 'team': {
+      const draft = view.draft ?? [];
+      return {
+        title:
+          (asked
+            ? t(`👑 你是隊長：選 ${size} 人出任務`, `👑 You lead: pick ${size}`)
+            : t(`👑 ${leader} 選 ${size} 人中`, `👑 ${leader} picks ${size}`)) + `｜${chapter}`,
+        table: [...table, ...taken, ...roundNotes(view, ctx.lang)],
+        ...showed,
+        ...(asked
+          ? {
+              choices: seatChoices(asked, ctx, (s) => draft.includes(s)),
+              rows: [
+                [
+                  confirmButton(
+                    asked,
+                    t(
+                      `✅ 確認隊伍（${draft.length}/${size}）`,
+                      `✅ Confirm (${draft.length}/${size})`,
+                    ),
+                    'success',
+                    draft.length === size,
+                  ),
+                ],
+              ],
+            }
+          : {}),
+        chapter,
+      };
+    }
+    case 'vote': {
+      const open = asked?.options.some((o) => o.arg === 'y') ?? false;
+      const team = view.team.map((s) => cardSeat(s, ctx)).join(sep(ctx.lang));
+      return {
+        title:
+          (!open
+            ? t('🗳️ 投票中', '🗳️ The vote')
+            : view.myVote === null
+              ? t('🗳️ 投票：這隊出任務嗎？', '🗳️ Send this team?')
+              : t('🗳️ 投好了，還可以改', '🗳️ Voted (can change)')) + `｜${chapter}`,
+        table: [
+          ...table,
+          ...taken,
+          '',
+          t(`👑 ${leader} 提名：${team}`, `👑 ${leader} named: ${team}`),
+          ...filledLines(view, ctx.lang),
+          ...roundNotes(view, ctx.lang),
+        ],
+        ...showed,
+        ...(view.myVote === null
+          ? {}
+          : {
+              mine: view.myVote ? t('✅ 你投贊成', '✅ Approved') : t('❌ 你投反對', '❌ Rejected'),
+            }),
+        waits: ctx.seats.map((s) => s.seat).filter((s) => !view.voted.includes(s)),
+        ...(asked ? {rows: voteRows(asked, view, ctx.lang)} : {}),
+        chapter,
+      };
+    }
+    case 'quest':
+      return {
+        title:
+          (asked ? t('⚔️ 請出牌', '⚔️ Play your card') : t('⚔️ 出任務中', '⚔️ On the quest')) +
+          `｜${chapter}`,
+        table: [...table, ...roundNotes(view, ctx.lang)],
+        // Once the card is in it says so, never which one, good and evil alike (D10, S4).
+        ...(view.me !== null && view.played.includes(view.me)
+          ? {mine: t('🃏 你已出牌', '🃏 Card played')}
+          : {}),
+        waits: view.team.filter((s) => !view.played.includes(s)),
+        ...(asked
+          ? {
+              advice: t('👉 出了不能改；只公布失敗張數', '👉 Final; only the Fails are counted'),
+              rows: [
+                [
+                  {
+                    label: t('✅ 成功', '✅ Success'),
+                    prompt: asked.key,
+                    option: 's',
+                    style: 'success',
+                  },
+                  {label: t('❌ 失敗', '❌ Fail'), prompt: asked.key, option: 'f', style: 'danger'},
+                ],
+              ],
+            }
+          : {}),
+        chapter,
+      };
+    case 'lady': {
+      const target = view.lady?.pick ?? null;
+      const holder = view.lady ? cardSeat(view.lady.holder, ctx) : '';
+      return {
+        title:
+          (asked
+            ? t('🌊 湖中女神：查驗誰？', '🌊 The Lady: examine whom?')
+            : t(`🌊 ${holder} 選人查驗中`, `🌊 ${holder} examines`)) + `｜${chapter}`,
+        table,
+        ...(asked
+          ? {
+              advice: t('👉 結果只有你知道，女神交給對方', '👉 Only you learn it; they get her'),
+              choices: seatChoices(asked, ctx, (s) => s === target),
+              rows: [
+                [
+                  confirmButton(
+                    asked,
+                    t('🌊 確定查驗', '🌊 Examine') +
+                      (target === null ? '' : ` ${buttonSeat(target, ctx)}`),
+                    'primary',
+                    target !== null,
+                  ),
+                ],
+              ],
+            }
+          : {}),
+        chapter,
+      };
+    }
+    case 'assassin':
+      return {
+        title: t('🗡️ 三個任務成功，刺客在找梅林', '🗡️ The Assassin looks for Merlin'),
+        table: [
+          ...table,
+          '',
+          t('😈 邪惡方：按 👁 看全隊，和刺客討論', '😈 Evil: 👁 shows your team; talk it over'),
+          ...(ctx.mode === 'online'
+            ? [t('（邪惡方打的字只有邪惡方看得到）', '(What evil types, evil alone reads)')]
+            : []),
+          t('🏰 正義方：等刺客決定', '🏰 Good: wait for the Assassin'),
+        ],
+        ...(asked
+          ? {
+              advice: t('👉 你覺得誰是梅林？猜中就贏', '👉 Who is Merlin? Right, and evil wins'),
+              choices: seatChoices(asked, ctx, (s) => s === view.target),
+              rows: [
+                [
+                  confirmButton(
+                    asked,
+                    t('🗡️ 確定刺殺', '🗡️ Name Merlin') +
+                      (view.target === null
+                        ? ''
+                        : `${t(' ', ': ')}${buttonSeat(view.target, ctx)}`),
+                    'danger',
+                    view.target !== null,
+                  ),
+                ],
+              ],
+            }
+          : {}),
+        chapter: t('刺殺梅林', 'The assassination'),
+      };
+    default:
+      return {title: endText(view.reason, ctx.lang)};
+  }
+}
+
+// --- the prompts --------------------------------------------------------------------------------------------------
 
 /** Seat buttons, three to a row (four at a ten-seat table: 04 §10, "buttons are 3–4 per row"). */
 function seatRows(
@@ -828,7 +1204,7 @@ function assassinationCall(after: AvalonView, ctx: RenderContext): UiMessage {
       ),
     );
   }
-  return {text: lines.join('\n'), peek: true};
+  return {text: lines.join('\n'), peek: true, onCard: true};
 }
 
 function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): UiMessage[] {
@@ -855,6 +1231,7 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
       protect: true,
       silent: true,
       peek: true,
+      onCard: true,
     });
   }
   // Votes and quests are not announced: their results are the sections, edited in place.
@@ -1394,6 +1771,7 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
   name: (lang) => pick(lang)('阿瓦隆', 'Avalon'),
   icon: ICON,
   board,
+  card,
   prompt,
   retired,
   sections,

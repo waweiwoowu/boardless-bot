@@ -110,12 +110,17 @@ export function round(state: AvalonState, team: number[], fails: number[] = []):
 }
 
 /** A render context for `players` seats with the 04 mock-up names; seat 1 hosts. */
-export function ctxFor(players: number, lang: 'zh' | 'en' = 'zh', me?: number): RenderContext {
+export function ctxFor(
+  players: number,
+  lang: 'zh' | 'en' = 'zh',
+  me?: number,
+  mode: Mode = 'in_person',
+): RenderContext {
   const names = ['小明', '阿華', '小王', 'Amy', 'Ken', '小美', '大雄', 'Lulu', '阿土', 'Momo'];
   return {
     lang,
     code: '4821',
-    mode: 'in_person',
+    mode,
     seats: names.slice(0, players).map((name, i) => ({
       seat: i + 1,
       name,

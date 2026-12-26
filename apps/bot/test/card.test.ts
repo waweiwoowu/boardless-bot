@@ -132,6 +132,27 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
     expect(card(w, hua).message.text).toBe('選 1 或 2 吧\n\n等 2、3 號');
   });
 
+  it('gives the seat’s own part a line of its own where the last line would be the longest, for as long as it asks', async () => {
+    const own: GameDef = {
+      ...toyCard,
+      ui: {
+        ...toyCard.ui,
+        card: (view, prompts, ctx) => ({
+          ...toyCard.ui.card!(view, prompts, ctx),
+          title: '選 1 或 2，還可以改',
+          table: [],
+          ...(view.myVote === null ? {} : {mine: '✅ 你選好了'}),
+        }),
+      },
+    };
+    const w = await started({games: [own]});
+    await w.tap(ming, '1 號球');
+    // With all three missing it would be too long: decided by that, so it doesn't change as the others answer.
+    expect(card(w, ming).message.text).toBe('選 1 或 2，還可以改\n\n✅ 你選好了\n等 2、3 號');
+    await w.tap(hua, '1 號球');
+    expect(card(w, ming).message.text).toBe('選 1 或 2，還可以改\n\n✅ 你選好了\n等 3 號');
+  });
+
   it('in person comes again with a buzz at every new question, the old one gone', async () => {
     const w = await started();
     const ids = THREE.map((p) => card(w, p).id);

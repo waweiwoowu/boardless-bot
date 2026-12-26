@@ -10,7 +10,8 @@ src/contract.ts   GameModule (the rules) and GameUi (the screens), Command, Reje
                   isOpen(), Deadline, SetupInput, Outcome, Viewer…
 src/types.ts      Lang, Mode (in person or online), Seat
 src/rng.ts        createRng / deriveRng: xoshiro128** seeded by cyrb128 — pinned by a test
-src/ui.ts         UiMessage, UiButton, TextBuilder (spoiler spans), pick(), seatLabel(), cardSeat(), SeatInfo, RenderContext
+src/ui.ts         UiMessage, UiButton, TextBuilder (spoiler spans), pick(), seatLabel(), cardSeat(), buttonSeat(), SeatInfo,
+                  RenderContext
 src/phone.ts      how big a message is on a phone: textLines, messageHeight, linesAbove, clipText, packLines
 src/seats.ts      parseSeatList: typed seat numbers (`1 3 4`, `1、3、4`, `１３４`, `134`)
 src/speech.ts     speech turns: aroundTable, nextAround, startTurns, speakerOf, passTurn, turnsDone, upcoming,
@@ -126,7 +127,8 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   🔔 and ⏭️.
 - **When whom the game awaits is a secret, `waitSecret(state)` says so** (Q21; Werewolf's night, Avalon's
   assassination): the host's 🔔 and ⏭️ then stay all phase, 🔔 gives no count, a ⏭️ with nobody left looks like one that
-  skipped, and the log has no line of an AI seat; `awaited` still steers the reminders. `skipAfter(state)` is ⏭️'s grace (the shortest night plus 30 s); the bot also lets it through 20 s
+  skipped, the log has no line of an AI seat, and in person no phone rings alone at a game on a card (the runtime's guide);
+  `awaited` still steers the reminders. `skipAfter(state)` is ⏭️'s grace (the shortest night plus 30 s); the bot also lets it through 20 s
   after a 🔔 of the same phase. Check: the bot's `werewolf.test.ts`, the host's 🔔 and ⏭️ alike all night. Why: who still
   has a move to make would say who has a role.
 - **`leave(state, seat)` records a seat that left the table** (Q22): the system dispatches it at once, so the log has it
@@ -220,22 +222,25 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   game, the omniscient one after it), `rules`, the settings' labels and values, `lobby` (what the settings come to at
   this many players: public, never anything dealt), `issue`, `rejection`, `ack`. Check: `toy.test.ts`, a result
   announced from the views before and after. Why: what it never sees, it can't leak.
-- **A game that has `card(view, prompts)` is played on one message** (20261225's 03; 誰是臥底): what is asked, the table as
+- **A game that has `card(view, prompts)` is played on one message** (20261225's 03; 誰是臥底 and 阿瓦隆): what is asked, the table as
   this question needs it, one line of advice at most, whom it waits for, and the options in rows, each naming its prompt's
   `key` and the option's `arg`. **Like things to pick from (the seats) go in `choices`**, a button each, above `rows`: the
   runtime puts as few of them to a row as the screen has room for. The runtime adds the clock and 👁 📜 ⋯, cuts what a phone's
   screen can't hold, and shows people no board, section or prompt: **those stay, since an AI seat's request is made of them.** Every option the seat has is on the
   card, once. While a question is open and its reader does nothing, the card's number of lines, its rows and its longest line
   stay as they are, so say from the start what will fill up later (`1 小安　…`). The words are the same for every role, and
-  `waits` is left out wherever whom the game awaits is a secret. Check: 誰是臥底's `card.test.ts`; the bot's `spy-card.test.ts`,
-  a card while a question is open. Why: a button that moves under a finger is a wrong tap.
-- **A card and the talk name a seat with `cardSeat`** ("3 小安", "1 你"): no 🤖, a long name cut, so a mark goes **before** the
-  name, or it is the first thing cut off. Check: `phone.test.ts`, a seat on a card.
+  `waits` is left out wherever whom the game awaits is a secret. Check: each game's `card.test.ts`; the bot's `spy-card.test.ts`
+  and `avalon-card.test.ts`, a card while a question is open. Why: a button that moves under a finger is a wrong tap.
+- **An announcement that the card says as well is marked `onCard`:** a person who plays on the card isn't sent it, an AI seat
+  still gets it as news (阿瓦隆's call to the Assassin). Check: the bot's `avalon-card.test.ts`, the assassination.
+- **A card and the talk name a seat with `cardSeat`** ("3 小安", "1 你"): no 🤖, a long name cut; **a button with `buttonSeat`**,
+  the whole name, since the app cuts it there. A mark goes **before** the name, or it is the first thing cut off. Check:
+  `phone.test.ts`, a seat on a card.
 - **`sections(view)` are status messages under the board, edited in place** (optional): one per key per chat
   (Avalon's last vote; its quests are on its board), drawn from the view so the runtime can redraw them; `null`:
   nothing to show yet. Public like the board (S4), silent, no buttons. **The list is the chat's order, top to
   bottom:** a section that first appears sends the later ones again below it, so put the one that changes most often
-  last. Check: the bot's `avalon.test.ts`, the vote section and the board's quest log, edited in place.
+  last. Check: the bot's `board.test.ts`, the vote section and the board's quest log, edited in place.
 - **A section's `bump` sends it again at the bottom:** when it differs from the section's `bump` in the seat's previous
   view, the old one is deleted and the section sent again, still silent, instead of edited: news that must be seen
   (Werewolf's shots, duels, self-destructs), and the chat doesn't grow. Check: 誰是臥底's `ui.test.ts`, each description
@@ -261,7 +266,7 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   seen is a section's `bump`. Check: the bot's `runtime.test.ts`, a pick edits the prompt and the boards quietly.
 - **A chat doesn't grow by a message per result:** status that changes goes in a slot edited in place (the board, a
   game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens
-  once. Blank lines separate a message's blocks. Check: the bot's `avalon.test.ts`, the vote section and the board's
+  once. Blank lines separate a message's blocks. Check: the bot's `board.test.ts`, the vote section and the board's
   quest log, edited in place.
 
 ## Gotchas
