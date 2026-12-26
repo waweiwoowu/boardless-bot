@@ -1,5 +1,5 @@
 import type {ActRequest} from '@boardless/ai-protocol';
-import {SENTENCE_END} from './ask.js';
+import {without} from './ask.js';
 import type {SeatMemory} from './memory.js';
 
 /**
@@ -166,17 +166,5 @@ export function deniesAi(text: string): boolean {
 
 /** What the table hears of a speech: its sentences but those that say its speaker is no AI; '' when none is left. */
 export function withoutDenial(text: string): string {
-  if (!deniesAi(text)) return text;
-  const parts: string[] = [];
-  let from = 0;
-  for (const m of text.matchAll(SENTENCE_END)) {
-    const end = m.index + m[0].length;
-    parts.push(text.slice(from, end));
-    from = end;
-  }
-  parts.push(text.slice(from));
-  return parts
-    .filter((part) => !deniesAi(part))
-    .join('')
-    .trim();
+  return deniesAi(text) ? without(text, deniesAi) : text;
 }

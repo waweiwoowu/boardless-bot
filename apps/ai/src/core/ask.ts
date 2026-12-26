@@ -88,7 +88,7 @@ export function clip(value: unknown, max: number): string {
 }
 
 /** Where a sentence ends, in either language. */
-export const SENTENCE_END = /[。！？!?…]|\.(?=\s|$)/g;
+const SENTENCE_END = /[。！？!?…]|\.(?=\s|$)/g;
 
 /**
  * Words the table hears, trimmed: within `max`, and when they reach it (the model wrote on until the schema stopped
@@ -100,4 +100,20 @@ export function sentences(value: unknown, max: number): string {
   let end = -1;
   for (const m of text.matchAll(SENTENCE_END)) end = m.index + m[0].length;
   return end > max / 3 ? text.slice(0, end).trim() : text;
+}
+
+/** Words the table hears without the sentences that mustn't be said; '' when none is left. */
+export function without(text: string, mustNot: (sentence: string) => boolean): string {
+  const parts: string[] = [];
+  let from = 0;
+  for (const m of text.matchAll(SENTENCE_END)) {
+    const end = m.index + m[0].length;
+    parts.push(text.slice(from, end));
+    from = end;
+  }
+  parts.push(text.slice(from));
+  return parts
+    .filter((part) => !mustNot(part))
+    .join('')
+    .trim();
 }
