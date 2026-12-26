@@ -28,7 +28,8 @@ src/core/
                    schema from its options
   ask.ts           askTask: one thing asked of the model in a schema (its thinking first), as each game's own player
                    asks; what its words are cut with (clip, sentences)
-  honest.ts        who a person asked "are you an AI?" (hearQuestion, until it has answered), and the lines that deny it
+  honest.ts        who a person asked "are you an AI?" (asksIfAi; hearQuestion, until it has answered), and the lines
+                   that deny it
   prompts.ts       loadPrompts: a game's prompt files, both languages, read when its player loads
 src/games/<game>/
   baseline.ts      <game>.baseline: the game's autoplay behind the contract, read from the seat's view
@@ -171,7 +172,13 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   answered in a speech, would show the pack. 阿瓦隆's has the rule in its system prompt and a `deniesAi` of its own, which
   also drops a line that repeats the question ("是不是 AI"): it takes the shared one with its next version. Check:
   `honest.test.ts`; each game's `*-llm.test.ts`, asked whether it is an AI. Why: `werewolf.steady` version 2,
-  the one in prod, asked 64 times, never said it was an AI, and twice said it was a person.
+  asked 64 times, never said it was an AI, and twice said it was a person.
+- **It says so only when somebody asks** (`asksIfAi`, since their version 4): one part of the line has to ask who is an AI,
+  and the seats that part is about are asked, by number or by name. "要投 3 號那個 AI 嗎？" and "3 號講話好像 AI" ask nothing;
+  "你是 AI", told to its face, does. The code decides, not the prompt: told of every line that mentions an AI, with "if they
+  only mention one, don't say you are one", the local model said so 43 times in 44. A line it reads wrong becomes a case of
+  the test before the patterns change, and a question missed is worse than an answer too many. Check: `honest.test.ts`, a
+  line that asks a seat whether it is an AI. Why: version 3 answered every line that named its seat and an AI.
 - **Its prompt files are plain text, read at boot:** `prompts/<game>/<name>.<lang>.txt`, both languages, a missing or
   empty one refused when the player's module loads; the model-facing words are in them, the fact sheet in code. Check:
   `spy-llm.test.ts`, the prompt files. Why: a `.md` is a doc to CI's `paths`, its planner and `.dockerignore`.

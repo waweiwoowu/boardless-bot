@@ -22,6 +22,12 @@ All notable changes to this project are documented here. The format is based on
 - **A session may delete staging's database** (`chore/retire-dev-server`) when a newer build's migration keeps the one it
   tries from starting, and no table is open there. The git guard lets `down -v` pass on this project's staging file only.
 
+### Fixed
+
+- **The AI players in 誰是臥底 and 狼人殺 say 「對，我是 AI」 only when somebody asks** (`fix/ai-answers-only-when-asked`). They
+  said it to any line that named their seat and an AI, such as 「要投 3 號那個 AI 嗎？」, and all of them answered when one was
+  asked by its name. Now a line has to ask, and only the seats it asks answer. Both are version 4; they play as before.
+
 ### Removed
 
 - **The analysis folders** (`chore/retire-tasks`): `.tasks/` and the `/analysis` skill. A plan, its decisions and its proof

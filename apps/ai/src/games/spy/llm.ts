@@ -24,6 +24,7 @@ import {factSheet, spyView} from './facts.js';
  * names its side too, before the seat.
  *
  * Version 3 (step 46): asked by a person whether it is an AI, it says so with its next vote (`core/honest.ts`).
+ * Version 4: only when somebody asks, not when an AI and its seat are mentioned.
  *
  * Its thinking is asked for in every environment: an answer the model reasons before is a better one, and the local
  * model writes no reasoning of its own under a schema (N7's trial). It reaches the bot as `note` in dev only (Q73), is
@@ -334,12 +335,12 @@ async function ask(
  * The profile: offered with an LLM, in every environment: in prod since its arena numbers cleared 20261103 Q86's
  * bar and its live check on staging passed (Q82; N8, 2026-12-23).
  * Version 2: N8's second round (its side and the civilians' word before a description, a shorter thinking and fact
- * sheet). Version 3: it says it is an AI when a person asks (step 46).
+ * sheet). Version 3: it says it is an AI when a person asks (step 46); version 4: only then.
  */
 export const SPY_STEADY_PROFILE: Profile = {
   id: 'spy.steady',
   game: 'spy',
-  version: 3,
+  version: 4,
   names: [
     '小晴',
     '阿哲',
