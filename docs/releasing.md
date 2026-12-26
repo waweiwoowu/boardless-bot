@@ -32,9 +32,9 @@ updates. The tables record each cycle's tags. **`0.3.0` is open** since 2026-12-
 | Tag | Milestone | Plan phase |
 |---|---|---|
 | `v0.3.0-alpha.1` | Change the game, short menus | U1–U2 (tagged 2026-12-25 on `b14e812`) |
-| `v0.3.0-alpha.2` | The game as one card, 誰是臥底 | U3 (tagged 2026-12-25 on `8840175`; in prod) |
-| `v0.3.0-alpha.3` | The card in all three games, from the start to the result | U4–U6 (built 2026-12-26) |
-| `v0.3.0` | The start and the end on the card too, the players' guide; after a playtest and a staging rehearsal of both images | U6–U7 |
+| `v0.3.0-alpha.2` | The game as one card, 誰是臥底 | U3 (tagged 2026-12-25 on `8840175`) |
+| `v0.3.0-alpha.3` | The card in all three games, from the start to the result | U4–U6 (tagged 2026-12-26 on `3701fe5`; in prod) |
+| `v0.3.0` | The players' guide; after an evening with friends and a staging rehearsal of both images | U7 |
 
 `0.2.0`'s tags. It was opened on 2026-11-03 (step C, PR #36), every `package.json` reading `0.2.0` through its
 pre-releases (Q80, [the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)):
