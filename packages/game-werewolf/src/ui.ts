@@ -1,8 +1,13 @@
 import {
+  buttonSeat,
+  cardSeat,
+  packLines,
   pick,
   seatLabel,
   seatStatusMark,
   TextBuilder,
+  type CardButton,
+  type GameCard,
   type GameUi,
   type Lang,
   type PlayerRecord,
@@ -2458,6 +2463,763 @@ function skipText(view: WerewolfView, ctx: RenderContext): string {
   }
 }
 
+// --- the card -----------------------------------------------------------------------------------------------------
+
+/** "2、3、5": seats by number alone, for a line of many. */
+const bare = (seats: readonly Seat[], lang: Lang): string => seats.join(sep(lang));
+
+/** "4 小美、5 大雄": seats as a card's text says them. */
+const called = (seats: readonly Seat[], ctx: RenderContext): string =>
+  seats.map((s) => cardSeat(s, ctx)).join(sep(ctx.lang));
+
+/** How many of the day's headlines a card has, by day and in the night after: the rest is behind 📜. */
+const HEADLINES = {day: 3, night: 2};
+
+/**
+ * Who is still in, the sheriff, who is out, and what the whole table knows of a living player: the idiot's or the knight's
+ * card, 🚪 a seat that left, 🛡️ and 🔱 the owner's dev 矛盾. `brief`: without the count while everyone is still in.
+ */
+function stateLines(view: WerewolfView, ctx: RenderContext, brief: boolean): string[] {
+  const t = pick(ctx.lang);
+  const living = livingOf(view);
+  const out = view.alive.flatMap((a, i) => (a ? [] : [i + 1]));
+  const shown: Array<[Seat, RoleId]> = [
+    ...(view.idiot === null ? [] : [[view.idiot, 'idiot'] as [Seat, RoleId]]),
+    ...view.duels.map((d): [Seat, RoleId] => [d.seat, 'knight']),
+  ];
+  const some = (icon: string, seats: readonly Seat[]) =>
+    seats.length > 0 ? [`${icon} ${bare(seats, ctx.lang)}`] : [];
+  return packLines([
+    ...(brief && out.length === 0
+      ? []
+      : [t(`活著 ${living.length}/${view.players}`, `Alive ${living.length}/${view.players}`)]),
+    ...(view.sheriff === null ? [] : [`⭐ ${cardSeat(view.sheriff, ctx)}`]),
+    ...some('💀', out),
+    ...shown
+      .filter(([s]) => living.includes(s))
+      .map(([s, role]) => `🃏 ${s} ${roleName(role, ctx.lang)}`),
+    ...some(
+      '🚪',
+      living.filter((s) => view.departed.includes(s)),
+    ),
+    ...some('🛡️', view.shielded),
+    ...some('🔱', view.speared),
+  ]);
+}
+
+/** One thing that happened, as a card says it, and the vote that did it. */
+interface Headline {
+  line: string;
+  vote?: Reveal;
+}
+
+/** What an election came to, in a few words. */
+function electionShort(e: ElectionRecord, ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  switch (e.why) {
+    case 'vote':
+      return t(
+        `${cardSeat(e.sheriff!, ctx)} 當選警長`,
+        `${cardSeat(e.sheriff!, ctx)}: the sheriff`,
+      );
+    case 'alone':
+      return t(
+        `只有 ${cardSeat(e.sheriff!, ctx)} 競選，當選警長`,
+        `${cardSeat(e.sheriff!, ctx)} ran alone: the sheriff`,
+      );
+    case 'nobody':
+      return t('沒有人競選，沒有警長', 'Nobody ran: no sheriff');
+    case 'everyone':
+      return t('全員競選，沒人投票，沒有警長', 'Everyone ran: no sheriff');
+    case 'withdrawn':
+      return t('競選的人都退水，沒有警長', 'All withdrew: no sheriff');
+    case 'tie':
+      return t('PK 又平票，沒有警長', 'The PK tied: no sheriff');
+    case 'no_votes':
+      return t('沒有人得票，沒有警長', 'No votes: no sheriff');
+    case 'boom':
+      return t('有人自爆，沒有警長', 'A self-destruct: no sheriff');
+    case 'deferred':
+      return t('有人自爆，明天再選警長', 'A self-destruct: election tomorrow');
+  }
+}
+
+/** What a vote came to, in a few words. */
+function voteShort(r: Reveal, view: WerewolfView, ctx: RenderContext): string {
+  const t = pick(ctx.lang);
+  if (r.exiled !== null) {
+    const who = cardSeat(r.exiled, ctx);
+    return r.idiot
+      ? t(`${who} 是白痴，留下來`, `${who} is the Idiot: stays`)
+      : t(`${who} 被放逐`, `${who} is exiled`);
+  }
+  if (r.top.length === 0) return t('沒有人得票', 'Nobody got a vote');
+  const again = r.kind === 'sheriff' || (r.kind === 'day' && view.settings.exileTie === 'pk');
+  const tied = called(r.top, ctx);
+  return again
+    ? t(`${tied} 平票，進 PK`, `${tied} tied: a PK`)
+    : t(`${tied} 平票，沒人被放逐`, `${tied} tied: nobody exiled`);
+}
+
+/** One of the day's moments as a card says it: how nobody died, never how anybody did in the night (06 §4). */
+function headline(m: Moment, view: WerewolfView, ctx: RenderContext): Headline {
+  const t = pick(ctx.lang);
+  switch (m.type) {
+    case 'election': {
+      const e = view.elections[m.index]!;
+      const voted = e.why === 'vote' || e.why === 'tie' || e.why === 'no_votes';
+      const vote = voted
+        ? view.reveals.filter((r) => r.day === m.day && !isExile(r.kind)).at(-1)
+        : undefined;
+      return {line: `⭐ ${electionShort(e, ctx)}`, ...(vote ? {vote} : {})};
+    }
+    case 'dawn': {
+      const who = called(m.deaths, ctx);
+      return {
+        line:
+          (m.deaths.length > 0
+            ? t(`🌙 昨晚 ${who} 出局`, `🌙 Last night: ${who} out`)
+            : t('🌙 昨晚平安夜', '🌙 Last night: nobody died')) + skipMark(view, m.night, ctx.lang),
+      };
+    }
+    case 'shot': {
+      // The shooter's card is shown to shoot; the white wolf king's take reads the same.
+      const shot = view.shots[m.index]!;
+      const [who, target] = [cardSeat(shot.seat, ctx), cardSeat(shot.target, ctx)];
+      return {
+        line: t(
+          `💥 ${who}（${roleName(shot.role, 'zh')}）帶走 ${target}`,
+          `💥 ${who} (${roleName(shot.role, 'en')}) took ${target}`,
+        ),
+      };
+    }
+    case 'badge': {
+      const torn = view.lapses.find(
+        (l) => l.stage === 'badge' && l.day === m.day && l.seats.includes(m.seat),
+      );
+      const mark = torn ? `${lapseWords(torn.by, ctx.lang).mark} ` : '';
+      const who = cardSeat(m.seat, ctx);
+      return {
+        line:
+          `⭐ ${mark}` +
+          (m.to > 0
+            ? t(
+                `${who} 把警徽給 ${cardSeat(m.to, ctx)}`,
+                `${who} gave ${cardSeat(m.to, ctx)} the badge`,
+              )
+            : t(`${who} 撕掉警徽`, `${who} tore up the badge`)),
+      };
+    }
+    case 'boom':
+      return {
+        line: t(
+          `💥 ${cardSeat(m.seat, ctx)} 自爆，是狼人`,
+          `💥 ${cardSeat(m.seat, ctx)} self-destructed: a wolf`,
+        ),
+      };
+    case 'duel': {
+      const d = view.duels[m.index]!;
+      const [knight, target] = [cardSeat(d.seat, ctx), cardSeat(d.target, ctx)];
+      return {
+        line: d.wolf
+          ? t(
+              `⚔️ 騎士 ${knight} 決鬥 ${target}：狼人，出局`,
+              `⚔️ Knight ${knight} duelled ${target}: a wolf, out`,
+            )
+          : t(
+              `⚔️ 騎士 ${knight} 決鬥 ${target}：好人，騎士出局`,
+              `⚔️ Knight ${knight} duelled ${target}: good, the Knight is out`,
+            ),
+      };
+    }
+    case 'left':
+      return {
+        line:
+          t(`🚪 ${cardSeat(m.seat, ctx)} 離開，算出局`, `🚪 ${cardSeat(m.seat, ctx)} left: out`) +
+          (m.badge ? t('，沒有警長了', ', no sheriff now') : ''),
+      };
+    case 'vote': {
+      const r = view.reveals[m.index]!;
+      return {line: `${r.kind === 'pk' ? '⚖️' : '🗳️'} ${voteShort(r, view, ctx)}`, vote: r};
+    }
+  }
+}
+
+/** Who voted for whom, by number — the sheriff's ballot, 1.5 votes, with ⭐ — and whose the system cast (04 §1). */
+function tallyLines(r: Reveal, view: WerewolfView, lang: Lang): string[] {
+  const t = pick(lang);
+  const mark = (s: Seat) => `${s}${weightOf(r, s) === 3 ? '⭐' : ''}`;
+  const late = r.late ?? missedVotes(r);
+  const lapse = view.lapses.find(
+    (l) => l.stage === 'vote' && l.day === r.day && l.seats.join() === late.join(),
+  );
+  const sign = lapseWords(lapse?.by ?? 'timeout', lang).mark;
+  const missed = late.filter((s) => r.ballots[s - 1] === null);
+  const stood = late.filter((s) => r.ballots[s - 1] !== null);
+  const abstained = r.ballots.flatMap((b, i) => (b === 0 ? [i + 1] : []));
+  return packLines([
+    ...r.candidates
+      .map((c) => {
+        const by = r.ballots.flatMap((b, i) => (b === c ? [i + 1] : []));
+        return {c, by, n: by.reduce((sum, s) => sum + weightOf(r, s), 0)};
+      })
+      .filter((x) => x.by.length > 0)
+      .sort((a, b) => b.n - a.n || a.c - b.c)
+      .map(({c, by}) =>
+        t(`${c} 號（${by.map(mark).join('、')}）`, `#${c} (${by.map(mark).join(', ')})`),
+      ),
+    ...(abstained.length > 0
+      ? [t(`棄票 ${bare(abstained, 'zh')}`, `Abstained ${bare(abstained, 'en')}`)]
+      : []),
+    ...(missed.length > 0
+      ? [t(`${sign} ${bare(missed, 'zh')} 沒投`, `${sign} ${bare(missed, 'en')} didn’t vote`)]
+      : []),
+    ...(stood.length > 0
+      ? [t(`${sign} ${bare(stood, 'zh')} 沒按 ✅`, `${sign} ${bare(stood, 'en')} didn’t press ✅`)]
+      : []),
+  ]);
+}
+
+/** The latest day's last few headlines, the last vote among them seat by seat: what the next move is judged on. */
+function newsLines(view: WerewolfView, ctx: RenderContext, most: number): string[] {
+  // The sheriff vote that tied is told with its election, which is still going on.
+  const tied = view.election
+    ? view.reveals.filter((r) => r.day === view.day && !isExile(r.kind))
+    : [];
+  const news: Headline[] = [
+    ...momentsOf(view, view.day).map((m) => headline(m, view, ctx)),
+    ...tied.map((r) => ({line: `⭐ ${voteShort(r, view, ctx)}`, vote: r})),
+  ].slice(-most);
+  const last = news.filter((x) => x.vote).at(-1);
+  return news.flatMap((x) => [x.line, ...(x === last ? tallyLines(x.vote!, view, ctx.lang) : [])]);
+}
+
+/** Who runs for sheriff and who withdrew, each on a line that is always there: a 退水 mid-speech moves no button. */
+function raceLines(view: WerewolfView, lang: Lang): string[] {
+  const e = view.election;
+  if (!e?.revealed) return [];
+  const t = pick(lang);
+  const lapse = view.lapses.find((l) => l.stage === 'enlist' && l.day === view.day);
+  const mark = lapse ? lapseWords(lapse.by, lang).mark : '';
+  const left = bare(e.withdrawn, lang);
+  return [
+    t(`競選：${bare(e.ran, 'zh')} 號`, `Running: ${bare(e.ran, 'en')}`),
+    t(`退水：${left ? `${left} 號` : '無'}`, `Withdrew: ${left || 'none'}`),
+    ...(lapse
+      ? [
+          t(
+            `${mark} ${bare(lapse.seats, 'zh')} 沒按 ✅`,
+            `${mark} ${bare(lapse.seats, 'en')} didn’t press ✅`,
+          ),
+        ]
+      : []),
+  ];
+}
+
+/** The night's deaths wait for the election to end. */
+const heldLines = (view: WerewolfView, lang: Lang): string[] =>
+  view.heldDawn
+    ? [pick(lang)('🌙 昨晚的死訊，選完警長再公布', '🌙 Last night: told after the election')]
+    : [];
+
+/** The options that are seats, the ✓ and 🚪 in front: the app cuts a long name at its end. */
+function seatChoices(
+  p: Prompt<WerewolfAction>,
+  ctx: RenderContext,
+  chosen: (seat: Seat) => boolean,
+): CardButton[] {
+  return p.options
+    .filter((o) => /^[1-9]\d*$/.test(o.arg))
+    .map((o) => {
+      const seat = Number(o.arg);
+      const gone = ctx.seats.find((s) => s.seat === seat)?.status === 'left';
+      return {
+        label: `${chosen(seat) ? '✓ ' : ''}${gone ? '🚪 ' : ''}${buttonSeat(seat, ctx)}`,
+        prompt: p.key,
+        option: o.arg,
+      };
+    });
+}
+
+/** The option for nobody, ticked in place of its icon, and ✅ beside it: always there, coloured once there is a pick. */
+function pickRow(
+  p: Prompt<WerewolfAction>,
+  none: {icon: string; label: string; chosen: boolean},
+  ready: boolean,
+  confirm: string,
+): CardButton[] {
+  return [
+    {label: `${none.chosen ? '✓' : none.icon} ${none.label}`, prompt: p.key, option: '0'},
+    {label: confirm, prompt: p.key, option: 'ok', ...(ready ? {style: 'success' as const} : {})},
+  ];
+}
+
+/** What a stage asks of a seat, before ⚡: the card without what every stage's has. */
+type Asked = Omit<GameCard, 'chapter' | 'out'>;
+
+/** The night (S4): the same words and buttons for every living player, whatever their pick does; only 👁 says that. */
+function nightCard(
+  view: WerewolfView,
+  p: Prompt<WerewolfAction> | undefined,
+  ctx: RenderContext,
+): Asked {
+  const t = pick(ctx.lang);
+  const open = p !== undefined && p.options.length > 0;
+  const answered = view.settings.twoPart ? view.nightAnswered : null;
+  const step = answered === null ? 0 : stepOf(view, answered);
+  const steps =
+    answered === null
+      ? ''
+      : view.myConfirmed && answered >= TWO_PART_STEPS
+        ? t('・3 步都好了 ✅', ' · all 3 steps ✅')
+        : t(`・第 ${step}/${TWO_PART_STEPS} 步`, ` · step ${step} of ${TWO_PART_STEPS}`);
+  // ✓ only while the pick can change: a confirmed one would stay on the screen all night (F6).
+  const mine = (choice: number) => !view.myConfirmed && view.myPick === choice;
+  return {
+    title: `🌙 ${nightName(view.night, ctx.lang)}${steps}`,
+    table: [
+      ...stateLines(view, ctx, true),
+      ...newsLines(view, ctx, HEADLINES.night),
+      view.wolvesDecided
+        ? t('🐺 狼人決定了', '🐺 The wolves have decided')
+        : t('🐺 狼人還在選…', '🐺 The wolves are choosing…'),
+    ],
+    advice: !p
+      ? t('等天亮…', 'Waiting for dawn…')
+      : view.myConfirmed
+        ? view.settings.decoys
+          ? t('✅ 選好了，繼續看著手機', '✅ Done: keep looking at your phone')
+          : t('✅ 選好了，等天亮', '✅ Done, waiting for dawn')
+        : view.settings.decoys
+          ? t('👉 每人都選一個，再按 ✅（看 👁）', '👉 Everyone picks, then ✅ (see 👁)')
+          : t('👉 選一個人，再按 ✅（看 👁）', '👉 Pick a player, then ✅ (see 👁)'),
+    ...(open
+      ? {
+          choices: seatChoices(p, ctx, mine),
+          rows: [
+            pickRow(
+              p,
+              {icon: '🙅', label: t('不選', 'Nobody'), chosen: mine(0)},
+              view.myPick !== null && !view.myConfirmed,
+              view.myConfirmed ? t('✅ 已確定', '✅ Confirmed') : t('✅ 確定', '✅ Confirm'),
+            ),
+          ],
+        }
+      : {}),
+  };
+}
+
+/** 上警 or not, the same for every living player, the night's dead too: their deaths aren't told yet. */
+function enlistCard(
+  view: WerewolfView,
+  p: Prompt<WerewolfAction> | undefined,
+  day: string,
+  ctx: RenderContext,
+): Asked {
+  const t = pick(ctx.lang);
+  const asked = p?.options.some((o) => o.arg === 'ok') ? p : undefined;
+  const choice = (option: 'y' | 'n', run: boolean, icon: string, label: string): CardButton => ({
+    label: `${view.myRun === run ? '✓' : icon} ${label}`,
+    prompt: 'enlist',
+    option,
+  });
+  return {
+    title: `${asked ? t('⭐ 要競選警長嗎？', '⭐ Run for sheriff?') : t('⭐ 競選警長', '⭐ The sheriff election')}｜${day}`,
+    table: [
+      ...stateLines(view, ctx, true),
+      ...newsLines(view, ctx, HEADLINES.day),
+      t('競選的人輪流發言，其他人投票', 'Who runs speaks; the others vote'),
+      t('警長的一票算 1.5 票', 'The sheriff’s vote counts 1.5'),
+      ...heldLines(view, ctx.lang),
+    ],
+    ...(view.myRunConfirmed
+      ? {mine: view.myRun ? t('✅ 你要競選', '✅ You run') : t('✅ 你不競選', '✅ You don’t run')}
+      : {}),
+    waits: livingOf(view).filter((s) => !view.election?.decided.includes(s)),
+    ...(asked
+      ? {
+          rows: [
+            [
+              choice('y', true, '🙋', t('上警', 'Run')),
+              choice('n', false, '🙅', t('不上警', 'Don’t run')),
+            ],
+            [
+              {
+                label: t('✅ 確定', '✅ Confirm'),
+                prompt: 'enlist',
+                option: 'ok',
+                ...(view.myRun !== null ? {style: 'success' as const} : {}),
+              },
+            ],
+          ],
+        }
+      : {}),
+  };
+}
+
+/** ⭐ the election, ⚖️ a PK, 🗣️ the day: what a round of speeches or a vote is about, at a glance. */
+const kindIcon = (kind: Kind, day: string): string =>
+  kind === 'day' ? day : kind === 'pk' ? '⚖️' : '⭐';
+
+/** A speech: who speaks, who is next, and — in the campaign — 退水, for every candidate at any time. */
+function speechCard(
+  view: WerewolfView,
+  p: Prompt<WerewolfAction> | undefined,
+  day: string,
+  ctx: RenderContext,
+): Asked {
+  const t = pick(ctx.lang);
+  const sp = view.speeches!;
+  const mine = sp.speaker !== null && sp.speaker === view.me;
+  const icon = kindIcon(sp.kind, '🗣️');
+  const turn =
+    sp.kind === 'day'
+      ? t('輪到你發言', 'Your turn to speak')
+      : sp.kind === 'sheriff'
+        ? t('輪到你競選發言', 'Your campaign speech')
+        : t('輪到你 PK 發言', 'Your PK speech');
+  const who = sp.speaker === null ? '' : cardSeat(sp.speaker, ctx);
+  // In the campaign only the next one: who withdraws mid-speech then never makes the line any longer.
+  const next = sp.order.slice(sp.at + 1, sp.at + (sp.kind === 'sheriff' ? 2 : 4));
+  const has = (arg: string) => p?.options.some((o) => o.arg === arg) ?? false;
+  const button = (label: string, option: string, style?: CardButton['style']): CardButton[] => [
+    {label, prompt: p!.key, option, ...(style ? {style} : {})},
+  ];
+  return {
+    title: `${icon} ${mine ? turn : t(`${who} 發言中`, `${who} speaks`)}｜${day}`,
+    table: [
+      ...stateLines(view, ctx, false),
+      ...newsLines(view, ctx, HEADLINES.day),
+      ...raceLines(view, ctx.lang),
+      ...heldLines(view, ctx.lang),
+      `${sp.at + 1}/${sp.order.length}` +
+        (next.length > 0
+          ? t(`　接著 ${bare(next, 'zh')} 號`, `  next: ${bare(next, 'en')}`)
+          : t('　接著投票', '  next: the vote')),
+    ],
+    ...(view.myLeaving && has('ok')
+      ? {advice: t('👉 退水後不能再競選，也不能投票', '👉 No running again and no vote')}
+      : mine && ctx.mode === 'online'
+        ? {advice: t('👉 打字就是發言，說完按 ⏭️', '👉 Type to speak, then ⏭️')}
+        : {}),
+    // ↩️ stands exactly where 🏳️ stood and ✅ above everything, so a double tap never withdraws.
+    rows: [
+      ...(has('ok') ? [button(t('✅ 確定退水', '✅ Withdraw'), 'ok', 'danger')] : []),
+      ...(has('x') ? [button(t('⏭️ 說完了', '⏭️ Done'), 'x')] : []),
+      ...(has('w')
+        ? [
+            button(
+              view.myLeaving ? t('↩️ 不退了', '↩️ Keep running') : t('🏳️ 退水', '🏳️ Withdraw'),
+              'w',
+            ),
+          ]
+        : []),
+    ],
+  };
+}
+
+/** A vote — the exile vote, the sheriff's, their PKs: whom, who still votes, and the reader's own ballot once it is in. */
+function voteCard(
+  view: WerewolfView,
+  p: Prompt<WerewolfAction> | undefined,
+  day: string,
+  ctx: RenderContext,
+): Asked {
+  const t = pick(ctx.lang);
+  const v = view.vote!;
+  const asked = p?.options.some((o) => o.arg === 'ok') ? p : undefined;
+  const pk = v.kind === 'pk' || v.kind === 'sheriffPk';
+  const question = isExile(v.kind)
+    ? pk
+      ? t('PK 投票：放逐誰？', 'The PK: exile whom?')
+      : t('投票：放逐誰？', 'Vote: exile whom?')
+    : pk
+      ? t('PK 投票：誰當警長？', 'The PK: who is sheriff?')
+      : t('投票：選誰當警長？', 'Vote: who is sheriff?');
+  const going = isExile(v.kind)
+    ? t(pk ? 'PK 投票中' : '放逐投票中', pk ? 'The PK vote' : 'The exile vote')
+    : t(pk ? '警長 PK 投票中' : '警長投票中', pk ? 'The sheriff PK vote' : 'The sheriff vote');
+  return {
+    title: `${kindIcon(v.kind, '🗳️')} ${asked ? question : going}｜${day}`,
+    table: [
+      ...stateLines(view, ctx, false),
+      ...newsLines(view, ctx, HEADLINES.day),
+      ...raceLines(view, ctx.lang),
+      ...heldLines(view, ctx.lang),
+    ],
+    // Public, like the badge.
+    ...(asked && isExile(v.kind) && view.sheriff !== null && view.sheriff === view.me
+      ? {advice: t('⭐ 你是警長，你的票算 1.5 票', '⭐ You are the sheriff: 1.5 votes')}
+      : {}),
+    ...(view.myVoteConfirmed
+      ? {
+          mine:
+            view.myVote === null || view.myVote === 0
+              ? t('✅ 你棄票', '✅ You abstained')
+              : t(`✅ 你投 ${cardSeat(view.myVote, ctx)}`, `✅ For ${cardSeat(view.myVote, ctx)}`),
+        }
+      : {}),
+    waits: v.voters.filter((s) => !v.voted.includes(s)),
+    ...(asked
+      ? {
+          choices: seatChoices(asked, ctx, (s) => view.myVote === s),
+          rows: [
+            pickRow(
+              asked,
+              {icon: '🙅', label: t('棄票', 'Abstain'), chosen: view.myVote === 0},
+              view.myVote !== null,
+              t('✅ 確定', '✅ Confirm'),
+            ),
+          ],
+        }
+      : {}),
+  };
+}
+
+/** A dead player's step (F10): the same for everyone who dies, whose 💥 comes with any aim and works for an ability's. */
+function deathCard(
+  view: WerewolfView,
+  p: Prompt<WerewolfAction> | undefined,
+  day: string,
+  ctx: RenderContext,
+): Asked {
+  const t = pick(ctx.lang);
+  const {seat, lastWords} = view.step!;
+  const who = cardSeat(seat, ctx);
+  const title = p
+    ? lastWords
+      ? t('💀 你出局了，說遺言吧', '💀 You are out: last words')
+      : t('💀 你出局了，沒有遺言', '💀 You are out')
+    : lastWords
+      ? t(`💀 ${who} 說遺言`, `💀 ${who}: last words`)
+      : t(`💀 ${who} 出局了`, `💀 ${who} is out`);
+  return {
+    title: `${title}｜${day}`,
+    table: [
+      ...stateLines(view, ctx, false),
+      ...newsLines(view, ctx, HEADLINES.day),
+      ...(lastWords
+        ? []
+        : [t('沒有遺言；有技能的話，現在用', 'No last words; an ability is used now')]),
+    ],
+    ...(p
+      ? {
+          advice:
+            lastWords && ctx.mode === 'online'
+              ? t('👉 打字就是遺言；有技能就點人', '👉 Type them. Ability: tap a player')
+              : t('👉 有技能就點一個人，沒有按 ⏭️', '👉 Ability: tap a player. None: ⏭️'),
+          choices: seatChoices(p, ctx, (s) => view.aim === s),
+          rows: [
+            [
+              {label: t('⏭️ 結束', '⏭️ Done'), prompt: p.key, option: 'x'},
+              // Beside ⏭️, so that no row moves once somebody is picked.
+              ...(p.options.some((o) => o.arg === 'ok') && view.aim !== null
+                ? [
+                    {
+                      label: t(`💥 帶走 ${view.aim} 號`, `💥 Take out #${view.aim}`),
+                      prompt: p.key,
+                      option: 'ok',
+                      style: 'danger' as const,
+                    },
+                  ]
+                : []),
+            ],
+          ],
+        }
+      : {}),
+  };
+}
+
+/** The badge, passed on or torn: public, like everything about the sheriff. */
+function badgeCard(
+  view: WerewolfView,
+  p: Prompt<WerewolfAction> | undefined,
+  day: string,
+  ctx: RenderContext,
+): Asked {
+  const t = pick(ctx.lang);
+  const {seat} = view.badge!;
+  const who = cardSeat(seat, ctx);
+  return {
+    title: `${p ? t('⭐ 警徽交給誰？', '⭐ Who gets the badge?') : t(`⭐ ${who} 交警徽`, `⭐ ${who}: the badge`)}｜${day}`,
+    table: [
+      ...stateLines(view, ctx, false),
+      ...newsLines(view, ctx, HEADLINES.day),
+      ...(view.alive[seat - 1]
+        ? [t('翻牌的白痴不能再當警長', 'A revealed Idiot can’t stay sheriff')]
+        : []),
+    ],
+    ...(p
+      ? {
+          choices: seatChoices(p, ctx, (s) => view.myBadgePick === s),
+          rows: [
+            pickRow(
+              p,
+              {icon: '🗑️', label: t('撕掉', 'Tear it up'), chosen: view.myBadgePick === 0},
+              view.myBadgePick !== null,
+              t('✅ 確定', '✅ Confirm'),
+            ),
+          ],
+        }
+      : {}),
+  };
+}
+
+/** The sheriff's choice of who begins. */
+function directionCard(
+  view: WerewolfView,
+  p: Prompt<WerewolfAction> | undefined,
+  day: string,
+  ctx: RenderContext,
+): Asked {
+  const t = pick(ctx.lang);
+  const d = view.direction!;
+  const [cw, ccw] = [buttonSeat(d.cw, ctx), buttonSeat(d.ccw, ctx)];
+  const who = cardSeat(d.seat, ctx);
+  return {
+    title: `${p ? t('⭐ 發言從誰開始？', '⭐ Who speaks first?') : t(`⭐ ${who} 選順序`, `⭐ ${who}: the order`)}｜${day}`,
+    table: [...stateLines(view, ctx, false), ...newsLines(view, ctx, HEADLINES.day)],
+    ...(p
+      ? {
+          advice: t('👉 你最後發言（歸票）', '👉 You speak last'),
+          rows: [
+            [{label: t(`➡️ ${cw}（順時針）`, `➡️ ${cw} (clockwise)`), prompt: p.key, option: 'cw'}],
+            [
+              {
+                label: t(`⬅️ ${ccw}（逆時針）`, `⬅️ ${ccw} (counterclockwise)`),
+                prompt: p.key,
+                option: 'ccw',
+              },
+            ],
+          ],
+        }
+      : {}),
+  };
+}
+
+/** What ⚡'s screen tells its opener: what they can do now, or why not. On their own phone, after their own tap. */
+function abilityNote(note: string, lang: Lang): string {
+  const t = pick(lang);
+  switch (note) {
+    case 'boom':
+      return t('💥 自爆：馬上出局，沒有遺言，天黑', '💥 Out at once, no last words; night falls');
+    case 'take':
+      return t('💥 自爆後再選一人帶走，然後天黑', '💥 Then take one along; night falls');
+    case 'boom_off':
+      return t('💥 這桌不能自爆', '💥 No self-destruct at this table');
+    case 'boom_later':
+      return t('💥 自爆要等發言或競選時', '💥 Only in speeches or the election');
+    case 'duel':
+      return t('⚔️ 跟誰決鬥？不是狼人，你就出局', '⚔️ Duel whom? Not a wolf: you are out');
+    case 'duel_later':
+      return t('⚔️ 決鬥要等白天發言時', '⚔️ Duels wait for the day’s speeches');
+    case 'duel_used':
+      return t('⚔️ 你已經決鬥過了', '⚔️ You have duelled already');
+    default:
+      return t('⚡ 你沒有白天能用的技能', '⚡ You have no ability by day');
+  }
+}
+
+/**
+ * ⚡ on a living player's card while a day ability could be used: always the game's last row, whatever their role. Opened,
+ * ↩️ stands there and 💥 above everything, so that no second tap of a double one does anything, and nothing under a finger
+ * is 💥.
+ */
+function withAbilityOn(
+  asked: Asked,
+  prompts: readonly Prompt<WerewolfAction>[],
+  ctx: RenderContext,
+): Asked {
+  const t = pick(ctx.lang);
+  const p = prompts.find((x) => x.options.some((o) => o.arg === 'ab' || o.arg === 'c'));
+  if (!p) return asked;
+  const rows = asked.rows ?? [];
+  if (p.options.some((o) => o.arg === 'ab')) {
+    const label = t('⚡ 發動技能', '⚡ Use an ability');
+    return {...asked, rows: [...rows, [{label, prompt: p.key, option: 'ab'}]]};
+  }
+  const duels = p.options.filter((o) => /^d\d+$/.test(o.arg));
+  const boom = p.options.some((o) => o.arg === 'b');
+  const [note = 'none'] = String(p.context?.['mine'] ?? 'none').split(',');
+  return {
+    ...asked,
+    advice: abilityNote(note, ctx.lang),
+    choices: [
+      ...(asked.choices ?? []),
+      ...duels.map((o) => ({
+        label: `⚔️ ${buttonSeat(Number(o.arg.slice(1)), ctx)}`,
+        prompt: p.key,
+        option: o.arg,
+      })),
+    ],
+    rows: [
+      ...(boom
+        ? [
+            [
+              {
+                label: t('💥 自爆', '💥 Self-destruct'),
+                prompt: p.key,
+                option: 'b',
+                style: 'danger' as const,
+              },
+            ],
+          ]
+        : []),
+      ...rows,
+      [{label: t('↩️ 返回', '↩️ Back'), prompt: p.key, option: 'c'}],
+    ],
+  };
+}
+
+function stageCard(
+  view: WerewolfView,
+  prompts: readonly Prompt<WerewolfAction>[],
+  day: string,
+  ctx: RenderContext,
+): Asked {
+  const of = (...keys: string[]) => prompts.find((p) => keys.includes(p.key));
+  switch (view.stage) {
+    case 'night':
+      return nightCard(view, of('night'), ctx);
+    case 'enlist':
+      return enlistCard(view, of('enlist'), day, ctx);
+    case 'speech':
+      return speechCard(view, of('speech', 'campaign'), day, ctx);
+    case 'vote':
+      return voteCard(view, of('vote'), day, ctx);
+    case 'death':
+      return deathCard(view, of('death'), day, ctx);
+    case 'badge':
+      return badgeCard(view, of('badge'), day, ctx);
+    case 'direction':
+      return directionCard(view, of('direction'), day, ctx);
+    default:
+      return {
+        title: view.stage === 'over' ? endText(view.reason, ctx.lang) : `${ICON} ${day}`,
+        table: [...stateLines(view, ctx, false), ...newsLines(view, ctx, HEADLINES.day)],
+      };
+  }
+}
+
+/**
+ * The one message a person plays on (20261225's 03 §2): what is asked and when, who is still in, the day's latest news with
+ * its last vote seat by seat, and the options. **The same for every role** (S4): at night every living player's card has the
+ * same words and buttons, a dead player's step reads the same for a hunter and a villager, and ⚡ is on every living
+ * player's. It never says whom the night waits for, nor what a pick does: that is behind 👁.
+ */
+function card(
+  view: WerewolfView,
+  prompts: readonly Prompt<WerewolfAction>[],
+  ctx: RenderContext,
+): GameCard {
+  const day = dayName(view.day, ctx.lang);
+  return {
+    ...withAbilityOn(stageCard(view, prompts, day, ctx), prompts, ctx),
+    chapter: view.stage === 'night' ? nightName(view.night, ctx.lang) : day,
+    ...(view.me !== null && !view.alive[view.me - 1] ? {out: true as const} : {}),
+  };
+}
+
 /** A relayed message's label on one of the game's channels (06 §8). */
 function channel(name: string, lang: Lang): string {
   const t = pick(lang);
@@ -2481,6 +3243,7 @@ export const werewolfUi: GameUi<WerewolfView, WerewolfAction, WerewolfSettings> 
   name: (lang) => pick(lang)('狼人殺', 'Werewolf'),
   icon: ICON,
   board,
+  card,
   prompt,
   retired,
   sections,
@@ -2500,6 +3263,11 @@ export const werewolfUi: GameUi<WerewolfView, WerewolfAction, WerewolfSettings> 
   rejection: rejectionText,
   skipText,
   channel,
+  talkNote: (lang) =>
+    pick(lang)(
+      '💬 輪到你發言時打字，大家都看得到\n🐺 夜裡狼人打字，只有狼隊友看得到',
+      '💬 On your turn, everyone reads you\n🐺 At night, only the wolves read a wolf',
+    ),
   record,
   ack: (action, lang) => {
     const t = pick(lang);

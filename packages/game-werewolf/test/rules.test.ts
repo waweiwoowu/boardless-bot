@@ -909,7 +909,7 @@ describe('deadlines and the host’s ⏭️ (06 §3, §12)', () => {
 describe('table talk online (06 §8)', () => {
   it('wolves talk among themselves at night; by day only the speaker; the dead only to the dead', () => {
     let s = dealt(NINE);
-    expect(werewolfRules.talk!(s, 7)).toEqual({channel: 'wolves', to: [8, 9]});
+    expect(werewolfRules.talk!(s, 7)).toEqual({channel: 'wolves', to: [8, 9], passing: true});
     expect(werewolfRules.talk!(s, 1)).toBeNull();
     s = night(s, {kill: 4}).state;
     // Seat 4's last words reach everyone.

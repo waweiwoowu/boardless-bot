@@ -441,14 +441,14 @@ export function rulesText(lang: Lang): string {
       '天亮：公布昨晚出局的人（不說原因）。同守同救的人會死；被毒的人一定死。\n' +
       '白天：\n' +
       '• 每位出局者輪流「遺言與技能」：有遺言就說；獵人可以開槍帶走一人（被毒死不行）；狼王被放逐或被狼刀時也可以。沒有技能的人按「⏭️ 結束」。\n' +
-      '• 從昨晚出局者的下一位開始，順時針輪流發言（平安夜隨機起頭；有警長就由警長決定），說完按「⏭️ 結束發言」。\n' +
+      '• 從昨晚出局者的下一位開始，順時針輪流發言（平安夜隨機起頭；有警長就由警長決定），說完按「⏭️ 說完了」。\n' +
       '• 放逐投票：每人投一位或棄票，再按「✅ 確定」（確定前都可以改）；大家都確定了才公布。票最多的人出局並發表遺言；平票就讓平票的人 PK 發言、其他人再投一次，再平就沒人出局。\n' +
       '• 白痴被投出時翻牌免死，之後不能投票。\n' +
       '• 自爆：狼人在白天發言或競選警長時，輸入 /boom 自爆：立刻出局、沒有遺言，直接天黑；競選時自爆，就沒有警長。白狼王自爆時可以帶走一人（被帶走的人也沒有遺言）。\n' +
       '• 騎士：白天發言時（競選警長除外）輸入 /duel 座號，決鬥一次：對方是狼人就出局，直接天黑；是好人，騎士出局，白天繼續。\n\n' +
       '勝利：狼人全部出局，好人勝。屠邊：神職全部出局或平民全部出局，狼人勝；屠城：好人全部出局，狼人勝。每次有人出局都會檢查。\n\n' +
       '本桌規則（房主可在設定改）：女巫只有第一晚可以自救；同守同救會死；只有第一晚死者有遺言（白天出局的都有，自爆、被帶走、決鬥的除外）；狼人意見不同時選最多的；放逐平票 PK 一次；翻牌的白痴不能再被放逐；狼人可以自爆，競選時自爆就沒有警長。\n' +
-      '指令：/role 再看一次身分，/table 看板與按鈕；本局紀錄：按白天結果或復盤下面的「📜 本局紀錄」。',
+      '指令：/role 再看一次身分，/table 把牌桌叫回最下面；每天誰投誰、每夜誰出局：按「📜 紀錄」，結束後在復盤下面。',
     '🐺 Werewolf (6–12 players)\n' +
       'Good (the gods and the villagers) against the Wolves. The bot is the narrator: it deals, runs the night, ' +
       'counts the votes and tells the results, so everyone plays.\n\n' +
@@ -493,6 +493,6 @@ export function rulesText(lang: Lang): string {
       'dies; last words for the first night’s dead only (the day’s always, but a self-destruct, a take or a duel); ' +
       'the wolves split goes to the most picked; one PK on a tied exile; a revealed idiot can’t be exiled again; ' +
       'the wolves may self-destruct, and in the election that leaves no sheriff.\n' +
-      'Commands: /role shows your role again, /table the board and buttons; the game record: "📜 Game record" under the day’s results or the review.',
+      'Commands: /role shows your role again, /table brings the table back to the bottom; each day’s votes and each night’s deaths: "📜 Record", after the game under the review.',
   );
 }

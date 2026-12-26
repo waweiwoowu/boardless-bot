@@ -193,8 +193,25 @@ export function voteAll(state: WerewolfState, ballots: Record<number, number>) {
   return {state: s, events};
 }
 
+/** Everyone living says whether they run — the seats in `runs` do — and confirms, in seat order. */
+export function enlist(state: WerewolfState, runs: readonly number[]): WerewolfState {
+  let s = state;
+  for (let seat = 1; seat <= s.players; seat++) {
+    if (s.stage !== 'enlist') break;
+    if (!s.alive[seat - 1] || s.election!.decided[seat - 1]) continue;
+    s = play(s, {seat}, {type: 'run', run: runs.includes(seat)}).state;
+    s = play(s, {seat}, {type: 'confirm'}).state;
+  }
+  return s;
+}
+
 /** A render context for `players` seats with the 04 mock-up names; seat 1 hosts. */
-export function ctxFor(players: number, lang: 'zh' | 'en' = 'zh', me?: number): RenderContext {
+export function ctxFor(
+  players: number,
+  lang: 'zh' | 'en' = 'zh',
+  me?: number,
+  mode: 'in_person' | 'online' = 'in_person',
+): RenderContext {
   const names = [
     '小明',
     '阿華',
@@ -212,7 +229,7 @@ export function ctxFor(players: number, lang: 'zh' | 'en' = 'zh', me?: number): 
   return {
     lang,
     code: '4821',
-    mode: 'in_person',
+    mode,
     seats: names.slice(0, players).map((name, i) => ({
       seat: i + 1,
       name,

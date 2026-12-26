@@ -7,6 +7,7 @@ import {
   ctxFor,
   dealt,
   endSpeeches,
+  enlist,
   NINE,
   night,
   passSteps,
@@ -36,18 +37,6 @@ const labels = (s: WerewolfState, seat: number) =>
     .buttons!.flat()
     .map((b) => b.label);
 const SHERIFF = {sheriff: true} as const;
-
-/** Everyone living says whether they run — the seats in `runs` do — and confirms, in seat order. */
-function enlist(state: WerewolfState, runs: readonly number[]): WerewolfState {
-  let s = state;
-  for (let seat = 1; seat <= s.players; seat++) {
-    if (s.stage !== 'enlist') break;
-    if (!s.alive[seat - 1] || s.election!.decided[seat - 1]) continue;
-    s = play(s, {seat}, {type: 'run', run: runs.includes(seat)}).state;
-    s = play(s, {seat}, {type: 'confirm'}).state;
-  }
-  return s;
-}
 
 describe('the sheriff election on screen (06 §5)', () => {
   it('asks every living player the same 上警 question — the night’s dead too — before the deaths are told', () => {

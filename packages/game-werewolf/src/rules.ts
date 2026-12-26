@@ -3054,7 +3054,10 @@ function skipAfter(state: WerewolfState): number | undefined {
  * everyone; the dead otherwise talk only to the dead. During a vote, the election's deciding, the badge and the
  * sheriff's choice, nobody talks.
  */
-function talk(state: WerewolfState, seat: Seat): {channel: string; to: Seat[]} | null {
+function talk(
+  state: WerewolfState,
+  seat: Seat,
+): {channel: string; to: Seat[]; passing?: true} | null {
   if (!isSeat(state, seat)) return null;
   const others = seatsOf(state.players).filter((s) => s !== seat);
   if (state.stage === 'over') return {channel: 'table', to: others};
@@ -3067,7 +3070,11 @@ function talk(state: WerewolfState, seat: Seat): {channel: string; to: Seat[]} |
   switch (state.stage) {
     case 'night':
       return isWolf(state.roles[seat - 1])
-        ? {channel: 'wolves', to: livingWolves(state).filter((s) => s !== seat)}
+        ? {
+            channel: 'wolves',
+            to: livingWolves(state).filter((s) => s !== seat),
+            passing: true,
+          }
         : null;
     case 'speech':
       return state.speeches && speakerOf(state.speeches) === seat
