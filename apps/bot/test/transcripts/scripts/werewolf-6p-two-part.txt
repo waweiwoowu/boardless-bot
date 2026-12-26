@@ -1,7 +1,7 @@
 # 狼人殺 at six seats, in person, with the two-part night (Q27 — the two-account live check, 2026-10-06: the witch could
 # do nothing until the wolves decided, so hers was the one prompt still open). The owner and five fake players; the
 # fixed seed makes the owner a werewolf with 6, 2 the seer, 4 the witch, 3 and 5 villagers. The sheriff is off to keep
-# it short. Every living player's night prompt is the same: the first part's pick (its meaning in 👁 — the witch's a
+# it short. Every living player's card is the same at night: the first part's pick (its meaning in 👁 — the witch's a
 # suspect, like a villager's), then, once the pack has decided, the second part's two questions for everyone at once —
 # edited in place, nothing buzzes — the witch's antidote and poison, a guess for anyone else. The owner leads the pack
 # to 3, then takes the witch's seat with /dev as 4 before the pack has decided: the antidote's question saves 3; the
@@ -16,20 +16,20 @@
 :tap 開始
 :tap 看好了
 # The first part: the fakes picked and confirmed at once (the fake wolf 6 picked 3 and waits for the owner).
-:tap 看身分
-:tap 3 🎲 小美
-:tap 看身分
+:tap 身分
+:tap 3 小美
+:tap 身分
 # The owner takes the witch's seat; seat 1 plays on as a fake and confirms the pack's 3: the second part opens.
 /dev as 4
 /table
-:tap 看身分
-:tap 3 🎲 小美
+:tap 身分
+:tap 3 小美
 :tap ✅ 確定
-:tap 看身分
-:tap 5 🎲 Nova
-:tap 看身分
+:tap 身分
+:tap 5 Nova
+:tap 身分
 :tap ✅ 確定
-:tap 看身分
+:tap 身分
 # Everyone has answered: dawn after the shortest night.
 :wait 60
 /table

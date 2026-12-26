@@ -636,7 +636,7 @@ describe('/new by the host of an open table', () => {
     expect(w.tableOf(ming)).toMatchObject({code: '4821', status: 'playing'});
     // During a game, /new says where they are, as ever.
     await w.say(ming, '/new');
-    expect(w.last(ming)).toBe('你已經在牌桌 4821 了（/table 查看，/leave 離開）。');
+    expect(w.texts(ming)).toContain('你已經在牌桌 4821 了（/table 查看，/leave 離開）。');
   });
 
   it('from a picker opened before the table: the same question', async () => {

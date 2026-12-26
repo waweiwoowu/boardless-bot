@@ -3,7 +3,7 @@
 # the sheriff off to keep it short. 🧪 開發工具 on the owner's own lobby card opens the dev menu: the roles a six-seat
 # deal hands out — the owner pins 女巫 (✓, and the card says so) — 矛盾's 🛡️ 盾 for the next games, and 🔮 透視. The
 # fixed seed would make the owner a werewolf (see werewolf-6p-two-part); the pin swaps the witch in, so 1 is the witch,
-# 2 the seer, 4 and 6 the wolves, 3 and 5 villagers. Every board marks seat 1 🛡️; the owner's carries 矛盾's buttons
+# 2 the seer, 4 and 6 the wolves, 3 and 5 villagers. Every card marks seat 1 🛡️; behind ⋯ the owner's has 矛盾's buttons
 # (🔱 矛 / 🛡️ 盾 / 關) and, under 🔮, the five fake players' roles.
 /new 狼人殺
 :tap 設定
@@ -20,48 +20,52 @@
 :tap 看好了
 # The two-part night: the owner's first step is a suspect (👁: 你是女巫); the fake wolves picked 2, never the
 # shielded 1, so the antidote's step saves 2, and the poison's, on a night she saved, is only a guess.
-:tap 看身分
-:tap 3 🎲 小美
+:tap 身分
+:tap 3 小美
 :tap ✅ 確定
-:tap 看身分
-:tap 2 🎲 阿福
+:tap 身分
+:tap 2 阿福
 :tap ✅ 確定
-:tap 看身分
+:tap 身分
 :tap 🙅 不選
 :tap ✅ 確定
 :wait 60
 # A quiet night. The speeches: the fakes end theirs at once, the owner's comes fifth.
 /table
-:tap 結束發言
-# The day's vote: no fake voted for 1, and the owner's own prompt has no button for 1 (self-votes are allowed at this
-# table: the shield takes it out). 關 on the board turns 矛盾 off — 1 is a choice again and the mark goes — and 🛡️ 盾
+:tap 說完了
+# The day's vote: no fake voted for 1, and the owner's own card has no button for 1 (self-votes are allowed at this
+# table: the shield takes it out). 關 behind ⋯ turns 矛盾 off — 1 is a choice again and the mark goes — and 🛡️ 盾
 # on again; each a system move, StanceSet.
 /table
 :edits on
+:tap ⋯
 :tap 關
 :tap 🛡️ 盾
+:tap 返回
 :edits off
-:tap 3 🎲 小美
+:tap 3 小美
 :tap ✅ 確定
 # 2 and 3 tie: the PK. The owner votes 2 out; 2's last words (a fake's step ends at once), then night 2.
-:tap 2 🎲 阿福
+:tap 2 阿福
 :tap ✅ 確定
 # Night 2: the antidote is spent, so its step is a guess (Q33); the wolves take 3 — again not the shielded 1.
-:tap 看身分
-:tap 3 🎲 小美
+:tap 身分
+:tap 3 小美
 :tap ✅ 確定
-:tap 看身分
+:tap 身分
 :tap 🙅 不選
 :tap ✅ 確定
 :tap 🙅 不選
 :tap ✅ 確定
 :wait 60
 /table
-# Day 2: the owner switches to 🔱 矛 on the board — 🔱 on every board — and ends the speech: every fake ballot goes to
+# Day 2: the owner switches to 🔱 矛 behind ⋯ — 🔱 on every card — and ends the speech: every fake ballot goes to
 # 1, so the witch is voted out, and with both gods gone the wolves win (屠邊).
 :edits on
+:tap ⋯
 :tap 🔱 矛
+:tap 返回
 :edits off
-:tap 結束發言
-:tap 4 🎲 大雄
+:tap 說完了
+:tap 4 大雄
 :tap ✅ 確定

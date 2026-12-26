@@ -1,13 +1,12 @@
 # 狼人殺 online at twelve seats — the standard 預女獵白: seer, witch, hunter, idiot, four villagers, four werewolves —
 # four console players (Amy on an English client; the other three play their own turns, :auto) and eight fake players.
-# Switching the table to 線上 brings the online defaults: deadlines on every stage, no decoys (only who can act has a
-# night prompt: the witch's comes when the wolves have decided), no shortest night, and 上帝視角 for the dead. The
+# Switching the table to 線上 brings the online defaults: deadlines on every stage, no decoys (only who can act is asked
+# at night: the witch once the wolves have decided), no shortest night, and 上帝視角 for the dead. The
 # start shuffles the seats (the scripted console reverses them): the four players sit at 9–12, and the fixed seed makes
 # the owner (seat 12) a werewolf with 7, 9 (Amy) and 11 (阿華). Every night pick is confirmed with ✅; the rest of the
 # pack plays like fake wolves — they follow the latest pick and confirm once every wolf has picked — so the owner
 # leads it, and the owner's ✅, the last, decides. A vote is a tap and ✅ too; typed text is no move (the owner's live
-# check) — online it is table talk. Dawn, the idiot's card and the hunter's shot are in the day section (📊), edited in
-# place. Edits print one line each until the last night. The core game: ⚙️ turns P5's sheriff and self-destruct off.
+# check) — online it is table talk. Dawn, the idiot's card and the hunter's shot are on the day's card. Edits print one line each until the last night. The core game: ⚙️ turns P5's sheriff and self-destruct off.
 :new 狼人殺 4
 /dev fake 8
 :tap 設定
@@ -20,46 +19,46 @@
 :edits off
 :auto on
 :tap 開始
-# The owner's role card alone first; the others' boards come at 20 s.
+# The owner's role card alone first; the others' cards come at 20 s.
 :tap 看好了
 :wait 20
 # 👁: the pack picked 10 and waits for the owner (no ✓ yet).
-:tap 看身分
-# Online the pack talks among itself at night (🐺), in each reader's language; nobody else hears it.
+:tap 身分
+# Online the pack talks among itself at night (🐺); nobody else hears it, and the lines are gone at dawn.
 好，跟大家刀 10 號
 :tap 10 小王
 :tap ✅ 確定
 # The witch saves herself (night 1 allows it): a quiet night, so the speeches start at random — here at the owner.
-# What the speaker types is relayed to everyone as their speech (a second after the last relayed line: one a second).
+# What the speaker types is a line of everyone's talk (a second after the last one: one a second).
 :wait 1
 我昨晚什麼都沒看到，先聽大家說
-:tap 結束發言
-# The others vote at once; the owner picks 3 and lets the vote run without ✅: halfway the prompt comes again, and at
-# the deadline the pick counts — the day section says so ("沒按確定"; /table shows it in full). 3 and 9 tie: a PK,
+:tap 說完了
+# The others vote at once; the owner picks 3 and lets the vote run without ✅: halfway the card comes again, and at
+# the deadline the pick counts — the card says so ("沒按 ✅"; /table shows it in full). 3 and 9 tie: a PK,
 # and the owner's ✅ in it, the last, reveals it.
-:tap 3 🎲 Lulu
+:tap 3 Lulu
 :wait 45
 /table
-:tap 3 🎲 Lulu
+:tap 3 Lulu
 :tap ✅ 確定
 # Night 2: the owner picks 8, and the rest of the pack follows and confirms (✓ in 👁); the owner's ✅ decides. The
-# witch's prompt comes when the wolves have decided; her antidote is gone (night 1), so she is asked about the poison
+# witch is asked when the wolves have decided; her antidote is gone (night 1), so she is asked about the poison
 # alone — and poisons the seer.
-:tap 8 🎲 阿福
-:tap 看身分
+:tap 8 阿福
+:tap 身分
 :tap ✅ 確定
-:tap 結束發言
+:tap 說完了
 # The owner's vote decides between 6 and 12: 6 is voted out.
-:tap 6 🎲 大雄
+:tap 6 大雄
 :tap ✅ 確定
 # Night 3: the owner leads the pack to 5, the hunter, who shoots 4, the idiot, at dawn (a shot kills him like anyone).
-:tap 5 🎲 Nova
+:tap 5 Nova
 :tap ✅ 確定
 # Day 3: the owner lets the speech run out — a speech has a deadline online, without a halfway buzz. /table sends the
-# board (✅ by each confirmed ballot, ⏳ by the owner's), the day section and the prompt again at the bottom — in full.
+# card again at the bottom — in full.
 :wait 90
 /table
-:tap 看身分
+:tap 身分
 :tap 棄票
 :tap ✅ 確定
 # Night 4: the witch, the last god, is the pack's pick: at dawn the wolves win.

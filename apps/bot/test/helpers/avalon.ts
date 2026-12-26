@@ -9,7 +9,7 @@ const {ming, hua, wang, amy, ken} = PEOPLE;
 export const FIVE: Person[] = [ming, hua, wang, amy, ken];
 export const games = [avalonGame as GameDef, toyGame as GameDef];
 
-/** 阿瓦隆 without its card: the board, the sections and the prompts, as 狼人殺 is played until U5 of 20261225. */
+/** 阿瓦隆 without its card: the board, the sections and the prompts, as every game was played before 20261225's U3. */
 const {card: _card, ...boardUi} = avalonGame.ui;
 export const boardGames = [{...avalonGame, ui: boardUi} as GameDef, toyGame as GameDef];
 
