@@ -14,7 +14,7 @@
 :tap 補到 6 人
 :edits off
 :tap 開始
-:tap 看好了
+:tap 準備好了
 :wait 20
 :as 2
 顏色很鮮豔
@@ -49,7 +49,7 @@
 :as 1
 :edits off
 :tap 開始
-:tap 看好了
+:tap 準備好了
 :tap ⋯
 :tap 結束本局
 :tap 確定結束
@@ -58,7 +58,7 @@
 :tap 阿瓦隆
 :edits off
 :tap 開始
-:tap 看好了
+:tap 準備好了
 # The AI players vote on 小明's team: 阿瓦隆's own player answers now.
 :tap 5 阿華
 :tap 6 你

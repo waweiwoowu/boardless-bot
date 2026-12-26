@@ -1,5 +1,5 @@
 boardless[1 小明]> # 多數決 with three people: open a table, join by command and by a bare code, change a setting,
-boardless[1 小明]> # start, pick by button and by typing, restart the bot in the middle of the round (the boards
+boardless[1 小明]> # start, pick by button and by typing, restart the bot in the middle of the round (the cards
 boardless[1 小明]> # come back marked 🔄 and the game goes on), then the end, the review and the post-game card.
 boardless[1 小明]> /new toy
   · [table] 1000 created by 1001: toy
@@ -157,47 +157,27 @@ boardless[1 小明]> :tap 返回
   │ [7 🧪 開發工具]
 boardless[1 小明]> :tap 開始
   · [game] 1000 g1 started: toy, 3 players
-[1 小明] ✏️ #1
-  │ 🎲 遊戲開始！先看你的身分卡。
-[2 阿華] ✏️ #2
-  │ 🎲 遊戲開始！先看你的身分卡。
-[4 Amy] ✏️ #4
-  │ 🎲 The game is on! Read your role card first.
-[1 小明] unpinned #1
-[2 阿華] unpinned #2
-[4 Amy] unpinned #4
-[1 小明] 📨 #5 🔕 🔒
-  │ 🎭 你的身分（點一下顯示）：
-  │ ‖先知：幸運數字是 2‖
-  │ 平手時，幸運數字勝出。
-  │ 
-  │ 看好了就按「▶️ 看好了，繼續」；20 秒後也會自動繼續。
+[1 小明] 🗑 #1
+[2 阿華] 🗑 #2
+[4 Amy] 🗑 #4
+[1 小明] 📨 #5 🔕
+  │ 🎲 開始了！先看你的身分
+  │ 按 👁 看，按 OK 就收起來。
   │ [1 👁 看身分]
-  │ [2 ▶️ 看好了，繼續]
-[2 阿華] 📨 #6 🔕 🔒
-  │ 🎭 你的身分（點一下顯示）：
-  │ ‖村民：你不知道幸運數字‖
-  │ 平手時，幸運數字勝出。
-  │ 
-  │ 看好了就按「▶️ 看好了，繼續」；20 秒後也會自動繼續。
+  │ [2 ▶️ 準備好了]
+[2 阿華] 📨 #6 🔕
+  │ 🎲 開始了！先看你的身分
+  │ 按 👁 看，按 OK 就收起來。
   │ [1 👁 看身分]
-  │ [2 ▶️ 看好了，繼續]
-[4 Amy] 📨 #7 🔕 🔒
-  │ 🎭 Your role (tap to reveal):
-  │ ‖Villager: you don't know the lucky number‖
-  │ A tie goes to the lucky number.
-  │ 
-  │ Press "▶️ Got it, go on" when you are ready; it goes on by itself in 20 s.
+  │ [2 ▶️ 準備好了]
+[4 Amy] 📨 #7 🔕
+  │ 🎲 Here we go! Your role first
+  │ Tap 👁 to see it, OK to put it away.
   │ [1 👁 Show my role]
-  │ [2 ▶️ Got it, go on]
-boardless[1 小明]> # Each chat opens with its role card alone: the host goes on with ▶️, the others' boards come at 20 s.
-boardless[1 小明]> :tap 看好了
+  │ [2 ▶️ Ready]
+boardless[1 小明]> # Each card opens on its first page: the host goes on with ▶️, the others have the game at 20 s.
+boardless[1 小明]> :tap 準備好了
 [1 小明] ✏️ #5
-  │ 🎭 你的身分（點一下顯示）：
-  │ ‖先知：幸運數字是 2‖
-  │ 平手時，幸運數字勝出。
-  │ [1 👁 看身分]
-[1 小明] 📨 #8
   │ 選 1 或 2｜第 1 輪
   │ 
   │ 1 你 0
@@ -208,18 +188,10 @@ boardless[1 小明]> :tap 看好了
   │ [1 1 號球] [2 2 號球]
   │ [3 👁 身分] [4 📜 紀錄] [5 ⋯]
 boardless[1 小明]> :wait 20
-[2 阿華] ✏️ #6
-  │ 🎭 你的身分（點一下顯示）：
-  │ ‖村民：你不知道幸運數字‖
-  │ 平手時，幸運數字勝出。
-  │ [1 👁 看身分]
+[2 阿華] 🗑 #6
 (20 s later)
-[4 Amy] ✏️ #7
-  │ 🎭 Your role (tap to reveal):
-  │ ‖Villager: you don't know the lucky number‖
-  │ A tie goes to the lucky number.
-  │ [1 👁 Show my role]
-[2 阿華] 📨 #9
+[4 Amy] 🗑 #7
+[2 阿華] 📨 #8
   │ 選 1 或 2｜第 1 輪
   │ 
   │ 1 小明 0
@@ -229,7 +201,7 @@ boardless[1 小明]> :wait 20
   │ 等 1、2、3 號
   │ [1 1 號球] [2 2 號球]
   │ [3 👁 身分] [4 📜 紀錄] [5 ⋯]
-[4 Amy] 📨 #10
+[4 Amy] 📨 #9
   │ Pick 1 or 2 | round 1
   │ 
   │ 1 小明 0
@@ -242,7 +214,7 @@ boardless[1 小明]> :wait 20
 boardless[1 小明]> :tap 1
   · [game] 1000 g1 seat:1 -> Voted
   💬 toast: ✅ 已投票
-[1 小明] ✏️ #8
+[1 小明] ✏️ #5
   │ 選 1 或 2｜第 1 輪
   │ 
   │ 1 你 0
@@ -252,7 +224,7 @@ boardless[1 小明]> :tap 1
   │ 等 2、3 號
   │ [1 ✓ 1 號球] [2 2 號球]
   │ [3 👁 身分] [4 📜 紀錄] [5 ⋯]
-[2 阿華] ✏️ #9
+[2 阿華] ✏️ #8
   │ 選 1 或 2｜第 1 輪
   │ 
   │ 1 小明 0
@@ -262,7 +234,7 @@ boardless[1 小明]> :tap 1
   │ 等 2、3 號
   │ [1 1 號球] [2 2 號球]
   │ [3 👁 身分] [4 📜 紀錄] [5 ⋯]
-[4 Amy] ✏️ #10
+[4 Amy] ✏️ #9
   │ Pick 1 or 2 | round 1
   │ 
   │ 1 小明 0
@@ -277,7 +249,7 @@ now 2 阿華
 boardless[2 阿華]> 2
   · [game] 1000 g1 seat:2 -> Voted
 [2 阿華] 🗑 2
-[1 小明] ✏️ #8
+[1 小明] ✏️ #5
   │ 選 1 或 2｜第 1 輪
   │ 
   │ 1 你 0
@@ -287,7 +259,7 @@ boardless[2 阿華]> 2
   │ 等 3 號
   │ [1 ✓ 1 號球] [2 2 號球]
   │ [3 👁 身分] [4 📜 紀錄] [5 ⋯]
-[4 Amy] ✏️ #10
+[4 Amy] ✏️ #9
   │ Pick 1 or 2 | round 1
   │ 
   │ 1 小明 0
@@ -297,7 +269,7 @@ boardless[2 阿華]> 2
   │ waiting for #3
   │ [1 Ball 1] [2 Ball 2]
   │ [3 👁 Role] [4 📜 Record] [5 ⋯]
-[2 阿華] ✏️ #9
+[2 阿華] ✏️ #8
   │ 選 1 或 2｜第 1 輪
   │ 
   │ 1 小明 0
@@ -309,7 +281,7 @@ boardless[2 阿華]> 2
   │ [3 👁 身分] [4 📜 紀錄] [5 ⋯]
 boardless[2 阿華]> :restart
 (the bot restarts)
-[1 小明] ✏️ #8
+[1 小明] ✏️ #5
   │ 選 1 或 2｜第 1 輪
   │ 
   │ 1 你 0
@@ -320,7 +292,7 @@ boardless[2 阿華]> :restart
   │ 等 3 號
   │ [1 ✓ 1 號球] [2 2 號球]
   │ [3 👁 身分] [4 📜 紀錄] [5 ⋯]
-[2 阿華] ✏️ #9
+[2 阿華] ✏️ #8
   │ 選 1 或 2｜第 1 輪
   │ 
   │ 1 小明 0
@@ -331,7 +303,7 @@ boardless[2 阿華]> :restart
   │ 等 3 號
   │ [1 1 號球] [2 ✓ 2 號球]
   │ [3 👁 身分] [4 📜 紀錄] [5 ⋯]
-[4 Amy] ✏️ #10
+[4 Amy] ✏️ #9
   │ Pick 1 or 2 | round 1
   │ 
   │ 1 小明 0
@@ -349,41 +321,41 @@ boardless[4 Amy]> :tap 1
   · [game] 1000 g1 seat:3 -> Voted, RoundRevealed, GameOver
   · [game] 1000 g1 over: most_points
   💬 toast: ✅ Picked
-[1 小明] 🗑 #8
-[2 阿華] 🗑 #9
-[4 Amy] 🗑 #10
-[1 小明] 📨 #11
+[1 小明] 🗑 #5
+[2 阿華] 🗑 #8
+[4 Amy] 🗑 #9
+[1 小明] 📨 #10
   │ 🗳️ 第 1 輪結果：1 勝出（2 對 1）
   │ 投 1：1 號 小明、3 號 Amy
   │ 投 2：2 號 阿華
-[2 阿華] 📨 #12
+[2 阿華] 📨 #11
   │ 🗳️ 第 1 輪結果：1 勝出（2 對 1）
   │ 投 1：1 號 小明、3 號 Amy
   │ 投 2：2 號 阿華
-[4 Amy] 📨 #13
+[4 Amy] 📨 #12
   │ 🗳️ Round 1: 1 wins (2–1)
   │ Picked 1: #1 小明, #3 Amy
   │ Picked 2: #2 阿華
-[1 小明] 📨 #14
+[1 小明] 📨 #13
   │ 🏆 遊戲結束！贏家：1 號 小明、3 號 Amy（1 分）
   │ 
   │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
-[2 阿華] 📨 #15
+[2 阿華] 📨 #14
   │ 🏆 遊戲結束！贏家：1 號 小明、3 號 Amy（1 分）
   │ 
   │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
-[4 Amy] 📨 #16
+[4 Amy] 📨 #15
   │ 🏆 Game over! Winners: #1 小明, #3 Amy (1 pt)
   │ 
   │ Press "▶️ See the review" for everyone’s role and how it went.
   │ [1 ▶️ See the review]
 boardless[4 Amy]> # The result alone first (the outro): Amy goes on with ▶️ See the review.
 boardless[4 Amy]> :tap See the review
-[4 Amy] ✏️ #16
+[4 Amy] ✏️ #15
   │ 🏆 Game over! Winners: #1 小明, #3 Amy (1 pt)
-[4 Amy] 📨 #17 🔕
+[4 Amy] 📨 #16 🔕
   │ 📜 Review
   │ Oracle: #1 小明 | lucky number: 2
   │ Round 1: 1 wins (Picked 1: #1 小明, #3 Amy; Picked 2: #2 阿華)
@@ -393,13 +365,13 @@ boardless[4 Amy]> :tap See the review
   │ [1 📜 Game record]
   │ [2 ▶️ Continue]
 boardless[4 Amy]> :tap Continue
-[4 Amy] ✏️ #17
+[4 Amy] ✏️ #16
   │ 📜 Review
   │ Oracle: #1 小明 | lucky number: 2
   │ Round 1: 1 wins (Picked 1: #1 小明, #3 Amy; Picked 2: #2 阿華)
   │ Scores: #1 小明 1, #2 阿華 0, #3 Amy 1
   │ [1 📜 Game record]
-[4 Amy] 📨 #18 🔕
+[4 Amy] 📨 #17 🔕
   │ 🧪 Majority (test)｜table 1000
   │ In person · 3 players (2–10)
   │ 
@@ -414,9 +386,9 @@ boardless[4 Amy]> # The others go on when they like — no timer since the owner
 boardless[4 Amy]> :as 1
 now 1 小明
 boardless[1 小明]> :tap 看復盤
-[1 小明] ✏️ #14
+[1 小明] ✏️ #13
   │ 🏆 遊戲結束！贏家：1 號 小明、3 號 Amy（1 分）
-[1 小明] 📨 #19 🔕
+[1 小明] 📨 #18 🔕
   │ 📜 復盤
   │ 先知：1 號 小明｜幸運數字：2
   │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
@@ -426,13 +398,13 @@ boardless[1 小明]> :tap 看復盤
   │ [1 📜 本局紀錄]
   │ [2 ▶️ 繼續]
 boardless[1 小明]> :tap 繼續
-[1 小明] ✏️ #19
+[1 小明] ✏️ #18
   │ 📜 復盤
   │ 先知：1 號 小明｜幸運數字：2
   │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
   │ 得分：1 號 小明 1｜2 號 阿華 0｜3 號 Amy 1
   │ [1 📜 本局紀錄]
-[1 小明] 📨 #20 🔕
+[1 小明] 📨 #19 🔕
   │ 🧪 多數決（測試）｜桌號 1000
   │ 面對面・3 人（2–10）
   │ 
@@ -448,9 +420,9 @@ boardless[1 小明]> :tap 繼續
 boardless[1 小明]> :as 2
 now 2 阿華
 boardless[2 阿華]> :tap 看復盤
-[2 阿華] ✏️ #15
+[2 阿華] ✏️ #14
   │ 🏆 遊戲結束！贏家：1 號 小明、3 號 Amy（1 分）
-[2 阿華] 📨 #21 🔕
+[2 阿華] 📨 #20 🔕
   │ 📜 復盤
   │ 先知：1 號 小明｜幸運數字：2
   │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
@@ -460,13 +432,13 @@ boardless[2 阿華]> :tap 看復盤
   │ [1 📜 本局紀錄]
   │ [2 ▶️ 繼續]
 boardless[2 阿華]> :tap 繼續
-[2 阿華] ✏️ #21
+[2 阿華] ✏️ #20
   │ 📜 復盤
   │ 先知：1 號 小明｜幸運數字：2
   │ 第 1 輪：1 勝出（投 1：1 號 小明、3 號 Amy；投 2：2 號 阿華）
   │ 得分：1 號 小明 1｜2 號 阿華 0｜3 號 Amy 1
   │ [1 📜 本局紀錄]
-[2 阿華] 📨 #22 🔕
+[2 阿華] 📨 #21 🔕
   │ 🧪 多數決（測試）｜桌號 1000
   │ 面對面・3 人（2–10）
   │ 

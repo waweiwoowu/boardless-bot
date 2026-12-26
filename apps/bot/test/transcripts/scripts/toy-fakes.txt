@@ -7,7 +7,7 @@
 :tap 投票時限
 :tap 返回
 :tap 開始
-:tap 看好了
+:tap 準備好了
 :tap 1
 :views
 :tap 2

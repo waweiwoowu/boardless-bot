@@ -519,7 +519,7 @@ describe('starting a game', () => {
     expect(w.tableOf(ming)?.status).toBe('playing');
   });
 
-  it('retires every lobby card and shuffles an online table’s seats', async () => {
+  it('takes every lobby card away and shuffles an online table’s seats', async () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua, wang]);
     await w.tap(ming, '設定');
@@ -531,9 +531,11 @@ describe('starting a game', () => {
     expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([wang.id, hua.id, ming.id]);
     for (const p of [ming, hua, wang]) {
       expect(w.store.ui.live(p.id, t.id, 'lobby')).toBeUndefined();
-      expect(w.texts(p)).toContain(tableCopy('zh').gameStarted());
       // Online, the talk above the card says that typing here is table talk.
-      expect(w.texts(p).at(-2)).toBe('💬 打字大家都看得到');
+      expect(w.texts(p).slice(-2)).toEqual([
+        '💬 打字大家都看得到',
+        expect.stringMatching(/^選 1 或 2/),
+      ]);
     }
   });
 });

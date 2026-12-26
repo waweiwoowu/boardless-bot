@@ -215,8 +215,6 @@ export function tableCopy(lang: Lang) {
         `🎨 主題「${theme}」這局沒出成題，改用一般題庫。`,
         `🎨 No words for the theme “${theme}” this time: this game uses the word list.`,
       ),
-    gameStarted: () =>
-      t('🎲 遊戲開始！先看你的身分卡。', '🎲 The game is on! Read your role card first.'),
     /** At an online table typing is table talk (04 §8) — and, with AI seats, the AI service reads it too (20261103's Q69). */
     onlineTalk: (ai = false) =>
       t(
@@ -457,26 +455,18 @@ export function tableCopy(lang: Lang) {
     /** The popup with what this seat knows: no secret is ever in a message's text (S5). */
     peekButton: () => t('👁 看身分', '👁 Show my role'),
     /** The role picture: blurred and protected, deleted again after a few seconds (a tapped spoiler stays open). */
-    roleImageButton: () => t('🖼 角色圖', '🖼 Role picture'),
+    roleImageButton: () => t('🖼 看圖', '🖼 Picture'),
     roleImageCaption: (seconds: number) =>
       t(
         `🖼 你的角色（點一下顯示）｜${seconds} 秒後自動刪除`,
         `🖼 Your role (tap to reveal) | deleted in ${seconds} s`,
       ),
-    /** Where it went: under everything, or right above a game's card, which stays the last message. */
-    roleImageSent: (seconds: number, aboveCard = false) =>
-      aboveCard
-        ? t(
-            `🖼 角色圖在上一則訊息，${seconds} 秒後刪除`,
-            `🖼 Your picture is one message up, gone in ${seconds} s`,
-          )
-        : t(
-            `🖼 角色圖在最下面，${seconds} 秒後刪除`,
-            `🖼 Your picture is at the bottom, gone in ${seconds} s`,
-          ),
-    /** 🖼 once the game is over (the owner's check, 2026-10-13): the roles are out, so the picture stays. */
-    roleImageCaptionKept: () => t('🖼 你的角色（點一下顯示）', '🖼 Your role (tap to reveal)'),
-    roleImageKept: () => t('🖼 角色圖在最下面', '🖼 Your picture is at the bottom'),
+    /** Where it went: right above the game's card, which stays the last message. */
+    roleImageSent: (seconds: number) =>
+      t(
+        `🖼 角色圖在上一則訊息，${seconds} 秒後刪除`,
+        `🖼 Your picture is one message up, gone in ${seconds} s`,
+      ),
     noRoleImage: () => t('這局沒有角色圖', 'No role picture in this game'),
     /** A finished game's result, alone in the chat until this is pressed (no timer since the owner's check, 2026-10-11). */
     outroButton: () => t('▶️ 看復盤', '▶️ See the review'),
@@ -489,6 +479,18 @@ export function tableCopy(lang: Lang) {
       ),
 
     // --- a game on a card (20261225's 03) ---------------------------------------------------------------------------
+    /** Its first page: look at your role, then ▶️. */
+    startPage: () =>
+      t(
+        '🎲 開始了！先看你的身分\n按 👁 看，按 OK 就收起來。',
+        '🎲 Here we go! Your role first\nTap 👁 to see it, OK to put it away.',
+      ),
+    startAi: (seats: readonly number[]) =>
+      t(
+        `🤖 ${seats.join('、')} 號是 AI`,
+        `🤖 ${seats.map((s) => `#${s}`).join(', ')} ${seats.length === 1 ? 'is an AI player' : 'are AI players'}`,
+      ),
+    readyButton: () => t('▶️ 準備好了', '▶️ Ready'),
     cardPeekButton: () => t('👁 身分', '👁 Role'),
     cardRecordButton: (open: boolean) => t('📜 紀錄', '📜 Record') + (open ? ' ✓' : ''),
     cardMoreButton: () => '⋯',
@@ -508,13 +510,6 @@ export function tableCopy(lang: Lang) {
       t(
         '按「▶️ 看復盤」看每個人的身分和經過。',
         'Press "▶️ See the review" for everyone’s role and how it went.',
-      ),
-    /** A new game's role card, alone in the chat until this is pressed or the intro runs out. */
-    introButton: () => t('▶️ 看好了，繼續', '▶️ Got it, go on'),
-    introHint: (seconds: number) =>
-      t(
-        `看好了就按「▶️ 看好了，繼續」；${seconds} 秒後也會自動繼續。`,
-        `Press "▶️ Got it, go on" when you are ready; it goes on by itself in ${seconds} s.`,
       ),
     endGameButton: () => t('🏁 結束本局', '🏁 End game'),
     recovered: () =>

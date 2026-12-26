@@ -16,7 +16,7 @@ export const ROLE_IMAGE_MS = 15_000;
 
 /**
  * 🖼, the role picture (20261012_role-images): which picture a seat was dealt, sending it blurred and protected, and
- * deleting it again — after {@link ROLE_IMAGE_MS}, at the game's end, or when the table moves on.
+ * deleting it again — after {@link ROLE_IMAGE_MS}, or at the game's end.
  */
 export class RoleImages {
   constructor(private readonly rt: Runtime) {}
@@ -35,14 +35,13 @@ export class RoleImages {
   private readonly dealtArt = new Map<number, ReadonlyMap<number, string>>();
 
   /**
-   * 🖼 on the role card (`pk:<code>:<step>:img`): the seat's role picture, blurred and protected, at the bottom of the
-   * chat, above the game's card — deleted again after {@link ROLE_IMAGE_MS} (a tapped photo spoiler
-   * stays open) or when the game ends. A second press replaces it. Returns the toast, or undefined for a stale press.
+   * 🖼 on the card's first page and behind its ⋯ (`pk:<code>:<step>:img`): the seat's role picture, blurred and protected,
+   * right above the card — deleted again after {@link ROLE_IMAGE_MS} (a tapped photo spoiler stays open) or when the
+   * game ends. A second press replaces it. Returns the toast, or undefined for a stale press.
    */
   roleImage(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
     const seated = this.rt.seatOf(user, cb.code);
-    if (!seated) return this.roleImageFinished(user, cb, lang);
-    if (cb.step < seated.live.game.start_step) return undefined;
+    if (!seated || cb.step < seated.live.game.start_step) return undefined;
     const {live, seat} = seated;
     const copy = tableCopy(lang);
     const found = this.roleImageFile(live, seat);
@@ -70,55 +69,7 @@ export class RoleImages {
         this.o.outbox.remove(slot);
       }, ROLE_IMAGE_MS),
     );
-    return copy.roleImageSent(seconds, !this.rt.intro.held(live, a));
-  }
-
-  /**
-   * 🖼 after the end (the owner's live check of role pictures, 2026-10-13: it said "已過期" the moment the game ended,
-   * while 👁 kept answering): the finished game's picture of the seat's role — the same draw as during the game — still
-   * blurred and protected, but **kept**: the roles are out once the game is over, so it isn't deleted after
-   * {@link ROLE_IMAGE_MS}, only when the table's next game starts or the table closes (`flushOutro`). Until then,
-   * like 👁 (the runner's `peekFinished`); a game ended early has an expired 🖼, as its 👁.
-   */
-  private roleImageFinished(user: UserRow, cb: CallbackData, lang: Lang): string | undefined {
-    if (user.active_table_id === null) return undefined;
-    const table = this.o.store.tables.get(user.active_table_id);
-    if (!table || table.code !== cb.code || this.rt.byTable.has(table.id)) return undefined;
-    const last = this.rt.recovery.lastFinished(table.id);
-    if (!last || cb.step < last.game.start_step) return undefined;
-    const played = this.o.store.games
-      .players(last.game.id)
-      .find((p) => p.user_id === user.telegram_id);
-    if (!played) return undefined;
-    const ctx = tableContext(this.o.store, table.id, this.o.defaultLang);
-    const a = ctx.audience.find((x) => x.chatId === user.telegram_id);
-    if (!a) return undefined;
-    const game: LiveGame = {
-      game: last.game,
-      def: last.def,
-      state: last.state,
-      seq: 0,
-      phase: last.def.module.phase(last.state),
-    };
-    const found = this.roleImageFile(game, played.seat_no, false);
-    if (!found) return tableCopy(lang).noRoleImage();
-    this.o.scheduler.clearTimeout(this.imageTimers.get(a.chatId));
-    this.imageTimers.delete(a.chatId);
-    this.o.outbox.show(
-      this.imageSlot(table.id, a.chatId),
-      {
-        text: tableCopy(a.lang).roleImageCaptionKept(),
-        photo: {asset: found.asset, file: found.file, spoiler: true},
-        protect: true,
-        silent: true,
-      },
-      {
-        track: {gameId: last.game.id, seat: played.seat_no, step: table.step},
-        fresh: true,
-        previous: 'delete',
-      },
-    );
-    return tableCopy(lang).roleImageKept();
+    return copy.roleImageSent(seconds);
   }
 
   /** The asset id of the picture for this seat's role now (`roles/merlin`), if the game names one. */
@@ -139,11 +90,7 @@ export class RoleImages {
    * holds its role. A picture gone from disk since the boot gives the placeholder (a failed upload's log line would
    * name its path).
    */
-  private roleImageFile(
-    live: LiveGame,
-    seat: number,
-    keep = true,
-  ): {asset: string; file: string} | undefined {
+  private roleImageFile(live: LiveGame, seat: number): {asset: string; file: string} | undefined {
     const asset = this.roleAsset(live, seat);
     const {assets} = this.o;
     if (asset === undefined || !assets) return undefined;
@@ -152,7 +99,7 @@ export class RoleImages {
       seed: live.game.seed,
       game,
       seat,
-      dealt: this.dealtOf(live, keep),
+      dealt: this.dealtOf(live),
       now: asset,
       pool: assets.pool(game, asset),
     });
@@ -163,9 +110,9 @@ export class RoleImages {
   /**
    * The picture each seat was dealt: the first role its view named, folded from the start of the log until every seat
    * has one (the deal is the log's first event) — so a role that changes later moves nobody else's picture (05 §5).
-   * Once per game and boot; a finished game's (`keep` false: 🖼 after the end) isn't kept.
+   * Once per game and boot.
    */
-  private dealtOf(live: LiveGame, keep = true): ReadonlyMap<number, string> {
+  private dealtOf(live: LiveGame): ReadonlyMap<number, string> {
     const known = this.dealtArt.get(live.game.id);
     if (known) return known;
     const {module, ui} = live.def;
@@ -185,7 +132,7 @@ export class RoleImages {
       }
       if (dealt.size === live.game.player_count) break;
     }
-    if (keep) this.dealtArt.set(live.game.id, dealt);
+    this.dealtArt.set(live.game.id, dealt);
     return dealt;
   }
 
@@ -201,7 +148,7 @@ export class RoleImages {
     this.o.outbox.remove(this.imageSlot(tableId, chatId));
   }
 
-  /** A game is over: its dealt pictures are forgotten (a finished game's are folded again for 🖼 after the end). */
+  /** A game is over: its dealt pictures are forgotten. */
   forget(gameId: number): void {
     this.dealtArt.delete(gameId);
   }

@@ -16,8 +16,8 @@ const {ming, hua, wang, amy, ken} = PEOPLE;
 const games = [spyGame as GameDef];
 
 /** Four at a 誰是臥底 table (4821), in the lobby. */
-async function table(llm?: WordLlm): Promise<World> {
-  const w = world({codes: ['4821'], games, ...(llm ? {wordLlm: llm} : {})});
+async function table(llm?: WordLlm, intro = 0): Promise<World> {
+  const w = world({codes: ['4821'], games, intro, ...(llm ? {wordLlm: llm} : {})});
   await w.say(ming, '/new 誰是臥底');
   for (const p of [hua, wang, amy]) await w.say(p, '/join 4821');
   return w;
@@ -148,19 +148,22 @@ describe('誰是臥底’s custom theme (6b)', () => {
 
   it('with the LLMs down, the game starts from the list — and says so', async () => {
     const {llm} = mockLlm(() => new Error('connect ECONNREFUSED 192.168.1.10:8000'));
-    const w = await table(llm);
+    const w = await table(llm, 20_000);
     await setTheme(w, '京都旅行');
     await w.say(ming, '/go');
     await settleStart(w);
+    // The first page says it to everyone.
+    expect(w.last(hua)).toMatch(
+      /^🎲 開始了！[\s\S]*\n🎨 主題「京都旅行」這局沒出成題，改用一般題庫。$/,
+    );
+    expect(w.last(amy)).toContain('\n🎨 No words for the theme “京都旅行” this time');
+    await w.tap(hua, '準備好了');
     expect(pairOf(w).theme).toBeNull();
     expect(dealOf(w).pair).not.toHaveProperty('theme');
     // The deal records the miss, so the game says it: in its record, any time, and in its review.
     expect(dealOf(w).pair).toMatchObject({missedTheme: '京都旅行'});
     await w.tap(hua, '紀錄');
     expect(w.last(hua)).toContain('🎨 主題「京都旅行」這局沒出成題，用的是一般題庫的詞');
-    expect(w.texts(hua)).toContainEqual(
-      expect.stringContaining('🎨 主題「京都旅行」這局沒出成題，改用一般題庫。'),
-    );
     expect(w.logs).toContain(
       '[words] theme: failed (connect ECONNREFUSED 192.168.1.10:8000); the table deals from the list',
     );

@@ -7,7 +7,14 @@ import {tableCopy} from '../src/tables/copy.js';
 const cjk = /[㐀-鿿]/;
 
 /** The strings that take a list. */
-const LISTS = new Set(['settingsLine', 'changedLine', 'devLine', 'devSightLine', 'cardWaits']);
+const LISTS = new Set([
+  'settingsLine',
+  'changedLine',
+  'devLine',
+  'devSightLine',
+  'cardWaits',
+  'startAi',
+]);
 /** Those that cut a text short. */
 const TEXTS = new Set(['groupButton']);
 

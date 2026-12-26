@@ -74,7 +74,7 @@ export interface CoreOptions {
   code?: (digits: number) => string;
   shuffle?: <T>(items: readonly T[]) => T[];
   fakeDelay?: () => number;
-  /** How long a new game shows each chat its role card alone (`INTRO_MS`, 20 s); the tests pass 0. */
+  /** How long a new game's card stays on its first page (`INTRO_MS`, 20 s); most tests pass 0. */
   introMs?: number;
   /** Whether a finished game shows each chat its result alone first, until its ▶️ (the outro); the tests turn it off. */
   outro?: boolean;

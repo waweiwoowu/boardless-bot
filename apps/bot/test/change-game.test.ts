@@ -330,7 +330,6 @@ describe('the last game after a change of game', () => {
     expect(text(w, hua)).toContain('\n等房主開始');
     expect(await w.tap(hua, '👍 好玩')).toEqual({text: '👍 謝謝評分'});
     expect(labels(w, hua)).toContain('👍 好玩 ✓');
-    expect((await w.tap(hua, '👁 看身分')).text).toMatch(/^平民：.+｜臥底：/);
     await w.tap(hua, '📜 上一局紀錄');
     expect(w.last(hua)).toContain('誰是臥底');
 

@@ -95,18 +95,16 @@ boardless[1 小明]> :edits off
 edits one line each
 boardless[1 小明]> :tap 開始
   · [game] 1000 g1 started: avalon, 7 players
-[1 小明] ✏️ #1: 🎲 遊戲開始！先看你的身分卡。
-[1 小明] unpinned #1
-[1 小明] 📨 #3 🔕 🔒
-  │ 🎭 你的身分：按下面的「👁 看身分」
-  │ （會跳出一個小視窗，按確定就關掉，畫面上不會留下）
+[1 小明] 🗑 #1
+[1 小明] 📨 #3 🔕
+  │ 💬 打字大家都看得到
+[1 小明] 📨 #4 🔕
+  │ 🎲 開始了！先看你的身分
+  │ 按 👁 看，按 OK 就收起來。
   │ 
-  │ 本局角色：梅林、派西維爾、忠臣×2｜刺客、莫甘娜、奧伯倫
-  │ 只有你能看；/role 可以再傳一次這張卡。
-  │ 
-  │ 看好了就按「▶️ 看好了，繼續」；20 秒後也會自動繼續。
-  │ [1 👁 看身分] [2 🖼 角色圖]
-  │ [3 ▶️ 看好了，繼續]
+  │ 梅林、派西維爾、忠臣×2｜刺客、莫甘娜、奧伯倫
+  │ [1 👁 看身分] [2 🖼 看圖]
+  │ [3 ▶️ 準備好了]
   · [game] 1000 g1 seat:1 -> DraftChanged
   · [game] 1000 g1 seat:1 -> TeamProposed
   · [game] 1000 g1 seat:1 -> VoteCast
@@ -115,11 +113,15 @@ boardless[1 小明]> :tap 開始
   · [game] 1000 g1 seat:4 -> VoteCast
   · [game] 1000 g1 seat:5 -> VoteCast
   · [game] 1000 g1 seat:6 -> VoteCast
-boardless[1 小明]> # The role card alone first; ▶️ brings the card, with the vote the fakes already opened.
-boardless[1 小明]> :tap 看好了
-[1 小明] ✏️ #3: 🎭 你的身分：按下面的「👁 看身分」
-[1 小明] 📨 #4 🔕
-  │ 💬 打字大家都看得到
+boardless[1 小明]> # The first page; ▶️ turns it into the game, with the vote the fakes already opened.
+boardless[1 小明]> :tap 準備好了
+[1 小明] ✏️ #4: 🗳️ 投票：這隊出任務嗎？｜第 1 輪
+boardless[1 小明]> # The fakes vote at once; the owner lets the clock run: halfway the card comes again (it buzzes), and at the
+boardless[1 小明]> # deadline the missing vote counts as no approval — the next card says so.
+boardless[1 小明]> :wait 45
+[1 小明] 🗑 #4
+  · [game] 1000 g1 reminded 1 (vote)
+(45 s later)
 [1 小明] 📨 #5
   │ 🗳️ 投票：這隊出任務嗎？｜第 1 輪
   │ 
@@ -131,25 +133,8 @@ boardless[1 小明]> :tap 看好了
   │ 等 7 號　⏰ 12:01:30
   │ [1 ✅ 贊成] [2 ❌ 反對]
   │ [3 👁 身分] [4 📜 紀錄] [5 ⋯]
-boardless[1 小明]> # The fakes vote at once; the owner lets the clock run: halfway the card comes again (it buzzes), and at the
-boardless[1 小明]> # deadline the missing vote counts as no approval — the next card says so.
 boardless[1 小明]> :wait 45
-[1 小明] 🗑 #5
-  · [game] 1000 g1 reminded 1 (vote)
-(45 s later)
-[1 小明] 📨 #6
-  │ 🗳️ 投票：這隊出任務嗎？｜第 1 輪
-  │ 
-  │ 任務 ⏳ 3 3 4 4　否決 0/5
-  │ 🌊 湖中女神：7 你
-  │ 
-  │ 👑 1 Lulu 提名：5 小美、6 阿福
-  │ 
-  │ 等 7 號　⏰ 12:01:30
-  │ [1 ✅ 贊成] [2 ❌ 反對]
-  │ [3 👁 身分] [4 📜 紀錄] [5 ⋯]
-boardless[1 小明]> :wait 45
-[1 小明] ✏️ #6: 🗳️ 投票：這隊出任務嗎？｜第 1 輪
+[1 小明] ✏️ #5: 🗳️ 投票：這隊出任務嗎？｜第 1 輪
   · [game] 1000 g1 system -> DefaultsApplied, VotesRevealed
   · [game] 1000 g1 seat:5 -> QuestCardPlayed
   · [game] 1000 g1 seat:6 -> QuestCardPlayed, QuestResolved, TeamBuilding
@@ -162,8 +147,8 @@ boardless[1 小明]> :wait 45
   · [game] 1000 g1 seat:5 -> VoteCast
   · [game] 1000 g1 seat:6 -> VoteCast
 (45 s later)
-[1 小明] 🗑 #6
-[1 小明] 📨 #7
+[1 小明] 🗑 #5
+[1 小明] 📨 #6
   │ 🗳️ 投票：這隊出任務嗎？｜第 2 輪
   │ 
   │ 任務 ✅ ⏳ 3 4 4　否決 0/5
@@ -180,20 +165,20 @@ boardless[1 小明]> # Round 2: the owner approves.
 boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:7 -> VoteCast, VotesRevealed
   💬 toast: ✅ 已投票
-[1 小明] ✏️ #7: ⚔️ 出任務中｜第 2 輪
+[1 小明] ✏️ #6: ⚔️ 出任務中｜第 2 輪
   · [game] 1000 g1 seat:2 -> QuestCardPlayed
   · [game] 1000 g1 seat:3 -> QuestCardPlayed
   · [game] 1000 g1 seat:6 -> QuestCardPlayed, QuestResolved, LadyStarted
-[1 小明] ✏️ #7: 🌊 湖中女神：查驗誰？｜第 2 輪
+[1 小明] ✏️ #6: 🌊 湖中女神：查驗誰？｜第 2 輪
 boardless[1 小明]> # After quest 2 the Lady is the owner's: examine seat 1, then confirm. The result is in the owner's 👁 alone, which
 boardless[1 小明]> # their next card points to; everyone's says who looked at whom.
 boardless[1 小明]> :tap 1
   · [game] 1000 g1 seat:7 -> LadyPicked
-[1 小明] ✏️ #7: 🌊 湖中女神：查驗誰？｜第 2 輪
+[1 小明] ✏️ #6: 🌊 湖中女神：查驗誰？｜第 2 輪
 boardless[1 小明]> :tap 確定查驗
   · [game] 1000 g1 seat:7 -> LadyExamined, TeamBuilding
   💬 toast: 🌊 已查驗
-[1 小明] ✏️ #7: 👑 3 Nova 選 3 人中｜第 3 輪
+[1 小明] ✏️ #6: 👑 3 Nova 選 3 人中｜第 3 輪
   · [game] 1000 g1 seat:3 -> DraftChanged
   · [game] 1000 g1 seat:3 -> TeamProposed
   · [game] 1000 g1 seat:1 -> VoteCast
@@ -202,12 +187,12 @@ boardless[1 小明]> :tap 確定查驗
   · [game] 1000 g1 seat:4 -> VoteCast
   · [game] 1000 g1 seat:5 -> VoteCast
   · [game] 1000 g1 seat:6 -> VoteCast
-[1 小明] ✏️ #7: 🗳️ 投票：這隊出任務嗎？｜第 3 輪
-[1 小明] ✏️ #7: 🗳️ 投票：這隊出任務嗎？｜第 3 輪
+[1 小明] ✏️ #6: 🗳️ 投票：這隊出任務嗎？｜第 3 輪
+[1 小明] ✏️ #6: 🗳️ 投票：這隊出任務嗎？｜第 3 輪
 boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:7 -> VoteCast, VotesRevealed
   💬 toast: ✅ 已投票
-[1 小明] ✏️ #7: ⚔️ 出任務中｜第 3 輪
+[1 小明] ✏️ #6: ⚔️ 出任務中｜第 3 輪
   · [game] 1000 g1 seat:1 -> QuestCardPlayed
   · [game] 1000 g1 seat:3 -> QuestCardPlayed
   · [game] 1000 g1 seat:5 -> QuestCardPlayed, QuestResolved, LadyStarted
@@ -221,12 +206,12 @@ boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:4 -> VoteCast
   · [game] 1000 g1 seat:5 -> VoteCast
   · [game] 1000 g1 seat:6 -> VoteCast
-[1 小明] ✏️ #7: 🗳️ 投票：這隊出任務嗎？｜第 4 輪
-[1 小明] ✏️ #7: 🗳️ 投票：這隊出任務嗎？｜第 4 輪
+[1 小明] ✏️ #6: 🗳️ 投票：這隊出任務嗎？｜第 4 輪
+[1 小明] ✏️ #6: 🗳️ 投票：這隊出任務嗎？｜第 4 輪
 boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:7 -> VoteCast, VotesRevealed
   💬 toast: ✅ 已投票
-[1 小明] ✏️ #7: ⚔️ 出任務中｜第 4 輪
+[1 小明] ✏️ #6: ⚔️ 出任務中｜第 4 輪
   · [game] 1000 g1 seat:1 -> QuestCardPlayed
   · [game] 1000 g1 seat:2 -> QuestCardPlayed
   · [game] 1000 g1 seat:4 -> QuestCardPlayed
@@ -241,16 +226,16 @@ boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:4 -> VoteCast
   · [game] 1000 g1 seat:5 -> VoteCast
   · [game] 1000 g1 seat:6 -> VoteCast
-[1 小明] ✏️ #7: 🗳️ 投票：這隊出任務嗎？｜第 5 輪
-[1 小明] ✏️ #7: 🗳️ 投票：這隊出任務嗎？｜第 5 輪
+[1 小明] ✏️ #6: 🗳️ 投票：這隊出任務嗎？｜第 5 輪
+[1 小明] ✏️ #6: 🗳️ 投票：這隊出任務嗎？｜第 5 輪
 boardless[1 小明]> :tap 贊成
   · [game] 1000 g1 seat:7 -> VoteCast, VotesRevealed
   💬 toast: ✅ 已投票
-[1 小明] ✏️ #7: ⚔️ 請出牌｜第 5 輪
+[1 小明] ✏️ #6: ⚔️ 請出牌｜第 5 輪
   · [game] 1000 g1 seat:3 -> QuestCardPlayed
   · [game] 1000 g1 seat:4 -> QuestCardPlayed
   · [game] 1000 g1 seat:5 -> QuestCardPlayed
-[1 小明] ✏️ #7: ⚔️ 請出牌｜第 5 輪
+[1 小明] ✏️ #6: ⚔️ 請出牌｜第 5 輪
 boardless[1 小明]> # Quest 5 decides, and the owner is on it: the end is printed in full (the review
 boardless[1 小明]> # tells every role, every Lady result and the highlights, the record marks the defaults).
 boardless[1 小明]> :edits on
@@ -259,17 +244,17 @@ boardless[1 小明]> :tap 成功
   · [game] 1000 g1 seat:7 -> QuestCardPlayed, QuestResolved, GameOver
   · [game] 1000 g1 over: three_fails
   💬 toast: 🃏 已出牌
-[1 小明] 🗑 #7
-[1 小明] 📨 #8
+[1 小明] 🗑 #6
+[1 小明] 📨 #7
   │ 😈 邪惡方獲勝！三個任務失敗。
   │ 
   │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
 boardless[1 小明]> # The result alone first (the outro): ▶️ 看復盤 brings the owner the review and the post-game card.
 boardless[1 小明]> :tap 看復盤
-[1 小明] ✏️ #8
+[1 小明] ✏️ #7
   │ 😈 邪惡方獲勝！三個任務失敗。
-[1 小明] 📨 #9 🔕
+[1 小明] 📨 #8 🔕
   │ 📜 復盤｜阿瓦隆 1000
   │ 😈 邪惡方獲勝！三個任務失敗。
   │ 
@@ -290,7 +275,7 @@ boardless[1 小明]> :tap 看復盤
   │ [2 ▶️ 繼續]
 boardless[1 小明]> # The review comes with its own ▶️: the post-game card waits for it.
 boardless[1 小明]> :tap 繼續
-[1 小明] ✏️ #9
+[1 小明] ✏️ #8
   │ 📜 復盤｜阿瓦隆 1000
   │ 😈 邪惡方獲勝！三個任務失敗。
   │ 
@@ -306,7 +291,7 @@ boardless[1 小明]> :tap 繼續
   │ 誰出了失敗，永遠不會公開。
   │ 📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」
   │ [1 📜 本局紀錄]
-[1 小明] 📨 #10 🔕
+[1 小明] 📨 #9 🔕
   │ 🏰 阿瓦隆｜桌號 1000
   │ 線上・7 人（5–10）
   │ 

@@ -26,7 +26,7 @@
 /dev fake 8
 :edits off
 :tap 開始
-:tap 看好了
+:tap 準備好了
 :wait 20
 # Night 1: the seer checks 12 — a werewolf, in 👁 — and Amy, the guard, protects the knight.
 :tap 身分

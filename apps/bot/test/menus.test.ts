@@ -100,11 +100,17 @@ function misfits(name: string, m: UiMessage): string[] {
 }
 
 /** A full table of `game`: people in person, one person and AI players online. */
-async function full(game: GameDef, lang: Lang, mode: Mode): Promise<{w: World; all: Person[]}> {
+async function full(
+  game: GameDef,
+  lang: Lang,
+  mode: Mode,
+  intro = 0,
+): Promise<{w: World; all: Person[]}> {
   const {max} = game.module.players;
   const w = world({
     codes: ['4821'],
     games: GAMES,
+    intro,
     ai: new AiStub(),
     wordLlm: mockLlm(() => hanging()).llm,
     // Room for a full table of AI players. The host isn't the owner, whose 🧪 is measured below.
@@ -266,6 +272,26 @@ describe('a stepper', () => {
         ['➖', '➕'],
       ]);
     }
+  });
+});
+
+describe.each(langs)('a new game’s first page (20261225’s 03 §7), %s', (lang) => {
+  const tables = GAMES.flatMap((g) =>
+    (['online', 'in_person'] as const).map((mode) => [g.module.id, mode, g] as const),
+  );
+  it.each(tables)('fits the screen at a full table: %s, %s', async (_, mode, game) => {
+    const {w, all} = await full(game, lang, mode, 20_000);
+    await w.say(all[0]!, '/go');
+    for (const p of all) {
+      const {message} = w.transport.last(p.id)!;
+      expect(message.text).toMatch(/^🎲 (開始了！|Here we go!)/);
+      expect(misfits(p.name, message)).toEqual([]);
+    }
+    // Online the table is one person's: everybody else is an AI player, and the page says which seats.
+    const ais = /🤖 ([^\n]+?) (?:號是 AI|are AI players)$/m.exec(w.last(all[0]!))?.[1];
+    expect(ais?.split(/、|, /) ?? []).toHaveLength(
+      mode === 'online' ? game.module.players.max - 1 : 0,
+    );
   });
 });
 

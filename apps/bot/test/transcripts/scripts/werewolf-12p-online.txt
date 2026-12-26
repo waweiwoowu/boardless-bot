@@ -19,8 +19,8 @@
 :edits off
 :auto on
 :tap 開始
-# The owner's role card alone first; the others' cards come at 20 s.
-:tap 看好了
+# The owner is past the first page; the others have the game at 20 s.
+:tap 準備好了
 :wait 20
 # 👁: the pack picked 10 and waits for the owner (no ✓ yet).
 :tap 身分

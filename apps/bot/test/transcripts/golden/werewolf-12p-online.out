@@ -417,189 +417,117 @@ boardless[1 小明]> :auto on
 auto on: everyone but you plays their turns
 boardless[1 小明]> :tap 開始
   · [game] 1000 g1 started: werewolf, 12 players
-[4 Amy] ✏️ #4: 🎲 The game is on! Read your role card first.
-[3 小王] ✏️ #3: 🎲 遊戲開始！先看你的身分卡。
-[2 阿華] ✏️ #2: 🎲 遊戲開始！先看你的身分卡。
-[1 小明] ✏️ #1: 🎲 遊戲開始！先看你的身分卡。
-[4 Amy] unpinned #4
-[3 小王] unpinned #3
-[2 阿華] unpinned #2
-[1 小明] unpinned #1
-[4 Amy] 📨 #6 🔕 🔒
-  │ 🎭 Your role: press "👁 Show my role" below
-  │ (A small window pops up and closes on OK: nothing stays on the screen.)
+[4 Amy] 🗑 #4
+[3 小王] 🗑 #3
+[2 阿華] 🗑 #2
+[1 小明] 🗑 #1
+[4 Amy] 📨 #6 🔕
+  │ 💬 On your turn, everyone reads you
+  │ 🐺 At night, only the wolves read a wolf
+[3 小王] 📨 #7 🔕
+  │ 💬 輪到你發言時打字，大家都看得到
+  │ 🐺 夜裡狼人打字，只有狼隊友看得到
+[2 阿華] 📨 #8 🔕
+  │ 💬 輪到你發言時打字，大家都看得到
+  │ 🐺 夜裡狼人打字，只有狼隊友看得到
+[1 小明] 📨 #9 🔕
+  │ 💬 輪到你發言時打字，大家都看得到
+  │ 🐺 夜裡狼人打字，只有狼隊友看得到
+[4 Amy] 📨 #10 🔕
+  │ 🎲 Here we go! Your role first
+  │ Tap 👁 to see it, OK to put it away.
   │ 
-  │ Roles in this game: Seer, Witch, Hunter, Idiot, 4 Villagers | 4 Werewolves
-  │ To win: sides (the wolves win once every god or every villager is dead)
-  │ Only you can see it; /role sends this card again.
+  │ Seer, Witch, Hunter, Idiot, 4 Villagers | 4 Werewolves
+  │ [1 👁 Show my role] [2 🖼 Picture]
+  │ [3 ▶️ Ready]
+[3 小王] 📨 #11 🔕
+  │ 🎲 開始了！先看你的身分
+  │ 按 👁 看，按 OK 就收起來。
   │ 
-  │ Press "▶️ Got it, go on" when you are ready; it goes on by itself in 20 s.
-  │ [1 👁 Show my role] [2 🖼 Role picture]
-  │ [3 ▶️ Got it, go on]
-[3 小王] 📨 #7 🔕 🔒
-  │ 🎭 你的身分：按下面的「👁 看身分」
-  │ （會跳出一個小視窗，按確定就關掉，畫面上不會留下）
+  │ 預言家、女巫、獵人、白痴、平民×4｜狼人×4
+  │ [1 👁 看身分] [2 🖼 看圖]
+  │ [3 ▶️ 準備好了]
+[2 阿華] 📨 #12 🔕
+  │ 🎲 開始了！先看你的身分
+  │ 按 👁 看，按 OK 就收起來。
   │ 
-  │ 本局角色：預言家、女巫、獵人、白痴、平民×4｜狼人×4
-  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
-  │ 只有你能看；/role 可以再傳一次這張卡。
+  │ 預言家、女巫、獵人、白痴、平民×4｜狼人×4
+  │ [1 👁 看身分] [2 🖼 看圖]
+  │ [3 ▶️ 準備好了]
+[1 小明] 📨 #13 🔕
+  │ 🎲 開始了！先看你的身分
+  │ 按 👁 看，按 OK 就收起來。
   │ 
-  │ 看好了就按「▶️ 看好了，繼續」；20 秒後也會自動繼續。
-  │ [1 👁 看身分] [2 🖼 角色圖]
-  │ [3 ▶️ 看好了，繼續]
-[2 阿華] 📨 #8 🔕 🔒
-  │ 🎭 你的身分：按下面的「👁 看身分」
-  │ （會跳出一個小視窗，按確定就關掉，畫面上不會留下）
-  │ 
-  │ 本局角色：預言家、女巫、獵人、白痴、平民×4｜狼人×4
-  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
-  │ 只有你能看；/role 可以再傳一次這張卡。
-  │ 
-  │ 看好了就按「▶️ 看好了，繼續」；20 秒後也會自動繼續。
-  │ [1 👁 看身分] [2 🖼 角色圖]
-  │ [3 ▶️ 看好了，繼續]
-[1 小明] 📨 #9 🔕 🔒
-  │ 🎭 你的身分：按下面的「👁 看身分」
-  │ （會跳出一個小視窗，按確定就關掉，畫面上不會留下）
-  │ 
-  │ 本局角色：預言家、女巫、獵人、白痴、平民×4｜狼人×4
-  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
-  │ 只有你能看；/role 可以再傳一次這張卡。
-  │ 
-  │ 看好了就按「▶️ 看好了，繼續」；20 秒後也會自動繼續。
-  │ [1 👁 看身分] [2 🖼 角色圖]
-  │ [3 ▶️ 看好了，繼續]
+  │ 預言家、女巫、獵人、白痴、平民×4｜狼人×4
+  │ [1 👁 看身分] [2 🖼 看圖]
+  │ [3 ▶️ 準備好了]
   · [game] 1000 g1 seat:1 -> NightMove
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:1 -> NightMove
   · [game] 1000 g1 seat:9 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
-boardless[1 小明]> # The owner's role card alone first; the others' cards come at 20 s.
-boardless[1 小明]> :tap 看好了
-[1 小明] ✏️ #9: 🎭 你的身分：按下面的「👁 看身分」
-[1 小明] 📨 #10 🔕
-  │ 💬 輪到你發言時打字，大家都看得到
-  │ 🐺 夜裡狼人打字，只有狼隊友看得到
-[1 小明] 📨 #11
-  │ 🌙 第 1 夜
-  │ 
-  │ 🐺 狼人還在選…
-  │ 
-  │ 👉 選一個人，再按 ✅（看 👁）
-  │ ⏰ 12:01:20
-  │ [1 1 Kiki] [2 2 Momo]
-  │ [3 3 Lulu] [4 4 Pixel]
-  │ [5 5 Nova] [6 6 大雄]
-  │ [7 7 小美] [8 8 阿福]
-  │ [9 9 Amy] [10 10 小王]
-  │ [11 11 阿華] [12 12 你]
-  │ [13 🙅 不選] [14 ✅ 確定]
-  │ [15 👁 身分] [16 📜 紀錄] [17 ⋯]
+boardless[1 小明]> # The owner is past the first page; the others have the game at 20 s.
+boardless[1 小明]> :tap 準備好了
+[1 小明] ✏️ #13: 🌙 第 1 夜
 boardless[1 小明]> :wait 20
-[4 Amy] ✏️ #6: 🎭 Your role: press "👁 Show my role" below
+[4 Amy] ✏️ #10: 🌙 Night 1
 (20 s later)
-[3 小王] ✏️ #7: 🎭 你的身分：按下面的「👁 看身分」
-[2 阿華] ✏️ #8: 🎭 你的身分：按下面的「👁 看身分」
-[4 Amy] 📨 #12 🔕
-  │ 💬 On your turn, everyone reads you
-  │ 🐺 At night, only the wolves read a wolf
-[3 小王] 📨 #13 🔕
-  │ 💬 輪到你發言時打字，大家都看得到
-  │ 🐺 夜裡狼人打字，只有狼隊友看得到
-[2 阿華] 📨 #14 🔕
-  │ 💬 輪到你發言時打字，大家都看得到
-  │ 🐺 夜裡狼人打字，只有狼隊友看得到
-[4 Amy] 📨 #15
-  │ 🌙 Night 1
-  │ 
-  │ 🐺 The wolves are choosing…
-  │ 
-  │ 👉 Pick a player, then ✅ (see 👁)
-  │ ⏰ 12:01:20
-  │ [1 1 Kiki] [2 2 Momo]
-  │ [3 3 Lulu] [4 4 Pixel]
-  │ [5 5 Nova] [6 6 大雄]
-  │ [7 7 小美] [8 8 阿福]
-  │ [9 9 you] [10 ✓ 10 小王]
-  │ [11 11 阿華] [12 12 小明]
-  │ [13 🙅 Nobody] [14 ✅ Confirm]
-  │ [15 👁 Role] [16 📜 Record] [17 ⋯]
-[3 小王] 📨 #16 🔕
-  │ 🌙 第 1 夜
-  │ 
-  │ 🐺 狼人還在選…
-  │ 
-  │ 等天亮…
-  │ [1 👁 身分] [2 📜 紀錄] [3 ⋯]
-[2 阿華] 📨 #17
-  │ 🌙 第 1 夜
-  │ 
-  │ 🐺 狼人還在選…
-  │ 
-  │ 👉 選一個人，再按 ✅（看 👁）
-  │ ⏰ 12:01:20
-  │ [1 1 Kiki] [2 2 Momo]
-  │ [3 3 Lulu] [4 4 Pixel]
-  │ [5 5 Nova] [6 6 大雄]
-  │ [7 7 小美] [8 8 阿福]
-  │ [9 9 Amy] [10 ✓ 10 小王]
-  │ [11 11 你] [12 12 小明]
-  │ [13 🙅 不選] [14 ✅ 確定]
-  │ [15 👁 身分] [16 📜 紀錄] [17 ⋯]
+[3 小王] ✏️ #11: 🌙 第 1 夜
+[2 阿華] ✏️ #12: 🌙 第 1 夜
 boardless[1 小明]> # 👁: the pack picked 10 and waits for the owner (no ✓ yet).
 boardless[1 小明]> :tap 身分
   💬 popup: 你是狼人（狼人陣營）｜狼隊友：7、9、11 號｜今晚：7→10 號、9→10 號、11→10 號、12→未選｜點座號＝刀人（🙅＝空刀），再按 ✅；狼人都確定才算數，最後確定的不能平票
 boardless[1 小明]> # Online the pack talks among itself at night (🐺); nobody else hears it, and the lines are gone at dawn.
 boardless[1 小明]> 好，跟大家刀 10 號
 [1 小明] 🗑 好，跟大家刀 10 號
-[4 Amy] ✏️ #12: 💬 On your turn, everyone reads you
-[2 阿華] ✏️ #14: 💬 輪到你發言時打字，大家都看得到
-[1 小明] ✏️ #10: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
 boardless[1 小明]> :tap 10 小王
   · [game] 1000 g1 seat:12 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #11: 🌙 第 1 夜
+[1 小明] ✏️ #13: 🌙 第 1 夜
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:9 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
-[4 Amy] ✏️ #15: 🌙 Night 1
-[2 阿華] ✏️ #17: 🌙 第 1 夜
+[4 Amy] ✏️ #10: 🌙 Night 1
+[2 阿華] ✏️ #12: 🌙 第 1 夜
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:12 -> NightMove
   💬 toast: ✅ 已確定
-[3 小王] ✏️ #16: 🌙 第 1 夜
-[1 小明] ✏️ #11: 🌙 第 1 夜
-[4 Amy] ✏️ #15: 🌙 Night 1
-[2 阿華] ✏️ #17: 🌙 第 1 夜
+[3 小王] ✏️ #11: 🌙 第 1 夜
+[1 小明] ✏️ #13: 🌙 第 1 夜
+[4 Amy] ✏️ #10: 🌙 Night 1
+[2 阿華] ✏️ #12: 🌙 第 1 夜
   · [game] 1000 g1 seat:10 -> NightMove
-[3 小王] ✏️ #16: 🌙 第 1 夜
+[3 小王] ✏️ #11: 🌙 第 1 夜
   · [game] 1000 g1 seat:10 -> NightMove
-[3 小王] ✏️ #16: 🌙 第 1 夜
+[3 小王] ✏️ #11: 🌙 第 1 夜
   · [game] 1000 g1 system -> DawnBroke, SpeechesBegan
-[1 小明] ✏️ #11: 🗣️ 輪到你發言｜第 1 天
-[4 Amy] ✏️ #12: 💬 On your turn, everyone reads you
-[3 小王] ✏️ #16: 🗣️ 12 小明 發言中｜第 1 天
-[2 阿華] ✏️ #14: 💬 輪到你發言時打字，大家都看得到
-[1 小明] ✏️ #10: 💬 輪到你發言時打字，大家都看得到
-[4 Amy] ✏️ #15: 🗣️ 12 小明 speaks｜Day 1
-[2 阿華] ✏️ #17: 🗣️ 12 小明 發言中｜第 1 天
+[1 小明] ✏️ #13: 🗣️ 輪到你發言｜第 1 天
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[3 小王] ✏️ #11: 🗣️ 12 小明 發言中｜第 1 天
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #10: 🗣️ 12 小明 speaks｜Day 1
+[2 阿華] ✏️ #12: 🗣️ 12 小明 發言中｜第 1 天
 boardless[1 小明]> # The witch saves herself (night 1 allows it): a quiet night, so the speeches start at random — here at the owner.
 boardless[1 小明]> # What the speaker types is a line of everyone's talk (a second after the last one: one a second).
 boardless[1 小明]> :wait 1
 (1 s later)
 boardless[1 小明]> 我昨晚什麼都沒看到，先聽大家說
 [1 小明] 🗑 我昨晚什麼都沒看到，先聽大家說
-[4 Amy] ✏️ #12: 💬 On your turn, everyone reads you
-[3 小王] ✏️ #13: 💬 輪到你發言時打字，大家都看得到
-[2 阿華] ✏️ #14: 💬 輪到你發言時打字，大家都看得到
-[1 小明] ✏️ #10: 💬 輪到你發言時打字，大家都看得到
+[4 Amy] ✏️ #6: 💬 On your turn, everyone reads you
+[3 小王] ✏️ #7: 💬 輪到你發言時打字，大家都看得到
+[2 阿華] ✏️ #8: 💬 輪到你發言時打字，大家都看得到
+[1 小明] ✏️ #9: 💬 輪到你發言時打字，大家都看得到
 boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:12 -> SpeechEnded
   💬 toast: ✅ 發言結束
-[1 小明] ✏️ #11: 🗣️ 1 Kiki 發言中｜第 1 天
-[4 Amy] ✏️ #15: 🗣️ 1 Kiki speaks｜Day 1
-[3 小王] ✏️ #16: 🗣️ 1 Kiki 發言中｜第 1 天
-[2 阿華] ✏️ #17: 🗣️ 1 Kiki 發言中｜第 1 天
+[1 小明] ✏️ #13: 🗣️ 1 Kiki 發言中｜第 1 天
+[4 Amy] ✏️ #10: 🗣️ 1 Kiki speaks｜Day 1
+[3 小王] ✏️ #11: 🗣️ 1 Kiki 發言中｜第 1 天
+[2 阿華] ✏️ #12: 🗣️ 1 Kiki 發言中｜第 1 天
   · [game] 1000 g1 seat:1 -> SpeechEnded
   · [game] 1000 g1 seat:2 -> SpeechEnded
   · [game] 1000 g1 seat:3 -> SpeechEnded
@@ -609,21 +537,21 @@ boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:7 -> SpeechEnded
   · [game] 1000 g1 seat:8 -> SpeechEnded
   · [game] 1000 g1 seat:9 -> SpeechEnded
-[4 Amy] ✏️ #15: 🗣️ Your turn to speak｜Day 1
-[3 小王] ✏️ #16: 🗣️ 輪到你發言｜第 1 天
-[2 阿華] ✏️ #17: 🗣️ 10 小王 發言中｜第 1 天
-[1 小明] ✏️ #11: 🗣️ 10 小王 發言中｜第 1 天
-[4 Amy] ✏️ #15: 🗣️ 10 小王 speaks｜Day 1
+[4 Amy] ✏️ #10: 🗣️ Your turn to speak｜Day 1
+[3 小王] ✏️ #11: 🗣️ 輪到你發言｜第 1 天
+[2 阿華] ✏️ #12: 🗣️ 10 小王 發言中｜第 1 天
+[1 小明] ✏️ #13: 🗣️ 10 小王 發言中｜第 1 天
+[4 Amy] ✏️ #10: 🗣️ 10 小王 speaks｜Day 1
   · [game] 1000 g1 seat:10 -> SpeechEnded
-[3 小王] ✏️ #16: 🗣️ 11 阿華 發言中｜第 1 天
-[2 阿華] ✏️ #17: 🗣️ 輪到你發言｜第 1 天
-[4 Amy] ✏️ #15: 🗣️ 11 阿華 speaks｜Day 1
-[1 小明] ✏️ #11: 🗣️ 11 阿華 發言中｜第 1 天
+[3 小王] ✏️ #11: 🗣️ 11 阿華 發言中｜第 1 天
+[2 阿華] ✏️ #12: 🗣️ 輪到你發言｜第 1 天
+[4 Amy] ✏️ #10: 🗣️ 11 阿華 speaks｜Day 1
+[1 小明] ✏️ #13: 🗣️ 11 阿華 發言中｜第 1 天
   · [game] 1000 g1 seat:11 -> SpeechEnded, VoteBegan
-[4 Amy] ✏️ #15: 🗳️ Vote: exile whom?｜Day 1
-[3 小王] ✏️ #16: 🗳️ 投票：放逐誰？｜第 1 天
-[2 阿華] ✏️ #17: 🗳️ 投票：放逐誰？｜第 1 天
-[1 小明] ✏️ #11: 🗳️ 投票：放逐誰？｜第 1 天
+[4 Amy] ✏️ #10: 🗳️ Vote: exile whom?｜Day 1
+[3 小王] ✏️ #11: 🗳️ 投票：放逐誰？｜第 1 天
+[2 阿華] ✏️ #12: 🗳️ 投票：放逐誰？｜第 1 天
+[1 小明] ✏️ #13: 🗳️ 投票：放逐誰？｜第 1 天
   · [game] 1000 g1 seat:1 -> VoteCast
   · [game] 1000 g1 seat:2 -> VoteCast
   · [game] 1000 g1 seat:3 -> VoteCast
@@ -643,36 +571,36 @@ boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:9 -> VoteCast
   · [game] 1000 g1 seat:10 -> VoteCast
   · [game] 1000 g1 seat:11 -> VoteCast
-[4 Amy] ✏️ #15: 🗳️ Vote: exile whom?｜Day 1
-[3 小王] ✏️ #16: 🗳️ 投票：放逐誰？｜第 1 天
-[2 阿華] ✏️ #17: 🗳️ 投票：放逐誰？｜第 1 天
-[1 小明] ✏️ #11: 🗳️ 投票：放逐誰？｜第 1 天
+[4 Amy] ✏️ #10: 🗳️ Vote: exile whom?｜Day 1
+[3 小王] ✏️ #11: 🗳️ 投票：放逐誰？｜第 1 天
+[2 阿華] ✏️ #12: 🗳️ 投票：放逐誰？｜第 1 天
+[1 小明] ✏️ #13: 🗳️ 投票：放逐誰？｜第 1 天
   · [game] 1000 g1 seat:9 -> VoteConfirmed
   · [game] 1000 g1 seat:10 -> VoteConfirmed
   · [game] 1000 g1 seat:11 -> VoteConfirmed
-[4 Amy] ✏️ #15: 🗳️ The exile vote｜Day 1
-[3 小王] ✏️ #16: 🗳️ 放逐投票中｜第 1 天
-[2 阿華] ✏️ #17: 🗳️ 放逐投票中｜第 1 天
-[1 小明] ✏️ #11: 🗳️ 投票：放逐誰？｜第 1 天
-[4 Amy] ✏️ #15: 🗳️ The exile vote｜Day 1
-[3 小王] ✏️ #16: 🗳️ 放逐投票中｜第 1 天
+[4 Amy] ✏️ #10: 🗳️ The exile vote｜Day 1
+[3 小王] ✏️ #11: 🗳️ 放逐投票中｜第 1 天
+[2 阿華] ✏️ #12: 🗳️ 放逐投票中｜第 1 天
+[1 小明] ✏️ #13: 🗳️ 投票：放逐誰？｜第 1 天
+[4 Amy] ✏️ #10: 🗳️ The exile vote｜Day 1
+[3 小王] ✏️ #11: 🗳️ 放逐投票中｜第 1 天
 boardless[1 小明]> # The others vote at once; the owner picks 3 and lets the vote run without ✅: halfway the card comes again, and at
 boardless[1 小明]> # the deadline the pick counts — the card says so ("沒按 ✅"; /table shows it in full). 3 and 9 tie: a PK,
 boardless[1 小明]> # and the owner's ✅ in it, the last, reveals it.
 boardless[1 小明]> :tap 3 Lulu
   · [game] 1000 g1 seat:12 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #11: 🗳️ 投票：放逐誰？｜第 1 天
+[1 小明] ✏️ #13: 🗳️ 投票：放逐誰？｜第 1 天
 boardless[1 小明]> :wait 45
-[1 小明] 🗑 #11
+[1 小明] 🗑 #13
   · [game] 1000 g1 reminded 1 (vote)
   · [game] 1000 g1 system -> DefaultsApplied, VotesRevealed, SpeechesBegan
-[4 Amy] ✏️ #15: ⚖️ 3 Lulu speaks｜Day 1
+[4 Amy] ✏️ #10: ⚖️ 3 Lulu speaks｜Day 1
   · [game] 1000 g1 seat:3 -> SpeechEnded
 (45 s later)
-[3 小王] ✏️ #16: ⚖️ 3 Lulu 發言中｜第 1 天
-[2 阿華] ✏️ #17: ⚖️ 3 Lulu 發言中｜第 1 天
-[1 小明] 📨 #18
+[3 小王] ✏️ #11: ⚖️ 3 Lulu 發言中｜第 1 天
+[2 阿華] ✏️ #12: ⚖️ 3 Lulu 發言中｜第 1 天
+[1 小明] 📨 #14
   │ 🗳️ 投票：放逐誰？｜第 1 天
   │ 
   │ 活著 12/12
@@ -687,10 +615,10 @@ boardless[1 小明]> :wait 45
   │ [11 11 阿華] [12 12 你]
   │ [13 🙅 棄票] [14 ✅ 確定]
   │ [15 👁 身分] [16 📜 紀錄] [17 ⋯]
-[4 Amy] 🗑 #15
-[3 小王] ✏️ #16: ⚖️ 9 Amy 發言中｜第 1 天
-[2 阿華] ✏️ #17: ⚖️ 9 Amy 發言中｜第 1 天
-[4 Amy] 📨 #19
+[4 Amy] 🗑 #10
+[3 小王] ✏️ #11: ⚖️ 9 Amy 發言中｜第 1 天
+[2 阿華] ✏️ #12: ⚖️ 9 Amy 發言中｜第 1 天
+[4 Amy] 📨 #15
   │ ⚖️ Your PK speech｜Day 1
   │ 
   │ Alive 12/12
@@ -705,13 +633,13 @@ boardless[1 小明]> :wait 45
   │ ⏰ 12:02:36
   │ [1 ⏭️ Done]
   │ [2 👁 Role] [3 📜 Record] [4 ⋯]
-[1 小明] ✏️ #18: ⚖️ 9 Amy 發言中｜第 1 天
+[1 小明] ✏️ #14: ⚖️ 9 Amy 發言中｜第 1 天
   · [game] 1000 g1 seat:9 -> SpeechEnded, VoteBegan
-[4 Amy] ✏️ #19: ⚖️ The PK vote｜Day 1
-[3 小王] 🗑 #16
-[2 阿華] 🗑 #17
-[1 小明] 🗑 #18
-[3 小王] 📨 #20
+[4 Amy] ✏️ #15: ⚖️ The PK vote｜Day 1
+[3 小王] 🗑 #11
+[2 阿華] 🗑 #12
+[1 小明] 🗑 #14
+[3 小王] 📨 #16
   │ ⚖️ PK 投票：放逐誰？｜第 1 天
   │ 
   │ 活著 12/12
@@ -725,7 +653,7 @@ boardless[1 小明]> :wait 45
   │ [1 3 Lulu] [2 9 Amy]
   │ [3 🙅 棄票] [4 ✅ 確定]
   │ [5 👁 身分] [6 📜 紀錄] [7 ⋯]
-[2 阿華] 📨 #21
+[2 阿華] 📨 #17
   │ ⚖️ PK 投票：放逐誰？｜第 1 天
   │ 
   │ 活著 12/12
@@ -739,7 +667,7 @@ boardless[1 小明]> :wait 45
   │ [1 3 Lulu] [2 9 Amy]
   │ [3 🙅 棄票] [4 ✅ 確定]
   │ [5 👁 身分] [6 📜 紀錄] [7 ⋯]
-[1 小明] 📨 #22
+[1 小明] 📨 #18
   │ ⚖️ PK 投票：放逐誰？｜第 1 天
   │ 
   │ 活著 12/12
@@ -769,21 +697,21 @@ boardless[1 小明]> :wait 45
   · [game] 1000 g1 seat:8 -> VoteConfirmed
   · [game] 1000 g1 seat:10 -> VoteCast
   · [game] 1000 g1 seat:11 -> VoteCast
-[3 小王] ✏️ #20: ⚖️ PK 投票：放逐誰？｜第 1 天
-[2 阿華] ✏️ #21: ⚖️ PK 投票：放逐誰？｜第 1 天
-[4 Amy] ✏️ #19: ⚖️ The PK vote｜Day 1
-[1 小明] ✏️ #22: ⚖️ PK 投票：放逐誰？｜第 1 天
+[3 小王] ✏️ #16: ⚖️ PK 投票：放逐誰？｜第 1 天
+[2 阿華] ✏️ #17: ⚖️ PK 投票：放逐誰？｜第 1 天
+[4 Amy] ✏️ #15: ⚖️ The PK vote｜Day 1
+[1 小明] ✏️ #18: ⚖️ PK 投票：放逐誰？｜第 1 天
   · [game] 1000 g1 seat:10 -> VoteConfirmed
   · [game] 1000 g1 seat:11 -> VoteConfirmed
-[3 小王] ✏️ #20: ⚖️ PK 投票中｜第 1 天
-[2 阿華] ✏️ #21: ⚖️ PK 投票中｜第 1 天
-[4 Amy] ✏️ #19: ⚖️ The PK vote｜Day 1
-[1 小明] ✏️ #22: ⚖️ PK 投票：放逐誰？｜第 1 天
-[3 小王] ✏️ #20: ⚖️ PK 投票中｜第 1 天
+[3 小王] ✏️ #16: ⚖️ PK 投票中｜第 1 天
+[2 阿華] ✏️ #17: ⚖️ PK 投票中｜第 1 天
+[4 Amy] ✏️ #15: ⚖️ The PK vote｜Day 1
+[1 小明] ✏️ #18: ⚖️ PK 投票：放逐誰？｜第 1 天
+[3 小王] ✏️ #16: ⚖️ PK 投票中｜第 1 天
 boardless[1 小明]> /table
 [1 小明] 🗑 /table
-[1 小明] 🗑 #22
-[1 小明] 📨 #23 🔕
+[1 小明] 🗑 #18
+[1 小明] 📨 #19 🔕
   │ ⚖️ PK 投票：放逐誰？｜第 1 天
   │ 
   │ 活著 12/12
@@ -800,25 +728,25 @@ boardless[1 小明]> /table
 boardless[1 小明]> :tap 3 Lulu
   · [game] 1000 g1 seat:12 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #23: ⚖️ PK 投票：放逐誰？｜第 1 天
+[1 小明] ✏️ #19: ⚖️ PK 投票：放逐誰？｜第 1 天
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:12 -> VoteConfirmed, VotesRevealed, Exiled, StepBegan
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #23: 💀 3 Lulu 說遺言｜第 1 天
-[4 Amy] ✏️ #19: 💀 3 Lulu: last words｜Day 1
-[3 小王] ✏️ #20: 💀 3 Lulu 說遺言｜第 1 天
-[2 阿華] ✏️ #21: 💀 3 Lulu 說遺言｜第 1 天
+[1 小明] ✏️ #19: 💀 3 Lulu 說遺言｜第 1 天
+[4 Amy] ✏️ #15: 💀 3 Lulu: last words｜Day 1
+[3 小王] ✏️ #16: 💀 3 Lulu 說遺言｜第 1 天
+[2 阿華] ✏️ #17: 💀 3 Lulu 說遺言｜第 1 天
   · [game] 1000 g1 seat:3 -> StepPassed, NightFell
   · [game] 1000 g1 seat:1 -> NightMove
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:1 -> NightMove
   · [game] 1000 g1 seat:9 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
-[4 Amy] 🗑 #19
-[2 阿華] 🗑 #21
-[1 小明] ✏️ #23: 🌙 第 2 夜
-[3 小王] ✏️ #20: 🌙 第 2 夜
-[4 Amy] 📨 #24
+[4 Amy] 🗑 #15
+[2 阿華] 🗑 #17
+[1 小明] ✏️ #19: 🌙 第 2 夜
+[3 小王] ✏️ #16: 🌙 第 2 夜
+[4 Amy] 📨 #20
   │ 🌙 Night 2
   │ Alive 11/12　💀 3
   │ 🗳️ 3 Lulu, 9 you tied: a PK
@@ -836,7 +764,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ [11 12 小明]
   │ [12 🙅 Nobody] [13 ✅ Confirm]
   │ [14 👁 Role] [15 📜 Record] [16 ⋯]
-[2 阿華] 📨 #25
+[2 阿華] 📨 #21
   │ 🌙 第 2 夜
   │ 活著 11/12　💀 3
   │ 🗳️ 3 Lulu、9 Amy 平票，進 PK
@@ -854,35 +782,35 @@ boardless[1 小明]> :tap ✅ 確定
   │ [11 12 小明]
   │ [12 🙅 不選] [13 ✅ 確定]
   │ [14 👁 身分] [15 📜 紀錄] [16 ⋯]
-[4 Amy] ✏️ #24: 🌙 Night 2
-[2 阿華] ✏️ #25: 🌙 第 2 夜
+[4 Amy] ✏️ #20: 🌙 Night 2
+[2 阿華] ✏️ #21: 🌙 第 2 夜
 boardless[1 小明]> # Night 2: the owner picks 8, and the rest of the pack follows and confirms (✓ in 👁); the owner's ✅ decides. The
 boardless[1 小明]> # witch is asked when the wolves have decided; her antidote is gone (night 1), so she is asked about the poison
 boardless[1 小明]> # alone — and poisons the seer.
 boardless[1 小明]> :tap 8 阿福
   · [game] 1000 g1 seat:12 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #23: 🌙 第 2 夜
+[1 小明] ✏️ #19: 🌙 第 2 夜
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:9 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
-[4 Amy] ✏️ #24: 🌙 Night 2
-[2 阿華] ✏️ #25: 🌙 第 2 夜
+[4 Amy] ✏️ #20: 🌙 Night 2
+[2 阿華] ✏️ #21: 🌙 第 2 夜
   · [game] 1000 g1 seat:9 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
-[4 Amy] ✏️ #24: 🌙 Night 2
-[2 阿華] ✏️ #25: 🌙 第 2 夜
+[4 Amy] ✏️ #20: 🌙 Night 2
+[2 阿華] ✏️ #21: 🌙 第 2 夜
 boardless[1 小明]> :tap 身分
   💬 popup: 你是狼人（狼人陣營）｜狼隊友：7、9、11 號｜今晚：7→8 號✓、9→8 號✓、11→8 號✓、12→8 號｜點座號＝刀人（🙅＝空刀），再按 ✅；狼人都確定才算數，最後確定的不能平票
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:12 -> NightMove
   💬 toast: ✅ 已確定
-[3 小王] 🗑 #20
-[1 小明] ✏️ #23: 🌙 第 2 夜
-[4 Amy] ✏️ #24: 🌙 Night 2
-[2 阿華] ✏️ #25: 🌙 第 2 夜
-[3 小王] 📨 #26
+[3 小王] 🗑 #16
+[1 小明] ✏️ #19: 🌙 第 2 夜
+[4 Amy] ✏️ #20: 🌙 Night 2
+[2 阿華] ✏️ #21: 🌙 第 2 夜
+[3 小王] 📨 #22
   │ 🌙 第 2 夜
   │ 活著 11/12　💀 3
   │ 🗳️ 3 Lulu、9 Amy 平票，進 PK
@@ -901,9 +829,9 @@ boardless[1 小明]> :tap ✅ 確定
   │ [12 🙅 不選] [13 ✅ 確定]
   │ [14 👁 身分] [15 📜 紀錄] [16 ⋯]
   · [game] 1000 g1 seat:10 -> NightMove
-[3 小王] ✏️ #26: 🌙 第 2 夜
+[3 小王] ✏️ #22: 🌙 第 2 夜
   · [game] 1000 g1 seat:10 -> NightMove
-[3 小王] ✏️ #26: 🌙 第 2 夜
+[3 小王] ✏️ #22: 🌙 第 2 夜
   · [game] 1000 g1 system -> DawnBroke, StepBegan
   · [game] 1000 g1 seat:1 -> StepPassed, StepBegan
   · [game] 1000 g1 seat:8 -> StepPassed, SpeechesBegan
@@ -913,11 +841,11 @@ boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:6 -> SpeechEnded
   · [game] 1000 g1 seat:7 -> SpeechEnded
   · [game] 1000 g1 seat:9 -> SpeechEnded
-[4 Amy] 🗑 #24
-[3 小王] 🗑 #26
-[2 阿華] ✏️ #25: 🗣️ 10 小王 發言中｜第 2 天
-[1 小明] ✏️ #23: 🗣️ 10 小王 發言中｜第 2 天
-[4 Amy] 📨 #27
+[4 Amy] 🗑 #20
+[3 小王] 🗑 #22
+[2 阿華] ✏️ #21: 🗣️ 10 小王 發言中｜第 2 天
+[1 小明] ✏️ #19: 🗣️ 10 小王 發言中｜第 2 天
+[4 Amy] 📨 #23
   │ 🗣️ Your turn to speak｜Day 2
   │ 
   │ Alive 9/12　💀 1, 3, 8
@@ -928,7 +856,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ ⏰ 12:02:36
   │ [1 ⏭️ Done]
   │ [2 👁 Role] [3 📜 Record] [4 ⋯]
-[3 小王] 📨 #28
+[3 小王] 📨 #24
   │ 🗣️ 輪到你發言｜第 2 天
   │ 
   │ 活著 9/12　💀 1、3、8
@@ -939,13 +867,13 @@ boardless[1 小明]> :tap ✅ 確定
   │ ⏰ 12:02:36
   │ [1 ⏭️ 說完了]
   │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
-[4 Amy] ✏️ #27: 🗣️ 10 小王 speaks｜Day 2
+[4 Amy] ✏️ #23: 🗣️ 10 小王 speaks｜Day 2
   · [game] 1000 g1 seat:10 -> SpeechEnded
-[3 小王] ✏️ #28: 🗣️ 11 阿華 發言中｜第 2 天
-[2 阿華] 🗑 #25
-[4 Amy] ✏️ #27: 🗣️ 11 阿華 speaks｜Day 2
-[1 小明] ✏️ #23: 🗣️ 11 阿華 發言中｜第 2 天
-[2 阿華] 📨 #29
+[3 小王] ✏️ #24: 🗣️ 11 阿華 發言中｜第 2 天
+[2 阿華] 🗑 #21
+[4 Amy] ✏️ #23: 🗣️ 11 阿華 speaks｜Day 2
+[1 小明] ✏️ #19: 🗣️ 11 阿華 發言中｜第 2 天
+[2 阿華] 📨 #25
   │ 🗣️ 輪到你發言｜第 2 天
   │ 
   │ 活著 9/12　💀 1、3、8
@@ -957,18 +885,18 @@ boardless[1 小明]> :tap ✅ 確定
   │ [1 ⏭️ 說完了]
   │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
   · [game] 1000 g1 seat:11 -> SpeechEnded
-[2 阿華] ✏️ #29: 🗣️ 12 小明 發言中｜第 2 天
-[1 小明] ✏️ #23: 🗣️ 輪到你發言｜第 2 天
-[4 Amy] ✏️ #27: 🗣️ 12 小明 speaks｜Day 2
-[3 小王] ✏️ #28: 🗣️ 12 小明 發言中｜第 2 天
+[2 阿華] ✏️ #25: 🗣️ 12 小明 發言中｜第 2 天
+[1 小明] ✏️ #19: 🗣️ 輪到你發言｜第 2 天
+[4 Amy] ✏️ #23: 🗣️ 12 小明 speaks｜Day 2
+[3 小王] ✏️ #24: 🗣️ 12 小明 發言中｜第 2 天
 boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:12 -> SpeechEnded, VoteBegan
   💬 toast: ✅ 發言結束
-[4 Amy] 🗑 #27
-[3 小王] 🗑 #28
-[2 阿華] 🗑 #29
-[1 小明] ✏️ #23: 🗳️ 投票：放逐誰？｜第 2 天
-[4 Amy] 📨 #30
+[4 Amy] 🗑 #23
+[3 小王] 🗑 #24
+[2 阿華] 🗑 #25
+[1 小明] ✏️ #19: 🗳️ 投票：放逐誰？｜第 2 天
+[4 Amy] 📨 #26
   │ 🗳️ Vote: exile whom?｜Day 2
   │ 
   │ Alive 9/12　💀 1, 3, 8
@@ -982,7 +910,7 @@ boardless[1 小明]> :tap 說完了
   │ [9 12 小明]
   │ [10 🙅 Abstain] [11 ✅ Confirm]
   │ [12 👁 Role] [13 📜 Record] [14 ⋯]
-[3 小王] 📨 #31
+[3 小王] 📨 #27
   │ 🗳️ 投票：放逐誰？｜第 2 天
   │ 
   │ 活著 9/12　💀 1、3、8
@@ -996,7 +924,7 @@ boardless[1 小明]> :tap 說完了
   │ [9 12 小明]
   │ [10 🙅 棄票] [11 ✅ 確定]
   │ [12 👁 身分] [13 📜 紀錄] [14 ⋯]
-[2 阿華] 📨 #32
+[2 阿華] 📨 #28
   │ 🗳️ 投票：放逐誰？｜第 2 天
   │ 
   │ 活著 9/12　💀 1、3、8
@@ -1023,40 +951,40 @@ boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:9 -> VoteCast
   · [game] 1000 g1 seat:10 -> VoteCast
   · [game] 1000 g1 seat:11 -> VoteCast
-[4 Amy] ✏️ #30: 🗳️ Vote: exile whom?｜Day 2
-[3 小王] ✏️ #31: 🗳️ 投票：放逐誰？｜第 2 天
-[2 阿華] ✏️ #32: 🗳️ 投票：放逐誰？｜第 2 天
-[1 小明] ✏️ #23: 🗳️ 投票：放逐誰？｜第 2 天
+[4 Amy] ✏️ #26: 🗳️ Vote: exile whom?｜Day 2
+[3 小王] ✏️ #27: 🗳️ 投票：放逐誰？｜第 2 天
+[2 阿華] ✏️ #28: 🗳️ 投票：放逐誰？｜第 2 天
+[1 小明] ✏️ #19: 🗳️ 投票：放逐誰？｜第 2 天
   · [game] 1000 g1 seat:9 -> VoteConfirmed
   · [game] 1000 g1 seat:10 -> VoteConfirmed
   · [game] 1000 g1 seat:11 -> VoteConfirmed
-[4 Amy] ✏️ #30: 🗳️ The exile vote｜Day 2
-[3 小王] ✏️ #31: 🗳️ 放逐投票中｜第 2 天
-[2 阿華] ✏️ #32: 🗳️ 放逐投票中｜第 2 天
-[1 小明] ✏️ #23: 🗳️ 投票：放逐誰？｜第 2 天
-[4 Amy] ✏️ #30: 🗳️ The exile vote｜Day 2
-[3 小王] ✏️ #31: 🗳️ 放逐投票中｜第 2 天
+[4 Amy] ✏️ #26: 🗳️ The exile vote｜Day 2
+[3 小王] ✏️ #27: 🗳️ 放逐投票中｜第 2 天
+[2 阿華] ✏️ #28: 🗳️ 放逐投票中｜第 2 天
+[1 小明] ✏️ #19: 🗳️ 投票：放逐誰？｜第 2 天
+[4 Amy] ✏️ #26: 🗳️ The exile vote｜Day 2
+[3 小王] ✏️ #27: 🗳️ 放逐投票中｜第 2 天
 boardless[1 小明]> # The owner's vote decides between 6 and 12: 6 is voted out.
 boardless[1 小明]> :tap 6 大雄
   · [game] 1000 g1 seat:12 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #23: 🗳️ 投票：放逐誰？｜第 2 天
+[1 小明] ✏️ #19: 🗳️ 投票：放逐誰？｜第 2 天
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:12 -> VoteConfirmed, VotesRevealed, Exiled, StepBegan
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #23: 💀 6 大雄 說遺言｜第 2 天
-[4 Amy] ✏️ #30: 💀 6 大雄: last words｜Day 2
-[3 小王] ✏️ #31: 💀 6 大雄 說遺言｜第 2 天
-[2 阿華] ✏️ #32: 💀 6 大雄 說遺言｜第 2 天
+[1 小明] ✏️ #19: 💀 6 大雄 說遺言｜第 2 天
+[4 Amy] ✏️ #26: 💀 6 大雄: last words｜Day 2
+[3 小王] ✏️ #27: 💀 6 大雄 說遺言｜第 2 天
+[2 阿華] ✏️ #28: 💀 6 大雄 說遺言｜第 2 天
   · [game] 1000 g1 seat:6 -> StepPassed, NightFell
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:9 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
-[4 Amy] 🗑 #30
-[2 阿華] 🗑 #32
-[1 小明] ✏️ #23: 🌙 第 3 夜
-[3 小王] ✏️ #31: 🌙 第 3 夜
-[4 Amy] 📨 #33
+[4 Amy] 🗑 #26
+[2 阿華] 🗑 #28
+[1 小明] ✏️ #19: 🌙 第 3 夜
+[3 小王] ✏️ #27: 🌙 第 3 夜
+[4 Amy] 📨 #29
   │ 🌙 Night 3
   │ 
   │ Alive 8/12　💀 1, 3, 6, 8
@@ -1074,7 +1002,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ [7 11 阿華] [8 12 小明]
   │ [9 🙅 Nobody] [10 ✅ Confirm]
   │ [11 👁 Role] [12 📜 Record] [13 ⋯]
-[2 阿華] 📨 #34
+[2 阿華] 📨 #30
   │ 🌙 第 3 夜
   │ 
   │ 活著 8/12　💀 1、3、6、8
@@ -1092,36 +1020,36 @@ boardless[1 小明]> :tap ✅ 確定
   │ [7 11 你] [8 12 小明]
   │ [9 🙅 不選] [10 ✅ 確定]
   │ [11 👁 身分] [12 📜 紀錄] [13 ⋯]
-[4 Amy] ✏️ #33: 🌙 Night 3
-[2 阿華] ✏️ #34: 🌙 第 3 夜
+[4 Amy] ✏️ #29: 🌙 Night 3
+[2 阿華] ✏️ #30: 🌙 第 3 夜
 boardless[1 小明]> # Night 3: the owner leads the pack to 5, the hunter, who shoots 4, the idiot, at dawn (a shot kills him like anyone).
 boardless[1 小明]> :tap 5 Nova
   · [game] 1000 g1 seat:12 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #23: 🌙 第 3 夜
+[1 小明] ✏️ #19: 🌙 第 3 夜
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:9 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
-[4 Amy] ✏️ #33: 🌙 Night 3
-[2 阿華] ✏️ #34: 🌙 第 3 夜
+[4 Amy] ✏️ #29: 🌙 Night 3
+[2 阿華] ✏️ #30: 🌙 第 3 夜
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:12 -> NightMove
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #23: 🌙 第 3 夜
-[4 Amy] ✏️ #33: 🌙 Night 3
-[3 小王] ✏️ #31: 🌙 第 3 夜
-[2 阿華] ✏️ #34: 🌙 第 3 夜
+[1 小明] ✏️ #19: 🌙 第 3 夜
+[4 Amy] ✏️ #29: 🌙 Night 3
+[3 小王] ✏️ #27: 🌙 第 3 夜
+[2 阿華] ✏️ #30: 🌙 第 3 夜
   · [game] 1000 g1 system -> DawnBroke, StepBegan
   · [game] 1000 g1 seat:5 -> Aimed
   · [game] 1000 g1 seat:5 -> Shot, StepBegan
   · [game] 1000 g1 seat:4 -> StepPassed, SpeechesBegan
   · [game] 1000 g1 seat:7 -> SpeechEnded
   · [game] 1000 g1 seat:9 -> SpeechEnded
-[4 Amy] 🗑 #33
-[3 小王] 🗑 #31
-[2 阿華] ✏️ #34: 🗣️ 10 小王 發言中｜第 3 天
-[1 小明] ✏️ #23: 🗣️ 10 小王 發言中｜第 3 天
-[4 Amy] 📨 #35
+[4 Amy] 🗑 #29
+[3 小王] 🗑 #27
+[2 阿華] ✏️ #30: 🗣️ 10 小王 發言中｜第 3 天
+[1 小明] ✏️ #19: 🗣️ 10 小王 發言中｜第 3 天
+[4 Amy] 📨 #31
   │ 🗣️ Your turn to speak｜Day 3
   │ 
   │ Alive 6/12　💀 1, 3, 4, 5, 6, 8
@@ -1133,7 +1061,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ ⏰ 12:02:36
   │ [1 ⏭️ Done]
   │ [2 👁 Role] [3 📜 Record] [4 ⋯]
-[3 小王] 📨 #36
+[3 小王] 📨 #32
   │ 🗣️ 輪到你發言｜第 3 天
   │ 
   │ 活著 6/12　💀 1、3、4、5、6、8
@@ -1145,13 +1073,13 @@ boardless[1 小明]> :tap ✅ 確定
   │ ⏰ 12:02:36
   │ [1 ⏭️ 說完了]
   │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
-[4 Amy] ✏️ #35: 🗣️ 10 小王 speaks｜Day 3
+[4 Amy] ✏️ #31: 🗣️ 10 小王 speaks｜Day 3
   · [game] 1000 g1 seat:10 -> SpeechEnded
-[3 小王] ✏️ #36: 🗣️ 11 阿華 發言中｜第 3 天
-[2 阿華] 🗑 #34
-[4 Amy] ✏️ #35: 🗣️ 11 阿華 speaks｜Day 3
-[1 小明] ✏️ #23: 🗣️ 11 阿華 發言中｜第 3 天
-[2 阿華] 📨 #37
+[3 小王] ✏️ #32: 🗣️ 11 阿華 發言中｜第 3 天
+[2 阿華] 🗑 #30
+[4 Amy] ✏️ #31: 🗣️ 11 阿華 speaks｜Day 3
+[1 小明] ✏️ #19: 🗣️ 11 阿華 發言中｜第 3 天
+[2 阿華] 📨 #33
   │ 🗣️ 輪到你發言｜第 3 天
   │ 
   │ 活著 6/12　💀 1、3、4、5、6、8
@@ -1164,29 +1092,29 @@ boardless[1 小明]> :tap ✅ 確定
   │ [1 ⏭️ 說完了]
   │ [2 👁 身分] [3 📜 紀錄] [4 ⋯]
   · [game] 1000 g1 seat:11 -> SpeechEnded
-[2 阿華] ✏️ #37: 🗣️ 12 小明 發言中｜第 3 天
-[1 小明] ✏️ #23: 🗣️ 輪到你發言｜第 3 天
-[4 Amy] ✏️ #35: 🗣️ 12 小明 speaks｜Day 3
-[3 小王] ✏️ #36: 🗣️ 12 小明 發言中｜第 3 天
+[2 阿華] ✏️ #33: 🗣️ 12 小明 發言中｜第 3 天
+[1 小明] ✏️ #19: 🗣️ 輪到你發言｜第 3 天
+[4 Amy] ✏️ #31: 🗣️ 12 小明 speaks｜Day 3
+[3 小王] ✏️ #32: 🗣️ 12 小明 發言中｜第 3 天
 boardless[1 小明]> # Day 3: the owner lets the speech run out — a speech has a deadline online, without a halfway buzz. /table sends the
 boardless[1 小明]> # card again at the bottom — in full.
 boardless[1 小明]> :wait 90
-[1 小明] ✏️ #23: 🗣️ 輪到你發言｜第 3 天
+[1 小明] ✏️ #19: 🗣️ 輪到你發言｜第 3 天
   · [game] 1000 g1 system -> DefaultsApplied, SpeechEnded
-[4 Amy] ✏️ #35: 🗣️ 2 Momo speaks｜Day 3
+[4 Amy] ✏️ #31: 🗣️ 2 Momo speaks｜Day 3
   · [game] 1000 g1 seat:2 -> SpeechEnded, VoteBegan
   · [game] 1000 g1 seat:2 -> VoteCast
   · [game] 1000 g1 seat:7 -> VoteCast
   · [game] 1000 g1 seat:2 -> VoteConfirmed
   · [game] 1000 g1 seat:7 -> VoteConfirmed
 (90 s later)
-[3 小王] ✏️ #36: 🗣️ 2 Momo 發言中｜第 3 天
-[2 阿華] ✏️ #37: 🗣️ 2 Momo 發言中｜第 3 天
-[1 小明] 🗑 #23
-[4 Amy] 🗑 #35
-[3 小王] 🗑 #36
-[2 阿華] 🗑 #37
-[1 小明] 📨 #38
+[3 小王] ✏️ #32: 🗣️ 2 Momo 發言中｜第 3 天
+[2 阿華] ✏️ #33: 🗣️ 2 Momo 發言中｜第 3 天
+[1 小明] 🗑 #19
+[4 Amy] 🗑 #31
+[3 小王] 🗑 #32
+[2 阿華] 🗑 #33
+[1 小明] 📨 #34
   │ 🗳️ 投票：放逐誰？｜第 3 天
   │ 
   │ 活著 6/12　💀 1、3、4、5、6、8
@@ -1199,7 +1127,7 @@ boardless[1 小明]> :wait 90
   │ [5 11 阿華] [6 12 你]
   │ [7 🙅 棄票] [8 ✅ 確定]
   │ [9 👁 身分] [10 📜 紀錄] [11 ⋯]
-[4 Amy] 📨 #39
+[4 Amy] 📨 #35
   │ 🗳️ Vote: exile whom?｜Day 3
   │ 
   │ Alive 6/12　💀 1, 3, 4, 5, 6, 8
@@ -1212,7 +1140,7 @@ boardless[1 小明]> :wait 90
   │ [5 11 阿華] [6 12 小明]
   │ [7 🙅 Abstain] [8 ✅ Confirm]
   │ [9 👁 Role] [10 📜 Record] [11 ⋯]
-[3 小王] 📨 #40
+[3 小王] 📨 #36
   │ 🗳️ 投票：放逐誰？｜第 3 天
   │ 
   │ 活著 6/12　💀 1、3、4、5、6、8
@@ -1225,7 +1153,7 @@ boardless[1 小明]> :wait 90
   │ [5 11 阿華] [6 12 小明]
   │ [7 🙅 棄票] [8 ✅ 確定]
   │ [9 👁 身分] [10 📜 紀錄] [11 ⋯]
-[2 阿華] 📨 #41
+[2 阿華] 📨 #37
   │ 🗳️ 投票：放逐誰？｜第 3 天
   │ 
   │ 活著 6/12　💀 1、3、4、5、6、8
@@ -1241,22 +1169,22 @@ boardless[1 小明]> :wait 90
   · [game] 1000 g1 seat:9 -> VoteCast
   · [game] 1000 g1 seat:10 -> VoteCast
   · [game] 1000 g1 seat:11 -> VoteCast
-[4 Amy] ✏️ #39: 🗳️ Vote: exile whom?｜Day 3
-[3 小王] ✏️ #40: 🗳️ 投票：放逐誰？｜第 3 天
-[2 阿華] ✏️ #41: 🗳️ 投票：放逐誰？｜第 3 天
+[4 Amy] ✏️ #35: 🗳️ Vote: exile whom?｜Day 3
+[3 小王] ✏️ #36: 🗳️ 投票：放逐誰？｜第 3 天
+[2 阿華] ✏️ #37: 🗳️ 投票：放逐誰？｜第 3 天
   · [game] 1000 g1 seat:9 -> VoteConfirmed
   · [game] 1000 g1 seat:10 -> VoteConfirmed
   · [game] 1000 g1 seat:11 -> VoteConfirmed
-[4 Amy] ✏️ #39: 🗳️ The exile vote｜Day 3
-[3 小王] ✏️ #40: 🗳️ 放逐投票中｜第 3 天
-[2 阿華] ✏️ #41: 🗳️ 放逐投票中｜第 3 天
-[1 小明] ✏️ #38: 🗳️ 投票：放逐誰？｜第 3 天
-[4 Amy] ✏️ #39: 🗳️ The exile vote｜Day 3
-[3 小王] ✏️ #40: 🗳️ 放逐投票中｜第 3 天
+[4 Amy] ✏️ #35: 🗳️ The exile vote｜Day 3
+[3 小王] ✏️ #36: 🗳️ 放逐投票中｜第 3 天
+[2 阿華] ✏️ #37: 🗳️ 放逐投票中｜第 3 天
+[1 小明] ✏️ #34: 🗳️ 投票：放逐誰？｜第 3 天
+[4 Amy] ✏️ #35: 🗳️ The exile vote｜Day 3
+[3 小王] ✏️ #36: 🗳️ 放逐投票中｜第 3 天
 boardless[1 小明]> /table
 [1 小明] 🗑 /table
-[1 小明] 🗑 #38
-[1 小明] 📨 #42 🔕
+[1 小明] 🗑 #34
+[1 小明] 📨 #38 🔕
   │ 🗳️ 投票：放逐誰？｜第 3 天
   │ 
   │ 活著 6/12　💀 1、3、4、5、6、8
@@ -1274,15 +1202,15 @@ boardless[1 小明]> :tap 身分
 boardless[1 小明]> :tap 棄票
   · [game] 1000 g1 seat:12 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #42: 🗳️ 投票：放逐誰？｜第 3 天
+[1 小明] ✏️ #38: 🗳️ 投票：放逐誰？｜第 3 天
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:12 -> VoteConfirmed, VotesRevealed, Exiled, StepBegan
   💬 toast: ✅ 已確定
-[4 Amy] 🗑 #39
-[1 小明] ✏️ #42: 💀 9 Amy 說遺言｜第 3 天
-[3 小王] ✏️ #40: 💀 9 Amy 說遺言｜第 3 天
-[2 阿華] ✏️ #41: 💀 9 Amy 說遺言｜第 3 天
-[4 Amy] 📨 #43
+[4 Amy] 🗑 #35
+[1 小明] ✏️ #38: 💀 9 Amy 說遺言｜第 3 天
+[3 小王] ✏️ #36: 💀 9 Amy 說遺言｜第 3 天
+[2 阿華] ✏️ #37: 💀 9 Amy 說遺言｜第 3 天
+[4 Amy] 📨 #39
   │ 💀 You are out: last words｜Day 3
   │ 
   │ Alive 5/12　💀 1, 3, 4, 5, 6, 8, 9
@@ -1300,11 +1228,11 @@ boardless[1 小明]> :tap ✅ 確定
   │ [6 ⏭️ Done]
   │ [7 👁 Role] [8 📜 Record] [9 ⋯]
   · [game] 1000 g1 seat:9 -> StepPassed, NightFell
-[4 Amy] ✏️ #43: 🌙 Night 4
-[2 阿華] 🗑 #41
-[1 小明] ✏️ #42: 🌙 第 4 夜
-[3 小王] ✏️ #40: 🌙 第 4 夜
-[2 阿華] 📨 #44
+[4 Amy] ✏️ #39: 🌙 Night 4
+[2 阿華] 🗑 #37
+[1 小明] ✏️ #38: 🌙 第 4 夜
+[3 小王] ✏️ #36: 🌙 第 4 夜
+[2 阿華] 📨 #40
   │ 🌙 第 4 夜
   │ 
   │ 活著 5/12　💀 1、3、4、5、6、8、9
@@ -1323,14 +1251,14 @@ boardless[1 小明]> :tap ✅ 確定
   │ [8 👁 身分] [9 📜 紀錄] [10 ⋯]
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
-[2 阿華] ✏️ #44: 🌙 第 4 夜
+[2 阿華] ✏️ #40: 🌙 第 4 夜
 boardless[1 小明]> # Night 4: the witch, the last god, is the pack's pick: at dawn the wolves win.
 boardless[1 小明]> :edits on
 edits printed in full
 boardless[1 小明]> :tap 10 小王
   · [game] 1000 g1 seat:12 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #42
+[1 小明] ✏️ #38
   │ 🌙 第 4 夜
   │ 
   │ 活著 5/12　💀 1、3、4、5、6、8、9
@@ -1350,7 +1278,7 @@ boardless[1 小明]> :tap 10 小王
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:11 -> NightMove
-[2 阿華] ✏️ #44
+[2 阿華] ✏️ #40
   │ 🌙 第 4 夜
   │ 
   │ 活著 5/12　💀 1、3、4、5、6、8、9
@@ -1368,7 +1296,7 @@ boardless[1 小明]> :tap 10 小王
   │ [6 🙅 不選] [7 ✅ 確定]
   │ [8 👁 身分] [9 📜 紀錄] [10 ⋯]
   · [game] 1000 g1 seat:11 -> NightMove
-[2 阿華] ✏️ #44
+[2 阿華] ✏️ #40
   │ 🌙 第 4 夜
   │ 
   │ 活著 5/12　💀 1、3、4、5、6、8、9
@@ -1383,7 +1311,7 @@ boardless[1 小明]> :tap 10 小王
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:12 -> NightMove
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #42
+[1 小明] ✏️ #38
   │ 🌙 第 4 夜
   │ 
   │ 活著 5/12　💀 1、3、4、5、6、8、9
@@ -1395,7 +1323,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ ✅ 選好了，等天亮
   │ [1 👁 身分] [2 📜 紀錄] [3 ⋯]
-[4 Amy] ✏️ #43
+[4 Amy] ✏️ #39
   │ 🌙 Night 4
   │ 
   │ Alive 5/12　💀 1, 3, 4, 5, 6, 8, 9
@@ -1407,7 +1335,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ Waiting for dawn…
   │ [1 👁 Role] [2 📜 Record] [3 ⋯]
-[3 小王] ✏️ #40
+[3 小王] ✏️ #36
   │ 🌙 第 4 夜
   │ 
   │ 活著 5/12　💀 1、3、4、5、6、8、9
@@ -1419,7 +1347,7 @@ boardless[1 小明]> :tap ✅ 確定
   │ 
   │ 等天亮…
   │ [1 👁 身分] [2 📜 紀錄] [3 ⋯]
-[2 阿華] ✏️ #44
+[2 阿華] ✏️ #40
   │ 🌙 第 4 夜
   │ 
   │ 活著 5/12　💀 1、3、4、5、6、8、9
@@ -1433,35 +1361,35 @@ boardless[1 小明]> :tap ✅ 確定
   │ [1 👁 身分] [2 📜 紀錄] [3 ⋯]
   · [game] 1000 g1 system -> DawnBroke, GameOver
   · [game] 1000 g1 over: gods_dead
-[4 Amy] 🗑 #43
-[3 小王] 🗑 #40
-[2 阿華] 🗑 #44
-[1 小明] 🗑 #42
-[4 Amy] 📨 #45
+[4 Amy] 🗑 #39
+[3 小王] 🗑 #36
+[2 阿華] 🗑 #40
+[1 小明] 🗑 #38
+[4 Amy] 📨 #41
   │ 🐺 The wolves win! Every god is out.
   │ 
   │ Press "▶️ See the review" for everyone’s role and how it went.
   │ [1 ▶️ See the review]
-[3 小王] 📨 #46
+[3 小王] 📨 #42
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
   │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
-[2 阿華] 📨 #47
+[2 阿華] 📨 #43
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
   │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
-[1 小明] 📨 #48
+[1 小明] 📨 #44
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
   │ 按「▶️ 看復盤」看每個人的身分和經過。
   │ [1 ▶️ 看復盤]
 boardless[1 小明]> # The result alone first (the outro): ▶️ 看復盤 brings the review — every night's actions — then its own ▶️ the card.
 boardless[1 小明]> :tap 看復盤
-[1 小明] ✏️ #48
+[1 小明] ✏️ #44
   │ 🐺 狼人陣營獲勝！神職全數出局。
-[1 小明] 📨 #49 🔕
+[1 小明] 📨 #45 🔕
   │ 📜 復盤｜狼人殺 1000
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
@@ -1489,7 +1417,7 @@ boardless[1 小明]> :tap 看復盤
   │ [1 📜 本局紀錄]
   │ [2 ▶️ 繼續]
 boardless[1 小明]> :tap 繼續
-[1 小明] ✏️ #49
+[1 小明] ✏️ #45
   │ 📜 復盤｜狼人殺 1000
   │ 🐺 狼人陣營獲勝！神職全數出局。
   │ 
@@ -1513,7 +1441,7 @@ boardless[1 小明]> :tap 繼續
   │ 
   │ 📜 每一天誰投給誰、每一夜誰出局：按下面的「📜 本局紀錄」
   │ [1 📜 本局紀錄]
-[1 小明] 📨 #50 🔕
+[1 小明] 📨 #46 🔕
   │ 🐺 狼人殺｜桌號 1000
   │ 線上・12 人（6–12）
   │ 

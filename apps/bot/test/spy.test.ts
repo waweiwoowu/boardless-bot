@@ -57,14 +57,12 @@ describe('誰是臥底 through the core (P6a)', () => {
     expect(pair.times_used).toBe(1);
     // The same card in each language, whoever holds which word.
     for (const lang of ['zh-hant', 'en']) {
-      const cards = SIX.filter((p) => p.lang === lang).map((p) =>
-        w.texts(p).find((t) => t.startsWith('🔤 ')),
-      );
+      const cards = SIX.filter((p) => p.lang === lang).map((p) => w.last(p).split('\n')[1]);
       expect(cards[0]).toBeDefined();
       expect(new Set(cards).size).toBe(1);
     }
     for (const [i, p] of SIX.entries()) {
-      const peek = await w.tap(p, say(p, '👁 看身分', '👁 Show my role'));
+      const peek = await w.tap(p, '👁');
       expect(peek).toMatchObject({alert: true});
       expect(peek.text).toContain(
         say(p, '你的詞：', 'Your word: ') + String(wordOf(deal, deal.roles[i]!)),

@@ -27,6 +27,7 @@ import type {Render} from './render.js';
 import type {RoleImages} from './role-image.js';
 import type {GameRunner} from './runner.js';
 import type {Scheduler} from './scheduler.js';
+import type {GameStart} from './start.js';
 import type {TalkLog} from './talk.js';
 
 /** A game being played: its row, its rules and UI, and its state rebuilt from the log (03 §9: cached in memory). */
@@ -72,7 +73,7 @@ export interface RunnerOptions {
   onGameEnded?: (end: GameEnd) => void;
   /** After every accepted dispatch, a start and a recovery: the dev tools' fake players take their turn. */
   onAfterDispatch?: (gameId: number) => void;
-  /** How long a new game shows each chat its role card alone (`INTRO_MS`, intro-outro.ts); 0 = no intro (most tests). */
+  /** How long a new game's card stays on its first page (`INTRO_MS`, start.ts); 0 = no such page (most tests). */
   introMs?: number;
   /** Whether a finished game shows each chat its result alone first (the outro); off in most tests. Default: on. */
   outro?: boolean;
@@ -117,6 +118,7 @@ export class Runtime {
   recovery!: Recovery;
   images!: RoleImages;
   deadlines!: Deadlines;
+  start!: GameStart;
   intro!: IntroOutro;
   render!: Render;
   card!: CardView;

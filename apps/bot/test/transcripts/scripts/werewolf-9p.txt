@@ -24,7 +24,7 @@
 :tap 隨機
 :edits off
 :tap 開始
-:tap 看好了
+:tap 準備好了
 :tap 身分
 :views
 :tap Nova

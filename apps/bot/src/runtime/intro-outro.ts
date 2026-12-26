@@ -4,21 +4,7 @@ import {tableCopy} from '../tables/copy.js';
 import {encodeCallback, withoutButtons} from '../transport/callback.js';
 import type {Slot} from '../transport/outbox.js';
 import {renderContext, tableContext, type Audience, type TableContext} from './context.js';
-import type {LiveGame, RunnerOptions, Runtime} from './live.js';
-
-/**
- * A new game opens with each chat's role card alone, with ▶️ 看好了，繼續: the game's card comes when the player
- * presses it, or after this long — so nobody's role scrolls away under the rest (the owner's live run, 2026-10-03). The
- * first stage's clock starts when the intro ends.
- */
-export const INTRO_MS = 20_000;
-
-/** A game's intro: the chats still on their role card, what was announced to them meanwhile, and its timer. */
-interface Intro {
-  chats: Set<number>;
-  notes: Map<number, UiMessage[]>;
-  timer: unknown;
-}
+import type {RunnerOptions, Runtime} from './live.js';
 
 /**
  * One chat's outro (the friends' game, 2026-10-04: three long messages at once): on the result, then on the review,
@@ -46,9 +32,8 @@ interface ReviewShown {
 }
 
 /**
- * A game's first and last screens (the owner's live run, 2026-10-03; the friends' game, 2026-10-04): the intro holds
- * each chat on its role card until ▶️ or {@link INTRO_MS}; the outro shows the result alone, then the review with 📜
- * (Q28), and only the reader's own ▶️ moves the chat on to the post-game card.
+ * A game's last screens (the friends' game, 2026-10-04): the result alone, then the review with 📜 (Q28), and only the
+ * reader's own ▶️ moves the chat on to the post-game card.
  */
 export class IntroOutro {
   constructor(private readonly rt: Runtime) {}
@@ -57,67 +42,11 @@ export class IntroOutro {
     return this.rt.o;
   }
 
-  /** Games whose intro is still running (in memory: a restart lines every chat up anyway). */
-  private readonly intros = new Map<number, Intro>();
-
   /** Tables whose last game's outro is still running (in memory). */
   private readonly outros = new Map<number, Map<number, OutroChat>>();
 
   /** Each chat's review with 📜, by `tableId:chatId`, until the table moves on (in memory). */
   private readonly reviews = new Map<string, ReviewShown>();
-
-  /** Whether this chat is still on its role card, in the game's intro. */
-  held(live: LiveGame, a: Audience): boolean {
-    return this.intros.get(live.game.id)?.chats.has(a.chatId) ?? false;
-  }
-
-  /**
-   * The intro ends for one chat (▶️, the timer, 🔔, `/table`…): its role card loses ▶️, then what was announced
-   * meanwhile and the card arrive, drawn from the state as it is now.
-   */
-  release(live: LiveGame, chatId: number): void {
-    const intro = this.intros.get(live.game.id);
-    if (!intro?.chats.delete(chatId)) return;
-    const notes = intro.notes.get(chatId) ?? [];
-    intro.notes.delete(chatId);
-    if (intro.chats.size === 0) {
-      this.o.scheduler.clearTimeout(intro.timer);
-      this.intros.delete(live.game.id);
-    }
-    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
-    const a = ctx.audience.find((x) => x.chatId === chatId);
-    if (!a) return;
-    if (live.def.ui.roleCard) {
-      this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.rt.render.roleCard(live, ctx, a), {
-        track: this.rt.track(live, a, ctx.table.step),
-      });
-    }
-    this.rt.card.begin(live, ctx, a, notes);
-  }
-
-  /** The intro's time is up: every chat still on its role card gets the rest. */
-  endIntro(gameId: number): void {
-    const live = this.rt.live.get(gameId);
-    const intro = this.intros.get(gameId);
-    if (!live || !intro) return;
-    for (const chatId of [...intro.chats]) this.release(live, chatId);
-  }
-
-  /** The game was ended early during its intro: the held cards lose ▶️, no card follows. Returns the chats held. */
-  closeIntro(live: LiveGame): Set<number> {
-    const intro = this.intros.get(live.game.id);
-    if (!intro) return new Set();
-    this.o.scheduler.clearTimeout(intro.timer);
-    this.intros.delete(live.game.id);
-    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
-    for (const a of ctx.audience) {
-      if (!intro.chats.has(a.chatId) || !live.def.ui.roleCard) continue;
-      this.o.outbox.show(this.rt.slot(ctx, a, 'role'), this.rt.render.roleCard(live, ctx, a), {
-        track: this.rt.track(live, a, ctx.table.step),
-      });
-    }
-    return intro.chats;
-  }
 
   /** The outro's messages are tracked slots, so their ▶️ can be taken off: the result (`outro`) and the review. */
   outroSlot(tableId: number, chatId: number, key: 'outro' | 'review' = 'outro'): Slot {
@@ -328,37 +257,10 @@ export class IntroOutro {
       }
     }
     this.retireReviews(tableId);
-    // A role picture kept after the end goes with the game it showed (roleImageFinished).
-    for (const a of tableContext(this.o.store, tableId, this.o.defaultLang).audience) {
-      this.rt.images.dropImage(tableId, a.chatId);
-    }
   }
 
-  /** A new game's intro begins: these chats stay on their role card until ▶️ or `ms`. */
-  begin(gameId: number, chats: readonly number[], ms: number): void {
-    this.intros.set(gameId, {
-      chats: new Set(chats),
-      notes: new Map(),
-      timer: this.o.scheduler.setTimeout(() => {
-        try {
-          this.endIntro(gameId);
-        } catch (err) {
-          this.o.log(`[game] g${gameId} intro failed: ${errorText(err)}`);
-        }
-      }, ms),
-    });
-  }
-
-  /** What was announced to a chat still on its role card: it comes above the card, when its intro ends. */
-  note(gameId: number, chatId: number, notes: readonly UiMessage[]): void {
-    const intro = this.intros.get(gameId)!;
-    intro.notes.set(chatId, [...(intro.notes.get(chatId) ?? []), ...notes]);
-  }
-
-  /** Every intro's timer stops and every outro is forgotten (shutdown, or a test's simulated restart). */
+  /** Every outro is forgotten (shutdown, or a test's simulated restart). */
   stop(): void {
-    for (const intro of this.intros.values()) this.o.scheduler.clearTimeout(intro.timer);
-    this.intros.clear();
     this.outros.clear();
   }
 }

@@ -86,12 +86,9 @@ describe('a table of 狼人殺', () => {
     expect(card()).toContain('\n不同於預設：同守同救 存活\n');
   });
 
-  it('deals: the same role card for everyone; at night the same card for everyone, with ✅ and 👁', async () => {
+  it('deals: at night the same card for everyone, with ✅ and 👁', async () => {
     const {w, roles} = await started();
     for (const p of SIX) {
-      const messages = w.transport.messages(p.id);
-      const card = messages.find((m) => m.message.text.startsWith('🎭'))!;
-      expect(card.message).toMatchObject({protect: true, silent: true});
       const night = cardOf(w, p);
       expect(night.message.text).toMatch(/^🌙 (第 1 夜|Night 1)/);
       // A buzz: the night is your turn, whatever your role.
@@ -790,7 +787,8 @@ describe('🖼 role pictures from ART_DIR (20261012_role-images 05)', () => {
       const {w, roles, bySeat} = await started({artDir: art});
       const shown = async (seat: number) => {
         const p = bySeat[seat - 1]!;
-        await w.tap(p, p.lang === 'en' ? 'Role picture' : '角色圖');
+        await w.say(p, '/role'); // its ⋯, 🖼 there
+        await w.tap(p, '🖼');
         return w.transport.messages(p.id).findLast((m) => m.message.photo)!.message.photo!.file!;
       };
       const wolves = await Promise.all(seatsOf(roles, (r) => r === 'wolf').map(shown));

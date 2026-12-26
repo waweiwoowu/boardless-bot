@@ -217,7 +217,7 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
     expect(card(w, hua).id).toBe(id);
   });
 
-  it('/table brings it to the bottom without a sound, /role puts the role card above it', async () => {
+  it('/table brings it to the bottom without a sound; /role opens its ⋯ where it is', async () => {
     const w = await started();
     const {id} = card(w, hua);
     await w.say(hua, '/table');
@@ -226,10 +226,10 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
     expect(
       w.transport.screen(hua.id).filter((m) => m.message.text.includes('第 1 輪')),
     ).toHaveLength(1);
+    const again = card(w, hua).id;
     await w.say(hua, '/role');
-    expect(w.transport.screen(hua.id).at(-2)!.message.text).toMatch(/^🎭 你的身分/);
-    expect(card(w, hua).message.text).toContain('第 1 輪');
-    expect(card(w, hua).message.silent).toBe(true);
+    expect(card(w, hua).id).toBe(again);
+    expect(labels(w, hua)).toEqual([['📖 規則'], ['🚪 離開'], ['👁 身分', '📜 紀錄', '⬅️ 返回']]);
   });
 
   it('is drawn again in another language', async () => {
@@ -487,16 +487,15 @@ describe('what is typed at the table', () => {
     expect(since.map((m) => m.message.text)).toEqual(['/join 4821']);
   });
 
-  it('ends the intro of who types words, and the card comes', async () => {
+  it('words turn the first page into the game; the talk is above it from the start', async () => {
     const w = await started({online: true, intro: 20_000});
-    expect(card(w, hua).message.text).toContain('看好了就按');
+    expect(w.last(hua)).toMatch(/^🎲 開始了！/);
     await w.say(hua, '準備好了');
     expect(card(w, hua).message.text).toContain('第 1 輪');
     expect(talk(w, hua).message.text).toMatch(/2 你：準備好了$/);
-    // 小明 still reads the role card: the line is there when the game begins.
-    expect(card(w, ming).message.text).toContain('看好了就按');
-    await w.advance(20_000);
-    expect(talk(w, ming).message.text).toMatch(/2 阿華：準備好了$/);
+    // 小明 is still on it, and reads the line above it.
+    expect(w.last(ming)).toMatch(/^🎲 開始了！/);
+    expect(w.transport.screen(ming.id).at(-2)!.message.text).toMatch(/2 阿華：準備好了$/);
   });
 });
 

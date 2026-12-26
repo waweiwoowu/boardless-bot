@@ -93,10 +93,10 @@ export class TalkLog {
 
   /**
    * The bot's short answer to what a chat typed, as the talk's last line (`undefined` takes it back). False where there
-   * is no talk to put it in: in person, or a chat still on its role card.
+   * is no talk to put it in: in person.
    */
   answer(live: LiveGame, ctx: TableContext, a: Audience, text: string | undefined): boolean {
-    if (ctx.table.mode !== 'online' || this.rt.intro.held(live, a)) return false;
+    if (ctx.table.mode !== 'online') return false;
     const talk = this.of(live, ctx, a);
     if (talk.answer === text) return true;
     if (text === undefined) delete talk.answer;
@@ -140,8 +140,6 @@ export class TalkLog {
     } else {
       talk.lines.push(...lines);
     }
-    // A chat still on its role card reads it when its game begins.
-    if (this.rt.intro.held(live, a)) return;
     this.write(live, ctx, a, talk, !own);
   }
 
