@@ -3,15 +3,15 @@ import type {DevStance} from '@boardless/engine';
 import {errorText, type Log} from '../log.js';
 
 /**
- * One user's dev preferences: the role each game deals them, the 矛盾 their games start with, and whether their board
- * shows the fake players' roles.
+ * One user's dev preferences: the role each game deals them, the 矛盾 their games start with, and whether ⋯ on
+ * their card shows the fake players' roles.
  */
 interface Prefs {
   /** Game id → the role pinned for it (🎭). */
   pins: Record<string, string>;
   /** The 矛盾 the next games start with (🛡️ shield, 🔱 spear; Werewolf), or null for neither. */
   stance: DevStance | null;
-  /** Whether their board lists the fake players' roles (🔮 透視). */
+  /** Whether ⋯ on their card lists the fake players' roles (🔮 透視). */
   sight: boolean;
 }
 
@@ -27,7 +27,7 @@ const isStance = (value: unknown): value is DevStance => value === 'shield' || v
  * The owner's dev preferences (16, dev only — built with the dev tools, never in prod): the role each game deals them
  * (🎭), the 矛盾 a game starts with (🛡️ / 🔱) and 🔮 透視. They hold until changed, across tables and rematches, and
  * across restarts when the process gives a file — `tsx watch` restarts the dev bot on every save. Nothing here touches
- * a game: the table service reads them when a game is dealt, the runner when it draws the owner's board.
+ * a game: the table service reads them when a game is dealt, the runner when it draws the owner's card.
  */
 export class DevPrefs {
   private readonly byUser = new Map<number, Prefs>();
@@ -59,7 +59,7 @@ export class DevPrefs {
     this.save();
   }
 
-  /** Whether the user's board lists the fake players' roles (🔮). */
+  /** Whether ⋯ on the user's card lists the fake players' roles (🔮). */
   sight(user: number): boolean {
     return this.byUser.get(user)?.sight ?? false;
   }

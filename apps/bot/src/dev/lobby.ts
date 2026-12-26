@@ -55,8 +55,8 @@ function onOff(arg: string): boolean | undefined | null {
   return /^(on|開)$/.test(word) ? true : /^(off|關)$/.test(word) ? false : null;
 }
 
-/** 矛盾 on the owner's board (16): `gs` the shield, `gp` the spear, `gn` off. */
-const BOARD_STANCE = new Map<string, DevStance | 'off'>([
+/** 矛盾 behind ⋯ on the owner's card (16): `gs` the shield, `gp` the spear, `gn` off. */
+const GAME_STANCE = new Map<string, DevStance | 'off'>([
   ['gs', 'shield'],
   ['gp', 'spear'],
   ['gn', 'off'],
@@ -208,8 +208,8 @@ export class DevLobby {
   }
 
   /**
-   * `/dev god [on|off]` (dev, 16): 🔮 透視 — the owner's board lists the fake players' roles, in every game until turned
-   * off; alone it turns over. A game in progress shows it at once. Returns the answer.
+   * `/dev god [on|off]` (dev, 16): 🔮 透視 — ⋯ on the owner's card lists the fake players' roles, in every game until
+   * turned off; alone it turns over. A game in progress shows it at once. Returns the answer.
    */
   devSight(caller: Caller, arg: string): string {
     const dev = this.o.dev;
@@ -226,8 +226,8 @@ export class DevLobby {
 
   /**
    * A `dv` button (dev, 16; the app lets only the owner's presses through): 🧪's menu on the owner's lobby card — fake
-   * players (`fk` one, `f_<n>` up to n), a role to pin, 🎲 random, the 矛盾 for the next games, 🔮, ⬅️ — and 矛盾 on their
-   * board during a game. Answered by state: a menu doesn't go stale with the seats.
+   * players (`fk` one, `f_<n>` up to n), a role to pin, 🎲 random, the 矛盾 for the next games, 🔮, ⬅️ — and 矛盾
+   * behind ⋯ during a game. Answered by state: a menu doesn't go stale with the seats.
    */
   devPress(caller: Caller, cb: CallbackData): Answer {
     const expired: Answer = {text: messages(caller.lang).buttonExpired()};
@@ -237,11 +237,11 @@ export class DevLobby {
     const {table, seat} = seated;
     const game = this.o.games.get(table.game_type);
     if (!game) return expired;
-    const onBoard = BOARD_STANCE.get(cb.arg);
-    if (onBoard !== undefined) {
-      // 矛盾 on the board: the owner's seat's stance now.
+    const inGame = GAME_STANCE.get(cb.arg);
+    if (inGame !== undefined) {
+      // 矛盾 during a game: the owner's seat's stance now.
       if (this.o.runner.stanceOf(table.id, seat.seat_no) === undefined) return expired;
-      const stance = onBoard === 'off' ? null : onBoard;
+      const stance = inGame === 'off' ? null : inGame;
       const result = this.o.runner.setStance(table.id, seat.seat_no, stance, this.rt.now());
       return result.ok ? {text: tableCopy(caller.lang).devStanceNow(stance)} : expired;
     }
