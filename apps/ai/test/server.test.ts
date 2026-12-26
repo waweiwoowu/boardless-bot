@@ -8,7 +8,7 @@ import {
   Profiles,
   type ActRequest,
 } from '@boardless/ai-protocol';
-import {afterEach, describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import type {AiPlayer, Decision} from '../src/core/player.js';
 import {createAiServer} from '../src/server.js';
 import type {AiService} from '../src/service.js';
@@ -111,26 +111,29 @@ describe('the HTTP server', () => {
   });
 
   it('cancels the work when the bot stops waiting (its connection closes)', async () => {
-    let cancelled: (() => void) | undefined;
-    const done = new Promise<void>((resolve) => (cancelled = resolve));
+    let asked = false;
+    let cancelled = false;
     const hang: AiPlayer = {
       act: (_r, ctx) =>
-        new Promise<Decision>((_, reject) =>
+        new Promise<Decision>((_, reject) => {
+          asked = true;
           ctx.signal.addEventListener('abort', () => {
-            cancelled?.();
+            cancelled = true;
             reject(new Error('aborted'));
-          }),
-        ),
+          });
+        }),
     };
     const {service, lines} = serviceWith(hang);
     const base = await listen(service);
     const bot = new AbortController();
-    const call = post(base + PATHS.act, toyRequest(), bot.signal).catch(() => 'gone');
-    await new Promise((r) => setTimeout(r, 50));
+    // A minute to answer in: past its `respondBy`, the service would cancel the work by itself after a second.
+    const request = {...toyRequest(), respondBy: Date.now() + 60_000};
+    const call = post(base + PATHS.act, request, bot.signal).catch(() => 'gone');
+    // Hung up before the request has reached the player, there is nothing to cancel: a fixed wait was too short once.
+    await vi.waitFor(() => expect(asked).toBe(true), {timeout: 4_000});
     bot.abort();
     expect(await call).toBe('gone');
-    await done;
-    await new Promise((r) => setTimeout(r, 10));
-    expect(lines.join('\n')).toMatch(/cancelled after/);
+    await vi.waitFor(() => expect(lines.join('\n')).toMatch(/cancelled after/), {timeout: 4_000});
+    expect(cancelled).toBe(true);
   });
 });
