@@ -17,6 +17,17 @@ All notable changes to this project are documented here. The format is based on
 
 - **The arena takes its LLM from `.env.ai.staging`** (the same branch), where it read `.env.ai`: the settings that staging
   then plays with. `AI_ENV_FILE` still names another file.
+- **A session may delete staging's database** (`chore/retire-dev-server`) when a newer build's migration keeps the one it
+  tries from starting, and no table is open there. The git guard lets `down -v` pass on this project's staging file only.
+
+### Removed
+
+- **The dev server** (`chore/retire-dev-server`): `scripts/dev/` (`dev.bat`, `db-reset.ts`, the card lab), `pnpm dev`,
+  `pnpm ai:dev`, `pnpm db:reset` and `pnpm stats:rebuild`, `.env.example` and `.env.ai.example`. Every change is tried on
+  staging, which a contributor runs with a test bot of their own. `.env`, `.env.ai` and `data/` on a PC can go.
+- **What only a dev server used** (the same branch): reading `.env` and `.env.ai` unasked, so a bot started by hand can't
+  take staging's token from under it (`ENV_FILE` and `AI_ENV_FILE` still name a file); the dev log file; the revision
+  asked of git.
 
 ## [0.3.0] - 2026-12-26
 

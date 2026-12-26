@@ -18,7 +18,7 @@ services:
     # existing tag), keeps the outgoing image as :previous, then points :latest at the new one. So a plain
     # `docker compose up -d` never changes the version. BOT_IMAGE_TAG picks another tag by hand.
     image: boardless-bot:${BOT_IMAGE_TAG:-latest}
-    # Docker deploys read .env.production (copy it from .env.production.example). Host/dev runs use .env.
+    # Docker deploys read .env.production (copy it from .env.production.example).
     env_file: .env.production
     environment:
       # Container-critical values, pinned here so a mis-copied env file can't break them (these win).

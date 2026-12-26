@@ -1,13 +1,13 @@
 import {Bot} from 'grammy';
 import {join} from 'node:path';
 import {HttpAiClient} from './ai/client.js';
-import {buildInfo, buildLabel, gitRevision, type BuildInfo} from './ops/build-info.js';
+import {buildInfo, buildLabel, type BuildInfo} from './ops/build-info.js';
 import {loadConfig, type BotConfig} from './config.js';
 import {buildCore} from './app/core.js';
 import {loadEnvFile, type EnvLoadResult} from './env.js';
 import {isHealthy, startHealthServer} from './ops/health.js';
 import {Heartbeat, heartbeatHost} from './ops/heartbeat.js';
-import {errorText, log, logToFile} from './log.js';
+import {errorText, log} from './log.js';
 import {
   countApiCalls,
   installAutoRetry,
@@ -28,12 +28,9 @@ const SWEEP_EVERY_MS = 60_000;
 /** On shutdown, how long the outbox may take to deliver what is already queued. */
 const DRAIN_ON_SHUTDOWN_MS = 5_000;
 
-/** The env-file line of the boot banner: the file, or why there is none. */
-function envFileLine(env: EnvLoadResult, config: BotConfig): string {
-  if (env.file) return env.file;
-  return config.appEnv === 'dev'
-    ? `none — looked for ${env.lookedFor}`
-    : 'none (the container env comes from compose)';
+/** The env-file line of the boot banner: the file `ENV_FILE` named, or where the env comes from without one. */
+function envFileLine(env: EnvLoadResult): string {
+  return env.file ?? 'none (the env comes from compose or the shell)';
 }
 
 /** The banner's AI line (N6b): the service's address (local only, Q69) and its limits, or why there is none. */
@@ -52,7 +49,7 @@ function heartbeatLine(config: BotConfig): string {
   return `${heartbeatHost(config.heartbeatUrl)} every ${config.heartbeatIntervalSeconds} s while healthy`;
 }
 
-/** On a dev host /health listens on loopback only; in the container on every interface, for compose to publish. */
+/** In dev, outside the container, /health listens on loopback only; in it on every interface, for compose to publish. */
 function healthHost(config: BotConfig): string | undefined {
   return config.appEnv === 'dev' ? '127.0.0.1' : undefined;
 }
@@ -68,7 +65,7 @@ function bootBanner(env: EnvLoadResult, config: BotConfig, build: BuildInfo): st
   return [
     `starting boardless ${buildLabel(build)} (env=${config.appEnv}, node ${process.versions.node}, ` +
       `TZ=${config.tz}, lang=${config.defaultLang})`,
-    `  env file : ${envFileLine(env, config)}`,
+    `  env file : ${envFileLine(env)}`,
     `  root     : ${env.root}`,
     `  data     : ${config.dataDir}`,
     `  health   : ${healthHost(config) ?? '*'}:${config.healthPort}/health`,
@@ -89,19 +86,11 @@ function bootBanner(env: EnvLoadResult, config: BotConfig, build: BuildInfo): st
  * stop the game timers, give the outbox a few seconds to drain, close the database and exit.
  */
 async function main(): Promise<void> {
-  // The env file comes from the repo root whatever the cwd; loadConfig itself reads no file.
+  // Only a file ENV_FILE names is read, from the repo root whatever the cwd; loadConfig itself reads no file.
   const env = loadEnvFile();
   const config = loadConfig({root: env.root});
-  const built = buildInfo();
-  // On the host the image's BOT_REVISION is unset: dev asks git, so the banner and /health name the commit.
-  const build: BuildInfo =
-    built.revision === undefined && config.appEnv === 'dev'
-      ? {...built, revision: gitRevision(env.root)}
-      : built;
-  // Dev only: the log goes to a file too (DATA_DIR/logs), so a live check needn't be pasted from the console.
-  const logFile = config.appEnv === 'dev' ? logToFile(join(config.dataDir, 'logs')) : undefined;
+  const build = buildInfo();
   log(bootBanner(env, config, build));
-  if (logFile) log(`log file: ${logFile}`);
   // Fail-loud on dev/prod crossovers. On Windows a dev DATA_DIR=/data already failed in loadConfig.
   if (config.appEnv === 'dev' && config.dataDir === '/data') {
     log('WARNING: APP_ENV=dev but DATA_DIR=/data (a production value leaked onto the host?)');
@@ -129,7 +118,7 @@ async function main(): Promise<void> {
   const wordLlm = wordLlmFrom(config, log);
   const core = buildCore(config, {
     backupDir: join(config.dataDir, 'backups'),
-    // The owner's dev preferences (16), kept across `tsx watch`'s restarts; only read with the dev tools on.
+    // The owner's dev preferences (16), kept across restarts; only read with the dev tools on.
     devPrefsFile: join(config.dataDir, 'dev-prefs.json'),
     build: buildLabel(build),
     startedAt: Date.now(),
@@ -241,7 +230,7 @@ async function main(): Promise<void> {
 
   if (!config.telegramBotToken) {
     log(
-      `TELEGRAM_BOT_TOKEN not set (env file: ${envFileLine(env, config)}) — running without Telegram; ` +
+      `TELEGRAM_BOT_TOKEN not set (env file: ${envFileLine(env)}) — running without Telegram; ` +
         'only /health answers',
     );
     return;
@@ -322,7 +311,7 @@ async function main(): Promise<void> {
     })
     .catch((err: unknown) => {
       const text = errorText(err);
-      // 409: dev and staging share the test bot's token, and a token allows one poller (01 L2).
+      // 409: a token allows one poller (01 L2), and another process has it.
       const hint = /\b409\b/.test(text) ? ' — another process is polling this token' : '';
       return shutdown(`FATAL: telegram polling stopped: ${text}${hint}`, 1);
     });

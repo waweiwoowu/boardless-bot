@@ -11,7 +11,7 @@ The one running process. The game contract it runs is in
 index.ts   boot: env → config → banner → buildCore → /health → Telegram (getMe, menus, profile)
            → the outbox's transport → recovery of open games → the idle sweep → long polling
   │        (the top keeps the entrypoints and what everything imports: index.ts, health-check.ts — the Docker
-  │         probe — config.ts, env.ts, log.ts: stdout, in dev also DATA_DIR/logs/dev-<date>.log)
+  │         probe — config.ts, env.ts, log.ts)
   │
   ├─ app/           composition, the router and the gate
   │    core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, ai?, app, metrics}: no grammY;
@@ -64,8 +64,8 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
   │    heartbeat.ts   the external heartbeat (P7): HEARTBEAT_URL pinged while /health would answer 200
   │    health.ts      /health                                            metrics.ts, build-info.ts
-  ├─ cli/           command-line entries: stats-rebuild.ts (pnpm stats:rebuild), art-check.ts (pnpm art:check);
-  │                 in the container node apps/bot/dist/cli/<name>.js
+  ├─ cli/           command-line entries: art-check.ts (pnpm art:check), stats-rebuild.ts; in the container
+  │                 node apps/bot/dist/cli/<name>.js
   ├─ dev/           DevTools: fake players, /dev as, /dev role, /dev shield|spear, /dev god, the dv buttons (16) — built only
   │                 outside prod; prefs.ts: the owner's dev preferences (DATA_DIR/dev-prefs.json); lobby.ts: their
   │                 lobby half — fake players, /dev as, /dev role|shield|spear|god, 🧪's menu, what a deal gets
@@ -84,13 +84,14 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### Config and env loading
 
-- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/dev/db-reset.ts`), before
-  `loadConfig()`: it finds the workspace root from its own location and loads `<root>/.env` (or `ENV_FILE`), never
-  overriding a variable already set. Check: `env.test.ts`. Why `override: false` is explicit: dotenv ≥ 18 would
-  otherwise take its default from a `DOTENV_OVERRIDE` in the shell.
+- **The bot reads no env file it wasn't given:** compose injects its env, and `loadEnvFile` (`env.ts`, called by
+  entrypoints only, `index.ts` and `cli/`, before `loadConfig()`) loads the file `ENV_FILE` names, if any, never
+  overriding a variable already set. Check: `env.test.ts`. Why: a bot started by hand would else take staging's token
+  from under it. Why `override: false` is explicit: dotenv ≥ 18 would otherwise take its default from a
+  `DOTENV_OVERRIDE` in the shell.
 - **`config.ts` stays side-effect free:** it reads `process.env` and nothing else; never `import 'dotenv/config'` (or
-  any file loading) in a module the tests import. Why: it would pour the developer's `.env`, with the live token,
-  into every test run.
+  any file loading) in a module the tests import. Why: it would pour a real env file, with the live token, into every
+  test run.
 - **Fail loud, never guess:** every helper throws on a value it can't read (`APP_ENV=production`,
   `WHITELIST_ENABLED=ture`, `HEALTH_PORT=80x`, an unknown `TZ`, a non-numeric id, `TABLE_CODE_DIGITS=3`), `boolEnv`
   on a typo, and `DEV_FAKE_PLAYERS=true` with `APP_ENV=prod` is refused too. Check: `config.test.ts`. Why: a mistyped
@@ -101,7 +102,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   for tests); a dev `DATA_DIR=/data` on Windows is refused, since it means `C:\data`. Check: `config.test.ts`, paths
   and the Windows /data guard.
 - **A key lands with the phase that reads it** (03 §12): nothing in `BotConfig` is a setting that does nothing yet. A
-  key comes with its parsing, a test, `docs/configuration.md`, and the three `*.example` files (dev, staging, prod).
+  key comes with its parsing, a test, `docs/configuration.md`, and both `*.example` files (staging, prod).
   Check: `pnpm env:check` compares each env file with its template by name.
 
 ### The runtime (`runtime/`)
@@ -195,8 +196,8 @@ there).
   made small buttons, on the phone and on the web.
 - **Menus and the profile are set at boot, per token** (`registerCommandMenu`, `registerBotProfile`), and the owner's
   menu again on the owner's first contact (`registerOwnerMenu`; it fails with "chat not found" before that). The
-  profile is **compared before it is set**. Check: `bot-setup.test.ts`. Why: the setters are rate-limited, and
-  `tsx watch` restarts the bot on every save.
+  profile is **compared before it is set**. Check: `bot-setup.test.ts`. Why: the setters are rate-limited, and staging's
+  bot starts again for every change tried.
 - **`countApiCalls` before `installAutoRetry`:** a transformer installed later wraps the earlier ones, so the counter
   sits under auto-retry and sees every attempt (429s included). Auto-retry keeps the reference's config:
   `rethrowHttpErrors: true`, and `sendChatAction` bypasses it. Check: `bot-setup.test.ts`. Why `rethrowHttpErrors`:
@@ -244,7 +245,7 @@ Beside the code: [`src/art/AGENTS.md`](src/art/AGENTS.md) (Claude Code loads it 
 ### Store (SQLite)
 
 - **All SQL lives in `store/`:** SQLite (better-sqlite3, WAL), one file in `DATA_DIR`, chosen over Postgres on purpose
-  (08 §1a), dev, staging and prod each their own; the rest of the bot calls repositories, and
+  (08 §1a), staging and prod each their own; the rest of the bot calls repositories, and
   `store.transaction(fn)` groups writes. Why: a later database change stays in one folder.
 - **Migrations are additive and append-only** (`store/migrations.ts`): one per `user_version`, 1, 2, 3… with no gaps,
   each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.
@@ -277,8 +278,8 @@ compares with `.nvmrc`; the boot banner says it too), `appEnv`, the bot, `db.sch
 the outbox (`queued`, `inFlight`, `calls`, `failed`, `dropped`), `maintenance` and `lastBackup`, `ai` (N6b: the
 switch, whether the AI service answers, its profiles, the AI seats against `AI_MAX_SEATS`; null without one — it never
 turns the status 503), and the metrics.
-Without a token it is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. On a dev host it
-listens on `127.0.0.1` only. Check: `health.test.ts`.
+Without a token it is 503 with `telegram: disabled` — exactly what CI's token-less image boot asserts. With
+`APP_ENV=dev`, outside the container, it listens on `127.0.0.1` only. Check: `health.test.ts`.
 
 ## Gotchas
 

@@ -206,18 +206,39 @@ describe('blocked anywhere (05 §8)', () => {
       {...opts, shells: ['powershell']},
     );
   });
-  it('staging’s database, and more than starting and stopping it', () =>
+  it('more on staging than starting, stopping and a new database', () =>
     expectBlocked(
       [
-        'docker compose -f docker-compose.staging.yml down -v',
-        'docker compose -f docker-compose.staging.yml down --volumes',
-        'docker compose -f docker-compose.staging.yml down --volumes=true',
-        'docker compose -p boardless-staging -f docker-compose.staging.yml down -t 5 -v',
         'docker compose -f docker-compose.staging.yml rm -f',
         'docker compose -f docker-compose.staging.yml run boardless-bot sh',
       ],
       opts,
     ));
+  it('any other database: prod’s, or the staging one of a project beside this', () => {
+    expectBlocked(
+      [
+        'docker compose down -v',
+        'docker compose -f docker-compose.yml down --volumes',
+        'docker compose -p boardless -f docker-compose.staging.yml down -v',
+        'docker compose -f docker-compose.yml -f docker-compose.staging.yml down -v',
+        'docker compose -f ../another-bot/docker-compose.staging.yml down -v',
+        'docker compose -f docker-compose.staging.yml -f ../another-bot/docker-compose.staging.yml down -v',
+        'docker compose -p boardless-staging -f ../docker-compose.staging.yml down -t 5 -v',
+        'cd ../another-bot; docker compose -f docker-compose.staging.yml down --volumes=true',
+        // A folder it can't tell.
+        'cd -; docker compose -f docker-compose.staging.yml down -v',
+        'cd "$OTHER"; docker compose -f docker-compose.staging.yml down -v',
+      ],
+      opts,
+    );
+    expectBlocked(
+      [
+        'COMPOSE_PROJECT_NAME=boardless docker compose -f docker-compose.staging.yml down -v',
+        'docker compose -f "$OTHER/docker-compose.staging.yml" down -v',
+      ],
+      {...opts, shells: ['bash']},
+    );
+  });
   it('through a folder, a nested shell or a substitution', () => {
     expectBlocked(
       [
@@ -308,11 +329,33 @@ describe('allowed (05 §8)', () => {
         ],
         {on},
       );
+      // Its database too, after a newer build's migration (AGENTS.md says when), by this project's own file.
+      expectAllowed(
+        [
+          'docker compose -f docker-compose.staging.yml down -v',
+          'docker compose -f docker-compose.staging.yml down --volumes',
+          'docker compose -p boardless-staging -f ./docker-compose.staging.yml down -t 5 -v',
+          `docker compose -f "${resolve(cwd, 'docker-compose.staging.yml')}" down -v`,
+          'cd scripts; docker compose -f ../docker-compose.staging.yml down -v',
+        ],
+        {on},
+      );
       expectAllowed(
         ['.\\scripts\\deploy\\staging-up.bat', 'Start-Process scripts\\deploy\\staging-up.bat'],
         {on, shells: ['powershell']},
       );
     }
+  });
+  it('staging’s new database on Windows, whose paths Claude Code, Git Bash and Node each write their own way', (t) => {
+    if (process.platform !== 'win32') return t.skip('Windows only');
+    const reset = (file, folder) =>
+      judge(`docker compose -f "${file}" down -v`, {cwd: folder, git: stub('main')}).block;
+    const slashes = cwd.replaceAll('\\', '/');
+    assert.equal(reset('docker-compose.staging.yml', cwd.toLowerCase()), false);
+    assert.equal(reset(`${slashes}docker-compose.staging.yml`, 'D:\\elsewhere'), false);
+    const unix = slashes.replace(/^([A-Za-z]):/, (_, drive) => `/${drive.toLowerCase()}`);
+    assert.equal(reset(`${unix}docker-compose.staging.yml`, 'D:\\elsewhere'), false);
+    assert.equal(reset('docker-compose.staging.yml', 'D:\\elsewhere'), true);
   });
   it('anywhere: fetches, reads, branch housekeeping, a pull request opened or read, the image’s boot check', () => {
     for (const on of ['main', 'feat/login'])

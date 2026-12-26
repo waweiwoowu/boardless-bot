@@ -4,9 +4,9 @@ import {isLocalHost, type OpenAiServer} from '@boardless/llm';
 import {findWorkspaceRoot} from './env.js';
 
 /**
- * The environment profile. `dev` runs on the host (`.env`, `./data`) on the test bot; `staging` runs the prod
- * image on the test bot (from P7); `prod` is the real container (`.env.production`, the `/data` volume). Staging
- * takes prod's paths and defaults.
+ * The environment profile. `dev` is what the tests run on, and the default outside a container (`./data`, the dev
+ * tools); `staging` runs the prod image on the test bot (from P7); `prod` is the real container
+ * (`.env.production`, the `/data` volume). Staging takes prod's paths and defaults.
  */
 export type AppEnv = 'dev' | 'staging' | 'prod';
 

@@ -11,11 +11,10 @@ side of AI seats: [`apps/bot/src/ai/`](../bot/src/ai/AGENTS.md). Design:
 ## Map
 
 ```
-src/index.ts       boot: env (.env.ai) → config → the LLM provider → the catalog → AiService → HTTP; the banner, the
-                   LLM's model check and its probe every minute (/health)
+src/index.ts       boot: env → config → the LLM provider → the catalog → AiService → HTTP; the banner, the LLM's model
+                   check and its probe every minute (/health)
 src/config.ts      loadConfig: APP_ENV, AI_PORT (8091), AI_LLM_* (@boardless/llm's llmConfig)
-src/env.ts         loadEnvFile: <root>/.env.ai (the arena: .env.ai.staging) or AI_ENV_FILE, never the bot's .env
-                   (the bot's env.ts, copied)
+src/env.ts         loadEnvFile: the file AI_ENV_FILE names, or the arena's, .env.ai.staging (the bot's env.ts, copied)
 src/server.ts      Node's HTTP server: GET /v1/profiles, POST /v1/act, POST /v1/games/:id/end, GET /health
 src/service.ts     AiService: one seat's answer (its player, its memory, respondBy, an id answered once), a game's end,
                    /health
@@ -68,10 +67,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### The process
 
-- **Its own env, never the bot's:** `.env.ai` at the root (`AI_ENV_FILE` names another), and in Docker
-  `.env.ai.staging` or `.env.ai.production`, which compose reads; the bot's token never reaches this process.
-  `config.ts` reads `process.env` only, so a test never pours a file into its run. Check: `config.test.ts`,
-  loadEnvFile.
+- **Its own env, never the bot's:** `.env.ai.staging` or `.env.ai.production`, which compose reads; the bot's token
+  never reaches this process. Outside Docker it reads no file but the one `AI_ENV_FILE` names. `config.ts` reads
+  `process.env` only, so a test never pours a file into its run. Check: `config.test.ts`, loadEnvFile.
 - **Fail loud at boot:** an `APP_ENV` or `AI_PORT` it can't read, an `openai` LLM at an address that isn't local **in
   any environment**, the `mock` LLM in staging or prod, a URL without its model (`@boardless/llm`'s `llmConfig`). Check:
   `config.test.ts`, refuses a non-local openai at boot in every environment, and the mock in staging and prod.
@@ -80,7 +78,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **No app depends on another** (03 §10's rule 7, this app's own copy of the bot's), and nothing here imports grammY,
   SQLite or another app's file. Check: `architecture.test.ts`. Why: the bot and the service share packages only, and
   this test runs when `apps/ai` changes ([09 N3](../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
-- **It listens on `127.0.0.1` in dev and on every interface in the container:** compose publishes its `/health` on
+- **It listens on every interface in the container, and on `127.0.0.1` in dev, outside it:** compose publishes its `/health` on
   `127.0.0.1:18092` (prod) or `:18093` (staging), and the bot reaches it on compose's network at
   `http://boardless-ai:8091`, which compose pins. Check: the image's boot in CI (`.github/scripts/image.sh`). The
   owner's pull requests don't get it, and `land check` starts both images on one localhost, so there a miss shows first
@@ -208,7 +206,6 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `arena-smoke.test.ts`, plays games at once.
 
 ```
-pnpm ai:dev                                             the service in watch mode, on .env.ai (pnpm build first)
 pnpm --filter ai arena -- --game werewolf --games 50     the baselines, at the game's usual table
 pnpm --filter ai arena -- --game spy --mix "steady:3 baseline:3" --llm openai --parallel 3 --out <file>.json
 pnpm --filter ai arena -- --game werewolf --mix "steady:5 baseline:4" --llm openai --parallel 3 --out <file>.json

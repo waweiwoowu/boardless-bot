@@ -12,7 +12,7 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 
 | I want to… | Read |
 |---|---|
-| Set up the test bot and run Boardless on my PC | [development.md](development.md) |
+| Set up the test bot, and build, test and try Boardless on my PC | [development.md](development.md) |
 | Deploy to the Docker container, check it, roll back | [deployment.md](deployment.md) |
 | Know every environment variable and its default | [configuration.md](configuration.md) |
 | Add role pictures (角色圖) — a folder per role — or replace the placeholders | [role-art.md](role-art.md) (畫圖的人：[繁體中文](role-art.zh-TW.md)) |
@@ -62,4 +62,4 @@ tags and releases work, and how one is cut: [releasing.md](releasing.md).
 each player's private chat and nowhere else; every message is rendered from a per-seat view, never from the raw game
 state, and a game's card says nothing a neighbour may not read — a seat's own secret is in its 👁 popup, never in a
 message's text. Around that: identity is the Telegram user id, never a typed name, and a bot token never leaves its
-git-ignored `.env` file.
+git-ignored env file.

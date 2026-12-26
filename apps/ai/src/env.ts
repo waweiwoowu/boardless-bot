@@ -14,14 +14,14 @@ export interface EnvLoadResult {
   root: string;
   /** The env file that was loaded, or `undefined`: the normal case in Docker, where compose injects the env. */
   file: string | undefined;
-  /** The file that was looked for, so a "not found" message can say where. */
-  lookedFor: string;
+  /** The file that was looked for, if any, so a "not found" message can say where. */
+  lookedFor: string | undefined;
 }
 
-/** The file the service reads on a dev host, at the workspace root: never `.env`, the bot's, with its token. */
-export const ENV_FILE = '.env.ai';
-
-/** The file the arena reads there: staging's, so a profile is measured on the LLMs that staging then plays it with. */
+/**
+ * The file the arena reads, at the workspace root: staging's, so a profile is measured on the LLMs that staging then
+ * plays it with.
+ */
 export const ARENA_ENV_FILE = '.env.ai.staging';
 
 /** Walk up from `from` (this module's folder) to the first folder holding `pnpm-workspace.yaml`. */
@@ -38,10 +38,10 @@ export function findWorkspaceRoot(
 }
 
 /**
- * Load the service's env file: `AI_ENV_FILE` (absolute, or relative to the workspace root) if set, else `opts.file`
- * there, `.env.ai` unless the arena asks for its own. It never overrides a variable already set, so compose's
- * `environment:` and a launcher's `set X=…` still win. A missing default is not an error (Docker has none); a missing
- * file `AI_ENV_FILE` names is.
+ * Load an env file: the one `AI_ENV_FILE` names (absolute, or relative to the workspace root) if set, else `opts.file`
+ * there (the arena's), else none: the service gets its env from compose. It never overrides a variable already set, so
+ * compose's `environment:` and the shell still win. A missing `opts.file` is not an error; a missing file `AI_ENV_FILE`
+ * names is.
  *
  * Call it from the entrypoint only, before `loadConfig()`; never from a module the tests import.
  */
@@ -51,7 +51,9 @@ export function loadEnvFile(
   const env = opts.env ?? process.env;
   const root = opts.root ?? findWorkspaceRoot() ?? process.cwd();
   const requested = env.AI_ENV_FILE?.trim();
-  const lookedFor = requested ? resolve(root, requested) : join(root, opts.file ?? ENV_FILE);
+  const wanted = requested || opts.file;
+  if (!wanted) return {root, file: undefined, lookedFor: undefined};
+  const lookedFor = resolve(root, wanted);
   if (!existsSync(lookedFor)) {
     if (requested) throw new Error(`AI_ENV_FILE=${requested} not found (looked for ${lookedFor})`);
     return {root, file: undefined, lookedFor};

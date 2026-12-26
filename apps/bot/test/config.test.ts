@@ -16,7 +16,7 @@ vi.mock('node:fs', async (importOriginal) => {
 });
 
 // loadConfig reads process.env at call time and never loads a file (the entrypoints call loadEnvFile first), so
-// the developer's .env can't leak in. Snapshot + wipe the vars this suite touches so the shell's can't either.
+// no env file can leak in. Snapshot + wipe the vars this suite touches so the shell's can't either.
 const KEYS = [
   'APP_ENV',
   'DATA_DIR',

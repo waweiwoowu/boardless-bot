@@ -1,8 +1,7 @@
 // Rebuild every finished game's statistics from its event log (08 §1 principle 3), for when a stat's definition
-// changes: `pnpm stats:rebuild` on the host; in the container,
-// `docker compose exec boardless-bot node apps/bot/dist/cli/stats-rebuild.js`. It opens the database exactly as the bot
-// does (the env file from the repo root, then the config's DATA_DIR), so it means the same file. Best run between
-// sessions; SQLite's locking keeps it safe beside the bot.
+// changes. In the container: `docker compose exec boardless-bot node apps/bot/dist/cli/stats-rebuild.js`. It opens the
+// database exactly as the bot does (the config's DATA_DIR), so it means the same file. Best run between sessions;
+// SQLite's locking keeps it safe beside the bot.
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {createRegistry} from '@boardless/engine';

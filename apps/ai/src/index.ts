@@ -1,5 +1,5 @@
 import {buildLlm, llmLine, type LlmProvider} from '@boardless/llm';
-import {buildInfo, buildLabel, gitRevision, type BuildInfo} from './build-info.js';
+import {buildInfo, buildLabel, type BuildInfo} from './build-info.js';
 import {loadConfig, type AiConfig} from './config.js';
 import {loadEnvFile, type EnvLoadResult} from './env.js';
 import {log} from './log.js';
@@ -10,16 +10,9 @@ import {AiService} from './service.js';
 /** How often a configured LLM is asked whether it answers, for `/health` (a `GET /models`). */
 const PROBE_EVERY_MS = 60_000;
 
-/** On a dev host the service listens on loopback only; in the container on every interface, for the bot. */
+/** In dev, outside the container, the service listens on loopback only; in it on every interface, for the bot. */
 function listenHost(config: AiConfig): string | undefined {
   return config.appEnv === 'dev' ? '127.0.0.1' : undefined;
-}
-
-function envFileLine(env: EnvLoadResult, config: AiConfig): string {
-  if (env.file) return env.file;
-  return config.appEnv === 'dev'
-    ? `none — looked for ${env.lookedFor}`
-    : 'none (the container env comes from compose)';
 }
 
 /** The first thing the log says: which build, which environment, where it listens, which LLM. Never a key. */
@@ -32,7 +25,7 @@ function bootBanner(
   const offered = catalog.profiles.map((p) => `${p.id}@${p.version}`);
   return [
     `starting boardless-ai ${buildLabel(build)} (env=${config.appEnv}, node ${process.versions.node})`,
-    `  env file : ${envFileLine(env, config)}`,
+    `  env file : ${env.file ?? 'none (the env comes from compose or the shell)'}`,
     `  root     : ${env.root}`,
     `  listen   : ${listenHost(config) ?? '*'}:${config.port} (/v1/profiles, /v1/act, /health)`,
     `  llm      : ${llmLine(config.llm)}`,
@@ -48,11 +41,7 @@ function bootBanner(
 function main(): void {
   const env = loadEnvFile();
   const config = loadConfig();
-  const built = buildInfo();
-  const build: BuildInfo =
-    built.revision === undefined && config.appEnv === 'dev'
-      ? {...built, revision: gitRevision(env.root)}
-      : built;
+  const build = buildInfo();
   const llm: LlmProvider | undefined = config.llm
     ? buildLlm(config.llm, {label: 'ai', now: Date.now, log})
     : undefined;

@@ -257,8 +257,8 @@ export async function registerOwnerMenu(
 
 /**
  * The bot's name, description (shown in an empty chat before /start) and short description (its profile and share
- * card), from 09 §3, per language. Each is compared before it is set: the setters are rate-limited, and `tsx watch`
- * restarts the dev bot on every save. A dev or staging bot gets the 🧪 texts, so the test bot can't be mistaken for
+ * card), from 09 §3, per language. Each is compared before it is set: the setters are rate-limited, and staging's bot
+ * starts again for every change tried. Outside prod the bot gets the 🧪 texts, so the test bot can't be mistaken for
  * the real one before anyone types. Returns what changed, for the log.
  */
 export async function registerBotProfile(

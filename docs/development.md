@@ -1,7 +1,8 @@
 # Development
 
-How to build and run Boardless on your machine (the **dev** profile, on the test bot). Windows + PowerShell is the
-reference environment; the code is cross-platform and ships in a Linux Docker image.
+How to build, test and try Boardless on your machine. There is no dev server: a change is tried on **staging**, the prod
+images on the test bot with the dev tools on. Windows + PowerShell is the reference environment; the code is
+cross-platform and ships in a Linux Docker image.
 
 ## Prerequisites
 
@@ -17,7 +18,7 @@ reference environment; the code is cross-platform and ships in a Linux Docker im
 - **The libraries** are the newest majors, with no fallback needed (the Q13 trial, P0): TypeScript 7.0, vitest 5 (+ vite 8
   as its peer), better-sqlite3 13, dotenv 18, grammY 1.46 + auto-retry 2, Prettier 3.9, tsx 4.23; since P1 also zod 4.6
   (game settings) and fast-check 4.10 (property tests). The image installs `python3 make g++` for better-sqlite3.
-- **Docker Desktop**, only to build and run the production images.
+- **Docker Desktop**, which runs staging ([First run](#first-run)) and builds the production images.
 - **The test bot's token** (below). Never the production one: a token allows one polling process, and a second
   process on the same token gets HTTP 409.
 
@@ -27,8 +28,8 @@ reference environment; the code is cross-platform and ships in a Linux Docker im
    (if it is taken, any `Boardless…TestBot`: only the production username is public-facing).
 2. **Bot Settings → Allow Groups → Turn off**, on this bot and on `@BoardlessBot`: the bot plays in private chats
    only, and stays silent in a group anyway.
-3. Put the token in `.env` (next section) and nowhere else: not in a doc, a commit, a log or a chat. A token that
-   leaks gets `/revoke`d at once.
+3. Put the token in `.env.staging` (next section) and nowhere else: not in a doc, a commit, a log or a chat. A token
+   that leaks gets `/revoke`d at once.
 
 The bot sets its own name, description and short description at boot (with the 🧪 test-bot texts), and its command
 menus, so there is nothing else to configure in @BotFather.
@@ -36,53 +37,56 @@ menus, so there is nothing else to configure in @BotFather.
 ## First run
 
 ```powershell
-pnpm install                     # all workspaces; compiles better-sqlite3
-Copy-Item .env.example .env      # then fill in TELEGRAM_BOT_TOKEN and OWNER_TELEGRAM_ID
-pnpm env:check                   # .env has every key .env.example has (names only, never values)
-scripts\dev\dev.bat                  # checks .env, builds the workspace packages, runs the bot in watch mode
+pnpm install                                        # all workspaces; compiles better-sqlite3
+pnpm build; pnpm -r test                            # needs no token and no network
+Copy-Item .env.staging.example .env.staging         # then fill in TELEGRAM_BOT_TOKEN and OWNER_TELEGRAM_ID
+Copy-Item .env.ai.staging.example .env.ai.staging   # the AI players' LLM; without this file only the baselines play
+pnpm env:check                                      # both have every key of their templates (names only, never values)
+scripts\deploy\staging-up.bat                       # builds both images from this working tree, runs them on the test bot
 ```
 
+**After a change, run `staging-up.bat` again:** it builds what changed and waits until the bot polls, in under half a
+minute as a rule ([what it does](deployment.md#rehearse-on-staging-first)). A game in progress resumes. Run it after
+editing `.env.staging` too: a container reads its env file when it is created, not at a restart. On macOS or Linux:
+`docker compose -f docker-compose.staging.yml up -d --build --wait`.
+
 Your Telegram user id: message the bot once and read the log line `[bot] <your id> -> /start`, then put it in
-`OWNER_TELEGRAM_ID` and restart. The test bot is invite-only (`WHITELIST_ENABLED=true`): approve a friend with
-`/whitelist <their id>` from your own account (they see their id when the bot turns them away, with a copy button).
+`OWNER_TELEGRAM_ID` and start staging again. The template makes the test bot invite-only (`WHITELIST_ENABLED=true`):
+approve a friend with `/whitelist <their id>` from your own account (they see their id when the bot turns them away,
+with a copy button).
 
 The first log lines say exactly what was loaded — check them whenever something looks off:
 
 ```
-starting boardless 0.1.0+88b8d20 (env=dev, node 24.22.2, TZ=Asia/Taipei, lang=zh)
-  env file : C:\…\boardless-bot\.env
-  root     : C:\…\boardless-bot
-  data     : C:\…\boardless-bot\data
-  health   : 127.0.0.1:8090/health
+starting boardless 0.3.0+31a7f03 (env=staging, node 24.22.2, TZ=Asia/Taipei, lang=zh)
+  env file : none (the env comes from compose or the shell)
+  root     : /app
+  data     : /data
+  health   : *:8090/health
   telegram : token set; owner 123456789, 0 blocked, whitelist on
   tables   : 4-digit codes, idle close 120 min, idle game end 12 h, outbox 25/s
-log file: C:\…\boardless-bot\data\logs\dev-2026-10-05.log
+  ai       : http://boardless-ai:8091, 30000 ms an answer, 4 at once, think 3000-9000 ms
 games: avalon, werewolf, spy, toy; dev tools on (fake players, /dev)
-database C:\…\boardless-bot\data\boardless.db: schema v1 -> v2 (v2 tables, seats, games, the event log and ui messages)
-/health listening on 127.0.0.1:8090
+database /data/boardless.db (schema v7)
+/health listening on *:8090
 telegram @BoardlessTestBot starting long polling
 telegram long polling started
 ```
 
 After a restart with a game in progress, a `recovery: 1 game(s) resumed, 0 ended` line follows.
 
-**In dev the log is saved too:** every line also goes to `data\logs\dev-<date>.log` (the UTC date at boot; `tsx
-watch` appends a new boot to the same day's file). After a live check, point the agent at that file instead of
-pasting the console — a long log gets cut off in a chat. The lines are masked as on the console; `data\` is
-git-ignored, and staging and prod don't write it (Docker keeps their output, and
-`staging-up.bat` the last build's: [deployment.md](deployment.md#rehearse-on-staging-first)).
+**The log:** `docker compose -f docker-compose.staging.yml logs -f` follows it, and `staging-up.bat` keeps the last
+build's in `logs\staging\` (git-ignored). After a live check, point the agent at them instead of pasting the console — a
+long log gets cut off in a chat. The lines are masked.
 
-**Any launcher works:** the bot loads `.env` from the repo root and resolves `./data` against it, whatever folder it
-starts in, so `scripts\dev\dev.bat`, `pnpm dev` and `pnpm --filter bot dev` all boot the same dev stack. Saving a source
-file restarts the bot (`tsx watch`); **after editing `.env`, restart it yourself** — the watcher ignores dotfiles.
-
-Without a token the bot still boots and serves `/health` (503, `telegram: "disabled"`): handy to check a build.
+Without a token the bot still boots and serves `/health` (503, `telegram: "disabled"`), which is how `land check` and CI
+start it.
 
 ## Playing a test table
 
-The dev bot offers prod's three games, **阿瓦隆** ([how it plays](games/avalon.md)), **狼人殺**
-([how it plays](games/werewolf.md)) and **誰是臥底** ([how it plays](games/spy.md)), and **多數決** (Majority), the dev-only
-toy the framework was built with. The steps below are Avalon's. A 誰是臥底 table is the same from four seats
+Staging offers prod's three games, **阿瓦隆** ([how it plays](games/avalon.md)), **狼人殺**
+([how it plays](games/werewolf.md)) and **誰是臥底** ([how it plays](games/spy.md)), and **多數決** (Majority), the
+toy the framework was built with, never in prod. The steps below are Avalon's. A 誰是臥底 table is the same from four seats
 (`/dev fake 5`): fake players describe with a line that fits any word, and vote. A Werewolf table is the same up to ▶️
 (`/new 狼人殺`, `/dev fake 8` for nine seats or `/dev fake 11` for twelve): fake players pick and confirm at night, pass
 their steps, end their speeches and vote at once. Your own night pick is a seat, then ✅ 確定.
@@ -110,10 +114,11 @@ by day ⚡ 發動技能 on your card opens your own abilities (the knight's and 
    `/table` sends the card again; `/leave` asks first during a game.
 6. At the end the card turns into the result: ▶️ 再來一局 plays again, 🎮 換遊戲 changes the game at the same table, 📜 復盤
    opens the review.
-7. Stop the bot mid-game (Ctrl+C) and start it again: the game resumes, every card marked "🔄 已恢復".
+7. Restart the bot mid-game (`docker compose -f docker-compose.staging.yml restart boardless-bot`): the game resumes,
+   every card marked "🔄 已恢復".
 
-`/dev` with no argument prints its usage. The dev tools exist only outside prod (`DEV_FAKE_PLAYERS`, on by default in
-dev and switched on in staging); for anyone but the owner `/dev` answers like an unknown command.
+`/dev` with no argument prints its usage. The dev tools exist only outside prod (`DEV_FAKE_PLAYERS`, which staging's
+compose file switches on); for anyone but the owner `/dev` answers like an unknown command.
 
 ### Testing one role: 🎭, 矛盾 and 🔮
 
@@ -141,8 +146,8 @@ the re-deals and the waiting:
   player's role, a line per role, 💀 on the dead — never a real player's. (Not "上帝視角": that is 狼人殺's house rule
   for the dead.)
 
-They are kept in `data/dev-prefs.json` (not the database: `pnpm db:reset` leaves it; delete it to start clean). They
-are rigged games — keep them off when a friend's account plays a check with you.
+They are kept in `dev-prefs.json`, beside staging's database in its volume, so a new build keeps them. They are rigged
+games — keep them off when a friend's account plays a check with you.
 
 ## Golden transcripts
 
@@ -175,27 +180,23 @@ To try a table by hand, use the test bot with fake players ([above](#playing-a-t
 Run from the repo root. `pnpm --filter` matches the **package name** (`bot`), not the directory.
 
 ```powershell
-pnpm dev                     # the bot in watch mode (what dev.bat runs)
+scripts\deploy\staging-up.bat   # this working tree on the test bot
 pnpm build                   # tsc build, packages → apps (the apps import the packages built: build first)
-pnpm typecheck               # tsc across the workspace, tests and scripts/ included
+pnpm typecheck               # tsc across the workspace, tests included
 pnpm -r test                 # every package's vitest suite
 pnpm --filter bot exec vitest run test/bot.test.ts   # one test file
 pnpm format                  # prettier --write .
 pnpm format:check            # prettier --check . (the whole repo, as the gate checks it)
 pnpm docs:check              # the Markdown's links, anchors and cited headings (in the gate; CI doesn't run it)
 pnpm env:check               # env files vs their templates, by key name
-pnpm db:reset --dry-run      # list the dev database files; without --dry-run, delete them
-pnpm stats:rebuild           # recompute every finished game's statistics from its event log
 pnpm art:check --list        # the role pictures in art/: the boot's report, then every folder's pictures
-curl.exe -s http://localhost:8090/health
-pnpm ai:dev                  # the AI service in watch mode, on .env.ai (0.2.0's N7; 127.0.0.1:8091)
+curl.exe -s http://127.0.0.1:18091/health   # staging's bot; its AI service is on 18093
 pnpm --filter ai arena -- --game werewolf --games 50   # AI players in whole games, no bot: the numbers per profile
 ```
 
-**AI players in dev** (0.2.0): copy `.env.ai.example` to `.env.ai` (its LLM is optional: the baselines need none,
-N8's `spy.steady`, `werewolf.steady` and `avalon.steady` need one), run `pnpm ai:dev` beside `pnpm dev`, and set `AI_SERVICE_URL=http://127.0.0.1:8091`
-in `.env`: an online table's host then has 🤖 +1, with each game's baseline and, with the LLMs, its `steady` player, and 🤖 補到 N 人,
-which seats the `steady` one. **The arena** plays whole games with no bot, Telegram or database — the profiles of a
+**AI players on staging** (0.2.0): an online table's host has 🤖 +1, with each game's baseline and, when
+`.env.ai.staging` names the local LLMs, its `steady` player (N8's `spy.steady`, `werewolf.steady` and
+`avalon.steady`), and 🤖 補到 N 人, which seats the `steady` one. **The arena** plays whole games with no bot, Telegram or database — the profiles of a
 `--mix` against each other, `fake` players too, on the mock LLM or the local ones (`--llm mock|openai`), several at once
 with `--parallel` — and prints each profile's wins by side and role, the game's own numbers (誰是臥底's votes that found
 the spy, 狼人殺's votes on a wolf, 阿瓦隆's votes that were right), its refusals and fallbacks, its answers' times and tokens; its options and rules:
@@ -232,7 +233,7 @@ packages built).
 | bot · `werewolf-card` | 0.3.0's U5: random games of 狼人殺 held to the same, and what the phones on one table must not tell — which ring at nightfall, at 🔔 and halfway, how often each card changes in a night, the witch's turn, a dead player's phone, ⚡ on every living player's card, the wolves' words gone at dawn |
 | bot · `transport` | the callback codec (≤ 64 bytes, forged data refused) and the outbox (FIFO, coalescing, retire/sweep, pins, 403, 400s, network retries, pacing; the card, always last, and the talk above it) |
 | bot · `bot`, `bot-setup` | the offline bot over the full core: `/start`, `/help`, fallbacks, the deny-list, other bots, groups, the invite gate, `/whitelist`, a table played through Telegram, an Avalon team typed as `1 3 4` and voted on, log masking, `TelegramTransport`; menus, the profile sync, auto-retry, the API call counter |
-| bot · `config`, `env`, `store`, `store-tables`, `health`, `access`, `i18n`, `copy`, `message-limit` | every env key and its fail-loud cases, `.env` loading, the migration runner and every repository, `/health`, access rules, copy limits and translations, message splitting |
+| bot · `config`, `env`, `store`, `store-tables`, `health`, `access`, `i18n`, `copy`, `message-limit` | every env key and its fail-loud cases, env file loading, the migration runner and every repository, `/health`, access rules, copy limits and translations, message splitting |
 | engine · `dev`, game-werewolf · `dev`, bot · `dev` | the owner's 🎭, 矛盾 and 🔮 ([16](../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)): `pinRoles` (a swap after the shuffle, nothing more drawn); Werewolf's shield move by move — the wolves and the poison refused secretly, harmless picks passing, dawn sparing a kill decided before, the vote, a death step's aim, the duel, turning it on mid-phase, off again — with a property over 150 random games (the pinned, shielded seat 1 is always the witch and never dies of anyone else's move); the spear — the fake wolves, seer, guard and witch on it or off it, shots, ballots, duels — with a property over 120 random games (every fake aim, duel, ballot and badge it can draw goes to seat 1); `seatRoles`; through the bot: 🧪 on the owner's card only, the menu, a pin dealt and dealt again, `/dev role`, an Avalon pin, the board's 矛盾 buttons, `/dev as`, a restart, a whole nine-seat game with the owner shielded and one with the owner a speared hunter (killed the first night, shooting), 🔮 at both games, `dev-prefs.json` |
 | game-spy · `rules`, `properties`, `ui`, `card` | 07 §7's matrix (P6a): the deal and its counts, one word each, the civilians' word drawn, round 1 never the 白板, the pin; nobody's side in a view; descriptions in person and online, the word-leak check (secret, own word only); the vote, the PK and its second tie; the win checks both ways, the 白板 with the spies; the guess; deadlines and defaults; a seat leaving at each stage; table talk; fake players; stats; **properties** — termination, exact replay, determinism, and secrecy (a ballot, the roles of two seats still in), each checked to fail on a leaky view, and C3's log property; the card, the board, the prompts and the section the same for every side, no word but in 👁, popups ≤ 200 at twelve seats, English with no Chinese but the words; the card in each stage and at every step of random games (every option once, no word, the same for every living seat) |
 | wordgen · `pairs`, `words`, `pick` | the static list held to 07 §5.3's rules (2–6 Han characters, neither inside the other, no pair twice, no word in two pairs, none blocked, enough per category and difficulty); `normalizeWord` (the variants folded), `pairKey`, `pairProblem`; `pickPair`'s fresh, table and oldest picks |
@@ -322,9 +323,8 @@ plans the run from the changed files, and the other steps run only what it asks 
 | `docs/role-art.md`, `art/` | the bot's tests (`role-art.test.ts` reads them) |
 | `apps/bot/Dockerfile`, `apps/ai/Dockerfile`, `.dockerignore`, `scripts/deploy/image-tag.mjs` | the images |
 | The formatter's config (`.prettierrc.json`, `.prettierignore`, `.gitignore`, `.gitattributes`) | Prettier on every file |
-| `scripts/**/*.ts`, `scripts/tsconfig.json` | the build, the typecheck (which covers `scripts/`) and the bot's tests (`db-reset.ts` imports the bot) |
 | `scripts/**/*.bat`, `.env*.example` | nothing (no check reads them); a run still starts, for a minute |
-| Another file under `scripts/` (`.mjs`), `docker-compose*.yml`, `.claude/settings.json` | Prettier on the changed files |
+| Another script (`scripts/**/*.mjs`), `docker-compose*.yml`, `.claude/settings.json` | Prettier on the changed files |
 | `.claude/hooks/` ([the git guard](#the-git-guard)) | its tests and Prettier on the changed files |
 | The toolchain (`package.json`, the lockfile, `tsconfig.base.json`, `.github/`) or a file the planner doesn't know | everything, with the planner's own tests and the git guard's |
 
@@ -374,8 +374,10 @@ deny rules for the usual spellings. It blocks what the standing grant
 
 **Staging passes:** `scripts\deploy\staging-up.bat`, and `docker compose` `up`, `down`, `start`, `stop` and
 `restart` when the line names `docker-compose.staging.yml` and no other file. A line that also names prod's project, an
-env file or a variable that compose reads (`COMPOSE_PROJECT_NAME`, `BOT_IMAGE_TAG`) is blocked, and so is `down -v`,
-which deletes staging's database. The guard doesn't see an open table: the session looks in `/health` first.
+env file or a variable that compose reads (`COMPOSE_PROJECT_NAME`, `BOT_IMAGE_TAG`) is blocked. `down -v`, which deletes
+staging's database, passes on this project's own file only: the owner's other projects have one of the same name. The
+guard sees neither an open table nor the reason: the session looks in `/health` first, and keeps
+[the rule](#the-database).
 
 It splits a command into its parts in either shell's quoting, follows `cd`, `Set-Location`, `pushd` and `git -C`,
 reads inside `bash -c`, `powershell -Command` (and `-EncodedCommand`), `cmd /c`, `iex`, `$(…)` and each line of a
@@ -421,21 +423,26 @@ over 30,000 characters fails it: past 40,000, a 200K-token session keeps only th
 wrapper passed it the wrong root, that number is what shows it. It is part of the gate, so `land check` runs it; CI
 doesn't (20261120's Q10).
 
-## The database (dev)
+## The database
 
-The dev database is `.\data\boardless.db` (SQLite, WAL), separate from production's `/data` volume. Its schema is
-versioned (`PRAGMA user_version`: v1 users and audit, v2 tables, seats, games, the event log, game players and the
-bot's tracked messages, v3 public tables) and only ever moves forward through the migrations in `apps/bot/src/store/migrations.ts`; the
-boot log says which ran. The bot **refuses to start** on a database written by a newer build, or one with tables but
-no version (another app's file), rather than touch it — so going back to an older branch after a newer one migrated
-the dev database needs a `pnpm db:reset`.
+Staging and prod each have their own: `/data/boardless.db` (SQLite, WAL) in the volume `boardless-data-staging` or
+`boardless-data`. Its schema is versioned (`PRAGMA user_version`; what each version brought:
+[the bot's guide](../apps/bot/AGENTS.md#store-sqlite)) and only ever moves forward through the migrations in
+`apps/bot/src/store/migrations.ts`; the boot log says which ran. The bot **refuses to start** on a database written by a
+newer build, or one with tables but no version (another app's file), rather than touch it.
 
-To start over in dev:
+So once a branch with a migration has run on staging, a build without that migration doesn't start there. To go back,
+delete staging's database and start again:
 
 ```powershell
-pnpm db:reset --dry-run      # the files it would delete (the same database the bot opens)
-pnpm db:reset                # delete them (stop the bot first); refuses unless APP_ENV=dev and DATA_DIR isn't /data
+docker compose -f docker-compose.staging.yml down -v   # both containers and the volume: the database, its backups
+scripts\deploy\staging-up.bat                          # starts with a new, empty one
 ```
+
+It holds test data only: tables, statistics, who is approved, the word pairs the LLM wrote, the dev tools' settings. A
+session may do this by itself for one reason: the boot log says `the database is at schema v…, newer than this build
+knows`, and no table was open there before it started the build. It tells the owner that it did. **Never prod's:** a
+rollback there restores a backup ([deployment.md](deployment.md#stop-restart-roll-back)).
 
 ## Layout
 
@@ -458,5 +465,5 @@ pnpm db:reset                # delete them (stop the bot first); refuses unless 
   ([`packages/llm/AGENTS.md`](../packages/llm/AGENTS.md)).
 - `apps/ai` — the AI service (0.2.0's N7): plays the bot's AI seats, its profiles' players, the arena
   ([`apps/ai/AGENTS.md`](../apps/ai/AGENTS.md)).
-- `scripts/` — by purpose: `dev/` (`dev.bat`, `db-reset.ts`), `deploy/` (`docker-up.bat`, `staging-up.bat`,
-  `image-tag.mjs`), `check/` (`env-check.mjs`); one line each in [`scripts/README.md`](../scripts/README.md).
+- `scripts/` — by purpose: `deploy/` (`docker-up.bat`, `staging-up.bat`, `image-tag.mjs`), `check/`
+  (`env-check.mjs`), `docs/` (`check-links.mjs`); one line each in [`scripts/README.md`](../scripts/README.md).

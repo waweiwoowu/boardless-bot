@@ -65,17 +65,19 @@ for the right reviewer; it can't require one.
 2. **Node 24.22.2 exactly** (`.nvmrc`; `.npmrc`'s `engine-strict` refuses an older one) and pnpm through
    `corepack enable`. **better-sqlite3 compiles at install**: on Windows that needs the Visual Studio Build Tools
    ("Desktop development with C++") and Python 3. Then `pnpm install` and `pnpm build`.
-3. **Your own test bot.** One token allows one polling process (a second gets HTTP 409), and the owner's dev bot already
-   polls `@BoardlessTestBot`. Register your own with @BotFather (Allow Groups off), copy `.env.example` to `.env`, put
-   its token there and your own Telegram id as `OWNER_TELEGRAM_ID`, so the dev tools (fake players, `/dev`) are yours.
-   `pnpm env:check` compares your `.env` with the template.
-4. **Run it:** `scripts\dev\dev.bat` (or `pnpm dev`), then `/new` in your bot's chat and `/dev fake 5` for fake players
-   ([docs/development.md](docs/development.md)). Without `WORDGEN_LLM_*` your bot deals 誰是臥底 from the static word list
-   and hides 🎨 自訂主題, as the bot does whenever the LLMs are unset.
+3. **Your own test bot.** One token allows one polling process (a second gets HTTP 409), and the owner's staging already
+   polls `@BoardlessTestBot`. Register your own with @BotFather (Allow Groups off), copy `.env.staging.example` to
+   `.env.staging`, put its token there and your own Telegram id as `OWNER_TELEGRAM_ID`, so the dev tools (fake players,
+   `/dev`) are yours. `pnpm env:check` compares your file with the template.
+4. **Run it** in Docker Desktop: `scripts\deploy\staging-up.bat` (on macOS or Linux `docker compose -f
+   docker-compose.staging.yml up -d --build --wait`), then `/new` in your bot's chat and `/dev fake 5` for fake players
+   ([docs/development.md](docs/development.md#first-run)). The template names the owner's LLM servers: without your own,
+   empty the `WORDGEN_LLM_*` base URLs and models, and your bot deals 誰是臥底 from the static word list and hides
+   🎨 自訂主題.
 5. **An LLM to develop AI players against** (Q81, Q83; from N7): an OpenAI-compatible server on your own PC or network,
-   in the AI service's own `.env.ai` (copy `.env.ai.example`), or its `mock` provider. Every environment accepts a local
-   address only; before a profile reaches prod, the owner runs the arena on prod's model (Q82). `pnpm ai:dev` runs the
-   service, and `AI_SERVICE_URL=http://127.0.0.1:8091` in `.env` gives your bot's online tables the 🤖 buttons
+   in the AI service's own `.env.ai.staging` (copy `.env.ai.staging.example`), or the arena's mock (`--llm mock`). Every
+   environment accepts a local address only; before a profile reaches prod, the owner runs the arena on prod's model
+   (Q82). The service starts beside your bot, whose online tables then have the 🤖 buttons
    ([apps/ai's guide](apps/ai/AGENTS.md)).
 6. **Pictures:** not in git (Q78 B). Your bot shows the placeholders until you copy pictures into your own `art/`
    folders — which is also how you see your art in a game before delivering it ([docs/role-art.md](docs/role-art.md)).

@@ -191,10 +191,8 @@ describe('what a changed file costs (05 §3.2)', () => {
   it('files no check reads: nothing; files only Prettier reads: Prettier on them', () => {
     assert.equal(
       plan(
-        'scripts/dev/dev.bat',
         'scripts/deploy/docker-up.bat',
         'scripts/deploy/staging-up.bat',
-        '.env.example',
         '.env.staging.example',
         '.env.ai.staging.example',
         '.env.ai.production.example',
@@ -238,13 +236,6 @@ describe('what a changed file costs (05 §3.2)', () => {
   });
   it('a package’s change doesn’t run the guard’s tests', () => {
     assert.equal(plan('apps/bot/src/app/app.ts').guard, false);
-  });
-  it('a typechecked script: the bot’s tests, so the build and the typecheck run; no image', () => {
-    for (const f of ['scripts/dev/db-reset.ts', 'scripts/tsconfig.json']) {
-      const p = plan(f);
-      assert.deepEqual([p.full, p.tests, p.image], [false, 'bot', false], f);
-      assert.deepEqual(p.formatFiles, [f], f);
-    }
   });
   it('a file the planner doesn’t know: everything (it fails open)', () => {
     const p = plan('apps/bot/src/app/app.ts', 'somewhere/new.txt');

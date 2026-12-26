@@ -3,7 +3,7 @@
 # so the image never depends on the git-ignored references/.
 # The runner gets only what the process needs: production node_modules and the built dist/. No sources, tests,
 # docs, scripts or dev tooling. Anything the process reads from disk at runtime needs its own COPY below, or it
-# works in dev and fails in the image (CI boots the image to catch that, 01 L12).
+# works in the tests and fails in the image (CI boots the image to catch that, 01 L12).
 
 # The Node both stages run, pinned to the patch: the same commit builds the same runtime, and a bump is a reviewed
 # change. Keep it equal to .nvmrc (CI's Node; CI's boot check compares /health's `node` with it) and at or above

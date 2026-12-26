@@ -46,21 +46,19 @@ describe('loadConfig', () => {
   });
 });
 
-describe('loadEnvFile: the service’s own file, never the bot’s', () => {
+describe('loadEnvFile: only a file it is given', () => {
   const root = () => {
     const dir = mkdtempSync(join(tmpdir(), 'ai-env-'));
-    writeFileSync(join(dir, '.env'), 'TELEGRAM_BOT_TOKEN=the-bots-token\n');
-    writeFileSync(join(dir, '.env.ai'), 'AI_PORT=9100\nAPP_ENV=dev\n');
+    writeFileSync(join(dir, '.env.staging'), 'TELEGRAM_BOT_TOKEN=the-bots-token\n');
     writeFileSync(join(dir, '.env.ai.staging'), 'AI_LLM_PROVIDER=openai\n');
     writeFileSync(join(dir, 'other.env'), 'AI_PORT=9200\n');
     return dir;
   };
 
-  it('reads <root>/.env.ai and leaves .env alone', () => {
-    const dir = root();
+  it('reads none for the service, whose env compose gives', () => {
     const env: NodeJS.ProcessEnv = {};
-    expect(loadEnvFile({root: dir, env}).file).toBe(join(dir, '.env.ai'));
-    expect(env).toEqual({AI_PORT: '9100', APP_ENV: 'dev'});
+    expect(loadEnvFile({root: root(), env}).file).toBeUndefined();
+    expect(env).toEqual({});
   });
 
   it('reads staging’s for the arena, unless AI_ENV_FILE names another', () => {
@@ -84,7 +82,14 @@ describe('loadEnvFile: the service’s own file, never the bot’s', () => {
     expect(() => loadEnvFile({root: dir, env: {AI_ENV_FILE: 'nope.env'}})).toThrow(
       /AI_ENV_FILE=nope\.env not found/,
     );
+  });
+
+  it('says where it looked when the arena’s file is missing, which is no error', () => {
     const empty = mkdtempSync(join(tmpdir(), 'ai-env-'));
-    expect(loadEnvFile({root: empty, env: {}}).file).toBeUndefined();
+    expect(loadEnvFile({root: empty, env: {}, file: ARENA_ENV_FILE})).toEqual({
+      root: empty,
+      file: undefined,
+      lookedFor: join(empty, '.env.ai.staging'),
+    });
   });
 });

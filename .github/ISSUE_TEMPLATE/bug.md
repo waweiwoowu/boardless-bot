@@ -11,7 +11,7 @@ labels: 'type:bug'
 
 ## Where
 
-- Bot: `@BoardlessBot` (prod) / `@BoardlessTestBot` (dev, staging) / your own test bot
+- Bot: `@BoardlessBot` (prod) / `@BoardlessTestBot` (staging) / your own test bot
 - Game and mode: 阿瓦隆 / 狼人殺 / 誰是臥底, in person / online, how many seats, the table's settings if they matter
 - When (date and time, Taipei), and the table code if you have it
 
@@ -22,6 +22,6 @@ labels: 'type:bug'
 ## Log lines
 
 <!--
-Paste the lines around it (dev: data\logs\dev-<date>.log; prod: docker logs). Leave out anything secret: a token, a
-line naming a role or a word, an AI's reasoning. The logs are masked, but check before you paste.
+Paste the lines around it (docker logs; of a staging build that was replaced: logs\staging\). Leave out anything secret:
+a token, a line naming a role or a word, an AI's reasoning. The logs are masked, but check before you paste.
 -->

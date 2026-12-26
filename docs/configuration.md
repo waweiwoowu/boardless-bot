@@ -1,9 +1,8 @@
 # Configuration
 
-All configuration is environment variables. Templates: [`.env.example`](../.env.example) (dev, the test bot),
-[`.env.staging.example`](../.env.staging.example) (Docker, the test bot) and
-[`.env.production.example`](../.env.production.example) (Docker, `@BoardlessBot`); the AI service (0.2.0's N7) has
-its own three, [`.env.ai.example`](../.env.ai.example), [`.env.ai.staging.example`](../.env.ai.staging.example) and
+All configuration is environment variables. Templates: [`.env.staging.example`](../.env.staging.example) (the test bot)
+and [`.env.production.example`](../.env.production.example) (`@BoardlessBot`); the AI service (0.2.0's N7) has its own
+two, [`.env.ai.staging.example`](../.env.ai.staging.example) and
 [`.env.ai.production.example`](../.env.ai.production.example) ([below](#the-ai-service-020)). `pnpm env:check` compares
 each env file with its template, by key name. **Never commit `.env*`** — only the `*.example` templates. The source of
 truth for parsing and defaults is [`apps/bot/src/config.ts`](../apps/bot/src/config.ts), and for the AI service
@@ -11,28 +10,26 @@ truth for parsing and defaults is [`apps/bot/src/config.ts`](../apps/bot/src/con
 
 ## Where the env comes from
 
-- **On this machine** the bot loads **`.env` from the repo root**, whatever folder it is started from:
-  `scripts\dev\dev.bat`, `pnpm dev`, `pnpm --filter bot dev` and an IDE all get the same file. `ENV_FILE` names a
-  different file (absolute, or relative to the repo root); a missing `ENV_FILE` is an error, a missing `.env` is not.
-- **In Docker** there is no `.env` in the image: compose injects `.env.production` (`env_file`) and pins the
-  container-critical values (`environment:` in [`docker-compose.yml`](../docker-compose.yml)).
-- **A variable that is already set always wins** over the file — compose `environment:`, a `set X=…` in a `.bat`,
-  CI.
+- **Compose injects it** (`env_file`): `.env.staging` in staging, `.env.production` in prod, and it pins the
+  container-critical values (`environment:` in [`docker-compose.staging.yml`](../docker-compose.staging.yml) and
+  [`docker-compose.yml`](../docker-compose.yml)), which win over the file. No env file is in an image.
+- **The AI service has its own file**, never the bot's: `.env.ai.staging` or `.env.ai.production` — optional: without
+  one it runs with no LLM. The arena reads `.env.ai.staging` too. The bot's token never reaches either.
+- **Outside Docker neither reads a file it wasn't given:** the tests and `pnpm art:check` run on the defaults. For a
+  process started by hand, `ENV_FILE` (the bot's) or `AI_ENV_FILE` (the AI service's, the arena's) names one, absolute
+  or relative to the repo root; a missing one is an error, and a variable already set in the shell wins over it.
 - **Relative paths resolve against the repo root**, not the current folder: `DATA_DIR=./data` is always
   `<repo>\data`.
-- The first log lines name the env file, the root and every resolved path, and never a token — so a wrong file
-  shows at a glance, even when the boot then fails.
-- **The AI service reads its own file**, never `.env`: `.env.ai` on this machine (`AI_ENV_FILE` names another), and in
-  Docker compose's `.env.ai.staging` or `.env.ai.production` — optional: without one it runs with no LLM. The arena
-  reads `.env.ai.staging`. The bot's token never reaches either.
+- The first log lines name the env file, if any, the root and every resolved path, and never a token — so a wrong
+  value shows at a glance, even when the boot then fails.
 
 ## Profiles: dev, staging, prod
 
 Same variable names, different **defaults**. The profile is `APP_ENV`: `dev`, `staging` or `prod` (a typo fails the
 boot). Unset, it is `prod` inside a Linux container (`/.dockerenv`, or `DATA_DIR=/data`) and `dev` everywhere else,
-including any Windows host. **Staging** (P7: `docker-compose.staging.yml`, `scripts\deploy\staging-up.bat`,
-`.env.staging`) runs the prod image on the test bot, so it takes prod's defaults
-([deployment.md](deployment.md#rehearse-on-staging-first)).
+including any Windows host. **Dev** has no bot: the tests and the arena run on it. **Staging** (P7:
+`docker-compose.staging.yml`, `scripts\deploy\staging-up.bat`, `.env.staging`) runs the prod image on the test bot, so
+it takes prod's defaults ([deployment.md](deployment.md#rehearse-on-staging-first)).
 
 | | Dev | Staging / prod |
 |---|---|---|
@@ -65,9 +62,9 @@ It **warns** on the remaining crossovers: `APP_ENV=dev` with `DATA_DIR=/data` on
 `DATA_DIR` other than the `/data` volume, a test bot with `WHITELIST_ENABLED=false`, a token with no
 `OWNER_TELEGRAM_ID`, a word-generator primary with no fallback, and a model a server doesn't list.
 
-`pnpm env:check` compares `.env`, `.env.production` and `.env.staging`, and the AI service's `.env.ai`,
-`.env.ai.staging` and `.env.ai.production`, with their templates **by key name**, never values: a key the template has
-but the file lacks fails the check; a key the file has and the template doesn't (`AI_SERVICE_URL` in a staging or prod
+`pnpm env:check` compares `.env.staging` and `.env.production`, and the AI service's `.env.ai.staging` and
+`.env.ai.production`, with their templates **by key name**, never values: a key the template has but the file lacks
+fails the check; a key the file has and the template doesn't (`AI_SERVICE_URL` in a staging or prod
 file, from before compose pinned it) is only reported. A deploy looks for missing keys by itself, against the templates
 of the build it deploys, and stops when prod's files lack one ([deployment.md](deployment.md#deploy)).
 
@@ -77,9 +74,9 @@ of the build it deploys, and stops when prod's files lack one ([deployment.md](d
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TELEGRAM_BOT_TOKEN` | — | The bot's token: the **test bot** in `.env`, `@BoardlessBot` in `.env.production`. One token allows one polling process. Unset ⇒ no Telegram: only `/health` answers (how CI boots the image). |
+| `TELEGRAM_BOT_TOKEN` | — | The bot's token: the **test bot** in `.env.staging`, `@BoardlessBot` in `.env.production`. One token allows one polling process. Unset ⇒ no Telegram: only `/health` answers (how CI boots the image). |
 | `OWNER_TELEGRAM_ID` | — | The owner's Telegram user id: the owner commands (`/whitelist`, `/admin`), never behind the invite gate. Unset ⇒ nobody has them (logged as a warning). |
-| `WHITELIST_ENABLED` | `false` | **Invite-only gate.** `true` ⇒ everyone but the owner must be approved with `/whitelist <id>` before the bot does anything for them; a stranger is told their id, with a copy button. Approvals live in the database. The dev template sets it `true`. |
+| `WHITELIST_ENABLED` | `false` | **Invite-only gate.** `true` ⇒ everyone but the owner must be approved with `/whitelist <id>` before the bot does anything for them; a stranger is told their id, with a copy button. Approvals live in the database. Staging's template sets it `true`. |
 | `TELEGRAM_BLOCKED_TELEGRAM_IDS` | _(empty)_ | Emergency **deny-list** (comma/space-separated ids): their updates are dropped without a reply. |
 
 The owner's **`/whitelist`**: `/whitelist` lists who is approved; `/whitelist <id>` (or `add <id>`) approves and tells
@@ -91,11 +88,11 @@ answers like an unknown command.
 | Variable | Default | Meaning |
 |---|---|---|
 | `APP_ENV` | `dev` on a host, `prod` in the container | The profile (above). |
-| `DATA_DIR` | dev `<repo>/data`, else `/data` | Where `boardless.db` (SQLite) lives. **Separate databases per environment.** In dev also `logs/` and the owner's `dev-prefs.json` (🎭, 矛盾, 🔮). |
-| `HEALTH_PORT` | `8090` | `GET /health`. Not 8080, which another bot uses on this PC. In Docker it stays 8090 inside the container; compose publishes `127.0.0.1:18090`. |
+| `DATA_DIR` | dev `<repo>/data`, else `/data` | Where `boardless.db` (SQLite) lives. **Separate databases per environment.** With the dev tools also the owner's `dev-prefs.json` (🎭, 矛盾, 🔮). |
+| `HEALTH_PORT` | `8090` | `GET /health`. Not 8080, which another bot uses on this PC. Compose pins it inside the container, and publishes it on `127.0.0.1:18090` (prod) or `127.0.0.1:18091` (staging). |
 | `TZ` | `Asia/Taipei` | Time zone for timestamps shown to players (e.g. the `/whitelist` list). |
 | `DEFAULT_LANG` | `zh` | `zh` or `en`: the language for clients that are neither Chinese nor English, and the default command menu. Chinese clients always get 繁體中文 and English clients English. |
-| `ENV_FILE` | `.env` | A different env file for a host run (absolute or repo-relative). |
+| `ENV_FILE` | _(unset)_ | An env file for a bot started by hand, outside Docker (absolute or repo-relative); a missing one is an error. Unset, none is read. |
 
 ### Tables and games (P1)
 
@@ -147,7 +144,7 @@ fallback plays its turn ([0.2.0's 04 §9](../.tasks/analysis/20261103_restructur
 
 | Key | Default | What it does |
 |---|---|---|
-| `AI_SERVICE_URL` | _(unset)_ | The AI service's root (`apps/ai`, from 0.2.0's N7): on this PC `http://127.0.0.1:8091` (`pnpm ai:dev`). In staging and prod compose pins it to `http://boardless-ai:8091`, the service beside the bot, so their env files don't hold it. |
+| `AI_SERVICE_URL` | _(unset)_ | The AI service's root (`apps/ai`, from 0.2.0's N7). Compose pins it to `http://boardless-ai:8091`, the service beside the bot, so the env files don't hold it. |
 | `AI_TIMEOUT_MS` | `30000` | How long the bot waits for one answer (1000–300000), and never past 5 s before the prompt's deadline. Then the fallback plays the turn. |
 | `AI_MAX_CONCURRENT` | `4` | Requests in flight at once across the bot (1–64): the LLM servers are the bottleneck. The rest wait, the seats a game waits on first. |
 | `AI_THINK_MS` | `3000-9000` | An AI seat's move lands this long after it was asked for, at the least: `min-max` ms (0–60000, one number for both), drawn per move from the game's seed — never by role, so no role thinks longer. |
@@ -168,8 +165,7 @@ night's too: `[ai] 4821 g37 AI seats: 84 asked, the slowest answer in 6519 ms, 0
 ### The AI service (0.2.0)
 
 The process that plays the AI seats (`apps/ai`, N7; [its guide](../apps/ai/AGENTS.md)) has its own env file and keys,
-never the bot's: `.env.ai` on this machine, `.env.ai.staging` and `.env.ai.production` in Docker (optional: without
-one, no LLM). It **refuses to start**, one line naming the key, on a value it can't read, an `openai` server that isn't
+never the bot's: `.env.ai.staging` and `.env.ai.production` (optional: without one, no LLM). It **refuses to start**, one line naming the key, on a value it can't read, an `openai` server that isn't
 a local address **in any environment** (the rule above, Q50, Q69), the fallback too, a URL without its model or a model
 without its URL, a fallback without a primary, and the `mock` provider in staging or prod.
 
@@ -177,7 +173,7 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 |---|---|---|
 | `APP_ENV` | `dev` | `dev`, `staging` or `prod`: which profiles are offered (each lists its environments), whether `note` (an answer's reason) reaches the bot (dev only, Q73), whether `mock` is allowed (dev only). Compose pins it. |
 | `AI_PORT` | `8091` | `/v1/*` and `/health`: on `127.0.0.1` in dev, every interface in the container; compose publishes `/health` on `127.0.0.1:18092` (prod) or `127.0.0.1:18093` (staging), and pins it. |
-| `AI_ENV_FILE` | `.env.ai`; the arena `.env.ai.staging` | A different env file for a host run (absolute or repo-relative); a missing one it names is an error. |
+| `AI_ENV_FILE` | _(unset)_; the arena `.env.ai.staging` | An env file for a run outside Docker (absolute or repo-relative); a missing one it names is an error. Unset, the service reads none. |
 | `AI_LLM_PROVIDER` | _(unset)_ | `openai` (an OpenAI-compatible server on this network), `mock` (made-up answers fitted to the answer's schema, from a seed: dev and the arena only) or unset: no LLM, and only the profiles that need none are offered (the baselines, not N8's `<game>.steady`). |
 | `AI_LLM_BASE_URL`, `AI_LLM_MODEL` | _(unset)_ | For `openai`: the primary server and its model (the owner's: `http://192.168.1.10:8000/v1`, `local-chat`). The boot asks each server's `/models` and warns about a name it doesn't list. |
 | `AI_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |
