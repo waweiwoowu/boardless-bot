@@ -21,19 +21,20 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    caller.ts      Caller (who sent an update) and Answer (a button's popup)    reply.ts  types only
   ├─ tables/        TableService (service.ts): the facade — codes, joins, leaving, the lobby card, start/end/rematch/
   │                 close, the idle sweep, the presses, /role and 📜 (the record)
-  │    shared.ts      the shared context the parts get (TableParts): seated, settingsOf, confirm, the shuffle
+  │    shared.ts      the shared context the parts get (TableParts): seated, settingsOf, the shuffle
   │    menus.ts       the host's pages (settings, steppers, typed settings, seats, ⋯) and what is sent as a message (🎲, 📖,
   │                   the rules, the public tables)      entry.ts  the way in: the start buttons, 🎲 開新桌's page (pure)
   │    change.ts      🎮 換遊戲: another game at the same table — the rules it gets, who gives way
+  │    result.ts      a finished game on its card: the result, the next game on it, 📜 復盤
   │    host.ts        👢 kick, 👑 transfer and claim, 🔔, ⏭️'s grace     talk.ts   table talk     names.ts  /name, ✏️
   │    lobby.ts       the lobby card and the host's pages (pure)        copy.ts   the tables' and runtime's copy
   │    layout.ts      what fits a line and a row of buttons on a phone
   ├─ runtime/       GameRunner (runner.ts): the facade — start, dispatch, presses, typed moves, the host's controls
   │    live.ts        the shared context the parts get (Runtime): the options, the live games, slot/track/rc
-  │    render.ts      the board, the role card, the prompts, the sections, a dispatch's effects, resync
-  │    card.ts        a game on one card (GameUi.card): when it is sent again or edited, its last lines, its pages
+  │    render.ts      a dispatch's effects on every chat (what is announced, then the card), resync
+  │    card.ts        a game's one card per chat: when it is sent again or edited, its last lines, its pages
   │    talk.ts        an online game's table talk, in the one message above the card (in memory)
-  │    intro-outro.ts the intro (role card first) and the outro (result, review, 📜)
+  │    start.ts       the card's first page: your role, ▶️ or 20 s      finished.ts   a game that is over, from its log
   │    deadlines.ts   timers, the halfway reminder, the countdown       recovery.ts   boot recovery, replay, scrubEnded
   │    role-image.ts  🖼: the dealt picture, its slot and timer          dev.ts        矛盾's row, 🔮's lines
   │    context.ts     a table's seats, names, audience and AI seats      scheduler.ts  real / manual clock
@@ -48,7 +49,7 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    i18n.ts        the bot-level copy, langFor(), menus                typo.ts   the edit distance ("did you mean")
   ├─ words/         誰是臥底's words
   │    pairs.ts       the word pairs (P6): the static list synced at boot, the wordPair source and its preparation
-  │                   (a custom theme's batch), the 👍/👎's store side   ratings.ts  👍/👎 on the post-game card
+  │                   (a custom theme's batch), the 👍/👎's store side   ratings.ts  👍/👎 on the result and the lobby card
   │    pool.ts        the word pool (P6b): every cell refilled in the background from the local LLMs, a theme's batch
   │    llm.ts         the local LLMs from WORDGEN_LLM_* (@boardless/llm's clients and FailoverLlm), the banner line,
   │                   the model check
@@ -112,12 +113,13 @@ there).
 
 - **Callers enqueue synchronously and return; delivery is asynchronous:** one FIFO per chat, calls paced globally
   (`OUTBOX_MAX_CALLS_PER_SEC`), up to 8 chats in flight. Check: `transport.test.ts`, Outbox.
-- **A chat's slots are tracked in `ui_messages`, one live row each:** the lobby card, the board, the role card, one
-  prompt per key and one section per key (the key in `prompt_key`), a game's card and its talk. `show` edits the live message (or sends a fresh
-  one, optionally pinned, deleting or unpinning the old); `retire` edits it into its outcome without buttons; `remove`
-  deletes it; `sweep` retires a table's every live message in a chat, and `retireKind` only one kind, leaving the text.
-  Outside the slots, `send` and `edit` handle one-off messages, and `delete` removes one known message (the bot's own
-  pin notice, what a player typed at a game on a card).
+- **A chat's slots are tracked in `ui_messages`, one live row each:** the lobby card, a game's card (its result too),
+  its talk, and a role picture (a `section`). The kinds `board`, `role` and `prompt` are what a build before 0.3.0's
+  cards sent: a chat that still has one gets it closed (`closeOlder`). `show` edits the live message (or sends a fresh
+  one, optionally pinned, deleting or unpinning the old); `retire` leaves it in the chat's history, edited or as it is,
+  without its buttons unless they are asked for (a result keeps its 📜); `remove` deletes it; `sweep` ends a table's
+  every live message in a chat. Outside the slots, `send` and `edit` handle one-off messages, and `delete` removes one
+  known message (the bot's own pin notice, what a player typed during a game).
 - **An edit still waiting is replaced by a newer one for the same slot,** and an edit that changes nothing is skipped.
 - **The card stays the chat's last message, and only the outbox sees to it** (20261225's 03): whatever else is sent under
   it (`bury`), or a typed message Telegram wouldn't delete, the card is deleted and sent again below, silently. A caller
@@ -157,14 +159,14 @@ there).
     a playing table)", `isBotCommand`), and a host's typed setting ("(a typed setting)": a custom theme is words a
     group wrote about itself).
   - **The caller:** `users.seen()`, the language, the invite gate.
-- **A typed message goes to `app.text` with its own id,** which a game on a card deletes; nothing else a person sends is ever
-  deleted. Check: `bot.test.ts`, 誰是臥底 through Telegram.
+- **A typed message goes to `app.text` with its own id,** which a game and its result delete; nothing else a person
+  sends is ever deleted. Check: `bot.test.ts`, 誰是臥底 through Telegram.
 - **`/start` and `/help` are a few lines with buttons under them** (`tables/entry.ts`): 🎲 開新桌, 🌐 公開牌桌, 📖 怎麼玩
   (`st:0:0:new|join|help`), each doing what the command of that name does, typed. They stand under every answer that says
   there is no table, and 🎲 alone under what a leave, a removal or a closed table leaves behind. At a table `/start`
   brings it back, as `/table` does. Check: `entry.test.ts`.
-- **Text nobody reads brings the table back** (`app.text`: not a move, not table talk): the card, or the board and the open
-  prompts, at the bottom, never "use the buttons". Check: `entry.test.ts`, text nobody reads.
+- **Text nobody reads brings the table back** (`app.text`: not a move, not table talk): the lobby card, the game's or
+  its result, at the bottom, never "use the buttons". Check: `entry.test.ts`, text nobody reads.
 - **A command reads its argument without a space when it can't be part of its name** (`/name志明`), and a mistyped
   one gets "did you mean" (`meantCommand`: one edit, two for longer names, adjacent swaps count as one, ties go to the
   command it begins, never a command the caller can't use, never the exact name of one). Check: `tables.test.ts`,

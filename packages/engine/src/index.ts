@@ -17,6 +17,7 @@ export {
   type DevStance,
   type GameArt,
   type GameCard,
+  type GameResult,
   type GameDef,
   type GameEvent,
   type GameModule,

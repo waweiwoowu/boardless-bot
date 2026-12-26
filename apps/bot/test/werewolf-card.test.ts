@@ -5,6 +5,7 @@ import {
   drawMoves,
   fitsTheScreen,
   isCard,
+  loseCards,
   optionsOf,
   peopleOf,
   rowsOf,
@@ -31,8 +32,8 @@ import {PEOPLE, world, type Person, type World} from './helpers/world.js';
 /**
  * 狼人殺 on its card through the whole core (20261225's 03 §4), over random games of six to twelve people who pick at
  * night, run for sheriff, speak, vote, open ⚡, talk, turn pages and let the time run out: whatever anybody else does while
- * a question is open, nothing moves under a finger, and no card is taller than a phone's screen. Then what the phones on one
- * table must not tell by night: who acts, who has done, and whom the game waits for.
+ * a question is open, nothing moves under a finger, and no card is taller than a phone's screen. Then what the phones
+ * on one table must not tell by night: who acts, who has done, and whom the game waits for.
  */
 
 interface Setup extends CardSetup {
@@ -259,12 +260,10 @@ describe('what the phones on one table must not tell', () => {
     expect(seen).toBeGreaterThan(3);
   });
 
-  it('a game begun on the board, before this build: at the restart each chat gets its card, and no phone rings', async () => {
-    const {card: _card, ...ui} = werewolfGame.ui;
-    const board = [{...werewolfGame, ui} as GameDef];
-    const {w} = await started({games: board});
-    expect(isCard(w.transport.last(ming.id)!.message)).toBe(false);
+  it('a restart that finds no card there: each chat gets one, and no phone rings', async () => {
+    const {w} = await started();
     w.runner.stop();
+    await loseCards(w, SIX);
     const from = w.transport.calls.length;
     const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
     again.runner.recover(again.scheduler.now());

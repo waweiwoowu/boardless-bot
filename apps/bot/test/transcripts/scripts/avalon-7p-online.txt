@@ -10,8 +10,8 @@
 :tap 返回
 :edits off
 :tap 開始
-# The role card alone first; ▶️ brings the card, with the vote the fakes already opened.
-:tap 看好了
+# The first page; ▶️ turns it into the game, with the vote the fakes already opened.
+:tap 準備好了
 # The fakes vote at once; the owner lets the clock run: halfway the card comes again (it buzzes), and at the
 # deadline the missing vote counts as no approval — the next card says so.
 :wait 45
@@ -29,7 +29,6 @@
 # tells every role, every Lady result and the highlights, the record marks the defaults).
 :edits on
 :tap 成功
-# The result alone first (the outro): ▶️ 看復盤 brings the owner the review and the post-game card.
-:tap 看復盤
-# The review comes with its own ▶️: the post-game card waits for it.
-:tap 繼續
+# The card turns into the result, and 📜 復盤 is a page of it.
+:tap 復盤
+:tap 返回

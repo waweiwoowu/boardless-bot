@@ -14,35 +14,37 @@ import {
 import {tableCopy, type TableCopy} from '../tables/copy.js';
 import {inRows} from '../tables/layout.js';
 import {encodeCallback, RESERVED_NS} from '../transport/callback.js';
-import {hostIdle, tableContext, type Audience, type TableContext} from './context.js';
+import {hostIdle, justHere, tableContext, type Audience, type TableContext} from './context.js';
 import type {LiveGame, RunnerOptions, Runtime} from './live.js';
 
-/** Online, whoever tapped or typed this recently is looking at the chat: a new question comes without a buzz (Q8). */
-export const JUST_HERE_MS = 30_000;
 /** Up to this many missing players are named by number; more are counted. */
 const NAMED = 3;
 /** A record that would pass Telegram's 4,096 characters keeps its latest part. */
 const MESSAGE_MAX = 4_000;
 
-/** What a card shows in place of the game: its record (📜), the ⋯ page, or a question asked there (🚪 of a seat that left). */
-export type CardPage = 'record' | 'more' | 'end' | 'skip' | 'leave' | `out${number}`;
+/**
+ * What a card shows in place of the game: its first page (`start.ts`), its record (📜), the ⋯ page, or a question asked
+ * there (🚪 of a seat that left).
+ */
+export type CardPage = 'start' | 'record' | 'more' | 'end' | 'skip' | 'leave' | `out${number}`;
 
 /** The card's text in blocks, with a blank line between them. */
-interface Blocks {
+export interface Blocks {
   title: string;
+  /** May have blank lines of its own (a result's). */
   table: readonly string[];
   /** The advice, and the line with whom the game waits for and until when. */
   tail: readonly string[];
 }
 
 /**
- * The one live message a person plays a game on (20261225's 03), for a game that draws one (`GameUi.card`): the game's
- * part, whom it waits for, the deadline, the options and the last row — 👁, 📜, ⋯ — composed here for every game alike,
- * and never taller than a phone's screen. Its pages (📜, ⋯ and the questions asked there) replace the text or the
- * options in place; nothing of a game is ever asked in a message of its own.
+ * The one live message a person plays a game on (20261225's 03): the game's part (`GameUi.card`), whom it waits for,
+ * the deadline, the options and the last row — 👁, 📜, ⋯ — composed here for every game alike, and never taller than a
+ * phone's screen. Its pages (📜, ⋯ and the questions asked there) replace the text or the options in place; nothing of
+ * a game is ever asked in a message of its own.
  *
  * **Sent again or edited** (03 §3): a question that newly opens for a player comes as a new card, with a buzz — or, at an
- * online table, in place when they tapped or typed within {@link JUST_HERE_MS} (Q8). Everything else edits it, silently.
+ * online table, in place when they tapped or typed just now ({@link justHere}, Q8). Everything else edits it, silently.
  * That it stays the chat's last message is the outbox's rule. **While whom the game waits for is a secret, no phone rings
  * alone in person** ({@link alike}): everyone's does, or nobody's.
  */
@@ -56,19 +58,50 @@ export class CardView {
   /** The page each chat has open, by `gameId:chatId` (in memory: a restart shows the game). */
   private readonly pages = new Map<string, CardPage>();
 
-  /** Whether this game is played on a card. */
-  on(live: LiveGame): boolean {
-    return live.def.ui.card !== undefined;
-  }
-
   // --- when ------------------------------------------------------------------------------------------------------
 
-  /** A chat's game begins (after its role card): what an earlier game left pinned goes, then the talk and the card. */
-  begin(live: LiveGame, ctx: TableContext, a: Audience, notes: readonly UiMessage[] = []): void {
-    this.o.outbox.retire(this.rt.slot(ctx, a, 'board'), null);
-    this.rt.talk.open(live, ctx, a);
-    for (const message of notes) this.o.outbox.send(a.chatId, message);
-    this.show(live, ctx, a, {again: true, buzz: this.asks(live, ctx, a, live.state).size > 0});
+  /** A chat's game begins: the talk, then the card, on its first page while the game has one. */
+  begin(live: LiveGame, ctx: TableContext, a: Audience): void {
+    this.rt.talk.open(live.game, ctx, a);
+    if (this.rt.start.on(live.game.id)) this.pages.set(this.key(live, a.chatId), 'start');
+    const buzz = !this.starting(live, a) && this.asks(live, ctx, a, live.state).size > 0;
+    this.show(live, ctx, a, {again: true, buzz});
+  }
+
+  /** Whether a chat is still on its game's first page. */
+  private starting(live: LiveGame, a: Audience): boolean {
+    return this.pages.get(this.key(live, a.chatId)) === 'start';
+  }
+
+  /** ▶️ on the first page, or words typed at it: the game, in the same message. Nothing on any other page. */
+  ready(live: LiveGame, ctx: TableContext, a: Audience): void {
+    if (!this.starting(live, a)) return;
+    this.pages.delete(this.key(live, a.chatId));
+    this.show(live, ctx, a);
+  }
+
+  /** The first page's time is up: whoever is still on it gets the game, and whoever it asks something hears of it. */
+  startsNow(gameId: number): void {
+    const live = this.rt.live.get(gameId);
+    if (!live) return;
+    const ctx = tableContext(this.o.store, live.game.table_id, this.o.defaultLang);
+    const alike = this.alike(live, ctx);
+    for (const a of ctx.audience) {
+      if (!this.starting(live, a)) continue;
+      this.pages.delete(this.key(live, a.chatId));
+      const called = alike
+        ? this.rings(live, ctx, a)
+        : this.asks(live, ctx, a, live.state).size > 0;
+      if (called) this.call(live, ctx, a);
+      else this.show(live, ctx, a);
+    }
+  }
+
+  /** A question this chat hasn't seen: the card again, with a buzz, or in place for whoever is looking at it (Q8). */
+  private call(live: LiveGame, ctx: TableContext, a: Audience): void {
+    const here = justHere(this.o.store, a.chatId, this.o.scheduler.now());
+    if (ctx.table.mode === 'online' && here) return this.show(live, ctx, a);
+    this.show(live, ctx, a, {again: true, buzz: true});
   }
 
   /**
@@ -91,13 +124,14 @@ export class CardView {
       renewed && secret && (ctx.table.mode === 'in_person' ? this.rings(live, ctx, a) : called);
     const isNew = begins || [...this.asks(live, ctx, a, live.state)].some((key) => !asked.has(key));
     const key = this.key(live, a.chatId);
-    // A new question is never behind a page; ⏭️'s question is about the phase it was asked in.
-    if (isNew || (renewed && this.pages.get(key) === 'skip')) this.pages.delete(key);
-    if (!isNew) return this.show(live, ctx, a, {pace: a.seat !== by});
-    if (ctx.table.mode === 'online' && this.justHere(a.chatId)) return this.show(live, ctx, a);
+    // The first page stays until ▶️ or its time is up: a fast player hurries nobody past their role.
+    const waits = this.starting(live, a) || !isNew;
+    // A new question is behind no other page; ⏭️'s question is about the phase it was asked in.
+    if (!waits || (renewed && this.pages.get(key) === 'skip')) this.pages.delete(key);
+    if (waits) return this.show(live, ctx, a, {pace: a.seat !== by});
     // Later in that phase a question is one seat's alone (the call passed on by an Assassin who left): without a sound.
     if (!begins && this.alike(live, ctx)) return this.show(live, ctx, a);
-    this.show(live, ctx, a, {again: true, buzz: true});
+    this.call(live, ctx, a);
   }
 
   /** Whether one phone ringing alone would tell the table whom the game waits for: in person, while that is a secret. */
@@ -118,44 +152,42 @@ export class CardView {
 
   /**
    * One chat brought in line with the state: its card edited, or — another game's or seat's, or none (a restart between
-   * the old card and the new one) — sent, with what a build without cards may have left there closed.
+   * the old card and the new one) — sent; and what an older build left there is closed.
    */
   catchUp(live: LiveGame, ctx: TableContext, a: Audience, recovered: boolean): void {
+    this.closeOlder(ctx, a);
     const row = this.o.store.ui.live(a.chatId, ctx.table.id, 'card');
     if (row && row.game_id === live.game.id && row.seat_no === a.seat) {
       return this.show(live, ctx, a, {recovered});
     }
-    this.o.outbox.retire(this.rt.slot(ctx, a, 'board'), null);
-    for (const r of this.o.store.ui.liveOfTable(ctx.table.id, a.chatId)) {
-      if (r.kind === 'prompt') {
-        this.o.outbox.remove(this.rt.slot(ctx, a, 'prompt', r.prompt_key ?? ''));
-      }
-    }
-    this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
     const buzz = this.asks(live, ctx, a, live.state).size > 0 && !this.alike(live, ctx);
     this.show(live, ctx, a, {again: true, buzz, recovered});
   }
 
   /**
-   * A page of the card opens (📜, ⋯, a question), or with null the game is back. False when the chat has no card: a game
-   * without one, or a chat still on its role card.
+   * What an older build left in a chat of its game: the role card and the prompts are deleted, the lobby card, the board
+   * and the sections stay as text.
    */
+  closeOlder(ctx: TableContext, a: Audience): void {
+    for (const row of this.o.store.ui.liveOfTable(ctx.table.id, a.chatId)) {
+      if (row.kind === 'card' || row.kind === 'talk') continue;
+      const slot = this.rt.slot(ctx, a, row.kind, row.prompt_key ?? undefined);
+      if (row.kind === 'prompt' || row.kind === 'role') this.o.outbox.remove(slot);
+      else this.o.outbox.retire(slot, null);
+    }
+  }
+
+  /** A page of the card opens (📜, ⋯, a question), or with null the game is back. False: no game, so no card. */
   turn(tableId: number, chatId: number, page: CardPage | null): boolean {
     const live = this.rt.liveAt(tableId);
-    if (!live || !this.on(live)) return false;
+    if (!live) return false;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
     const a = ctx.audience.find((x) => x.chatId === chatId);
-    if (!a || this.rt.intro.held(live, a)) return false;
+    if (!a) return false;
     if (page === null) this.pages.delete(this.key(live, chatId));
     else this.pages.set(this.key(live, chatId), page);
     this.show(live, ctx, a);
     return true;
-  }
-
-  /** The game is over for a chat: its card goes, its talk stays as it is. */
-  end(ctx: TableContext, a: Audience): void {
-    this.o.outbox.remove(this.rt.slot(ctx, a, 'card'));
-    this.o.outbox.retireKind(a.chatId, ctx.table.id, 'talk');
   }
 
   forget(gameId: number): void {
@@ -188,11 +220,6 @@ export class CardView {
     return new Set(open.filter((p) => !ui.prompt(p, view, rc).silent).map((p) => p.key));
   }
 
-  private justHere(chatId: number): boolean {
-    const at = this.o.store.users.get(chatId)?.last_seen_at;
-    return at != null && this.o.scheduler.now() - at < JUST_HERE_MS;
-  }
-
   private key(live: LiveGame, chatId: number): string {
     return `${live.game.id}:${chatId}`;
   }
@@ -202,7 +229,7 @@ export class CardView {
   /** The game's part of a seat's card, from its view and prompts alone (S1). */
   gameCard(live: LiveGame, ctx: TableContext, a: Audience): GameCard {
     const {module, ui} = live.def;
-    return ui.card!(
+    return ui.card(
       module.view(live.state, {seat: a.seat}),
       module.prompts(live.state, a.seat),
       this.rt.rc(ctx, a),
@@ -216,6 +243,13 @@ export class CardView {
     a: Audience,
     opts: {recovered?: boolean} = {},
   ): UiMessage {
+    if (this.starting(live, a)) {
+      const rows = this.rt.start.rows(live, ctx, a);
+      return {
+        text: fit({...this.rt.start.text(live, ctx, a), tail: []}, rows.length),
+        buttons: rows,
+      };
+    }
     const copy = tableCopy(a.lang);
     const prompts = live.def.module.prompts(live.state, a.seat);
     const card = this.gameCard(live, ctx, a);
@@ -349,7 +383,8 @@ export class CardView {
 
   /**
    * ⋯: what is used once a game. 🚪 and 🏁 stand where their question has 取消, so a double tap never answers it.
-   * The host's 🔔 and ⏭️ stay all phase while whom the game waits for is a secret (the board's rule, F2).
+   * The host's 🔔 and ⏭️ stay all phase while whom the game waits for is a secret: their coming and going would tell the
+   * host who still has a move to make (the review before P6, F2).
    */
   private moreRows(live: LiveGame, ctx: TableContext, a: Audience, copy: TableCopy): UiButton[][] {
     const {module} = live.def;
@@ -377,6 +412,7 @@ export class CardView {
         ),
       ]),
       [
+        ...this.rt.start.picture(live, ctx, a),
         {
           label: copy.rulesButton(),
           data: encodeCallback({ns: 'r', code: '0', step: 0, arg: module.id}),
@@ -480,8 +516,10 @@ export function columns({title, table, tail}: Blocks, choices: number, others: n
  */
 export function fit(blocks: Blocks, rows: number): string {
   const {title, table, tail} = blocks;
-  const text = (lines: readonly string[], gap: string) =>
-    [title, lines.join('\n'), tail.join('\n')].filter((x) => x !== '').join(gap);
+  const text = (lines: readonly string[], gap: string) => {
+    const said = gap === '\n' ? lines.filter((x) => x !== '') : lines;
+    return [title, said.join('\n'), tail.join('\n')].filter((x) => x !== '').join(gap);
+  };
   const most = linesAbove(rows);
   const fits = (x: string) => textLines(x) <= most;
   for (const gap of ['\n\n', '\n']) if (fits(text(table, gap))) return text(table, gap);

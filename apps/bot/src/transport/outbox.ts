@@ -60,17 +60,9 @@ type Op =
   | {type: 'edit'; chatId: number; messageId: number; message: UiMessage}
   | {type: 'delete'; chatId: number; messageId: number}
   | ShowOp
-  | {type: 'retire'; chatId: number; slot: Slot; message: UiMessage | null}
+  | {type: 'retire'; chatId: number; slot: Slot; message: UiMessage | null; buttons: boolean}
   | {type: 'remove'; chatId: number; slot: Slot}
-  | {
-      type: 'sweep';
-      chatId: number;
-      tableId: number;
-      texts: SweepTexts;
-      unpin: boolean;
-      /** Only the live messages of this kind (a game's sections when it ends); all of them without it. */
-      kind?: UiKind;
-    };
+  | {type: 'sweep'; chatId: number; tableId: number; texts: SweepTexts};
 
 export interface OutboxOptions {
   /** The registry of tracked messages (`ui_messages`). */
@@ -114,8 +106,8 @@ const realSleep = (ms: number): Promise<void> => new Promise((resolve) => setTim
  * inside a dispatch — and return at once; the outbox talks to the transport afterwards, asynchronously:
  * - one FIFO per chat, so a chat's messages arrive in the order they were meant;
  * - calls paced globally under the Bot API's limits, a few chats in flight at once;
- * - a tracked message (lobby card, board, prompt) is edited in place, and an edit still waiting in the queue is
- *   **coalesced**: the newer content replaces it, so a burst of board updates costs one call;
+ * - a tracked message (the lobby card, the game's, the talk) is edited in place, and an edit still waiting in the queue
+ *   is **coalesced**: the newer content replaces it, so a burst of updates costs one call;
  * - **the card stays the chat's last message** (20261225's 03 §1): whatever else is sent under it, the card is deleted
  *   and sent again below, silently. No caller has to think of it;
  * - errors handled by kind: 403 drops the chat's queue and reports it, an edit of a vanished message sends a fresh
@@ -224,7 +216,7 @@ export class Outbox {
       return;
     }
     // Another message of talk: what the one before still had to say goes first.
-    if (another) this.settleLatest({type: 'retire', chatId, slot, message: null});
+    if (another) this.settleLatest({type: 'retire', chatId, slot, message: null, buttons: false});
     if (!opts.fresh) {
       const running = this.running.get(chatId);
       const busy = pending !== undefined || (running !== undefined && touches(running, slot));
@@ -233,38 +225,38 @@ export class Outbox {
     this.enqueue({type: 'show', chatId, slot, message, opts, latest: !another});
   }
 
-  /** An op is about to end these slots: a card still waiting is moot, a talk's last lines go before it. */
+  /**
+   * An op is about to end these slots: a card still waiting is moot — unless it stays in the chat, retired — and a
+   * talk's last lines go before it.
+   */
   private settleLatest(op: Op): void {
     const queue = this.queues.get(op.chatId);
     if (!queue) return;
     for (const waiting of [...queue]) {
       if (waiting.type !== 'show' || !waiting.latest || !touches(op, waiting.slot)) continue;
-      if (waiting.slot.kind === 'card') queue.splice(queue.indexOf(waiting), 1);
+      const moot = waiting.slot.kind === 'card' && op.type !== 'retire';
+      if (moot) queue.splice(queue.indexOf(waiting), 1);
       else waiting.latest = false;
     }
   }
 
-  /** Edit a slot's live message into `message` without buttons (or leave its text, with null), unpin it, retire it. */
-  retire(slot: Slot, message: UiMessage | null): void {
-    this.enqueue({type: 'retire', chatId: slot.chatId, slot, message});
+  /**
+   * Edit a slot's live message into `message` (or leave it as it is, with null), unpin it, retire it. Its buttons go,
+   * unless they are asked for: those of a message that stays useful in the chat's history (a result's 📜).
+   */
+  retire(slot: Slot, message: UiMessage | null, opts: {buttons?: boolean} = {}): void {
+    const {buttons = false} = opts;
+    this.enqueue({type: 'retire', chatId: slot.chatId, slot, message, buttons});
   }
 
-  /** Delete a slot's live message and retire it (a closed prompt whose outcome the game's sections show). */
+  /** Delete a slot's live message and retire it (the lobby card at a start, a role picture after a while). */
   remove(slot: Slot): void {
     this.enqueue({type: 'remove', chatId: slot.chatId, slot});
   }
 
   /** Retire every live message of a table in one chat (the table closed, or this seat left it), unpinning them. */
   sweep(chatId: number, tableId: number, texts: SweepTexts): void {
-    this.enqueue({type: 'sweep', chatId, tableId, texts, unpin: true});
-  }
-
-  /**
-   * Retire a chat's live messages of one kind at a table, leaving them as they are: a game's sections when it ends,
-   * so the next game's start new ones at the bottom instead of editing these.
-   */
-  retireKind(chatId: number, tableId: number, kind: UiKind): void {
-    this.enqueue({type: 'sweep', chatId, tableId, texts: {}, unpin: false, kind});
+    this.enqueue({type: 'sweep', chatId, tableId, texts});
   }
 
   /** Resolves once every queue is empty and nothing is in flight. */
@@ -461,7 +453,7 @@ export class Outbox {
       case 'show':
         return op.slot.kind === 'card' ? this.executeCard(op) : this.executeShow(op);
       case 'retire':
-        return this.executeRetire(op.slot, op.message);
+        return this.executeRetire(op.slot, op.message, op.buttons);
       case 'remove':
         return this.executeRemove(op.slot);
       case 'sweep':
@@ -598,10 +590,16 @@ export class Outbox {
     }
   }
 
-  private async executeRetire(slot: Slot, message: UiMessage | null): Promise<void> {
+  private async executeRetire(
+    slot: Slot,
+    message: UiMessage | null,
+    buttons: boolean,
+  ): Promise<void> {
     const live = this.opts.ui.live(slot.chatId, slot.tableId, slot.kind, slot.key ?? null);
     if (!live) return;
-    await this.retireRow(live, message);
+    // A retired card stays where it is, whatever comes under it.
+    if (slot.kind === 'card') this.dropCard(slot.chatId);
+    await this.retireRow(live, message && !buttons ? withoutButtons(message) : message);
   }
 
   private async executeRemove(slot: Slot): Promise<void> {
@@ -616,15 +614,14 @@ export class Outbox {
 
   private async executeSweep(op: Extract<Op, {type: 'sweep'}>): Promise<void> {
     for (const row of this.opts.ui.liveOfTable(op.tableId, op.chatId)) {
-      if (op.kind !== undefined && row.kind !== op.kind) continue;
       // A card without its game says nothing: it goes, whatever ends.
       if (row.kind === 'card') {
         await this.executeRemove({chatId: row.chat_id, tableId: row.table_id, kind: 'card'});
         continue;
       }
-      await this.retireRow(row, op.texts[row.kind] ?? null);
+      const text = op.texts[row.kind];
+      await this.retireRow(row, text ? withoutButtons(text) : null);
     }
-    if (!op.unpin) return;
     for (const row of this.opts.ui.pinnedOfTable(op.tableId, op.chatId)) {
       await this.quietly('unpin', op.chatId, (t) => t.unpin(row.chat_id, row.message_id));
       this.opts.ui.setPinned(row.chat_id, row.message_id, false, this.now());
@@ -633,7 +630,7 @@ export class Outbox {
 
   private async retireRow(row: UiMessageRow, message: UiMessage | null): Promise<void> {
     if (message) {
-      await this.tolerant((t) => t.edit(row.chat_id, row.message_id, withoutButtons(message)));
+      await this.tolerant((t) => t.edit(row.chat_id, row.message_id, message));
     }
     if (row.pinned) {
       await this.quietly('unpin', row.chat_id, (t) => t.unpin(row.chat_id, row.message_id));
@@ -663,11 +660,7 @@ function touches(op: Op, slot: Slot): boolean {
     return slotKey(op.slot) === slotKey(slot);
   }
   if (op.type === 'sweep') {
-    return (
-      op.chatId === slot.chatId &&
-      op.tableId === slot.tableId &&
-      (op.kind === undefined || op.kind === slot.kind)
-    );
+    return op.chatId === slot.chatId && op.tableId === slot.tableId;
   }
   return false;
 }
@@ -688,6 +681,6 @@ function describe(op: Op): string {
     case 'remove':
       return `${op.type} ${op.slot.kind}${op.slot.key && op.slot.kind !== 'prompt' ? `:${op.slot.key}` : ''}`;
     case 'sweep':
-      return `sweep table ${op.tableId}${op.kind ? ` (${op.kind})` : ''}`;
+      return `sweep table ${op.tableId}`;
   }
 }

@@ -3,23 +3,17 @@ import {toyGame} from '@boardless/engine/toy';
 import {avalonGame, type AvalonEvent, type RoleId} from '@boardless/game-avalon';
 import {PEOPLE, world, type Person, type World} from './world.js';
 
-/** A table of 阿瓦隆 for the tests: five people at 4821, on the card or, with `board`, the way of a game without one. */
+/** A table of 阿瓦隆 for the tests: five people at 4821. */
 
 const {ming, hua, wang, amy, ken} = PEOPLE;
 export const FIVE: Person[] = [ming, hua, wang, amy, ken];
 export const games = [avalonGame as GameDef, toyGame as GameDef];
-
-/** 阿瓦隆 without its card: the board, the sections and the prompts, as every game was played before 20261225's U3. */
-const {card: _card, ...boardUi} = avalonGame.ui;
-export const boardGames = [{...avalonGame, ui: boardUi} as GameDef, toyGame as GameDef];
 
 interface Start {
   settings?: string[];
   artDir?: string;
   /** Online: the timers on, and the seats reversed by the test world — 1 Ken, 2 Amy, 3 小王, 4 阿華, 5 小明. */
   online?: boolean;
-  /** Play without the card. */
-  board?: boolean;
   intro?: number;
 }
 
@@ -27,7 +21,7 @@ interface Start {
 export async function started(opts: Start = {}) {
   const w = world({
     codes: ['4821'],
-    games: opts.board ? boardGames : games,
+    games,
     ...(opts.intro === undefined ? {} : {intro: opts.intro}),
     ...(opts.artDir ? {config: {artDir: opts.artDir}} : {}),
   });

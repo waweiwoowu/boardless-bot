@@ -29,7 +29,8 @@ import {WordPool, type WordLlm} from '../words/pool.js';
 
 /**
  * Everything the bot runs on that is not Telegram (01 §4.1): built once from the config and shared by `index.ts`
- * (which attaches the Telegram transport and starts polling) and the tests (with the memory transport). The outbox starts detached: nothing is sent until a transport is attached.
+ * (which attaches the Telegram transport and starts polling) and the tests (with the memory transport). The outbox
+ * starts detached: nothing is sent until a transport is attached.
  *
  * `buildCore` itself prints nothing: whatever is worth logging at boot comes back as data (`store.schema`,
  * `devTools`), and the runtime's own lines go to `log`.
@@ -74,10 +75,8 @@ export interface CoreOptions {
   code?: (digits: number) => string;
   shuffle?: <T>(items: readonly T[]) => T[];
   fakeDelay?: () => number;
-  /** How long a new game shows each chat its role card alone (`INTRO_MS`, 20 s); the tests pass 0. */
+  /** How long a new game's card stays on its first page (`INTRO_MS`, 20 s); most tests pass 0. */
   introMs?: number;
-  /** Whether a finished game shows each chat its result alone first, until its ▶️ (the outro); the tests turn it off. */
-  outro?: boolean;
   /** Replace the registered games (tests). Default: the games this profile offers. */
   games?: readonly GameDef[];
   /**
@@ -199,8 +198,6 @@ export function buildCore(config: BotConfig, opts: CoreOptions = {}): Core {
     tz: config.tz,
     ...(opts.seed ? {seed: opts.seed} : {}),
     ...(opts.introMs === undefined ? {} : {introMs: opts.introMs}),
-    ...(opts.outro === undefined ? {} : {outro: opts.outro}),
-    onOutroDone: (tableId, chatId) => tables?.outroDone(tableId, chatId),
     onGameEnded: (end) => tables?.onGameEnded(end),
     onAfterDispatch: (gameId) => {
       dev?.onAfterDispatch(gameId);

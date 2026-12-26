@@ -105,8 +105,7 @@ export class GameChange {
 
   /**
    * Change the table's game, between games: the caller has checked that it is the host's press. `fresh`: asked for away
-   * from the card (`/new`'s question), so the host's card comes again at the bottom, past the last game's result if the
-   * host is still on it.
+   * from the card (`/new`'s question), so the host's card comes again at the bottom.
    */
   to(caller: Caller, table: TableRow, game: GameDef, opts: {fresh?: boolean} = {}): Answer {
     const copy = tableCopy(caller.lang);
@@ -165,8 +164,7 @@ export class GameChange {
     this.rt.menus.dropMenus(table.id);
     this.rt.menus.forgetUntimed(table.id);
     this.rt.menus.forgetTyping(hostId);
-    if (opts.fresh) this.rt.service.bringCard(table.id, hostId);
-    else this.rt.service.refreshLobby(table.id);
+    this.rt.service.refreshLobby(table.id, opts.fresh ? {fresh: hostId} : {});
     return done;
   }
 
@@ -214,9 +212,10 @@ export class GameChange {
 
   /**
    * The rules a table gets with a game, a new table's (no `tableId` yet) like one that changes its game: the host's own
-   * from the last time they finished one, else the game's defaults. Last played in the other mode, what they had changed stays and the rest takes this mode's defaults, as at a switch
-   * of the mode (20261002's Q52). A setting typed by hand (誰是臥底's 🎨 自訂主題) comes back only at the table it was typed
-   * at: it is words a group wrote about itself, and another table may be other people.
+   * from the last time they finished one, else the game's defaults. Last played in the other mode, what they had
+   * changed stays and the rest takes this mode's defaults, as at a switch of the mode (20261002's Q52). A setting
+   * typed by hand (誰是臥底's 🎨 自訂主題) comes back only at the table it was typed at: it is words a group wrote about
+   * itself, and another table may be other people.
    */
   rulesFor(
     game: GameDef,

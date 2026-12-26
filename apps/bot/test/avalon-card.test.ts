@@ -6,6 +6,7 @@ import {
   drawMoves,
   fitsTheScreen,
   isCard,
+  loseCards,
   optionsOf,
   peopleOf,
   rowsOf,
@@ -228,10 +229,11 @@ describe('what the phones on one table must not tell', () => {
     expect(rang(w, from, others)).toEqual(others.map(() => ['buzz', 'silent']));
   });
 
-  it('a game begun on the board, before this build: at the restart each chat gets its card, and no phone rings', async () => {
-    const {w} = await started({board: true});
+  it('a restart that finds no card there: each chat gets one, and no phone rings', async () => {
+    const {w} = await started();
     await assassination(w);
     w.runner.stop();
+    await loseCards(w, FIVE);
     const from = w.transport.calls.length;
     const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
     again.runner.recover(again.scheduler.now());

@@ -62,6 +62,7 @@ describe('a request', () => {
         sections: [],
         roleCard: toyUi.roleCard!(view, ctx).text,
         peek: '你是先知：幸運數字是 1',
+        record: '📜 紀錄\n還沒有結果',
       },
       rules: toyUi.rules('zh'),
     });

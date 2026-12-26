@@ -1,6 +1,6 @@
 # Status
 
-**Last checked 2026-12-26**, on `main` at `cb253dd` (PR #102's merge, 阿瓦隆 on the card); prod runs the merge before it, `8840175`,
+**Last checked 2026-12-26**, on `main` at `b03edb3` (PR #103's merge, 狼人殺 on the card); prod runs `8840175`, two merges before it,
 tagged `v0.3.0-alpha.2`, since 2026-12-25 21:15 (Taipei). The one page that says what is true
 now: the release, what runs where, the gates, the switches and what comes next. Each fact says where it was read, so it
 can be read again. A release, a deploy or a phase's merge updates this page in the same pull request, and a phase adds
@@ -29,7 +29,7 @@ All on the owner's PC.
 
 | Gate | Now | Read from |
 |---|---|---|
-| `land check` | `PASS` on `main`'s tree at `cb253dd` (`3a0b0b3b11`, run on PR #102's branch before its merge), 2026-12-25: build, typecheck, test (**1,528 passed** in 95 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
+| `land check` | `PASS` on `main`'s tree at `b03edb3` (`e043501639`, run on PR #103's branch before its merge), 2026-12-26: build, typecheck, test (**1,563 passed** in 97 files), format:check, docs:check, the git guard's and the planner's tests, both images built and started. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
 | CI (`verify`) | **switched off** on GitHub since 2026-12-24, to save Actions minutes, until 2027-01-01 (Next, 5). Until then the owner runs `land check origin/<branch>` on another person's pull request. Once on, it runs for those and by hand, not for the owner's and not after a merge. The last run, **#121**, 2026-12-24: PR #86's merge (`027fcdb`), success | `gh workflow list --all`, `gh run list` |
 
 ## Switches (prod)
@@ -48,9 +48,9 @@ All on the owner's PC.
 1. **`0.3.0`, an easier chat** (the owner, 2026-12-25): phases U0–U7 of
    [its plan](../.tasks/analysis/20261225_chat-ux/05_implementation-plan.md). Done: U0, the phone check
    ([its record](../.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)), U1, 🎮 換遊戲, U2, short menus, and
-   U3, 誰是臥底 on one card with bigger buttons, all in prod; U4, 阿瓦隆 on the card, merged 2026-12-26 (PR #102); U5, 狼人殺 on
-   the card, built. **Next: the owner's two games of 狼人殺 on the test bot**, one online and one in person, its merge and
-   `v0.3.0-alpha.3`; then U6, the start and the end on the card.
+   U3, 誰是臥底 on one card with bigger buttons, all in prod; U4, 阿瓦隆, and U5, 狼人殺 on the card, merged 2026-12-26 (PR #102, #103);
+   U6, the start and the end on the card, built. **Next: the owner's game on the test bot**, to its end and into the next one,
+   its merge and `v0.3.0-alpha.3`; then U7, the players' guide, a playtest and the release.
    Not in it: 3 and 4 below, and [the first plan's later backlog](../.tasks/analysis/20261002_party-game-telegram-bot/12_implementation-plan.md#later-backlog).
 2. **Two analysis pages** republished from the owner's main account, each to its own link: 0.2.0's (step 47 of
    [its plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)'s §5) and

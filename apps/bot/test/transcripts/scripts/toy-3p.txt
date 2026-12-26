@@ -1,6 +1,6 @@
 # 多數決 with three people: open a table, join by command and by a bare code, change a setting,
-# start, pick by button and by typing, restart the bot in the middle of the round (the boards
-# come back marked 🔄 and the game goes on), then the end, the review and the post-game card.
+# start, pick by button and by typing, restart the bot in the middle of the round (the cards
+# come back marked 🔄 and the game goes on), then the result, its review, and another round from it.
 /new toy
 :as 2
 1000
@@ -12,8 +12,8 @@
 :tap 輪數
 :tap 返回
 :tap 開始
-# Each chat opens with its role card alone: the host goes on with ▶️, the others' boards come at 20 s.
-:tap 看好了
+# Each card opens on its first page: the host goes on with ▶️, the others have the game at 20 s.
+:tap 準備好了
 :wait 20
 :tap 1
 :as 2
@@ -21,13 +21,10 @@
 :restart
 :as 4
 :tap 1
-# The result alone first (the outro): Amy goes on with ▶️ See the review.
-:tap See the review
-:tap Continue
-# The others go on when they like — no timer since the owner's check (2026-10-11): each presses ▶️ twice.
+# Every card turns into the result, with the next game on it: Amy reads the review, and 小明 starts another round.
+:tap Review
 :as 1
-:tap 看復盤
-:tap 繼續
-:as 2
-:tap 看復盤
-:tap 繼續
+:tap 再來一局
+# Last game's review stays above the new card, with its own buttons: Amy goes back to the result, while the game is on.
+:as 4
+:tap Back

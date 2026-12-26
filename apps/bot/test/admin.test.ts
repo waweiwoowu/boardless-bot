@@ -313,7 +313,7 @@ describe('AI players in /admin (N6b: the switch, Q70; each profile’s results, 
     await w.advance(10_000);
     expect(stub.requests).toEqual([]);
     expect(w.logs.filter((l) => l.includes('AI players are off'))).toHaveLength(1);
-    expect(w.pinned(hua)[0]).toMatch(/投票中 1\/3/);
+    expect(w.runner.boards(w.tableOf(hua)!.id, 'zh')[0]!.text).toContain('投票中 1/3');
     // On again: asked at its next turn (the round's timer gives the people's defaults).
     await w.say(owner, '/admin ai on');
     expect(w.last(owner)).toMatch(/^🤖 AI 玩家：開｜/);

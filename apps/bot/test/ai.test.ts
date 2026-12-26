@@ -43,8 +43,9 @@ async function served(stub: AiStub, opts: WorldOptions = {}, names?: string[]) {
   return aiTable(world({codes: ['4821'], ai: stub, ...opts}), names);
 }
 
-/** The round's count on 阿華's board ("投票中 1/3"). */
-const votes = (w: World) => /投票中 (\d)\/3/.exec(w.pinned(hua)[0] ?? '')?.[1];
+/** The round's count, on the board as an AI seat reads it ("投票中 1/3"). */
+const votes = (w: World) =>
+  /投票中 (\d)\/3/.exec(w.runner.boards(w.tableOf(hua)!.id, 'zh')[0]!.text)?.[1];
 /** The log's lines about AI seats (the boot's profiles line aside). */
 const aiLines = (w: World) =>
   w.logs.filter((l) => l.startsWith('[ai]') && !l.startsWith('[ai] profiles'));
@@ -89,9 +90,8 @@ describe('an AI seat in the runtime (04 §6–§7)', () => {
         deadline: w.scheduler.now() + 60_000,
       },
     ]);
-    // The board people see, drawn for this seat: "（你）" on its own line.
+    // The board, drawn for this seat: "（你）" on its own line.
     expect(request.rendered.board).toContain(`${ai} 號 🤖 阿狼（你）`);
-    expect(w.pinned(hua)[0]).toContain(`${ai} 號 🤖 阿狼`);
     expect(request.rendered.roleCard).toMatch(/^🎭 你的身分/);
     // Never asked for a person's seat.
     const human = w.store.seats.list(w.tableOf(ming)!.id).find((s) => s.user_id === hua.id)!;
@@ -123,14 +123,14 @@ describe('an AI seat in the runtime (04 §6–§7)', () => {
     });
     expect(move({prompt: 'vote', option: '1'})).toEqual({kind: 'ok'});
     await w.settle();
-    expect(w.pinned(hua)[0]).toContain('投票中 1/3');
+    expect(votes(w)).toBe('1');
     // Typed, as a person would type it: the pick changes.
     expect(move({text: '2'})).toEqual({kind: 'ok'});
     // Logged as any seat's move: its event types, never its pick (S6).
     expect(w.logs.filter((l) => l.includes(`seat:${ai} ->`))).toHaveLength(2);
     expect(w.logs.join('\n')).not.toMatch(/choice/);
-    await w.tap(ming, '1');
-    await w.tap(hua, '1');
+    await w.tap(ming, '1 號球');
+    await w.tap(hua, '1 號球');
     expect(step()).toBeGreaterThan(at);
     expect(move({prompt: 'vote', option: '1'})).toEqual({kind: 'stale'});
   });
@@ -254,7 +254,7 @@ describe('asking AI seats for their moves (04 §9)', () => {
     const stub = new AiStub();
     stub.answer = () => ({moves: []});
     const {w, gameId, ai} = await served(stub);
-    await w.tap(ming, '1');
+    await w.tap(ming, '1 號球');
     await w.advance(9_000);
     // 小明's vote changed its board: asked again, once.
     expect(stub.requests).toHaveLength(2);
@@ -283,8 +283,8 @@ describe('asking AI seats for their moves (04 §9)', () => {
     const {w, gameId, ai} = await served(stub);
     const game = w.store.games.get(gameId)!;
     for (let round = 1; round <= 3; round++) {
-      await w.tap(ming, '1');
-      await w.tap(hua, '2');
+      await w.tap(ming, '1 號球');
+      await w.tap(hua, '2 號球');
       await w.advance(9_000);
     }
     expect(w.store.games.get(gameId)!.status).toBe('finished');
@@ -295,6 +295,7 @@ describe('asking AI seats for their moves (04 §9)', () => {
     ]);
     expect(stub.ends).toEqual([
       {
+        record: expect.stringMatching(/^📜 紀錄\n第 1 輪：1 勝出/),
         protocol: 1,
         game: {
           id: `${gameId}-${game.started_at.toString(36)}`,
@@ -360,8 +361,8 @@ describe('the log tells no AI seat’s role (04 §8)', () => {
     expect(votes(w)).toBe('1');
     expect(naming(w, ai)).toEqual([]);
     // A person's move there is logged as before.
-    await w.tap(ming, '1');
-    await w.tap(hua, '2');
+    await w.tap(ming, '1 號球');
+    await w.tap(hua, '2 號球');
     expect(w.logs.filter((l) => /seat:\d+ -> Voted/.test(l))).toHaveLength(2);
     // The next round is public again.
     await w.advance(9_000);
@@ -529,6 +530,12 @@ describe('the AI service over HTTP (ai/client.ts)', () => {
 });
 
 describe('news, table talk and an AI seat’s words (04 §7, §9, Q85)', () => {
+  /** What was said, in the talk above someone's card: its lines, but for the first and the headings. */
+  const talk = (w: World, who: Person): string[] => {
+    const text = w.texts(who).find((t) => t.startsWith('💬'))!;
+    return text.split('\n').filter((l) => l !== '' && !/^(💬|—)/.test(l));
+  };
+
   /** Answers a decision with the first option, and news with these words. */
   const talker = (stub: AiStub, words: (r: ActRequest) => string | undefined) => {
     stub.answer = (r) =>
@@ -543,7 +550,6 @@ describe('news, table talk and an AI seat’s words (04 §7, §9, Q85)', () => {
     const {w, gameId, ai} = await served(stub);
     await w.advance(9_000); // it voted: the round waits on it no more
     const huaSeat = w.store.seats.ofUser(w.tableOf(hua)!.id, hua.id)!.seat_no;
-    const before = w.transport.messages(hua.id).length;
     await w.say(hua, '你投了什麼？');
     const told = stub.requests.at(-1)!;
     expect(told.news).toEqual([
@@ -555,13 +561,8 @@ describe('news, table talk and an AI seat’s words (04 §7, §9, Q85)', () => {
     ]);
     // Its words wait for its think time, then go to the people like anyone's table talk.
     await w.advance(9_000);
-    expect(w.last(ming)).toBe(`💬 ${ai} 號 🤖 阿狼：我投了 1`);
-    expect(
-      w.transport
-        .messages(hua.id)
-        .slice(before)
-        .map((m) => m.message.text),
-    ).toEqual([`💬 ${ai} 號 🤖 阿狼：我投了 1`]);
+    expect(talk(w, ming)).toEqual([`${huaSeat} 阿華：你投了什麼？`, `${ai} 阿狼：我投了 1`]);
+    expect(talk(w, hua)).toEqual([`${huaSeat} 你：你投了什麼？`, `${ai} 阿狼：我投了 1`]);
     // Nothing anyone said is in the log (04 §8).
     expect(w.logs.join(' ')).not.toMatch(/投了/);
   });
@@ -571,7 +572,7 @@ describe('news, table talk and an AI seat’s words (04 §7, §9, Q85)', () => {
     stub.answer = () => ({moves: [{prompt: 'vote', option: '2'}], say: '我選 2，跟我一起'});
     const {w, ai} = await served(stub);
     await w.advance(9_000);
-    expect(w.last(hua)).toBe(`💬 ${ai} 號 🤖 阿狼：我選 2，跟我一起`);
+    expect(talk(w, hua)).toEqual([`${ai} 阿狼：我選 2，跟我一起`]);
     expect(votes(w)).toBe('1');
   });
 
@@ -580,13 +581,13 @@ describe('news, table talk and an AI seat’s words (04 §7, §9, Q85)', () => {
     talker(stub, (r) => `${r.seat} 號在說話`);
     const {w, ais} = await served(stub, {}, ['🤖 阿狼', '🤖 小安']);
     await w.advance(9_000); // both voted; the round waits on 小明 and 阿華
-    const lines = () => w.texts(hua).filter((t) => t?.includes('號在說話'));
+    const lines = () => talk(w, hua).filter((t) => t.includes('號在說話'));
     await w.say(ming, '大家好');
     await w.advance(20_000);
     // Each answered 小明 once; each then heard the other, and said nothing more: no person spoke since.
     expect(
       lines()
-        .map((t) => Number(/^💬 (\d+) 號 🤖 \S+：(\d+) 號在說話$/.exec(t!)?.[2]))
+        .map((t) => Number(/^(\d+) \S+：(\d+) 號在說話$/.exec(t)?.[2]))
         .sort(),
     ).toEqual([...ais].sort());
     expect(lines()).toHaveLength(2);

@@ -14,9 +14,9 @@
 :tap 返回
 :edits off
 :tap 開始
-:tap 看好了
-:wait 20
 :tap 看身分
+:tap 準備好了
+:wait 20
 :edits on
 # 阿華 is speaking: 小明 can't talk now.
 我先說一下
@@ -35,5 +35,5 @@
 :as 2
 :tap 3 小美
 :tap ✅ 確定
-:tap 看復盤
+:tap 復盤
 :tap 本局紀錄

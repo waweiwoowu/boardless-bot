@@ -179,8 +179,8 @@ describe('text nobody reads', () => {
     expect(alone.last(hua)).toBe('💬 1 號 小明：有人了');
   });
 
-  it('brings whoever is still on the last result the review, then the card, as /table does', async () => {
-    const w = world({codes: ['4821'], games, outro: true});
+  it('brings whoever is on the last result that result again, as /table does', async () => {
+    const w = world({codes: ['4821'], games});
     const [host, ...others] = SIX;
     await w.say(host!, '/new 誰是臥底');
     for (const p of others) await w.say(p, '4821');
@@ -191,11 +191,14 @@ describe('text nobody reads', () => {
       [ming, '再來一局吧'],
       [hua, '/table'],
     ] as const) {
-      expect(labels(w, who)).toEqual([['▶️ 看復盤']]);
+      const before = w.transport.messages(who.id).length;
+      const {id} = w.transport.last(who.id)!;
+      const rows = labels(w, who);
       await w.say(who, text);
-      const [review, card] = w.texts(who).slice(-2);
-      expect(review).toMatch(/^📜 復盤｜誰是臥底 4821\n/);
-      expect(card).toMatch(/^🕵️ 誰是臥底｜桌號 4821\n/);
+      expect(w.last(who)).toMatch(/^🏆 平民贏了！/);
+      expect(w.transport.last(who.id)!.id).not.toBe(id);
+      expect(labels(w, who)).toEqual(rows);
+      expect(w.transport.messages(who.id)).toHaveLength(before);
     }
   });
 });

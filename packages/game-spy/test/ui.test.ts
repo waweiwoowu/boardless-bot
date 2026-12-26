@@ -78,11 +78,10 @@ describe('the same screens for every side (S4)', () => {
     expect(spyUi.peek!(v(blank, 7), ctxFor(7, 'zh', 7))).toMatch(/^⬜ 你是白板/);
   });
 
-  it('marks the describe prompt for 👁, the same for every speaker', () => {
+  it('gives every speaker the same describe prompt', () => {
     const state = dealt(SIX);
     const p = spyRules.prompts(state, 1)[0]!;
     expect(spyUi.prompt(p, v(state, 1), ctxFor(6, 'zh', 1))).toMatchObject({
-      peek: true,
       buttons: [[{label: '✅ 說完了', option: 'x', style: 'success'}]],
     });
     const online = dealt(SIX, {}, {mode: 'online'});
@@ -143,7 +142,7 @@ describe('the popups and the copy', () => {
 });
 
 describe('the round’s section (07 §4)', () => {
-  it('online: relays each description as it comes — moved to the bottom each time — then the vote', () => {
+  it('online: relays each description as it comes, then the vote', () => {
     let s = dealt(SIX, {}, {mode: 'online'});
     const ctx = ctxFor(6, 'zh', 2, 'online');
     expect(spyUi.sections!(v(s, 2), ctx)).toEqual([{key: 'round', message: null}]);
@@ -153,7 +152,6 @@ describe('the round’s section (07 §4)', () => {
     s = play(s, {seat: 2}, {type: 'endTurn'}).state;
     const second = spyUi.sections!(v(s, 2), ctx)[0]!;
     expect(second.message!.text).toContain('2 號 阿華：（未發言）');
-    expect(second.bump).not.toBe(first.bump);
     s = describeAll(s, () => '常見');
     s = voteOut(s, 3, 1).state;
     const end = spyUi.sections!(v(s, 2), ctx)[0]!.message!.text;
@@ -219,7 +217,6 @@ describe('the end (07 §4)', () => {
     expect(review!.text).toContain('🔤 平民的詞：牛奶｜臥底的詞：豆漿（飲料・簡單）');
     expect(review!.text).toContain('🕵️ 臥底：3 號 小王');
     expect(review!.text).toContain('第 1 輪：3 號 小王 出局（🕵️ 臥底），5 票');
-    expect(review!.text).toContain('📜 本局紀錄');
     const board = spyUi.board(v(s, 1), ctxFor(6, 'zh', 1)).text;
     expect(board).toContain(' 3 號 小王　💀 🕵️ 臥底\n');
     expect(board).toContain(' 1 號 小明 🏠（你）　🙂 平民 🏆\n');

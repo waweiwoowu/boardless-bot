@@ -429,7 +429,7 @@ describe('the UI', () => {
     expect(without(2)).toContain('幸運數字：？');
   });
 
-  it('marks the current pick on the prompt, and words the retired prompt', () => {
+  it('marks the current pick on the prompt and on the card', () => {
     let s = started(3, {}, {lucky: 1});
     s = vote(s, 1, 2).state;
     const [p] = toyRules.prompts(s, 1);
@@ -441,9 +441,21 @@ describe('the UI', () => {
       ],
     ]);
     expect(msg.text).toContain('你目前選：2');
+    expect(toyUi.card(toyRules.view(s, {seat: 1}), [p!], {...ctx, me: 1})).toEqual({
+      title: '選 1 或 2｜第 1 輪',
+      table: ['1 你 0', '2 阿華 0', '3 小王 0'],
+      waits: [2, 3],
+      rows: [
+        [
+          {label: '1 號球', prompt: 'vote', option: '1'},
+          {label: '✓ 2 號球', prompt: 'vote', option: '2'},
+        ],
+      ],
+      chapter: '第 1 輪',
+    });
     s = round(s, [2, 2, 1]).state;
-    expect(toyUi.retired!(p!, toyRules.view(s, {seat: 1}), {...ctx, me: 1})?.text).toBe(
-      '🗳️ 第 1 輪：你投了 2（+1 分 ✅）',
+    expect(toyUi.history!(toyRules.view(s, {seat: 1}), ctx)[0]!.text).toBe(
+      '📜 紀錄\n第 1 輪：2 勝出（投 1：3 號 小王；投 2：1 號 小明、2 號 阿華）',
     );
   });
 
@@ -456,6 +468,17 @@ describe('the UI', () => {
       '🗳️ 第 1 輪結果：2 勝出（2 對 1）\n投 1：1 號 小明\n投 2：2 號 阿華、3 號 小王',
       '🏆 遊戲結束！贏家：2 號 阿華、3 號 小王（1 分）',
     ]);
+  });
+
+  it('turns the card into the result: the best score, and everyone’s', () => {
+    const over = toyRules.view(
+      round(started(3, {rounds: 1}, {lucky: 2, oracle: 1}), [1, 2, 2]).state,
+      'omniscient',
+    );
+    expect(toyUi.result(over, {...ctx, me: 2})).toEqual({
+      title: '🏆 遊戲結束｜最高 1 分',
+      table: ['1 小明 0', '2 你 1 🏆', '3 小王 1 🏆'],
+    });
   });
 
   it('spoilers the role on a card that looks the same for every role (S4, S5)', () => {

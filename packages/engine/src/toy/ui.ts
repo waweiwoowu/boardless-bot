@@ -1,6 +1,7 @@
-import type {GameUi, Issue, Prompt, Rejection} from '../contract.js';
+import type {GameCard, GameResult, GameUi, Issue, Prompt, Rejection} from '../contract.js';
 import type {Lang, Seat} from '../types.js';
 import {
+  cardSeat,
   pick,
   seatLabel,
   seatStatusMark,
@@ -95,6 +96,25 @@ function board(view: ToyView, ctx: RenderContext): UiMessage {
   return b.build({silent: true});
 }
 
+/** What a person plays on: the question, the scores, a button per number. */
+function card(view: ToyView, prompts: readonly Prompt<ToyAction>[], ctx: RenderContext): GameCard {
+  const t = pick(ctx.lang);
+  const seats = ctx.seats.map((s) => s.seat);
+  return {
+    title: t(`選 1 或 2｜第 ${view.round} 輪`, `Pick 1 or 2 | round ${view.round}`),
+    table: seats.map((s) => `${cardSeat(s, ctx)} ${view.scores[s - 1] ?? 0}`),
+    waits: seats.filter((s) => !view.voted.includes(s)),
+    rows: prompts.map((p) =>
+      p.options.map((o) => ({
+        label: (view.myVote === Number(o.arg) ? '✓ ' : '') + t(`${o.arg} 號球`, `Ball ${o.arg}`),
+        prompt: p.key,
+        option: o.arg,
+      })),
+    ),
+    chapter: t(`第 ${view.round} 輪`, `Round ${view.round}`),
+  };
+}
+
 function prompt(p: Prompt<ToyAction>, view: ToyView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
   const b = new TextBuilder()
@@ -126,26 +146,6 @@ function prompt(p: Prompt<ToyAction>, view: ToyView, ctx: RenderContext): UiMess
   return b.build({buttons: [buttons]});
 }
 
-function retired(p: Prompt<ToyAction>, view: ToyView, ctx: RenderContext): UiMessage {
-  const t = pick(ctx.lang);
-  const number = Number(p.context?.round ?? 0);
-  const round = view.history.find((r) => r.round === number);
-  if (!round || view.me === null) {
-    return {text: t(`🗳️ 第 ${number} 輪：投票已結束`, `🗳️ Round ${number}: closed`)};
-  }
-  const mine = round.votes[view.me - 1] ?? null;
-  if (mine === null) {
-    return {text: t(`🗳️ 第 ${number} 輪：你沒有投票`, `🗳️ Round ${number}: you didn't pick`)};
-  }
-  const scored = mine === round.winner;
-  return {
-    text: t(
-      `🗳️ 第 ${number} 輪：你投了 ${mine}${scored ? '（+1 分 ✅）' : ''}`,
-      `🗳️ Round ${number}: you picked ${mine}${scored ? ' (+1 ✅)' : ''}`,
-    ),
-  };
-}
-
 function announce(before: ToyView, after: ToyView, ctx: RenderContext): UiMessage[] {
   const t = pick(ctx.lang);
   const out: UiMessage[] = [];
@@ -160,9 +160,22 @@ function announce(before: ToyView, after: ToyView, ctx: RenderContext): UiMessag
         `🏆 遊戲結束！贏家：${names(winners, ctx)}（${best} 分）`,
         `🏆 Game over! ${winners.length > 1 ? 'Winners' : 'Winner'}: ${names(winners, ctx)} (${best} pt)`,
       ),
+      onCard: true,
     });
   }
   return out;
+}
+
+function result(view: ToyView, ctx: RenderContext): GameResult {
+  const t = pick(ctx.lang);
+  const best = Math.max(0, ...view.scores);
+  return {
+    title: t(`🏆 遊戲結束｜最高 ${best} 分`, `🏆 Game over | best: ${best}`),
+    table: ctx.seats.map(
+      ({seat}) =>
+        `${cardSeat(seat, ctx)} ${view.scores[seat - 1] ?? 0}${view.winners?.includes(seat) ? ' 🏆' : ''}`,
+    ),
+  };
 }
 
 /** The visible lines are the same for every role (S4); only the spoilered span differs. */
@@ -183,6 +196,38 @@ function roleText(view: ToyView, lang: Lang): string {
     : t('村民：你不知道幸運數字', "Villager: you don't know the lucky number");
 }
 
+/** One line per revealed round. */
+function historyLines(view: ToyView, ctx: RenderContext): string[] {
+  const t = pick(ctx.lang);
+  return view.history.map((round) => {
+    const head = round.tie
+      ? t(
+          `第 ${round.round} 輪：平手 → ${round.winner} 勝出`,
+          `Round ${round.round}: tie → ${round.winner}`,
+        )
+      : t(
+          `第 ${round.round} 輪：${round.winner} 勝出`,
+          `Round ${round.round}: ${round.winner} wins`,
+        );
+    const lines = roundLines(round, ctx);
+    return ctx.lang === 'en' ? `${head} (${lines.join('; ')})` : `${head}（${lines.join('；')}）`;
+  });
+}
+
+function history(view: ToyView, ctx: RenderContext): UiMessage[] {
+  const t = pick(ctx.lang);
+  const rounds = historyLines(view, ctx);
+  return [
+    {
+      text: [
+        t('📜 紀錄', '📜 Record'),
+        ...(rounds.length > 0 ? rounds : [t('還沒有結果', 'Nothing yet')]),
+      ].join('\n'),
+      silent: true,
+    },
+  ];
+}
+
 function summary(view: ToyView, ctx: RenderContext): UiMessage[] {
   const t = pick(ctx.lang);
   const b = new TextBuilder().line(t('📜 復盤', '📜 Review'));
@@ -197,19 +242,7 @@ function summary(view: ToyView, ctx: RenderContext): UiMessage[] {
           `No oracle this game | lucky number: ${view.lucky}`,
         ),
   );
-  for (const round of view.history) {
-    const head = round.tie
-      ? t(
-          `第 ${round.round} 輪：平手 → ${round.winner} 勝出`,
-          `Round ${round.round}: tie → ${round.winner}`,
-        )
-      : t(
-          `第 ${round.round} 輪：${round.winner} 勝出`,
-          `Round ${round.round}: ${round.winner} wins`,
-        );
-    const lines = roundLines(round, ctx);
-    b.line(ctx.lang === 'en' ? `${head} (${lines.join('; ')})` : `${head}（${lines.join('；')}）`);
-  }
+  for (const line of historyLines(view, ctx)) b.line(line);
   b.line(
     t('得分：', 'Scores: ') +
       ctx.seats
@@ -243,12 +276,14 @@ export const toyUi: GameUi<ToyView, ToyAction> = {
   name: (lang) => pick(lang)('多數決（測試）', 'Majority (test)'),
   icon: ICON,
   board,
+  card,
   prompt,
-  retired,
   announce,
   roleCard,
   peek: (view, ctx) => pick(ctx.lang)('你是', 'You are: ') + roleText(view, ctx.lang),
+  result,
   summary,
+  history,
   rules,
   settingLabel: (key, lang) => {
     const t = pick(lang);

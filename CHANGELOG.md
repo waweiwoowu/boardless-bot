@@ -55,7 +55,14 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
   nightfall, then none until dawn (a reminder rings them all again), so nobody hears who acts. ⚡ 發動技能 is on every living player's card by day, and no longer a
   message at each speech. Online, what the wolves say at night leaves their chats at dawn. The host's 🚪 for a seat that left is
   behind ⋯.
-- **At a table playing one of these three games the bot deletes what a player types** (the same three branches), so that nothing pushes the card away.
+- **A game starts and ends on that same message** (`feat/one-card`, U6 of that plan). It begins with 👁 看身分, 🖼 and ▶️ 準備好了 in one
+  place, where there were a role card, then a board, then a question. At the end it turns into the result, who won and who was
+  what, with ▶️ 再來一局 and 🎮 換遊戲 on it: two taps to the next game where it took four. It stays for as long as the table talks
+  about it, and nothing moves on by itself. 📜 復盤 opens the review and the record in place, on the results of the evening's
+  earlier games too. A finished game leaves one message in the chat, two online: the talk and the result.
+- **👁 and 🖼 stop answering when the game is over** (the same branch), since the result names every role. `/role` opens the card's ⋯,
+  where 🖼 is, and sends nothing.
+- **At a table playing one of these three games the bot deletes what a player types** (these branches), so that nothing pushes the card away.
   Online the talk is one message above the card, a line per thing said; like all table talk it is never stored, and after a
   restart it starts anew. What the game refuses comes back there with the reason.
 - **Bigger buttons** (`feat/card-spy`, after the owner's check of it). Telegram decides how tall a button is, and shares a

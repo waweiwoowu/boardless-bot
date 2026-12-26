@@ -217,6 +217,9 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
     expect(aiSeats(w, table.id)).toHaveLength(3);
     await w.say(ming, '/end');
     await w.tap(ming, '結束');
+    // The card is that game's result: 🤖 is on the lobby card, under ⋯.
+    await w.tap(ming, '⋯ 更多');
+    await w.tap(ming, '返回');
     expect(await w.tap(ming, REMOVE)).toEqual({text: '🤖 阿福 離開了（4/12）'});
     expect(aiSeats(w, table.id).map((s) => s.fake_name)).toEqual(['🤖 小安', '🤖 阿狼']);
   });

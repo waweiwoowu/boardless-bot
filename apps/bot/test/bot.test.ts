@@ -512,41 +512,41 @@ describe('a table through Telegram', () => {
     expect(start.text).toBe('▶️ 開始遊戲');
     await t.send(callbackUpdate(start.callback_data!));
     expect(t.store.tables.openByCode('4821')?.status).toBe('playing');
-    // Role cards are protected and spoilered; the vote prompt's buttons are step-checked game options.
-    const role = t.sent().find((s) => s.chat_id === BOB.id && s.text.startsWith('🎭'))!;
-    expect(role).toMatchObject({protect_content: true, disable_notification: true});
-    expect(role.entities).toEqual([expect.objectContaining({type: 'spoiler'})]);
-    // The intro: the role card is the last thing in the chat, with ▶️ — answered by state, quietly.
-    expect(
+    // The game's first page: look at your role, then ▶️ — answered by state, quietly.
+    const last = () =>
       t
         .sent()
         .filter((s) => s.chat_id === BOB.id)
-        .at(-1),
-    ).toEqual(role);
-    expect(role.text).toMatch(/\n\nPress "▶️ Got it, go on" when you are ready; .+ in 20 s\.$/);
-    const ready = role.reply_markup!.inline_keyboard.at(-1)![0]!;
-    expect(ready).toMatchObject({text: '▶️ Got it, go on'});
+        .at(-1)!;
+    const first = last();
+    expect(first).toMatchObject({disable_notification: true});
+    expect(first.text).toMatch(
+      /^🎲 Here we go! Your role first\nTap 👁 to see it, OK to put it away\./,
+    );
+    const [[peek], [ready]] = first.reply_markup!.inline_keyboard as [
+      [{callback_data: string}],
+      [{callback_data: string}],
+    ];
+    expect(peek.callback_data).toMatch(/^pk:4821:\d+:$/);
+    expect(ready).toMatchObject({text: '▶️ Ready'});
     expect(ready.callback_data).toMatch(/^h:4821:\d+:ready$/);
     const pinned = t.calls('pinChatMessage').filter((p) => p.chat_id === BOB.id).length;
+    const sent = t.sent().length;
     let answered = t.calls('answerCallbackQuery').length;
-    await t.send(callbackUpdate(String(ready.callback_data), BOB));
+    await t.send(callbackUpdate(ready.callback_data, BOB));
     expect(t.calls('answerCallbackQuery').slice(answered)).toEqual([
       expect.not.objectContaining({text: expect.anything() as unknown}),
     ]);
-    // The card loses ▶️ and its line; the board (pinned) and the prompt follow.
-    const tidied = t
+    // The same message is the game now: nothing sent, nothing pinned.
+    expect(t.sent()).toHaveLength(sent);
+    expect(t.calls('pinChatMessage').filter((p) => p.chat_id === BOB.id).length).toBe(pinned);
+    const game = t
       .calls('editMessageText')
       .filter((p) => p.chat_id === BOB.id)
       .at(-1)!;
-    expect(tidied.text).not.toContain('▶️');
-    expect(t.calls('pinChatMessage').filter((p) => p.chat_id === BOB.id).length).toBe(pinned + 1);
-    const prompt = t
-      .sent()
-      .filter((s) => s.chat_id === BOB.id)
-      .at(-1)!;
-    const [one] = prompt.reply_markup!.inline_keyboard[0]!;
+    const [one] = (game.reply_markup as Keyboard).inline_keyboard[0]!;
     expect(one).toMatchObject({
-      text: '1',
+      text: 'Ball 1',
       callback_data: expect.stringMatching(/^v:4821:\d+:1$/) as unknown,
     });
     answered = t.calls('answerCallbackQuery').length;
@@ -581,13 +581,13 @@ describe('Avalon through Telegram (P2)', () => {
     await t.send(callbackUpdate(button(t, OWNER.id, '設定'), OWNER));
     await t.send(callbackUpdate(button(t, OWNER.id, '首任隊長'), OWNER)); // random → seat 1
     await t.send(textUpdate('/go', OWNER));
-    await t.send(callbackUpdate(button(t, OWNER.id, '看好了'), OWNER));
+    await t.send(callbackUpdate(button(t, OWNER.id, '準備好了'), OWNER));
     const prompt = t
-      .sent()
-      .filter((s) => s.chat_id === OWNER.id)
+      .calls('editMessageText')
+      .filter((p) => p.chat_id === OWNER.id)
       .at(-1)!;
     expect(prompt.text).toMatch(/^👑 你是隊長：選 3 人出任務｜第 1 輪/);
-    expect(prompt.reply_markup!.inline_keyboard.map((row) => row.length)).toEqual([
+    expect((prompt.reply_markup as Keyboard).inline_keyboard.map((row) => row.length)).toEqual([
       2, 2, 2, 2, 1, 3,
     ]);
     // Typed seat numbers become the draft: the card is edited, and what was typed goes.
@@ -639,7 +639,7 @@ describe('誰是臥底 through Telegram: a game on one card (20261225’s 03)', 
     // Between games what is typed stays.
     expect(t.calls('deleteMessage')).toEqual([]);
     await t.send(textUpdate('/go', OWNER));
-    await t.send(callbackUpdate(button(t, OWNER.id, '看好了'), OWNER));
+    await t.send(callbackUpdate(button(t, OWNER.id, '準備好了'), OWNER));
     const pinned = t.calls('pinChatMessage').length;
     const typed = textUpdate('隨便說一句', OWNER);
     await t.send(typed);
@@ -666,7 +666,7 @@ describe('no grey buttons (Q20: Telegram Web, 14 F11)', () => {
     await t.send(textUpdate('/new 狼人殺', OWNER));
     await t.send(textUpdate('/dev fake 5', OWNER));
     await t.send(textUpdate('/go', OWNER));
-    await t.send(callbackUpdate(button(t, OWNER.id, '看好了'), OWNER));
+    await t.send(callbackUpdate(button(t, OWNER.id, '準備好了'), OWNER));
     const night = [...t.calls('sendMessage'), ...t.calls('editMessageText')]
       .filter((p) => p.chat_id === OWNER.id && String(p.text).startsWith('🌙 第 1 夜'))
       .at(-1)!;

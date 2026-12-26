@@ -313,21 +313,20 @@ describe('leaving', () => {
     await lobby(w, [ming, hua, wang]);
     await w.say(ming, '/go');
     await w.say(wang, '/leave');
-    expect(w.last(wang)).toBe('確定要離開嗎？本局會無法正常進行。');
+    expect(w.last(wang)).toContain('\n確定要離開嗎？本局會無法正常進行。\n');
     await w.tap(wang, '確定離開');
     expect(w.texts(wang)).toContain('👋 你已離開牌桌 4821。');
     expect(w.tableOf(wang)).toBeUndefined();
     const t = w.tableOf(ming)!;
     expect(w.store.seats.get(t.id, 3)).toMatchObject({status: 'left'});
     expect(w.texts(ming)).toContain(
-      '🚪 3 號 小王 離開了本局。\n可以等他回來，或按看板上的 🏁 結束本局。',
+      '🚪 3 號 小王 離開了本局。\n可以等他回來，或按 ⋯ 裡的 🏁 結束本局。',
     );
     expect(w.texts(hua)).toContain('🚪 3 號 小王 離開了本局。');
-    expect(w.pinned(ming)[0]).toContain('3 號 小王 🚪');
-    // The leaver's board and prompt are no longer live in their chat.
+    // The leaver's card is gone from their chat.
     expect(w.store.ui.liveOfTable(t.id, wang.id)).toEqual([]);
-    // The others' prompts stay live: a leave is not a new step.
-    expect(await w.tap(hua, '1')).toEqual({text: '✅ 已投票'});
+    // The others' cards stay live: a leave is not a new step.
+    expect(await w.tap(hua, '1 號球')).toEqual({text: '✅ 已投票'});
   });
 
   it('a "cancel" leaves things as they were', async () => {
@@ -335,9 +334,10 @@ describe('leaving', () => {
     await lobby(w, [ming, hua, wang]);
     await w.say(ming, '/go');
     await w.say(wang, '/leave');
-    // The question goes; a popup says it was cancelled.
-    expect(await w.tap(wang, '取消')).toEqual({text: '已取消'});
-    expect(w.texts(wang)).not.toContain('確定要離開嗎？本局會無法正常進行。');
+    // The question goes: the game is back on the card.
+    await w.tap(wang, '取消');
+    expect(w.texts(wang).some((t) => t.includes('確定要離開嗎？'))).toBe(false);
+    expect(w.last(wang)).toMatch(/^選 1 或 2｜第 1 輪\n/);
     expect(w.tableOf(wang)).toBeDefined();
   });
 });
@@ -519,7 +519,7 @@ describe('starting a game', () => {
     expect(w.tableOf(ming)?.status).toBe('playing');
   });
 
-  it('retires every lobby card and shuffles an online table’s seats', async () => {
+  it('takes every lobby card away and shuffles an online table’s seats', async () => {
     const w = world({codes: ['4821']});
     await lobby(w, [ming, hua, wang]);
     await w.tap(ming, '設定');
@@ -531,9 +531,11 @@ describe('starting a game', () => {
     expect(w.store.seats.list(t.id).map((s) => s.user_id)).toEqual([wang.id, hua.id, ming.id]);
     for (const p of [ming, hua, wang]) {
       expect(w.store.ui.live(p.id, t.id, 'lobby')).toBeUndefined();
-      // Online, the start also says that typing here is table talk.
-      expect(w.texts(p)).toContain(tableCopy('zh').gameStarted(true));
-      expect(tableCopy('zh').gameStarted(true)).toMatch(/\n💬 打字大家都看得到$/);
+      // Online, the talk above the card says that typing here is table talk.
+      expect(w.texts(p).slice(-2)).toEqual([
+        '💬 打字大家都看得到',
+        expect.stringMatching(/^選 1 或 2/),
+      ]);
     }
   });
 });
@@ -740,15 +742,15 @@ describe('unreachable players (04 §9)', () => {
     await w.say(ming, '/go');
     const t = w.tableOf(ming)!;
     w.transport.fail = ({chatId}) => (chatId === ken.id ? 'blocked' : undefined);
-    await w.tap(ming, '1'); // the boards change: Ken's edit gets the 403
+    await w.tap(ming, '1 號球'); // the cards change: Ken's edit gets the 403
     expect(w.store.seats.get(t.id, 3)?.status).toBe('unreachable');
     expect(w.store.users.get(ken.id)?.unreachable_at).not.toBeNull();
     expect(w.texts(ming)).toContain(
-      '📵 3 號 Ken 收不到訊息（可能封鎖了機器人）。可以等待，或按看板上的 🏁 結束本局。',
+      '📵 3 號 Ken 收不到訊息（可能封鎖了機器人）。可以等待，或按 ⋯ 裡的 🏁 結束本局。',
     );
     w.transport.fail = undefined;
     await w.say(ken, '/table');
     expect(w.store.seats.get(t.id, 3)?.status).toBe('active');
-    expect(w.pinned(ken)[0]).toContain('#3 Ken (you)');
+    expect(w.last(ken)).toContain('\n3 you ');
   });
 });

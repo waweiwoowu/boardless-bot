@@ -1,26 +1,28 @@
 import {mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {cardSeat, reject, type GameDef} from '@boardless/engine';
+import {reject, type GameDef, type UiMessage} from '@boardless/engine';
 import {toyGame} from '@boardless/engine/toy';
 import {spyGame} from '@boardless/game-spy';
 import {describe, expect, it} from 'vitest';
 import {columns, fit} from '../src/runtime/card.js';
 import {DB_FILE, openStore} from '../src/store/database.js';
+import type {UiKind} from '../src/store/ui-messages.js';
+import {loseCards} from './helpers/card-games.js';
 import {height, SCREEN} from './helpers/phone.js';
 import {PEOPLE, world, type Person, type World, type WorldOptions} from './helpers/world.js';
 
 /**
  * A game on one card (20261225's 03): when the card is sent again and when it is only edited, its pages, the talk above
- * it, what is typed at the table, and a restart — with the toy game given a card, so that nothing here depends on a
- * game's own words. 誰是臥底's card is in `spy-card.test.ts`; that the card stays last, in `transport.test.ts`.
+ * it, what is typed at the table, and a restart — with the toy game, so that nothing here depends on a game's own
+ * words. 誰是臥底's card is in `spy-card.test.ts`; that the card stays last, in `transport.test.ts`.
  */
 
 const {ming, hua, wang, amy} = PEOPLE;
 const THREE = [ming, hua, wang];
 
 /**
- * The toy game on a card, which says nothing in a message of its own before the end. Typed, `7` is refused and `9` is
+ * The toy game, saying nothing in a message of its own before the end. Typed, `7` is refused and `9` is
  * refused with a secret reason.
  */
 const toyCard: GameDef = {
@@ -36,19 +38,6 @@ const toyCard: GameDef = {
   },
   ui: {
     ...toyGame.ui,
-    card: (view, prompts, ctx) => ({
-      title: `選 1 或 2｜第 ${view.round} 輪`,
-      table: ctx.seats.map((s) => `${cardSeat(s.seat, ctx)} ${view.scores[s.seat - 1]}`),
-      waits: ctx.seats.map((s) => s.seat).filter((s) => !view.voted.includes(s)),
-      rows: prompts.map((p) =>
-        p.options.map((o) => ({
-          label: `${view.myVote === Number(o.arg) ? '✓ ' : ''}${o.arg} 號球`,
-          prompt: p.key,
-          option: o.arg,
-        })),
-      ),
-      chapter: `第 ${view.round} 輪`,
-    }),
     announce: (before, after, ctx) => (after.over ? toyGame.ui.announce(before, after, ctx) : []),
     history: (view) => [{text: `紀錄：${view.history.length} 輪`}],
   },
@@ -228,7 +217,7 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
     expect(card(w, hua).id).toBe(id);
   });
 
-  it('/table brings it to the bottom without a sound, /role puts the role card above it', async () => {
+  it('/table brings it to the bottom without a sound; /role opens its ⋯ where it is', async () => {
     const w = await started();
     const {id} = card(w, hua);
     await w.say(hua, '/table');
@@ -237,33 +226,36 @@ describe('a game on one card: sent again or edited (03 §3)', () => {
     expect(
       w.transport.screen(hua.id).filter((m) => m.message.text.includes('第 1 輪')),
     ).toHaveLength(1);
+    const again = card(w, hua).id;
     await w.say(hua, '/role');
-    expect(w.transport.screen(hua.id).at(-2)!.message.text).toMatch(/^🎭 你的身分/);
-    expect(card(w, hua).message.text).toContain('第 1 輪');
-    expect(card(w, hua).message.silent).toBe(true);
+    expect(card(w, hua).id).toBe(again);
+    expect(labels(w, hua)).toEqual([['📖 規則'], ['🚪 離開'], ['👁 身分', '📜 紀錄', '⬅️ 返回']]);
   });
 
-  it('is drawn again in place in another language', async () => {
+  it('is drawn again in another language', async () => {
     const w = await started();
-    const {id} = card(w, hua);
     await w.say(hua, '/lang en');
     expect(labels(w, hua).at(-1)).toEqual(['👁 Role', '📜 Record', '⋯']);
-    expect(w.transport.screen(hua.id).filter((m) => /第 1 輪/.test(m.message.text))).toHaveLength(
-      1,
-    );
-    expect(id).toBeDefined();
+    expect(card(w, hua).message.text).toMatch(/^Pick 1 or 2 \| round 1\n\n1 小明 0\n2 you 0\n/);
+    expect(
+      w.transport.screen(hua.id).filter((m) => /第 1 輪|round 1/.test(m.message.text)),
+    ).toHaveLength(1);
     expect(labels(w, ming).at(-1)).toEqual(['👁 身分', '📜 紀錄', '⋯']);
   });
 
-  it('goes when the game is over; the result stays, and a rematch starts a new card', async () => {
+  it('turns into the result when the game is over, which stays; a rematch starts a new card below it', async () => {
     const w = await started();
     for (let round = 0; round < 3; round++) for (const p of THREE) await w.tap(p, '1 號球');
     for (const p of THREE) {
       expect(w.texts(p).some((t) => t.startsWith('選 1 或 2'))).toBe(false);
-      expect(w.texts(p).some((t) => t.startsWith('🏆 遊戲結束！'))).toBe(true);
+      expect(w.last(p)).toMatch(/^🏆 遊戲結束｜最高 3 分\n/);
     }
+    const results = THREE.map((p) => w.transport.last(p.id)!.id);
     await w.say(ming, '/go');
-    for (const p of THREE) expect(card(w, p).message.text).toContain('第 1 輪');
+    for (const [i, p] of THREE.entries()) {
+      expect(card(w, p).message.text).toContain('第 1 輪');
+      expect(w.transport.get(p.id, results[i]!)!.message.text).toMatch(/^🏆 遊戲結束｜最高 3 分\n/);
+    }
   });
 });
 
@@ -489,7 +481,7 @@ describe('the talk above the card (03 §5)', () => {
 });
 
 describe('what is typed at the table', () => {
-  it('is deleted, commands too, and the card stays last; at a table without a card nothing is', async () => {
+  it('is deleted, commands too, and the card stays last', async () => {
     const w = await started();
     for (const text of ['1', '隨便說說', '/table', '/nonsense']) {
       await w.say(hua, text);
@@ -497,24 +489,17 @@ describe('what is typed at the table', () => {
     }
     const since = w.transport.screen(hua.id).filter((m) => m.typed);
     expect(since.map((m) => m.message.text)).toEqual(['/join 4821']);
-    const plain = world({codes: ['4822']});
-    await plain.say(ming, '/new toy');
-    for (const p of [hua, wang]) await plain.say(p, '/join 4822');
-    await plain.say(ming, '/go');
-    await plain.say(hua, '1');
-    expect(typed(plain, hua).map((m) => m.message.text)).toEqual(['1']);
   });
 
-  it('ends the intro of who types words, and the card comes', async () => {
+  it('words turn the first page into the game; the talk is above it from the start', async () => {
     const w = await started({online: true, intro: 20_000});
-    expect(card(w, hua).message.text).toContain('看好了就按');
+    expect(w.last(hua)).toMatch(/^🎲 開始了！/);
     await w.say(hua, '準備好了');
     expect(card(w, hua).message.text).toContain('第 1 輪');
     expect(talk(w, hua).message.text).toMatch(/2 你：準備好了$/);
-    // 小明 still reads the role card: the line is there when the game begins.
-    expect(card(w, ming).message.text).toContain('看好了就按');
-    await w.advance(20_000);
-    expect(talk(w, ming).message.text).toMatch(/2 阿華：準備好了$/);
+    // 小明 is still on it, and reads the line above it.
+    expect(w.last(ming)).toMatch(/^🎲 開始了！/);
+    expect(w.transport.screen(ming.id).at(-2)!.message.text).toMatch(/2 阿華：準備好了$/);
   });
 });
 
@@ -548,16 +533,32 @@ describe('a card after a restart', () => {
   });
 
   it('takes the place of the board and the prompts a build without cards left there', async () => {
-    const w = await started({games: [toyGame as GameDef]});
-    expect(w.pinned(hua)).toHaveLength(1);
+    const w = await started();
+    const {id: tableId} = w.tableOf(ming)!;
+    const old = async (who: Person, kind: UiKind, key: string | null, message: UiMessage) => {
+      const messageId = await w.transport.send(who.id, message);
+      const pinned = kind === 'board';
+      if (pinned) await w.transport.pin(who.id, messageId);
+      w.store.ui.record(
+        {
+          ...{chatId: who.id, messageId, tableId, gameId: 1, seat: 1, kind, key, step: 1},
+          pinned: false,
+        },
+        w.scheduler.now(),
+      );
+      if (pinned) w.store.ui.setPinned(who.id, messageId, true, w.scheduler.now());
+    };
+    await loseCards(w, THREE);
+    for (const p of THREE) {
+      await old(p, 'board', null, {text: '看板'});
+      await old(p, 'prompt', 'vote', {text: '🗳️', buttons: [[{label: '1', data: 'v:4821:1:1'}]]});
+    }
     const again = await restarted(w);
     for (const p of THREE) {
       expect(again.pinned(p)).toEqual([]);
       expect(card(again, p).message.text).toContain('選 1 或 2｜第 1 輪');
-      const pressable = again.transport
-        .messages(p.id)
-        .filter((m) => again.buttonsOf(m).some((b) => /^[12]$/.test(b.label)));
-      expect(pressable).toEqual([]);
+      expect(again.texts(p)).toContain('看板');
+      expect(again.texts(p)).not.toContain('🗳️');
     }
   });
 });

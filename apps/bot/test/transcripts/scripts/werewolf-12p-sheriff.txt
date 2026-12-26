@@ -26,7 +26,7 @@
 /dev fake 8
 :edits off
 :tap 開始
-:tap 看好了
+:tap 準備好了
 :wait 20
 # Night 1: the seer checks 12 — a werewolf, in 👁 — and Amy, the guard, protects the knight.
 :tap 身分
@@ -94,7 +94,6 @@
 :edits on
 :tap Done
 :wait 30
-# The result alone first (the outro): ▶️ brings the review — the election, the duel, the self-destruct, the badge — then
-# its own ▶️ the post-game card.
-:tap See the review
-:tap Continue
+# The card turns into the result, and 📜 Review is a page of it: the election, the duel, the self-destruct, the badge.
+:tap Review
+:tap Back

@@ -21,12 +21,13 @@ import {renderContext, type Audience, type TableContext} from './context.js';
 import type {ContentPrepare, ContentSources} from './content.js';
 import type {Deadlines} from './deadlines.js';
 import type {DevView} from './dev.js';
-import type {IntroOutro} from './intro-outro.js';
+import type {FinishedGames} from './finished.js';
 import type {Recovery} from './recovery.js';
 import type {Render} from './render.js';
 import type {RoleImages} from './role-image.js';
 import type {GameRunner} from './runner.js';
 import type {Scheduler} from './scheduler.js';
+import type {GameStart} from './start.js';
 import type {TalkLog} from './talk.js';
 
 /** A game being played: its row, its rules and UI, and its state rebuilt from the log (03 §9: cached in memory). */
@@ -68,22 +69,18 @@ export interface RunnerOptions {
   tz?: string;
   /** 128 crypto-random bits per game by default (03 §6); the tests pass a fixed source. */
   seed?: () => string;
-  /** After a game's end has been committed: the table service shows the post-game card. */
+  /** After a game's end has been committed: the table service turns every card into the result. */
   onGameEnded?: (end: GameEnd) => void;
   /** After every accepted dispatch, a start and a recovery: the dev tools' fake players take their turn. */
   onAfterDispatch?: (gameId: number) => void;
-  /** How long a new game shows each chat its role card alone (`INTRO_MS`, intro-outro.ts); 0 = no intro (most tests). */
+  /** How long a new game's card stays on its first page (`INTRO_MS`, start.ts); 0 = no such page (most tests). */
   introMs?: number;
-  /** Whether a finished game shows each chat its result alone first (the outro); off in most tests. Default: on. */
-  outro?: boolean;
-  /** A chat's outro is over: the table service shows it the post-game card. */
-  onOutroDone?: (tableId: number, chatId: number) => void;
   /**
-   * The owner's chat when the dev tools are on (never in prod): their board carries the 矛盾 buttons while their seat
-   * has one set (16), and — with {@link devSight} — the fake players' roles.
+   * The owner's chat when the dev tools are on (never in prod): their card's ⋯ carries the 矛盾 buttons while their
+   * seat has one set (16), and — with {@link devSight} — the fake players' roles.
    */
   devOwner?: number;
-  /** Whether the owner's 🔮 透視 is on (16, dev only): their board lists the fake players' roles. */
+  /** Whether the owner's 🔮 透視 is on (16, dev only): their card's ⋯ lists the fake players' roles. */
   devSight?: () => boolean;
   /**
    * The content a game's deal may need, by kind (P6: `wordPair`, 誰是臥底's word pair): asked in the runner's `start`
@@ -117,7 +114,8 @@ export class Runtime {
   recovery!: Recovery;
   images!: RoleImages;
   deadlines!: Deadlines;
-  intro!: IntroOutro;
+  start!: GameStart;
+  finished!: FinishedGames;
   render!: Render;
   card!: CardView;
   talk!: TalkLog;
@@ -164,7 +162,7 @@ export class Runtime {
     return {chatId: a.chatId, tableId: ctx.table.id, kind, ...(key === undefined ? {} : {key})};
   }
 
-  track(live: LiveGame, a: Audience, step: number): Track {
+  track(live: Pick<LiveGame, 'game'>, a: Audience, step: number): Track {
     return {gameId: live.game.id, seat: a.seat, step};
   }
 

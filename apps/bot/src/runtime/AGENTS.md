@@ -1,6 +1,6 @@
 # apps/bot/src/runtime — AGENTS.md
 
-`GameRunner` is a facade over nine parts: each gets the shared context (`live.ts`'s `Runtime`) instead of `this`,
+`GameRunner` is a facade over ten parts: each gets the shared context (`live.ts`'s `Runtime`) instead of `this`,
 and reaches the others through it. The bot and the tests see only the facade; a new concern is a new part, not a new
 branch in `runner.ts`.
 
@@ -21,36 +21,37 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   harmlessly stale.
 - **A press never carries its action:** `press()` checks the presser's table code and step, then looks the `arg` up in
   the seat's **current** prompts. Check: `runtime.test.ts` (a stale press) and `bot.test.ts` (a forged one).
-- **Typed input goes through the game's `parseText`,** which may return a `Rejection`: its words as a quiet reply (seat
-  12 at a ten-seat table). An accepted move's reply goes **before** its effects (`dispatch`'s `beforeEffects`), and
-  every reply to typed game input ends with the `/table` hint, which `/table` (`resend`) answers by lining the
-  sections and the prompt up again. Check: `board.test.ts`, a typed vote answered before what it opens. Why: a typed
-  last vote's "✅ 已投票" lands above the prompt it opens, not below it. A game on a card answers otherwise (below).
+- **Typed input goes through the game's `parseText`,** which gives an action or a `Rejection` (seat 12 at a ten-seat
+  table), and is dispatched like a press but at the step as it is now (`typedMove`). What the player hears of it is the
+  card's: "Whatever a player types", below. Check: `avalon.test.ts`, a typed last vote opens the quest.
 - **A rejection a game marks `secret` isn't logged at all.** Check: `avalon.test.ts`, a good Fail refused unlogged.
   Why: its seat would say who is good, and even a line without one would follow the presser's own `tapped` line;
   unlogged, a refused secret press looks like any stale tap.
-- **In person a secret refusal's words aren't shown either** (`refusalText`): the alert, or a typed command's reply,
+- **In person a secret refusal's words aren't shown either** (`refusalText`): the alert, or the answer to a typed move,
   is "這一下沒有作用：按 👁 看為什麼" for everyone, and the reason waits in `refusals` (in memory, by game and seat)
-  for that seat's next 👁, once — gone with the phase or the seat's next accepted move. Online the alert or the reply
+  for that seat's next 👁, once — gone with the phase or the seat's next accepted move. Online the alert or the answer
   carries the game's words. Check: `werewolf.test.ts`, a secret refusal worded alike.
 - **A game's typed commands** (Werewolf's `/boom`, `/duel 5`) **come after the bot's own, never instead of one:** the
   router tries `runner.command()` for a user seated at a game whose `commands` name it; the game's `command` gives the
-  action or a refusal, handled like typed input (`typedMove`: the same quiet reply and `/table` hint). Not the game's:
-  the usual unknown-command answer, whose "did you mean" also knows the seated game's commands (`commandsOf`). Check:
-  `werewolf.test.ts`, `/boom` as a typed move.
+  action or a refusal, handled like typed input (`typedMove`). Not the game's: the usual unknown-command
+  answer, whose "did you mean" also knows the seated game's commands (`commandsOf`). Check: `werewolf.test.ts`, `/boom`
+  as a typed move.
 - **A prompt whose options are all `aside` waits on nobody** (`isOpen`; Werewolf's ⚡ 發動技能): `waiting()` leaves its
-  seat out (no fake move), it gets no deadline note, and neither the halfway reminder nor 🔔 sends it again; its
-  buttons work like any other's. Check: `werewolf.test.ts`, ⚡ 發動技能 the same for anyone.
+  seat out (no fake move), no clock counts for it, and neither the halfway reminder nor 🔔 calls its seat; its buttons
+  work like any other's. Check: `werewolf.test.ts`, ⚡ 發動技能 the same for anyone.
 - **The runner never changes a table's lobby state:** it sets `playing` at the start and `finished` at the end, and
   calls the table service's `onGameEnded` hook.
 
 ### A game on one card (`card.ts`, `talk.ts`; 20261225's U3)
 
-A game whose UI has `card` (every one but the toy game) is played on one live message per chat, always the
-last one, with the talk of an online table in one message above it. The board, the sections and the prompts of the next
-section are then never sent: they are drawn for AI seats alone. `rt.card.on(live)` is the one question that tells the
-two ways apart. Design: [20261225's 03](../../../../.tasks/analysis/20261225_chat-ux/03_the-card.md).
+Every game is played on one live message per chat, always the last one, with the talk of an online table in one message
+above it. A game's board, sections, prompts and role card are drawn for AI seats alone, whose requests are made of them
+(`ai.ts`). Design: [20261225's 03](../../../../.tasks/analysis/20261225_chat-ux/03_the-card.md).
 
+- **A chat is told what changed from its seat's two views only** (`render.ts`'s `effects`): what the game announces
+  (`announce(before, after)`), then the card. The start is such a step too, from `initial()` to the deal. Check:
+  `runtime.test.ts`, a pick edits the cards quietly; `avalon.test.ts`, the eyes-closed script for the host. Why: a view
+  never holds what its seat may not know.
 - **The game says what is asked; the runtime puts the card together** (`draw`): the game's title, table, advice and
   option rows, then whom it waits for and the clock (`foot`), then 👁, 📜 and ⋯, alike in every game. An option is bound to
   its prompt at this step, so a press goes through `press()` like any other; a button of a prompt that isn't there throws.
@@ -67,8 +68,8 @@ two ways apart. Design: [20261225's 03](../../../../.tasks/analysis/20261225_cha
   **Online**, where nobody hears a phone, the phase rings whom it asks, and everyone where the game announces its start with
   an `onCard` message (the assassination), in place for whoever was just here. Check: `avalon-card.test.ts` and
   `werewolf-card.test.ts`, what the phones on one table must not tell. Why: at one table, whose phone buzzes is heard.
-- **What a game announces and its card says too** (`UiMessage.onCard`) **isn't sent to people,** only to AI seats as news.
-  Check: `avalon.test.ts`, the evil channel.
+- **What a game announces and its card says too** (`UiMessage.onCard`) **isn't sent to people,** only to AI seats as
+  news. Check: `avalon-card.test.ts`, the assassination.
 - **Nobody else's move may shift a button:** while a seat has an open question, its card keeps its place, its number of
   lines, its rows and its longest line. So `foot`, which changes as others answer and as the clock counts down, is never the
   longest: it names who is missing only where that fits, and counts them otherwise; and where it could still get too long, the
@@ -85,107 +86,75 @@ two ways apart. Design: [20261225's 03](../../../../.tasks/analysis/20261225_cha
   `spy-card.test.ts`, the vote's buttons. Why: the wider a button, the easier the tap.
 - **📜, ⋯ and the questions of 🏁, ⏭️ and 🚪 are pages of the card** (`turn`, `CardPage`), by game and chat, in memory: no
   question is a message of its own. 📜 changes the text and leaves the options; ⋯ and a question replace the options, 取消
-  standing where 🏁 and 🚪 were, so a double tap never answers. A new question closes any page; ⏭️'s also goes with its
-  phase. ⋯ has the host's 🚪 for a seat that left (`out<N>`) while the game can take it out. Check: `card.test.ts`, a card's pages.
+  standing where 🏁 and 🚪 were, so a double tap never answers. A new question closes any page but the first (below); ⏭️'s
+  also goes with its phase. ⋯ has the host's 🚪 for a seat that left (`out<N>`) while the game can take it out. Check:
+  `card.test.ts`, a card's pages.
 - **What a game announces is sent before its card is drawn** (`render.ts`'s `effects`). Check: the same file, comes once,
   below what the game announces. Why: sent after it, the announcement pushes the card up, and the outbox sends it a second
   time, without its buzz.
-- **Whatever a player types at such a table is deleted** (`typedAt`, before the router reads it; commands too), and words
-  end their intro. A typed move that is accepted gets no reply: the card says it. A refused one gets the reason once, with
-  what was typed, **unless the refusal is `secret`** (誰是臥底's word), as the talk's last line, or in person as a silent
-  message; the seat's next accepted move takes it back. Check: the same file, what is typed at the table; `bot.test.ts`,
-  誰是臥底 through Telegram.
-- **The talk** (`TalkLog`) is one message per chat and game, sent before the card so that the first line moves nothing: a
-  line per thing said, the speaker's own too, the newest last, a heading where the game's `chapter` changes, a second
+- **Whatever a player types during a game is deleted** (`typedAt`, before the router reads it; commands too), and words
+  turn the first page into the game. A typed move that is accepted gets no reply: the card says it. A refused one gets
+  the reason once, with what was typed, **unless the refusal is `secret`** (誰是臥底's word), as the talk's last line, or in
+  person as a silent message; the seat's next accepted move takes it back (`answer`, `takeAnswerBack`). Check: the same
+  file, what is typed at the table; `bot.test.ts`, 誰是臥底 through Telegram.
+- **The talk** (`TalkLog`) is one message per chat and game, sent before the card so that the first line moves nothing:
+  a line per thing said, the speaker's own too, the newest last, a heading where the game's `chapter` changes, a second
   message when one is full (`TALK_MAX`). Lines are flattened (`oneLine`), so nobody can type one that looks like another
-  player's; an icon (🐺, 👻, 😈) stands before one that not everyone reads. A `passing` line (the game's `talk`) goes when its
-  phase ends (`pass`), with a heading left empty. **In memory only:** after a restart the old message stays and the next line
-  starts a new one. Check: the same file, the talk above the card; `werewolf.test.ts` and `werewolf-card.test.ts`, what the
+  player's; an icon (🐺, 👻, 😈) stands before one that not everyone reads. A `passing` line (the game's `talk`) goes when
+  its phase ends (`pass`), with a heading left empty. It goes on after the game, under 賽後 (`hearAfter`), until the chat
+  leaves the result (`forgetTalk`). **In memory only:** after a restart the old message stays and the next line starts a
+  new one. Check: the same file, the talk above the card; `werewolf.test.ts` and `werewolf-card.test.ts`, what the
   wolves said.
 - **At a restart, `/lang` or `/dev as`, `catchUp` edits the card in place,** or sends one where there is none: a stop
-  between the old card and the new one, or a game begun under a build without cards, whose board and prompts it closes.
-  Check: the same file, a card after a restart.
+  between the old card and the new one, or a game begun under a build without cards, whose board and prompts it closes
+  (`closeOlder`). Check: the same file, a card after a restart.
 
-### What a seat sees
+### The start (`start.ts`; 20261225's U6)
 
-For a game without a card; one on a card keeps the role card, the announcements and the review of these. Since 20261225's
-U5 only the toy game is played this way; what is said of 狼人殺 here is how an AI seat reads it.
+- **A new game's card begins on its first page** (`CardPage` `start`): 「開始了！先看你的身分」, 👁 and 🖼 right there, what the deal
+  is made of and which seats are AI players', the same words for every role, and ▶️ 準備好了 (`h:<code>:<start step>:ready`,
+  answered by state, since a fast player may have moved the game on). ▶️ turns the same message into the game. A game
+  without `peek` has no such page. Check: `avalon.test.ts`, a new game's first page; `runtime.test.ts`, no page at all
+  without 👁.
+- **Nobody is hurried past their role:** the page stays while others play. It ends with ▶️, with words typed, with 🔔,
+  the halfway reminder or `/table`, with any page opened on it (its 取消 goes back to the game), at a restart, or after 20
+  s (`INTRO_MS`; the `introMs` option, 0 in most tests). Then `startsNow` calls whoever the game asks something, with a
+  buzz, everyone alike while whom it asks is a secret, and edits the others' cards silently. Check: the same `describe`,
+  stays while a fast leader moves the game on.
+- **The first deadline counts from the page's end:** `setup` gets `now + INTRO_MS`. Check: the same, the first deadline.
+- **What the game announces at its opening is sent at once, above the page** (阿瓦隆's eyes-closed script for the host).
 
-- **Effects are computed from views only**, per seat, in this order: the board (silent, edited in place); the role card
-  (edited in place when the game's `roleCard` of the view before and after differ, but not at the end); the prompts that
-  closed (edited into their outcome by the game's `retired`, or **deleted** when it returns null); the game's
-  **sections** (`GameUi.sections`: silent, edited in place, sent the first time one has something to show); the
-  announcements (`announce(before, after)`); the review at the end (the omniscient view, asked for only once the game
-  has an outcome); the prompts that opened. Check: `runtime.test.ts`, a pick edits the prompt and the boards quietly.
-- **A phase change renews every prompt; within a phase a prompt is edited in place.** A prompt without options is a
-  part done: no buttons, and nobody waits on it (`waiting()` skips it).
-- **Sections are redrawn wherever the board is** (`refresh`; `resync` — a restart, `/lang`, `/dev as`; `resend`, which
-  sends them again at the bottom) **and retired as they are when a game ends** (`retireKind`, an early end too), so a
-  rematch starts its own instead of editing the last game's. A section whose `bump` changed between the seat's two
-  views is sent again at the bottom (`fresh`, the old one deleted), the sections after it below it, then the prompts
-  that open. Check: `board.test.ts`, the vote section edited in place.
-- **A message the game marks `peek` gets the 👁 row** (`withPeek`; the role card has it anyway), a **prompt** too,
-  under its options and after its deadline note. Why: Werewolf's night prompt and
-  death step, whose meaning is the seat's role, are answered from 👁 without leaving the prompt.
-- **A prompt can open mid-phase without moving the step** (Werewolf's witch, once the wolves have decided): in person
-  she already has the night prompt, so it is edited (no buzz); online, where she had none, it is a new message in her
-  chat only. Check: `werewolf.test.ts`, the witch's turn as a new message. Why: the game's `phase` keeps the whole
-  night one phase, so nobody's buttons go stale.
+### The end (`finished.ts`)
 
-### The start and the end
-
-- **The start is a dispatch from `initial()`:** the effects compare each seat's view of the initial state with its
-  first view. Why: a game can announce its opening (Avalon's eyes-closed script for the host).
-- **A game with a role card opens with each chat's role card alone** (the intro), with ▶️ 看好了，繼續
-  (`h:<code>:<start step>:ready`, answered by state, since fake leaders move the step meanwhile) and a line saying the
-  board comes in 20 s (`INTRO_MS`; the `introMs` option, 0 in most tests). While a chat is held, `render` gives it only
-  role-card edits and keeps its announcements; `release` (the press, the timer, 🔔 and the halfway reminder, `/table`,
-  `resync` — `/lang`, `/dev as` — or a game that finishes) edits the card without ▶️, then sends the board (pinned,
-  the last game's kept), the sections, the kept announcements and the prompts, from the state as it is then. `setup`
-  gets `now + INTRO_MS`, so the first stage's deadline counts from the intro's end; an early end (`abort`) sends a held
-  chat only the reason. A game on a card gets its talk and its card in place of the board, the sections and the prompts
-  (`card.begin`). Check: `avalon.test.ts`, the intro.
-- **A finished game shows its result alone, then the review, each on a press** (the outro): the last announcement with
-  ▶️ 看復盤 (`h:<code>:<step>:outro`, answered by state) in a `section` slot keyed `outro`; the review is held and the
-  table service skips the post-game card (`outroHeld`) until the press. `advanceOutro` from `result` edits the result
-  without ▶️ and sends the review with ▶️ 繼續 (`outro2`, slot `review`); from `review` it takes that ▶️ off and calls
-  `onOutroDone` → `tables.outroDone` (the card, unpinned). A press for a step already past does nothing; a rematch or a
-  closing table calls `flushOutro` (the review, no buttons, no card). The `outro` option is off in most tests. Check:
-  `avalon.test.ts`, the outro. Why **no timer**: one moved a table that was still talking the game over on to the
-  post-game card.
-- **👁 after the end answers from the game rebuilt from its log** (`peekFinished`, `lastFinished`), with the seat the
-  player had then, until the table's next game starts; a game ended early still has an expired 👁.
-- **The review's last message carries 📜 本局紀錄** (`h:…:rvrec`; Q28: the button instead of `/history`) when the game
-  has a `history`: beside ▶️ 繼續 during the outro, alone after it, also without an outro. A press
-  (`showReviewRecord`, answered by state) draws the slot as the record of the table's last game (omniscient: it is
-  over), ⬅️ 回到復盤 (`rvback`) back (`drawReview`, `reviews` in memory); after a restart a press rebuilds the review
-  from the log (`lastFinished`). `flushOutro` (a new game, closing) retires every review without its button
-  (`retireReviews`). Typed, `/history` is any unknown command. Check: `avalon.test.ts`, 📜 on the review (Q28).
-- **The last section carries 📜 本局紀錄 too** (`h:…:rec`) when the game has a `history`: a press (`showRecord`,
-  answered by state) draws that slot as the record, ⬅️ (`h:…:sec`) back — per game and chat, in memory, redrawn with
-  every dispatch like any section; the end draws it back without 📜. Check: `board.test.ts`, 📜 on the vote section.
-- **The record** (`history()`, for 📜) **is the live game from the seat's view**; else the table's last game rebuilt
-  from its snapshot and log — the omniscient view once it has an outcome (S2); one ended early (aborted) shows every
-  role too, through the game's `reveal` (15 §5: nobody plays it on); else the public view — drawn with the seats as
-  `game_players` recorded them (the table may have renumbered since). `role()` sends the role card again and deletes
-  the old one. Check: `avalon.test.ts`, a game ended early (15 §5).
+- **The runner leaves the end to the table service:** it commits, deletes a role picture still shown, and calls `onGameEnded`; that
+  turns every card into the result ([its guide](../tables/AGENTS.md#a-finished-game-resultts)), after an
+  early end too (`abort`).
+- **A game that is over is rebuilt from its log each time somebody asks** (`FinishedGames`): its `result`, its review
+  (`summary`) and its record (`history`), with the seats as `game_players` recorded them, since the table may have
+  renumbered. So any 📜 opens, after a restart too, while this build can fold the log: another `rulesVersion`, or a game
+  it doesn't have, gives undefined, and the press says why. Check: `result.test.ts`, 📜 of the evening's games.
+- **Which view it is drawn from:** the omniscient one of a finished game (S2); of one ended early, what its `reveal`
+  shows (every role too, 15 §5: nobody plays it on), else the public view. Check: `avalon.test.ts`, a game ended early.
+- **Each is one message:** past 4,000 characters a review keeps its start (who was what), a record its latest part.
+  Check: `result.test.ts`, cut to one message.
+- **👁 and 🖼 end with the game:** the result names every role, so a press from before has expired. Check:
+  `avalon.test.ts`, 🖼 has expired once the game is over.
 
 ### Deadlines and recovery
 
 - **`arm()` (after every dispatch and at boot) sets one timer per deadline, carrying the step,** and — for a deadline
   with `from` — a reminder halfway, only while halfway is still ahead (so re-arming never reminds twice). A timed
-  prompt ends with "⏰ 限時 1 分 30 秒（12:03:30 截止）" (the clock in `TZ`, fixed for the phase, so an edit doesn't
-  change it). Check: `runtime.test.ts`, deadlines.
-- **A reminder, like the host's 🔔 (`remind`), sends the awaited seats' open prompts (or their card) again at the bottom**
-  — new messages, so they buzz — with the old ones deleted. The host's board, or their card's ⋯, has 🔔 and ⏭️ while
-  someone is awaited; ⏭️
-  (`skip`) asks first (the game's `skipText`) and its answer carries the step, so a phase that moved on makes it stale;
+  card's last line says when its question closes (the clock in `TZ`, fixed for the phase, so an edit doesn't change it).
+  Check: `runtime.test.ts`, deadlines.
+- **A reminder, like the host's 🔔 (`remind`), sends the awaited seats' cards again at the bottom** (`sendAgain`): new
+  messages, so they buzz, the old ones deleted. The host's ⋯ has 🔔 and ⏭️ while someone is awaited; ⏭️ (`skip`) asks
+  first (the game's `skipText`) and its answer carries the step, so a phase that moved on makes it stale;
   🔔 cools down 30 s per table. Check: `avalon.test.ts`, the host's 🔔 and ⏭️.
 - **The countdown** (Q30): `arm()` also sets a tick at 10, 5, 4, 3, 2 and 1 seconds before each deadline
   (`COUNTDOWN_TICKS`, only those still ahead); a tick (`countdown`) records `{step, key, at, left}` and redraws every
-  open prompt of that key, whose line then reads "⏳ 剩 5 秒（…截止）" while the record still matches the deadline — a
-  re-arm after a move keeps it, a moved deadline drops it. Silent edits, every prompt with the line alike; on a card the
-  clock at its end counts (`shown` gives both the time). Check: `avalon.test.ts`, counts down (Q30); `card.test.ts`, the
+  card that shows this deadline, whose last line then counts the seconds (`shown`) while the record still matches the
+  deadline — a re-arm after a move keeps it, a moved deadline drops it. Silent edits, every card with the clock alike.
+  Check: `avalon.test.ts`, counts down (Q30); `card.test.ts`, the
   last ten seconds.
 - **While whom the game awaits is a secret** (its `waitSecret`: Werewolf's night, Avalon's assassination; Q21), **the host's 🔔 and ⏭️ stay the
   whole phase**: 🔔 answers "已提醒還沒確定的玩家" and logs no count (nor does the halfway reminder's line), and a ⏭️
@@ -194,8 +163,8 @@ U5 only the toy game is played this way; what is said of 狼人殺 here is how a
   least 20 s old (`REMIND_GRACE_MS`); checked at the question and at the answer. Check: `werewolf.test.ts`, 🔔 and ⏭️
   alike all night.
 - **At boot every game still `playing` is rebuilt, never guessed at** (`recover()`): from its snapshot plus the events
-  after it, its deadlines re-armed, and every chat resynced (role card if missing, board or card edited with "🔄 已恢復",
-  exactly the prompts the seat has now). A game whose module is missing or whose `rules_version` changed is ended
+  after it, its deadlines re-armed, and every chat resynced (its card edited with "🔄 已恢復", or sent where it is
+  missing). A game whose module is missing or whose `rules_version` changed is ended
   (`rules_changed`, `game_unavailable`, `replay_failed`). Check: `runtime.test.ts`, recovery after a restart.
 - **Each game recovers on its own** (`resume`): any throw from the rebuild to the resync and the re-arm ends that game
   as `replay_failed` (whatever got into memory is dropped first), ending it is guarded too, and the boot goes on.
@@ -242,14 +211,10 @@ U5 only the toy game is played this way; what is said of 狼人殺 here is how a
 
 ### The role picture (🖼)
 
-- **The role card gets 🖼 beside 👁 when the seat's role has a picture** (`hasRoleImage`: every role has its
-  placeholder): a press (`pk:…:img`, `roleImage`) shows it in a section slot keyed `role-image` — blurred, protected,
-  silent, above a game's card (the alert says where) — and `outbox.remove`s it after `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync. Check:
-  `avalon.test.ts`, 🖼 the role picture.
-- **After a finished game a press is answered like 👁's `peekFinished`** (`roleImageFinished`): the game rebuilt from
-  its log (`lastFinished`), the same draw, the picture sent into the same slot but **kept** (no timer, "🖼 你的角色
-  （點一下顯示）"), and removed by `flushOutro` when the table's next game starts or the table closes; a game ended early
-  has an expired 🖼, like its 👁.
+- **🖼 stands beside 👁 on the card's first page, and on ⋯ after it** (which `/role` opens), when the seat's role has a
+  picture (`hasRoleImage`: every role has its placeholder): a press (`pk:…:img`, `roleImage`) shows it in a section slot
+  keyed `role-image` — blurred, protected, silent, above the card (the alert says where) — and `outbox.remove`s it after
+  `ROLE_IMAGE_MS` (15 s), at the end (`dropImage`) or at a resync. Check: `avalon.test.ts`, 🖼 the role picture.
 - **Which picture** (`roleImageFile`, `art/pictures.ts`'s `pickPicture`): its role's pool shuffled from the game's seed
   (`art:<game>/<asset>`), the seats dealt that role taking the pictures in turn in seat order — different ones while the
   pool lasts (Q43), the same at every press and after a restart, nothing stored. The deal is `dealtOf`: the first role
@@ -263,22 +228,20 @@ U5 only the toy game is played this way; what is said of 狼人殺 here is how a
 
 ## Gotchas
 
-- **What a chat shows outside the store is lost at a restart:** the intro (recovery lines every chat up, and `resync`
-  edits the role card in place, which removes a ▶️ the restart left); a pending outro's review (the post-game card's 📜
-  has the record); the reviews and 📜's state; the refusals waiting for 👁; Telegram's `file_id`s; a card's open page (the
-  game is back on it) and the talk (the old message stays, with what the wolves said that night, and the next line starts a new one). A review the restart
-  forgot keeps a 📜 that has expired: its slot isn't live.
+- **What a chat shows outside the store is lost at a restart:** a card's open page, the first one too (the game is back
+  on it, or the result), the refusals waiting for 👁, Telegram's `file_id`s, and the talk (the old message stays, with
+  what the wolves said that night, and the next line starts a new one).
 - **The bot's own:** [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
 ## Tests
 
-`runtime.test.ts` plays the toy game end to end — the step and snapshots, deadlines, recovery, the intro, fake players,
-the erasure hook — `avalon.test.ts`, `werewolf.test.ts` and `spy.test.ts` play each game through the whole core,
-`card.test.ts` the card and the talk (when each is sent or edited, the pages, a restart, `fit`), `spy-card.test.ts`,
-`avalon-card.test.ts` and `werewolf-card.test.ts` a game in random games on the card (nothing moves under a finger, one screen; the harness is
-`helpers/card-games.ts`, a game's own part a `CardGame`), `board.test.ts` a game without one (阿瓦隆 with its card taken off,
-until U6), and `ai.test.ts` an AI seat (what it reads, its moves, its news);
-how to run them, the world and the golden transcripts: [the bot's Tests](../../AGENTS.md#tests).
+`runtime.test.ts` plays the toy game end to end — the step and snapshots, deadlines, recovery, the first page, fake
+players, the erasure hook — `avalon.test.ts`, `werewolf.test.ts` and `spy.test.ts` play each game through the whole
+core, `card.test.ts` the card and the talk (when each is sent or edited, the pages, a restart, `fit`),
+`spy-card.test.ts`, `avalon-card.test.ts` and `werewolf-card.test.ts` a game in random games on the card (nothing moves
+under a finger, one screen; the harness is `helpers/card-games.ts`, a game's own part a `CardGame`), `result.test.ts`
+what comes after a game, and `ai.test.ts` an AI seat (what it reads, its moves, its news); how to run them, the world
+and the golden transcripts: [the bot's Tests](../../AGENTS.md#tests).
 
 ## Read more
 

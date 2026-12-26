@@ -5,16 +5,6 @@ const pick =
   (zh: string, en: string): string =>
     lang === 'en' ? en : zh;
 
-/** "1 分 30 秒" / "1 min 30 s". */
-export function duration(seconds: number, lang: Lang): string {
-  const t = pick(lang);
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  if (m === 0) return t(`${s} 秒`, `${s} s`);
-  if (s === 0) return t(`${m} 分`, `${m} min`);
-  return t(`${m} 分 ${s} 秒`, `${m} min ${s} s`);
-}
-
 /** A value short enough for a button of half a row: what a host typed can be 20 characters. */
 const clip = (value: string): string => {
   const chars = [...value];
@@ -27,9 +17,6 @@ const clip = (value: string): string => {
  * strings (/start, /help, menus, the invite gate) stay in `copy/i18n.ts`; each game's copy is in its package.
  */
 export function tableCopy(lang: Lang) {
-  /** Where the host finds 🏁 and 🚪: behind a card's ⋯, or on the board. */
-  const where = (card: boolean): [zh: string, en: string] =>
-    card ? [' ⋯ 裡', 'behind ⋯'] : ['看板上', 'on the board'];
   const t = pick(lang);
   const people = (count: number): string =>
     t(`${count} 人`, `${count} player${count === 1 ? '' : 's'}`);
@@ -86,11 +73,11 @@ export function tableCopy(lang: Lang) {
       game === undefined
         ? t(`上一局：${result}`, `Last game: ${result}`)
         : t(`上一局（${game}）：${result}`, `Last game (${game}): ${result}`),
-    /** 誰是臥底's pair on the post-game card, for those who played it (07 §5.5): rate it. */
+    /** 誰是臥底's pair on the lobby card after a game, for those who played it (07 §5.5): rate it. */
     rateLine: (words: string) =>
-      t(`🔤 上一局的詞：${words}——好玩嗎？`, `🔤 Last game's words: ${words} — any good?`),
-    rateUpButton: () => t('👍 好玩', '👍 Good pair'),
-    rateDownButton: () => t('👎 不好玩', '👎 Bad pair'),
+      t(`🔤 上一局的詞：${words}，出得好嗎？`, `🔤 Last game's words: ${words} — any good?`),
+    rateUpButton: () => t('👍 好題', '👍 Good pair'),
+    rateDownButton: () => t('👎 不好題', '👎 Bad pair'),
     rated: (up: boolean) => (up ? t('👍 謝謝評分', '👍 Thanks!') : t('👎 謝謝評分', '👎 Thanks!')),
     unrated: () => t('已取消評分', 'Rating taken back'),
     lastWinners: (names: string) => `🏆 ${names}`,
@@ -108,7 +95,7 @@ export function tableCopy(lang: Lang) {
     seatsButton: () => t('🔀 座位', '🔀 Seats'),
     playersButton: () => t('👥 玩家', '👥 Players'),
     startButton: () => t('▶️ 開始遊戲', '▶️ Start'),
-    againButton: () => t('🔁 再來一局', '🔁 Play again'),
+    againButton: () => t('▶️ 再來一局', '▶️ Play again'),
     copyInviteButton: () => t('📋 複製連結', '📋 Copy link'),
     shareButton: () => t('📤 邀請', '📤 Invite'),
     rulesButton: () => t('📖 規則', '📖 Rules'),
@@ -228,14 +215,6 @@ export function tableCopy(lang: Lang) {
         `🎨 主題「${theme}」這局沒出成題，改用一般題庫。`,
         `🎨 No words for the theme “${theme}” this time: this game uses the word list.`,
       ),
-    gameStarted: (online = false, ai = false) =>
-      t(
-        '🎲 遊戲開始！先看你的身分卡，看板會釘選在聊天室最上方。\n💡 打字或查紀錄後畫面被擠開了，輸入 /table 就會重新排好。',
-        '🎲 The game is on! Read your role card first; the board gets pinned at the top of the chat.\n💡 If typing pushes things apart, /table lines them up again.',
-      ) + (online ? `\n${tableCopy(lang).onlineTalk(ai)}` : ''),
-    /** The same for a game on a card: nothing gets pinned or pushed apart, and its talk says who reads it. */
-    gameStartedOnCard: () =>
-      t('🎲 遊戲開始！先看你的身分卡。', '🎲 The game is on! Read your role card first.'),
     /** At an online table typing is table talk (04 §8) — and, with AI seats, the AI service reads it too (20261103's Q69). */
     onlineTalk: (ai = false) =>
       t(
@@ -254,15 +233,6 @@ export function tableCopy(lang: Lang) {
     youTyped: (text: string) => t(`（你打的：${text}）`, `(You typed: ${text})`),
     talkTooFast: () => t('💬 慢一點：每秒最多轉傳一則。', '💬 Slow down: one message a second.'),
     cantTalkNow: () => t('💬 現在不能聊天。', "💬 You can't talk right now."),
-    /**
-     * Under a reply to something typed during a game (a typed vote, `/history`): the reply lands between the sections
-     * and the prompt, and `/table` sends the board, the sections and the buttons again at the bottom.
-     */
-    tableHint: () =>
-      t(
-        '💡 輸入 /table，看板、結果和按鈕會重新排到最下面。',
-        '💡 Type /table to bring the board, the results and your buttons back to the bottom.',
-      ),
     cantStartCount: (count: number, min: number, max: number) =>
       t(
         `還不能開始：需要 ${min}–${max} 人，現在 ${count} 人`,
@@ -323,10 +293,10 @@ export function tableCopy(lang: Lang) {
         `👑 ${label} took over as host: the host had been quiet for over ${minutes} minutes.`,
       ),
     seatLeftGame: (label: string) => t(`🚪 ${label} 離開了本局。`, `🚪 ${label} left the game.`),
-    seatLeftHostHint: (card = false) =>
+    seatLeftHostHint: () =>
       t(
-        `可以等他回來，或按${where(card)[0]}的 🏁 結束本局。`,
-        `You can wait, or end the game with 🏁 ${where(card)[1]}.`,
+        '可以等他回來，或按 ⋯ 裡的 🏁 結束本局。',
+        'You can wait, or end the game with 🏁 behind ⋯.',
       ),
     /** A seat left a game that has defaults: it goes on without them (04 §9). */
     seatLeftGoesOn: () =>
@@ -334,16 +304,13 @@ export function tableCopy(lang: Lang) {
         '輪到他時，遊戲會自動替他套用預設，繼續進行。',
         "When it's their turn, the game gives them its default and goes on.",
       ),
-    seatLeftHostEnd: (card = false) =>
-      t(
-        `房主也可以按${where(card)[0]}的 🏁 結束本局。`,
-        `The host can also end the game with 🏁 ${where(card)[1]}.`,
-      ),
+    seatLeftHostEnd: () =>
+      t('房主也可以按 ⋯ 裡的 🏁 結束本局。', 'The host can also end the game with 🏁 behind ⋯.'),
     /** The host, when the game lets them take a seat that left out of it (Q22: Werewolf). */
-    seatLeftHostRemove: (card = false) =>
+    seatLeftHostRemove: () =>
       t(
-        `房主可以按${where(card)[0]}的「🚪 讓他出局」：他就算出局（身分到遊戲結束才公布），遊戲照常進行。`,
-        `The host can press "🚪 Take … out" ${where(card)[1]}: they count as out (their role told at the end), and the game goes on.`,
+        '房主可以按 ⋯ 裡的「🚪 讓他出局」：他就算出局（身分到遊戲結束才公布），遊戲照常進行。',
+        'The host can press "🚪 Take … out" behind ⋯: they count as out (their role told at the end), and the game goes on.',
       ),
     removeSeatButton: (label: string) => t(`🚪 讓 ${label} 出局`, `🚪 Take ${label} out`),
     confirmRemove: (label: string) =>
@@ -352,10 +319,10 @@ export function tableCopy(lang: Lang) {
         `🚪 Take ${label} out? They left the table: they count as out, their role told at the end, and the game goes on. This can't be undone.`,
       ),
     confirmRemoveButton: () => t('🚪 確定出局', '🚪 Take them out'),
-    seatUnreachable: (label: string, card = false) =>
+    seatUnreachable: (label: string) =>
       t(
-        `📵 ${label} 收不到訊息（可能封鎖了機器人）。可以等待，或按${where(card)[0]}的 🏁 結束本局。`,
-        `📵 ${label} can't be reached (blocked the bot?). Wait, or end the game with 🏁 ${where(card)[1]}.`,
+        `📵 ${label} 收不到訊息（可能封鎖了機器人）。可以等待，或按 ⋯ 裡的 🏁 結束本局。`,
+        `📵 ${label} can't be reached (blocked the bot?). Wait, or end the game with 🏁 behind ⋯.`,
       ),
 
     // --- answers to commands ----------------------------------------------------------------------------------
@@ -451,19 +418,7 @@ export function tableCopy(lang: Lang) {
     noHistory: () => t('這桌還沒有玩完任何一局。', 'No game has been played at this table yet.'),
 
     // --- the runtime ------------------------------------------------------------------------------------------
-    /** Under a timed prompt (03 §7): when it closes, and how long it allows. */
-    deadline: (clock: string, seconds?: number) =>
-      seconds === undefined
-        ? t(`⏰ ${clock} 截止`, `⏰ Closes at ${clock}`)
-        : t(
-            `⏰ 限時 ${duration(seconds, 'zh')}（${clock} 截止）`,
-            `⏰ ${duration(seconds, 'en')} to answer (closes at ${clock})`,
-          ),
-    /** A timed prompt's last seconds (Q30): the line counts down, edited in place. */
-    countdown: (left: number, clock: string) =>
-      t(`⏳ 剩 ${left} 秒（${clock} 截止）`, `⏳ ${left} s left (closes at ${clock})`),
     remindButton: () => t('🔔 提醒', '🔔 Remind'),
-    skipButton: () => t('⏭️ 略過', '⏭️ Skip'),
     confirmSkipButton: () => t('⏭️ 確定略過', '⏭️ Skip now'),
     /** The host's 🔔, answered: how many players' phones it buzzed — never who (04 §9). */
     reminded: (n: number) =>
@@ -484,7 +439,6 @@ export function tableCopy(lang: Lang) {
         '⏭️ 略過還沒行動的玩家？他們會套用這個階段的預設。',
         "⏭️ Skip the players who haven't acted? They get this stage's default.",
       ),
-    promptClosed: () => t('⌛ 已結束', '⌛ Closed'),
     /**
      * In person, any refusal whose reason would tell a role (the witch's "wait for the wolves", the guard's "not the
      * same player twice"): the same words for everyone, on a screen a neighbour may glance at (the review before P6,
@@ -501,38 +455,32 @@ export function tableCopy(lang: Lang) {
     /** The popup with what this seat knows: no secret is ever in a message's text (S5). */
     peekButton: () => t('👁 看身分', '👁 Show my role'),
     /** The role picture: blurred and protected, deleted again after a few seconds (a tapped spoiler stays open). */
-    roleImageButton: () => t('🖼 角色圖', '🖼 Role picture'),
+    roleImageButton: () => t('🖼 看圖', '🖼 Picture'),
     roleImageCaption: (seconds: number) =>
       t(
         `🖼 你的角色（點一下顯示）｜${seconds} 秒後自動刪除`,
         `🖼 Your role (tap to reveal) | deleted in ${seconds} s`,
       ),
-    /** Where it went: under everything, or right above a game's card, which stays the last message. */
-    roleImageSent: (seconds: number, aboveCard = false) =>
-      aboveCard
-        ? t(
-            `🖼 角色圖在上一則訊息，${seconds} 秒後刪除`,
-            `🖼 Your picture is one message up, gone in ${seconds} s`,
-          )
-        : t(
-            `🖼 角色圖在最下面，${seconds} 秒後刪除`,
-            `🖼 Your picture is at the bottom, gone in ${seconds} s`,
-          ),
-    /** 🖼 once the game is over (the owner's check, 2026-10-13): the roles are out, so the picture stays. */
-    roleImageCaptionKept: () => t('🖼 你的角色（點一下顯示）', '🖼 Your role (tap to reveal)'),
-    roleImageKept: () => t('🖼 角色圖在最下面', '🖼 Your picture is at the bottom'),
-    noRoleImage: () => t('這局沒有角色圖', 'No role picture in this game'),
-    /** A finished game's result, alone in the chat until this is pressed (no timer since the owner's check, 2026-10-11). */
-    outroButton: () => t('▶️ 看復盤', '▶️ See the review'),
-    /** The review's own ▶️: the post-game card comes on it, so the review isn't pushed away (the friends' notes). */
-    reviewButton: () => t('▶️ 繼續', '▶️ Continue'),
-    reviewHint: () =>
+    /** Where it went: right above the game's card, which stays the last message. */
+    roleImageSent: (seconds: number) =>
       t(
-        '聊完了，按「▶️ 繼續」回到牌桌。',
-        'Done talking it over? Press "▶️ Continue" to go back to the table.',
+        `🖼 角色圖在上一則訊息，${seconds} 秒後刪除`,
+        `🖼 Your picture is one message up, gone in ${seconds} s`,
       ),
-
+    noRoleImage: () => t('這局沒有角色圖', 'No role picture in this game'),
     // --- a game on a card (20261225's 03) ---------------------------------------------------------------------------
+    /** Its first page: look at your role, then ▶️. */
+    startPage: () =>
+      t(
+        '🎲 開始了！先看你的身分\n按 👁 看，按 OK 就收起來。',
+        '🎲 Here we go! Your role first\nTap 👁 to see it, OK to put it away.',
+      ),
+    startAi: (seats: readonly number[]) =>
+      t(
+        `🤖 ${seats.join('、')} 號是 AI`,
+        `🤖 ${seats.map((s) => `#${s}`).join(', ')} ${seats.length === 1 ? 'is an AI player' : 'are AI players'}`,
+      ),
+    readyButton: () => t('▶️ 準備好了', '▶️ Ready'),
     cardPeekButton: () => t('👁 身分', '👁 Role'),
     cardRecordButton: (open: boolean) => t('📜 紀錄', '📜 Record') + (open ? ' ✓' : ''),
     cardMoreButton: () => '⋯',
@@ -544,28 +492,20 @@ export function tableCopy(lang: Lang) {
     cardClock: (clock: string) => `⏰ ${clock}`,
     cardCountdown: (left: number) => t(`⏳ 剩 ${left} 秒`, `⏳ ${left} s left`),
 
-    /** The last section turns into the game's record and back, in place (no new message as /history sends). */
+    // --- its result (20261225's 03 §7) ------------------------------------------------------------------------------
+    /** The review, a page of the result, and what an older result keeps. */
+    reviewButton: () => t('📜 復盤', '📜 Review'),
+    /** The record, a page of the review. */
     recordButton: () => t('📜 本局紀錄', '📜 Game record'),
-    recordBackButton: () => t('⬅️ 回到最新結果', '⬅️ Back to the latest'),
-    /** A finished game's review turned into its record (📜, Q28) goes back with this. */
-    reviewBackButton: () => t('⬅️ 回到復盤', '⬅️ Back to the review'),
-    outroHint: () =>
+    /** 📜 on a game that this build can't rebuild. */
+    pastGone: () =>
       t(
-        '按「▶️ 看復盤」看每個人的身分和經過。',
-        'Press "▶️ See the review" for everyone’s role and how it went.',
+        '這一局打不開了：之後機器人更新過，玩法不一樣了。',
+        'This game can’t be opened any more: the bot was updated since, and its rules changed.',
       ),
-    /** A new game's role card, alone in the chat until this is pressed or the intro runs out. */
-    introButton: () => t('▶️ 看好了，繼續', '▶️ Got it, go on'),
-    introHint: (seconds: number, card = false) =>
-      card
-        ? t(
-            `看好了就按「▶️ 看好了，繼續」；${seconds} 秒後也會自動繼續。`,
-            `Press "▶️ Got it, go on" when you are ready; it goes on by itself in ${seconds} s.`,
-          )
-        : t(
-            `看好了就按「▶️ 看好了，繼續」；${seconds} 秒後看板也會自動出現。`,
-            `Press "▶️ Got it, go on" when you are ready; the board shows up by itself in ${seconds} s.`,
-          ),
+    /** The heading over what is said after the game, in its talk. */
+    talkAfter: () => t('賽後', 'After the game'),
+
     endGameButton: () => t('🏁 結束本局', '🏁 End game'),
     recovered: () =>
       t('🔄 已恢復：機器人剛剛重新啟動，可以繼續玩了。', '🔄 Back: the bot restarted; carry on.'),
@@ -584,7 +524,6 @@ export function tableCopy(lang: Lang) {
           return t('⚙️ 系統更新，本局提前結束。', '⚙️ The bot was updated; this game ended early.');
       }
     },
-    gameEndedBoard: () => t('🏁 本局提前結束', '🏁 Ended early'),
     gameMissing: () => t('這局遊戲已經結束了。', 'That game is over.'),
 
     // --- AI players (N6b): why a move of an AI seat wasn't applied, as its next request's news ----------------------

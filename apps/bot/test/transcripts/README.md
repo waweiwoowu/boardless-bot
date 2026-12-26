@@ -63,11 +63,10 @@ wall-clock time or randomness, or the transcripts flake.
 
 - A long script prints edits one line each (`:edits off`) where the full boards add nothing, and in full where they
   matter (a restart, the final boards).
-- **After `:tap 開始` every chat is on its role card** (the intro): `:tap 看好了` lines up the current player, `:wait 20`
-  everyone — until then `:tap 1` presses the card's 👁, not the prompt.
-- **At a game's end every chat is on the result** (the outro): `:tap 看復盤` (`See the review` on an English client) for
-  the review, then `:tap 繼續` (`Continue`) for the post-game card — no timer, so each player taps their own (`:as 2`
-  first); a chat nobody taps stays on the result until a rematch.
+- **After `:tap 開始` every chat is on the card's first page:** `:tap 準備好了` (`Ready` on an English client) brings the
+  current player the game, `:wait 20` everyone — until then `:tap 1` presses the page's 👁, not an option.
+- **At a game's end every chat's card is the result, and stays it:** `:tap 復盤` (`Review`) turns it into the review,
+  `:tap 返回` back; `:tap 再來一局`, by the host, starts the next game below it.
 - A picture prints as `🖼 roles/merlin (blurred)` — its asset id, never its path (which differs per machine).
 - **A Werewolf night pick takes two taps:** the seat, then `:tap ✅ 確定` (`✅ Confirm`). Fake wolves (and `:auto`
   players) follow the latest pick of a packmate and confirm once every wolf has picked, so the current player leads the
@@ -77,8 +76,8 @@ wall-clock time or randomness, or the transcripts flake.
   with the script player's own votes (one vote breaks a tie) and the pack's kill, and re-read the whole course before
   trusting the comments.
 - **A Werewolf night in person ends on its own clock:** the shortest night (20 s plus up to 10 at random, drawn at
-  nightfall) counts from the night's start — the first night after the intro's 20 s — so a script waits `:wait 60` for
-  dawn; on a last night `:wait 30`. Online there is no wait: dawn comes with the last move.
+  nightfall) counts from the night's start — the first night after the first page's 20 s — so a script waits `:wait 60`
+  for dawn; on a last night `:wait 30`. Online there is no wait: dawn comes with the last move.
 - **Werewolf's day section** prints one line per edit with `:edits off`; `/table` sends it again, in full.
 - **Table talk is one message a second per player:** a speech typed right after another relayed line gets "慢一點";
   `:wait 1` first. Fake players type nothing, so a channel needs a second script player.

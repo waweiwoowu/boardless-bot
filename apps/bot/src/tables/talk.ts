@@ -46,9 +46,12 @@ export class Talk {
     const {table, seat} = seated;
     const id = caller.user.telegram_id;
     const now = this.rt.now();
-    // In a game on a card, the talk's last line answers.
+    // During a game and on its result, the talk's last line answers.
     const refuse = (answer: string): boolean => {
-      if (!this.o.runner.answer(table.id, id, answer, text)) this.rt.reply(caller, answer);
+      const answered =
+        this.o.runner.answer(table.id, id, answer, text) ||
+        this.rt.results.answer(table, id, answer, text);
+      if (!answered) this.rt.reply(caller, answer);
       return true;
     };
     if (now - (this.talked.get(id) ?? -Infinity) < TALK_INTERVAL_MS) {
@@ -85,8 +88,8 @@ export class Talk {
 
   /**
    * One message of table talk, to everyone the route lets hear it but its speaker: people's chats as "💬 3 號 小王：……",
-   * silent, in each reader's language — or, in a game on a card, a line of the talk above it, the speaker's own too;
-   * during a game, AI seats as news (`onAiTalk`), saying whether a person spoke.
+   * silent, in each reader's language — or, during a game and on its result, a line of the talk above the card, the
+   * speaker's own too; during a game, AI seats as news (`onAiTalk`), saying whether a person spoke.
    */
   private deliver(
     table: TableRow,
@@ -100,6 +103,7 @@ export class Talk {
     const ctx = tableContext(this.o.store, table.id, this.o.config.defaultLang);
     const heard = route !== undefined && this.o.runner.hear(table.id, from, body, route);
     for (const a of heard ? [] : ctx.audience) {
+      if (route === undefined && this.rt.results.hear(ctx, a, from, body)) continue;
       if (a.seat === from) continue;
       if (route && !route.to.includes(a.seat)) continue;
       const c = tableCopy(a.lang);

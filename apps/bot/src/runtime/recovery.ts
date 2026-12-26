@@ -1,14 +1,12 @@
-import type {GameDef, GameEvent, SeatInfo} from '@boardless/engine';
+import type {GameDef, GameEvent} from '@boardless/engine';
 import {errorText} from '../log.js';
 import type {GameRow} from '../store/games.js';
-import {displayName} from '../store/users.js';
-import {tableCopy} from '../tables/copy.js';
-import {nameless, tableContext} from './context.js';
+import {tableContext} from './context.js';
 import type {LiveGame, RunnerOptions, Runtime} from './live.js';
 
 /**
- * Games rebuilt from their log (03 §6): the boot's recovery, a game that can't be loaded ended gracefully, what a game
- * ended early still held erased (`scrubEnded`), and a past game replayed for its review and record.
+ * Games rebuilt from their log (03 §6): the boot's recovery, a game that can't be loaded ended gracefully, and what a game
+ * ended early still held erased (`scrubEnded`).
  */
 export class Recovery {
   constructor(private readonly rt: Runtime) {}
@@ -133,7 +131,7 @@ export class Recovery {
       this.o.log(`[game] erased what ${cleaned} game(s) ended early still held (D10)`);
   }
 
-  /** A game recovery can't load: ended in the database, its prompts closed, its players told. */
+  /** A game recovery can't load: ended in the database, and the table service tells its players, on their card. */
   private endUnloaded(game: GameRow, reason: string, now: number): void {
     const {store} = this.o;
     store.transaction(() => {
@@ -144,55 +142,8 @@ export class Recovery {
       store.tables.setStatus(game.table_id, 'finished', now);
     });
     const ctx = tableContext(store, game.table_id, this.o.defaultLang);
-    for (const a of ctx.audience) {
-      const copy = tableCopy(a.lang);
-      for (const row of store.ui.liveOfTable(game.table_id, a.chatId)) {
-        if (row.kind === 'prompt') {
-          this.o.outbox.retire(this.rt.slot(ctx, a, 'prompt', row.prompt_key ?? ''), {
-            text: copy.promptClosed(),
-          });
-        }
-      }
-      this.rt.card.end(ctx, a);
-      this.o.outbox.retireKind(a.chatId, ctx.table.id, 'section');
-      this.o.outbox.send(a.chatId, {text: copy.gameEnded(reason)});
-    }
+    for (const a of ctx.audience) this.rt.card.closeOlder(ctx, a);
     this.o.log(`[game] ${ctx.table.code} g${game.id} ended at boot: ${reason}`);
     this.o.onGameEnded?.({tableId: game.table_id, gameId: game.id, aborted: reason});
-  }
-
-  /**
-   * The table's last game, finished, rebuilt from its log — for its review and record after the game (and after a
-   * restart). Undefined when it can't be: no outcome, another rules version, or a log that doesn't replay.
-   */
-  lastFinished(
-    tableId: number,
-  ): {def: GameDef; game: GameRow; state: unknown; seats: SeatInfo[]} | undefined {
-    const game = this.o.store.games.latestOfTable(tableId);
-    const def = game && this.o.games.get(game.game_type);
-    if (!game || !def || def.module.rulesVersion !== game.rules_version) return undefined;
-    try {
-      const {state} = this.rebuild(def, game);
-      if (!def.module.outcome(state)) return undefined;
-      return {def, game, state, seats: this.playedSeats(game.id)};
-    } catch (err) {
-      this.o.log(`[game] g${game.id} does not replay for its review: ${errorText(err)}`);
-      return undefined;
-    }
-  }
-
-  /** A past game's seats as they were played: the names from `game_players` (a fake or AI player keeps its own). */
-  playedSeats(gameId: number): SeatInfo[] {
-    const {store} = this.o;
-    return store.games.players(gameId).map((p) => {
-      const user = p.user_id === null ? undefined : store.users.get(p.user_id);
-      const name =
-        p.kind !== 'human'
-          ? (p.fake_name ?? nameless(p.kind, p.seat_no))
-          : user
-            ? displayName(user)
-            : String(p.user_id);
-      return {seat: p.seat_no, name, host: false, fake: p.kind === 'fake', status: 'active'};
-    });
   }
 }

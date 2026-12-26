@@ -181,11 +181,9 @@ describe('prompts', () => {
     expect(done(fail, 2)).toEqual({
       text: '⚔️ 第 1 輪任務\n\n隊員：1 號 小明、2 號 阿華\n\n🃏 你已出牌，等其他隊員…（1/2）',
     });
-    // Then it is deleted: the board's quest log shows the result.
-    expect(avalonUi.retired!(promptOf(s, 1), view(quest(s, [2]).state, 1), ctxFor(5))).toBeNull();
   });
 
-  it('shows the voter’s own vote until the reveal; then the prompt is deleted', () => {
+  it('shows the voter’s own vote until the reveal', () => {
     let s = propose(dealt(FIVE, {leader: 1}), [1, 2]);
     s = play(s, {seat: 3}, {type: 'vote', approve: false}).state;
     const p = promptOf(s, 3);
@@ -209,8 +207,6 @@ describe('prompts', () => {
         {label: '❌ 反對 ✓', option: 'n', style: 'danger'},
       ],
     ]);
-    s = voteAll(s, [true, true, false, true, true]).state;
-    expect(avalonUi.retired!(p, view(s, 3), ctxFor(5, 'zh', 3))).toBeNull();
   });
 
   it('give the leader ↩️ under the vote, once, and say what happened when it is used', () => {
@@ -221,10 +217,8 @@ describe('prompts', () => {
         .map((b) => b.label);
     expect(labels(1)).toEqual(['✅ 贊成', '❌ 反對', '↩️ 撤回重選（限一次）']);
     expect(labels(2)).toEqual(['✅ 贊成', '❌ 反對']);
-    const asked = promptOf(s, 2);
     s = play(s, {seat: 1}, {type: 'withdraw'}).state;
-    // The vote prompts go, like any finished prompt; the next vote says why (no message of its own).
-    expect(avalonUi.retired!(asked, view(s, 2), ctxFor(5, 'zh', 2))).toBeNull();
+    // The next vote says why (no message of its own).
     expect(avalonUi.board(view(s, 2), ctxFor(5, 'zh', 2)).text).toMatch(
       /\n↩️ 隊長 1 號 小明 撤回了隊伍，正在重選 2 人…$/,
     );
@@ -242,10 +236,6 @@ describe('prompts', () => {
     expect(avalonUi.history!(view(s, 2), ctxFor(5, 'zh', 2))[0]!.text).toContain(
       '\n 1-1 👑1 → 1,2　↩️ 撤回\n 1-1 👑1 → 1,3　通過\n',
     );
-    // A vote that simply ended is still deleted.
-    const open = propose(dealt(FIVE, {leader: 1}), [1, 2]);
-    const over = voteAll(open, Array(5).fill(false)).state;
-    expect(avalonUi.retired!(promptOf(open, 2), view(over, 2), ctxFor(5, 'zh', 2))).toBeNull();
   });
 
   it('lists a round’s take-backs in the order they happened, two leaders in one round (15 L3)', () => {
@@ -427,9 +417,8 @@ describe('announcements (S3)', () => {
     const after = quest(before).state;
     const call = (seat: number) =>
       avalonUi.announce(view(before, seat), view(after, seat), ctxFor(5, 'zh', seat)).at(-1)!;
-    // The whole text is the same for everyone, and asks for the 👁 row: the evil team is in the popup.
+    // The whole text is the same for everyone: the evil team is in the 👁 popup.
     expect(new Set([1, 2, 3, 4, 5].map((seat) => call(seat).text)).size).toBe(1);
-    expect(call(2)).toMatchObject({peek: true});
     expect(call(2).spoilers ?? []).toEqual([]);
     expect(avalonUi.peek!(view(after, 2), ctxFor(5, 'zh', 2))).toContain('邪惡方全員：2、5 號');
     expect(avalonUi.peek!(view(after, 1), ctxFor(5, 'zh', 1))).not.toContain('邪惡方全員');
@@ -466,8 +455,7 @@ describe('the record (05 §9)', () => {
     // The review alone at the end (the friends' game); the track is /history's, from the omniscient view then.
     const review = avalonUi.summary(avalonRules.view(s, 'omniscient'), ctxFor(5));
     expect(review).toHaveLength(1);
-    // Q28: the record is a button on this very message, not /history.
-    expect(review[0]!.text).toMatch(/\n📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」$/);
+    expect(review[0]!.text).toMatch(/\n誰出了失敗，永遠不會公開。$/);
     const [track] = avalonUi.history!(avalonRules.view(s, 'omniscient'), ctxFor(5));
     expect(track!.text).toContain('😈 邪惡方：2 刺客、5 莫甘娜');
     expect(track!.text).toContain(' 1-1 👑1 → 1,2😈　否決\n    ✅ 4 5😈　❌ 1 2😈 3\n');
@@ -526,7 +514,7 @@ describe('the Lady of the Lake', () => {
     const after = examined().state;
     const result = avalonUi.announce(view(before, 7), view(after, 7), ctxFor(7, 'zh', 7));
     expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({protect: true, silent: true, peek: true});
+    expect(result[0]).toMatchObject({protect: true, silent: true});
     // Whom she examined (public anyway), not what she saw.
     expect(result[0]!.text).toContain('你用湖中女神查驗了 5 號 Ken');
     expect(result[0]!.text).not.toMatch(/邪惡方|正義方/);

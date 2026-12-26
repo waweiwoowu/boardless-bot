@@ -76,6 +76,13 @@ export interface LobbyChange {
   ai: boolean;
 }
 
+/** 誰是臥底's pair of the last game, and what the reader thought of it so far (07 §5.5). */
+export interface LobbyRating {
+  gameId: number;
+  words: string;
+  mine: 1 | -1 | null;
+}
+
 export interface LobbyCardInput {
   ctx: TableContext;
   game: GameDef;
@@ -108,10 +115,9 @@ export interface LobbyCardInput {
   /** What else keeps the table from starting, in words (N6b: AI seats at an in-person table). */
   issues?: string[];
   /**
-   * At a finished 誰是臥底 table, for a reader who played its last game: that game's pair, to rate 👍 / 👎 (07 §5.5),
-   * and the reader's rating so far.
+   * At a finished 誰是臥底 table, for a reader who played its last game: that game's pair, to rate 👍 / 👎.
    */
-  rating?: {gameId: number; words: string; mine: 1 | -1 | null};
+  rating?: LobbyRating;
   /** What the bot offers that a setting may need (6b: `llm`): a field whose need is missing is left out. */
   capabilities?: ReadonlySet<string>;
   /** The start waits for its content (6b: a custom theme's batch from the LLMs). */
@@ -316,17 +322,7 @@ function mainCard(input: LobbyCardInput): UiMessage {
     : [];
   // After a game: its record (📜 本局紀錄), for everyone at the table.
   const history = input.history ? [btn(copy.historyButton(changed), 'hist')] : [];
-  // 誰是臥底's pair, rated by those who played it (07 §5.5): the game's id rides in the step, answered by state.
-  const rate = (label: string, arg: string, mine: boolean): UiButton => ({
-    label: `${label}${mine ? ' ✓' : ''}`,
-    data: encodeCallback({ns: 'wp', code: table.code, step: rating!.gameId, arg}),
-  });
-  const rateRow = rating
-    ? [
-        rate(copy.rateUpButton(), 'u', rating.mine === 1),
-        rate(copy.rateDownButton(), 'd', rating.mine === -1),
-      ]
-    : [];
+  const rateRow = rating ? ratingRow(table.code, rating, lang) : [];
   const devRow = dev ? [devBtn(copy.devButton(), 'menu')] : [];
   // Who fills the seats (🤖): one more, one fewer, or as many as the game is usually played with.
   const [only, ...others] = ai?.profiles ?? [];
@@ -372,6 +368,19 @@ function mainCard(input: LobbyCardInput): UiMessage {
     [[''], []].map((gap) => ({text: text(gap), buttons: rows(crewRows)})),
   );
   return cards.find((card) => messageHeight(card) <= SCREEN_HEIGHT) ?? cards.at(-1)!;
+}
+
+/** 👍 👎, on the lobby card and the result: the game's id rides in the step, and the press is answered by state. */
+export function ratingRow(code: string, {gameId, mine}: LobbyRating, lang: Lang): UiButton[] {
+  const copy = tableCopy(lang);
+  const rate = (label: string, arg: string, on: boolean): UiButton => ({
+    label: `${label}${on ? ' ✓' : ''}`,
+    data: encodeCallback({ns: 'wp', code, step: gameId, arg}),
+  });
+  return [
+    rate(copy.rateUpButton(), 'u', mine === 1),
+    rate(copy.rateDownButton(), 'd', mine === -1),
+  ];
 }
 
 /** The host's page, or the owner's 🧪; undefined for the main card, or for a page that has nothing to show any more. */

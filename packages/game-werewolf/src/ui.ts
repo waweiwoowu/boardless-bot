@@ -8,6 +8,7 @@ import {
   TextBuilder,
   type CardButton,
   type GameCard,
+  type GameResult,
   type GameUi,
   type Lang,
   type PlayerRecord,
@@ -37,6 +38,7 @@ import {
   ROLES,
   TEAM_OF,
   type EndReason,
+  type RoleDef,
   type RoleId,
   type Team,
 } from './roles.js';
@@ -674,7 +676,7 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
       ? t('🐺 狼人：已經決定了', '🐺 The wolves: decided')
       : t('🐺 狼人：還在選…', '🐺 The wolves: still choosing…'),
   );
-  if (p.options.length === 0) return b.build({peek: true});
+  if (p.options.length === 0) return b.build();
   const confirm = confirmButton(
     view.myPick !== null && !view.myConfirmed,
     ctx,
@@ -683,7 +685,6 @@ function nightPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
   // ✓ marks the pick only while it can still change: once confirmed it would stay on screen all night (F6).
   const mine = (choice: number) => !view.myConfirmed && view.myPick === choice;
   return b.build({
-    peek: true,
     buttons: [
       ...seatRows(livingOf(view), ctx, mine),
       [{label: t('🙅 不選', '🙅 Nobody') + (mine(0) ? ' ✓' : ''), option: '0'}],
@@ -837,7 +838,6 @@ function deathPrompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderC
   const confirm = p.options.some((o) => o.arg === 'ok') && view.aim !== null;
   const target = view.aim === null ? '' : seatLabel(view.aim, ctx);
   return b.build({
-    peek: true,
     buttons: [
       ...seatRows(livingOf(view), ctx, (s) => view.aim === s),
       [{label: t('⏭️ 結束', '⏭️ Done'), option: 'x'}],
@@ -1231,11 +1231,6 @@ function prompt(p: Prompt<WerewolfAction>, view: WerewolfView, ctx: RenderContex
   }
 }
 
-/** A prompt whose phase is over is deleted: the board and the day section say what came of it (like Avalon). */
-function retired(): null {
-  return null;
-}
-
 // --- the day section ---------------------------------------------------------------------------------------------
 
 /** The weight of a ballot in a revealed vote, in half votes: the sheriff's exile ballot is 1.5 (P5). */
@@ -1384,18 +1379,11 @@ function electionBlock(
 }
 
 /**
- * The day section (the live check, 2026-10-05: a message for every dawn and every shot felt like spam): **one message
- * for the latest day, edited in place** — in the order it happened (P5): the sheriff election, the night's deaths
- * (never how; after the election, while it is held), a shot, the badge, a self-destruct, a duel, the vote seat by seat
- * with its PK, what came of it, the idiot's card. Like Avalon's vote section it is silent: the next prompt buzzes.
- * The board keeps every day's line; `/history` and 📜 every vote. Public facts, the same for every role (S4).
+ * The day section: the latest day in the order it happened (P5) — the sheriff election, the night's deaths (never how;
+ * after the election, while it is held), a shot, the badge, a self-destruct, a duel, the vote seat by seat with its PK,
+ * what came of it, the idiot's card. The board keeps every day's line, 📜 every vote. Public facts, the same for every
+ * role (S4).
  */
-/** How many abilities the table has seen used in the open — the day section's `bump`. */
-const newsOf = (view: WerewolfView): string =>
-  String(
-    view.log.filter((m) => m.type === 'shot' || m.type === 'boom' || m.type === 'duel').length,
-  );
-
 function sections(view: WerewolfView, ctx: RenderContext): Section[] {
   const n = view.day;
   if (n === 0) return [{key: 'day', message: null}];
@@ -1475,20 +1463,18 @@ function sections(view: WerewolfView, ctx: RenderContext): Section[] {
     if (i > 0 && (block.length > 1 || block[0]!.startsWith('🌙'))) b.line();
     for (const line of block) b.line(line);
   });
-  // A shot (the hunter's, the wolf king's, the white wolf king's take), a self-destruct or a duel moves the section to
-  // the bottom of every chat (the owner's live check: edited far up, it went unnoticed) — no new message.
-  return [{key: 'day', message: b.build({silent: true}), bump: newsOf(view)}];
+  return [{key: 'day', message: b.build({silent: true})}];
 }
 
 // --- announcements ------------------------------------------------------------------------------------------------
 
 /**
- * The only announcement is the end. Dawn, a shot, the idiot's card, the election, a self-destruct and a duel are in
- * the day section, edited in place (the live check, 2026-10-05): they add no message each.
+ * The only announcement is the end. Dawn, a shot, the idiot's card, the election, a self-destruct and a duel are on the
+ * card, and in an AI seat's day section: they add no message each.
  */
 function announce(before: WerewolfView, after: WerewolfView, ctx: RenderContext): UiMessage[] {
   return before.stage !== 'over' && after.stage === 'over'
-    ? [{text: endText(after.reason, ctx.lang)}]
+    ? [{text: endText(after.reason, ctx.lang), onCard: true}]
     : [];
 }
 
@@ -2051,6 +2037,42 @@ function dayLines(n: number, view: WerewolfView, ctx: RenderContext): string[] {
   });
 }
 
+/** The end: which side won, how when it is the wolves, and every seat's role — the wolves, the gods, the villagers. */
+function result(view: WerewolfView, ctx: RenderContext): GameResult {
+  const t = pick(ctx.lang);
+  const roles = view.roles ?? [];
+  const side = (which: RoleDef['side']): string =>
+    ROLES.filter((role) => ROLE_DEFS[role].side === which && roles.includes(role))
+      .map((role) => {
+        const seats = roles.flatMap((r, i) => (r === role ? [cardSeat(i + 1, ctx)] : []));
+        return `${roleName(role, ctx.lang)} ${seats.join(sep(ctx.lang))}`;
+      })
+      .join(t('・', ' · '));
+  const how =
+    view.reason === 'gods_dead'
+      ? t('神職全數出局', 'Every god is out')
+      : view.reason === 'villagers_dead'
+        ? t('平民全數出局', 'Every villager is out')
+        : view.reason === 'good_dead'
+          ? t('好人全數出局', 'Every good player is out')
+          : undefined;
+  const when =
+    view.night > view.day ? nightName(view.night, ctx.lang) : dayName(view.day, ctx.lang);
+  return {
+    title:
+      (view.winner === 'good'
+        ? t('🏆 好人贏了！', '🏆 Good wins!')
+        : t('🐺 狼人贏了！', '🐺 The wolves win!')) +
+      t('｜', ' | ') +
+      when,
+    table: [
+      ...(how === undefined ? [] : [how, '']),
+      `🐺 ${side('wolf')}`,
+      ...(['god', 'villager'] as const).map(side).filter((line) => line !== ''),
+    ],
+  };
+}
+
 /**
  * The post-game review (復盤, 06 §11), from the omniscient view: every role, each night's actions — the guard, the
  * wolves, the witch, the seer — each day's election, exile, shots, self-destructs and duels, then the highlights.
@@ -2074,13 +2096,6 @@ function summary(view: WerewolfView, ctx: RenderContext): UiMessage[] {
   }
   const best = highlights(view, ctx);
   if (best.length > 0) lines.push('', t('✨ 本局亮點', '✨ Highlights'), ...best);
-  lines.push(
-    '',
-    t(
-      '📜 每一天誰投給誰、每一夜誰出局：按下面的「📜 本局紀錄」',
-      '📜 Who voted for whom each day, who died each night: "📜 Game record" below',
-    ),
-  );
   return [{text: lines.join('\n'), silent: true}];
 }
 
@@ -3203,9 +3218,9 @@ function stageCard(
 
 /**
  * The one message a person plays on (20261225's 03 §2): what is asked and when, who is still in, the day's latest news with
- * its last vote seat by seat, and the options. **The same for every role** (S4): at night every living player's card has the
- * same words and buttons, a dead player's step reads the same for a hunter and a villager, and ⚡ is on every living
- * player's. It never says whom the night waits for, nor what a pick does: that is behind 👁.
+ * its last vote seat by seat, and the options. **The same for every role** (S4): at night every living player's card
+ * has the same words and buttons, a dead player's step reads the same for a hunter and a villager, and ⚡ is on every
+ * living player's. It never says whom the night waits for, nor what a pick does: that is behind 👁.
  */
 function card(
   view: WerewolfView,
@@ -3245,11 +3260,11 @@ export const werewolfUi: GameUi<WerewolfView, WerewolfAction, WerewolfSettings> 
   board,
   card,
   prompt,
-  retired,
   sections,
   announce,
   roleCard,
   peek,
+  result,
   summary,
   history,
   lobby: lobbyLines,

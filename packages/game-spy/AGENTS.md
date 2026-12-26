@@ -15,8 +15,8 @@ src/rules.ts      the decider: the deal from the content hook's pair, descriptio
                   typed input, autoplay, stats
 src/view.ts       what a viewer may know: SpyView (never a seat's side), OutView, and view() (an AI seat's input too)
 src/copy.ts       role and category names, settings words, refusals, /rules
-src/ui.ts         the screens: the card (what people play on), role card, 👁, the end, review, record; the board, the
-                  round's section and the prompts, for AI seats' requests only since 20261225's U3
+src/ui.ts         the screens: the card, 👁, the result, the review, the record; for AI seats' requests only, the role
+                  card, the board, the round's section and the prompts
 src/index.ts      the GameDef: the rules and the screens (no assets, no art)
 ```
 
@@ -43,6 +43,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   words at the end (S2); how many of the spies' side are left (`spiesLeft`) only while every exit was told. Check:
   `rules.test.ts`, the views: with the reveal on, and off. Why: the composition is public, so the count would say what
   a hidden exit was.
+- **The result says both words, and who the spies' side was** (`result`), who the 🏅 are when the civilians won, and why
+  the spies did, which the title can't. Check: `card.test.ts`, the result, once it is over.
 - **The deal records the pair the bot drew** through the engine's content hook (`content: 'wordPair'`,
   `SetupInput.content`: `{id, a, b, category, difficulty}`, with `theme` or `missedTheme` for a custom theme, from
   `@boardless/wordgen`'s pairs in SQLite): `Dealt`
@@ -155,7 +157,7 @@ test/rules.test.ts`. Each `describe` names what it checks:
 - `test/ui.test.ts`: the same screens for every side, the popups and the copy (within 200 characters, no Chinese in
   English but the words), the round's section, the end, the host's ⏭️ question, the lobby and `/stats`.
 - `test/card.test.ts`: the card in each stage, in person and online, and at every step of random games — every option
-  once, no word, the same for every living seat, a first line that fits.
+  once, no word, the same for every living seat, a first line that fits — and the result.
 - `test/words.test.ts`: words as the game compares them.
 
 The bot plays 誰是臥底 through the whole core in `apps/bot/test/spy.test.ts`, random games of it on the card in

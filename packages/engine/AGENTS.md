@@ -24,9 +24,10 @@ src/toy/          @boardless/engine/toy: 多數決, the dev-only toy game (decis
 
 ### The toy game (`@boardless/engine/toy`)
 
-多數決, the dev-only game that exercises the framework (Q9): each round everyone secretly picks 1 or 2 (changeable
-until the last pick), the majority scores, a tie goes to a lucky number only the oracle knows. `devOnly: true`: the
-registry refuses it in prod, and the bot registers it only outside prod. Keep it small.
+多數決, the dev-only game that exercises the framework (Q9): each round everyone secretly picks 1 or 2 (changeable until
+the last pick), the majority scores, a tie goes to a lucky number only the oracle knows. It is played on a card and ends
+in a result like any game. `devOnly: true`: the registry refuses it in prod, and the bot registers it only outside prod.
+Keep it small.
 
 ## Rules
 
@@ -72,12 +73,12 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
 
 ### Prompts and typed moves
 
-- **`prompts(state, seat)` is what the seat may do now, and its options are the allow-list of what a button can
-  do:** a press is looked up in the seat's **current** options, and `decide` still checks it. `key` is the kind (one
-  live prompt per key per seat); `ns` the callback namespace (short, lower-case, never one of the bot's own: the
-  root's list); each option's `arg` is what its button carries; `context`, what the UI needs to draw the prompt
-  retired. Check: the bot's `runtime.test.ts`, a stale press refused (an option not offered).
-- **A prompt without options is the seat's part, done** (Avalon's "你已出牌"): shown without buttons until the phase
+- **`prompts(state, seat)` is what the seat may do now, and its options are the allow-list of what a button can do:** a
+  press is looked up in the seat's **current** options, and `decide` still checks it. `key` is the kind (one live prompt
+  per key per seat); `ns` the callback namespace (short, lower-case, never one of the bot's own: the root's list); each
+  option's `arg` is what its button carries; `context`, what the UI needs to draw it. Check: the bot's
+  `runtime.test.ts`, a stale press refused (an option not offered).
+- **A prompt without options is the seat's part, done** (Avalon's "你已出牌"): the seat has no buttons until the phase
   ends; fake players and the test kit don't wait on it. Check: Avalon's `ui.test.ts`, a locked vote kept on screen
   without buttons.
 - **An `aside` option waits on nobody:** a `PromptOption` with `aside: true` is a button nobody is expected to press
@@ -115,10 +116,10 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
 ### Time, turns and talk
 
 - **A deadline is dispatched as the system at its `at`:** `deadlines` lists `{key, at, action, from?}`; its `key` is the
-  prompt kind it times (that prompt says when it closes), and with `from` the prompt also says how long it allows, and
-  halfway the runtime sends it again to every awaited seat (it buzzes). Put the time a stage began **in its events**
-  (Avalon's `at`). Check: the bot's `avalon.test.ts`, deadlines online, and one re-armed at boot. Why: `decide` reads
-  the clock only from the command.
+  prompt kind it times (the card with that prompt says when it closes), and with `from`, halfway the runtime sends the
+  card again to every awaited seat (it buzzes). Put the time a stage began **in its events** (Avalon's `at`). Check: the
+  bot's `avalon.test.ts`, deadlines online, and one re-armed at boot. Why: `decide` reads the clock only from the
+  command.
 - **`skip` is the host's ⏭️, and `awaited` whom the game waits for:** `skip` gives the phase's documented defaults now,
   dispatched as the host (or as the system when every awaited seat has left); `awaited` (public) steers 🔔, the
   reminders and ⏭️ (default: the seats with an open prompt), and is needed where a seat that acted may still change its
@@ -127,11 +128,11 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   🔔 and ⏭️.
 - **When whom the game awaits is a secret, `waitSecret(state)` says so** (Q21; Werewolf's night, Avalon's
   assassination): the host's 🔔 and ⏭️ then stay all phase, 🔔 gives no count, a ⏭️ with nobody left looks like one that
-  skipped, the log has no line of an AI seat, and in person no phone rings alone at a game on a card (the runtime's guide), but for the seats out of the game, whose
-  card says `out` (Werewolf's dead): theirs stay silent;
-  `awaited` still steers the reminders. `skipAfter(state)` is ⏭️'s grace (the shortest night plus 30 s); the bot also lets it through 20 s
-  after a 🔔 of the same phase. Check: the bot's `werewolf.test.ts`, the host's 🔔 and ⏭️ alike all night. Why: who still
-  has a move to make would say who has a role.
+  skipped, the log has no line of an AI seat, and in person no phone rings alone (the runtime's guide), but for the
+  seats out of the game, whose card says `out` (Werewolf's dead): theirs stay silent; `awaited` still steers the
+  reminders. `skipAfter(state)` is ⏭️'s grace (the shortest night plus 30 s); the bot also lets it through 20 s after a
+  🔔 of the same phase. Check: the bot's `werewolf.test.ts`, the host's 🔔 and ⏭️ alike all night. Why: who still has a
+  move to make would say who has a role.
 - **`leave(state, seat)` records a seat that left the table** (Q22): the system dispatches it at once, so the log has it
   and the outcome can mark the seat `left` (`SeatResult.left`: no result in the statistics). `remove(state, seat)` is
   the host's 🚪 for a departed seat (Werewolf: out, as a death), undefined when it can't be taken out now. A game without
@@ -145,10 +146,10 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   誰是臥底's descriptions use it. Check: `speech.test.ts`; 誰是臥底's `rules.test.ts`, a description timed without the
   halfway reminder. Why: a speaker isn't buzzed halfway through a speech.
 - **`talk(state, seat)` says who hears a seat's typed text at an online table now, and on which channel** (null:
-  nobody); `GameUi.channel` labels a channel ("😈 邪惡方"). Default: everyone else, 💬. In a game on a card, a line that is
-  `passing: true` leaves everyone's talk when its phase ends (what the wolves say at night), and `GameUi.talkNote` says who
-  reads what is typed, where that isn't the whole table all the time. Check: the bot's `relay.test.ts`; `avalon.test.ts`,
-  the evil channel; `werewolf.test.ts`, the wolves' talk.
+  nobody); `GameUi.channel` labels a channel ("😈 邪惡方"). Default: everyone else, 💬. A line that is `passing: true` leaves
+  everyone's talk when its phase ends (what the wolves say at night), and `GameUi.talkNote` says who reads what is
+  typed, where that isn't the whole table all the time. Check: the bot's `relay.test.ts`; `avalon.test.ts`, the evil
+  channel; `werewolf.test.ts`, the wolves' talk.
 
 ### Settings
 
@@ -218,44 +219,40 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
 
 ### The UI half
 
-- **The UI only ever sees views** (S1, S3): `board`, `prompt`, `retired`, `announce(before, after)` (what changed for
+- **The UI only ever sees views** (S1, S3). For people: `card`, `result`, `announce(before, after)` (what changed for
   this seat between two of its views; at the start `before` is the view of `initial()`, so the opening is announced
-  too), `roleCard` (edited in place by the runtime when what it says changes mid-game),
-  `peek` (≤ 200 characters), `summary` (from the omniscient view), `history` (the record: the seat's view during the
-  game, the omniscient one after it), `rules`, the settings' labels and values, `lobby` (what the settings come to at
-  this many players: public, never anything dealt), `issue`, `rejection`, `ack`. Check: `toy.test.ts`, a result
-  announced from the views before and after. Why: what it never sees, it can't leak.
-- **A game that has `card(view, prompts)` is played on one message** (20261225's 03; all but the toy game): what is asked, the table as
-  this question needs it, one line of advice at most, whom it waits for, and the options in rows, each naming its prompt's
-  `key` and the option's `arg`. **Like things to pick from (the seats) go in `choices`**, a button each, above `rows`: the
-  runtime puts as few of them to a row as the screen has room for. The runtime adds the clock and 👁 📜 ⋯, cuts what a phone's
-  screen can't hold, and shows people no board, section or prompt: **those stay, since an AI seat's request is made of them.** Every option the seat has is on the
-  card, once. While a question is open and its reader does nothing, the card's number of lines, its rows and its longest line
-  stay as they are, so say from the start what will fill up later (`1 小安　…`). The words are the same for every role, and
-  `waits` is left out wherever whom the game awaits is a secret. Check: each game's `card.test.ts`; the bot's
-  `<game>-card.test.ts`, a card while a question is open. Why: a button that moves under a finger is a wrong tap.
+  too), `peek` (≤ 200 characters), `summary` (the review, from the omniscient view), `history` (the record: the seat's
+  view during the game, the omniscient one after it), `rules`, the settings' labels and values, `lobby` (what the
+  settings come to at this many players: public, never anything dealt), `issue`, `rejection`, `ack`. **For AI seats
+  alone:** `board`, `sections`, `prompt` and `roleCard`, which their requests are made of. Check: `toy.test.ts`, a
+  result announced from the views before and after. Why: what it never sees, it can't leak.
+- **A game is played on one message, `card(view, prompts)`** (20261225's 03): what is asked, the table as this question
+  needs it, one line of advice at most, whom it waits for, and the options in rows, each naming its prompt's `key` and
+  the option's `arg`. **Like things to pick from (the seats) go in `choices`**, a button each, above `rows`: the runtime
+  puts as few of them to a row as the screen has room for. The runtime adds the clock and 👁 📜 ⋯, and cuts what a phone's
+  screen can't hold. Every option the seat has is on the card, once. While a question is open and its reader does
+  nothing, the card's number of lines, its rows and its longest line stay as they are, so say from the start what will
+  fill up later (`1 小安　…`). The words are the same for every role, and `waits` is left out wherever whom the game awaits
+  is a secret. What the card says the board, the sections and the prompts must say too: an AI seat reads those. Check:
+  each game's `card.test.ts`; the bot's `<game>-card.test.ts`, a card while a question is open. Why: a button that moves
+  under a finger is a wrong tap.
+- **`result(view)` is what the card turns into at the end** (20261225's 03 §7), from the omniscient view: who won in the
+  title, whose first line a phone's notification shows; how, only where the title doesn't make it plain; then who was
+  what. It leaves room for the rows the bot puts under it, at the largest table with the longest names.
+  The story of the game is `summary`'s, behind 📜 復盤. Check: each game's `card.test.ts`, the result, once it is over; the
+  bot's `result.test.ts`, a result fits a phone's screen.
 - **An announcement that the card says as well is marked `onCard`:** a person who plays on the card isn't sent it, an AI seat
   still gets it as news (阿瓦隆's call to the Assassin). Check: the bot's `avalon-card.test.ts`, the assassination.
 - **A card and the talk name a seat with `cardSeat`** ("3 小安", "1 你"): no 🤖, a long name cut; **a button with `buttonSeat`**,
   the whole name, since the app cuts it there. A mark goes **before** the name, or it is the first thing cut off. Check:
   `phone.test.ts`, a seat on a card.
-- **`sections(view)` are status messages under the board, edited in place** (optional): one per key per chat
-  (Avalon's last vote; its quests are on its board), drawn from the view so the runtime can redraw them; `null`:
-  nothing to show yet. Public like the board (S4), silent, no buttons. **The list is the chat's order, top to
-  bottom:** a section that first appears sends the later ones again below it, so put the one that changes most often
-  last. Check: the bot's `board.test.ts`, the vote section and the board's quest log, edited in place.
-- **A section's `bump` sends it again at the bottom:** when it differs from the section's `bump` in the seat's previous
-  view, the old one is deleted and the section sent again, still silent, instead of edited: news that must be seen
-  (Werewolf's shots, duels, self-destructs), and the chat doesn't grow. Check: 誰是臥底's `ui.test.ts`, each description
-  moved to the bottom.
-- **`retired` may return `null`:** the prompt is deleted when it closes, because a section already shows the outcome.
-  Check: Avalon's `ui.test.ts`, the voter's own vote until the reveal, then the prompt deleted.
-- **What only this seat knows goes in the 👁 popup (`peek`),** as the root's rules say (the board is public; no secret
-  in a message's text): a message about a secret sets `peek: true` and the runtime adds the 👁 row (the role card has
-  it anyway), **a prompt too** (Werewolf's night prompt and death step: the same buttons for every role, their meaning
-  in the popup); the board's layout doesn't differ by role (S4). Keep spoilers for what may be read, not for what must
-  stay hidden. Check: the bot's `werewolf.test.ts`, the same role card and night card for everyone, with 👁. Why: a
-  spoiler, once tapped, stays open on a phone.
+- **`sections(view)` are what an AI seat reads under the board** (optional): one per key, in order (Avalon's last vote,
+  Werewolf's day), drawn from the view, public like the board (S4); `null`: nothing to show yet. Check: each game's
+  `ui.test.ts`, the section.
+- **What only this seat knows goes in the 👁 popup (`peek`),** as the root's rules say (the board is public; no secret in
+  a message's text): 👁 is on every card, whose text and buttons are the same for every role, their meaning in the popup
+  (Werewolf's night). Keep spoilers for what may be read, not for what must stay hidden. Check: the bot's
+  `werewolf.test.ts`, the same card for everyone, with 👁. Why: a spoiler, once tapped, stays open on a phone.
 - **A prompt's buttons are its options, and none is grey:** `{option: arg}` for a prompt's options (the runtime binds
   them to step-checked callback data); `copyText` and `url` buttons pass through. Every coloured button also says what
   it does in words. **No `disabled` button** (Q20): a button that can't act yet stays a plain option whose press
@@ -264,13 +261,11 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   Telegram Web shows a message with a grey button as "not supported".
 - **Copy is zh-TW and en through `pick(lang)`, plain text, a seat's number first, then its name** (`seatLabel`).
   Check: `helpers.test.ts`, the seat helpers; each game's `ui.test.ts`, English free of Chinese.
-- **Only three things buzz a phone:** your-turn prompts, results (the announcements), game over; everything else is
-  silent. What a game's sections show is edited in place and doesn't buzz: the next prompt does; news that must be
-  seen is a section's `bump`. Check: the bot's `runtime.test.ts`, a pick edits the prompt and the boards quietly.
-- **A chat doesn't grow by a message per result:** status that changes goes in a slot edited in place (the board, a
-  game's sections); a prompt goes when its phase is over; a new message is for what needs the player now or happens
-  once. Blank lines separate a message's blocks. Check: the bot's `board.test.ts`, the vote section and the board's
-  quest log, edited in place.
+- **Only two things buzz a phone:** a question that opens for its seat, and the end; everything else is silent, or an
+  edit. Check: the bot's `runtime.test.ts`, a pick edits the cards quietly.
+- **A chat doesn't grow by a message per result:** what happened shows on the card, edited in place, and in the record;
+  `announce` is for the rare thing a card can't hold (the eyes-closed script). Blank lines separate a message's blocks.
+  Check: the bot's `avalon.test.ts`, keeps a chat from growing; `result.test.ts`, all that a finished game leaves.
 
 ## Gotchas
 

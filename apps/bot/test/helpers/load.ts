@@ -159,7 +159,6 @@ export async function runLoad(
     code: () => String(code++),
     shuffle: (items) => [...items],
     introMs: 0,
-    outro: false,
     games: [avalonGame as GameDef, werewolfGame as GameDef, spyGame as GameDef],
     outbox: {now: () => scheduler.now(), sleep},
   });

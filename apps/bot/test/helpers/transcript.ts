@@ -254,6 +254,7 @@ class TranscriptSession {
         this.core.runner.stop();
         this.core = this.build();
         const {resumed, ended} = this.core.runner.recover(this.scheduler.now());
+        this.core.tables.recover();
         await this.settle();
         return this.print(`(recovered: ${resumed} game(s) resumed, ${ended} ended)`);
       }

@@ -190,7 +190,7 @@ export class WordPairs {
     };
   };
 
-  /** The pair a finished game was dealt, for its post-game card: its words and tags, or undefined. */
+  /** The pair a finished game was dealt, for its result: its words and tags, or undefined. */
   pairOf(gameId: number): WordPairContent | undefined {
     const pairId = this.o.store.games.get(gameId)?.pair_id;
     const row = pairId == null ? undefined : this.o.store.wordPairs.get(pairId);

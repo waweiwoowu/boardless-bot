@@ -23,9 +23,10 @@ import {GameChange} from './change.js';
 import {tableCopy} from './copy.js';
 import {newTableButtons, pickedMode} from './entry.js';
 import {HostPowers} from './host.js';
-import {lobbyCard, settingsIssues, settingsSummary} from './lobby.js';
+import {lobbyCard, settingsIssues, settingsSummary, type LobbyView} from './lobby.js';
 import {Menus} from './menus.js';
 import {Names} from './names.js';
+import {Results} from './result.js';
 import {TableParts, type Seated} from './shared.js';
 import {Talk} from './talk.js';
 
@@ -51,7 +52,7 @@ export interface TableServiceOptions {
    * lobby card shows (🧪) and every new deal takes. Given only with the dev tools on (never in prod).
    */
   dev?: {owner: number; prefs: DevPrefs};
-  /** 誰是臥底's word pairs (P6): a finished game's pair, rated 👍 / 👎 on the post-game card by those who played it. */
+  /** 誰是臥底's word pairs (P6): a finished game's pair, rated 👍 / 👎 on its result by those who played it. */
   words?: WordPairs;
   /**
    * What this bot offers that a setting may need (a `SettingField`'s `needs`; 6b: `llm`, the local LLMs, for
@@ -103,6 +104,7 @@ export class TableService {
     this.rt.names = new Names(this.rt);
     this.rt.talk = new Talk(this.rt);
     this.rt.ratings = new Ratings(this.rt);
+    this.rt.results = new Results(this.rt);
     this.rt.host = new HostPowers(this.rt);
     this.rt.menus = new Menus(this.rt);
     this.rt.change = new GameChange(this.rt);
@@ -168,7 +170,12 @@ export class TableService {
     if (this.o.games.list().length === 0) return this.rt.reply(caller, copy.noGames());
     const game = name ? this.o.games.resolve(name) : undefined;
     if (name && !game) this.rt.reply(caller, copy.unknownGame(name));
-    if (seated) return this.rt.change.ask(caller, seated.table, game);
+    if (seated) {
+      // Under the host's lobby card: a result would come again below the question.
+      this.rt.results.leave(seated.table, caller.user.telegram_id);
+      this.refreshLobby(seated.table.id, {only: caller.user.telegram_id});
+      return this.rt.change.ask(caller, seated.table, game);
+    }
     if (game) this.create(caller, game);
     else this.rt.menus.picker(caller);
   }
@@ -227,7 +234,7 @@ export class TableService {
     return this.rt.talk.aiSay(tableId, seat, text, channel);
   }
 
-  /** `/table`: the lobby card again, or during a game the board and the open prompts, at the bottom. */
+  /** `/table`: the lobby card again, or the game's or its result's, at the bottom. */
   table(caller: Caller): void {
     const seated = this.rt.seated(caller.user);
     if (!seated) return this.rt.notSeated(caller);
@@ -235,7 +242,18 @@ export class TableService {
       this.o.runner.resend(seated.table.id, caller.user.telegram_id);
       return;
     }
-    this.bringCard(seated.table.id, caller.user.telegram_id);
+    this.refreshLobby(seated.table.id, {fresh: caller.user.telegram_id});
+  }
+
+  /**
+   * Somebody typed something on a game's result: it is deleted, as during the game, so that the result stays the last
+   * message; table talk is a line above it.
+   */
+  typedAt(user: UserRow, messageId: number | undefined): void {
+    const seated = this.rt.seated(user);
+    if (messageId === undefined || !seated) return;
+    if (!this.rt.results.on(seated.table, user.telegram_id)) return;
+    this.o.outbox.delete(user.telegram_id, messageId);
   }
 
   /** 📖 怎麼玩 (`/help`). */
@@ -249,15 +267,9 @@ export class TableService {
     const seated = this.rt.seated(caller.user);
     if (!seated) return this.rt.notSeated(caller);
     if (seated.table.status === 'playing') {
-      // Asked on the game's card, where there is one.
-      if (this.o.runner.turnCard(seated.table.id, caller.user.telegram_id, 'leave')) return;
-      return this.rt.confirm(
-        caller,
-        seated.table,
-        copy.confirmLeave(),
-        copy.confirmLeaveButton(),
-        'leaveok',
-      );
+      // Asked on the game's card.
+      this.o.runner.turnCard(seated.table.id, caller.user.telegram_id, 'leave');
+      return;
     }
     this.remove(seated, 'left');
   }
@@ -323,24 +335,22 @@ export class TableService {
     this.rt.reply(caller, text);
   }
 
-  /** `/role`: the role card again (spoilered, protected), at the bottom of the chat. */
+  /** `/role`: the card's ⋯, with 🖼, and 👁 under it as ever. */
   role(caller: Caller): void {
     const copy = tableCopy(caller.lang);
     const seated = this.rt.seated(caller.user);
     if (!seated) return this.rt.notSeated(caller);
-    if (!this.o.runner.role(seated.table.id, caller.user.telegram_id)) {
+    if (!this.o.runner.turnCard(seated.table.id, caller.user.telegram_id, 'more')) {
       this.rt.reply(caller, copy.noGameNow());
     }
   }
 
-  /** The post-game card's 📜: the record of the table's last game (04 §11; `/history` until P7). */
-  history(caller: Caller): void {
-    const copy = tableCopy(caller.lang);
-    const seated = this.rt.seated(caller.user);
-    if (!seated) return this.rt.notSeated(caller);
-    if (!this.o.runner.history(seated.table.id, caller.user.telegram_id, caller.lang)) {
-      this.rt.reply(caller, copy.noHistory());
-    }
+  /** The lobby card's 📜 after a game: the record of the table's last one, as a message. */
+  private history(caller: Caller, table: TableRow): void {
+    const last = this.o.store.games.latestOfTable(table.id);
+    const id = caller.user.telegram_id;
+    const record = last && this.o.runner.pastText(last.id, id, caller.lang, 'record');
+    this.rt.reply(caller, record ?? tableCopy(caller.lang).noHistory());
   }
 
   /** `/go`: the typed fallback for ▶️ (start, or rematch at a finished table). */
@@ -351,29 +361,19 @@ export class TableService {
     if (problem) this.rt.reply(caller, problem);
   }
 
-  /** `/end`: the typed fallback for the board's 🏁 (with the same confirmation). */
+  /** `/end`: the typed fallback for 🏁, with the same question on the host's card. */
   end(caller: Caller): void {
     const copy = tableCopy(caller.lang);
     const seated = this.rt.seated(caller.user);
     if (!seated) return this.rt.notSeated(caller);
     if (!this.rt.isHost(caller, seated.table)) return this.rt.reply(caller, copy.hostOnly());
     if (seated.table.status === 'playing') {
-      if (this.o.runner.turnCard(seated.table.id, caller.user.telegram_id, 'end')) return;
-      return this.rt.confirm(
-        caller,
-        seated.table,
-        copy.confirmEndGame(),
-        copy.confirmEndButton(),
-        'endok',
-      );
+      this.o.runner.turnCard(seated.table.id, caller.user.telegram_id, 'end');
+      return;
     }
-    this.rt.confirm(
-      caller,
-      seated.table,
-      copy.confirmCloseTable(),
-      copy.confirmCloseButton(),
-      'closeok',
-    );
+    const chatId = caller.user.telegram_id;
+    this.rt.menus.setView(seated.table.id, chatId, {kind: 'close'});
+    this.refreshLobby(seated.table.id, {fresh: chatId});
   }
 
   /** `/kick <seat>`: the typed fallback for 👥 → 👢 (lobby only). */
@@ -401,6 +401,7 @@ export class TableService {
       return {};
     }
     if (cb.ns === 'wp') return this.rt.ratings.ratePair(caller, cb);
+    if (cb.ns === 'rs') return this.rt.results.press(caller, cb, messageId);
     if (cb.ns === 'ai') return this.rt.aiLobby.press(caller, cb);
     if (cb.ns === 'r') {
       // The picker stays: another game's rules are one tap away.
@@ -443,7 +444,7 @@ export class TableService {
     if (!seated || seated.table.code !== cb.code) return expired;
     const {table} = seated;
     const chatId = caller.user.telegram_id;
-    // An answered question goes: what it did shows on the board, the card or a message of its own, and a "好的。"
+    // An answered question goes: what it did shows on the card or in a message of its own, and a "好的。"
     // left behind for every ⏭️ was one more message per phase (the owner's live check, 2026-10-05). A cancel says so
     // in a popup.
     const settle = (toast?: string): Answer => {
@@ -455,9 +456,6 @@ export class TableService {
     switch (cb.arg) {
       case 'no':
         return settle(copy.cancelled());
-      case 'leaveok':
-        this.remove(seated, 'left');
-        return settle();
       case 'leaveyes':
         // Asked on the game's card, which goes with the seat.
         this.remove(seated, 'left');
@@ -467,71 +465,42 @@ export class TableService {
         // ⋯ on a game's card, and the way back from it or from a question asked there: whatever the step.
         this.o.runner.turnCard(table.id, chatId, cb.arg === 'cm' ? 'more' : null);
         return {};
-      case 'endok':
-        if (!this.rt.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
-        if (table.status === 'playing') {
-          const gameId = this.o.runner.gameOf(table.id);
-          if (gameId !== undefined) this.o.runner.abort(gameId, 'host_ended', this.rt.now());
-        }
-        return settle();
-      case 'closeok':
-        if (!this.rt.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
-        this.close(table, 'host_closed');
-        return settle();
       case 'closeyes':
-        // The same answer asked on the host's card (no message of its own to delete): closing retires the card.
+        // Asked on the host's card (no message of its own to delete): closing retires it.
         if (!this.rt.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
         this.close(table, 'host_closed');
         return {};
       case 'endyes':
-        // 🏁 結束本局 asked on the host's board (the owner's check, 2026-10-11): the end retires the board.
+        // 🏁 結束本局 asked on the host's card, which the end takes away.
         if (!this.rt.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
         if (table.status === 'playing') {
           const gameId = this.o.runner.gameOf(table.id);
           if (gameId !== undefined) this.o.runner.abort(gameId, 'host_ended', this.rt.now());
         }
         return {};
-      case 'endno':
-        this.o.runner.askEnd(table.id, chatId, false);
-        return {text: copy.cancelled()};
       case 'hist':
         // A record doesn't go stale with the seats: anyone at the table, whatever the step.
-        this.history(caller);
+        this.history(caller, table);
         return {};
       case 'claim':
         // Answered by state too: whether the host is still quiet now, whatever the card showed.
         return this.rt.host.claimHost(caller, seated);
       case 'ready':
-        // ▶️ on a new game's role card: a fast leader may already have moved the phase on.
+        // ▶️ on a new game's first page: a fast leader may already have moved the phase on.
         this.o.runner.ready(table.id, chatId);
-        return {};
-      case 'outro':
-        // ▶️ 看復盤 on a finished game's result: the review and the post-game card, now.
-        this.o.runner.outroReady(table.id, chatId, 'result');
-        return {};
-      case 'outro2':
-        // ▶️ 繼續 on the review: the post-game card, now.
-        this.o.runner.outroReady(table.id, chatId, 'review');
         return {};
       case 'rec':
       case 'sec':
-        // 📜 on a game's card, or 📜 / ⬅️ on the last section: the record or the game, in place, whatever the step.
-        this.o.runner.showRecord(table.id, chatId, cb.arg === 'rec');
+        // 📜 on a game's card: the record or the game, in place, whatever the step.
+        this.o.runner.turnCard(table.id, chatId, cb.arg === 'rec' ? 'record' : null);
         return {};
-      case 'rvrec':
-      case 'rvback':
-        // 📜 / ⬅️ on a finished game's review (Q28, in place of /history): until the table moves on.
-        return this.o.runner.showReviewRecord(table.id, chatId, cb.arg === 'rvrec') ? {} : expired;
     }
-    // 🚪 on the host's board or behind their card's ⋯ (Q22): `out<N>` asks, `outok<N>` (in a message) and `outyes<N>`
-    // (on the card) take the seat out — answered by state (whether it can still be taken out), since the phase may well
-    // have moved on while the host read the question.
-    const out = /^out(ok|yes)?(\d{1,2})$/.exec(cb.arg);
+    // 🚪 behind the host's ⋯ (Q22): `out<N>` asks and `outyes<N>` takes the seat out — answered by state (whether it can
+    // still be taken out), since the phase may well have moved on while the host read the question.
+    const out = /^out(yes)?(\d{1,2})$/.exec(cb.arg);
     if (out?.[1]) {
       if (!this.rt.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
-      const {ok} = this.o.runner.removeSeat(table.id, Number(out[2]), this.rt.now());
-      if (out[1] === 'yes') return ok ? {} : expired;
-      return ok ? settle() : settle(expired.text);
+      return this.o.runner.removeSeat(table.id, Number(out[2]), this.rt.now()).ok ? {} : expired;
     }
     // `/new`'s question at the host's own table (20261225's 04 §1): `qg_<game>` changes its game, `qn` or `qn_<game>`
     // closes it and opens another. A refusal leaves the question where it is.
@@ -552,17 +521,14 @@ export class TableService {
       this.newTable(caller, game?.module.id);
       return {};
     }
-    // ⏭️'s question is about the phase it was asked in: once that has moved on, the question goes, with the popup.
-    if (cb.step !== table.step) return cb.arg === 'skipok' ? settle(expired.text) : expired;
+    if (cb.step !== table.step) return expired;
     if (cb.arg === 'leave') {
       this.leave(caller);
       return {};
     }
     if (!this.rt.isHost(caller, table)) return {text: copy.hostOnly(), alert: true};
     if (cb.arg === 'end') {
-      // Asked on the board itself (the owner's check, 2026-10-11: a question sent as a new message went unseen, and
-      // 🏁 was pressed five times); the typed /end still asks in a message.
-      if (!this.o.runner.askEnd(table.id, chatId, true)) this.end(caller);
+      this.end(caller);
       return {};
     }
     if (cb.arg === 'remind') {
@@ -573,21 +539,10 @@ export class TableService {
     if (out) {
       const seatNo = Number(out[2]);
       if (!this.o.runner.removable(table.id).includes(seatNo)) return expired;
-      if (this.o.runner.turnCard(table.id, chatId, `out${seatNo}`)) return {};
-      const info = tableContext(this.o.store, table.id, this.o.config.defaultLang).infos.find(
-        (i) => i.seat === seatNo,
-      );
-      const label = copy.seat(seatNo, info?.name ?? '');
-      this.rt.confirm(
-        caller,
-        table,
-        copy.confirmRemove(label),
-        copy.confirmRemoveButton(),
-        `outok${seatNo}`,
-      );
+      this.o.runner.turnCard(table.id, chatId, `out${seatNo}`);
       return {};
     }
-    if (cb.arg === 'skip' || cb.arg === 'skipok' || cb.arg === 'skipyes') {
+    if (cb.arg === 'skip' || cb.arg === 'skipyes') {
       // A phase with a grace (Werewolf's night) can't be cut short at once (Q21): the popup says when.
       const early = this.rt.host.skipTooSoon(table, caller.lang);
       if (early) return {text: early, alert: true};
@@ -595,32 +550,14 @@ export class TableService {
     if (cb.arg === 'skip') {
       // ⏭️ asks first, saying what the defaults will do; the answer carries this step, so a phase that moves on
       // meanwhile makes it stale.
-      const text = this.o.runner.skipText(table.id, chatId, caller.lang);
-      if (!text) return {text: copy.reminded(0)};
-      if (this.o.runner.turnCard(table.id, chatId, 'skip')) return {};
-      this.rt.confirm(caller, table, text, copy.confirmSkipButton(), 'skipok');
+      if (!this.o.runner.skipText(table.id, chatId, caller.lang)) return {text: copy.reminded(0)};
+      this.o.runner.turnCard(table.id, chatId, 'skip');
       return {};
     }
     if (cb.arg === 'skipyes') {
       // Asked on the host's card: the game is back on it, whatever the skip does.
       this.o.runner.turnCard(table.id, chatId, null);
       return this.o.runner.skip(table.id, cb.step, this.rt.now()).ok ? {} : expired;
-    }
-    if (cb.arg === 'skipok') {
-      return this.o.runner.skip(table.id, cb.step, this.rt.now()).ok
-        ? settle()
-        : settle(expired.text);
-    }
-    if (cb.arg === 'close' && table.status === 'playing') {
-      // A card left from before the game: the question in a message, as `/close` asks it.
-      this.rt.confirm(
-        caller,
-        table,
-        copy.confirmCloseTable(),
-        copy.confirmCloseButton(),
-        'closeok',
-      );
-      return {};
     }
     if (table.status === 'playing') return {text: copy.notInLobby(), alert: true};
     return this.rt.menus.lobbyAction(caller, seated, cb.arg) ?? expired;
@@ -643,7 +580,12 @@ export class TableService {
     return {closed: idle.length};
   }
 
-  /** A game ended (finished, or ended early): seats that left go, and everyone gets the post-game card. */
+  /** At boot, once the runner has recovered its games: the results that chats are on. */
+  recover(): void {
+    this.rt.results.recover();
+  }
+
+  /** A game ended (finished, or ended early): seats that left go, and every card turns into the result. */
   onGameEnded(end: GameEnd): void {
     if (end.aborted === 'table_closed') return;
     const {store} = this.o;
@@ -658,18 +600,12 @@ export class TableService {
       });
     }
     this.rt.menus.seatsChanged(table.id);
-    // A chat still on the result (the runner's outro) gets its card when that ends: `outroDone`.
-    this.refreshLobby(table.id, {fresh: 'all'});
-  }
-
-  /** A chat's outro ended (▶️ or the timer): its post-game card, at the bottom, unpinned like everyone's. */
-  outroDone(tableId: number, chatId: number): void {
-    this.refreshLobby(tableId, {fresh: 'all', only: chatId});
+    this.rt.results.open(table.id, end.gameId);
   }
 
   /**
-   * The user switched language (`/lang`): their own table view is drawn again in it — the board and the open prompts
-   * during a game, the lobby card otherwise. Everyone else's chat stays as it is.
+   * The user switched language (`/lang`): their own table view is drawn again in it — the game's card during a game, the
+   * lobby card otherwise. Everyone else's chat stays as it is.
    */
   languageChanged(user: UserRow): void {
     const seated = this.rt.seated(user);
@@ -692,8 +628,7 @@ export class TableService {
     store.seats.setStatus(seated.table.id, seated.seat.seat_no, 'unreachable', now);
     this.o.log(`[table] ${seated.table.code} seat ${seated.seat.seat_no} unreachable (403)`);
     const label = (lang: Lang) => tableCopy(lang).seat(seated.seat.seat_no, displayName(user));
-    const card = this.o.runner.onCard(seated.table.id);
-    this.tellHost(seated.table.id, chatId, (c, lang) => c.seatUnreachable(label(lang), card));
+    this.tellHost(seated.table.id, chatId, (c, lang) => c.seatUnreachable(label(lang)));
     this.redraw(seated.table.id);
   }
 
@@ -733,12 +668,12 @@ export class TableService {
     return this.rt.devLobby.devStance(caller, which, arg);
   }
 
-  /** `/dev god [on|off]` (dev, 16): 🔮 透視, the fake players' roles on the owner's board. Returns the answer. */
+  /** `/dev god [on|off]` (dev, 16): 🔮 透視, the fake players' roles behind the owner's ⋯. Returns the answer. */
   devSight(caller: Caller, arg: string): string {
     return this.rt.devLobby.devSight(caller, arg);
   }
 
-  /** A `dv` button (dev, 16): 🧪's menu on the owner's lobby card, 矛盾 on their board. Answered by state. */
+  /** A `dv` button (dev, 16): 🧪's menu on the owner's lobby card, 矛盾 behind their ⋯. Answered by state. */
   devPress(caller: Caller, cb: CallbackData): Answer {
     return this.rt.devLobby.devPress(caller, cb);
   }
@@ -801,18 +736,7 @@ export class TableService {
     throw new Error(`no free ${digits}-digit table code`);
   }
 
-  /**
-   * A chat's card at the bottom again, between games. Still on the last result, that chat gets its review first, as its
-   * two ▶️ would bring it, then the card: whoever asks for the table never gets silence.
-   */
-  bringCard(tableId: number, chatId: number): void {
-    this.refreshLobby(tableId, {fresh: chatId});
-    if (!this.o.runner.outroHeld(tableId, chatId)) return;
-    this.o.runner.outroReady(tableId, chatId, 'result');
-    this.o.runner.outroReady(tableId, chatId, 'review');
-  }
-
-  /** Redraw what a table shows: the lobby cards, or the boards during a game. */
+  /** Redraw what a table shows: the lobby cards, or the game's during a game. */
   redraw(tableId: number): void {
     const table = this.o.store.tables.get(tableId);
     if (table?.status === 'playing') this.o.runner.refresh(tableId);
@@ -820,11 +744,11 @@ export class TableService {
   }
 
   /**
-   * Every lobby card of a table, edited to the current state (the outbox skips a card that didn't change).
-   * `fresh` sends one chat's card (or everyone's: the post-game card) as a new message at the bottom instead;
-   * a new lobby card is pinned, a post-game one isn't (the final board stays pinned).
+   * What every chat of a table between games shows, brought in line with the state (the outbox skips a card that didn't
+   * change): the last game's result where a chat is still on it, else the lobby card. `fresh`: one chat's comes as a new
+   * message at the bottom instead, a lobby card pinned. `only`: that chat alone.
    */
-  refreshLobby(tableId: number, opts: {fresh?: number | 'all'; only?: number} = {}): void {
+  refreshLobby(tableId: number, opts: {fresh?: number; only?: number} = {}): void {
     const ctx = tableContext(this.o.store, tableId, this.o.config.defaultLang);
     const {table} = ctx;
     if (table.status !== 'lobby' && table.status !== 'finished') return;
@@ -835,26 +759,25 @@ export class TableService {
     // The last game is drawn as the game it was: the table may play another one by now (🎮).
     const lastDef = latest && this.o.games.get(latest.game_type);
     const history = table.status === 'finished' && lastDef?.ui.history !== undefined;
-    // 誰是臥底's pair of the last game, for whoever played it to rate (07 §5.5).
-    const pair =
-      table.status === 'finished' && latest?.status === 'finished'
-        ? this.o.words?.pairOf(latest.id)
-        : undefined;
-    const raters = new Set(
-      pair && latest ? this.o.store.games.players(latest.id).map((p) => p.user_id) : [],
-    );
     for (const a of ctx.audience) {
       if (opts.only !== undefined && a.chatId !== opts.only) continue;
-      // Still on the last game's result: the card comes when the outro ends (`outroDone`).
-      if (this.o.runner.outroHeld(tableId, a.chatId)) continue;
       const menu = this.rt.menus.viewOf(tableId, a.chatId);
       const dev = this.rt.devLobby.devCard(table, game, a.chatId, a.lang);
+      // The host's menus; the owner's 🧪 menu (16) whether or not they host.
+      const view: LobbyView =
+        menu && (a.host || (dev && menu.kind === 'dev')) ? menu : {kind: 'main'};
+      const fresh = opts.fresh === a.chatId;
+      if (this.rt.results.keep(ctx, a, {menu: view.kind !== 'main', again: fresh})) continue;
       // The host's 🤖 (N6b): AI players at an online table.
       const ai = a.host ? this.rt.aiLobby.card(table, ctx.seats, game, a.lang) : undefined;
       const change = a.host ? this.rt.change.card(table, ctx.seats, a.lang) : undefined;
       const issues = this.rt.aiLobby.issues(table, ctx.seats, a.lang);
       const notes = this.rt.change.notes(table, game, a.lang);
-      const result = table.status === 'finished' ? this.lastGame(ctx, a.lang) : undefined;
+      const result =
+        table.status === 'finished' && latest && latest.status !== 'playing'
+          ? this.rt.results.outcome(latest, a.lang)
+          : undefined;
+      const rating = this.rt.results.rating(table, a.chatId);
       const card = lobbyCard({
         ctx,
         game,
@@ -862,8 +785,7 @@ export class TableService {
         lang: a.lang,
         me: a.seat,
         host: a.host,
-        // The host's menus; the owner's 🧪 menu (16) whether or not they host.
-        view: a.host || (dev && menu?.kind === 'dev') ? (menu ?? {kind: 'main'}) : {kind: 'main'},
+        view,
         ...(dev ? {dev} : {}),
         ...(ai ? {ai} : {}),
         ...(issues.length ? {issues} : {}),
@@ -879,47 +801,15 @@ export class TableService {
             : {result, ...(lastDef && lastDef !== game ? {name: lastDef.ui.name(a.lang)} : {})},
         history,
         claim: !a.host && hostIdle(ctx.hostSeenAt, this.rt.now()),
-        ...(pair && latest && raters.has(a.chatId)
-          ? {
-              rating: {
-                gameId: latest.id,
-                words: `${pair.a}／${pair.b}`,
-                mine: this.o.words!.ratingOf(latest.id, a.chatId),
-              },
-            }
-          : {}),
+        ...(rating ? {rating} : {}),
       });
-      const fresh = opts.fresh === 'all' || opts.fresh === a.chatId;
       this.o.outbox.show({chatId: a.chatId, tableId, kind: 'lobby'}, card, {
         track: {gameId: null, seat: a.seat, step: table.step},
-        ...(fresh
-          ? {
-              fresh: true,
-              pin: opts.fresh !== 'all',
-              previous: opts.fresh === 'all' ? 'keep' : 'delete',
-            }
-          : {}),
+        fresh,
+        pin: true,
+        previous: 'delete',
       });
     }
-  }
-
-  /** How the table's last game ended, for the post-game card. */
-  private lastGame(ctx: TableContext, lang: Lang): string | undefined {
-    const copy = tableCopy(lang);
-    const game = this.o.store.games.latestOfTable(ctx.table.id);
-    if (!game || game.status === 'playing') return undefined;
-    if (game.status === 'aborted' || !game.outcome_json) return copy.lastAborted();
-    const outcome = JSON.parse(game.outcome_json) as {winners?: number[]};
-    const players = this.o.store.games.players(game.id);
-    const names = (outcome.winners ?? []).map((seat) => {
-      const player = players.find((p) => p.seat_no === seat);
-      const user = player?.user_id ? this.o.store.users.get(player.user_id) : undefined;
-      if (user) return copy.seat(seat, displayName(user));
-      return copy.seat(seat, player?.fake_name ?? nameless(player?.kind ?? 'fake', seat));
-    });
-    return names.length
-      ? copy.lastWinners(names.join(lang === 'en' ? ', ' : '、'))
-      : copy.lastAborted();
   }
 
   /** Send the host a notice (enough players, a leave, a 403) that someone else brought about, in the host's language. */
@@ -979,8 +869,8 @@ export class TableService {
     if (table.mode === 'online') {
       this.o.store.seats.arrange(table.id, this.rt.shuffle(seats.map((s) => s.seat_no)));
     }
-    // Anyone still on the last game's result gets its review now, before the new deal (no post-game card: it's over).
-    this.o.runner.flushOutro(table.id);
+    // The last game's result stays where it is; the new game's card comes below it.
+    this.rt.results.leaveAll(table);
     const ctx = tableContext(this.o.store, table.id, this.o.config.defaultLang);
     // A custom theme with none of its pairs to deal (6b): the game starts from the list, and the table is told.
     const missed = this.o.words?.missedTheme({
@@ -988,22 +878,18 @@ export class TableService {
       users: seats.flatMap((s) => (s.user_id === null ? [] : [s.user_id])),
       settings,
     });
+    // The game's card takes the lobby card's place.
     for (const a of ctx.audience) {
-      const words = tableCopy(a.lang);
-      const started = game.ui.card
-        ? words.gameStartedOnCard()
-        : words.gameStarted(table.mode === 'online', ctx.ai.length > 0);
-      this.o.outbox.retire(
-        {chatId: a.chatId, tableId: table.id, kind: 'lobby'},
-        {
-          text: started + (missed ? `\n${words.themeMissed(missed)}` : ''),
-        },
-      );
+      this.o.outbox.remove({chatId: a.chatId, tableId: table.id, kind: 'lobby'});
     }
     this.rt.menus.dropMenus(table.id);
     this.toldEnough.delete(table.id);
     // Outside prod, the owner's dev tools (16): a pinned role, a 矛盾 — after an online table's seats are dealt.
-    this.o.runner.start(table.id, this.rt.now(), this.rt.devLobby.devDeal(table, game));
+    const dev = this.rt.devLobby.devDeal(table, game);
+    this.o.runner.start(table.id, this.rt.now(), {
+      ...(dev ? {dev} : {}),
+      ...(missed ? {note: (lang: Lang) => tableCopy(lang).themeMissed(missed)} : {}),
+    });
     return undefined;
   }
 
@@ -1060,11 +946,11 @@ export class TableService {
     });
     this.o.log(`[table] ${table.code} seat ${seat.seat_no} ${how}`);
     if (userId !== null) {
+      this.rt.results.leave(table, userId);
       this.o.outbox.sweep(userId, table.id, {
         lobby: {
           text: how === 'kicked' ? copy.youWereRemoved(table.code) : copy.youLeft(table.code),
         },
-        prompt: {text: copy.promptClosed()},
       });
       this.o.outbox.send(userId, {
         text: how === 'kicked' ? copy.youWereRemoved(table.code) : copy.youLeft(table.code),
@@ -1089,14 +975,13 @@ export class TableService {
       // A game with defaults (Avalon) goes on: whenever it waits only for seats that left, it applies theirs.
       const goesOn = Boolean(this.o.games.get(table.game_type)?.module.skip);
       const removable = this.o.runner.removable(table.id).includes(seat.seat_no);
-      const card = this.o.runner.onCard(table.id);
       for (const a of ctx.audience) {
         const c = tableCopy(a.lang);
         const text =
           c.seatLeftGame(c.seat(seat.seat_no, name)) +
           (goesOn ? `\n${c.seatLeftGoesOn()}` : '') +
-          (a.host && removable ? `\n${c.seatLeftHostRemove(card)}` : '') +
-          (a.host ? `\n${goesOn ? c.seatLeftHostEnd(card) : c.seatLeftHostHint(card)}` : '');
+          (a.host && removable ? `\n${c.seatLeftHostRemove()}` : '') +
+          (a.host ? `\n${goesOn ? c.seatLeftHostEnd() : c.seatLeftHostHint()}` : '');
         this.o.outbox.send(a.chatId, {text});
       }
       return;
@@ -1110,15 +995,15 @@ export class TableService {
   }
 
   /**
-   * Close a table: its game (if one is running) ends, every seat is freed, and every chat's lobby card and prompts
-   * are closed and unpinned, with a notice. The rows stay for history.
+   * Close a table: its game (if one is running) ends, every seat is freed, and every chat's lobby card is closed and
+   * unpinned, with a notice. The rows stay for history.
    */
   private close(table: TableRow, reason: string): void {
     const {store} = this.o;
     const now = this.rt.now();
     const gameId = this.o.runner.gameOf(table.id);
     if (gameId !== undefined) this.o.runner.abort(gameId, 'table_closed', now);
-    this.o.runner.flushOutro(table.id);
+    this.rt.results.leaveAll(table);
     const ctx = tableContext(store, table.id, this.o.config.defaultLang);
     store.transaction(() => {
       store.tables.setStatus(table.id, 'closed', now);
@@ -1142,10 +1027,7 @@ export class TableService {
           : reason === 'admin_closed'
             ? copy.tableClosedByAdmin(table.code)
             : copy.tableClosed(table.code);
-      this.o.outbox.sweep(a.chatId, table.id, {
-        lobby: {text: notice},
-        prompt: {text: copy.promptClosed()},
-      });
+      this.o.outbox.sweep(a.chatId, table.id, {lobby: {text: notice}});
       this.o.outbox.send(a.chatId, {
         text: notice,
         silent: true,

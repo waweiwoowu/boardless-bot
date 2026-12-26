@@ -20,15 +20,13 @@ interface Start {
   online?: boolean;
   settings?: string[];
   artDir?: string;
-  /** The games on offer: a 狼人殺 without its card is played the way of a build before it. */
-  games?: GameDef[];
 }
 
 /** Six people at a 狼人殺 table (4821), started — in person unless `online`. */
 export async function started(opts: Start = {}) {
   const w = world({
     codes: ['4821'],
-    games: opts.games ?? games,
+    games,
     ...(opts.artDir ? {config: {artDir: opts.artDir}} : {}),
   });
   await w.say(ming, '/new 狼人殺');

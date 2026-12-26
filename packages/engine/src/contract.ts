@@ -86,7 +86,7 @@ export interface Prompt<A> {
   key: string;
   ns: string;
   options: ReadonlyArray<PromptOption<A>>;
-  /** What the UI needs to draw the prompt, and its retired form later: the round it belongs to, … */
+  /** What the UI needs to draw the prompt: the round it belongs to, … */
   context?: Readonly<Record<string, string | number>>;
 }
 
@@ -321,9 +321,9 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
   remove?(state: State, seat: Seat): Action | undefined;
   /**
    * Whether whom the game awaits is a secret now (Werewolf's night: who still has a move to make would say who has a
-   * role; Avalon's assassination: it is the Assassin). Then the host's board keeps 🔔 and ⏭️ for the whole phase, whoever is awaited; 🔔 answers without a
-   * count; and a ⏭️ with nothing left to skip looks like one that skipped (the review before P6, F2). `awaited` still
-   * tells the runtime whom a reminder goes to. Default: never.
+   * role; Avalon's assassination: it is the Assassin). Then the host's board keeps 🔔 and ⏭️ for the whole phase,
+   * whoever is awaited; 🔔 answers without a count; and a ⏭️ with nothing left to skip looks like one that skipped
+   * (the review before P6, F2). `awaited` still tells the runtime whom a reminder goes to. Default: never.
    */
   waitSecret?(state: State): boolean;
   /**
@@ -405,38 +405,31 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
 
 /**
  * A game's UI half (03 §3): views in, transport-neutral messages out. It never sees the state or an event — only
- * views — so it can't leak what a seat may not know (S1, S3).
+ * views — so it can't leak what a seat may not know (S1, S3). A person plays on the `card`; the `board`, the `prompt`s, the
+ * `sections` and the `roleCard` are what an AI seat reads.
  */
 export interface GameUi<View, Action, Settings = unknown> {
   /** `阿瓦隆` / `Avalon`. */
   name(lang: Lang): string;
   /** The emoji in titles: 🏰, 🐺, 🕵️ (🧪 for the toy game). */
   readonly icon: string;
-  /** The pinned board for one seat (or the public one): silent, edited in place. */
+  /** The whole table for one seat (or the public one), for an AI seat. */
   board(view: View, ctx: RenderContext): UiMessage;
-  /** A live prompt: text and buttons (`{option: arg}`). */
+  /**
+   * An open prompt in words, with its buttons (`{option: arg}`), for an AI seat. `silent`: it is a part already done, or
+   * waits on nobody, so a person's card that opens it doesn't buzz either.
+   */
   prompt(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage;
   /**
    * The one live message a person plays the game on (20261225's 03): what is asked, the table as this question needs it,
-   * the options of the seat's `prompts`. The runtime adds the deadline and the last row (👁, 📜, ⋯), keeps it the last
-   * message of the chat, and shows no board, no sections and no prompts beside it: those are then drawn for AI seats
-   * only. Absent: the game is drawn as a board, sections and prompts. Drawn from the view alone, in the same words for
-   * every role. While a question is open and the reader does nothing, its lines, its rows and its longest line stay as
-   * they are.
+   * the options of the seat's `prompts`. The runtime adds the deadline and the last row (👁, 📜, ⋯) and keeps it the last
+   * message of the chat. Drawn from the view alone, in the same words for every role. While a question is open and the
+   * reader does nothing, its lines, its rows and its longest line stay as they are.
    */
-  card?(view: View, prompts: readonly Prompt<Action>[], ctx: RenderContext): GameCard;
+  card(view: View, prompts: readonly Prompt<Action>[], ctx: RenderContext): GameCard;
   /**
-   * A prompt once it closed, edited in place without buttons ("🗳️ 你投了：✅ 贊成"); null deletes it instead, when the
-   * game's sections already show the outcome (Avalon). Default: its text, marked ⌛.
-   */
-  retired?(prompt: Prompt<Action>, view: View, ctx: RenderContext): UiMessage | null;
-  /**
-   * The game's status sections under the board (Avalon's last vote): one message per `key` per chat,
-   * **edited in place** as the game moves instead of a new message per result, and drawn from the seat's view like
-   * the board, so the runtime can redraw them (a restart, `/lang`, `/table`). `null`: nothing to show yet. Silent,
-   * without buttons, and public like the board (S4). They stay as they are when the game ends. **The order is the
-   * chat's, top to bottom**: when a section first appears, the ones after it are sent again below it — put the one
-   * that changes most often last.
+   * What an AI seat reads under the board (Avalon's last vote), from its view; `null`: nothing to show yet. Public like the
+   * board (S4).
    */
   sections?(view: View, ctx: RenderContext): Section[];
   /**
@@ -445,23 +438,25 @@ export interface GameUi<View, Action, Settings = unknown> {
    * says (Avalon's first leader).
    */
   announce(before: View, after: View, ctx: RenderContext): UiMessage[];
-  /**
-   * Sent at the start (spoilered, `protect_content`); the runtime adds the 👁 button. When what it says changes during
-   * the game (Avalon's Lady of the Lake), the runtime edits it in place — but not at the end, where every secret
-   * comes out anyway.
-   */
+  /** What an AI seat reads of the deal (the roles in play, the rules that count), the same for every role. */
   roleCard?(view: View, ctx: RenderContext): UiMessage;
   /**
-   * The seat's role picture, as an asset id (`roles/merlin`): the runtime's 🖼 button on the role card sends it,
+   * The seat's role picture, as an asset id (`roles/merlin`): the runtime's 🖼 button on the card sends it,
    * blurred and protected, and deletes it again after a few seconds. Undefined: no picture for this seat.
    */
   roleImage?(view: View): string | undefined;
   /** The 👁 popup: the role again, ≤ 200 characters. */
   peek?(view: View, ctx: RenderContext): string;
-  /** The post-game review (復盤), from the omniscient view. */
+  /**
+   * What the card turns into once the game is over (20261225's 03 §7), from the omniscient view: who won in the title, then
+   * how, where that isn't plain, and who was what. All a table talks about at once, on one screen at the game's largest
+   * table; the rest is `summary`'s and `history`'s. `ctx.seats` and `ctx.me` are the seats of that game.
+   */
+  result(view: View, ctx: RenderContext): GameResult;
+  /** The post-game review (復盤), from the omniscient view: a page of the result, its last line no button's name. */
   summary(view: View, ctx: RenderContext): UiMessage[];
   /**
-   * The game's record (`/history`, 📜 本局紀錄; Avalon's vote track): from a seat's view while the game runs, so only
+   * The game's record (📜 本局紀錄; Avalon's vote track): from a seat's view while the game runs, so only
    * what that seat may know; from the omniscient view once it is over, with the reveal.
    */
   history?(view: View, ctx: RenderContext): UiMessage[];
@@ -560,16 +555,13 @@ export interface GameCard {
   out?: true;
 }
 
-/** One status section: its key (one message per key per chat) and what it shows now. */
+/** How a game ended ({@link GameUi.result}): plain text, its first line the one a phone's notification shows. */
+export type GameResult = Required<Pick<GameCard, 'title' | 'table'>>;
+
+/** One status section: its key and what it shows now. */
 export interface Section {
   key: string;
   message: UiMessage | null;
-  /**
-   * News everyone should see (P5's live check: a shot, a duel, a self-destruct edited into a section far up the chat
-   * went unnoticed): when it differs from the section's `bump` in the seat's previous view, the section is sent again
-   * at the bottom of the chat — the old one deleted, still silent — instead of edited in place. The chat doesn't grow.
-   */
-  bump?: string;
 }
 
 /** A role not built yet, or a picture that isn't a role: its id — its folder's name under `ART_DIR` — and its names. */

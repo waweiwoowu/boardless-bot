@@ -16,12 +16,12 @@
 :tap 補到 6 人
 :edits off
 :tap 開始
-:tap 看好了
-# Seats 2, 3 and 4 describe, each asked on its turn.
-:wait 20
 :tap 看身分
+:tap 準備好了
+# Seats 2, 3 and 4 describe, each asked on its turn.
 :as 2
 :tap 看身分
+:wait 20
 顏色很鮮豔
 :as 1
 兔子最愛吃
@@ -47,10 +47,6 @@
 :as 1
 :tap 3 小安
 :tap ✅ 確定
-:tap 看復盤
-:tap 繼續
-:as 2
-:tap 看復盤
-:tap 繼續
-:as 1
+:tap 復盤
+:tap 返回
 /admin

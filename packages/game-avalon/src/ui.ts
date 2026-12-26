@@ -7,6 +7,7 @@ import {
   TextBuilder,
   type CardButton,
   type GameCard,
+  type GameResult,
   type GameUi,
   type Lang,
   type PlayerRecord,
@@ -1025,18 +1026,9 @@ function prompt(p: Prompt<AvalonAction>, view: AvalonView, ctx: RenderContext): 
 }
 
 /**
- * A prompt once its phase is over is deleted, not kept as a line of history: the vote section and the board show
- * the outcome, and the next prompt or the game over follows (the owner's ask after the live checks). A vote whose team
- * was taken back goes too: the next vote prompt says why (the friends' notes: an edited prompt was one message more).
- */
-function retired(): null {
-  return null;
-}
-
-/**
  * The vote section (05 §8): the last revealed proposal, titled as such — the votes, seat by seat, and what follows,
- * with the quest's outcome once it is over — edited in place when that changes or the next one is revealed. Drawn
- * from the current view, so "the next leader" is said only while it is true.
+ * with the quest's outcome once it is over. Drawn from the current view, so "the next leader" is said only while it is
+ * true.
  */
 function proposalResult(p: Proposal, view: AvalonView, ctx: RenderContext): UiMessage {
   const t = pick(ctx.lang);
@@ -1169,9 +1161,8 @@ function questLog(view: AvalonView, ctx: RenderContext): string[] {
 }
 
 /**
- * The status section under the board: the last revealed proposal, edited in place (the owner's ask after the live
- * checks: a result per message was too many messages). The last quest was a section too until P3's live checks; the
- * board's quest log has every quest now. Public facts only, the same for every role (S4).
+ * The status section under the board: the last revealed proposal; the board's quest log has every quest. Public facts
+ * only, the same for every role (S4).
  */
 function sections(view: AvalonView, ctx: RenderContext): Section[] {
   const vote = view.proposals.filter((p) => p.approved !== null).at(-1);
@@ -1204,7 +1195,7 @@ function assassinationCall(after: AvalonView, ctx: RenderContext): UiMessage {
       ),
     );
   }
-  return {text: lines.join('\n'), peek: true, onCard: true};
+  return {text: lines.join('\n'), onCard: true};
 }
 
 function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): UiMessage[] {
@@ -1230,11 +1221,10 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
       ),
       protect: true,
       silent: true,
-      peek: true,
       onCard: true,
     });
   }
-  // Votes and quests are not announced: their results are the sections, edited in place.
+  // Votes and quests are not announced: the card says their results, and an AI seat's board and section.
   if (before.stage !== 'assassin' && after.stage === 'assassin') {
     out.push(assassinationCall(after, ctx));
   }
@@ -1257,7 +1247,7 @@ function announce(before: AvalonView, after: AvalonView, ctx: RenderContext): Ui
       );
     }
     lines.push(endText(after.reason, ctx.lang));
-    out.push({text: lines.join('\n')});
+    out.push({text: lines.join('\n'), onCard: true});
   }
   return out;
 }
@@ -1652,6 +1642,41 @@ function record(r: PlayerRecord, lang: Lang, detail: boolean): string[] {
   return lines;
 }
 
+/** The end: the quests beside who won, then both sides, with the Assassin's shot (or what else decided it) between them. */
+function result(view: AvalonView, ctx: RenderContext): GameResult {
+  const t = pick(ctx.lang);
+  const roles = view.roles ?? [];
+  const side = (team: Team): string =>
+    ROLES.filter((role) => TEAM_OF[role] === team && roles.includes(role))
+      .map((role) => {
+        const seats = roles.flatMap((r, i) => (r === role ? [cardSeat(i + 1, ctx)] : []));
+        return `${shortRoleName(role, ctx.lang)} ${seats.join(sep(ctx.lang))}`;
+      })
+      .join(t('・', ' · '));
+  const a = view.assassination;
+  const how = a
+    ? a.hit
+      ? t(
+          `🗡️ 刺殺 ${cardSeat(a.target, ctx)}，就是梅林`,
+          `🗡️ Named ${cardSeat(a.target, ctx)}: Merlin`,
+        )
+      : t(`🗡️ 刺殺 ${cardSeat(a.target, ctx)}，沒中`, `🗡️ Named ${cardSeat(a.target, ctx)}: a miss`)
+    : view.reason === 'assassin_timeout'
+      ? t('🗡️ 刺客沒有出手', '🗡️ The Assassin named nobody')
+      : view.reason === 'five_rejections'
+        ? t('同一輪 5 次提案都被否決', 'Five teams rejected in one round')
+        : undefined;
+  const quests = view.quests.map((q) => (q.success ? '✅' : '❌')).join(' ');
+  const played = quests === '' ? '' : t(`｜任務 ${quests}`, ` | Quests ${quests}`);
+  return {
+    title:
+      (view.winner === 'good'
+        ? t('🏆 正義贏了！', '🏆 Good wins!')
+        : t('😈 邪惡贏了！', '😈 Evil wins!')) + played,
+    table: [`😈 ${side('evil')}`, ...(how === undefined ? [] : [how]), side('good')],
+  };
+}
+
 /** The post-game review (復盤), from the omniscient view: the roles, the quests, the Assassin — then the vote track. */
 function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
   const t = pick(ctx.lang);
@@ -1712,14 +1737,6 @@ function summary(view: AvalonView, ctx: RenderContext): UiMessage[] {
   const best = highlights(view, ctx);
   if (best.length > 0) lines.push('', t('✨ 本局亮點', '✨ Highlights'), ...best);
   lines.push('', t('誰出了失敗，永遠不會公開。', 'Who played the Fail cards is never revealed.'));
-  // The vote track is no longer sent at the end (the friends' game: one message too many); it is a button away, on
-  // this very message (Q28: the button instead of /history).
-  lines.push(
-    t(
-      '📜 每一次提案誰贊成、誰反對：按下面的「📜 本局紀錄」',
-      '📜 Who voted how on every team: "📜 Game record" below',
-    ),
-  );
   return [{text: lines.join('\n'), silent: true}];
 }
 
@@ -1773,11 +1790,11 @@ export const avalonUi: GameUi<AvalonView, AvalonAction, AvalonSettings> = {
   board,
   card,
   prompt,
-  retired,
   sections,
   announce,
   roleCard,
   peek,
+  result,
   summary,
   history,
   lobby: lobbyLines,

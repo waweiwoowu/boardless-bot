@@ -13,8 +13,8 @@ src/rules.ts      the decider: state, events, decide/evolve, phase, prompts, out
                   autoplay (fake players), secret, scrub (D10), stats; rulesVersion
 src/view.ts       what a viewer may know: AvalonView and LadyView, and view() (an AI seat's input too)
 src/copy.ts       role and team names, settings words, refusals, /rules, the eyes-closed script
-src/ui.ts         the screens: the card (what people play on), role card, 👁, announcements, review, record; the board
-                  (with the quest log), the vote section and the prompts, for AI seats' requests only since 20261225's U4
+src/ui.ts         the screens: the card, 👁, the result, the review, the record, announcements; for AI seats' requests only,
+                  the role card, the board (with the quest log), the vote section and the prompts
 src/index.ts      the GameDef: the rules, the screens, assets/ and the role art
 assets/           the placeholders: manifest.json, roles/<role>.png, CREDITS.md
 ```
@@ -41,7 +41,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `QuestResolved` keeps the number of Fails, the state drops the cards, and `scrub` erases every value from the stored
   log in the same commit; a game **ended early** mid-quest has the cards already played erased in the commit that ends
   it (`scrubEnded`, R26), and at boot for games an older build ended. No view holds a card, not the member's own nor
-  the omniscient one, and nothing the member sees afterwards (the retired prompt, the toast) says which card it was.
+  the omniscient one, and nothing the member sees afterwards (the card, the toast) says which card it was.
   Check: `properties.test.ts`, no stored event, state or view holds a quest card once its quest resolved;
   `rules.test.ts`, the log. Why: a card tied to a seat would say who is evil.
 - **A card is final on the tap** (`card_played`). Check: `rules.test.ts`, quests. Why: only an evil player could ever
@@ -59,13 +59,13 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   Check: `ui.test.ts`, role cards and the 👁 popup, the same text for every role.
 - **The vote section and the board's quest log look the same for every role (S4):** the section is the last revealed
   proposal, titled 📊 上次投票結果, ending with how its quest went once that is over; the quest log lists every quest's
-  Fail count, its leader and team, a card the deadline played, and the Lady's use after it. Results are not announced
-  as new messages. Check: `ui.test.ts`, the vote section and the quest log, the same for every role.
-- **Every prompt is deleted when its phase ends** (`retired` → null), and a member's quest prompt, once the card is
-  in, stays without buttons until then, the same for every member whichever card. Check: `ui.test.ts`, the same quest
-  prompt before and after the card. Why: the section shows the outcome.
-- **A voter's prompt shows their own vote until the reveal,** as the review left it (14). Check: `ui.test.ts`, the
-  voter's own vote until the reveal, then the prompt deleted.
+  Fail count, its leader and team, a card the deadline played, and the Lady's use after it. Results are not announced.
+  Check: `ui.test.ts`, the vote section and the quest log, the same for every role.
+- **Once a member's quest card is in, their question stays without buttons until the quest is over,** the same for every
+  member whichever card. Check: `card.test.ts`, at a quest; `ui.test.ts`, the same quest prompt before and after the
+  card.
+- **A voter's card shows their own vote until the reveal,** as the review left it (14). Check: `card.test.ts`, at the
+  vote; `ui.test.ts`, the voter's own vote until the reveal.
 - **The leader's draft and the Assassin's pick are theirs alone until confirmed, and votes are secret until the last is
   in;** the omniscient view exists only once the game is over (S2), and then every view shows every role. Check:
   `properties.test.ts`, secrecy; `rules.test.ts`, the vote.
@@ -104,15 +104,16 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **The 🗡️ confirm shows once a target is picked, and `decide` still refuses `assassinate` without one**
   (`no_target`): the UI never decides legality (the root's rules in `decide`). Check: `rules.test.ts`, the
   assassination.
-- **The end's `summary` is the review alone,** ending with the hint to its 📜 本局紀錄 (the runtime's button on that
-  message, Q28); no vote track is sent. Check: `ui.test.ts`, the record.
+- **The end is the result, the review, the record, a page each** (20261225's 03 §7): `result` says who won, the quests,
+  the Assassin's shot and who was what; `summary` tells the game; the vote track is the record's alone (Q28). Check:
+  `card.test.ts`, the result, once it is over; `ui.test.ts`, the record.
 
 ### The Lady, the Assassin and a seat that leaves
 
 - **What the Lady showed is in the holder's view only, until the game is over:** in their 👁 popup, to which their card
-  points through the next round's first proposal (an AI seat's news does it: `peek: true`, `onCard`). Who holds her, who has held her and who examined
-  whom are public; the holder's pick is theirs alone until confirmed. Check: `ui.test.ts`, the Lady: what she saw in
-  the 👁 popup only, never in a message; `card.test.ts`, the Lady.
+  points through the next round's first proposal (an AI seat's news does it, `onCard`). Who holds her, who has held her
+  and who examined whom are public; the holder's pick is theirs alone until confirmed. Check: `ui.test.ts`, the Lady:
+  what she saw in the 👁 popup only, never in a message; `card.test.ts`, the Lady.
 - **The Lady's result is never in an event:** `LadyExamined` names the two seats, and the view derives the loyalty
   from the roles. Check: `rules.test.ts`, the Lady shows the holder alone what she saw (no event says good or evil).
 - **A game from before the Lady has no `lady` field in its state,** and plays as a table without her. Check:
@@ -181,10 +182,10 @@ vitest run test/rules.test.ts`. Each `describe` names what it checks:
   log, the announcements, the record, the Lady, the defaults told, statistics in words, and the copy (popups within
   200 characters, English with no Chinese left in it).
 - `test/card.test.ts`: the card at each question, in both languages, and at every step of random games — every option
-  once, the same whatever the role, the same table for every seat, a first line that fits.
+  once, the same whatever the role, the same table for every seat, a first line that fits — and the result.
 
-The bot plays Avalon through the whole core in `apps/bot/test/avalon.test.ts`, random games of it on the card in
-`avalon-card.test.ts`, and without its card in `board.test.ts`, which keeps the board's rules checked until U6.
+The bot plays Avalon through the whole core in `apps/bot/test/avalon.test.ts`, and random games of it on the
+card in `avalon-card.test.ts`.
 
 ## Read more
 

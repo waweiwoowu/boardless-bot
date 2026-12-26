@@ -5,7 +5,7 @@ import type {TableServiceOptions} from '../tables/service.js';
 import type {TableParts} from '../tables/shared.js';
 import type {CallbackData} from '../transport/callback.js';
 
-/** 👍 / 👎 on the post-game card (07 §5.5): 誰是臥底's last pair, rated by those who played it. */
+/** 👍 / 👎 on a result, and on the lobby card after it (07 §5.5): 誰是臥底's last pair, rated by those who played it. */
 export class Ratings {
   constructor(private readonly rt: TableParts) {}
 
@@ -14,7 +14,7 @@ export class Ratings {
   }
 
   /**
-   * 👍 / 👎 on the post-game card (07 §5.5): the pair of the table's last game, rated by someone who played it —
+   * 👍 / 👎 after a game (07 §5.5): the pair of the table's last game, rated by someone who played it —
    * answered by state (the game's id rides in the step); the same button again takes the rating back. Their card shows
    * ✓ on it; the pair is retired once the table's 👎 outweigh its 👍 (`WordPairs.rate`).
    */

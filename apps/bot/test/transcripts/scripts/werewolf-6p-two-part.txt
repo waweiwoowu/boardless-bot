@@ -14,7 +14,7 @@
 /dev fake 5
 :edits off
 :tap 開始
-:tap 看好了
+:tap 準備好了
 # The first part: the fakes picked and confirmed at once (the fake wolf 6 picked 3 and waits for the owner).
 :tap 身分
 :tap 3 小美

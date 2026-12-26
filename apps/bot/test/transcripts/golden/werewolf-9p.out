@@ -162,19 +162,14 @@ boardless[1 小明]> :edits off
 edits one line each
 boardless[1 小明]> :tap 開始
   · [game] 1000 g1 started: werewolf, 9 players
-[1 小明] ✏️ #1: 🎲 遊戲開始！先看你的身分卡。
-[1 小明] unpinned #1
-[1 小明] 📨 #3 🔕 🔒
-  │ 🎭 你的身分：按下面的「👁 看身分」
-  │ （會跳出一個小視窗，按確定就關掉，畫面上不會留下）
+[1 小明] 🗑 #1
+[1 小明] 📨 #3 🔕
+  │ 🎲 開始了！先看你的身分
+  │ 按 👁 看，按 OK 就收起來。
   │ 
-  │ 本局角色：預言家、女巫、獵人、平民×3｜狼人×3
-  │ 勝利條件：屠邊（狼人殺光神職或殺光平民就贏）
-  │ 只有你能看；/role 可以再傳一次這張卡。
-  │ 
-  │ 看好了就按「▶️ 看好了，繼續」；20 秒後也會自動繼續。
-  │ [1 👁 看身分] [2 🖼 角色圖]
-  │ [3 ▶️ 看好了，繼續]
+  │ 預言家、女巫、獵人、平民×3｜狼人×3
+  │ [1 👁 看身分] [2 🖼 看圖]
+  │ [3 ▶️ 準備好了]
   · [game] 1000 g1 seat:1 -> NightMove
   · [game] 1000 g1 seat:2 -> NightMove
   · [game] 1000 g1 seat:3 -> NightMove
@@ -187,21 +182,8 @@ boardless[1 小明]> :tap 開始
   · [game] 1000 g1 seat:6 -> NightMove
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:8 -> NightMove
-boardless[1 小明]> :tap 看好了
-[1 小明] ✏️ #3: 🎭 你的身分：按下面的「👁 看身分」
-[1 小明] 📨 #4
-  │ 🌙 第 1 夜
-  │ 
-  │ 🐺 狼人還在選…
-  │ 
-  │ 👉 每人都選一個，再按 ✅（看 👁）
-  │ [1 1 Kiki] [2 2 Momo]
-  │ [3 3 Lulu] [4 4 Pixel]
-  │ [5 5 Nova] [6 6 大雄]
-  │ [7 7 小美] [8 8 阿福]
-  │ [9 9 你]
-  │ [10 🙅 不選] [11 ✅ 確定]
-  │ [12 👁 身分] [13 📜 紀錄] [14 ⋯]
+boardless[1 小明]> :tap 準備好了
+[1 小明] ✏️ #3: 🌙 第 1 夜
 boardless[1 小明]> :tap 身分
   💬 popup: 你是狼人（狼人陣營）｜狼隊友：3、4 號｜今晚：3→5 號、4→5 號、9→未選｜點座號＝刀人（🙅＝空刀），再按 ✅；狼人都確定才算數，最後確定的不能平票
 boardless[1 小明]> :views
@@ -361,7 +343,7 @@ boardless[1 小明]> :views
 boardless[1 小明]> :tap Nova
   · [game] 1000 g1 seat:9 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #4: 🌙 第 1 夜
+[1 小明] ✏️ #3: 🌙 第 1 夜
   · [game] 1000 g1 seat:3 -> NightMove
   · [game] 1000 g1 seat:4 -> NightMove
 boardless[1 小明]> :tap 身分
@@ -369,21 +351,21 @@ boardless[1 小明]> :tap 身分
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:9 -> NightMove
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #4: 🌙 第 1 夜
+[1 小明] ✏️ #3: 🌙 第 1 夜
   · [game] 1000 g1 seat:5 -> NightMove
   · [game] 1000 g1 seat:5 -> NightMove
   · [game] 1000 g1 seat:5 -> NightMove
   · [game] 1000 g1 seat:5 -> NightMove
 boardless[1 小明]> :wait 60
   · [game] 1000 g1 system -> DawnBroke, StepBegan
-[1 小明] ✏️ #4: 💀 5 Nova 說遺言｜第 1 天
+[1 小明] ✏️ #3: 💀 5 Nova 說遺言｜第 1 天
   · [game] 1000 g1 seat:5 -> StepPassed, SpeechesBegan
   · [game] 1000 g1 seat:6 -> SpeechEnded
   · [game] 1000 g1 seat:7 -> SpeechEnded
   · [game] 1000 g1 seat:8 -> SpeechEnded
 (60 s later)
-[1 小明] 🗑 #4
-[1 小明] 📨 #5
+[1 小明] 🗑 #3
+[1 小明] 📨 #4
   │ 🗣️ 輪到你發言｜第 1 天
   │ 
   │ 活著 8/9　💀 5
@@ -396,7 +378,7 @@ boardless[1 小明]> # others vote between them.
 boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:9 -> SpeechEnded
   💬 toast: ✅ 發言結束
-[1 小明] ✏️ #5: 🗣️ 1 Kiki 發言中｜第 1 天
+[1 小明] ✏️ #4: 🗣️ 1 Kiki 發言中｜第 1 天
   · [game] 1000 g1 seat:1 -> SpeechEnded
   · [game] 1000 g1 seat:2 -> SpeechEnded
   · [game] 1000 g1 seat:3 -> SpeechEnded
@@ -415,8 +397,8 @@ boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:6 -> VoteConfirmed
   · [game] 1000 g1 seat:7 -> VoteConfirmed
   · [game] 1000 g1 seat:8 -> VoteConfirmed
-[1 小明] 🗑 #5
-[1 小明] 📨 #6
+[1 小明] 🗑 #4
+[1 小明] 📨 #5
   │ 🗳️ 投票：放逐誰？｜第 1 天
   │ 
   │ 活著 8/9　💀 5
@@ -429,15 +411,15 @@ boardless[1 小明]> :tap 說完了
   │ [7 8 阿福] [8 9 你]
   │ [9 🙅 棄票] [10 ✅ 確定]
   │ [11 👁 身分] [12 📜 紀錄] [13 ⋯]
-[1 小明] ✏️ #6: 🗳️ 投票：放逐誰？｜第 1 天
+[1 小明] ✏️ #5: 🗳️ 投票：放逐誰？｜第 1 天
 boardless[1 小明]> :tap 大雄
   · [game] 1000 g1 seat:9 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #6: 🗳️ 投票：放逐誰？｜第 1 天
+[1 小明] ✏️ #5: 🗳️ 投票：放逐誰？｜第 1 天
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:9 -> VoteConfirmed, VotesRevealed, SpeechesBegan
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #6: ⚖️ 2 Momo 發言中｜第 1 天
+[1 小明] ✏️ #5: ⚖️ 2 Momo 發言中｜第 1 天
   · [game] 1000 g1 seat:2 -> SpeechEnded
   · [game] 1000 g1 seat:6 -> SpeechEnded, VoteBegan
   · [game] 1000 g1 seat:1 -> VoteCast
@@ -450,8 +432,8 @@ boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:4 -> VoteConfirmed
   · [game] 1000 g1 seat:7 -> VoteConfirmed
   · [game] 1000 g1 seat:8 -> VoteConfirmed
-[1 小明] 🗑 #6
-[1 小明] 📨 #7
+[1 小明] 🗑 #5
+[1 小明] 📨 #6
   │ ⚖️ PK 投票：放逐誰？｜第 1 天
   │ 
   │ 活著 8/9　💀 5
@@ -465,15 +447,15 @@ boardless[1 小明]> :tap ✅ 確定
   │ [1 2 Momo] [2 6 大雄]
   │ [3 🙅 棄票] [4 ✅ 確定]
   │ [5 👁 身分] [6 📜 紀錄] [7 ⋯]
-[1 小明] ✏️ #7: ⚖️ PK 投票：放逐誰？｜第 1 天
+[1 小明] ✏️ #6: ⚖️ PK 投票：放逐誰？｜第 1 天
 boardless[1 小明]> :tap Momo
   · [game] 1000 g1 seat:9 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #7: ⚖️ PK 投票：放逐誰？｜第 1 天
+[1 小明] ✏️ #6: ⚖️ PK 投票：放逐誰？｜第 1 天
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:9 -> VoteConfirmed, VotesRevealed, Exiled, StepBegan
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #7: 💀 2 Momo 說遺言｜第 1 天
+[1 小明] ✏️ #6: 💀 2 Momo 說遺言｜第 1 天
   · [game] 1000 g1 seat:2 -> StepPassed, NightFell
   · [game] 1000 g1 seat:1 -> NightMove
   · [game] 1000 g1 seat:3 -> NightMove
@@ -485,8 +467,8 @@ boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:6 -> NightMove
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:8 -> NightMove
-[1 小明] 🗑 #7
-[1 小明] 📨 #8
+[1 小明] 🗑 #6
+[1 小明] 📨 #7
   │ 🌙 第 2 夜
   │ 
   │ 活著 7/9　💀 2、5
@@ -508,16 +490,16 @@ boardless[1 小明]> :tap 身分
 boardless[1 小明]> :tap Kiki
   · [game] 1000 g1 seat:9 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #8: 🌙 第 2 夜
+[1 小明] ✏️ #7: 🌙 第 2 夜
   · [game] 1000 g1 seat:3 -> NightMove
   · [game] 1000 g1 seat:4 -> NightMove
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:9 -> NightMove
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #8: 🌙 第 2 夜
+[1 小明] ✏️ #7: 🌙 第 2 夜
 boardless[1 小明]> :wait 60
   · [game] 1000 g1 system -> DawnBroke, StepBegan
-[1 小明] ✏️ #8: 💀 1 Kiki 出局了｜第 2 天
+[1 小明] ✏️ #7: 💀 1 Kiki 出局了｜第 2 天
   · [game] 1000 g1 seat:1 -> StepPassed, SpeechesBegan
   · [game] 1000 g1 seat:3 -> SpeechEnded
   · [game] 1000 g1 seat:4 -> SpeechEnded
@@ -525,8 +507,8 @@ boardless[1 小明]> :wait 60
   · [game] 1000 g1 seat:7 -> SpeechEnded
   · [game] 1000 g1 seat:8 -> SpeechEnded
 (60 s later)
-[1 小明] 🗑 #8
-[1 小明] 📨 #9
+[1 小明] 🗑 #7
+[1 小明] 📨 #8
   │ 🗣️ 輪到你發言｜第 2 天
   │ 
   │ 活著 6/9　💀 1、2、5
@@ -537,8 +519,8 @@ boardless[1 小明]> :wait 60
 boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:9 -> SpeechEnded, VoteBegan
   💬 toast: ✅ 發言結束
-[1 小明] 🗑 #9
-[1 小明] 📨 #10
+[1 小明] 🗑 #8
+[1 小明] 📨 #9
   │ 🗳️ 投票：放逐誰？｜第 2 天
   │ 
   │ 活著 6/9　💀 1、2、5
@@ -560,15 +542,15 @@ boardless[1 小明]> :tap 說完了
   · [game] 1000 g1 seat:6 -> VoteConfirmed
   · [game] 1000 g1 seat:7 -> VoteConfirmed
   · [game] 1000 g1 seat:8 -> VoteConfirmed
-[1 小明] ✏️ #10: 🗳️ 投票：放逐誰？｜第 2 天
+[1 小明] ✏️ #9: 🗳️ 投票：放逐誰？｜第 2 天
 boardless[1 小明]> :tap 阿福
   · [game] 1000 g1 seat:9 -> VoteCast
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #10: 🗳️ 投票：放逐誰？｜第 2 天
+[1 小明] ✏️ #9: 🗳️ 投票：放逐誰？｜第 2 天
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:9 -> VoteConfirmed, VotesRevealed, Exiled, StepBegan
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #10: 💀 8 阿福 說遺言｜第 2 天
+[1 小明] ✏️ #9: 💀 8 阿福 說遺言｜第 2 天
   · [game] 1000 g1 seat:8 -> StepPassed, NightFell
   · [game] 1000 g1 seat:3 -> NightMove
   · [game] 1000 g1 seat:4 -> NightMove
@@ -576,8 +558,8 @@ boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:7 -> NightMove
   · [game] 1000 g1 seat:6 -> NightMove
   · [game] 1000 g1 seat:7 -> NightMove
-[1 小明] 🗑 #10
-[1 小明] 📨 #11
+[1 小明] 🗑 #9
+[1 小明] 📨 #10
   │ 🌙 第 3 夜
   │ 
   │ 活著 5/9　💀 1、2、5、8
@@ -600,7 +582,7 @@ edits printed in full
 boardless[1 小明]> :tap 大雄
   · [game] 1000 g1 seat:9 -> NightMove
   💬 toast: ✅ 已選（再按「✅ 確定」）
-[1 小明] ✏️ #11
+[1 小明] ✏️ #10
   │ 🌙 第 3 夜
   │ 
   │ 活著 5/9　💀 1、2、5、8
@@ -625,7 +607,7 @@ boardless[1 小明]> :tap 身分
 boardless[1 小明]> :tap ✅ 確定
   · [game] 1000 g1 seat:9 -> NightMove
   💬 toast: ✅ 已確定
-[1 小明] ✏️ #11
+[1 小明] ✏️ #10
   │ 🌙 第 3 夜
   │ 
   │ 活著 5/9　💀 1、2、5、8
@@ -643,19 +625,23 @@ boardless[1 小明]> :tap ✅ 確定
   │ [8 👁 身分] [9 📜 紀錄] [10 ⋯]
 boardless[1 小明]> :wait 30
   · [game] 1000 g1 system -> DawnBroke, GameOver
-[1 小明] 🗑 #11
   · [game] 1000 g1 over: villagers_dead
 (30 s later)
-[1 小明] 📨 #12
-  │ 🐺 狼人陣營獲勝！平民全數出局。
+[1 小明] 🗑 #10
+[1 小明] 📨 #11
+  │ 🐺 狼人贏了！｜第 3 天
   │ 
-  │ 按「▶️ 看復盤」看每個人的身分和經過。
-  │ [1 ▶️ 看復盤]
-boardless[1 小明]> # The result alone first (the outro): ▶️ 看復盤 brings the review, then its own ▶️ the post-game card.
-boardless[1 小明]> :tap 看復盤
-[1 小明] ✏️ #12
-  │ 🐺 狼人陣營獲勝！平民全數出局。
-[1 小明] 📨 #13 🔕
+  │ 平民全數出局
+  │ 
+  │ 🐺 狼人 3 Lulu、4 Pixel、9 你
+  │ 預言家 1 Kiki・女巫 5 Nova・獵人 7 小美
+  │ 平民 2 Momo、6 大雄、8 阿福
+  │ [1 ▶️ 再來一局] [2 🎮 換遊戲]
+  │ [3 📜 復盤] [4 ⚙️ 設定]
+  │ [5 ⋯ 更多] [6 🧪 開發工具]
+boardless[1 小明]> # The card turns into the result, and 📜 復盤 is a page of it.
+boardless[1 小明]> :tap 復盤
+[1 小明] ✏️ #11
   │ 📜 復盤｜狼人殺 1000
   │ 🐺 狼人陣營獲勝！平民全數出局。
   │ 
@@ -673,47 +659,16 @@ boardless[1 小明]> :tap 看復盤
   │ 🔮 預言家 1 號 🎲 Kiki：查驗 2 次，查到 1 隻狼
   │ 🎯 最會投票：6 號 🎲 大雄（2 票裡 2 票投給狼人）
   │ 🐺 活到最後的狼：3 號 🎲 Lulu、4 號 🎲 Pixel、9 號 小明
+  │ [1 📜 本局紀錄] [2 ⬅️ 返回]
+boardless[1 小明]> :tap 返回
+[1 小明] ✏️ #11
+  │ 🐺 狼人贏了！｜第 3 天
   │ 
-  │ 📜 每一天誰投給誰、每一夜誰出局：按下面的「📜 本局紀錄」
+  │ 平民全數出局
   │ 
-  │ 聊完了，按「▶️ 繼續」回到牌桌。
-  │ [1 📜 本局紀錄]
-  │ [2 ▶️ 繼續]
-boardless[1 小明]> :tap 繼續
-[1 小明] ✏️ #13
-  │ 📜 復盤｜狼人殺 1000
-  │ 🐺 狼人陣營獲勝！平民全數出局。
-  │ 
-  │ 好人陣營：1 號 🎲 Kiki（預言家）、2 號 🎲 Momo（平民）、5 號 🎲 Nova（女巫）、6 號 🎲 大雄（平民）、7 號 🎲 小美（獵人）、8 號 🎲 阿福（平民）
-  │ 狼人陣營：3 號 🎲 Lulu（狼人）、4 號 🎲 Pixel（狼人）、9 號 小明（狼人）
-  │ 
-  │ 🌙 第 1 夜：狼刀 5｜驗 2 = 好人
-  │ ☀️ 第 1 天：2、6 號平票 → PK
-  │ ☀️ 第 1 天 PK：2 號 🎲 Momo 被放逐（6 票）
-  │ 🌙 第 2 夜：狼刀 1｜驗 9 = 狼
-  │ ☀️ 第 2 天：8 號 🎲 阿福 被放逐（2 票）
-  │ 🌙 第 3 夜：狼刀 6
-  │ 
-  │ ✨ 本局亮點
-  │ 🔮 預言家 1 號 🎲 Kiki：查驗 2 次，查到 1 隻狼
-  │ 🎯 最會投票：6 號 🎲 大雄（2 票裡 2 票投給狼人）
-  │ 🐺 活到最後的狼：3 號 🎲 Lulu、4 號 🎲 Pixel、9 號 小明
-  │ 
-  │ 📜 每一天誰投給誰、每一夜誰出局：按下面的「📜 本局紀錄」
-  │ [1 📜 本局紀錄]
-[1 小明] 📨 #14 🔕
-  │ 🐺 狼人殺｜桌號 1000
-  │ 面對面・9 人（6–12）
-  │ 
-  │ 1 🎲 Kiki　2 🎲 Momo　3 🎲 Lulu
-  │ 4 🎲 Pixel　5 🎲 Nova　6 🎲 大雄
-  │ 7 🎲 小美　8 🎲 阿福　9 你 🏠
-  │ 
-  │ 預言家、女巫、獵人、平民×3｜狼人×3
-  │ 不同於預設：警長 不選、狼人自爆 不行、夜晚兩段 關
-  │ 上一局：🏆 3 號 🎲 Lulu、4 號 🎲 Pixel、9 號 小明
-  │ [1 🔁 再來一局] [2 📜 本局紀錄]
-  │ [3 🎮 換遊戲] [4 ⚙️ 設定]
-  │ [5 📤 邀請 ↗] [6 ⋯ 更多]
-  │ [7 🔀 座位]
-  │ [8 🧪 開發工具]
+  │ 🐺 狼人 3 Lulu、4 Pixel、9 你
+  │ 預言家 1 Kiki・女巫 5 Nova・獵人 7 小美
+  │ 平民 2 Momo、6 大雄、8 阿福
+  │ [1 ▶️ 再來一局] [2 🎮 換遊戲]
+  │ [3 📜 復盤] [4 ⚙️ 設定]
+  │ [5 ⋯ 更多] [6 🧪 開發工具]

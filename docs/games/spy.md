@@ -27,10 +27,10 @@ side — the 白板 is on it — wins if one of them is still in when only three
 2. **Seats matter** — each round's descriptions go clockwise — so in person the host taps 🔀 座位 and taps everyone in
    clockwise order (online, seats are shuffled at the start).
 3. **Settings (⚙️, the host):** see below. ▶️ starts once 4–12 people are seated and the settings work.
-4. **The deal.** The bot draws a word pair (below: *The words*) and every chat gets the same card, **🔤 你的詞：按下面的
-   「👁 看身分」** — your word is in the **popup** that closes on OK, never in a message (a tapped spoiler stays open on
-   a phone). The 白板's popup says "⬜ 你是白板：你沒有詞"; a civilian's and a spy's look alike but for the word. The card
-   comes alone first: read it, then **▶️ 看好了，繼續** (or wait 20 seconds) and the game's own card follows (below).
+4. **The deal.** The bot draws a word pair (below: *The words*) and every chat gets the same card, which first asks you
+   to look: your word is behind **👁 看身分**, in a **popup** that closes on OK, never in a message (a tapped spoiler stays
+   open on a phone). The 白板's popup says "⬜ 你是白板：你沒有詞"; a civilian's and a spy's look alike but for the word. Then press
+   **▶️ 準備好了** (or wait 20 seconds) and the same message becomes the game (below).
 5. **Describing, in person:** clockwise from a random player, never the 白板 in round 1. The card says who speaks (🗣️)
    and who has spoken (✓). The speaker's reads **🗣️ 輪到你描述｜第 1 輪 2/6**: say one sentence out loud — about your
    word, without saying it — and tap **✅ 說完了**.
@@ -45,13 +45,13 @@ side — the 白板 is on it — wins if one of them is still in when only three
    until the end). The next round's card has it on top, with who voted for whom: "上一票：4 大雄 出局（平民）" and
    "4（1、2）　2（6）". **A tie** goes to one **PK**: the tied describe again (⚖️) and the others vote; a second tie — or no
    votes — and nobody is out this round.
-9. **The end:** the winner and **both words** ("🔤 平民的詞：牛奶｜臥底的詞：豆漿"), then each player's ▶️ 看復盤 (every
-   side, each round's exit, a highlight or two), ▶️ 繼續, and the post-game card — where **everyone who played rates
-   the pair 👍 好玩 or 👎 不好玩**.
+9. **The end:** the card turns into the **result**: who won, **both words** and who the 臥底 and the 白板 were, with ▶️ 再來一局
+   and 🎮 換遊戲 for the host, and **👍 好題 / 👎 不好題 for everyone who played**, to rate the pair. It stays until the next
+   game. **📜 復盤** opens the review on it (every side, each round's exit, a highlight or two), 📜 本局紀錄 behind that.
 
 ## The card
 
-From the first description to the last vote each player has **one message to look at, always the last one in the chat**.
+From the deal to the result each player has **one message to look at, always the last one in the chat**.
 A vote, online:
 
 ```
@@ -120,8 +120,7 @@ card.
 
 ## Anti-peek, around one table
 
-- **The role card and the game's card are the same** for a civilian, a spy and the 白板: only 👁 differs, and it
-  closes on OK. Role cards have `protect_content` (no forwarding).
+- **The card is the same** for a civilian, a spy and the 白板: only 👁 differs, and it closes on OK.
 - **No word in any message** until the end; online a description that says the speaker's own word is refused — never one
   that says the *other* word, which would tell the speaker their side. The refusal doesn't repeat what was typed.
 - **The vote's toast is the same for every pick**, and the card says who is still missing, never whom anyone picked. Your
@@ -129,8 +128,8 @@ card.
 
 ## Commands at a 誰是臥底 table
 
-`/role` (the role card again) · `/table` (the game's card again, at the bottom) · `/rules` · `/leave` · `/end` (the host).
-The record is **📜 紀錄** on the card, and 📜 本局紀錄 on the review and the post-game card.
+`/role` (👁 again, on the card's ⋯) · `/table` (the game's card again, at the bottom) · `/rules` · `/leave` · `/end` (the
+host). The record is **📜 紀錄** on the card, and after the game 📜 本局紀錄 behind 📜 復盤.
 
 ## The 白板's guess (a house rule)
 
@@ -176,10 +175,10 @@ the same kind with a difference you can describe (水餃／鍋貼, 眉毛／睫�
 word inside the other, no pair twice, no word in two pairs). The words are in Chinese only, for English phones too.
 
 **Which pair:** of the table's category and difficulty, one the table hasn't played in its last 30 games and no seated
-player has seen in their last 50 (at any table); when everything was seen, the pair dealt longest ago. **👍 / 👎** on
-the post-game card: once a pair's 👎 outnumber its 👍 by three, no table is dealt it again. To change the list, edit the
-JSON (a pair's identity is its two words: editing them makes a new pair, moving it to another category keeps its
-ratings) and restart: the boot syncs it ("words: 234 static pairs (2 new, …)").
+player has seen in their last 50 (at any table); when everything was seen, the pair dealt longest ago. **👍 / 👎** on the
+result, and on the lobby card that comes under it: once a pair's 👎 outnumber its 👍 by three, no table is dealt it again.
+To change the list, edit the JSON (a pair's identity is its two words: editing them makes a new pair, moving it to
+another category keeps its ratings) and restart: the boot syncs it ("words: 234 static pairs (2 new, …)").
 
 **The LLM's pairs** (6b, 2026-10-17): with `WORDGEN_LLM_*` set ([configuration](../configuration.md)), the bot asks the
 owner's two **local** servers — a primary and a fallback, never a hosted API — for more pairs, in the background: every

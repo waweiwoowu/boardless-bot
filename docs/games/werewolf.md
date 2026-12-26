@@ -27,10 +27,10 @@ the election, counts the votes and announces every result, so nobody sits out to
 2. **Seats matter.** Speeches go round the table, so in person the host taps 🔀 座位 and taps everyone in clockwise
    order, or 🎲 隨機 for a random order (online, seats are shuffled at the start).
 3. **Settings (⚙️, the host):** see below. ▶️ starts once 6–12 people are seated and the settings work.
-4. **The deal.** Every chat gets **the same role card** with **👁 看身分**: the role — and, for a wolf, the pack — shows
-   in a **popup** that closes on OK, so nothing stays on the screen for a neighbour to read. The card says every role
-   in the game ("本局角色：…"); `/role` sends it again. It comes alone at first: read it, then press
-   **▶️ 看好了，繼續** (or wait 20 seconds): the game's own card follows ([below](#the-card)), with the first night.
+4. **The deal.** The lobby card gives way to the game's own card, the same for everyone, which first asks you to look at
+   your role: **👁 看身分** shows it — and, for a wolf, the pack — in a **popup** that closes on OK, so nothing stays on the
+   screen for a neighbour to read. The card says every role in the game. Then press **▶️ 準備好了** (or wait 20 seconds):
+   the same message becomes the game ([below](#the-card)), with the first night.
 5. **The night (🌙), everyone at once.** In person, **every living player gets the same card** — a button per living seat,
    🙅 不選, **✅ 確定** and 👁 身分 — and what a tap does is your role's, said only in your 👁 popup. **Every pick takes two
    taps:** a seat (or 🙅), which you can still change, then **✅ 確定** (green once you have a pick), after which it is final
@@ -147,19 +147,19 @@ the election, counts the votes and announces every result, so nobody sits out to
     out, shows the card and stays — but votes no more (🃏 4 白痴 on every card), and hands on the badge if he had it.
 12. **Win checks** after every death, in the order the deaths happened (the wolves' kill, then the poison, then a
     shot): the game ends the moment a side has won — before any shot a last wolf exiled would have had.
-13. **The end:** the result alone with **▶️ 看復盤**; the review
-    (復盤) follows on the press — every role, every night's actions ("🌙 第 1 夜：狼刀 10｜女巫救
-    10｜驗 7 = 狼"), each day's election, exile, shots, badge, self-destruct and duel in order, and highlights (the
-    seer's finds, the sheriff elected, the sharpest voter, the wolves still standing) — with **▶️ 繼續**, then the
-    post-game card (🔁 再來一局, 🎮 換遊戲, 📜 本局紀錄). Nothing moves on by itself: each player goes on with their own
-    ▶️, so the table can talk the game over; 👁 on the role card still answers until the next game.
+13. **The end:** the card turns into the **result**: who won and when, why the wolves did, and who was what, with the
+    next game right under it — ▶️ 再來一局 and 🎮 換遊戲 for the host, 🚪 離開 for the others. Nothing moves on by itself: it stays
+    the last message for as long as the table talks it over. **📜 復盤** turns it into the review — every role, every
+    night's actions ("🌙 第 1 夜：狼刀 10｜女巫救 10｜驗 7 = 狼"), each day's election, exile, shots, badge, self-destruct and duel
+    in order, and highlights (the seer's finds, the sheriff elected, the sharpest voter, the wolves still standing) —
+    with 📜 本局紀錄 behind it and ⬅️ back. The next game's card comes below, and the result stays in the chat with its 📜 復盤.
 
 ## The card
 
-After the role card the whole game is **one message, always the last one in the chat**, as in
-[誰是臥底](spy.md#the-card) and 阿瓦隆: what is asked, who is still in, the day's last three pieces of news with the latest
-vote seat by seat, whom the game waits for ("等 2、4 號"; by night nobody is named), until when (⏰), and your buttons. While a
-question is open for you, nothing on it moves because of what somebody else does.
+The whole game is **one message, always the last one in the chat**, as in [誰是臥底](spy.md#the-card) and 阿瓦隆: what is
+asked, who is still in, the day's last three pieces of news with the latest vote seat by seat, whom the game waits for
+("等 2、4 號"; by night nobody is named), until when (⏰), and your buttons. While a question is open for you, nothing on it
+moves because of what somebody else does.
 
 - **It buzzes when it asks you something new.** Online, if you tapped or typed in the last 30 seconds, it changes in place
   without a buzz. In person **nightfall buzzes on every living player's phone**, and then no phone does until dawn, but for a
@@ -240,8 +240,8 @@ own badge, last words and any shot are over, never during them.
 
 ## Role pictures
 
-The role card has **🖼 角色圖** beside 👁: your role's picture, **blurred** (tap to see) and protected, deleted after
-**15 seconds** (once the game is over, 🖼 still answers and the picture stays, until the table's next game).
+The card has **🖼 角色圖** beside 👁 before the game begins, and behind ⋯ after that: your role's picture, **blurred** (tap
+to see) and protected, deleted after **15 seconds**.
 **Each role has a folder of pictures** (`art/werewolf/roles/<role>/`): every game, each player gets
 one of their role's, the same all game long; players who share a role (the wolves, the villagers) get different ones
 while there are enough. A role whose folder is empty shows its placeholder (a pale card: blue for good, red for the
@@ -252,7 +252,7 @@ wolves, in `packages/game-werewolf/assets/roles/`). Adding pictures: [role-art.m
 - **The card is the same whatever the role:** 💀, ⭐ the sheriff, who shot (and as what), a revealed idiot, the knight who
   duelled, a werewolf that self-destructed or lost a duel, the speaker, who still has to vote.
 - **No secret is ever in a message's text:** the role, the pack, the picks, the seer's result, the attacked player
-  are in the 👁 popup, which closes on OK. Role cards have `protect_content` (no forwarding).
+  are in the 👁 popup, which closes on OK.
 - **In person every night screen is the same:** the same card for every living player, with ✅ green by the seat's own pick
   only, the same toasts ("✅ 已選", "✅ 已確定") and the same changes at the same moments; a tap after ✅ gets the same
   popup whatever the role; the witch's turn comes in place, without a buzz. One thing differs in a night of one part:
@@ -275,12 +275,12 @@ wolves, in `packages/game-werewolf/assets/roles/`). Adding pictures: [role-art.m
 
 ## Commands at a Werewolf table
 
-`/role` (the role card again) · **📜 紀錄** on the card, 📜 本局紀錄 on the review and the post-game card (every vote,
-seat by seat, and who died each night; after the game, every role and every night's actions too — `/history` is
-retired) · `/table` (the card again, at the bottom) · `/rules` · `/leave`; and the
-two typed moves, **/boom** (a werewolf's self-destruct) and **/duel <seat>** (the knight's duel) — also behind
-**⚡ 發動技能** on your card by day. Every other move is a button: typed text is no move (the owner's live check) — online it
-is table talk. 🏁 behind the host's ⋯ ends a game early (it asks on the card itself: 🏁 確定結束 or 取消).
+`/role` (👁 and 🖼 again, on the card's ⋯) · **📜 紀錄** on the card, and after the game 📜 本局紀錄 behind 📜 復盤 (every vote, seat
+by seat, and who died each night; after the game, every role and every night's actions too) · `/table` (the card again,
+at the bottom) · `/rules` · `/leave`; and the two typed moves, **/boom** (a werewolf's self-destruct) and **/duel
+<seat>** (the knight's duel) — also behind **⚡ 發動技能** on your card by day. Every other move is a button: typed text is
+no move (the owner's live check) — online it is table talk. 🏁 behind the host's ⋯ ends a game early (it asks on the card
+itself: 🏁 確定結束 or 取消).
 
 ## Deadlines, 🔔 and ⏭️
 
