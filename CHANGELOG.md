@@ -64,6 +64,9 @@ easier chat ([the plan](.tasks/analysis/20261225_chat-ux/05_implementation-plan.
   as a phone lets it be, however short its text.
 - **The host's phone buzzes once while friends join** (`feat/short-lobby`): when enough are there to start, not at every
   join. Text the bot has no use for brings the table back, instead of an answer that says to use the buttons.
+- **A Claude Code session may start staging** (`chore/guard-staging`), so that the owner finds a pull request running on
+  the test bot. The git guard lets `staging-up.bat` and `docker-compose.staging.yml` pass; prod, and staging's database,
+  stay the owner's ([docs/development.md](docs/development.md#the-git-guard)).
 
 ## [0.2.0] - 2026-12-25
 

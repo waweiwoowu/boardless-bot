@@ -73,6 +73,9 @@ docker compose -f docker-compose.staging.yml logs -f
 docker compose -f docker-compose.staging.yml down       # stop both; add -v to delete the staging database
 ```
 
+A Claude Code session on this PC may run these too, to try a pull request or what is merged, but not `down -v`. It
+looks first whether somebody plays there: `tables` in `http://127.0.0.1:18091/health`.
+
 What it does:
 
 1. Checks `.env.staging` exists, and **refuses while the dev bot runs** (something answers on `127.0.0.1:8090`): the

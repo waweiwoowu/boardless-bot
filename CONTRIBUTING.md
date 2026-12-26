@@ -37,8 +37,9 @@ is how a change gets in, how to set up, and what holds when someone else joins; 
    While CI is switched off ([docs/status.md](docs/status.md#gates)), the owner runs `land check` on your branch too. A
    Claude Code session never merges: it pushes its branch and opens the pull request, and the person it works for merges
    it ([`AGENTS.md`, the standing grant](AGENTS.md#git-workflow)).
-7. **Only the owner deploys** prod and staging, between game sessions, and cuts releases
-   ([docs/releasing.md](docs/releasing.md)).
+7. **Only the owner deploys** prod, between game sessions, and cuts releases
+   ([docs/releasing.md](docs/releasing.md)). Staging is on the owner's PC: their Claude Code sessions may start it too,
+   while no table is open there.
 
 On GitHub Free nothing enforces steps 5–7 in a private repository: they hold by agreement (Q77). `CODEOWNERS` asks
 for the right reviewer; it can't require one.

@@ -369,13 +369,14 @@ export function judge(command, opts = {}) {
     git: opts.git ?? gitAsker(),
     platform: opts.platform ?? process.platform,
   };
-  const state = {dir: opts.cwd ?? process.cwd(), stack: [], unsure: new Set()};
+  const state = {dir: opts.cwd ?? process.cwd(), stack: [], unsure: new Set(), composeEnv: false};
   const reason = judgeText(command, ctx.shell, ctx, state, 0);
   return reason ? {block: true, reason: `${reason}. ${BLOCK_TAIL}`} : {block: false};
 }
 
 function judgeText(command, shell, ctx, state, depth) {
   if (depth > 4) return 'a command nested more than four shells deep';
+  if (COMPOSE_ENV.test(command)) state.composeEnv = true;
   for (const words of splitCommand(command, shell)) {
     const reason = judgeWords(words, ctx, state, depth);
     if (reason) return reason;
@@ -395,7 +396,8 @@ const WRAPPERS = new Set([
   'noglob',
   'builtin',
 ]);
-const LAUNCHER = /(?:^|[\\/]|deploy)(?:docker|staging)-up(?:\.bat)?$/i;
+// Prod's launcher. staging-up.bat passes: it starts the test bot, as a compose project of its own.
+const LAUNCHER = /(?:^|[\\/]|deploy)docker-up(?:\.bat)?$/i;
 
 function judgeWords(all, ctx, state, depth) {
   let words = all.map((w) => w.text);
@@ -413,7 +415,7 @@ function judgeWords(all, ctx, state, depth) {
   const prog = programName(first);
   const sub = (text, shell) => judgeText(text, shell, ctx, state, depth + 1);
 
-  if (LAUNCHER.test(first)) return `${first} deploys (scripts\\deploy\\): deploying is the owner's`;
+  if (LAUNCHER.test(first)) return `${first} deploys to prod: deploying is the owner's`;
 
   switch (prog) {
     case 'cd':
@@ -437,9 +439,9 @@ function judgeWords(all, ctx, state, depth) {
     case 'gh':
       return judgeGh(args);
     case 'docker':
-      return judgeDocker(args);
+      return judgeDocker(args, state);
     case 'docker-compose':
-      return judgeCompose(args);
+      return judgeCompose(args, state);
     case 'bash':
     case 'sh':
     case 'zsh':
@@ -823,24 +825,65 @@ const COMPOSE_CHANGES = new Set([
   'unpause',
 ]);
 
-function judgeDocker(args) {
+const COMPOSE_VALUES = new Set([
+  '-f',
+  '--file',
+  '-p',
+  '--project-name',
+  '--project-directory',
+  '--env-file',
+  '--profile',
+  '--ansi',
+  '--progress',
+  '--parallel',
+]);
+
+// Staging is a session's to start and stop: its containers, images and database are its own, on the test bot.
+const STAGING_FILE = /(?:^|[\\/])docker-compose\.staging\.yml$/i;
+const STAGING_PROJECT = 'boardless-staging';
+const STAGING_CHANGES = new Set(['up', 'down', 'start', 'stop', 'restart']);
+/** Variables that point compose at another project, file or image than the line itself says. */
+const COMPOSE_ENV = /\b(?:COMPOSE_[A-Z_]+|(?:BOT|AI)_IMAGE_TAG)\b/i;
+
+function judgeDocker(args, state) {
   let k = 0;
   for (; k < args.length && args[k].startsWith('-'); k++)
     if (/^(?:-H|--host|-c|--context|--config|-l|--log-level)$/.test(args[k])) k++;
-  return args[k] === 'compose' ? judgeCompose(args.slice(k + 1)) : null;
+  return args[k] === 'compose' ? judgeCompose(args.slice(k + 1), state) : null;
 }
 
-function judgeCompose(args) {
+function judgeCompose(args, state) {
+  const options = []; // compose's own, before the action: [name, value]
   let k = 0;
-  for (; k < args.length && args[k].startsWith('-'); k++)
-    if (
-      /^(?:-f|--file|-p|--project-name|--project-directory|--env-file|--profile|--ansi|--progress|--parallel)$/.test(
-        args[k],
-      )
-    )
-      k++;
+  for (; k < args.length && args[k].startsWith('-'); k++) {
+    const a = args[k];
+    const end = a.startsWith('--') ? a.indexOf('=') : a.length > 2 ? 2 : -1; // `--file=x`, `-fx`
+    if (end > 0) options.push([a.slice(0, end), a.slice(end).replace(/^=/, '')]);
+    else options.push([a, COMPOSE_VALUES.has(a) ? (args[++k] ?? '') : '']);
+  }
   const action = args[k];
-  return COMPOSE_CHANGES.has(action) ? `docker compose ${action}: deploying is the owner's` : null;
+  if (!COMPOSE_CHANGES.has(action)) return null;
+  if (!isStaging(options, state)) return `docker compose ${action}: deploying is the owner's`;
+  if (!STAGING_CHANGES.has(action))
+    return `docker compose ${action} on staging: a session only starts and stops it`;
+  if (action === 'down' && args.slice(k + 1).some((a) => /^(?:--volumes\b|-[a-z]*v)/i.test(a)))
+    return "docker compose down -v deletes staging's database: that is the owner's";
+  return null;
+}
+
+/** Staging and nothing else, by what the line says: its file, by itself, and no project name but its own. */
+function isStaging(options, state) {
+  const isFile = ([name]) => name === '-f' || name === '--file';
+  return (
+    !state.composeEnv &&
+    options.some(isFile) &&
+    options.every((option) => {
+      const [name, value] = option;
+      if (isFile(option)) return STAGING_FILE.test(value);
+      if (name === '-p' || name === '--project-name') return value === STAGING_PROJECT;
+      return name === '--ansi' || name === '--progress' || name === '--parallel';
+    })
+  );
 }
 
 // ---------------------------------------------------------------------------------------------------------------

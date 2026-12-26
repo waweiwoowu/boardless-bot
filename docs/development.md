@@ -364,8 +364,13 @@ deny rules for the usual spellings. It blocks what the standing grant
 - **Anywhere:** a push of `main` or of a tag, by force, deleting, `--all` or `--mirror`; a fetch that moves `main`;
   creating or deleting a tag; deleting, moving or forcing `main`; skipping hooks (`--no-verify`, `commit -n`,
   `core.hooksPath`); amending a commit already on the remote; `gh pr merge`, a release created, edited, deleted or
-  uploaded to, `gh repo edit` and writes through `gh api`; the deploy launchers (`scripts\deploy\docker-up.bat`,
-  `staging-up.bat`) and `docker compose` `up`, `down`, `stop`, `restart` and the like.
+  uploaded to, `gh repo edit` and writes through `gh api`; prod's launcher (`scripts\deploy\docker-up.bat`) and
+  `docker compose` `up`, `down`, `stop`, `restart` and the like.
+
+**Staging passes:** `scripts\deploy\staging-up.bat`, and `docker compose` `up`, `down`, `start`, `stop` and
+`restart` when the line names `docker-compose.staging.yml` and no other file. A line that also names prod's project, an
+env file or a variable that compose reads (`COMPOSE_PROJECT_NAME`, `BOT_IMAGE_TAG`) is blocked, and so is `down -v`,
+which deletes staging's database. The guard doesn't see an open table: the session looks in `/health` first.
 
 It splits a command into its parts in either shell's quoting, follows `cd`, `Set-Location`, `pushd` and `git -C`,
 reads inside `bash -c`, `powershell -Command` (and `-EncodedCommand`), `cmd /c`, `iex`, `$(…)` and each line of a
