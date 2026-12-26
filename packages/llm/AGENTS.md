@@ -1,9 +1,8 @@
 # packages/llm — AGENTS.md
 
-`@boardless/llm`: the LLM plumbing every process shares
-([05 §6](../../.tasks/analysis/20261103_restructure-and-ai-players/05_refactor-findings.md)). Read the root
-[`AGENTS.md`](../../AGENTS.md) first: its "Things easy to get wrong" holds the rules every LLM call keeps (local only,
-no client in a test, never a word in a log, never game state).
+`@boardless/llm`: the LLM plumbing every process shares. Read the root [`AGENTS.md`](../../AGENTS.md) first: its "Things
+easy to get wrong" holds the rules every LLM call keeps (local only, no client in a test, never a word in a log, never
+game state).
 
 ## Map
 
@@ -22,9 +21,8 @@ src/usage.ts      usageOf (a completion's tokens: input, output, cached and thin
 
 Who uses it: 誰是臥底's word generator (`@boardless/wordgen` takes an `Llm`); the bot, which builds the clients from
 `WORDGEN_LLM_*` in `apps/bot/src/words/llm.ts` and refuses a non-local base URL in `config.ts`; and the AI service
-(`apps/ai`, N7), whose `AI_LLM_*` keys `llmConfig` reads
-([04 §11.1](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md), Q81 as Q83 narrows it: `openai`
-and `mock`). Every LLM is local in every environment (the root's rule).
+(`apps/ai`, N7), whose `AI_LLM_*` keys `llmConfig` reads (the provider is `openai` or `mock`: Q81, Q83). Every LLM is local
+in every environment (the root's rule).
 
 ## Rules
 
@@ -56,9 +54,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 - **`think` is per call, never sticky, never in the body** (Q83): `LlmRequest.think` sets the template's
   `enable_thinking` for that call only, over the endpoint's own switch and keeping its other kwargs; unset, the
   endpoint's switch holds. Ask for it **with an answer schema** (`response_format`) only. Check: `think.test.ts`. Why:
-  N7's trial on the owner's servers (2026-12-05, [09 §2 N7](../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)):
-  with a schema both answered whole JSON, thinking on or off; without one, .152 wrote 2,861 characters of thinking into
-  the content.
+  N7's trial on the owner's servers (2026-12-05): with a schema both answered whole JSON, thinking on or off; without
+  one, .152 wrote 2,861 characters of thinking into the content.
 - **`usage` is what the server says, nothing guessed:** `usageOf` reads input and output, and cached and thinking tokens
   only when reported (the owner's vLLM reports no cache, and thinking on .149 only); undefined when it reports nothing.
   Check: `usage.test.ts`.
@@ -91,7 +88,6 @@ The bot's side: `apps/bot/test/config.test.ts` (the word generator's config: loc
 
 ## Read more
 
-The design: 0.2.0's [05 §6](../../.tasks/analysis/20261103_restructure-and-ai-players/05_refactor-findings.md);
-N7's providers: [04 §11.1](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md); the
-reference's lessons (L17, L18):
-[01](../../.tasks/analysis/20261002_party-game-telegram-bot/01_reference-project-analysis.md).
+The keys, in docs/configuration.md: [the word generator's](../../docs/configuration.md#誰是臥底s-word-generator-p6b) and
+[the AI service's](../../docs/configuration.md#the-ai-service-020). Which servers are in use, and whether they answer:
+[docs/status.md](../../docs/status.md#switches-prod).

@@ -193,11 +193,11 @@ before N6b); `docker compose stop boardless-ai` if you like. The AI service keep
 loses only the memory of the games in flight, which the bot's next request makes up for.
 
 **A named build from before 2026-10-28 runs a vulnerable Node** (24.21.0 or 24.22.0: alpha.1–alpha.6 and their
-`0.1.0-<sha>` tags) — CVE-2026-111497 in the Brotli decoder, and trust in eMudhra's compromised intermediates
-([20261030_runtime-cves](../.tasks/analysis/20261030_runtime-cves/00_overview.md)). Don't deploy one by name: rebuild
-its commit first (a worktree at the tag, `docker compose build --pull` with its `BOT_VERSION` and `BOT_REVISION`). Its
-Dockerfile names the floating `node:24-trixie-slim`, so the rebuild gets the newest 24.x. Since `fix/node-runtime-pin`
-the Dockerfile names the Node to the patch, and `/health`'s `node` says which one an image runs.
+`0.1.0-<sha>` tags) — CVE-2026-111497 in the Brotli decoder, and trust in eMudhra's compromised intermediates.
+Don't deploy one by name: rebuild its commit first (a worktree at the tag, `docker compose build --pull` with its
+`BOT_VERSION` and `BOT_REVISION`). Its Dockerfile names the floating `node:24-trixie-slim`, so the rebuild gets the newest
+24.x. Since `fix/node-runtime-pin` the Dockerfile names the Node to the patch, and `/health`'s `node` says which one an
+image runs.
 
 **Roll back only with no game in flight.** A rules-version change already ends a game in flight. But a build that
 added an event type *without* one (Avalon's ↩️ take-back, Werewolf's ⚡) is fine going forward, while an older build

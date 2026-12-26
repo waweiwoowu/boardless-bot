@@ -5,8 +5,7 @@ would see, as a request of the contract; it answers the seat's moves, and the bo
 token, no database and no Telegram: what it remembers is in memory. Read the root [`AGENTS.md`](../../AGENTS.md)
 first, for its secrecy rules and its Words (an **AI player**, an **AI profile**, never "bot"), and the contract's guide,
 [`packages/ai-protocol`](../../packages/ai-protocol/AGENTS.md) (Claude Code loads both with any file here). The bot's
-side of AI seats: [`apps/bot/src/ai/`](../bot/src/ai/AGENTS.md). Design:
-[04](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md).
+side of AI seats: [`apps/bot/src/ai/`](../bot/src/ai/AGENTS.md).
 
 ## Map
 
@@ -77,7 +76,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   Check: `architecture.test.ts`, builds an LLM's clients in its entry points only. Why: the tests never reach a server.
 - **No app depends on another** (03 §10's rule 7, this app's own copy of the bot's), and nothing here imports grammY,
   SQLite or another app's file. Check: `architecture.test.ts`. Why: the bot and the service share packages only, and
-  this test runs when `apps/ai` changes ([09 N3](../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)).
+  this test runs when `apps/ai` changes.
 - **It listens on every interface in the container, and on `127.0.0.1` in dev, outside it:** compose publishes its `/health` on
   `127.0.0.1:18092` (prod) or `:18093` (staging), and the bot reaches it on compose's network at
   `http://boardless-ai:8091`, which compose pins. Check: the image's boot in CI (`.github/scripts/image.sh`). The
@@ -269,6 +268,4 @@ pnpm --filter ai arena -- --game avalon --mix "steady:4 baseline:3" --llm openai
 
 The contract: [`packages/ai-protocol`](../../packages/ai-protocol/AGENTS.md); the LLM plumbing and its providers:
 [`packages/llm`](../../packages/llm/AGENTS.md). Configuration: [docs/configuration.md](../../docs/configuration.md#the-ai-service-020);
-deployment: [docs/deployment.md](../../docs/deployment.md#ai-players-020). The design:
-[04 §5–§13](../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md), the plan's
-[N7 and N8](../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md).
+deployment: [docs/deployment.md](../../docs/deployment.md#ai-players-020).

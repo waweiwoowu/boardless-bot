@@ -110,8 +110,7 @@ answers like an unknown command.
 |---|---|---|
 | `ART_DIR` | `<repo>/art` (`/art` in the container) | The role pictures: `<game>/roles/<role>/` and `<game>/extras/<name>/`, any number of PNG or JPEG pictures under any names, read once at boot; a missing folder means the placeholders only. Its folders are in git, its pictures are not, and it is never in the image — compose mounts the repo's `art/` read-only. How to add pictures: [role-art.md](role-art.md); `pnpm art:check` reports on it. A relative path resolves against the repo root; on Windows in dev, never `/art` (that is `C:\art`). |
 | `BACKUP_KEEP_DAYS` | `14` | Nightly backups of the database — one per day, from 04:00 in `TZ` — go to `DATA_DIR/backups` (`/data/backups` in the volume) and are kept this many days (1–365); the newest always stays. The owner's `/admin backup` takes one at once. |
-| `HEARTBEAT_URL` | unset (none) | P7: **the external heartbeat** — a monitor's ping URL (healthchecks.io's `https://hc-ping.com/<uuid>`, or any URL a GET reaches). While the bot is healthy (`/health`'s 200) it is pinged every `HEARTBEAT_INTERVAL_SECONDS`; a monitor that hears nothing alerts the owner — a bot that is down, deaf or on a PC that slept can't message anyone. An unhealthy bot doesn't ping. **Keep it like a token**: in the env file only; the log, the banner and `/health` name its host, never its path ([deployment.md](deployment.md#the-external-heartbeat)). **An https:// URL**, or the boot fails: plain
-http to a monitor on the internet is a response anyone on the path can write (`.tasks/analysis/20261030_runtime-cves`). |
+| `HEARTBEAT_URL` | unset (none) | P7: **the external heartbeat** — a monitor's ping URL (healthchecks.io's `https://hc-ping.com/<uuid>`, or any URL a GET reaches). While the bot is healthy (`/health`'s 200) it is pinged every `HEARTBEAT_INTERVAL_SECONDS`; a monitor that hears nothing alerts the owner — a bot that is down, deaf or on a PC that slept can't message anyone. An unhealthy bot doesn't ping. **Keep it like a token**: in the env file only; the log, the banner and `/health` name its host, never its path ([deployment.md](deployment.md#the-external-heartbeat)). **An https:// URL**, or the boot fails: plain http to a monitor on the internet is a response anyone on the path can write. |
 | `HEARTBEAT_INTERVAL_SECONDS` | `60` | How often the heartbeat pings (30–3600). Set the monitor's period to match and its grace to a few minutes, so a deploy's restart doesn't alert. |
 
 ### 誰是臥底's word generator (P6b)
@@ -140,7 +139,7 @@ before), as in P6a; with the LLMs down, games still start from what is stored.
 address that isn't local (the same rule as the word generator's, above; a compose service's name such as
 `boardless-ai` counts). Unset ⇒ no AI players. Each AI seat the game waits on is asked for its move after every
 dispatch, outside any handler; with no move in time, after three refusals, or with the service down, the game's
-fallback plays its turn ([0.2.0's 04 §9](../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md#9-timing-and-failure)).
+fallback plays its turn ([the bot's AI side](../apps/bot/src/ai/AGENTS.md)).
 
 | Key | Default | What it does |
 |---|---|---|
@@ -187,9 +186,12 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 | Profile | Game | Where | Needs an LLM |
 |---|---|---|---|
 | `spy.baseline`, `avalon.baseline`, `werewolf.baseline` | each game: its fake players' moves, for testing | dev, staging | no |
-| `spy.steady` | 誰是臥底: reads the descriptions, describes without its word, hunts the spy (N8) | dev, staging and prod (since `v0.2.0-alpha.3`: its arena numbers cleared 20261103 Q86, then its live check; Q82) | yes |
-| `werewolf.steady` | 狼人殺: rules play its night, the LLM its speeches, votes, poison, shot and badge (N8) | dev, staging and prod (since `v0.2.0-alpha.4`: its arena numbers cleared 20261103 Q86, then its live check; Q82) | yes |
-| `avalon.steady` | 阿瓦隆: rules pick its team, vote and card, the LLM says why and names Merlin (N8) | dev, staging and prod (since `v0.2.0-alpha.5`: its arena numbers cleared 20261103 Q86, and its live check passed; Q82) | yes |
+| `spy.steady` | 誰是臥底: reads the descriptions, describes without its word, hunts the spy (N8) | dev, staging and prod (since `v0.2.0-alpha.3`) | yes |
+| `werewolf.steady` | 狼人殺: rules play its night, the LLM its speeches, votes, poison, shot and badge (N8) | dev, staging and prod (since `v0.2.0-alpha.4`) | yes |
+| `avalon.steady` | 阿瓦隆: rules pick its team, vote and card, the LLM says why and names Merlin (N8) | dev, staging and prod (since `v0.2.0-alpha.5`) | yes |
+
+What a player must show before it is offered in prod is in the AI service's guide:
+[the bar](../apps/ai/AGENTS.md#profiles-and-players-profilests-core-games).
 
 **Its `/health`** answers JSON — `protocol`, `status`, `version`, `revision`, `node` (CI's image boot checks it against
 `.nvmrc`, as the bot's), `appEnv`, `games` (the games it remembers), `provider` (absent: no LLM), and `llms` (each

@@ -123,9 +123,8 @@ compose file switches on); for anyone but the owner `/dev` answers like an unkno
 ### Testing one role: 🎭, 矛盾 and 🔮
 
 Testing the witch at six seats used to take a re-deal per try — one deal in six — and then a first night or day she
-might not survive; testing the hunter meant waiting for someone to kill him
-([16](../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)). Owner-only dev tools save
-the re-deals and the waiting:
+might not survive; testing the hunter meant waiting for someone to kill him. Owner-only dev tools save the
+re-deals and the waiting:
 
 - **🎭 Pin your role** (阿瓦隆 and 狼人殺). Your own lobby card — host or not — ends with **🧪 開發工具**: it opens a menu
   on the card with the roles a deal at this count hands out (at the game's minimum while fewer sit, so you can pick
@@ -234,7 +233,7 @@ packages built).
 | bot · `transport` | the callback codec (≤ 64 bytes, forged data refused) and the outbox (FIFO, coalescing, retire/sweep, pins, 403, 400s, network retries, pacing; the card, always last, and the talk above it) |
 | bot · `bot`, `bot-setup` | the offline bot over the full core: `/start`, `/help`, fallbacks, the deny-list, other bots, groups, the invite gate, `/whitelist`, a table played through Telegram, an Avalon team typed as `1 3 4` and voted on, log masking, `TelegramTransport`; menus, the profile sync, auto-retry, the API call counter |
 | bot · `config`, `env`, `store`, `store-tables`, `health`, `access`, `i18n`, `copy`, `message-limit` | every env key and its fail-loud cases, env file loading, the migration runner and every repository, `/health`, access rules, copy limits and translations, message splitting |
-| engine · `dev`, game-werewolf · `dev`, bot · `dev` | the owner's 🎭, 矛盾 and 🔮 ([16](../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md)): `pinRoles` (a swap after the shuffle, nothing more drawn); Werewolf's shield move by move — the wolves and the poison refused secretly, harmless picks passing, dawn sparing a kill decided before, the vote, a death step's aim, the duel, turning it on mid-phase, off again — with a property over 150 random games (the pinned, shielded seat 1 is always the witch and never dies of anyone else's move); the spear — the fake wolves, seer, guard and witch on it or off it, shots, ballots, duels — with a property over 120 random games (every fake aim, duel, ballot and badge it can draw goes to seat 1); `seatRoles`; through the bot: 🧪 on the owner's card only, the menu, a pin dealt and dealt again, `/dev role`, an Avalon pin, the board's 矛盾 buttons, `/dev as`, a restart, a whole nine-seat game with the owner shielded and one with the owner a speared hunter (killed the first night, shooting), 🔮 at both games, `dev-prefs.json` |
+| engine · `dev`, game-werewolf · `dev`, bot · `dev` | the owner's 🎭, 矛盾 and 🔮: `pinRoles` (a swap after the shuffle, nothing more drawn); Werewolf's shield move by move — the wolves and the poison refused secretly, harmless picks passing, dawn sparing a kill decided before, the vote, a death step's aim, the duel, turning it on mid-phase, off again — with a property over 150 random games (the pinned, shielded seat 1 is always the witch and never dies of anyone else's move); the spear — the fake wolves, seer, guard and witch on it or off it, shots, ballots, duels — with a property over 120 random games (every fake aim, duel, ballot and badge it can draw goes to seat 1); `seatRoles`; through the bot: 🧪 on the owner's card only, the menu, a pin dealt and dealt again, `/dev role`, an Avalon pin, the board's 矛盾 buttons, `/dev as`, a restart, a whole nine-seat game with the owner shielded and one with the owner a speared hunter (killed the first night, shooting), 🔮 at both games, `dev-prefs.json` |
 | game-spy · `rules`, `properties`, `ui`, `card` | 07 §7's matrix (P6a): the deal and its counts, one word each, the civilians' word drawn, round 1 never the 白板, the pin; nobody's side in a view; descriptions in person and online, the word-leak check (secret, own word only); the vote, the PK and its second tie; the win checks both ways, the 白板 with the spies; the guess; deadlines and defaults; a seat leaving at each stage; table talk; fake players; stats; **properties** — termination, exact replay, determinism, and secrecy (a ballot, the roles of two seats still in), each checked to fail on a leaky view, and C3's log property; the card, the board, the prompts and the section the same for every side, no word but in 👁, popups ≤ 200 at twelve seats, English with no Chinese but the words; the card in each stage and at every step of random games (every option once, no word, the same for every living seat) |
 | wordgen · `pairs`, `words`, `pick` | the static list held to 07 §5.3's rules (2–6 Han characters, neither inside the other, no pair twice, no word in two pairs, none blocked, enough per category and difficulty); `normalizeWord` (the variants folded), `pairKey`, `pairProblem`; `pickPair`'s fresh, table and oldest picks |
 | llm · `failover`, `local` | P6b, moved in 0.2.0's N5: the ported `FailoverLlm` (pass-through, failover with its cooldown, the background check, HTTP statuses, a cancel that isn't a failure, both failing) and `modelNameWarnings`; `isLocalHost`'s local and hosted addresses (Q50) |
@@ -318,7 +317,7 @@ plans the run from the changed files, and the other steps run only what it asks 
 
 | Change | What runs |
 |---|---|
-| Only Markdown or `.tasks/` (but `docs/role-art.md` and `art/`) | nothing: no run starts |
+| Only Markdown, but for `docs/role-art.md` | nothing: no run starts |
 | A package (`packages/*`, `apps/*`) | `pnpm build` and `pnpm typecheck` (every package), the tests of that package and of every package that depends on it, Prettier on the changed files, and the images when the file goes into them |
 | `docs/role-art.md`, `art/` | the bot's tests (`role-art.test.ts` reads them) |
 | `apps/bot/Dockerfile`, `apps/ai/Dockerfile`, `.dockerignore`, `scripts/deploy/image-tag.mjs` | the images |
@@ -353,9 +352,7 @@ it off 18090, 18092 and the names `bot` and `bot-ai`, with `RUNNER_TEMP` a scrat
 - **Nothing can be a required check** (GitHub Free can't protect a private repository's branch), which is what lets
   docs-only changes start no run. If checks ever become required, remove the workflow's `paths` filter.
 
-CI needs no secrets: no bot token, no LLM, no registry. The design and its measurements:
-[`.tasks/analysis/20261102_ci-actions-minutes/`](../.tasks/analysis/20261102_ci-actions-minutes/00_overview.md) (its run
-after a merge, and the skip of a merge already verified, ended on 2026-12-24).
+CI needs no secrets: no bot token, no LLM, no registry.
 
 ## The git guard
 
@@ -402,7 +399,6 @@ last word.
 
 - **If it blocks what it shouldn't:** the person runs the command; the fix is a case in its tests, then the guard, on
   a branch. To switch it off in a session of your own, `"disableAllHooks": true` in `.claude/settings.local.json`.
-- **The design:** [20261120's 05 §8](../.tasks/analysis/20261120_agent-guides-and-git-grant/05_target.md#8-enforcement).
 
 ## The docs check
 
@@ -413,15 +409,14 @@ Markdown file in the working tree, tracked or new and not ignored, and fails (ex
   CI's Linux don't.
 - **A `#fragment` that is no heading** of its target, by GitHub's rules (lower case, punctuation and symbols such as
   `§`, `&` and `/` dropped, spaces to hyphens), or an `<a id>` there.
-- **A cited heading gone:** `CITED` in the script lists the headings that other files, the git guard's message and
-  past analysis folders cite by name, such as `AGENTS.md`'s "Where we are" and "Build / test / format". Rename one
-  only with every citation of it, and keep a stub under the old heading when its text moves.
+- **A cited heading gone:** `CITED` in the script lists the headings that other files and the git guard's message cite by
+  name, such as `AGENTS.md`'s "Git workflow" and "Things easy to get wrong". Rename one only with every citation of it.
 
-History is listed and never failed: `.tasks/`, `CHANGELOG.md`'s released sections (`[Unreleased]` is checked),
-`docs/history.md` and `docs/release-notes/`, where a link stays as it was written. A guide (`AGENTS.md`, `CLAUDE.md`)
-over 30,000 characters fails it: past 40,000, a 200K-token session keeps only the start of one. The first line says how many files and links it read: if a
-wrapper passed it the wrong root, that number is what shows it. It is part of the gate, so `land check` runs it; CI
-doesn't (20261120's Q10).
+History is listed and never failed: `CHANGELOG.md`'s released sections (`[Unreleased]` is checked), `docs/history.md` and
+`docs/release-notes/`, where a link stays as it was written. A guide (`AGENTS.md`, `CLAUDE.md`) over 30,000 characters
+fails it: past 40,000, a 200K-token session keeps only the start of one. The first line says how many files and links it
+read: if a wrapper passed it the wrong root, that number is what shows it. It is part of the gate, so `land check` runs
+it; CI doesn't.
 
 ## The database
 

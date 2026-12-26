@@ -3,8 +3,7 @@
 Boardless is built by **the owner** ([@waweiwoowu](https://github.com/waweiwoowu)), who runs the bot and, since
 2026-12-02, builds the AI players too. **[@ChouYangEn](https://github.com/ChouYangEn)** draws role art. This page
 is how a change gets in, how to set up, and what holds when someone else joins; the rules of the code are in
-[`AGENTS.md`](AGENTS.md) and in each package's own `AGENTS.md`. How two people would split the work:
-[the 0.2.0 analysis](.tasks/analysis/20261103_restructure-and-ai-players/06_collaboration.md).
+[`AGENTS.md`](AGENTS.md) and in each package's own `AGENTS.md`.
 
 ## Who owns what
 
@@ -23,8 +22,8 @@ is how a change gets in, how to set up, and what holds when someone else joins; 
 
 ## How a change gets in
 
-1. **An issue or an analysis folder first**, by size: a bug or a small idea is a GitHub issue (the templates ask for
-   what's needed); a design is a folder under `.tasks/analysis/` with its page (`AGENTS.md`, "Analysis folders").
+1. **An issue first** for a bug or an idea (the templates ask for what's needed), with the questions only the owner can
+   answer. The plan and what was decided go in the pull request, not in a file of their own.
 2. **A branch off an up-to-date `main`**, one concern: `feat/ai-spy-llm`, `fix/ai-timeout`, `chore/art-werewolf-batch2`.
 3. **The gate before pushing:** `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, `pnpm docs:check`
    (the links and cited headings: CI doesn't run it). On the owner's PC `land check` runs all of it, and starts both
@@ -46,14 +45,13 @@ for the right reviewer; it can't require one.
 
 ## Conventions
 
-- **Branches, commits, pull requests:** [`AGENTS.md`, "Git workflow"](AGENTS.md#git-workflow) — `type/slug` branches
-  (no date: the analysis folder has it), Conventional Commits in English with a body that says why, no emojis.
+- **Branches, commits, pull requests:** [`AGENTS.md`, "Git workflow"](AGENTS.md#git-workflow) — `type/slug` branches,
+  Conventional Commits in English with a body that says why, no emojis.
 - **`CHANGELOG.md`:** every PR adds to `[Unreleased]`, under `### Added`, `Changed`, `Removed`, `Fixed` or `Security`:
-  **one short entry per change** — what changed and its branch — with the detail in the PR and the analysis folder.
+  **one short entry per change** — what changed and its branch — with the detail in the PR.
 - **One home per rule:** a rule you change goes into the `AGENTS.md` that owns it, in the same PR; a package's rule in
   that package's guide, a rule that crosses packages in the root one.
-- **Language** (Q74): English for code, comments, commits, guides and `docs/`; an analysis folder and its page in the
-  author's language; player-facing pages in 繁體中文.
+- **Language** (Q74): English for code, comments, commits, guides and `docs/`; player-facing pages in 繁體中文.
 - **Issues:** one bug, one issue. Labels `area:bot`, `area:ai`, `area:art`, `game:avalon` / `game:werewolf` /
   `game:spy`, `type:bug` / `type:feature` / `type:chore`, `needs:decision`.
 - **Never:** a token in a chat, an issue or a commit; anything from `.env*`; a log line with a role, a word or an AI's
@@ -86,11 +84,10 @@ for the right reviewer; it can't require one.
    lists only the root's and your own files); personal notes go in `CLAUDE.local.md` and personal settings in
    `.claude/settings.local.json`, which git ignores. The shared settings in `.claude/settings.json` allow the gate's commands and read-only git, keep `.env`,
    `.env.production` and `.env.staging` unreadable, deny the usual spellings of what the standing grant leaves to people
-   and register the git guard, which blocks it ([docs/development.md](docs/development.md#the-git-guard)); `/analysis`
-   starts or updates an analysis folder.
+   and register the git guard, which blocks it ([docs/development.md](docs/development.md#the-git-guard)).
 
 ## Where to read next
 
 [`AGENTS.md`](AGENTS.md) (the hard rules, the commands, the rules that cross packages), then the guide of the package
-you're changing. For the AI players: [the design](.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md)
-and [the plan](.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md).
+you're changing. For the AI players: [the AI service's guide](apps/ai/AGENTS.md) and
+[the contract's](packages/ai-protocol/AGENTS.md).

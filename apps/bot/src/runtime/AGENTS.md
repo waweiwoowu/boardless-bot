@@ -46,7 +46,7 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 
 Every game is played on one live message per chat, always the last one, with the talk of an online table in one message
 above it. A game's board, sections, prompts and role card are drawn for AI seats alone, whose requests are made of them
-(`ai.ts`). Design: [20261225's 03](../../../../.tasks/analysis/20261225_chat-ux/03_the-card.md).
+(`ai.ts`).
 
 - **A chat is told what changed from its seat's two views only** (`render.ts`'s `effects`): what the game announces
   (`announce(before, after)`), then the card. The start is such a step too, from `initial()` to the deal. Check:

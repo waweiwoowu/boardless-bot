@@ -48,7 +48,6 @@ const CITED = [
     text: 'What a session may do with git: the standing grant',
     by: '.claude/hooks/git-guard.mjs (every block names it), docs/development.md',
   },
-  {file: 'AGENTS.md', text: 'Analysis folders', by: 'CONTRIBUTING.md'},
   {file: 'AGENTS.md', text: 'Things easy to get wrong', by: 'a past analysis folder'},
   {file: 'apps/bot/AGENTS.md', text: 'Layer map (after N3)', by: 'AGENTS.md (#layer-map-after-n3)'},
   {file: 'packages/engine/AGENTS.md', text: 'Look past the views', bold: true, by: 'AGENTS.md'},

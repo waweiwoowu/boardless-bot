@@ -282,13 +282,11 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   game in flight.
 - **An unknown event type must throw in `evolve`:** without a default branch that throws, an older build replaying a
   newer log folds it to `undefined` instead of failing inside recovery's `try` (ended `replay_failed`). Every game's
-  throws, and `playRandom` checks it (`assertStrictEvolve`;
-  [14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md)).
+  throws, and `playRandom` checks it (`assertStrictEvolve`).
 - **Look past the views** (a new game): the secrecy model covers what a view holds; a phone shows more — a refused
   tap's alert (on screen until OK), the host's 🔔/⏭️ while the game waits on a secret, a pick kept in a prompt's text, a
-  log line after a role-only event. Check each of them;
-  [14 §3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md) lists what Avalon and
-  Werewolf did wrong.
+  log line after a role-only event. Check each of them: Avalon or
+  Werewolf got every one wrong once.
 - **`setup` reads nothing from outside but its input** (players, settings, mode, an RNG, the time, the dev deal, the
   `content`): 誰是臥底's word pair, drawn from SQLite by the bot, comes in through `GameModule.content` /
   `SetupInput.content` and is recorded in the deal (14 §7); never anything else from outside.
@@ -327,8 +325,5 @@ fast-check: termination, determinism (same seed → same events) and secrecy, ov
 ## Read more
 
 The rules every package keeps: the root's "Things easy to get wrong"
-([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)). Design:
-[03 §3–§6](../../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md). What a phone shows past
-the views: [14 §3](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); the
-role pictures: [20261012_role-images](../../.tasks/analysis/20261012_role-images/07_adding-a-role.md); the dev tools:
-[16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md).
+([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)). The dev tools at a table:
+[docs/development.md](../../docs/development.md#testing-one-role--矛盾-and-).

@@ -1,7 +1,7 @@
 ## Summary
 
-<!-- The change and the reason, in a paragraph. Name the issue or the analysis folder by its plain path: a pull
-request's description doesn't resolve relative links. -->
+<!-- The change and the reason, in a paragraph, and what was decided on the way. Name the issue by its number, a file by
+its plain path: a pull request's description doesn't resolve relative links. -->
 
 ## Commits
 
@@ -14,7 +14,7 @@ request's description doesn't resolve relative links. -->
 - [ ] The gate: the last line of `land check` (on the owner's PC), or `pnpm build` · `pnpm typecheck` · `pnpm -r test` · `pnpm format:check` · `pnpm docs:check`
 - [ ] Golden transcripts unchanged, or their diff read like code (`UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts`)
 - [ ] On the test bot: what was played (or why it isn't needed)
-- [ ] AI players: the arena's numbers before and after — on prod's model before a profile reaches prod (Q82) — or why they don't apply
+- [ ] AI players: the arena's numbers before and after — on prod's model before a profile reaches prod — or why they don't apply
 
 ## What the deploy needs
 

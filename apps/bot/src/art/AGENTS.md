@@ -34,6 +34,5 @@ None of its own; the bot's: [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
 ## Read more
 
-Design: [20261012_role-images](../../../../.tasks/analysis/20261012_role-images/00_overview.md); the folders and a
-delivery: [`docs/role-art.md`](../../../../docs/role-art.md). The rest of the bot:
+The folders and a delivery: [`docs/role-art.md`](../../../../docs/role-art.md). The rest of the bot:
 [`apps/bot/AGENTS.md`](../../AGENTS.md).

@@ -3,9 +3,8 @@
 Contributor and agent guide for **Boardless**: the **canonical, tool-neutral** guide, holding the rules that cross
 packages. Each app and package (the tree under "Architecture") has its own `AGENTS.md` with that package's rules only:
 read it before changing a file there (Claude Code loads it by itself: each folder's `CLAUDE.md` imports it). People,
-ownership and setup:
-[`CONTRIBUTING.md`](CONTRIBUTING.md); Claude Code's notes: [`CLAUDE.md`](CLAUDE.md). Operator docs live in
-[`docs/`](docs/README.md); design rationale in [`.tasks/analysis/`](.tasks/analysis/).
+ownership and setup: [`CONTRIBUTING.md`](CONTRIBUTING.md); Claude Code's notes: [`CLAUDE.md`](CLAUDE.md). Operator docs live
+in [`docs/`](docs/README.md). What `03 §5`, `Q50` or `S4` in a comment means: [below](#numbers-in-comments).
 
 ## What this is
 
@@ -18,15 +17,14 @@ TypeScript (ESM), a pnpm workspace, one process with long polling, SQLite, Docke
 
 ## Where we are
 
-**Status: [docs/status.md](docs/status.md)** — the release, what runs where, the gates, what comes next. How it got
-here: [docs/history.md](docs/history.md).
+**Status: [docs/status.md](docs/status.md)** — the release, what runs where, the gates, what comes next and what may come
+later. How it got to `v0.3.0`: [docs/history.md](docs/history.md).
 
 ## Hard rules
 
 - **`references/` is READ-ONLY and git-ignored — never modify anything under it, never import from it, never build
-  against it.** `references/another-bot` is the owner's live bot and our template for infrastructure,
-  conventions and process: copy what the reuse map
-  ([01 §7](.tasks/analysis/20261002_party-game-telegram-bot/01_reference-project-analysis.md)) says into our own tree.
+  against it.** `references/another-bot` is the owner's live bot and was our template for infrastructure,
+  conventions and process: what we take from it is copied into our own tree.
 - **Secrets never enter git, docs, logs or chats:** any `.env*` file (the bot's `.env.staging` and `.env.production`,
   the AI service's `.env.ai.staging` and `.env.ai.production`), bot tokens, `data/` and database files. Only the
   `*.example` templates are committed. A token that leaks anywhere is revoked in @BotFather (`/revoke`) at once.
@@ -54,13 +52,11 @@ packages/ai-protocol  the contract with the AI service (N6a): requests, answers,
 ```
 
 The bot's layer map is in [`apps/bot/AGENTS.md`](apps/bot/AGENTS.md), the contract every game implements and how to
-write one in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md), the target design in
-[03](.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md). Key ideas: **pure game engines**;
-renderers only ever see `view(state, seat)`; every action goes through one **synchronous** `dispatch()` (validate →
-append events → commit), and messages go out **afterwards** through an outbox; open games are rebuilt from the
-**event log** at boot.
+write one in [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md). Key ideas: **pure game engines**; renderers only
+ever see `view(state, seat)`; every action goes through one **synchronous** `dispatch()` (validate → append events →
+commit), and messages go out **afterwards** through an outbox; open games are rebuilt from the **event log** at boot.
 
-**Where new code goes** (0.2.0's [03 §9](.tasks/analysis/20261103_restructure-and-ai-players/03_names-and-layout.md)):
+**Where new code goes:**
 
 | It is… | It goes in |
 |---|---|
@@ -70,12 +66,14 @@ append events → commit), and messages go out **afterwards** through an outbox;
 | an AI player for a game (N6) | `apps/ai/src/games/<game>/`, its prompt in `apps/ai/prompts/<game>/` |
 | the bot's side of AI seats (N6) | `apps/bot/src/ai/` |
 | anything else in the bot | the folder of its kind ([the layer map](apps/bot/AGENTS.md#layer-map-after-n3)) |
+| a new role | [many places](docs/adding-a-role.md), half of which neither the compiler nor a test asks for |
 | a role picture | `art/<game>/roles/<role>/` |
 | repo tooling | `scripts/<purpose>/`, as `.mjs` (it runs without an install; nothing typechecks it) |
 | CI, or a new check | `.github/`, and [`land`'s gate](docs/development.md#ci), or the owner's pull requests never run it |
-| a design or a plan | `.tasks/analysis/<date>_<slug>/` |
+| a plan, what was decided, the proof that it works | the pull request, not a file. A rule that lasts goes in the guide that owns it, with its why |
+| what comes next, an idea for later | a line in [`docs/status.md`](docs/status.md#next) |
 
-**Words** (03 §3): **the bot** is the Telegram process, never a player. A **player** fills a seat; a **person** is a
+**Words:** **the bot** is the Telegram process, never a player. A **player** fills a seat; a **person** is a
 player with a Telegram account; a **fake player** is the dev tools' random one (🎲 from N6); an **AI player** is a seat
 the AI service plays under an **AI profile** (🤖). In code, commits and the UI, "bot" never means a player.
 
@@ -103,9 +101,9 @@ bot, with the dev tools on ([docs/development.md](docs/development.md#playing-a-
 What each script does: [`scripts/README.md`](scripts/README.md). `.bat` files are **CRLF** (`.gitattributes` enforces
 it); everything else is LF.
 
-**Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown and `.tasks/` are
-ignored on purpose (Prettier would pad every table). If `format:check` names a file you didn't touch, its copy has CRLF
-endings: `pnpm format` fixes it.
+**Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown is ignored on
+purpose (Prettier would pad every table). If `format:check` names a file you didn't touch, its copy has CRLF endings:
+`pnpm format` fixes it.
 
 **The gate** is **build + typecheck + test + Prettier** (no ESLint), plus **`pnpm docs:check`**. It is green before a
 branch is pushed ([docs/development.md](docs/development.md#ci)):
@@ -145,17 +143,16 @@ branches cut from an up-to-date `main`.
 
 - **Branch names:** `feat/*`, `fix/*`, `hotfix/*`, `docs/*`, `chore/*`, `refactor/*`, `test/*`, `ci/*`, named after
   the change (`fix/avalon-vote-tie`).
-- **Phases:** each plan phase runs on the one branch its plan names, a commit per logical step, and merges into `main`
-  at the phase's exit (gate green, docs and `CHANGELOG.md` updated, playtest notes recorded). An unrelated fix found
-  mid-phase gets its own branch off `main`.
+- **Small pieces:** a pull request is the smallest change that works from start to end; a bigger piece of work is several,
+  each of which leaves `main` releasable. An unrelated fix found on the way gets its own branch off `main`.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org), **no emojis**, imperative subject ≤ 72
   characters, a body that says why. Types: `feat fix docs chore refactor test ci build perf`. Scopes: `engine`,
   `avalon`, `werewolf`, `spy`, `games` (more than one), `wordgen`, `words`, `tables`, `runtime`, `transport`, `store`,
-  `telegram`, `bot`, `dev`, `scripts`, `analysis`, `release`, `deps`, `guides` (the `AGENTS.md` and `CLAUDE.md` files),
-  `agent` (`.claude/`), and for 0.2.0's AI players `ai`, `ai-protocol`, `llm`, `art`.
+  `telegram`, `bot`, `dev`, `scripts`, `release`, `deps`, `guides` (the `AGENTS.md` and `CLAUDE.md` files), `agent`
+  (`.claude/`), `ai`, `ai-protocol`, `llm`, `art`.
 - **Pull requests:** to `main`, with the template, reviewed by a person (the other contributor; the owner while they work
   alone) and merged by its author, a person, after `land check`'s `PASS` (the owner's) or a green `verify` (anyone
-  else's): a merge commit, never a squash or a rebase (GitHub has both switched off here), so each phase's commits stay
+  else's): a merge commit, never a squash or a rebase (GitHub has both switched off here), so each one's commits stay
   readable ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ### What a session may do with git: the standing grant
@@ -174,24 +171,22 @@ and the session prints the command for them.
 In Claude Code the git guard and `.claude/settings.json`'s deny rules block them
 ([docs/development.md](docs/development.md#the-git-guard)); neither is a lock: the reviewer is the last word.
 
-**The trigger:** `proceed with <phase> in <plan file>`, a described fix, or `release vX.Y.Z` (its branch and steps:
-[docs/releasing.md](docs/releasing.md)). The session then:
+**The trigger:** a change the person describes, a line of [status.md's Next](docs/status.md#next), or `release vX.Y.Z`
+(its branch and steps: [docs/releasing.md](docs/releasing.md)). The session then:
 
-1. **Reads** the phase, the plan's overview, and the guide of every package it will touch.
+1. **Reads** the code the change is about, and the guide of every package it will touch.
 2. **Checks the live git state** (`git status`, `git log --oneline`) at every turn, before each commit and before
    saying what is committed, and **starts from the remote**: `git fetch --prune origin`; on `main`, or on an earlier
-   phase's or fix's branch once `git branch --merged origin/main` lists it: `git switch main`, `git pull --ff-only
-   origin main`, `git branch -d <that branch>`; on this phase's branch with work left: it stays, and merges
-   `origin/main` in if it moved; anything else (an earlier branch not merged yet, work it didn't make, someone else's
-   branch): it reports and stops.
-3. **Takes the branch** the plan names for the phase (`type/slug`, from `main`); a described fix gets its own. An
-   umbrella with sub-branches only when the plan names one, each sub-branch merged into it with `git merge --no-ff`, so
-   each step's commits stay readable, as `main` keeps one merge commit per pull request.
+   branch once `git branch --merged origin/main` lists it: `git switch main`, `git pull --ff-only origin main`,
+   `git branch -d <that branch>`; on this change's branch with work left: it stays, and merges `origin/main` in if it
+   moved; anything else (an earlier branch not merged yet, work it didn't make, someone else's branch): it reports and
+   stops.
+3. **Takes a branch of its own,** `type/slug` from `main`, one for each pull request.
 4. **Commits as it goes:** one concern a commit (a move never shares a commit with a rewording), files staged by path,
    the gate green first (`pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, `pnpm docs:check`, each
    exit code read).
-5. **Updates the records** on the same branch: the plan's phase, `CHANGELOG.md`'s `[Unreleased]`, `docs/status.md`
-   if something it says changed, a phase's line in `docs/history.md`, and every doc or guide the change made wrong.
+5. **Updates the records** on the same branch: `CHANGELOG.md`'s `[Unreleased]`, `docs/status.md` (a line of Next that is
+   done goes, a fact that changed is read again), and every doc or guide the change made wrong.
 6. **Ends every turn** with the live state (the branch, its commits ahead of `origin/main`, anything uncommitted) and
    what the person it works for does next, as numbered steps, the last one the next prompt.
 7. **Hands over** a finished branch: runs [the gate](#build--test--format) on it once more (on the owner's PC
@@ -200,27 +195,37 @@ In Claude Code the git guard and `.claude/settings.json`'s deny rules block them
    `gh pr create --base main --head <branch> --title "…" --body-file <file>`, the description a file in its scratchpad,
    with plain paths, not relative links (a pull request doesn't resolve them). People then review, merge and deploy.
 
-A pull request's description has the template's five parts: **summary; commits; verification** (`land check`'s last
-line, what else ran, what did not and why); **what the deploy needs** (a migration, an env key, an image, or nothing);
-**what is left**. A session's commits keep their `Co-Authored-By` trailer.
+A pull request's description has the template's five parts: **summary**, with what was decided on the way; **commits**;
+**verification** (`land check`'s last line, what else ran, what did not and why); **what the deploy needs** (a migration,
+an env key, an image, or nothing); **what is left**. A session's commits keep their `Co-Authored-By` trailer.
 
 ## Versioning & releases
 
 SemVer with **one shared version string** in every `package.json` (the cycle's: [docs/status.md](docs/status.md)),
-tags `vX.Y.Z` on `main`, an `-alpha.N` pre-release at the end of each plan phase, and one root
+tags `vX.Y.Z` on `main`, an `-alpha.N` pre-release for a build of the cycle worth deploying, and one root
 [`CHANGELOG.md`](CHANGELOG.md) whose `[Unreleased]` **every PR adds to**. The tags' meanings, the cycle's milestones and
 the **`release vX.Y.Z`** procedure: [docs/releasing.md](docs/releasing.md).
 
-## Analysis folders
+## Numbers in comments
 
-Design lives in dated folders under `.tasks/analysis/` (`YYYYMMDD_<slug>/`, numbered files, `00_overview.md` first).
-**Keep the active one current while its phases are implemented:** mark phases done, record deviations and decisions; a
-new initiative gets a new folder, from [the template](.tasks/analysis/_template/README.md). **Each folder numbers its
-own decisions (Q1, Q2…) and risks (R1, R2…)** in its decisions file; from outside it, cite one with the folder's date
-(`20261120 Q3`). The folders before 2026-11-20 keep the global numbers they were given (Q1–Q85, R1–R54), and `11 §2` is
-the first plan's own register. A folder's page for people is its `artifacts/index.html`, generated from the markdown and
-published as a Claude artifact (Q75). **The folders, their status and their pages:**
-[`.tasks/analysis/README.md`](.tasks/analysis/README.md).
+Comments, guides and commits cite the plans the bot was built from: folders of numbered files under `.tasks/analysis/`,
+which left `main` after `v0.3.0`. Git keeps them.
+
+| It says | It means |
+|---|---|
+| `03 §5` | a plan's file, and its section: of `20261103` where it is about AI players or the LLMs, of `20261012` where it is about role pictures, else of `20261002`, the first plan. `20261225's 03` names its plan itself |
+| `P6b`, `N8`, `U3` | a phase of the plan of `0.1.0`, `0.2.0`, `0.3.0` |
+| `Q50`, `R26` | a decision, a risk. Another letter (`D10`, `F12`) is a list of one plan or review |
+| `S1` to `S8` | the secrecy rules below, still in force |
+
+**The rule stands where the number is;** the plan only says how it came to be. To read one,
+`git show v0.3.0:.tasks/analysis/README.md` prints the index, and with a file's path in its place, that file. **New text
+cites none of them, and no folder is added:** [the table above](#architecture) says where a plan and its reasons go now.
+
+**The secrecy rules.** S1: a UI gets views only. S2: the view of everything exists only once there is an outcome. S3: what
+a seat is told comes from its own views. S4: the same screen for every role. S5: no secret in a message's text, only in
+👁; a role's picture comes blurred and can't be forwarded. S6: logs mask secrets. S7: nobody sees the seed. S8: who played
+which of Avalon's quest cards is told to nobody, ever.
 
 ## Things easy to get wrong
 
@@ -281,14 +286,12 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
   `.github/scripts/ci-plan.mjs`), and Markdown a test reads is let back into `ci.yml`'s `paths` filter. Why: CI tests
   a change's packages and their dependents, from the manifests; nothing else tells it that `role-art.test.ts` reads
   `art/` and `docs/role-art.md`, so unregistered, the test doesn't run when only that file changes.
-- **The Node is pinned to the patch, in three places that move together**
-  ([20261030_runtime-cves](.tasks/analysis/20261030_runtime-cves/00_overview.md)): `.nvmrc` (CI's), the `FROM` lines
-  of both Dockerfiles, `apps/bot/Dockerfile`'s and `apps/ai/Dockerfile`'s (`node:24.22.2-trixie-slim`, two each), and
-  `engines` in `package.json` when the minimum moves (`>=24.22.1`; `.npmrc`'s `engine-strict` makes pnpm refuse an
-  older Node). Check: `land check` and CI start both images and fail when a `/health` says a `node` other than
-  `.nvmrc`'s. Bump the pin at each Node security release; never install "the LTS"
-  ([docs/development.md](docs/development.md)). The launchers build with `--pull`: a copy of a tag in the local image
-  store beats Docker Hub's.
+- **The Node is pinned to the patch, in three places that move together:** `.nvmrc` (CI's), the `FROM` lines of both
+  Dockerfiles, `apps/bot/Dockerfile`'s and `apps/ai/Dockerfile`'s (`node:24.22.2-trixie-slim`, two each), and `engines`
+  in `package.json` when the minimum moves (`>=24.22.1`; `.npmrc`'s `engine-strict` makes pnpm refuse an older Node).
+  Check: `land check` and CI start both images and fail when a `/health` says a `node` other than `.nvmrc`'s. Bump the
+  pin at each Node security release; never install "the LTS" ([docs/development.md](docs/development.md)). The launchers
+  build with `--pull`: a copy of a tag in the local image store beats Docker Hub's.
 - **Role pictures: the folder is the role** (`art/<game>/roles/<role>/`; [docs/role-art.md](docs/role-art.md)). Check:
   look at every delivery with `pnpm art:check --list`. Why: a picture in the wrong folder shows a player the wrong role,
   and nothing in code can catch it. The folders are in git, the pictures are not (Q78 B); a seat's picture is never

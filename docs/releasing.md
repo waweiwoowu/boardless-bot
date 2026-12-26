@@ -12,11 +12,11 @@ deploy stay the owner's.
   `version`. A cycle's PR (step C below) sets it to the next minor, and it stays there through that cycle's
   pre-releases.
 - **Releases are tags `vX.Y.Z`** on a `main` merge commit.
-- **Pre-releases** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` ends a plan phase, tested by the owner
-  and invited friends (or names a build between phases worth going back to: `v0.1.0-alpha.5`, the role pictures);
-  `-beta.N` shares the finished plan more widely (a trip, a bigger game night); `-rc.N` is a release candidate. They sort
-  **below** the final (`0.1.0-alpha.1 < 0.1.0-beta.1 < 0.1.0-rc.1 < 0.1.0`), are tagged directly on a `main` merge
-  commit, and **don't** bump `version` or close `[Unreleased]`.
+- **Pre-releases** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` is a build of the cycle worth deploying
+  and going back to, tested by the owner and invited friends; `-beta.N` shares the finished cycle more widely (a trip, a
+  bigger game night); `-rc.N` is a release candidate. They sort **below** the final (`0.1.0-alpha.1 < 0.1.0-beta.1 <
+  0.1.0-rc.1 < 0.1.0`), are tagged directly on a `main` merge commit, and **don't** bump `version` or close
+  `[Unreleased]`.
 - **One root [`CHANGELOG.md`](../CHANGELOG.md)** ([Keep a Changelog](https://keepachangelog.com)): every PR adds to
   `[Unreleased]`, under `### Added`, `Changed`, `Removed`, `Fixed` or `Security`.
 - **Each tagged build keeps its name as an image** (`boardless-bot:0.1.0-alpha.4`), so it can be redeployed by name
@@ -28,7 +28,7 @@ Which release is current, the open cycle and what runs in prod: **[status.md](st
 updates. The tables record each cycle's tags. No cycle is open after `0.3.0` until step C opens the next one.
 
 `0.3.0`'s tags. It was opened on 2026-12-25 (step C, PR #95), every `package.json` reading `0.3.0` through its
-pre-releases; its scope was an easier chat ([the plan](../.tasks/analysis/20261225_chat-ux/05_implementation-plan.md)):
+pre-releases; its scope was an easier chat:
 
 | Tag | Milestone | Plan phase |
 |---|---|---|
@@ -38,7 +38,7 @@ pre-releases; its scope was an easier chat ([the plan](../.tasks/analysis/202612
 | `v0.3.0` | The players' guide, and fixes for what the owner ran into while playing (2026-12-26, [release notes](release-notes/v0.3.0.md)), after a staging rehearsal of both images; the evening with friends comes after it | U7 (tagged 2026-12-26 on `31a7f03`; in prod) |
 
 `0.2.0`'s tags. It was opened on 2026-11-03 (step C, PR #36), every `package.json` reading `0.2.0` through its
-pre-releases (Q80, [the plan](../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)):
+pre-releases (Q80):
 
 | Tag | Milestone | Plan phase |
 |---|---|---|
@@ -93,9 +93,9 @@ same). Once it is deployed, the next pull request updates [status.md](status.md)
    the pre-release tags rolled up. Link it from the "Releases" list in `docs/README.md` (newest first) and from the
    CHANGELOG headline.
 6. **Rewrite every "current release" mention:** [status.md](status.md) (the new release becomes current, the next
-   minor opens, every fact read again), the tag tables of "Current release and the cycle" above, and a section in
-   [history.md](history.md). Sweep for leftovers with
-   `git grep -nE "v?[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?" -- "*.md" ":!references" ":!.tasks" ":!CHANGELOG.md" ":!docs/history.md" ":!docs/release-notes"`.
+   minor opens, every fact read again) and the tag tables of "Current release and the cycle" above. Then look for
+   leftovers:
+   `git grep -nE "v?[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?" -- "*.md" ":!references" ":!CHANGELOG.md" ":!docs/history.md" ":!docs/release-notes"`.
 7. **Format and links:** `pnpm format:check` and `pnpm docs:check` again (step 3 made the cycle's entries history,
    and steps 5–6 added links).
 
@@ -138,7 +138,7 @@ scripts\deploy\docker-up.bat X.Y.Z    # waits until healthy; both /health must s
 ```
 
 Deploy **between game sessions**: a rules change can end games in flight
-([03 §6](../.tasks/analysis/20261002_party-game-telegram-bot/03_target-architecture.md)). End by saying which branch the
+(`rulesVersion`, [the engine's guide](../packages/engine/AGENTS.md#the-decider)). End by saying which branch the
 release commit is on and what is left to do.
 
 **C. Post-tag step (open the next cycle)** — a separate, later PR (`chore/open-X.Y+1.0`), **only when asked**: bump

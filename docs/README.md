@@ -4,9 +4,9 @@
 (Avalon), 狼人殺 (Werewolf) and 誰是臥底 (Who's the Spy) — played in person or online, entirely in private chats.
 The bot deals roles, keeps every secret, runs the votes, acts as the 主持人 and records statistics.
 
-This folder is the **task-oriented guide** for running and developing the bot. For *why* things are the way they
-are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AGENTS.md) (and
-[`../CLAUDE.md`](../CLAUDE.md) for Claude Code).
+This folder is the **task-oriented guide** for running and developing the bot. The contributor rules, each with its why,
+are in [`../AGENTS.md`](../AGENTS.md) and in each package's own `AGENTS.md`; Claude Code's notes are in
+[`../CLAUDE.md`](../CLAUDE.md).
 
 ## Start here
 
@@ -25,13 +25,14 @@ are, read the design analysis; for the contributor rules, [`../AGENTS.md`](../AG
 | Run the tests, or understand `land check` and CI | [development.md](development.md#tests) |
 | Know what is true now: the release, what runs where, what comes next | [status.md](status.md) |
 | Cut a release, or know what a tag means | [releasing.md](releasing.md) |
-| Know how the project got here, phase by phase | [history.md](history.md) |
+| Know how the project got to `v0.3.0`, phase by phase | [history.md](history.md) |
 
 ## Where the project is
 
 What is true now — the current release, what runs in prod and staging, the gates, the switches, what comes next — is
-on one page, **[status.md](status.md)**, each fact with where it was read. How the project got here, phase by phase:
-[history.md](history.md).
+on one page, **[status.md](status.md)**, each fact with where it was read. How the project got to `v0.3.0`, phase by
+phase: [history.md](history.md). Since then the releases below, [`../CHANGELOG.md`](../CHANGELOG.md) and the pull requests
+tell it.
 
 ## Releases
 
@@ -51,11 +52,6 @@ Newest first; per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
 
 Each tagged build can be redeployed by name ([deployment](deployment.md#deploy-a-tagged-build-by-name)). How versions,
 tags and releases work, and how one is cut: [releasing.md](releasing.md).
-
-## Design analysis (rationale)
-
-[`../.tasks/analysis/20261002_party-game-telegram-bot/`](../.tasks/analysis/20261002_party-game-telegram-bot/00_overview.md)
-— read `00_overview.md` first; the architecture is `03`, the plan `12`, every decision `11 §2`.
 
 ## The one thing to internalise
 

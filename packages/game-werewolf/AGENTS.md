@@ -320,9 +320,5 @@ The bot plays Werewolf through the whole core in `apps/bot/test/werewolf.test.ts
 ## Read more
 
 The rules every game keeps: the root's "Things easy to get wrong"
-([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. Design:
-[06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md). The review before P6:
-[14](../../.tasks/analysis/20261002_party-game-telegram-bot/14_review-before-p6.md); the two-account live check:
-[15](../../.tasks/analysis/20261002_party-game-telegram-bot/15_two-account-live-check.md); the dev tools:
-[16](../../.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md); the role pictures, and
-adding a role: [20261012_role-images](../../.tasks/analysis/20261012_role-images/07_adding-a-role.md).
+([`AGENTS.md`](../../AGENTS.md#things-easy-to-get-wrong)) and the engine's contract and Gotchas. The game as a
+host sees it: [docs/games/werewolf.md](../../docs/games/werewolf.md).

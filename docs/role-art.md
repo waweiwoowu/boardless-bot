@@ -6,9 +6,7 @@ tap it, and deletes it after 15 seconds.
 their role's pictures at random. This page is for **whoever draws them** — where a picture goes, how to send it — and,
 at the end, for the **owner**, who installs them. 繁體中文：[role-art.zh-TW.md](role-art.zh-TW.md).
 
-Decided by the owner on 2026-10-13 (Q36–Q45); the design is
-[20261012_role-images](../.tasks/analysis/20261012_role-images/00_overview.md). It replaces the art styles (畫風) of
-Q31: there is no style to choose any more.
+There is no drawing style (畫風) to choose: a role's folder takes pictures of any style (the owner, 2026-10-13).
 
 ## Where a picture goes
 

@@ -4,8 +4,7 @@ AI players on the bot's side (0.2.0's N6b): the AI service's client, the profile
 its move and falling back, and the host's 🤖 buttons. What an AI seat reads, and how its moves are applied, is the
 runtime's (`runtime/ai.ts`, [its guide](../runtime/AGENTS.md#ai-seats)); the contract both sides keep is
 [`packages/ai-protocol`](../../../../packages/ai-protocol/AGENTS.md); the service itself is N7's
-[`apps/ai`](../../../ai/AGENTS.md). Design:
-[04](../../../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md).
+[`apps/ai`](../../../ai/AGENTS.md).
 
 ## Map
 
@@ -148,5 +147,4 @@ golden transcripts `spy-6p-online-ai` and `change-game-6p-online-ai` (`:ai stead
 ## Read more
 
 The rest of the bot: [`apps/bot/AGENTS.md`](../../AGENTS.md). The contract:
-[`packages/ai-protocol`](../../../../packages/ai-protocol/AGENTS.md). The design: [04 §5–§11](../../../../.tasks/analysis/20261103_restructure-and-ai-players/04_ai-players.md), the plan's
-[N6b](../../../../.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md).
+[`packages/ai-protocol`](../../../../packages/ai-protocol/AGENTS.md).

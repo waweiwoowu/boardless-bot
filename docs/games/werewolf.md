@@ -2,9 +2,7 @@
 
 How Werewolf plays on Boardless — for whoever hosts a table, and for the owner preparing a game night. Players get
 the rules in their own chat with `/rules 狼人殺` (繁體中文, or English on an English phone); this page is the same
-game seen from the outside. Design and rationale:
-[06](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md). **0.3.0** (2026-12): the whole game on
-one card, by day and by night ([20261225](../../.tasks/analysis/20261225_chat-ux/03_the-card.md)).
+game seen from the outside. Since **0.3.0** (2026-12) the whole game is on one card, by day and by night.
 
 ## The game in one paragraph
 
@@ -189,8 +187,7 @@ last game of this kind you hosted to its end, online or in person as your last t
 
 Switching 模式 (面對面 / 線上) keeps every setting the host changed and gives the others that mode's defaults (Q52: the
 timers come on for 線上, a house rule set before the switch stays). The **house rules** (📜 規則細節 ›) start at the standard
-ones the owner accepted ([06 §3](../../.tasks/analysis/20261002_party-game-telegram-bot/06_game-werewolf.md)); the
-lobby card names those the host changed (four of them, then how many there are):
+ones the owner accepted; the lobby card names those the host changed (four of them, then how many there are):
 
 | House rule | Values | Default |
 |---|---|---|
