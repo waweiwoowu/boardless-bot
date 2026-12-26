@@ -27,10 +27,8 @@ data/
 # Secrets / local config: only the *.example templates are committed
 .env
 .env.*
-!.env.example
 !.env.staging.example
 !.env.production.example
-!.env.ai.example
 !.env.ai.staging.example
 !.env.ai.production.example
 config/

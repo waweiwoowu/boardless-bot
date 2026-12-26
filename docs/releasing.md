@@ -113,8 +113,7 @@ same). Once it is deployed, the next pull request updates [status.md](status.md)
 
 Then list the **post-merge commands**. Tag the release PR's **merge commit on `main`**, only after `land check main`
 says `PASS` for it (nothing runs on GitHub after a merge) and after a **rehearsal on staging** — the release image on
-`@BoardlessTestBot` (stop `scripts\dev\dev.bat` first — same token) with a short game played end to end
-([deployment](deployment.md#rehearse-on-staging-first)):
+`@BoardlessTestBot`, with a short game played end to end ([deployment](deployment.md#rehearse-on-staging-first)):
 
 ```powershell
 git switch main; git pull --ff-only origin main

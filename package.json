@@ -10,16 +10,12 @@
   },
   "scripts": {
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck && tsc -p scripts",
+    "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docs:check": "node scripts/docs/check-links.mjs",
-    "dev": "tsx watch --clear-screen=false apps/bot/src/index.ts",
-    "ai:dev": "tsx watch --clear-screen=false apps/ai/src/index.ts",
     "env:check": "node scripts/check/env-check.mjs",
-    "db:reset": "tsx scripts/dev/db-reset.ts",
-    "stats:rebuild": "tsx apps/bot/src/cli/stats-rebuild.ts",
     "art:check": "tsx apps/bot/src/cli/art-check.ts",
     "clean": "pnpm -r exec rimraf dist"
   },

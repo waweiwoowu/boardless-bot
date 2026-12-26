@@ -134,8 +134,8 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
 - **AI seats read in the host's language** (`tableContext`'s `ai`), since a request's `game.lang` is one per game
   (04 §5): an English host's table is read in English by every AI seat.
 - **Without an AI service nothing moves an AI seat:** a game recovered with AI seats after `AI_SERVICE_URL` was
-  unset waits on them until its deadlines give their defaults (or the host's ⏭️). Keep the key set while such a game
-  runs: compose pins it in staging and prod (`http://boardless-ai:8091`), so only a dev `.env` can lose it.
+  unset waits on them until its deadlines give their defaults (or the host's ⏭️). Compose pins the key in staging and
+  prod (`http://boardless-ai:8091`), so neither can lose it.
 - **The bot's own:** [`apps/bot/AGENTS.md`](../../AGENTS.md#gotchas).
 
 ## Tests

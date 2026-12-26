@@ -59,9 +59,9 @@ on.
 
 **Staging** is the prod image on the **test** bot (`@BoardlessTestBot`): the build prod is about to run, against its
 own database, before anyone at a game night sees it. Rehearse every release there, and any deploy that changes a game
-or a migration.
+or a migration. Every change is tried there too: there is no dev server ([development.md](development.md#first-run)).
 
-Once: `Copy-Item .env.staging.example .env.staging` and fill in the **test** bot's token (the one in `.env`) and
+Once: `Copy-Item .env.staging.example .env.staging` and fill in the **test** bot's token and
 `OWNER_TELEGRAM_ID`; `pnpm env:check` compares it with its template. The AI service's `.env.ai.staging`
 (`.env.ai.staging.example`) is optional for the baselines, which need no LLM, and needed for N8's LLM players, 誰是臥底's
 `spy.steady`, 狼人殺's `werewolf.steady` and 阿瓦隆's `avalon.steady`, which staging offers only with the local LLMs.
@@ -78,8 +78,7 @@ looks first whether somebody plays there: `tables` in `http://127.0.0.1:18091/he
 
 What it does:
 
-1. Checks `.env.staging` exists, and **refuses while the dev bot runs** (something answers on `127.0.0.1:8090`): the
-   two share the test token, and a token allows one poller (the second gets HTTP 409).
+1. Checks `.env.staging` exists, and says so when it has no token, or when there is no `.env.ai.staging`.
 2. Without a tag: builds both images as `:candidate` and names them `<version>-<sha>` too (`-dirty` is warned about).
    With a tag from before the AI service, the AI service runs `boardless-ai:candidate`, or with none only the bot
    starts.
@@ -90,15 +89,14 @@ What it does:
 5. Starts them as their own compose project, `boardless-staging` — `APP_ENV=staging`, the volume
    `boardless-data-staging`, the bot's `/health` on `127.0.0.1:18091` and the AI service's on `127.0.0.1:18093` — and
    waits until both are healthy, then prints the boot logs and both `/health`. It never touches prod's containers,
-   `:latest` or `boardless-data`, and they never restart by themselves (a restart would knock the dev bot off).
+   `:latest` or `boardless-data`, and its own never restart by themselves, so that a crash is seen.
 
 **The rehearsal:** on the test bot, `/new`, a short game played to the end (alone with fake players, `/dev fake 5` or 🧪 on
 the lobby card, or with a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no
 `-dirty`, and the AI service's `starting boardless-ai <version>+<sha> (env=staging, …)`. From 0.2.0, an **online**
 table with AI seats too: the host's 🤖 +1 offers the three games' baselines (and N8's `spy.steady`,
 `werewolf.steady` and `avalon.steady` when `.env.ai.staging` names the LLMs), and a game with them plays to the end ([AI players](#ai-players-020)). If it passes, **deploy those exact images** — `scripts\deploy\docker-up.bat
-<version>-<sha>` — not a new build. Stop
-staging before you start `scripts\dev\dev.bat` again. Staging's database survives a stop, and `down` too, so the next build migrates it as
+<version>-<sha>` — not a new build. Staging's database survives a stop, and `down` too, so the next build migrates it as
 prod's will be migrated: a migration is rehearsed too.
 
 ## Deploy a tagged build by name
@@ -312,16 +310,14 @@ a statistic's definition changes in a new build, recompute them all from the eve
 SQLite's locking keeps it safe beside the running bot:
 
 ```powershell
-docker compose exec boardless-bot node apps/bot/dist/cli/stats-rebuild.js   # prod; dev: pnpm stats:rebuild
+docker compose exec boardless-bot node apps/bot/dist/cli/stats-rebuild.js   # prod; staging: docker compose -f docker-compose.staging.yml exec …
 ```
 
 It replays each finished game from its first event and rewrites only `game_players`; a game this build can't replay
 (another rules version) is skipped, and named.
 
-## Dev beside prod
+## Staging beside prod
 
-The dev bot (`scripts\dev\dev.bat`, the test bot's token, `localhost:8090`) and the prod container (`@BoardlessBot`,
-`127.0.0.1:18090`) run side by side: different tokens, ports and databases. Staging (`127.0.0.1:18091`) shares the
-dev bot's token, so it runs instead of the dev bot, never beside it. The AI services have ports of their own too: dev
-`pnpm ai:dev` on `127.0.0.1:8091`, prod `127.0.0.1:18092`, staging `127.0.0.1:18093` — each bot reaches its own. The
-another bot's containers keep `18080`/`18081` and its dev bot `8080`.
+Staging (`@BoardlessTestBot`, `127.0.0.1:18091`, its AI service on `127.0.0.1:18093`) and prod (`@BoardlessBot`,
+`127.0.0.1:18090` and `127.0.0.1:18092`) run side by side: different tokens, ports, images and databases, and each bot
+reaches its own AI service. Another bot's containers keep `18080`/`18081` and its dev bot `8080`.

@@ -21,7 +21,7 @@ REM
 REM Reads .env.production (the bot) and .env.ai.production (the AI service,
 REM optional: without it the service has no LLM), and keeps the database in the
 REM named volume boardless-data. The bot runs on the PRODUCTION token
-REM (@BoardlessBot), so the dev bot (the TEST token) can keep running alongside.
+REM (@BoardlessBot), so staging (the TEST token) can keep running alongside.
 REM Deploy between game sessions: a rules change can end games in flight.
 REM Logs:  docker compose logs -f     Stop:  docker compose down
 REM ---------------------------------------------------------------------------

@@ -129,7 +129,7 @@ async function main(): Promise<void> {
   const wordLlm = wordLlmFrom(config, log);
   const core = buildCore(config, {
     backupDir: join(config.dataDir, 'backups'),
-    // The owner's dev preferences (16), kept across `tsx watch`'s restarts; only read with the dev tools on.
+    // The owner's dev preferences (16), kept across restarts; only read with the dev tools on.
     devPrefsFile: join(config.dataDir, 'dev-prefs.json'),
     build: buildLabel(build),
     startedAt: Date.now(),

@@ -208,7 +208,6 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `arena-smoke.test.ts`, plays games at once.
 
 ```
-pnpm ai:dev                                             the service in watch mode, on .env.ai (pnpm build first)
 pnpm --filter ai arena -- --game werewolf --games 50     the baselines, at the game's usual table
 pnpm --filter ai arena -- --game spy --mix "steady:3 baseline:3" --llm openai --parallel 3 --out <file>.json
 pnpm --filter ai arena -- --game werewolf --mix "steady:5 baseline:4" --llm openai --parallel 3 --out <file>.json

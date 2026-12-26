@@ -27,15 +27,14 @@ here: [docs/history.md](docs/history.md).
   against it.** `references/another-bot` is the owner's live bot and our template for infrastructure,
   conventions and process: copy what the reuse map
   ([01 §7](.tasks/analysis/20261002_party-game-telegram-bot/01_reference-project-analysis.md)) says into our own tree.
-- **Secrets never enter git, docs, logs or chats:** `.env`, `.env.production`, `.env.staging`, the AI service's
-  `.env.ai`, `.env.ai.staging` and `.env.ai.production`, bot tokens, `data/` and database files. Only the `*.example`
-  templates are committed. A token that leaks anywhere is revoked in
-  @BotFather (`/revoke`) at once.
+- **Secrets never enter git, docs, logs or chats:** any `.env*` file (the bot's `.env.staging` and `.env.production`,
+  the AI service's `.env.ai.staging` and `.env.ai.production`), bot tokens, `data/` and database files. Only the
+  `*.example` templates are committed. A token that leaks anywhere is revoked in @BotFather (`/revoke`) at once.
 - **Identity is the Telegram `from.id`**, never a typed name; nicknames are display only. The owner is
   `OWNER_TELEGRAM_ID`; the host is a per-table role (P1).
 - **Private chats only** ("Allow Groups" off in @BotFather). The bot stays silent in any group it is added to.
-- **One bot token = one polling process** (a second one gets HTTP 409). Prod has its own token; the owner's dev and
-  staging share `@BoardlessTestBot` and take turns; another contributor registers a test bot of their own.
+- **One bot token = one polling process** (a second one gets HTTP 409). Prod has its own token, and staging
+  `@BoardlessTestBot`'s; another contributor registers a test bot of their own.
 
 ## Architecture
 
@@ -72,7 +71,7 @@ append events → commit), and messages go out **afterwards** through an outbox;
 | the bot's side of AI seats (N6) | `apps/bot/src/ai/` |
 | anything else in the bot | the folder of its kind ([the layer map](apps/bot/AGENTS.md#layer-map-after-n3)) |
 | a role picture | `art/<game>/roles/<role>/` |
-| repo tooling | `scripts/<purpose>/` (`.ts` typechecked; `.mjs` for what runs before `pnpm install`) |
+| repo tooling | `scripts/<purpose>/`, as `.mjs` (it runs without an install; nothing typechecks it) |
 | CI, or a new check | `.github/`, and [`land`'s gate](docs/development.md#ci), or the owner's pull requests never run it |
 | a design or a plan | `.tasks/analysis/<date>_<slug>/` |
 
@@ -88,24 +87,21 @@ Run from the repo root. `pnpm --filter` matches the **package name** (`bot`), no
 ```bash
 pnpm install          # install all workspaces (compiles better-sqlite3's native addon)
 pnpm build            # build packages → apps, before typecheck and the tests (the apps import the packages built)
-pnpm typecheck        # tsc across workspaces, tests and scripts/ included
+pnpm typecheck        # tsc across workspaces, tests included
 pnpm -r test          # every package's vitest suite (pnpm test is the same)
 pnpm --filter bot exec vitest run test/<file>.test.ts   # one test file
 pnpm --filter bot exec vitest run -t "<test name>"      # tests matching a name
 pnpm format           # prettier --write .   (pnpm format:check = --check ., what the gate runs)
 pnpm docs:check       # the Markdown's links, anchors and cited headings (in the gate; CI doesn't run it)
-pnpm dev              # the bot in watch mode on the test bot (scripts\dev\dev.bat checks .env and builds first)
-pnpm ai:dev           # the AI service in watch mode, on .env.ai (N7; the bot finds it with AI_SERVICE_URL)
 pnpm --filter ai arena -- --game werewolf   # AI players in whole games, no bot (its options: apps/ai/AGENTS.md)
 pnpm env:check        # env files vs their *.example templates, by key name only
-pnpm db:reset         # wipe the DEV database (refuses staging/prod; --dry-run lists the files)
-pnpm stats:rebuild    # recompute every finished game's statistics from its event log
 pnpm art:check        # the role pictures in art/ (or a delivery's folder) as the bot reads them; --list: every file
 ```
 
-**Windows scripts** — `scripts\dev\dev.bat`, `scripts\deploy\docker-up.bat`, `scripts\deploy\staging-up.bat` — and
-what each does: [`scripts/README.md`](scripts/README.md). `.bat` files are **CRLF** (`.gitattributes` enforces it);
-everything else is LF.
+**To try a change, run it on staging:** `scripts\deploy\staging-up.bat` builds the working tree and runs it on the test
+bot, with the dev tools on ([docs/development.md](docs/development.md#playing-a-test-table)). There is no dev server.
+What each script does: [`scripts/README.md`](scripts/README.md). `.bat` files are **CRLF** (`.gitattributes` enforces
+it); everything else is LF.
 
 **Formatting:** run Prettier before finishing a change to any `.ts`/`.mjs`/`.json`/`.yml`. Markdown and `.tasks/` are
 ignored on purpose (Prettier would pad every table). If `format:check` names a file you didn't touch, its copy has CRLF
@@ -127,18 +123,17 @@ Nothing runs on GitHub after a merge.
 
 ## Environments
 
-Separate databases and tokens: **dev** runs on the host, on a test bot (`.env`, `./data`); **prod** in Docker on
-`@BoardlessBot` (`.env.production`, the `boardless-data` volume); **staging** is the prod image on the test bot
-(`.env.staging`), where every release is rehearsed. [docs/configuration.md](docs/configuration.md),
-[docs/deployment.md](docs/deployment.md).
+Two, both in Docker, each with its own token and database: **prod** on `@BoardlessBot`, and **staging**, the prod image
+on the test bot, where every change is tried and every release rehearsed. `APP_ENV=dev` has no bot: the tests and the
+arena run on it. [docs/configuration.md](docs/configuration.md), [docs/deployment.md](docs/deployment.md).
 
 | Thing | Value |
 |---|---|
 | Production bot | `@BoardlessBot` (token in `.env.production` only) |
-| Test bot | `@BoardlessTestBot` (token in `.env`; who shares it: the hard rules) |
-| `/health` | dev `http://localhost:8090/health` (loopback only), prod `http://127.0.0.1:18090/health`, staging `127.0.0.1:18091` — **not** 8080/18080/18081, which another bot already uses on the owner's PC. The AI service's (N7): dev `127.0.0.1:8091`, prod `127.0.0.1:18092`, staging `127.0.0.1:18093`; the bot reaches it in compose at `http://boardless-ai:8091` |
+| Test bot | `@BoardlessTestBot` (token in `.env.staging` only) |
+| `/health` | prod `http://127.0.0.1:18090/health`, staging `http://127.0.0.1:18091/health` — **not** 8080/18080/18081, which another bot already uses on the owner's PC. The AI service's (N7): prod `127.0.0.1:18092`, staging `127.0.0.1:18093`; the bot reaches it in compose at `http://boardless-ai:8091` |
 | Inbound ports | none (long polling) |
-| Database | `DATA_DIR/boardless.db` (SQLite, WAL): dev `.\data\`, prod the `boardless-data` volume at `/data`; nightly backups in `DATA_DIR/backups` |
+| Database | `/data/boardless.db` (SQLite, WAL) in a volume: prod's `boardless-data`, staging's `boardless-data-staging`; nightly backups in `/data/backups` |
 | Node | **24.22.2**, to the patch (where it is set and when it moves: [the rule](#things-easy-to-get-wrong)); the banner and `/health`'s `node` say which runs |
 | LLM (誰是臥底's word generator, P6b) | **local only** ([the rule](#things-easy-to-get-wrong)): primary `http://192.168.1.10:8000/v1`, fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off: [`packages/llm`](packages/llm/AGENTS.md)); `WORDGEN_LLM_*`; optional — unset = the static list only. The AI service's LLM players (N7–N8): the same servers, `AI_LLM_*` in its own `.env.ai*` |
 | Docker | images `boardless-bot` and `boardless-ai`, one commit's two, each `:<version>-<sha>` (`:latest` = prod, `:previous` = the one before; a tagged build also by its tag, `boardless-bot:0.1.0-alpha.4`, for `scripts\deploy\docker-up.bat <name>`); compose project `boardless`; volume `boardless-data` (the bot's: the AI service keeps nothing) |
@@ -264,8 +259,7 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
   game prompt's `ns` must be another one, and the runtime refuses it otherwise (Avalon's Lady of the Lake is `ld`, not
   `l`). Each game's guide lists its own.
 - **The apps import the workspace packages built** (`dist/`): `pnpm build` before `typecheck` or the tests, and again
-  after changing a package. `scripts\dev\dev.bat` builds first; `pnpm dev` alone runs the last build, and so do the
-  golden transcripts.
+  after changing a package. The arena and the golden transcripts run the last build too.
 - **Golden transcripts change only on purpose** (`apps/bot/test/transcripts/`): after an intended change,
   `UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts`, then review the diff like code. Why: it
   is every message every player got.
@@ -277,9 +271,10 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
   tests never reach one. **Never log a word an LLM wrote, nor a theme, nor what an AI seat saw.**
 - **Table talk is relayed, never stored or logged** (04 §8): at an online table, text a seated player sends that the
   game doesn't read goes to the others the game's `talk` names. In person, people talk out loud.
-- **Dev-only features** (fake players, `/dev`, the toy game, the owner's 🎭, 矛盾 and 🔮) are structurally absent in
-  prod, behind two independent guards (`buildCore` doesn't build them, `loadConfig` refuses `DEV_FAKE_PLAYERS=true`);
-  a game honours them only through its contract. A person's role is never on another chat's screen, dev or not.
+- **Dev-only features** (fake players, `/dev`, the toy game, the owner's 🎭, 矛盾 and 🔮) run on staging and in the tests,
+  and are structurally absent in prod, behind two independent guards (`buildCore` doesn't build them, `loadConfig`
+  refuses `DEV_FAKE_PLAYERS=true`); a game honours them only through its contract. A person's role is never on another
+  chat's screen, dev or not.
 - **A test that reads a file outside its own package is registered in CI's planner** (`TEST_INPUTS` in
   `.github/scripts/ci-plan.mjs`), and Markdown a test reads is let back into `ci.yml`'s `paths` filter. Why: CI tests
   a change's packages and their dependents, from the manifests; nothing else tells it that `role-art.test.ts` reads

@@ -23,7 +23,6 @@ All on the owner's PC.
 |---|---|---|
 | **prod** (`@BoardlessBot`) | `v0.3.0` in two containers, the bot's and the AI service's, the images rehearsed on staging, deployed 2026-12-26 17:30 (Taipei). The bot's `/health` 200: `version 0.3.0`, `revision 31a7f03`, `node 24.22.2`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 3 profiles; the AI service's (18092): `status ok`, the same version and revision, `appEnv prod`, the LLM at `.152` `ok`, **the fallback at `.149` not**; 0 handler or Telegram errors, nobody had used it yet when read a minute after the deploy. Last backup: the nightly of 2026-12-26 04:00. The version before, `v0.3.0-alpha.3`, is on the same schema: a rollback needs no backup | `curl http://127.0.0.1:18090/health` (`lastBackup` too), `:18092/health`, the boot banner |
 | **staging** (`@BoardlessTestBot`) | up since 2026-12-26 16:59 (Taipei) on `31a7f03`, the images prod runs. `v0.3.0`'s rehearsal, 17:09 to 17:27: the owner and AI players at one online table, 狼人殺 at nine seats, then 誰是臥底 at seven, each to its end; 113 requests, 0 turns by the fallback, 0 handler or Telegram errors ([PR #112's comment](https://github.com/waweiwoowu/boardless-bot/pull/112#issuecomment-8089720389)). 0 tables open at 17:27 | `curl http://127.0.0.1:18091/health`, `docker logs boardless-staging-boardless-bot-1` |
-| **dev** (`@BoardlessTestBot`) | not running: nothing answers on 8090. The owner's dev and staging take turns on the test bot | `curl http://localhost:8090/health` |
 
 ## Gates
 

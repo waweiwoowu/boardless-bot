@@ -18,6 +18,12 @@ All notable changes to this project are documented here. The format is based on
 - **The arena takes its LLM from `.env.ai.staging`** (the same branch), where it read `.env.ai`: the settings that staging
   then plays with. `AI_ENV_FILE` still names another file.
 
+### Removed
+
+- **The dev server** (`chore/retire-dev-server`): `scripts/dev/` (`dev.bat`, `db-reset.ts`, the card lab), `pnpm dev`,
+  `pnpm ai:dev`, `pnpm db:reset` and `pnpm stats:rebuild`, `.env.example` and `.env.ai.example`. Every change is tried on
+  staging, which a contributor runs with a test bot of their own. `.env`, `.env.ai` and `data/` on a PC can go.
+
 ## [0.3.0] - 2026-12-26
 
 **An easier chat: a game is one message, always the last one.** What is asked, the table, whom the game waits for and the buttons

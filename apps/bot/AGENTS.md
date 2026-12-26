@@ -64,8 +64,8 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    backup.ts      nightly SQLite backups into DATA_DIR/backups (from 04:00 in TZ), rotated after BACKUP_KEEP_DAYS
   │    heartbeat.ts   the external heartbeat (P7): HEARTBEAT_URL pinged while /health would answer 200
   │    health.ts      /health                                            metrics.ts, build-info.ts
-  ├─ cli/           command-line entries: stats-rebuild.ts (pnpm stats:rebuild), art-check.ts (pnpm art:check);
-  │                 in the container node apps/bot/dist/cli/<name>.js
+  ├─ cli/           command-line entries: art-check.ts (pnpm art:check), stats-rebuild.ts; in the container
+  │                 node apps/bot/dist/cli/<name>.js
   ├─ dev/           DevTools: fake players, /dev as, /dev role, /dev shield|spear, /dev god, the dv buttons (16) — built only
   │                 outside prod; prefs.ts: the owner's dev preferences (DATA_DIR/dev-prefs.json); lobby.ts: their
   │                 lobby half — fake players, /dev as, /dev role|shield|spear|god, 🧪's menu, what a deal gets
@@ -84,7 +84,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 
 ### Config and env loading
 
-- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `scripts/dev/db-reset.ts`), before
+- **`env.ts` (`loadEnvFile`) is called by entrypoints only** (`index.ts`, `cli/`), before
   `loadConfig()`: it finds the workspace root from its own location and loads `<root>/.env` (or `ENV_FILE`), never
   overriding a variable already set. Check: `env.test.ts`. Why `override: false` is explicit: dotenv ≥ 18 would
   otherwise take its default from a `DOTENV_OVERRIDE` in the shell.
@@ -101,7 +101,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   for tests); a dev `DATA_DIR=/data` on Windows is refused, since it means `C:\data`. Check: `config.test.ts`, paths
   and the Windows /data guard.
 - **A key lands with the phase that reads it** (03 §12): nothing in `BotConfig` is a setting that does nothing yet. A
-  key comes with its parsing, a test, `docs/configuration.md`, and the three `*.example` files (dev, staging, prod).
+  key comes with its parsing, a test, `docs/configuration.md`, and both `*.example` files (staging, prod).
   Check: `pnpm env:check` compares each env file with its template by name.
 
 ### The runtime (`runtime/`)
@@ -195,8 +195,8 @@ there).
   made small buttons, on the phone and on the web.
 - **Menus and the profile are set at boot, per token** (`registerCommandMenu`, `registerBotProfile`), and the owner's
   menu again on the owner's first contact (`registerOwnerMenu`; it fails with "chat not found" before that). The
-  profile is **compared before it is set**. Check: `bot-setup.test.ts`. Why: the setters are rate-limited, and
-  `tsx watch` restarts the bot on every save.
+  profile is **compared before it is set**. Check: `bot-setup.test.ts`. Why: the setters are rate-limited, and staging's
+  bot starts again for every change tried.
 - **`countApiCalls` before `installAutoRetry`:** a transformer installed later wraps the earlier ones, so the counter
   sits under auto-retry and sees every attempt (429s included). Auto-retry keeps the reference's config:
   `rethrowHttpErrors: true`, and `sendChatAction` bypasses it. Check: `bot-setup.test.ts`. Why `rethrowHttpErrors`:
@@ -244,7 +244,7 @@ Beside the code: [`src/art/AGENTS.md`](src/art/AGENTS.md) (Claude Code loads it 
 ### Store (SQLite)
 
 - **All SQL lives in `store/`:** SQLite (better-sqlite3, WAL), one file in `DATA_DIR`, chosen over Postgres on purpose
-  (08 §1a), dev, staging and prod each their own; the rest of the bot calls repositories, and
+  (08 §1a), staging and prod each their own; the rest of the bot calls repositories, and
   `store.transaction(fn)` groups writes. Why: a later database change stays in one folder.
 - **Migrations are additive and append-only** (`store/migrations.ts`): one per `user_version`, 1, 2, 3… with no gaps,
   each in its own transaction with its version bump. **A shipped migration is never edited**; a change is a new one.

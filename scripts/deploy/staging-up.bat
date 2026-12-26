@@ -17,10 +17,9 @@ REM never touches the prod containers, the prod image tags (:latest) or the prod
 REM database. Health: http://127.0.0.1:18091/health (the bot) and
 REM http://127.0.0.1:18093/health (the AI service), this PC only.
 REM
-REM Staging uses the dev bot's TEST token, and one token allows one polling
-REM process: this script refuses to start while scripts\dev\dev.bat is
-REM running, and starting dev.bat later knocks staging off (it never restarts
-REM by itself).
+REM This is where every change is tried (docs\development.md). One token allows
+REM one polling process, so staging has a bot of its own, never prod's token.
+REM It never restarts by itself.
 REM A new container starts a new log, so the log of the one it replaces is
 REM written to logs\staging first (git-ignored).
 REM Logs:  docker compose -f docker-compose.staging.yml logs -f
@@ -40,14 +39,6 @@ if not exist ".env.staging" (
 if not exist ".env.ai.staging" (
   echo [staging] No .env.ai.staging: the AI service runs without an LLM - the baselines need none. To give it
   echo [staging] one, copy .env.ai.staging.example to .env.ai.staging.
-)
-
-REM The dev bot answers /health on 127.0.0.1:8090. On the shared TEST token, starting staging would knock it off.
-curl -s -o nul -m 3 http://127.0.0.1:8090/health 2>nul
-if not errorlevel 1 (
-  echo [staging] A bot is answering on 127.0.0.1:8090 - that is scripts\dev\dev.bat, on the same TEST token.
-  echo [staging] Stop it first with Ctrl+C in its window, then run this again.
-  exit /b 1
 )
 
 findstr /r /c:"^TELEGRAM_BOT_TOKEN=." .env.staging >nul
@@ -152,7 +143,7 @@ echo [staging] Now on the test bot: /new, a short game played to the end, /stats
 echo [staging] from the host's AI players menu. Steps: docs\deployment.md
 echo [staging] If the rehearsal passes, deploy these exact images to prod:  scripts\deploy\docker-up.bat %TAG%
 echo [staging] Logs: %COMPOSE% logs -f
-echo [staging] Stop: %COMPOSE% stop   - before you start scripts\dev\dev.bat again
+echo [staging] Stop: %COMPOSE% stop
 exit /b
 
 REM ---- Write what the service's container has logged so far to logs\staging, named by when the container was created

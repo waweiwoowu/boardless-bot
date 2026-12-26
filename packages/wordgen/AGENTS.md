@@ -91,7 +91,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
 ## Gotchas
 
 - **An edit to `pairs.zh-TW.json` reaches the bot after `pnpm build`:** `tsc` copies the JSON to `dist/`, and the
-  next boot's sync (a restart in dev, a deploy for prod) adds, moves or retires pairs by their `pairKey`.
+  next boot's sync (a new build on staging, a deploy for prod) adds, moves or retires pairs by their `pairKey`.
 
 ## Tests
 

@@ -1,6 +1,6 @@
-# STAGING: the prod images on the TEST bot (@BoardlessTestBot), a rehearsal before a release (P7): the bot and the AI
-# service beside it. Start them with scripts\deploy\staging-up.bat: it checks the files below, builds, and waits until
-# both are healthy.
+# STAGING: the prod images on the TEST bot (@BoardlessTestBot), where every change is tried and every release rehearsed
+# (P7): the bot and the AI service beside it. Start them with scripts\deploy\staging-up.bat: it checks the files below,
+# builds, and waits until both are healthy.
 #
 # Its own compose project (`name:` below), so it never touches prod's containers, image tags or database:
 #   containers boardless-staging-boardless-bot-1   (prod: boardless-boardless-bot-1)
@@ -9,8 +9,8 @@
 #   database   volume boardless-data-staging       (prod: boardless-data)
 # Keep it in step with docker-compose.yml: only the lines marked STAGING differ.
 #
-# It shares the TEST token with scripts\dev\dev.bat, and a token allows one polling process: the bot that starts
-# second knocks the first off (Telegram 409), and the one knocked off exits.
+# It has the TEST bot's token, never prod's: a token allows one polling process, so a second one on it knocks the first
+# off (Telegram 409), and the one knocked off exits.
 #   Logs:  docker compose -f docker-compose.staging.yml logs -f
 #   Stop:  docker compose -f docker-compose.staging.yml stop
 # `down` also deletes the containers, and their logs with them; `down -v` the staging database too.
@@ -48,12 +48,12 @@ services:
       # mount the prod database. It survives `down`, so the next build migrates it, as prod's will be.
       - boardless-data-staging:/data
       - ./art:/art:ro
-    # STAGING: /health for this PC only, at http://127.0.0.1:18091/health. Prod keeps 18090, the dev bot 8090;
+    # STAGING: /health for this PC only, at http://127.0.0.1:18091/health. Prod keeps 18090;
     # 18080/18081 are another bot's.
     ports:
       - '127.0.0.1:18091:8090'
-    # STAGING: never restart by itself. It shares the test token with the dev bot, so a restart (after a crash, a
-    # reboot or a Docker Desktop restart) would knock the dev bot off, and 409s would loop.
+    # STAGING: never restart by itself. It runs while something is tried: a restart would hide a crash, and loop when
+    # another process polls the token (409).
     restart: 'no'
 
   boardless-ai:
@@ -74,7 +74,7 @@ services:
       APP_ENV: staging
       TZ: Asia/Taipei
       AI_PORT: '8091'
-    # STAGING: /health for this PC only, at http://127.0.0.1:18093/health. Prod's is 18092, the dev service's 8091.
+    # STAGING: /health for this PC only, at http://127.0.0.1:18093/health. Prod's is 18092.
     ports:
       - '127.0.0.1:18093:8091'
     # STAGING: stopped with the bot, never back by itself.

@@ -26,8 +26,8 @@ const isStance = (value: unknown): value is DevStance => value === 'shield' || v
 /**
  * The owner's dev preferences (16, dev only — built with the dev tools, never in prod): the role each game deals them
  * (🎭), the 矛盾 a game starts with (🛡️ / 🔱) and 🔮 透視. They hold until changed, across tables and rematches, and
- * across restarts when the process gives a file — `tsx watch` restarts the dev bot on every save. Nothing here touches
- * a game: the table service reads them when a game is dealt, the runner when it draws the owner's card.
+ * across restarts when the process gives a file — staging's bot starts again for every change tried. Nothing here
+ * touches a game: the table service reads them when a game is dealt, the runner when it draws the owner's card.
  */
 export class DevPrefs {
   private readonly byUser = new Map<number, Prefs>();
