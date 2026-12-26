@@ -57,6 +57,6 @@ tags and releases work, and how one is cut: [releasing.md](releasing.md).
 
 **A secret reaches a chat only through what that seat may see.** Roles, quest cards, night actions and words live in
 each player's private chat and nowhere else; every message is rendered from a per-seat view, never from the raw game
-state, and what sits on a pinned board is public — a seat's own secret is in its 👁 popup, never in a message's
-text. Around that:
-identity is the Telegram user id, never a typed name, and a bot token never leaves its git-ignored `.env` file.
+state, and a game's card says nothing a neighbour may not read — a seat's own secret is in its 👁 popup, never in a
+message's text. Around that: identity is the Telegram user id, never a typed name, and a bot token never leaves its
+git-ignored `.env` file.
