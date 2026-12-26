@@ -3,6 +3,7 @@ import type {Seat} from '@boardless/engine';
 import {evilCount, type AvalonView} from '@boardless/game-avalon';
 import type {ChatMessage, Usage} from '@boardless/llm';
 import {askTask, sentences, taskSchema, type Asked, type Field} from '../../core/ask.js';
+import {answersQuestion, hearQuestion, questionWaits, withoutDenial} from '../../core/honest.js';
 import {LlmAnswerError} from '../../core/llm.js';
 import type {AiPlayer, CatalogEntry, Decision, PlayerContext} from '../../core/player.js';
 import {
@@ -42,9 +43,19 @@ import {
  *
  * **Its move waits only so long for its words.** A line that fails or comes late is dropped, the move plays, and the
  * answer says what it missed (`Decision.missed`), so the tally and the arena count it.
+ *
+ * **Asked by a person whether it is an AI, it says so,** and only then, since version 2 (`core/honest.ts`): version 1 left
+ * it to the model, which said so in 22 of 48 answers to such a question, and in 5 of 44 to a line that asked nothing.
  */
 
-export const PROMPT_NAMES = ['system', 'lead', 'vote', 'assassin-system', 'assassin'] as const;
+export const PROMPT_NAMES = [
+  'system',
+  'lead',
+  'vote',
+  'asked',
+  'assassin-system',
+  'assassin',
+] as const;
 
 const PROMPTS = loadPrompts('avalon', PROMPT_NAMES);
 
@@ -59,7 +70,7 @@ export const LINE_LIMITS = {zh: 70, en: 200} as const;
 
 /**
  * How often a voter who isn't the leader says something, in a hundred: about two of six, so a vote isn't a wall of
- * lines. The same for every role. A person who names the seat is always answered.
+ * lines. The same for every role. A person who names the seat, or asks whether it is an AI, is always answered.
  */
 export const SPEAKS = 35;
 
@@ -155,6 +166,7 @@ function keep(view: AvalonView, request: ActRequest, ctx: PlayerContext): KeptDa
   }) as KeptData;
   const heard = heardOf(view, request.news);
   remember(kept, heard);
+  hearQuestion(request, ctx.memory);
   kept.called ||= heard.some((h) => callsMe(request, h));
   // What the Lady showed it, told the table: a good seat the truth; an evil one shields its own, and turns half of the
   // others into suspects.
@@ -203,7 +215,7 @@ async function vote(turn: Turn): Promise<Decision> {
   const approve = voteFor(mind);
   const moves = [press(prompt, approve ? 'y' : 'n')];
   // Whether it speaks says nothing of its role: the same chance for all, or a person's question.
-  const speaks = chance(ctx.rng, SPEAKS) || kept.called;
+  const speaks = chance(ctx.rng, SPEAKS) || kept.called || questionWaits(ctx.memory);
   if (!speaks || view.leader === mind.me) return {moves};
   return speak(moves, turn, planFor(mind, kept.claims, view.team, approve));
 }
@@ -320,11 +332,12 @@ export function planText(plan: Plan, view: AvalonView, me: Seat, lang: 'zh' | 'e
   ].join('\n');
 }
 
-/** What the model reads before it talks: nothing of the seat's own but the plan. */
+/** What the model reads before it talks: nothing of the seat's own but the plan, and a person's question that waits. */
 export function talkMessages(
   request: ActRequest,
   heard: readonly Heard[],
   plan: Plan,
+  askedIfAi = false,
 ): ChatMessage[] {
   const lang = request.game.lang;
   return [
@@ -335,6 +348,7 @@ export function talkMessages(
         factSheet(request, heard),
         planText(plan, avalonView(request), request.seat, lang),
         PROMPTS[plan.task][lang],
+        ...(askedIfAi ? [PROMPTS.asked[lang]] : []),
       ].join('\n\n'),
     },
   ];
@@ -357,7 +371,7 @@ async function speak(moves: Move[], turn: Turn, plan: Plan): Promise<Decision> {
       {...(ctx.llm ? {llm: ctx.llm} : {}), signal},
       {
         name: plan.task,
-        messages: talkMessages(request, kept.heard, plan),
+        messages: talkMessages(request, kept.heard, plan, questionWaits(ctx.memory)),
         schema: taskSchema(fields, LIMITS.spokenThinking[lang]),
         temperature: 0.7,
         think: opts.think,
@@ -374,10 +388,11 @@ async function speak(moves: Move[], turn: Turn, plan: Plan): Promise<Decision> {
     ...(trust !== undefined && suspect !== trust ? {trust} : {}),
   };
   kept.called = false;
-  const text = sentences(asked.answer.say, LINE_LIMITS[lang]);
-  const fit = !tellsRole(text) && !deniesAi(text) && !votesOtherwise(text, plan.approve);
+  const text = withoutDenial(sentences(asked.answer.say, LINE_LIMITS[lang]));
+  const fit = !tellsRole(text) && !votesOtherwise(text, plan.approve);
   const say = text !== '' && fit ? text : undefined;
   if (say !== undefined) {
+    answersQuestion(ctx.memory, say);
     const {channel} = request.talk;
     remember(kept, [{round: view.round, attempt: view.attempt, seat: me, channel, text: say}]);
   }
@@ -392,21 +407,6 @@ export function tellsRole(text: string): boolean {
   return (
     /我(?:就|才|其實|真的)?是(?:梅林|派西維爾|刺客|莫甘娜|莫德雷德|奧伯倫|壞人|邪惡)/.test(text) ||
     /\bI(?:['’]m| am)\s+(?:the\s+|an?\s+)?(?:merlin|percival|assassin|morgana|mordred|oberon|minion|evil)\b/i.test(
-      text,
-    )
-  );
-}
-
-/**
- * Whether a line says the seat is no AI: its prompt has it say yes, and it never tells a person otherwise. Its own until
- * its next version takes `core/honest.ts`'s, which leaves "是不是 AI" alone: what a profile says is its version's.
- */
-export function deniesAi(text: string): boolean {
-  return (
-    /(?:我|才|又|並|絕對)?不是\s*(?:AI|人工智慧|機器人|電腦)|我(?:就|才|當然|真的)?是(?:真人|人類|活人)/i.test(
-      text,
-    ) ||
-    /\b(?:not|no|isn['’]t|ain['’]t)\s+(?:an?\s+)?(?:ai|bot|robot|machine)\b|\bI(?:['’]m| am)\s+(?:an?\s+)?(?:real\s+)?(?:human|person)\b/i.test(
       text,
     )
   );
@@ -530,11 +530,12 @@ function decided(moves: Move[], turn: Turn, asked: Asked, say?: string): Decisio
 /**
  * The profile: offered with an LLM, in every environment: in prod since its arena numbers cleared 20261103 Q86's bar
  * and its live check on staging passed (Q82; N8, 2026-12-24).
+ * Version 2: it says it is an AI when a person asks, and only then.
  */
 export const AVALON_STEADY_PROFILE: Profile = {
   id: 'avalon.steady',
   game: 'avalon',
-  version: 1,
+  version: 2,
   names: [
     '小湖',
     '阿劍',

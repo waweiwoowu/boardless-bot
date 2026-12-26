@@ -46,10 +46,8 @@ One line each; a line goes when it is done.
 
 1. **An evening with friends** (the owner) on `@BoardlessBot`, in person and online, somebody on Android:
    [what to look at](#the-evening-with-friends). What they trip over goes in a `v0.3.1`.
-2. **阿瓦隆's AI player says it is one only when asked, by the code too:** it still has a check of its own instead of
-   `apps/ai/src/core/honest.ts`, which the other two games' players share.
-3. **A picture for 白痴**, the one role without any (`art/werewolf/roles/idiot/`).
-4. **CI on again, from 2027-01-01** (the owner): `gh workflow enable ci.yml`, then one run by hand on `main`,
+2. **A picture for 白痴**, the one role without any (`art/werewolf/roles/idiot/`).
+3. **CI on again, from 2027-01-01** (the owner): `gh workflow enable ci.yml`, then one run by hand on `main`,
    `gh workflow run ci.yml --ref main`, since the workflow as it is now has never run on GitHub.
 
 ## The evening with friends
