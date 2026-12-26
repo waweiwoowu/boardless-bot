@@ -27,7 +27,7 @@ src/core/
   llm.ts           llmPlayer: the generic LLM player (the arena's): the request as two messages, the answer's
                    schema from its options
   ask.ts           askTask: one thing asked of the model in a schema (its thinking first), as each game's own player
-                   asks; what its words are cut with (clip, sentences)
+                   asks; what its words are cut with (clip, sentences, without)
   honest.ts        who a person asked "are you an AI?" (asksIfAi; hearQuestion, until it has answered), and the lines
                    that deny it
   prompts.ts       loadPrompts: a game's prompt files, both languages, read when its player loads
@@ -41,6 +41,7 @@ src/games/werewolf/
   llm.ts           werewolf.steady (N8): the code plays the night, the model speaks, votes, poisons, shoots and
                    passes the badge, one schema a task (thinking first; a speech's claim from its role's list)
   facts.ts         the fact sheet, from the seat's view, and what it heard, filed by day (heardOf)
+  pack.ts          the sentences that would show the table a wolf's pack (showsPack, withoutPack)
 src/games/avalon/
   llm.ts           avalon.steady (N8): the code plays; the model says a line for the move, and names Merlin
   rules.ts         the team, the vote, the card, the Lady's pick (TUNING), from the seat's belief
@@ -153,6 +154,13 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   limit. Check: `werewolf-llm.test.ts`. Why: a night has one right move the view tells; a shot asked at the step found a
   wolf 4 times in 17 where the votes found one more than half the time; and a speech is the longest answer, so it decides
   whether the player is in time (the bar above).
+- **A wolf's words never show its pack** (`pack.ts`, since version 5): a sentence that says it is a wolf, that it has
+  teammates or who they are is dropped from a speech and from last words, and a speech with nothing left is a neutral line.
+  What others say of it, and what it says of other seats, stays. The model isn't asked again: only a wolf's speech would
+  take longer then, which tells the table as much. A sentence it reads wrong becomes a case of the test before the patterns
+  change. Check: `werewolf-pack.test.ts`; `werewolf-llm.test.ts`, a wolf's words. Why: the prompts forbid it, and
+  version 4 still said 「6號是隊友不能說」 in 16 of 672 answers to a person who pressed it about its pack (none in 199
+  others).
 - **阿瓦隆's player asks the model for words, never for a move but the Assassin's pick:** the code decides the team, the
   vote, the card and the Lady's pick (`rules.ts`), then the model reads the talk, names whom it suspects and trusts
   (the seat's next belief counts both a little) and says a line for the decision. **It is never told the seat's role:**
@@ -266,6 +274,7 @@ pnpm --filter ai arena -- --game avalon --mix "steady:4 baseline:3" --llm openai
   sheet and its secrecy (a wolf its pack, the seer its checks, a night death's cause hidden), what it heard filed by
   day, each task's schema and moves (a speech's claim and its cut, a spoken line's short thinking, the votes and what
   they judged, the last words, the shot by rule, the badge), the night's rules, memory, `note`, a table in person.
+- `werewolf-pack.test.ts`: which sentences show a wolf's pack, and which only talk of wolves.
 - `avalon-rules.test.ts`: the belief against tables counted by hand, and each rule (the team, the vote, Merlin's and
   evil's cover, the card, the Lady). `avalon-llm.test.ts`: `avalon.steady` over requests captured from baseline games:
   the prompt files, the same messages whatever the role, the plan, who speaks, the lines dropped, a model down or late,

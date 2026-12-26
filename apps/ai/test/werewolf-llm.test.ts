@@ -395,6 +395,39 @@ describe('asked whether it is an AI', () => {
   });
 });
 
+describe('a wolf’s words', () => {
+  const leaks = (mate: number) => `我懷疑 4 號。${mate} 號是隊友不能幫，大家投他。`;
+
+  it('never show its pack: the sentence is left out of a speech, and of what it remembers saying', async () => {
+    const [{request, view}] = await capture(speaking('day', isWolfRole));
+    const mate = view.pack!.find((s) => s !== request.seat)!;
+    const speech = (text: string) => scripted({thinking: 'x', claim: 'villager', speech: text});
+    const ctx = context(speech(leaks(mate)));
+    expect((await werewolfLlmPlayer().act(request, ctx)).say).toBe('我懷疑 4 號。');
+    const kept = ctx.memory.data['werewolf.kept'] as {heard: Heard[]};
+    expect(kept.heard.at(-1)!.text).toBe('我懷疑 4 號。');
+    // Asked once: a second question would make a wolf's speech the slow one. Nothing left: a neutral line.
+    expect((ctx.llm as MockLlm).calls).toHaveLength(1);
+    const alone = context(speech(`${mate} 號是我隊友`));
+    expect((await werewolfLlmPlayer().act(request, alone)).say).toBe(NEUTRAL_SPEECHES.zh);
+  });
+
+  it('nor in its last words; a good seat, which knows no pack, says what it likes', async () => {
+    const [{request, view}] = await capture(
+      (r, v) =>
+        keyed('death')(r) && v.step?.seat === r.seat && v.step.lastWords && v.myRole === 'wolf',
+    );
+    const words = (text: string) => context(scripted({thinking: 'x', words: text}));
+    const mate = view.pack!.find((s) => s !== request.seat)!;
+    expect((await werewolfLlmPlayer().act(request, words(leaks(mate)))).say).toBe('我懷疑 4 號。');
+    expect((await werewolfLlmPlayer().act(request, words('我是狼人，加油'))).say).toBeUndefined();
+    const [{request: good}] = await capture(speaking('day', (r) => r === 'villager'));
+    const text = '我懷疑 4 號。2 號是隊友不能幫，大家投他。';
+    const villager = context(scripted({thinking: 'x', claim: 'none', speech: text}));
+    expect((await werewolfLlmPlayer().act(good, villager)).say).toBe(text);
+  });
+});
+
 describe('a vote', () => {
   it('an exile vote: one of the prompt’s seats but its own (an integer, or 0), confirmed; a good seat names its wolf', async () => {
     const [{request, view}] = await capture((r, v) => voting('day')(r, v) && v.myTeam === 'good');
@@ -688,7 +721,7 @@ describe('the player', () => {
       id: 'werewolf.steady',
       game: 'werewolf',
       method: 'llm',
-      version: 4,
+      version: 5,
     });
     expect(profile.environments).toEqual(['dev', 'staging', 'prod']);
     expect(needsLlm).toBe(true);

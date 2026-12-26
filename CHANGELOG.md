@@ -27,6 +27,9 @@ All notable changes to this project are documented here. The format is based on
 - **The AI players in 誰是臥底 and 狼人殺 say 「對，我是 AI」 only when somebody asks** (`fix/ai-answers-only-when-asked`). They
   said it to any line that named their seat and an AI, such as 「要投 3 號那個 AI 嗎？」, and all of them answered when one was
   asked by its name. Now a line has to ask, and only the seats it asks answer. Both are version 4; they play as before.
+- **An AI wolf in 狼人殺 no longer names its teammates aloud** (`fix/werewolf-pack-talk`). Asked who its teammates were, it
+  sometimes told the whole table, such as 「6、8是隊友不能幫」. A sentence that would show its pack is now left out of its
+  speeches and last words. `werewolf.steady` is version 5; it plays as before.
 
 ### Removed
 

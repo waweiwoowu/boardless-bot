@@ -19,6 +19,7 @@ import {
 import {loadPrompts} from '../../core/prompts.js';
 import {werewolfBaseline} from './baseline.js';
 import {factSheet, HEARD_KEPT, heardOf, werewolfView, type Heard, type Kept} from './facts.js';
+import {withoutPack} from './pack.js';
 
 /**
  * 狼人殺's first LLM player (0.2.0's N8, 04 §13): `werewolf.steady`. As 04 §13 has it, rules play the night and an LLM
@@ -45,6 +46,8 @@ import {factSheet, HEARD_KEPT, heardOf, werewolfView, type Heard, type Kept} fro
  * **Asked by a person whether it is an AI,** it says so in its next line, a wolf too, since version 3 (step 46,
  * `core/honest.ts`): version 2, asked 64 times, never said so, and twice said it was a person.
  * Since version 4 a line that only mentions an AI and its seat is no question.
+ *
+ * **A wolf never says who its pack is,** since version 5 (`pack.ts`): a sentence that shows it is dropped.
  *
  * Its thinking reaches the bot as `note` in dev only (Q73), is never logged or stored, and is shown to the seat on its
  * next turn, with what it last judged. News alone gets no answer.
@@ -343,11 +346,16 @@ async function speech(turn: Turn): Promise<Decision> {
   if (typeof claim === 'string' && claim !== NO_CLAIM && claimsFor(view).includes(claim)) {
     kept.claim = claim as RoleId;
   }
-  const text =
-    withoutDenial(sentences(asked.answer.speech, LINE_LIMITS[lang])) || NEUTRAL_SPEECHES[lang];
+  const text = heardBy(turn, asked.answer.speech) || NEUTRAL_SPEECHES[lang];
   const say = request.talk ? text : undefined;
   if (say !== undefined) said(turn, say);
   return decided([press(prompt, 'x')], turn, [asked], say);
+}
+
+/** What the table hears of the model's words: never that the seat is no AI, nor what a wolf knows of its pack. */
+function heardBy({view, request}: Turn, words: unknown): string {
+  const text = withoutDenial(sentences(words, LINE_LIMITS[request.game.lang]));
+  return view.pack ? withoutPack(text, view.pack) : text;
 }
 
 /** What a spoken line's task is told while a person's question whether it is an AI waits. */
@@ -434,7 +442,7 @@ async function death(turn: Turn): Promise<Decision> {
       ...askedIfAi(turn),
     ],
   );
-  const words = withoutDenial(sentences(asked.answer.words, LINE_LIMITS[lang]));
+  const words = heardBy(turn, asked.answer.words);
   const say = words !== '' ? words : undefined;
   if (say !== undefined) said(turn, say);
   return decided(moves, turn, [asked], say);
@@ -584,11 +592,12 @@ async function ask(
  * The profile: offered with an LLM, in every environment: in prod since its arena numbers cleared 20261103 Q86's bar
  * and its live check on staging passed (Q82; N8, 2026-12-24).
  * Version 3: it says it is an AI when a person asks (step 46); version 4: only then.
+ * Version 5: a wolf's sentence that shows its pack is never said.
  */
 export const WEREWOLF_STEADY_PROFILE: Profile = {
   id: 'werewolf.steady',
   game: 'werewolf',
-  version: 4,
+  version: 5,
   names: [
     '阿月',
     '小森',
