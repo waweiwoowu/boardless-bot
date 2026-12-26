@@ -166,7 +166,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   deal without the setting plays as allowed.
 - **No `parseText`: every move is a button** (`/boom` and `/duel` are commands, below), and online, text is table talk:
   `talk` gives the pack its channel at night, the speaker and the dying by day, the dead among themselves, and nobody
-  ("💬 現在不能聊天") the rest of the time. Check: `rules.test.ts`, table talk online.
+  ("💬 現在不能聊天") the rest of the time. A speech or last words that end without a word typed are told in the talk
+  (`turnEnded`), but not a candidate's who withdrew, nor one a self-destruct cut short. Check: `rules.test.ts`, table talk
+  online.
 
 ### The sheriff and the day's abilities
 

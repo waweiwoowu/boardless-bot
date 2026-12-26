@@ -227,6 +227,8 @@ export function tableCopy(lang: Lang) {
     /** A relayed message: "💬 3 號 小王：……". */
     talkLine: (label: string, who: string, text: string) =>
       t(`${label} ${who}：${text}`, `${label} ${who}: ${text}`),
+    /** In a game's talk: a player's turn to speak is over, and they typed nothing. */
+    saidNothing: (who: string) => t(`${who}：（未發言）`, `${who}: (said nothing)`),
     /** The next message of a game's talk, once one is full. */
     talkFurther: () => t('💬 接上一則', '💬 Continued'),
     /** Under a refusal: what was typed, which the bot deleted, for whoever wants to send it again. */

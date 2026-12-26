@@ -358,6 +358,12 @@ export interface GameModule<State, Action, Event extends GameEvent, Settings, Vi
    */
   talk?(state: State, seat: Seat): {channel: string; to: Seat[]; passing?: true} | null;
   /**
+   * The seat whose turn to speak to the table `event` ends, if it ends one (`state`: just before it): an online table's
+   * talk then says so of a seat that typed nothing. Public facts only. Not a turn cut short (a self-destruct), nor one
+   * whose words are the game's own move (誰是臥底's descriptions, which its card shows).
+   */
+  turnEnded?(state: State, event: Event): Seat | undefined;
+  /**
    * A fake player's move (dev), or an AI seat's fallback ({@link AutoplayFor}; `fake` when not given); without it, both
    * pick a random option of a random open prompt.
    */

@@ -310,6 +310,7 @@ export class GameRunner {
     if (outcome) this.drop(gameId);
     this.rt.render.effects(live, before, tableContext(store, table.id, this.o.defaultLang), {
       ended: Boolean(outcome),
+      events: decided,
       ...(typeof actor === 'object' ? {by: actor.seat} : {}),
     });
     if (outcome) {
@@ -488,7 +489,7 @@ export class GameRunner {
     const live = this.rt.liveAt(tableId);
     if (!live) return false;
     const ctx = tableContext(this.o.store, tableId, this.o.defaultLang);
-    this.rt.talk.hear(live.game, ctx, from, text, route);
+    this.rt.talk.hear(live, ctx, from, text, route);
     return true;
   }
 

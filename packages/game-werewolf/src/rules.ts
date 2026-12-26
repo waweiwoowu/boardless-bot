@@ -3085,6 +3085,19 @@ function talk(
   }
 }
 
+/** A speech or last words are over; not a candidate's who withdrew, which the card tells, nor one a self-destruct cut. */
+function turnEnded(state: WerewolfState, event: WerewolfEvent): Seat | undefined {
+  switch (event.type) {
+    case 'SpeechEnded':
+      return event.seat;
+    case 'StepPassed':
+    case 'Shot':
+      return state.step?.lastWords ? event.seat : undefined;
+    default:
+      return undefined;
+  }
+}
+
 // --- fake players (dev) ---------------------------------------------------------------------------------------------
 
 /**
@@ -3488,6 +3501,7 @@ export const werewolfRules: GameModule<
       ? {type: 'remove', seat}
       : undefined,
   talk,
+  turnEnded,
   // No parseText: every move is a button (the owner's live check, 2026-10-05) — typed text is table talk online. The
   // two moves no button may show are typed commands (P5).
   commands: ['boom', 'duel'],

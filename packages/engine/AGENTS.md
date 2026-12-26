@@ -152,6 +152,9 @@ so, in a game's tests or the bot's (`apps/bot/test/`).
   the phase, not the day or round alone, so that a reader can tell a campaign speech from the day's. Check: the bot's
   `relay.test.ts`; `avalon.test.ts`, the evil channel; `werewolf.test.ts`, the wolves' talk; `werewolf-card.test.ts`, what
   is said in the election.
+- **`turnEnded(state, event)` names the seat whose turn to speak an event ends,** so that the talk can say of one that typed
+  nothing「（未發言）」. Public facts only; not a turn cut short, nor one whose words are a move of the game (誰是臥底's
+  descriptions, on its card). Check: Werewolf's `rules.test.ts`, a speech and last words are turns that end.
 
 ### Settings
 

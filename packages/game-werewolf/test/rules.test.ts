@@ -2,7 +2,12 @@ import {createRng, isRejection} from '@boardless/engine';
 import {describe, expect, it} from 'vitest';
 import {composition, DEFAULT_SETTINGS, werewolfSettings} from '../src/settings.js';
 import {PRESETS, winner, type RoleId} from '../src/roles.js';
-import {werewolfRules, type WerewolfEvent, type WerewolfState} from '../src/rules.js';
+import {
+  werewolfRules,
+  type WerewolfAction,
+  type WerewolfEvent,
+  type WerewolfState,
+} from '../src/rules.js';
 import {
   castAt,
   chooseAt,
@@ -919,6 +924,20 @@ describe('table talk online (06 §8)', () => {
     expect(werewolfRules.talk!(s, speaker)).toMatchObject({channel: 'speech'});
     expect(werewolfRules.talk!(s, speaker === 5 ? 6 : 5)).toBeNull();
     expect(werewolfRules.talk!(s, 4)).toEqual({channel: 'dead', to: []});
+  });
+
+  it('a speech and last words are turns that end; a step without last words is none', () => {
+    const ended = (s: WerewolfState, seat: number, action: WerewolfAction) =>
+      play(s, {seat}, action).events.map((e) => werewolfRules.turnEnded!(s, e) ?? null);
+    let s = night(dealt(NINE), {kill: 4}).state;
+    expect(s.step).toMatchObject({seat: 4, lastWords: true});
+    expect(ended(s, 4, {type: 'pass'})).toContain(4);
+    s = passSteps(s);
+    const speaker = s.speeches!.order[0]!;
+    expect(ended(s, speaker, {type: 'endSpeech'})).toEqual([speaker]);
+    s = night(voteAll(endSpeeches(s), {}).state, {kill: 5}).state;
+    expect(s.step).toMatchObject({seat: 5, lastWords: false});
+    expect(ended(s, 5, {type: 'pass'}).every((x) => x === null)).toBe(true);
   });
 });
 

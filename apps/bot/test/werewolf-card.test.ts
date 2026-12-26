@@ -337,6 +337,84 @@ describe('online, where nobody hears a phone', () => {
     expect(blocks.join('\n').match(/line /g)).toHaveLength(said.size);
   });
 
+  describe('a turn to speak that ends without a word', () => {
+    const talkOf = (w: World) =>
+      w.transport.screen(ming.id).find((m) => m.message.text.startsWith('💬'))!.message.text;
+    const silent = (w: World) =>
+      [...talkOf(w).matchAll(/^(\d+) .+：（未發言）$/gm)].map((m) => Number(m[1]));
+    /** The seats whose speech or last words are over, from the log, in order. */
+    const turns = (w: World, gameId: number): number[] => {
+      let words = false;
+      return w.store.games.events(gameId).flatMap(({payload_json}) => {
+        const e = JSON.parse(payload_json) as {type: string; seat: number; lastWords?: boolean};
+        if (e.type === 'StepBegan') words = e.lastWords!;
+        const over = e.type === 'SpeechEnded' || (words && /^(StepPassed|Shot)$/.test(e.type));
+        return over ? [e.seat] : [];
+      });
+    };
+    /** One move of a fake, or time passing where nobody has one. */
+    async function step(w: World, gameId: number, i: number): Promise<void> {
+      const moved = w.runner
+        .awaited(gameId)
+        .some((seat) => w.runner.autoplay(gameId, seat, i, w.scheduler.now()) === 'acted');
+      if (!moved) w.scheduler.advance(31_000);
+      await w.settle();
+    }
+    const speaking = (w: World) =>
+      SIX.find((p) => /^(🗣️|⭐) (輪到你|Your (turn to|campaign) )/u.test(w.last(p)));
+
+    it('says so in the talk, under the phase it was in, but not of whoever typed something', async () => {
+      const {w, gameId} = await started({online: true});
+      const spoke: number[] = [];
+      for (let i = 0; i < 60 && w.tableOf(ming)!.status === 'playing'; i++) {
+        const p = speaking(w);
+        // Every other speaker says something; the rest press ⏭️ or let their time run out.
+        if (p && turns(w, gameId).length % 2 === 0) {
+          await w.advance(2_000);
+          await w.say(p, 'a word');
+          spoke.push(turns(w, gameId).length);
+        }
+        await step(w, gameId, i);
+      }
+      const over = turns(w, gameId);
+      expect(spoke.length).toBeGreaterThan(2);
+      expect(silent(w).length).toBeGreaterThan(2);
+      expect(silent(w)).toEqual(over.filter((_, n) => !spoke.includes(n)));
+      // The last speaker's silence belongs to the speeches, not to the vote that follows.
+      const headings = talkOf(w).match(/^— .+ —$/gm)!;
+      for (const h of headings) expect(h).toMatch(/競選警長|警長 PK|白天發言|放逐 PK|遺言/);
+    });
+
+    it('claims nothing of a turn that a restart fell into', async () => {
+      const {w, gameId} = await started({online: true, settings: [NO_SHERIFF]});
+      for (let i = 0; i < 60 && !speaking(w); i++) await step(w, gameId, i);
+      const before = silent(w);
+      await w.say(speaking(w)!, 'a word');
+      w.runner.stop();
+      const again = world({store: w.store, scheduler: w.scheduler, transport: w.transport, games});
+      expect(again.runner.recover(again.scheduler.now())).toEqual({resumed: 1, ended: 0});
+      await again.settle();
+      const over = turns(again, gameId).length;
+      for (let i = 0; turns(again, gameId).length === over; i++) await step(again, gameId, i);
+      expect(silent(again)).toEqual(before);
+      for (let i = 0; turns(again, gameId).length === over + 1; i++) await step(again, gameId, i);
+      const last = again.transport.screen(ming.id).filter((m) => m.message.text.startsWith('💬'));
+      expect(last.at(-1)!.message.text).toMatch(
+        new RegExp(`^${turns(again, gameId).at(-1)} .+：（未發言）$`, 'm'),
+      );
+    });
+
+    it('is not told in person, where people talk out loud', async () => {
+      const {w, gameId} = await started({settings: [NO_SHERIFF]});
+      for (let i = 0; i < 200 && turns(w, gameId).length < 3; i++) await step(w, gameId, i);
+      expect(turns(w, gameId).length).toBeGreaterThanOrEqual(3);
+      for (const p of SIX) {
+        const sent = w.transport.calls.filter((c) => c.chatId === p.id);
+        expect(JSON.stringify(sent)).not.toMatch(/（未發言）|said nothing/);
+      }
+    });
+  });
+
   it('what the wolves said in a later night goes at dawn with its heading', async () => {
     const {w, gameId, roles, bySeat} = await started({online: true, settings: [NO_SHERIFF]});
     await untilNight(w, gameId);

@@ -1,8 +1,8 @@
-import {cardSeat, type Lang} from '@boardless/engine';
+import {cardSeat, type GameEvent, type Lang} from '@boardless/engine';
 import {tableCopy} from '../tables/copy.js';
 import type {GameRow} from '../store/games.js';
 import type {Audience, TableContext} from './context.js';
-import type {RunnerOptions, Runtime} from './live.js';
+import type {LiveGame, RunnerOptions, Runtime} from './live.js';
 
 /** A talk's message is full at this many characters (Telegram's limit is 4,096): the next line starts another. */
 const TALK_MAX = 4_000;
@@ -64,8 +64,43 @@ export class TalkLog {
     this.write(game, ctx, a, this.of(game, a));
   }
 
+  /** A phase begins: from here on the bot knows who says something in it. */
+  begin(live: LiveGame): void {
+    live.spoken ??= new Map();
+    // The same phase again is the same turn, going on (a speech after a knight's duel).
+    if (!live.spoken.has(live.phase)) live.spoken.set(live.phase, new Set());
+  }
+
+  /**
+   * The turns to speak that these events ended without a word: a line each, under the part of the game they were in.
+   * Nothing of a turn that began before a restart: what was said in it is forgotten.
+   */
+  silent(
+    live: LiveGame,
+    before: {state: unknown; phase: string},
+    events: readonly GameEvent[],
+    ctx: TableContext,
+  ): void {
+    const {module} = live.def;
+    const spoken = live.spoken?.get(before.phase);
+    if (ctx.table.mode !== 'online' || !module.turnEnded || !spoken) return;
+    let state = before.state;
+    for (const event of events) {
+      const seat = module.turnEnded(state, event);
+      state = module.evolve(state, event);
+      if (seat === undefined || spoken.has(seat)) continue;
+      for (const a of ctx.audience) {
+        const who = cardSeat(seat, this.rt.rc(ctx, a));
+        const chapter = this.rt.card.gameCard({...live, ...before}, ctx, a).chapter;
+        this.add(live.game, ctx, a, tableCopy(a.lang).saidNothing(who), {chapter});
+      }
+    }
+  }
+
   /** Something was said during the game: a line for everyone it lets hear it, and for whoever said it. */
-  hear(game: GameRow, ctx: TableContext, from: number, text: string, route: TalkRoute): void {
+  hear(live: LiveGame, ctx: TableContext, from: number, text: string, route: TalkRoute): void {
+    const {game} = live;
+    live.spoken?.get(live.phase)?.add(from);
     for (const a of ctx.audience) {
       if (a.seat !== from && !route.to.includes(a.seat)) continue;
       // An icon marks what not everyone hears (👻, 🐺, 😈); what the whole table hears is just said.
@@ -84,7 +119,11 @@ export class TalkLog {
   ): void {
     const who = `${said.icon ?? ''}${cardSeat(said.from, this.rt.rc(ctx, a))}`;
     const line = `${who}${a.lang === 'en' ? ': ' : '：'}${oneLine(said.text)}`;
-    this.add(game, ctx, a, line, a.seat === said.from, said.passing ?? false);
+    this.add(game, ctx, a, line, {
+      chapter: this.chapter(game, ctx, a),
+      own: a.seat === said.from,
+      passing: said.passing ?? false,
+    });
   }
 
   /** The part of the game a chat is in, or after it. */
@@ -134,12 +173,14 @@ export class TalkLog {
     ctx: TableContext,
     a: Audience,
     text: string,
-    own: boolean,
-    passing: boolean,
+    {
+      chapter,
+      own = false,
+      passing = false,
+    }: {chapter: string | undefined; own?: boolean; passing?: boolean},
   ): void {
     const talk = this.of(game, a);
     if (own) delete talk.answer;
-    const chapter = this.chapter(game, ctx, a);
     const part = chapter === undefined ? {} : {chapter};
     const line: Line = {text, ...part, ...(passing ? {passing} : {})};
     const headed: Line[] = [
