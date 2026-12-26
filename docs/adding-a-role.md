@@ -87,4 +87,4 @@ In PowerShell it is `pnpm.cmd`, and each `"` inside the quotes is written `\"`.
 
 On staging, switch the role on (⚙️ → 🎭 角色 → 自訂), pin it to your own seat with `/dev role <name>` and let fake players
 fill the table ([development.md](development.md#testing-one-role--矛盾-and-)). Look at the role's own screens, then at
-another seat's (`/dev as 3`): that the role is in play is public, who has it never is.
+another seat's (`/dev as 3`): that the role is in play is public, who has it is not until the game itself shows it.
