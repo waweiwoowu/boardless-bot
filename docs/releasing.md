@@ -10,7 +10,7 @@ deploy stay the owner's.
 
 - **SemVer with one shared version string:** the root `package.json` and every workspace `package.json` carry the same
   `version`. A cycle's PR (step C below) sets it to the next minor, and it stays there through that cycle's
-  pre-releases.
+  pre-releases. A patch (`v0.3.1`) has no cycle: its release commit sets it.
 - **Releases are tags `vX.Y.Z`** on a `main` merge commit.
 - **Pre-releases** are numbered from `.1` (never a bare `-alpha`): `-alpha.N` is a build of the cycle worth deploying
   and going back to, tested by the owner and invited friends; `-beta.N` shares the finished cycle more widely (a trip, a
@@ -25,7 +25,10 @@ deploy stay the owner's.
 ## Current release and the cycle
 
 Which release is current, the open cycle and what runs in prod: **[status.md](status.md)**, which a release's step 6
-updates. The tables record each cycle's tags. No cycle is open after `0.3.0` until step C opens the next one.
+updates. The tables record each cycle's tags. No cycle is open after `0.3.1` until step C opens the next one.
+
+**`v0.3.1`** is a patch on `0.3.0`, so it has one tag: fixes for the AI players (2026-12-27,
+[release notes](release-notes/v0.3.1.md)), after a staging rehearsal of both images.
 
 `0.3.0`'s tags. It was opened on 2026-12-25 (step C, PR #95), every `package.json` reading `0.3.0` through its
 pre-releases; its scope was an easier chat:
@@ -85,8 +88,8 @@ same). Once it is deployed, the next pull request updates [status.md](status.md)
    was under `[Unreleased]` moved beneath it (keep the `### Added/Changed/Fixed/Removed/…` subsections; don't rewrite
    history). Replace the `[Unreleased]` lead note with a headline paragraph: what the cycle delivered, the pre-release
    tags it rolls up, and a link to the release notes.
-4. **Versions:** every `package.json` must read `X.Y.Z` (normally already true since step C opened the cycle). Bump
-   only a file that lags; **never** bump to the next minor in the release commit.
+4. **Versions:** every `package.json` must read `X.Y.Z` (already true since step C opened the cycle; for a patch, set
+   it in all of them). Bump only a file that lags; **never** bump to the next minor in the release commit.
 5. **Release notes:** `docs/release-notes/vX.Y.Z.md` with operator-facing highlights — what's new by area (tables and
    lobby, each game, statistics, Telegram UX, ops); **upgrade/deploy notes** (SQLite `PRAGMA user_version` and the
    migrations it runs, new or renamed env vars against the `*.example` files, the Docker rebuild); known limitations;

@@ -1,6 +1,6 @@
 {
   "name": "@boardless/llm",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "The LLM plumbing every process shares: FailoverLlm (a primary and a fallback), the OpenAI SDK's clients for an OpenAI-compatible server, the boot's model check, isLocalHost (the LLMs are local only), and the providers a config names (openai, mock) with think and usage per call.",
   "type": "module",
