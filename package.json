@@ -17,12 +17,11 @@
     "docs:check": "node scripts/docs/check-links.mjs",
     "env:check": "node scripts/check/env-check.mjs",
     "art:check": "tsx apps/bot/src/cli/art-check.ts",
-    "clean": "pnpm -r exec rimraf dist"
+    "clean": "pnpm -r exec node -e \"fs.rmSync('dist',{recursive:true,force:true})\""
   },
   "devDependencies": {
     "@types/node": "^24.19.1",
     "prettier": "^3.9.9",
-    "rimraf": "^6.1.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },

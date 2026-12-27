@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Security
+
+- **The tests' and scripts' packages have no known problem left** (`chore/dev-tool-updates`). `vite`, which vitest runs on, is
+  8.3.8. `rimraf` is gone, and `glob` and `minimatch` with it: `pnpm clean` deletes the `dist` folders with Node itself. Neither
+  image holds any of them, so what runs is the same.
+
 ## [0.3.1] - 2026-12-27
 
 **Fixes for the AI players.** They say 「對，我是 AI」 when somebody asks, and only then, in all three games, and a wolf in 狼人殺 no longer
