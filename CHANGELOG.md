@@ -34,6 +34,11 @@ All notable changes to this project are documented here. The format is based on
   dodged more than half of such questions, and said 「對，我是 AI」 to some lines that asked nothing. They now share the other
   two games' check. `avalon.steady` is version 2; it plays as before.
 
+### Security
+
+- **`zod` is 4.6.7** (`fix/zod-security-update`), for CVE-2023-54404: a list longer than its schema allows is refused before
+  its items are read. A 2 MB answer with too many moves cost the bot 1.4 GB of memory to refuse, and now costs next to none.
+
 ### Removed
 
 - **The analysis folders** (`chore/retire-tasks`): `.tasks/` and the `/analysis` skill. A plan, its decisions and its proof
