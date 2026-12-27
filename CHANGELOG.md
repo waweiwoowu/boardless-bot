@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-27
+
+**Fixes for the AI players.** They say 「對，我是 AI」 when somebody asks, and only then, in all three games, and a wolf in 狼人殺 no longer
+names its teammates aloud. `zod` is updated for a security problem, and for the owner, staging replaces the dev server. It is a
+patch on `v0.3.0`, with no pre-release before it. Release notes: [docs/release-notes/v0.3.1.md](docs/release-notes/v0.3.1.md).
+
 ### Added
 
 - **A page for whoever builds a role** (`chore/retire-tasks`): [docs/adding-a-role.md](docs/adding-a-role.md), every place a
@@ -1063,7 +1069,8 @@ pictures, nightly backups, the owner's `/admin`, staging and an external heartbe
 - **🔀's 🎲 隨機 and ↩️ 重來 work.** Both had been on the seat menu since P1 but answered "這個按鈕已過期": 🎲 now shuffles
   the seats, ↩️ starts the tapped order over (P3's live checks).
 
-[Unreleased]: https://github.com/waweiwoowu/boardless-bot/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/waweiwoowu/boardless-bot/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.3.1
 [0.3.0]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.3.0
 [0.2.0]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.2.0
 [0.1.0]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.1.0

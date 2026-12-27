@@ -38,6 +38,8 @@ tell it.
 
 Newest first; per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+- [**v0.3.1**](release-notes/v0.3.1.md) — 2026-12-27, fixes for the AI players: they say 「對，我是 AI」 when somebody asks, and
+  only then, and a wolf in 狼人殺 no longer names its teammates; `zod` updated for a security problem.
 - [**v0.3.0**](release-notes/v0.3.0.md) — 2026-12-26, an easier chat: a game is one message, always the last one in the
   chat, from the deal to the result; short menus; 🎮 換遊戲 at the same table. It rolls up `v0.3.0-alpha.1` (🎮 and the menus,
   U1–U2), `-alpha.2` (誰是臥底's card, U3) and `-alpha.3` (all three games', U4–U6).
