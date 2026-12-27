@@ -30,6 +30,9 @@ All notable changes to this project are documented here. The format is based on
 - **An AI wolf in 狼人殺 no longer names its teammates aloud** (`fix/werewolf-pack-talk`). Asked who its teammates were, it
   sometimes told the whole table, such as 「6、8是隊友不能幫」. A sentence that would show its pack is now left out of its
   speeches and last words. `werewolf.steady` is version 5; it plays as before.
+- **The AI players in 阿瓦隆 answer when somebody asks whether they are an AI** (`fix/avalon-ai-only-when-asked`). They
+  dodged more than half of such questions, and said 「對，我是 AI」 to some lines that asked nothing. They now share the other
+  two games' check. `avalon.steady` is version 2; it plays as before.
 
 ### Removed
 

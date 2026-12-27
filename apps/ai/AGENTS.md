@@ -50,7 +50,8 @@ src/games/avalon/
   facts.ts         the public record as a fact sheet, never the seat's role; what it heard (heardOf)
 prompts/<game>/    an LLM player's prompt files: <name>.<lang>.txt (spy: system, describe, describe-blank, pk,
                    retry, vote, guess, asked; werewolf: system, speech, campaign, pk, last-words, vote,
-                   sheriff-vote, poison, badge, asked; avalon: system, lead, vote, assassin-system, assassin)
+                   sheriff-vote, poison, badge, asked; avalon: system, lead, vote, asked, assassin-system,
+                   assassin)
 src/arena/
   run.ts           the arena's table: whole games by the bot's rules, its players asked through AiService
   players.ts       the games' tables and the arena's own LLM profiles (<game>.llm, dev only, never in the catalog)
@@ -166,7 +167,8 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   (the seat's next belief counts both a little) and says a line for the decision. **It is never told the seat's role:**
   its messages are the public record, what was said and the plan (`planFor`: whom to suspect and trust aloud, as a
   servant could), so a new fact in them must be public too. A leader speaks for its team; a voter 35 times in a
-  hundred, whatever its role, or when a person named its seat; nobody for a quest card or the Lady. Check:
+  hundred, whatever its role, or when a person named its seat or asked whether it is an AI; nobody for a quest card or
+  the Lady. Check:
   `avalon-llm.test.ts`, `avalon-rules.test.ts`. Why: a role the model doesn't hold can't slip out in a line, or in
   a prompt's length.
 - **A move waits 12 s at most for its words** (阿瓦隆's): a line that fails or takes longer is dropped, the move plays, and the
@@ -174,16 +176,18 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   tally and the arena. Check: `avalon-llm.test.ts`; `service.test.ts`. Why: "clean" (the bar above) would read 0 failed with
   the LLM down.
 - **An AI player asked whether it is an AI says yes, and never says otherwise,** whatever its role (`core/honest.ts`,
-  誰是臥底's and 狼人殺's since their version 3): a person's question waits in the seat's memory (`hearQuestion`) and the
-  task that writes its next line is told so (`asked`, a prompt file) until it has answered; a sentence that denies it is
-  dropped (`withoutDenial`, `deniesAi`). Only what the whole table hears counts: a packmate's question at night,
-  answered in a speech, would show the pack. 阿瓦隆's has the rule in its system prompt and a `deniesAi` of its own, which
-  also drops a line that repeats the question ("是不是 AI"): it takes the shared one with its next version. Check:
-  `honest.test.ts`; each game's `*-llm.test.ts`, asked whether it is an AI. Why: `werewolf.steady` version 2,
-  asked 64 times, never said it was an AI, and twice said it was a person.
-- **It says so only when somebody asks** (`asksIfAi`, since their version 4): one part of the line has to ask who is an AI,
-  and the seats that part is about are asked, by number or by name. "要投 3 號那個 AI 嗎？" and "3 號講話好像 AI" ask nothing;
-  "你是 AI", told to its face, does. The code decides, not the prompt: told of every line that mentions an AI, with "if they
+  誰是臥底's and 狼人殺's since their version 3, 阿瓦隆's since its version 2): a person's question waits in the seat's
+  memory (`hearQuestion`) and the task that writes its next line is told so (`asked`, a prompt file) until it has
+  answered; a sentence that denies it is dropped (`withoutDenial`, `deniesAi`). 阿瓦隆's code also puts the answer first
+  when the model leaves it out (`withAnswer`), and its system prompt doesn't hold the words: with them, the model said so
+  to lines that asked nothing (11 of 28 in English); without them, it left the answer out in 20 of 76. Only what the whole
+  table hears counts: a packmate's question at night, answered in a speech, would show the pack. Check: `honest.test.ts`;
+  each game's `*-llm.test.ts`, asked whether it is an AI. Why: with the rule in the system prompt alone,
+  `werewolf.steady` version 2, asked 64 times, never said it was an AI, and twice said it was a person; `avalon.steady`
+  version 1 said it was one in 22 of 48.
+- **It says so only when somebody asks** (`asksIfAi`, since version 4 of the first two): one part of the line has to ask
+  who is an AI, and the seats that part is about are asked, by number or by name. "要投 3 號那個 AI 嗎？" and "3 號講話好像
+  AI" ask nothing; "你是 AI", told to its face, does. The code decides, not the prompt: told of every line that mentions an AI, with "if they
   only mention one, don't say you are one", the local model said so 43 times in 44. A line it reads wrong becomes a case of
   the test before the patterns change, and a question missed is worse than an answer too many. Check: `honest.test.ts`, a
   line that asks a seat whether it is an AI. Why: version 3 answered every line that named its seat and an AI.

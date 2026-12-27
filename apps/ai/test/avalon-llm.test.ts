@@ -14,7 +14,6 @@ import {
   assassinMessages,
   avalonLlmPlayer,
   avalonSteady,
-  deniesAi,
   LIMITS,
   LINE_LIMITS,
   planFor,
@@ -382,26 +381,81 @@ describe('leading and voting', () => {
 });
 
 describe('asked whether it is an AI', () => {
-  it('never says it isn’t: its prompt has it say yes, and a line that denies it is dropped', async () => {
-    expect(PROMPTS.system.zh).toContain(
-      '有人問你是不是 AI 或機器人，就直接說是（「對，我是 AI」）',
-    );
-    expect(PROMPTS.system.en).toContain('Asked whether you are an AI or a bot, say yes');
+  /** What the model read last. */
+  const read = (llm: MockLlm, call = 0) => llm.calls[call]!.messages.at(-1)!.content;
+  /** A draw that keeps a voter silent when nothing else has it speak. */
+  const silent = async (request: ActRequest) => {
+    for (let n = 0; ; n++) {
+      const rng = () => deriveRng('t', `s${n}`);
+      const got = await avalonLlmPlayer().act(request, context(line(), {rng: rng()}));
+      if (got.say === undefined) return rng;
+    }
+  };
+
+  it('is told a person asked it, as it leads, until it has answered; it reads its answer then', async () => {
+    // The words are in what an asked seat reads only: in the system prompt, the model said them to lines that ask nothing.
+    expect(PROMPTS.system.zh + PROMPTS.system.en).not.toMatch(/我是 AI|I'm an AI/);
+    expect(PROMPTS.asked.zh).toContain('「對，我是 AI」');
+    expect(PROMPTS.asked.en).toContain("Yes, I'm an AI");
     const [{request}] = await capture((r, v) => keyed('team')(r) && !v.draft?.length);
-    const got = await avalonLlmPlayer().act(request, context(line('不是AI。4 號很可疑')));
-    expect(got.say).toBeUndefined();
-    for (const text of [
-      '我不是機器人啦',
-      '我是真人',
-      "I'm not an AI",
-      "I'm a real person",
-      'Not a bot!',
-    ]) {
-      expect(deniesAi(text)).toBe(true);
-    }
-    for (const text of ['對，我是 AI', '我是好人', "Yes, I'm an AI", '3 號是不是怪怪的']) {
-      expect(deniesAi(text)).toBe(false);
-    }
+    const from = request.seat === 3 ? 4 : 3;
+    const asked = {
+      ...withPerson(request, from),
+      news: [said(from, `${request.seat} 號你是真人嗎？`)],
+    };
+    const llm = line('對，我是 AI。先看看這一隊');
+    const ctx = context(llm);
+    // The question comes with news alone.
+    await avalonLlmPlayer().act({...asked, prompts: []}, ctx);
+    for (const _ of [0, 1]) await avalonLlmPlayer().act({...request, news: []}, ctx);
+    expect(read(llm, 0)).toContain(PROMPTS.asked.zh);
+    expect(read(llm, 1)).not.toContain(PROMPTS.asked.zh);
+    expect(read(llm, 1)).toContain('對，我是 AI。先看看這一隊');
+    // An AI only mentioned is no question (version 1 often answered it).
+    const quiet = line();
+    const mention = [said(from, `要投 ${request.seat} 號那個 AI 嗎？`)];
+    await avalonLlmPlayer().act({...asked, news: mention}, context(quiet));
+    expect(read(quiet)).not.toContain(PROMPTS.asked.zh);
+  });
+
+  it('a voter answers too, whatever its draw: asked by its seat, or with the whole table', async () => {
+    const [{request}] = await capture((r, v) => voting(r, v) && r.seat !== 3);
+    const rng = await silent(request);
+    const told = async (news: News) => {
+      const llm = line();
+      await avalonLlmPlayer().act(
+        {...withPerson(request, 3), news: [news]},
+        context(llm, {rng: rng()}),
+      );
+      return llm.calls.length > 0 && read(llm).includes(PROMPTS.asked.zh);
+    };
+    const other = [1, 2, 4, 5].find((s) => s !== request.seat)!;
+    expect(await told(said(3, `#${request.seat} bot？`))).toBe(true);
+    expect(await told(said(3, '誰是 AI？'))).toBe(true);
+    expect(await told(said(3, `${other} 號你是 AI 嗎？`))).toBe(false);
+    // Answered at the table, a partner's private question would show who asked it.
+    expect(await told(said(3, '你們都是 AI 嗎？', 'evil'))).toBe(false);
+  });
+
+  it('answers whatever the model writes, and never says it isn’t: the code puts the answer first', async () => {
+    const [{request}] = await capture((r, v) => keyed('team')(r) && !v.draft?.length);
+    const from = request.seat === 3 ? 4 : 3;
+    const asked = {
+      ...withPerson(request, from),
+      news: [said(from, `${request.seat} 號你是 AI 嗎？`)],
+    };
+    const rest = await avalonLlmPlayer().act(request, context(line('不是AI。4 號很可疑')));
+    expect(rest.say).toBe('4 號很可疑');
+    const says = async (text: string, r: ActRequest = asked) =>
+      (await avalonLlmPlayer().act(r, context(line(text)))).say;
+    expect(await says('先看看這一隊')).toBe('對，我是 AI。先看看這一隊');
+    expect(await says('我當然是 AI 啊，先看看')).toBe('我當然是 AI 啊，先看看');
+    // A line that can't be said still leaves the answer.
+    expect(await says('我是真人啦')).toBe('對，我是 AI。');
+    expect(await says('我是梅林')).toBe('對，我是 AI。');
+    expect(await says('我是真人啦', request)).toBeUndefined();
+    const en = {...asked, game: {...asked.game, lang: 'en' as const}};
+    expect(await says('Taking #4 with me.', en)).toBe("Yes, I'm an AI. Taking #4 with me.");
   });
 });
 
@@ -555,7 +609,7 @@ describe('the profile', () => {
     expect(got.say).toBeDefined();
     expect(got).not.toHaveProperty('note');
     const {profile, needsLlm} = avalonSteady();
-    expect(profile).toMatchObject({id: 'avalon.steady', version: 1, method: 'llm'});
+    expect(profile).toMatchObject({id: 'avalon.steady', version: 2, method: 'llm'});
     expect(profile.environments).toEqual(['dev', 'staging', 'prod']);
     expect(needsLlm).toBe(true);
     expect(new Set(profile.names).size).toBeGreaterThanOrEqual(10);
