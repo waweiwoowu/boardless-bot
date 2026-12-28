@@ -11,6 +11,12 @@ All notable changes to this project are documented here. The format is based on
 - **Both launchers say when Node has a newer release** (`feat/node-release-reminder`) than the image they just started, and
   warn when it is a security release: nobody had noticed the last two. They ask nodejs.org's list, and never stop a deploy.
 
+### Changed
+
+- **At a full table the host's 🤖 +1 reads 🤖 已滿** (`fix/ai-button-full-table`), where it looked as if one more could sit down.
+  It isn't grey, since Telegram Web can't show a message with a grey button, and it stays where it was, so that 🤖 −1 doesn't
+  move under the finger.
+
 ### Fixed
 
 - **The 預言家 in 狼人殺 can't check the same player twice** (`fix/seer-repeat-check`). The bot took a second check of somebody,

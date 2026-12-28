@@ -36,10 +36,10 @@ export function aiName(names: readonly string[], used: ReadonlySet<string | null
 /**
  * The host's 🤖 on the lobby card of an online table (N6b, 04 §10; 20261225's 04 §2): a part of the table service of its
  * own ({@link TableParts}), as the dev tools' lobby half is. 🤖 +1 seats the AI player the AI service offers for the game
- * here, or asks which when it offers several; 🤖 補到 N 人 seats as many as it takes to be the next size the game is usually
- * played at; 🤖 −1 takes the one who sat down last away again (⋯ → 👥 → 👢 takes any). The buttons are the bot's own
- * namespace `ai` (`ai:<code>:<step>:<arg>`: `menu`, `back`, `p_<name>`, `f_<n>`, `less`), answered by state, the
- * limits checked then.
+ * here, or asks which when it offers several, and reads 🤖 已滿 at a full table; 🤖 補到 N 人 seats as many as it takes
+ * to be the next size the game is usually played at; 🤖 −1 takes the one who sat down last away again (⋯ → 👥 → 👢 takes
+ * any). The buttons are the bot's own namespace `ai` (`ai:<code>:<step>:<arg>`: `menu`, `back`, `p_<name>`, `f_<n>`,
+ * `less`), answered by state, the limits checked then.
  */
 export class AiLobby {
   constructor(private readonly rt: TableParts) {}
@@ -109,8 +109,13 @@ export class AiLobby {
     };
     if (cb.arg === 'back') return show({kind: 'main'});
     if (cb.arg === 'menu') {
-      const card = this.card(table, this.o.store.seats.list(table.id), game, caller.lang);
-      return card?.profiles.length ? show({kind: 'ai'}) : expired;
+      const seats = this.o.store.seats.list(table.id);
+      if (!this.card(table, seats, game, caller.lang)?.profiles.length) return expired;
+      // Which one? Nobody can sit down.
+      const {max} = game.module.players;
+      return seats.length >= max
+        ? {text: tableCopy(caller.lang).tableFull(table.code, max), alert: true}
+        : show({kind: 'ai'});
     }
     // Before what seating one needs: someone who sits here can go without the service, switched off, or in person.
     if (cb.arg === 'less') return this.takeAway(caller, seated, game);

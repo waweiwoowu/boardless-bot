@@ -22,6 +22,7 @@ const games = [spyGame as GameDef, toyGame as GameDef];
 const copy = tableCopy('zh');
 const ADD = '🤖 +1';
 const REMOVE = '🤖 −1';
+const FULL = '🤖 已滿';
 
 const labels = (w: World, who: Person) =>
   w.buttonsOf(w.transport.pinned(who.id)[0]!).map((b) => b.label);
@@ -234,11 +235,52 @@ describe('the host’s 🤖 +1 (04 §10)', () => {
     const {w, table} = await online();
     for (let i = 0; i < 10; i++) await w.tap(ming, ADD);
     expect(w.store.seats.list(table.id)).toHaveLength(12);
-    expect(await w.tap(ming, ADD)).toEqual({text: copy.tableFull('4821', 12), alert: true});
+    expect(await w.tap(ming, FULL)).toEqual({text: copy.tableFull('4821', 12), alert: true});
+    expect(w.store.seats.list(table.id)).toHaveLength(12);
     // Every name is the table's own: the list's five, then again with a number.
     const names = aiSeats(w, table.id).map((s) => s.fake_name);
     expect(new Set(names).size).toBe(10);
     expect(names.slice(4, 7)).toEqual(['🤖 阿傑', '🤖 阿狼 2', '🤖 小安 2']);
+  });
+
+  it('says 🤖 已滿 in place of 🤖 +1 while the table is full, and nothing moves under the finger', async () => {
+    const {w} = await online();
+    const row = () =>
+      w.transport
+        .pinned(ming.id)[0]!
+        .message.buttons!.find((r) => r.length > 1 && r.some((b) => b.label === REMOVE))!;
+    for (let i = 0; i < 9; i++) await w.tap(ming, ADD);
+    expect(row().map((b) => b.label)).toEqual([ADD, REMOVE]);
+    await w.tap(ming, ADD);
+    expect(row().map((b) => b.label)).toEqual([FULL, REMOVE]);
+    expect(labels(w, ming)).not.toContain(ADD);
+    await w.tap(ming, REMOVE);
+    expect(row().map((b) => b.label)).toEqual([ADD, REMOVE]);
+    // Full of people alone, it says the same, with nobody to take away.
+    const spare = world({codes: ['4821'], games, ai: new AiStub()});
+    await spare.settle();
+    await spare.say(ming, '/new 誰是臥底');
+    await spare.tap(ming, '設定');
+    await spare.tap(ming, '線上');
+    await spare.tap(ming, '返回');
+    for (let i = 0; i < 11; i++) spare.store.seats.addFake(spare.tableOf(ming)!.id, `P${i}`, T0);
+    await spare.say(ming, '/table');
+    expect(labels(spare, ming).filter((l) => l.includes('🤖'))).toEqual([FULL]);
+  });
+
+  it('says 🤖 已滿 on the page of several too, which a full table’s card doesn’t open', async () => {
+    const {w} = await online({}, '/new toy');
+    await w.tap(ming, ADD);
+    for (let i = 0; i < 8; i++) await w.tap(ming, '試用中');
+    const page = ['🤖 已滿 toy 的穩定 AI', '🤖 已滿 試用中的 AI', REMOVE, '⬅️ 返回'];
+    expect(labels(w, ming)).toEqual(page);
+    const full = {text: copy.tableFull('4821', 10), alert: true};
+    expect(await w.tap(ming, '試用中')).toEqual(full);
+    expect(labels(w, ming)).toEqual(page);
+    await w.tap(ming, '返回');
+    expect(await w.tap(ming, FULL)).toEqual(full);
+    expect(card(w, ming)).not.toBe(copy.aiMenu());
+    expect(labels(w, ming)).toContain(FULL);
   });
 
   it('is for the host alone: anyone else’s press has expired, and so has one at another table or mid-game', async () => {
