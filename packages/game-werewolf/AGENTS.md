@@ -55,9 +55,9 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   👁. Check: `ui.test.ts`, the night prompt (each role's screen, side by side), and `properties.test.ts`, the same
   night prompt (every living seat, through random games). Why: a glance at a neighbour's phone must tell nothing.
 - **A pick a role may not make gets a secret popup, never a missing button** (the guard on last night's player, the
-  witch before the wolves have decided). The role-specific refusal words (F7) stay in `copy.ts`, marked `secret`: the
-  runner shows them online only, and in person in the seat's 👁. Check: `rules.test.ts`, the guard and the night in
-  person.
+  seer on a player checked before, the witch before the wolves have decided). The role-specific refusal words (F7)
+  stay in `copy.ts`, marked `secret`: the runner shows them online only, and in person in the seat's 👁. Check:
+  `rules.test.ts`, the guard, the seer twice and the night in person.
 - **The night prompt's line about 👁 (an AI seat reads it) names every role it keeps up to date** (the wolves, the
   witch, the seer). Why: a line naming only the reader's role would be a secret in a message's text.
 - **Every night pick is confirmed with ✅, and final once confirmed:** a pick (`night`) can change until the seat's

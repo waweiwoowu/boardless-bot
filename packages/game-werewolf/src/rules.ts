@@ -2012,6 +2012,10 @@ function nightPick(
       return same ? [] : move;
     case 'check':
       if (target === me) return reject('seer_self', undefined, true);
+      // A second check of the same player shows nothing new: a slip that would cost the seer the night.
+      if (state.checks.some((c) => c.seer === me && c.target === target)) {
+        return reject('seer_repeat', {seat: target}, true);
+      }
       return same ? [] : move;
     case 'witch': {
       // Two parts: her first pick is a suspect, like a villager's — nobody waits with nothing to do.

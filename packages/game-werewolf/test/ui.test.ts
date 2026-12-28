@@ -562,6 +562,7 @@ describe('the settings and the copy', () => {
       'wolf_tie',
       'wolf_agree',
       'seer_self',
+      'seer_repeat',
       'witch_wait',
       'witch_save_only',
       'witch_no_poison',

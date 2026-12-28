@@ -42,7 +42,8 @@ the election, counts the votes and announces every result, so nobody sits out to
      票（3 號、5 號）：改選其中一個再按 ✅"), and joining one of them decides it. 🙅 is 空刀, and a wolf may pick a
      wolf. Under the 不刀 house rule (the wolves must agree), a wolf can only confirm what a packmate already
      confirmed. The pack knows its seats, not which of them is the wolf king or the white wolf king.
-   - **預言家:** checks one player; after ✅ the popup says good or wolf (every kind of werewolf is a wolf).
+   - **預言家:** checks one player; after ✅ the popup says good or wolf (every kind of werewolf is a wolf). Never a
+     player checked before: the bot refuses it, since it would show nothing new.
    - **守衛** (10 players, or 自訂): protects one player, themselves too, never the same one two nights running.
    - **女巫:** waits until the wolves have decided — every card then says "🐺 狼人決定了" — then
      gets the narrator's two questions, each a pick and ✅. **The antidote first:** the popup says whom they attacked;

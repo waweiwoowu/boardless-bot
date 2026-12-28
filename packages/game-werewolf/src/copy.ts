@@ -344,6 +344,11 @@ export function rejectionText(rejection: Rejection, lang: Lang): string {
     }
     case 'seer_self':
       return t('不能查驗自己', "You can't check yourself");
+    case 'seer_repeat':
+      return t(
+        `${p.seat} 號你已經查驗過了（結果在 👁）：選別人，或按 🙅`,
+        `You have checked #${p.seat} already (the result is in 👁): pick someone else, or 🙅`,
+      );
     case 'witch_wait':
       return t(
         '狼人還沒決定：等一下再選（按 👁 看）',
@@ -432,7 +437,7 @@ export function rulesText(lang: Lang): string {
       '好人陣營（神職＋平民）對抗狼人陣營。機器人當主持人：發身分、帶夜晚、算票、宣布結果，大家都能玩。\n\n' +
       '夜晚（大家同時進行）：每個人點一位（或 🙅），再按「✅ 確定」；確定前都可以改，確定後就不能改。\n' +
       '• 狼人（狼王、白狼王也是）：一起選一個人殺（可以空刀，也可以刀自己人）。按 👁 看隊友選了誰（✓＝已確定）。每隻狼都確定了才決定：選最多的那位；最後確定的人不能造成平票，要改選其中一位。\n' +
-      '• 預言家：查驗一人是好人還是狼人，確定後結果在 👁。\n' +
+      '• 預言家：查驗一人是好人還是狼人，確定後結果在 👁；查過的人不能再查。\n' +
       '• 守衛：守護一人（可以守自己），不能連續兩晚守同一人。\n' +
       '• 女巫：一瓶解藥、一瓶毒藥，整局各一次，一晚只能用一瓶。狼人決定後，先問解藥：看到誰被殺，點他＝救，🙅＝不救，按 ✅；不救就接著問毒藥：點一位＝毒（被殺的人也可以），🙅＝不用，按 ✅。\n' +
       '• 面對面時，每個活著的人都會收到一樣的夜晚按鈕：平民點的只是「懷疑對象」（賽後統計用），這樣看別人的手機也看不出誰有身分。\n' +
@@ -457,7 +462,7 @@ export function rulesText(lang: Lang): string {
       '• The werewolves (the Wolf King and the White Wolf King too) pick one player to kill together (no kill, or ' +
       'a wolf, is allowed). 👁 shows the pack’s picks (✓ = confirmed). It is decided once every wolf has ' +
       'confirmed: the most picked; the last to confirm may not leave a tie, and joins one of the tied picks.\n' +
-      '• The seer checks one player: good or a werewolf, shown in 👁 once confirmed.\n' +
+      '• The seer checks one player: good or a werewolf, shown in 👁 once confirmed; never the same one twice.\n' +
       '• The guard protects one player (themselves too), never the same one two nights running.\n' +
       '• The witch has one antidote and one poison a game, one a night. Once the wolves have decided, the antidote ' +
       'first: she sees who they attacked, taps them to save them or 🙅, then ✅; no save, and the poison next: a ' +
