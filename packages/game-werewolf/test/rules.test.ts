@@ -396,6 +396,39 @@ describe('the wolves (06 §4)', () => {
     for (const seat of [2, 3, 4, 7]) expect(werewolfRules.view(s, {seat}).checks).toBeNull();
     expect(werewolfRules.view(s, 'public').checks).toBeNull();
   });
+
+  it.each([
+    ['online', {}],
+    ['in person', {decoys: true}],
+    ['in two parts', {decoys: true, twoPart: true, nightMin: 0}],
+  ])('the seer can’t check the same player twice, on any later night: %s', (_, settings) => {
+    // The first night's check, then a second night with one of its own; nobody dies or is exiled.
+    let s = dealt(NINE, settings);
+    for (const target of [8, 4]) {
+      s = pickAt(s, 1, target).state;
+      // The night's end by the host's ⏭️, its day by nobody's vote.
+      s = play(s, 'system', {type: 'timeout', phase: werewolfRules.phase(s)}).state;
+      while (s.stage === 'night' && s.tonight!.dawnAt === null) {
+        s = play(s, 'system', {type: 'timeout', phase: werewolfRules.phase(s)}).state;
+      }
+      s = voteAll(endSpeeches(dawn(s).state), {}).state;
+    }
+    expect(s.night).toBe(3);
+    // Secret: only the seer is ever refused so, and the button stays (S4).
+    for (const target of [8, 4]) {
+      expect(decide(s, {seat: 1}, {type: 'night', target})).toEqual({
+        rejected: 'seer_repeat',
+        params: {seat: target},
+        secret: true,
+      });
+      expect(werewolfRules.prompts(s, 1)[0]!.options.map((o) => o.arg)).toContain(String(target));
+    }
+    // A pick made before the refused tap stands; anyone not checked yet, or nobody, is still a pick.
+    s = chooseAt(s, 1, 5).state;
+    expect(rejected(decide(s, {seat: 1}, {type: 'night', target: 8}))).toBe('seer_repeat');
+    expect(werewolfRules.view(s, {seat: 1}).myPick).toBe(5);
+    expect(pickAt(s, 1, 0).state.checks.map((c) => c.target)).toEqual([8, 4]);
+  });
 });
 
 describe('the night in person (06 §4, §9)', () => {

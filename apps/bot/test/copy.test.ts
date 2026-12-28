@@ -74,6 +74,7 @@ describe('the tables’ copy', () => {
         reject('no_task'),
         reject('guard_repeat', {seat: 12}),
         reject('seer_self'),
+        reject('seer_repeat', {seat: 12}),
         reject('witch_wait'),
         reject('witch_save_only', {seat: 12}),
         reject('witch_no_poison'),

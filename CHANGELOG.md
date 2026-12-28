@@ -11,6 +11,12 @@ All notable changes to this project are documented here. The format is based on
 - **Both launchers say when Node has a newer release** (`feat/node-release-reminder`) than the image they just started, and
   warn when it is a security release: nobody had noticed the last two. They ask nodejs.org's list, and never stop a deploy.
 
+### Fixed
+
+- **The 預言家 in 狼人殺 can't check the same player twice** (`fix/seer-repeat-check`). The bot took a second check of somebody,
+  which showed nothing new and cost the night. Now the tap is refused, 「你已經查驗過了」, and the seer picks somebody else or
+  nobody. As for every role's refusal, no button is missing, and in person only 👁 says why.
+
 ### Security
 
 - **Both images run Node 24.24.0** (`chore/node-24.24.0`), up from 24.22.2, with Node's security releases of 2026-11-11 and
