@@ -74,8 +74,9 @@ Ideas, in no order, promised to nobody. One that gets a date moves to Next.
 - **AI players:** an answer to a person between turns (today only at their own turn); in 阿瓦隆, evil partners who talk while
   the Assassin chooses.
 - **Beyond private chats:** a group that mirrors a table; a board as a Telegram Mini App.
-- **The card as a [Telegram widget](https://core.telegram.org/bots/widgets):** a real panel in the chat. Telegram's page says
-  that bots can send one in a private chat (read 2026-12-27, not tried).
+- **The card as a [Telegram widget](https://core.telegram.org/bots/widgets),** a real panel in the chat, if Telegram allows them
+  again. It has refused every ordinary bot's since 2026-11-13, after security holes, whatever that page says (tried 2026-12-28:
+  `INPUT_MEDIA_WIDGET_NOT_ALLOWED`). News of it: [the issue at Telegram](https://github.com/tdlib/telegram-bot-api/issues/947).
 - **For players:** hints in somebody's first games; notes on a seat (never in the event log); achievements; a
   leaderboard for one trip; `/forgetme`; in `/stats`, how often you win with a friend and against them, and the word pairs
   you liked in 誰是臥底.
