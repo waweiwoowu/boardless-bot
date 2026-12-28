@@ -28,10 +28,10 @@ Which release is current, the open cycle and what runs in prod: **[status.md](st
 updates. The tables record each cycle's tags. No cycle is open after `0.3.2` until step C opens the next one.
 
 **`v0.3.2`** is a patch on `0.3.1`, so it has one tag: two small fixes and Node 24.24.0 (2026-12-28,
-[release notes](release-notes/v0.3.2.md)), after a staging rehearsal of both images.
+[release notes](release-notes/v0.3.2.md)), after a staging rehearsal of both images; tagged 2026-12-28 on `7b66573`, in prod.
 
 **`v0.3.1`** is a patch on `0.3.0`, so it has one tag: fixes for the AI players (2026-12-27,
-[release notes](release-notes/v0.3.1.md)), after a staging rehearsal of both images; tagged 2026-12-27 on `123d47c`, in prod.
+[release notes](release-notes/v0.3.1.md)), after a staging rehearsal of both images; tagged 2026-12-27 on `123d47c`.
 
 `0.3.0`'s tags. It was opened on 2026-12-25 (step C, PR #95), every `package.json` reading `0.3.0` through its
 pre-releases; its scope was an easier chat:
