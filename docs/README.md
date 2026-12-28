@@ -38,6 +38,8 @@ tell it.
 
 Newest first; per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+- [**v0.3.2**](release-notes/v0.3.2.md) — 2026-12-28, two small fixes: in 狼人殺 the 預言家 can't check the same player twice, and
+  at a full table 🤖 +1 reads 🤖 已滿; both images run Node 24.24.0.
 - [**v0.3.1**](release-notes/v0.3.1.md) — 2026-12-27, fixes for the AI players: they say 「對，我是 AI」 when somebody asks, and
   only then, and a wolf in 狼人殺 no longer names its teammates; `zod` updated for a security problem.
 - [**v0.3.0**](release-notes/v0.3.0.md) — 2026-12-26, an easier chat: a game is one message, always the last one in the
