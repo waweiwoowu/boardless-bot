@@ -44,6 +44,8 @@ What it does:
    and with none at all only the bot starts. Then `docker compose up` (project `boardless`).
 5. **Waits until both containers are healthy** — the bot is long polling, the AI service answers — for up to 3
    minutes, then prints both `/health`. If one never gets there, it prints the logs and the rollback command.
+6. Asks nodejs.org whether Node has a newer release than the image now running, and warns when it is a security release
+   (`scripts/check/node-check.mjs`). It only reminds: without an answer it says so, and the deploy stands.
 
 `:latest` is always the image prod runs, so a plain `docker compose up -d` never changes the version.
 
@@ -91,6 +93,7 @@ What it does:
    `boardless-data-staging`, the bot's `/health` on `127.0.0.1:18091` and the AI service's on `127.0.0.1:18093` — and
    waits until both are healthy, then prints the boot logs and both `/health`. It never touches prod's containers,
    `:latest` or `boardless-data`, and its own never restart by themselves, so that a crash is seen.
+6. Says when Node has a newer release than these images run, as a [deploy](#deploy) does.
 
 **The rehearsal:** on the test bot, `/new`, a short game played to the end (alone with fake players, `/dev fake 5` or 🧪 on
 the lobby card, or with a friend), `/stats`; the boot line reads `starting boardless <version>+<sha> (env=staging, …)` with no

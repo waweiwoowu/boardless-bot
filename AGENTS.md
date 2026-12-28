@@ -291,8 +291,9 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
   Dockerfiles, `apps/bot/Dockerfile`'s and `apps/ai/Dockerfile`'s (`node:24.24.0-trixie-slim`, two each), and `engines`
   in `package.json` when the minimum moves (`>=24.22.1`; `.npmrc`'s `engine-strict` makes pnpm refuse an older Node).
   Check: `land check` and CI start both images and fail when a `/health` says a `node` other than `.nvmrc`'s. Bump the
-  pin at each Node security release; never install "the LTS" ([docs/development.md](docs/development.md)). The launchers
-  build with `--pull`: a copy of a tag in the local image store beats Docker Hub's.
+  pin at each Node security release (both launchers end with a `[node]` line that says when one is out); never install "the
+  LTS" ([docs/development.md](docs/development.md)). The launchers build with `--pull`: a copy of a tag in the local
+  image store beats Docker Hub's.
 - **Role pictures: the folder is the role** (`art/<game>/roles/<role>/`; [docs/role-art.md](docs/role-art.md)). Check:
   look at every delivery with `pnpm art:check --list`. Why: a picture in the wrong folder shows a player the wrong role,
   and nothing in code can catch it. The folders are in git, the pictures are not (Q78 B); a seat's picture is never
