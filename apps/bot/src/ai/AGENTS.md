@@ -98,6 +98,9 @@ A rule's "Check:" is a file in `apps/bot/test/` and the test, or its `describe`,
   where several are offered; and **🤖 補到 N 人**, which fills the seats to the game's next usual size
   (`players.usual`), of the profile seated here last, else the first that prod offers (`usual`). The host's card says when
   the service is down. Check: `ai-lobby.test.ts`, the host's 🤖.
+- **At a full table 🤖 +1 reads 🤖 已滿, in the same place** (on the page of profiles too), and a press only says that the table
+  is full. Check: the same `describe`, says 🤖 已滿. Why: there is no grey button (Q20), and with +1 gone 🤖 −1 would take the
+  whole row, under a finger still filling the table.
 - **🤖 −1 takes away the AI player who sat down last** (`lastSeatedFirst`), as 👢 does (`kickSeat`: audited, no message).
   It is on the card, and on the page of profiles, while an AI player sits at the table, **whatever else is missing**: in
   person, without the service, or switched off, since that is when they are in the way. The four then share a row, +1 first

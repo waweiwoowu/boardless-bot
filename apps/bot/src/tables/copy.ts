@@ -542,6 +542,8 @@ export function tableCopy(lang: Lang) {
     // --- AI players (N6b): the host's 🤖 on the lobby card (20261225's 04 §2) --------------------------------------
     /** One more AI player: the button, and with several to choose from the start of each one's (`about` after it). */
     aiAddButton: () => '🤖 +1',
+    /** The same button at a full table, where a press only says so (no grey buttons: Q20). */
+    aiFullButton: () => t('🤖 已滿', '🤖 Full'),
     /** One AI player fewer: the one who sat down last. */
     aiRemoveButton: () => '🤖 −1',
     /** As many as it takes to be `size` people. */

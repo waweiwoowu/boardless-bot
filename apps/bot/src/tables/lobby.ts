@@ -325,10 +325,12 @@ function mainCard(input: LobbyCardInput): UiMessage {
   const rateRow = rating ? ratingRow(table.code, rating, lang) : [];
   const devRow = dev ? [devBtn(copy.devButton(), 'menu')] : [];
   // Who fills the seats (🤖): one more, one fewer, or as many as the game is usually played with.
+  // At a full table +1 says so where it stood: gone, it would leave 🤖 −1 under the finger that was filling the table.
   const [only, ...others] = ai?.profiles ?? [];
+  const add = count >= max ? copy.aiFullButton() : copy.aiAddButton();
   const crew = [
     ...(online ? [] : [btn(copy.seatsButton(), 'ma')]),
-    ...(only ? [aiBtn(copy.aiAddButton(), others.length ? 'menu' : `p_${only.name}`)] : []),
+    ...(only ? [aiBtn(add, others.length ? 'menu' : `p_${only.name}`)] : []),
     ...(ai?.remove ? [aiBtn(copy.aiRemoveButton(), 'less')] : []),
     ...(ai?.fill ? [aiBtn(copy.aiFillButton(ai.fill), `f_${ai.fill}`)] : []),
   ];
@@ -485,20 +487,21 @@ function menuPage(input: LobbyCardInput): UiMessage | undefined {
         ],
       );
     }
-    case 'ai':
+    case 'ai': {
       if (!input.ai?.profiles.length) return undefined;
+      const full = infos.length >= game.module.players.max;
+      const add = full ? copy.aiFullButton() : copy.aiAddButton();
       return page(
         [copy.aiMenu(), ...input.ai.notes],
         [
-          ...input.ai.profiles.map((p) => [
-            aiBtn(`${copy.aiAddButton()} ${p.about}`, `p_${p.name}`),
-          ]),
+          ...input.ai.profiles.map((p) => [aiBtn(`${add} ${p.about}`, `p_${p.name}`)]),
           [
             ...(input.ai.remove ? [aiBtn(copy.aiRemoveButton(), 'less')] : []),
             aiBtn(copy.backButton(), 'back'),
           ],
         ],
       );
+    }
     case 'game':
       if (!input.change) return undefined;
       return page(
