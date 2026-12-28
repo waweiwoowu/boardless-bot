@@ -85,5 +85,4 @@ Ideas, in no order, promised to nobody. One that gets a date moves to Next.
   are many pictures.
 - **Running it:** the external heartbeat (built, off until `HEARTBEAT_URL` is set); this repo's two Docker networks pinned to
   a range of their own ([why](deployment.md#both-llm-servers-look-down-but-this-pc-reaches-them)); role pictures in Git LFS;
-  TLS to the LLM servers; something that says when Node has a security release, since nobody noticed the two of November and
-  December 2026.
+  TLS to the LLM servers.

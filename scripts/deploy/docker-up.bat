@@ -14,7 +14,8 @@ REM                                        previous to roll back
 REM :latest is always the image prod runs. Before moving it, this keeps the
 REM outgoing image as :previous. Then it waits until the containers are healthy
 REM (the bot long polling) and prints http://127.0.0.1:18090/health and the AI
-REM service's http://127.0.0.1:18092/health.
+REM service's http://127.0.0.1:18092/health, and says when Node has a newer
+REM release than the one now running.
 REM Before all that it stops when .env.production or .env.ai.production lacks
 REM a setting that the image's own template has, and names it.
 REM
@@ -137,6 +138,8 @@ if not defined SERVICES (
   echo.
 )
 echo.
+REM It only reminds, and never fails. :latest, since "previous" already names another image by now.
+node scripts\check\node-check.mjs %IMAGE%:latest
 echo [docker] Deployed %TAG%.
 if defined HAS_PREVIOUS echo [docker] Roll back with:  scripts\deploy\docker-up.bat previous
 echo [docker] Logs: docker compose logs -f

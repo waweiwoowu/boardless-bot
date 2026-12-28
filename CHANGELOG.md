@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **Both launchers say when Node has a newer release** (`feat/node-release-reminder`) than the image they just started, and
+  warn when it is a security release: nobody had noticed the last two. They ask nodejs.org's list, and never stop a deploy.
+
 ### Security
 
 - **Both images run Node 24.24.0** (`chore/node-24.24.0`), up from 24.22.2, with Node's security releases of 2026-11-11 and

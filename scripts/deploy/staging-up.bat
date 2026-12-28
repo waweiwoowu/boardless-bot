@@ -139,6 +139,8 @@ if not defined SERVICES (
   echo.
 )
 echo.
+REM Whether Node has a newer release than the one these images run. It only reminds, and never fails.
+node scripts\check\node-check.mjs %IMAGE%:%BOT_IMAGE_TAG%
 echo [staging] Now on the test bot: /new, a short game played to the end, /stats; an online table with AI seats
 echo [staging] from the host's AI players menu. Steps: docs\deployment.md
 echo [staging] If the rehearsal passes, deploy these exact images to prod:  scripts\deploy\docker-up.bat %TAG%
