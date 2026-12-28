@@ -34,7 +34,7 @@ All on the owner's PC.
 
 | Switch | Now | Read from |
 |---|---|---|
-| 誰是臥底's word generator | **on**: the local LLMs, `local-chat` at `192.168.1.10`, fallback `192.168.1.11` (**it didn't answer** at the boot of 2026-12-27 11:11, nor at the one of 2026-12-26 17:30), a pool of 10 per category and difficulty; at boot 234 static pairs and 172 from the LLM (169 not dealt yet) | the boot banner of 2026-12-27 (`words`, `words: … static pairs`) |
+| 誰是臥底's word generator | **on**: the local LLMs, `local-chat` at `192.168.1.10`, fallback `192.168.1.11` (**it didn't answer** at the boot of 2026-12-27 11:11, nor at the one of 2026-12-26 17:30; it answers again, read 2026-12-28), a pool of 10 per category and difficulty; at boot 234 static pairs and 172 from the LLM (169 not dealt yet) | the boot banner of 2026-12-27 (`words`, `words: … static pairs`), the AI service's `/health` (`llms`) |
 | The external heartbeat | **off** (`HEARTBEAT_URL` unset): P7's H4–H5 deferred by the owner, 2026-11-02 | the boot banner (`heartbeat`) |
 | Maintenance mode | **off** | `/health` (`maintenance`) |
 | The invite gate (whitelist) | **off**, nobody blocked | the boot banner (`telegram`) |
@@ -56,6 +56,8 @@ One line each; a line goes when it is done.
 - On Android: does a button move away under a finger while the others talk? Does anybody ask what to do next? Does a phone
   ring at night, in person, when it shouldn't?
 - Not played yet: 阿瓦隆 and 狼人殺 online with a table of people, and several people at one table with AI players.
+- Tested by code only, as far as anybody noted: in 狼人殺, somebody leaves in the middle of a game and the host takes the
+  seat out ([⋯ → 🚪](games/werewolf.md#when-something-goes-wrong)).
 - Would the friends play 狼人殺 by [its default house rules](games/werewolf.md#settings-️)?
 - Give [the players' page](players.zh-TW.md) to somebody who has never played: is it enough?
 - Afterwards, `metrics.telegramErrorKinds` in prod's `/health`: a 403 is a player who has blocked the bot.
@@ -67,14 +69,21 @@ Ideas, in no order, promised to nobody. One that gets a date moves to Next.
 - **More games:** 一夜終極狼人, Spyfall, The Chameleon, 海龜湯, Codenames, Coup.
 - **More roles** ([how](adding-a-role.md)): 狼人殺's 隱狼, 石像鬼, 攝夢人, 丘比特 and the other reserved ones, 阿瓦隆's two
   蘭斯洛特; and 阿瓦隆's variant in which the leader also chooses the quest.
-- **Around the table:** a QR code for the invite link; somebody else taking over a seat in the middle of a game; spectators.
+- **Around the table:** a QR code for the invite link; somebody else taking over a seat in the middle of a game; spectators;
+  the host approving who joins an online table.
+- **AI players:** an answer to a person between turns (today only at their own turn); in 阿瓦隆, evil partners who talk while
+  the Assassin chooses.
 - **Beyond private chats:** a group that mirrors a table; a board as a Telegram Mini App.
+- **The card as a [Telegram widget](https://core.telegram.org/bots/widgets):** a real panel in the chat. Telegram's page says
+  that bots can send one in a private chat (read 2026-12-27, not tried).
 - **For players:** hints in somebody's first games; notes on a seat (never in the event log); achievements; a
-  leaderboard for one trip; `/forgetme`.
+  leaderboard for one trip; `/forgetme`; in `/stats`, how often you win with a friend and against them, and the word pairs
+  you liked in 誰是臥底.
 - **For the owner:** how balanced each preset is (the data is recorded, nothing shows it); a script that replays a game from
   its log.
 - **Tidying up:** `/role` out of the menu, since 👁 is on every card; Telegram's `file_id`s kept across a restart, once there
   are many pictures.
 - **Running it:** the external heartbeat (built, off until `HEARTBEAT_URL` is set); this repo's two Docker networks pinned to
   a range of their own ([why](deployment.md#both-llm-servers-look-down-but-this-pc-reaches-them)); role pictures in Git LFS;
-  TLS to the LLM servers.
+  TLS to the LLM servers; something that says when Node has a security release, since nobody noticed the two of November and
+  December 2026.
