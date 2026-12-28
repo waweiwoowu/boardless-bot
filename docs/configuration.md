@@ -205,7 +205,7 @@ role; a failing LLM server is logged at once.
 
 ## `/health`
 
-`GET /health` answers JSON — `status`, `version`, `revision`, `node` (the Node it runs on, `24.22.2`; CI's image boot
+`GET /health` answers JSON — `status`, `version`, `revision`, `node` (the Node it runs on, `24.24.0`; CI's image boot
 checks it against `.nvmrc`), `appEnv`, `telegram`, `bot`, `lastPollSecAgo`,
 `db.schemaVersion`, `uptimeSec`, `tables` (`open`, `playing`), `games` (being played), `outbox` (`queued`,
 `inFlight`, `calls`, `failed`, `dropped`), `heartbeat` (P7: `lastOk`, `failures` in a row, `skipped` while unhealthy;

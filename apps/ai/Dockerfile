@@ -8,7 +8,7 @@
 # The Node both stages run, pinned to the patch, as the bot's: keep it equal to .nvmrc (CI's boot check compares
 # /health's `node` with it) and to apps/bot/Dockerfile's.
 # ---- base: pnpm, the native toolchain and the workspace manifests ------------
-FROM node:24.22.2-trixie-slim AS base
+FROM node:24.24.0-trixie-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
@@ -46,7 +46,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install --frozen-lockfile --prod --filter "ai..." --store-dir /pnpm/store
 
 # ---- runner: minimal runtime image ------------------------------------------
-FROM node:24.22.2-trixie-slim AS runner
+FROM node:24.24.0-trixie-slim AS runner
 ENV NODE_ENV=production
 ENV TZ=Asia/Taipei
 ENV AI_PORT=8091

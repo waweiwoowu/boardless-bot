@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format is based on
 
 ### Security
 
+- **Both images run Node 24.24.0** (`chore/node-24.24.0`), up from 24.22.2, with Node's security releases of 2026-11-11 and
+  2026-12-09. None of the problems that Node describes is in a part that the bot or the AI service uses. The libraries inside Node
+  that they do use, such as OpenSSL, are newer too. pnpm still accepts 24.22.1 or later.
 - **The tests' and scripts' packages have no known problem left** (`chore/dev-tool-updates`). `vite`, which vitest runs on, is
   8.3.8. `rimraf` is gone, and `glob` and `minimatch` with it: `pnpm clean` deletes the `dist` folders with Node itself. Neither
   image holds any of them, so what runs is the same.

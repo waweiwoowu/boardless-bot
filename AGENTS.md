@@ -132,7 +132,7 @@ arena run on it. [docs/configuration.md](docs/configuration.md), [docs/deploymen
 | `/health` | prod `http://127.0.0.1:18090/health`, staging `http://127.0.0.1:18091/health` — **not** 8080/18080/18081, which another bot already uses on the owner's PC. The AI service's (N7): prod `127.0.0.1:18092`, staging `127.0.0.1:18093`; the bot reaches it in compose at `http://boardless-ai:8091` |
 | Inbound ports | none (long polling) |
 | Database | `/data/boardless.db` (SQLite, WAL) in a volume: prod's `boardless-data`, staging's `boardless-data-staging`; nightly backups in `/data/backups` |
-| Node | **24.22.2**, to the patch (where it is set and when it moves: [the rule](#things-easy-to-get-wrong)); the banner and `/health`'s `node` say which runs |
+| Node | **24.24.0**, to the patch (where it is set and when it moves: [the rule](#things-easy-to-get-wrong)); the banner and `/health`'s `node` say which runs |
 | LLM (誰是臥底's word generator, P6b) | **local only** ([the rule](#things-easy-to-get-wrong)): primary `http://192.168.1.10:8000/v1`, fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off: [`packages/llm`](packages/llm/AGENTS.md)); `WORDGEN_LLM_*`; optional — unset = the static list only. The AI service's LLM players (N7–N8): the same servers, `AI_LLM_*` in its own `.env.ai*` |
 | Docker | images `boardless-bot` and `boardless-ai`, one commit's two, each `:<version>-<sha>` (`:latest` = prod, `:previous` = the one before; a tagged build also by its tag, `boardless-bot:0.1.0-alpha.4`, for `scripts\deploy\docker-up.bat <name>`); compose project `boardless`; volume `boardless-data` (the bot's: the AI service keeps nothing) |
 
@@ -288,7 +288,7 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
   a change's packages and their dependents, from the manifests; nothing else tells it that `role-art.test.ts` reads
   `art/` and `docs/role-art.md`, so unregistered, the test doesn't run when only that file changes.
 - **The Node is pinned to the patch, in three places that move together:** `.nvmrc` (CI's), the `FROM` lines of both
-  Dockerfiles, `apps/bot/Dockerfile`'s and `apps/ai/Dockerfile`'s (`node:24.22.2-trixie-slim`, two each), and `engines`
+  Dockerfiles, `apps/bot/Dockerfile`'s and `apps/ai/Dockerfile`'s (`node:24.24.0-trixie-slim`, two each), and `engines`
   in `package.json` when the minimum moves (`>=24.22.1`; `.npmrc`'s `engine-strict` makes pnpm refuse an older Node).
   Check: `land check` and CI start both images and fail when a `/health` says a `node` other than `.nvmrc`'s. Bump the
   pin at each Node security release; never install "the LTS" ([docs/development.md](docs/development.md)). The launchers

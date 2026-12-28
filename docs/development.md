@@ -6,7 +6,7 @@ cross-platform and ships in a Linux Docker image.
 
 ## Prerequisites
 
-- **Node 24.22.1 or later on the 24 line** (`.nvmrc` names the one the image and CI run, 24.22.2) and **pnpm**
+- **Node 24.22.1 or later on the 24 line** (`.nvmrc` names the one the image and CI run, 24.24.0) and **pnpm**
   (`corepack enable`; the repo pins pnpm through `packageManager`). Older Nodes have CVE-2026-111497, the Brotli
   decoder's remote code execution, and trust eMudhra's compromised intermediates: pnpm refuses them (`engines` with
   `engine-strict` in `.npmrc`, `ERR_PNPM_UNSUPPORTED_ENGINE`). Install a 24.x from `https://nodejs.org/dist/`, not

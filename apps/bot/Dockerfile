@@ -13,7 +13,7 @@
 # The AI service's image (apps/ai/Dockerfile) has the same base and builder stages, line for line: built one after the
 # other, the second reuses the first's layers. Keep them equal.
 # ---- base: pnpm, the native toolchain and the workspace manifests ------------
-FROM node:24.22.2-trixie-slim AS base
+FROM node:24.24.0-trixie-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
@@ -51,7 +51,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install --frozen-lockfile --prod --store-dir /pnpm/store
 
 # ---- runner: minimal runtime image ------------------------------------------
-FROM node:24.22.2-trixie-slim AS runner
+FROM node:24.24.0-trixie-slim AS runner
 ENV NODE_ENV=production
 ENV TZ=Asia/Taipei
 ENV HEALTH_PORT=8090

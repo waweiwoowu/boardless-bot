@@ -60,7 +60,7 @@ for the right reviewer; it can't require one.
 ## Setting up
 
 1. **The repository:** clone it over HTTPS or SSH (the owner adds you as a collaborator).
-2. **Node 24.22.2 exactly** (`.nvmrc`; `.npmrc`'s `engine-strict` refuses an older one) and pnpm through
+2. **Node 24.24.0 exactly** (`.nvmrc`; `.npmrc`'s `engine-strict` refuses an older one) and pnpm through
    `corepack enable`. **better-sqlite3 compiles at install**: on Windows that needs the Visual Studio Build Tools
    ("Desktop development with C++") and Python 3. Then `pnpm install` and `pnpm build`.
 3. **Your own test bot.** One token allows one polling process (a second gets HTTP 409), and the owner's staging already
