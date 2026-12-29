@@ -24,6 +24,7 @@ art/
 config/
 # Docs, scripts and compose files: the build doesn't need them.
 **/*.md
+LICENSE
 docs/
 scripts/
 docker-compose*.yml

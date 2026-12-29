@@ -1,8 +1,7 @@
 # Credits — role pictures
 
 One row per delivery. The pictures themselves aren't in git ([README.md](README.md)); this file is, so each artist's
-permission lives with the code. If this repository is ever made public, whatever is written here is public too: ask
-the artists before adding a name.
+permission lives with the code. Whatever is written here is public: ask the artists before adding a name.
 
 | Delivery | Files | Made by | How | When | Permission |
 |---|---|---|---|---|---|

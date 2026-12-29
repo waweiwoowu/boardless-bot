@@ -11,7 +11,8 @@ come from one commit and deploy together. There is no registry: images are built
    in [@BotFather](https://t.me/BotFather), `/revoke` → `@BoardlessBot`, and use only the new token.
 2. **Bot Settings → Allow Groups → Turn off** (the bot plays in private chats only; confirmed off on both bots).
 3. `Copy-Item .env.production.example .env.production`, then fill in `TELEGRAM_BOT_TOKEN` (the new token) and
-   `OWNER_TELEGRAM_ID`. It is git-ignored; the token goes nowhere else. Check it with `pnpm env:check`.
+   `OWNER_TELEGRAM_ID`. It is git-ignored; the token goes nowhere else. Check it with `pnpm env:check`. The template
+   makes the bot [invite-only](#invite-only).
 4. **The AI service's `.env.ai.production`** (0.2.0): `Copy-Item .env.ai.production.example .env.ai.production`, then
    name its LLM there: `AI_LLM_PROVIDER=openai`, the server's address and its model (for N8's players: `spy.steady`,
    `werewolf.steady` and `avalon.steady` in prod). Without one the service offers no profile in prod, and without the
@@ -317,6 +318,28 @@ docker run --rm -v boardless-data:/data --entrypoint sh boardless-bot:latest -c 
   "cp /data/backups/boardless-20261004T200000Z.db /data/boardless.db && rm -f /data/boardless.db-wal /data/boardless.db-shm"
 docker compose up -d
 ```
+
+## Invite-only
+
+Unless `WHITELIST_ENABLED` says `false`, only the owner and the people they have let in can use the bot. Anybody else
+gets their own Telegram id, with a button that copies it, and nothing more. They send it to the owner, who sends the bot
+`/whitelist <id>`, and the bot tells them that they're in. `/whitelist` lists who is, and `/whitelist remove <id>` takes
+somebody out.
+
+**To close a bot that was open,** between game sessions: from the next start on, whoever isn't on the list is turned
+away, in the middle of a game too.
+
+1. See who has used it and isn't on the list, the latest first, and send the bot `/whitelist <id>` for each friend. This
+   works while it is still open.
+
+   ```powershell
+   docker compose exec -w /app/apps/bot boardless-bot node -e "for (const u of new (require('better-sqlite3'))('/data/boardless.db', {readonly: true}).prepare('SELECT * FROM users WHERE whitelisted_at IS NULL ORDER BY last_seen_at DESC').all()) console.log(u.telegram_id, u.first_name, u.username)"
+   ```
+
+2. Set `WHITELIST_ENABLED=true` in `.env.production`, then `docker compose up -d --wait`. The same images start with the
+   new setting, and the boot banner says `whitelist on`.
+
+For staging, put `-f docker-compose.staging.yml` after `docker compose`, and change `.env.staging`.
 
 ## Maintenance mode
 

@@ -179,12 +179,12 @@ describe('loadConfig — the Windows /data guard (dev only)', () => {
 });
 
 describe('loadConfig — Telegram and access', () => {
-  it('has no token, no owner, nobody blocked and no gate by default', () => {
+  it('has no token, no owner and nobody blocked by default, and is invite-only', () => {
     const c = loadConfig();
     expect(c.telegramBotToken).toBeUndefined();
     expect(c.ownerTelegramId).toBeUndefined();
     expect(c.blockedTelegramIds).toEqual([]);
-    expect(c.whitelistEnabled).toBe(false);
+    expect(c.whitelistEnabled).toBe(true);
   });
 
   it('trims the token and treats a blank one as unset', () => {
