@@ -3,7 +3,7 @@ import type {LlmCompletion} from './failover.js';
 /**
  * What a call cost, in tokens (Q83: `usage` on a completion): what was read, what was written and — when the server
  * reports them — how much of the input its prefix cache served and how much of the output was thinking. The owner's
- * vLLM servers report input and output; `.149` also the thinking (2026-12-05), neither the cache yet.
+ * vLLM servers report input and output; one of the two also the thinking (2026-12-05), neither the cache yet.
  */
 export interface Usage {
   input: number;

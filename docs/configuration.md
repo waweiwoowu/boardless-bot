@@ -89,7 +89,7 @@ answers like an unknown command.
 |---|---|---|
 | `APP_ENV` | `dev` on a host, `prod` in the container | The profile (above). |
 | `DATA_DIR` | dev `<repo>/data`, else `/data` | Where `boardless.db` (SQLite) lives. **Separate databases per environment.** With the dev tools also the owner's `dev-prefs.json` (🎭, 矛盾, 🔮). |
-| `HEALTH_PORT` | `8090` | `GET /health`. Not 8080, which another bot uses on this PC. Compose pins it inside the container, and publishes it on `127.0.0.1:18090` (prod) or `127.0.0.1:18091` (staging). |
+| `HEALTH_PORT` | `8090` | `GET /health`. Not 8080, which another bot uses on the owner's PC. Compose pins it inside the container, and publishes it on `127.0.0.1:18090` (prod) or `127.0.0.1:18091` (staging). |
 | `TZ` | `Asia/Taipei` | Time zone for timestamps shown to players (e.g. the `/whitelist` list). |
 | `DEFAULT_LANG` | `zh` | `zh` or `en`: the language for clients that are neither Chinese nor English, and the default command menu. Chinese clients always get 繁體中文 and English clients English. |
 | `ENV_FILE` | _(unset)_ | An env file for a bot started by hand, outside Docker (absolute or repo-relative); a missing one is an error. Unset, none is read. |
@@ -124,11 +124,11 @@ before), as in P6a; with the LLMs down, games still start from what is stored.
 
 | Key | Default | What it does |
 |---|---|---|
-| `WORDGEN_LLM_BASE_URL` | _(unset)_ | The primary server's OpenAI-compatible base URL. The owner's: `http://192.168.1.10:8000/v1` (`.150` until mid-October 2026). |
-| `WORDGEN_LLM_MODEL` | _(unset)_ | The model it serves (`local-chat`). The boot asks each server's `/models` and warns about a name it doesn't list. |
+| `WORDGEN_LLM_BASE_URL` | _(unset)_ | The primary server's OpenAI-compatible base URL, such as `http://192.168.1.10:8000/v1`. |
+| `WORDGEN_LLM_MODEL` | _(unset)_ | The model it serves, by the server's own name for it. The boot asks each server's `/models` and warns about a name it doesn't list. |
 | `WORDGEN_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |
 | `WORDGEN_LLM_DISABLE_THINKING` | `true` | Sends Qwen3's `chat_template_kwargs: {enable_thinking: false}`, without which it answers nothing. |
-| `WORDGEN_LLM_FALLBACK_BASE_URL`, `…_MODEL`, `…_API_KEY`, `…_DISABLE_THINKING` | _(unset)_, `not-needed`, `true` | The second local server (the owner's: `http://192.168.1.11:8000/v1`, `local-chat`). A failed primary sends the request to it, and is skipped for the cooldown while it is checked in the background. |
+| `WORDGEN_LLM_FALLBACK_BASE_URL`, `…_MODEL`, `…_API_KEY`, `…_DISABLE_THINKING` | _(unset)_, `not-needed`, `true` | The second local server. A failed primary sends the request to it, and is skipped for the cooldown while it is checked in the background. |
 | `WORDGEN_LLM_TIMEOUT_MS` | `60000` | One request's timeout, for both (5000–600000). |
 | `WORDGEN_LLM_FALLBACK_COOLDOWN_MS` | `60000` | How long a failed primary is skipped (1000–3600000). |
 | `WORDGEN_POOL_TARGET` | `10` | Pairs **nobody has been dealt yet** kept ready per category and difficulty — 16 × 3 cells — refilled in the background, the smallest cells first, once a cell falls below half (0–100; `0` stops the refills, custom themes still ask). |
@@ -174,10 +174,10 @@ without its URL, a fallback without a primary, and the `mock` provider in stagin
 | `AI_PORT` | `8091` | `/v1/*` and `/health`: on `127.0.0.1` in dev, every interface in the container; compose publishes `/health` on `127.0.0.1:18092` (prod) or `127.0.0.1:18093` (staging), and pins it. |
 | `AI_ENV_FILE` | _(unset)_; the arena `.env.ai.staging` | An env file for a run outside Docker (absolute or repo-relative); a missing one it names is an error. Unset, the service reads none. |
 | `AI_LLM_PROVIDER` | _(unset)_ | `openai` (an OpenAI-compatible server on this network), `mock` (made-up answers fitted to the answer's schema, from a seed: dev and the arena only) or unset: no LLM, and only the profiles that need none are offered (the baselines, not N8's `<game>.steady`). |
-| `AI_LLM_BASE_URL`, `AI_LLM_MODEL` | _(unset)_ | For `openai`: the primary server and its model (the owner's: `http://192.168.1.10:8000/v1`, `local-chat`). The boot asks each server's `/models` and warns about a name it doesn't list. |
+| `AI_LLM_BASE_URL`, `AI_LLM_MODEL` | _(unset)_ | For `openai`: the primary server, such as `http://192.168.1.10:8000/v1`, and the model it serves. The boot asks each server's `/models` and warns about a name it doesn't list. |
 | `AI_LLM_API_KEY` | `not-needed` | A local server ignores it; the client needs one. Never logged. |
 | `AI_LLM_DISABLE_THINKING` | `true` | Sends Qwen3's `enable_thinking: false` by default; a profile may ask to think for one call, with an answer schema only (Q83). |
-| `AI_LLM_FALLBACK_BASE_URL`, `…_MODEL`, `…_API_KEY`, `…_DISABLE_THINKING` | _(unset)_, `not-needed`, `true` | The second local server (the owner's `http://192.168.1.11:8000/v1`), which takes over while the primary fails; without one the boot warns. |
+| `AI_LLM_FALLBACK_BASE_URL`, `…_MODEL`, `…_API_KEY`, `…_DISABLE_THINKING` | _(unset)_, `not-needed`, `true` | The second local server, which takes over while the primary fails; without one the boot warns. |
 | `AI_LLM_TIMEOUT_MS` | `30000` | One call's timeout (1000–600000). A request's own `respondBy` cuts it shorter. The templates say `15000`: keep it well under the bot's `AI_TIMEOUT_MS`, which sets `respondBy`, or a primary that hangs uses the whole wait and the fallback server never answers in time (N8's arena, 2026-12-07). |
 | `AI_LLM_FALLBACK_COOLDOWN_MS` | `60000` | How long a failed primary is skipped (1000–3600000). |
 

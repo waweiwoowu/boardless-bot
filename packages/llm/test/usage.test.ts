@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {addUsage, usageOf} from '../src/index.js';
 
 // Q83's `usage`: what a completion cost, in the server's own words. The owner's vLLM servers reported, on 2026-12-05,
-// `prompt_tokens` and `completion_tokens`, `prompt_tokens_details: null`, and on .149 `reasoning_tokens`.
+// `prompt_tokens` and `completion_tokens`, `prompt_tokens_details: null`, and one of the two `reasoning_tokens`.
 
 describe('usageOf', () => {
   it('reads input and output, and the cache and the thinking when they are reported', () => {

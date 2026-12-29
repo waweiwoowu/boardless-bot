@@ -69,14 +69,13 @@ for the right reviewer; it can't require one.
    `/dev`) are yours. `pnpm env:check` compares your file with the template.
 4. **Run it** in Docker Desktop: `scripts\deploy\staging-up.bat` (on macOS or Linux `docker compose -f
    docker-compose.staging.yml up -d --build --wait`), then `/new` in your bot's chat and `/dev fake 5` for fake players
-   ([docs/development.md](docs/development.md#first-run)). The template names the owner's LLM servers: without your own,
-   empty the `WORDGEN_LLM_*` base URLs and models, and your bot deals 誰是臥底 from the static word list and hides
-   🎨 自訂主題.
+   ([docs/development.md](docs/development.md#first-run)). The template names no LLM server: until you fill in your own
+   under `WORDGEN_LLM_*`, your bot deals 誰是臥底 from the static word list and hides 🎨 自訂主題.
 5. **An LLM to develop AI players against** (Q81, Q83; from N7): an OpenAI-compatible server on your own PC or network,
-   in the AI service's own `.env.ai.staging` (copy `.env.ai.staging.example`), or the arena's mock (`--llm mock`). Every
-   environment accepts a local address only; before a profile reaches prod, the owner runs the arena on prod's model
-   (Q82). The service starts beside your bot, whose online tables then have the 🤖 buttons
-   ([apps/ai's guide](apps/ai/AGENTS.md)).
+   named in the AI service's own `.env.ai.staging` (copy `.env.ai.staging.example`, set `AI_LLM_PROVIDER=openai` and
+   fill in its address and model), or the arena's mock (`--llm mock`). Every environment accepts a local address only;
+   before a profile reaches prod, the owner runs the arena on prod's model (Q82). The service starts beside your bot,
+   whose online tables then have the 🤖 buttons ([apps/ai's guide](apps/ai/AGENTS.md)).
 6. **Pictures:** not in git (Q78 B). Your bot shows the placeholders until you copy pictures into your own `art/`
    folders — which is also how you see your art in a game before delivering it ([docs/role-art.md](docs/role-art.md)).
 7. **Claude Code**, if you use it: the guides load by themselves (`CLAUDE.md`, and each package's when you work there,

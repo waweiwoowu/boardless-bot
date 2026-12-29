@@ -21,7 +21,7 @@ All on the owner's PC.
 | Host | Now | Read from |
 |---|---|---|
 | **prod** (`@BoardlessBot`) | `v0.3.2` in two containers, the bot's and the AI service's, the images rehearsed on staging, deployed 2026-12-28 13:37 (Taipei). The bot's `/health` 200: `version 0.3.2`, `revision 7b66573`, `node 24.24.0`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 3 profiles; the AI service's (18092): `status ok`, the same version and revision, `appEnv prod`, both LLM servers `ok`; 0 handler or Telegram errors, and nobody had used it yet when read a minute after the deploy. Last backup: the nightly of 2026-12-28 04:00. The version before, `v0.3.1`, is on the same schema: a rollback needs no backup | `curl http://127.0.0.1:18090/health` (`lastBackup` too), `:18092/health`, the boot banner |
-| **staging** (`@BoardlessTestBot`) | the branch of the pull request being tried, or of the last one (`revision` says which), with the owner's dev tools on. `v0.3.2` was rehearsed there on 2026-12-28 by one person: 狼人殺 in person as the seer, with eight fake players, and an online 誰是臥底 with five AI players, each to its end; 🤖 已滿 at a table of twelve; 64 AI answers, 0 failed, 0 handler or Telegram errors ([PR #131's comment](https://github.com/waweiwoowu/boardless-bot/pull/131#issuecomment-8140200345)) | `curl http://127.0.0.1:18091/health`, `docker logs boardless-staging-boardless-bot-1`, `logs/staging/` |
+| **staging** (`@BoardlessTestBot`) | the branch of the pull request being tried, or of the last one (`revision` says which), with the owner's dev tools on. `v0.3.2` was rehearsed there on 2026-12-28 by one person: 狼人殺 in person as the seer, with eight fake players, and an online 誰是臥底 with five AI players, each to its end; 🤖 已滿 at a table of twelve; 64 AI answers, 0 failed, 0 handler or Telegram errors (PR #131's comment) | `curl http://127.0.0.1:18091/health`, `docker logs boardless-staging-boardless-bot-1`, `logs/staging/` |
 
 ## Gates
 
@@ -34,11 +34,11 @@ All on the owner's PC.
 
 | Switch | Now | Read from |
 |---|---|---|
-| 誰是臥底's word generator | **on**: the local LLMs, `local-chat` at `192.168.1.10`, fallback `192.168.1.11` (both answered at the boot of 2026-12-28 13:37), a pool of 10 per category and difficulty; at boot 234 static pairs and 172 from the LLM (169 not dealt yet) | the boot banner of 2026-12-28 (`words`, `words: … static pairs`), the AI service's `/health` (`llms`) |
+| 誰是臥底's word generator | **on**: the two local LLM servers that `.env.production` names (both answered at the boot of 2026-12-28 13:37), a pool of 10 per category and difficulty; at boot 234 static pairs and 172 from the LLM (169 not dealt yet) | the boot banner of 2026-12-28 (`words`, `words: … static pairs`), the AI service's `/health` (`llms`) |
 | The external heartbeat | **off** (`HEARTBEAT_URL` unset): P7's H4–H5 deferred by the owner, 2026-11-02 | the boot banner (`heartbeat`) |
 | Maintenance mode | **off** | `/health` (`maintenance`) |
 | The invite gate (whitelist) | **off**, nobody blocked | the boot banner (`telegram`) |
-| AI players | **on, `spy.steady@4`, `avalon.steady@2` and `werewolf.steady@5` offered**: the AI service runs beside the bot with its LLM (`.env.ai.production`: `local-chat` at `.152`, fallback `.149`, 15 s a call), so the host of any online table sees 🤖. At most 12 AI seats across the bot. 誰是臥底's first game with them, 2026-12-23: 10 answers, none failed; 狼人殺's, 2026-12-24: 51 answers, none failed (both with version 2); 阿瓦隆's, 2026-12-25: 37 answers, none failed. The owner's `/admin ai off` switches them off (in memory) | the bot's `/health` (`ai`), the AI service's boot banner (`llm`, `profiles`) and `/health` (`llms`) |
+| AI players | **on, `spy.steady@4`, `avalon.steady@2` and `werewolf.steady@5` offered**: the AI service runs beside the bot with its LLM (`.env.ai.production`: the same two servers, 15 s a call), so the host of any online table sees 🤖. At most 12 AI seats across the bot. 誰是臥底's first game with them, 2026-12-23: 10 answers, none failed; 狼人殺's, 2026-12-24: 51 answers, none failed (both with version 2); 阿瓦隆's, 2026-12-25: 37 answers, none failed. The owner's `/admin ai off` switches them off (in memory) | the bot's `/health` (`ai`), the AI service's boot banner (`llm`, `profiles`) and `/health` (`llms`) |
 | The dev tools | **absent** in prod by two guards (`buildCore` doesn't build them, `loadConfig` refuses `DEV_FAKE_PLAYERS=true`); on in staging, for the owner only | the code, [AGENTS.md](../AGENTS.md#things-easy-to-get-wrong), [`docker-compose.staging.yml`](../docker-compose.staging.yml) |
 
 ## Next
@@ -50,6 +50,10 @@ One line each; a line goes when it is done.
 2. **A picture for 白痴**, the one role without any (`art/werewolf/roles/idiot/`).
 3. **CI on again, from 2027-01-01** (the owner): `gh workflow enable ci.yml`, then one run by hand on `main`,
    `gh workflow run ci.yml --ref main`, since the workflow as it is now has never run on GitHub.
+4. **The repository public:** a README, the licence and SECURITY.md first; then CI on every pull request; then the owner
+   publishes a copy whose history leaves the old plans out.
+5. **The bot invite-only before that** (the owner): the friends approved with `/whitelist <id>`, then
+   `WHITELIST_ENABLED=true` in `.env.production`.
 
 ## The evening with friends
 

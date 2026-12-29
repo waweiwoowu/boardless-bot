@@ -23,11 +23,14 @@ later. How it got to `v0.3.0`: [docs/history.md](docs/history.md).
 ## Hard rules
 
 - **`references/` is READ-ONLY and git-ignored — never modify anything under it, never import from it, never build
-  against it.** `references/another-bot` is the owner's live bot and was our template for infrastructure,
-  conventions and process: what we take from it is copied into our own tree.
+  against it.** It holds another live bot of the owner's, our template for infrastructure, conventions and process: what
+  we take from it is copied into our own tree.
 - **Secrets never enter git, docs, logs or chats:** any `.env*` file (the bot's `.env.staging` and `.env.production`,
   the AI service's `.env.ai.staging` and `.env.ai.production`), bot tokens, `data/` and database files. Only the
   `*.example` templates are committed. A token that leaks anywhere is revoked in @BotFather (`/revoke`) at once.
+- **Nothing private enters git either, commit messages included:** the address or model name of an LLM server, a path on
+  somebody's PC, a player's real name, Telegram id or words. What the bot needs of these is in the env files, and an
+  example is made up (`http://192.168.1.10:8000/v1`, `local-chat`, 志明). Why: git keeps every version.
 - **Identity is the Telegram `from.id`**, never a typed name; nicknames are display only. The owner is
   `OWNER_TELEGRAM_ID`; the host is a per-table role (P1).
 - **Private chats only** ("Allow Groups" off in @BotFather). The bot stays silent in any group it is added to.
@@ -109,10 +112,10 @@ purpose (Prettier would pad every table). If `format:check` names a file you did
 branch is pushed ([docs/development.md](docs/development.md#ci)):
 
 - **The owner's branches: `land check`**, on the owner's PC. With everything committed,
-  `node ../dev-kit/land/land.mjs check` runs the whole gate on the branch merged into GitHub's
-  newest `main`, in a clean Linux container, and builds and starts both images (the bot's without a token, the AI
-  service's without an LLM, the one reaching the other), in about a minute. Its last line, `PASS`, goes in the pull
-  request, which gets no run on GitHub.
+  `node ../dev-kit/land/land.mjs check` runs the whole gate on the branch merged into GitHub's newest `main`, in a
+  clean Linux container, and builds and starts both images (the bot's without a token, the AI service's without an LLM,
+  the one reaching the other), in about a minute. Its last line, `PASS`, goes in the pull request, which gets no run on
+  GitHub.
 - **Anyone else's: the gate's commands, then CI** ([`ci.yml`](.github/workflows/ci.yml)) on the pull request: its job,
   `verify`, runs only what the changed files can affect (`.github/scripts/ci-plan.mjs`: docs start no run, but
   `docs/role-art.md` and `art/` do), never `pnpm docs:check`, and boots both images.
@@ -133,7 +136,7 @@ arena run on it. [docs/configuration.md](docs/configuration.md), [docs/deploymen
 | Inbound ports | none (long polling) |
 | Database | `/data/boardless.db` (SQLite, WAL) in a volume: prod's `boardless-data`, staging's `boardless-data-staging`; nightly backups in `/data/backups` |
 | Node | **24.24.0**, to the patch (where it is set and when it moves: [the rule](#things-easy-to-get-wrong)); the banner and `/health`'s `node` say which runs |
-| LLM (誰是臥底's word generator, P6b) | **local only** ([the rule](#things-easy-to-get-wrong)): primary `http://192.168.1.10:8000/v1`, fallback `http://192.168.1.11:8000/v1`, both `local-chat` (Qwen3 on vLLM, thinking off: [`packages/llm`](packages/llm/AGENTS.md)); `WORDGEN_LLM_*`; optional — unset = the static list only. The AI service's LLM players (N7–N8): the same servers, `AI_LLM_*` in its own `.env.ai*` |
+| LLM (誰是臥底's word generator, P6b) | **local only** ([the rule](#things-easy-to-get-wrong)): the owner's two servers, a primary and a fallback (Qwen3 on vLLM, thinking off: [`packages/llm`](packages/llm/AGENTS.md)), named in the env files only: `WORDGEN_LLM_*`; optional — unset = the static list only. The AI service's LLM players (N7–N8): the same servers, `AI_LLM_*` in its own `.env.ai*` |
 | Docker | images `boardless-bot` and `boardless-ai`, one commit's two, each `:<version>-<sha>` (`:latest` = prod, `:previous` = the one before; a tagged build also by its tag, `boardless-bot:0.1.0-alpha.4`, for `scripts\deploy\docker-up.bat <name>`); compose project `boardless`; volume `boardless-data` (the bot's: the AI service keeps nothing) |
 
 ## Git workflow
@@ -208,8 +211,8 @@ the **`release vX.Y.Z`** procedure: [docs/releasing.md](docs/releasing.md).
 
 ## Numbers in comments
 
-Comments, guides and commits cite the plans the bot was built from: folders of numbered files under `.tasks/analysis/`,
-which left `main` after `v0.3.0`. Git keeps them.
+Comments, guides and commits cite the plans the bot was built from, up to `v0.3.0`: folders of numbered files, which the
+owner keeps and which are not published.
 
 | It says | It means |
 |---|---|
@@ -218,10 +221,9 @@ which left `main` after `v0.3.0`. Git keeps them.
 | `Q50`, `R26` | a decision, a risk. Another letter (`D10`, `F12`) is a list of one plan or review |
 | `S1` to `S8` | the secrecy rules below, still in force |
 
-**The rule stands where the number is;** the plan only says how it came to be. To read one,
-`git show v0.3.0:.tasks/analysis/README.md` prints the index, and with a file's path in its place, that file;
-`git restore --source v0.3.0 -- .tasks` puts them all on your disk, where git ignores them. **New text cites none of
-them, and no folder is added:** [the table above](#architecture) says where a plan and its reasons go now.
+**The rule stands where the number is;** the plan only says how it came to be, so nobody needs one to work here. **New
+text cites none of them, and no folder is added:** [the table above](#architecture) says where a plan and its reasons go
+now.
 
 **The secrecy rules.** S1: a UI gets views only. S2: the view of everything exists only once there is an outcome. S3: what
 a seat is told comes from its own views. S4: the same screen for every role. S5: no secret in a message's text, only in

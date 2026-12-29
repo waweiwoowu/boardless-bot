@@ -23,7 +23,7 @@ import {THEME_CATEGORY} from '../store/word-pairs.js';
 export const BACKOFF_MS: readonly number[] = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];
 /** A cell whose batch added nothing waits this long: the model has run out of new pairs there for now. */
 export const STALE_MS = 6 * 60 * 60_000;
-/** Between two calls of one refill: room for the servers' other users (another bot's agent shares them). */
+/** Between two calls of one refill: room for the servers' other users. */
 export const GAP_MS = 2_000;
 /** How long after a kick (the boot, a deal) a refill starts: kicks close together make one run. */
 export const KICK_DELAY_MS = 5_000;

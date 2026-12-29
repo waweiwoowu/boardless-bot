@@ -55,10 +55,10 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   `enable_thinking` for that call only, over the endpoint's own switch and keeping its other kwargs; unset, the
   endpoint's switch holds. Ask for it **with an answer schema** (`response_format`) only. Check: `think.test.ts`. Why:
   N7's trial on the owner's servers (2026-12-05): with a schema both answered whole JSON, thinking on or off; without
-  one, .152 wrote 2,861 characters of thinking into the content.
+  one, the primary wrote 2,861 characters of thinking into the content.
 - **`usage` is what the server says, nothing guessed:** `usageOf` reads input and output, and cached and thinking tokens
-  only when reported (the owner's vLLM reports no cache, and thinking on .149 only); undefined when it reports nothing.
-  Check: `usage.test.ts`.
+  only when reported (of the owner's two vLLM servers neither reports the cache, and one the thinking); undefined when
+  it reports nothing. Check: `usage.test.ts`.
 - **A config names one provider, and the boot refuses what can't run** (`llmConfig`, 04 §11.1): `openai` at a local
   address only, **in every environment**, the fallback too; `mock` in dev only, refused in staging and prod; unset is no
   LLM. Each refusal is one line naming the key, never repeating a key's value but a URL. Check: `provider.test.ts`,

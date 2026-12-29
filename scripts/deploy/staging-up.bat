@@ -38,7 +38,7 @@ if not exist ".env.staging" (
 )
 if not exist ".env.ai.staging" (
   echo [staging] No .env.ai.staging: the AI service runs without an LLM - the baselines need none. To give it
-  echo [staging] one, copy .env.ai.staging.example to .env.ai.staging.
+  echo [staging] one, copy .env.ai.staging.example to .env.ai.staging and name the server there.
 )
 
 findstr /r /c:"^TELEGRAM_BOT_TOKEN=." .env.staging >nul
