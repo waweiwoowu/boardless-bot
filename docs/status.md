@@ -50,10 +50,10 @@ One line each; a line goes when it is done.
 2. **A picture for 白痴**, the one role without any (`art/werewolf/roles/idiot/`).
 3. **CI on again, from 2027-01-01** (the owner): `gh workflow enable ci.yml`, then one run by hand on `main`,
    `gh workflow run ci.yml --ref main`, since the workflow as it is now has never run on GitHub.
-4. **The repository public:** a README, the licence and SECURITY.md first; then CI on every pull request; then the owner
-   publishes a copy whose history leaves the old plans out.
-5. **The bot invite-only before that** (the owner): the friends approved with `/whitelist <id>`, then
-   `WHITELIST_ENABLED=true` in `.env.production`.
+4. **The repository public:** CI on every pull request first; then the owner publishes a copy whose history leaves the
+   old plans out, and switches on GitHub's private vulnerability reporting there, which `SECURITY.md` points to.
+5. **The bot invite-only before that** (the owner): the friends approved, then the switch
+   ([how](deployment.md#invite-only)). The test bot too: both env files still say `WHITELIST_ENABLED=false`.
 
 ## The evening with friends
 
@@ -84,8 +84,8 @@ Ideas, in no order, promised to nobody. One that gets a date moves to Next.
 - **For players:** hints in somebody's first games; notes on a seat (never in the event log); achievements; a
   leaderboard for one trip; `/forgetme`; in `/stats`, how often you win with a friend and against them, and the word pairs
   you liked in 誰是臥底.
-- **For the owner:** how balanced each preset is (the data is recorded, nothing shows it); a script that replays a game from
-  its log.
+- **For the owner:** in `/whitelist`, who has knocked, with a button that lets them in; how balanced each preset is (the
+  data is recorded, nothing shows it); a script that replays a game from its log.
 - **Tidying up:** `/role` out of the menu, since 👁 is on every card; Telegram's `file_id`s kept across a restart, once there
   are many pictures.
 - **Running it:** the external heartbeat (built, off until `HEARTBEAT_URL` is set); this repo's two Docker networks pinned to

@@ -12,6 +12,7 @@ are in [`../AGENTS.md`](../AGENTS.md) and in each package's own `AGENTS.md`; Cla
 
 | I want to… | Read |
 |---|---|
+| Run a bot of my own, for my friends | [the README](../README.md#run-your-own) |
 | Set up the test bot, and build, test and try Boardless on my PC | [development.md](development.md) |
 | Deploy to the Docker container, check it, roll back | [deployment.md](deployment.md) |
 | Know every environment variable and its default | [configuration.md](configuration.md) |

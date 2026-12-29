@@ -3,6 +3,7 @@
   "version": "0.3.2",
   "private": true,
   "description": "Boardless (免帶桌遊): a Telegram bot for party and social-deduction board games, played in private chats.",
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.30.3",
   "engines": {

@@ -6,16 +6,24 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **A README, the MIT licence and a security page** (`docs/readme-licence-security`): what Boardless is, how to run a
+  bot of your own, what it keeps about the people who use it, and how to report a security problem in private.
+
 ### Changed
 
+- **A new bot is invite-only** (the same branch), by the template and also when `WHITELIST_ENABLED` is missing: it plays
+  with nobody but its owner until the owner lets them in. A bot whose settings say `false` stays open until its owner
+  [closes it](docs/deployment.md#invite-only).
 - **The settings templates name no LLM server** (`chore/generic-examples`): a copy of them starts with the static word
   list and without the AI players that need an LLM, until you name a server of your own. The examples in the guides and
   the tests are made up, and the guides no longer link to the plans up to `v0.3.0`.
 
 ### Fixed
 
-- **`CODEOWNERS` and `CONTRIBUTING.md` name the role artist's account by its new name** (the same branch): GitHub
-  reported the old one as an unknown owner.
+- **`CODEOWNERS` and `CONTRIBUTING.md` name the role artist's account by its new name** (`chore/generic-examples`):
+  GitHub reported the old one as an unknown owner.
 
 ## [0.3.2] - 2026-12-28
 

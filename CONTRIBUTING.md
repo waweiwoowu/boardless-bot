@@ -23,7 +23,8 @@ is how a change gets in, how to set up, and what holds when someone else joins; 
 ## How a change gets in
 
 1. **An issue first** for a bug or an idea (the templates ask for what's needed), with the questions only the owner can
-   answer. The plan and what was decided go in the pull request, not in a file of their own.
+   answer. Anybody may open one. If you'd like to build it yourself, say so there first, so that nobody works in vain.
+   The plan and what was decided go in the pull request, not in a file of their own.
 2. **A branch off an up-to-date `main`**, one concern: `feat/ai-spy-llm`, `fix/ai-timeout`, `chore/art-werewolf-batch2`.
 3. **The gate before pushing:** `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, `pnpm docs:check`
    (the links and cited headings: CI doesn't run it). On the owner's PC `land check` runs all of it, and starts both
@@ -53,13 +54,16 @@ for the right reviewer; it can't require one.
   that package's guide, a rule that crosses packages in the root one.
 - **Language** (Q74): English for code, comments, commits, guides and `docs/`; player-facing pages in 繁體中文.
 - **Issues:** one bug, one issue. Labels `area:bot`, `area:ai`, `area:art`, `game:avalon` / `game:werewolf` /
-  `game:spy`, `type:bug` / `type:feature` / `type:chore`, `needs:decision`.
+  `game:spy`, `type:bug` / `type:feature` / `type:chore`, `needs:decision`. A security problem isn't one:
+  [SECURITY.md](SECURITY.md) says where it goes.
+- **Licence:** what you add is under the [MIT licence](LICENSE), like the rest. Role pictures aren't: they stay out of
+  git.
 - **Never:** a token in a chat, an issue or a commit; anything from `.env*`; a log line with a role, a word or an AI's
   reasoning in an issue.
 
 ## Setting up
 
-1. **The repository:** clone it over HTTPS or SSH (the owner adds you as a collaborator).
+1. **The repository:** clone it, or fork it first if you aren't a collaborator.
 2. **Node 24.24.0 exactly** (`.nvmrc`; `.npmrc`'s `engine-strict` refuses an older one) and pnpm through
    `corepack enable`. **better-sqlite3 compiles at install**: on Windows that needs the Visual Studio Build Tools
    ("Desktop development with C++") and Python 3. Then `pnpm install` and `pnpm build`.
