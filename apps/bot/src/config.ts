@@ -38,9 +38,9 @@ export interface BotConfig {
   /** Emergency deny-list: updates from these ids are dropped without a reply. */
   blockedTelegramIds: number[];
   /**
-   * Invite-only gate (on for the test bot, R-O1). While on, everyone but the owner must be approved with the
-   * owner's `/whitelist <id>` before the bot does anything for them. Approvals live in the database
-   * (`users.whitelisted_at`); this flag only switches the gate.
+   * Invite-only gate, on unless `WHITELIST_ENABLED` says false: a forgotten line must not open a bot to strangers.
+   * While on, everyone but the owner must be approved with the owner's `/whitelist <id>` before the bot does anything
+   * for them. Approvals live in the database (`users.whitelisted_at`); this flag only switches the gate.
    */
   whitelistEnabled: boolean;
   // --- process ---
@@ -342,7 +342,7 @@ export function loadConfig(opts: LoadConfigOptions = {}): BotConfig {
     telegramBotToken: process.env.TELEGRAM_BOT_TOKEN?.trim() || undefined,
     ownerTelegramId: optionalIdEnv('OWNER_TELEGRAM_ID'),
     blockedTelegramIds: idListEnv('TELEGRAM_BLOCKED_TELEGRAM_IDS'),
-    whitelistEnabled: boolEnv('WHITELIST_ENABLED', false),
+    whitelistEnabled: boolEnv('WHITELIST_ENABLED', true),
     dataDir: rawDataDir ? fromRoot(rawDataDir) : inContainer ? '/data' : resolve(root, 'data'),
     healthPort: intEnv('HEALTH_PORT', 8090, 0, 65535),
     tz: timeZoneEnv('TZ', 'Asia/Taipei'),

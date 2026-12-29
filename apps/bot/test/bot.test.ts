@@ -411,8 +411,14 @@ describe('the invite-only gate (WHITELIST_ENABLED)', () => {
     ]);
   });
 
-  it('is off by default: everyone gets in', async () => {
-    const t = setup();
+  it('tells the first person their id while there is no owner: how a new bot’s owner finds it', async () => {
+    const t = setup({whitelistEnabled: true, ownerTelegramId: undefined});
+    await t.send(textUpdate('/start'));
+    expect(t.sent().map((s) => s.text)).toEqual([zh.inviteOnly(AMY.id)]);
+  });
+
+  it('lets everyone in while it is off', async () => {
+    const t = setup({whitelistEnabled: false});
     await t.send(textUpdate('/start'));
     expect(t.sent().map((s) => s.text)).toEqual([zh.welcome(4)]);
   });
