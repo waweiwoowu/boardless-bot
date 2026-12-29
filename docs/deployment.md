@@ -12,9 +12,10 @@ come from one commit and deploy together. There is no registry: images are built
 2. **Bot Settings → Allow Groups → Turn off** (the bot plays in private chats only; confirmed off on both bots).
 3. `Copy-Item .env.production.example .env.production`, then fill in `TELEGRAM_BOT_TOKEN` (the new token) and
    `OWNER_TELEGRAM_ID`. It is git-ignored; the token goes nowhere else. Check it with `pnpm env:check`.
-4. **The AI service's `.env.ai.production`** (0.2.0): `Copy-Item .env.ai.production.example .env.ai.production`,
-   for its LLM (N8's players: `spy.steady`, `werewolf.steady` and `avalon.steady` in prod). Without it the service runs with none and
-   offers no profile in prod, and the launcher says so.
+4. **The AI service's `.env.ai.production`** (0.2.0): `Copy-Item .env.ai.production.example .env.ai.production`, then
+   name its LLM there: `AI_LLM_PROVIDER=openai`, the server's address and its model (for N8's players: `spy.steady`,
+   `werewolf.steady` and `avalon.steady` in prod). Without one the service offers no profile in prod, and without the
+   file the launcher says so.
 
 The bot sets its own name, descriptions and command menus at boot.
 
@@ -228,14 +229,14 @@ The bot asks the owner's two **local** LLM servers for word pairs (a primary and
 refuses an address off the LAN). Before the first deploy of a 6b build:
 
 1. **Add the `WORDGEN_*` keys** to `.env.production` from `.env.production.example` (`pnpm env:check` names what is
-   missing): `local-chat` at `http://192.168.1.10:8000/v1`, `http://192.168.1.11:8000/v1` behind it. Without
-   them the bot runs as before, on the static word list — nothing breaks.
-2. **The container reaches the LAN** through Docker Desktop's NAT, as it does for another bot's agent: no compose
-   change. Checked on 2026-10-17 from a container of the image: both servers' `/v1/models` answered.
+   missing), and fill in both servers: the address, such as `http://192.168.1.10:8000/v1`, and the model. Without them
+   the bot runs as before, on the static word list — nothing breaks.
+2. **The container reaches the LAN** through Docker Desktop's NAT: no compose change. Checked on 2026-10-17 from a
+   container of the image: both servers' `/v1/models` answered.
 3. **Schema v6** (P6b's migration): the deploy moves the volume v5 → v6, so the image before can't start on it
    afterwards (above).
 
-After the deploy, `docker compose logs` shows the banner's `words    : LLM local-chat @ …; pool 10 per category
+After the deploy, `docker compose logs` shows the banner's `words    : LLM <model> @ …; pool 10 per category
 and difficulty`, then — within a few minutes, in the background — `[words] pool: produce/easy +7 (…)` lines as the
 thinnest cells fill (a first fill is some forty calls, a few seconds each), and `/admin` the words and what the pool is
 doing. `WARNING: [words]` lines name a server that doesn't answer or a model it doesn't serve. The log never shows a
@@ -253,7 +254,7 @@ by the same launchers. Before the first deploy of a 0.2.0 build (`v0.2.0-alpha.2
 2. **`.env.ai.production`** ([above](#once-the-production-token-and-envproduction)): prod's AI profiles are
    N8's, `spy.steady` (since `v0.2.0-alpha.3`), `werewolf.steady` (since `v0.2.0-alpha.4`) and `avalon.steady` (since
    `v0.2.0-alpha.5`), which need an LLM; the baselines are dev and staging's.
-   Without the file the service runs with no LLM and prod offers no profile. A deploy recreates `boardless-ai`, so it
+   Without the file, or with no server named in it, prod offers no profile. A deploy recreates `boardless-ai`, so it
    reads the file as it is then.
 3. **Schema v7** (N6b's migration, the AI seats): the deploy moves the volume v6 → v7, so the image before can't start
    on it afterwards (above). `/admin backup` first.
@@ -274,17 +275,18 @@ restart boardless-ai` mid-game (the seats fall back, then play on), and both `/h
 
 ### Both LLM servers look down, but this PC reaches them
 
-Look for a Docker network whose range covers the LAN: a container's call to `192.168.1.10` then never leaves Docker. It
-happened on 2026-12-23. Docker had used up its usual ranges and gave another project `192.168.0.0/20`; in staging and prod
-alike, AI turns went to their fallback and the word pool stopped growing, until that network was removed. This lists every
-network with its range, and none may start with `192.168.`:
+Look for a Docker network whose range covers the LAN: a container's call to a server at `192.168.1.10`, say, then never
+leaves Docker. It happened on 2026-12-23. Docker had used up its usual ranges and gave another project
+`192.168.0.0/20`; in staging and prod alike, AI turns went to their fallback and the word pool stopped growing, until
+that network was removed. This lists every network with its range, and none may cover the servers' addresses:
 
 ```powershell
 docker network ls -q | ForEach-Object { docker network inspect $_ --format "{{.Name}}  {{range .IPAM.Config}}{{.Subnet}} {{end}}" }
 ```
 
-Docker Desktop on this PC now gives new networks a `10.90.x.0/24` (read 2026-12-26), so it can only come back with a
-project that asks for such a range itself.
+Then give new networks a range that no LAN of yours uses, with `default-address-pools` in Docker Desktop's settings
+(Docker Engine). The owner's PC has one (read 2026-12-29), so there it can only come back with a project that asks for
+such a range itself.
 
 ## Role pictures
 
@@ -340,4 +342,4 @@ It replays each finished game from its first event and rewrites only `game_playe
 
 Staging (`@BoardlessTestBot`, `127.0.0.1:18091`, its AI service on `127.0.0.1:18093`) and prod (`@BoardlessBot`,
 `127.0.0.1:18090` and `127.0.0.1:18092`) run side by side: different tokens, ports, images and databases, and each bot
-reaches its own AI service. Another bot's containers keep `18080`/`18081` and its dev bot `8080`.
+reaches its own AI service. Another bot on the owner's PC keeps `18080`/`18081` and `8080`.

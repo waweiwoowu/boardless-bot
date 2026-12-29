@@ -37,7 +37,7 @@ if not exist ".env.production" (
 )
 if not exist ".env.ai.production" (
   echo [docker] No .env.ai.production: the AI service runs without an LLM. To give it one, copy
-  echo [docker] .env.ai.production.example to .env.ai.production.
+  echo [docker] .env.ai.production.example to .env.ai.production and name the server there.
 )
 
 if not "%~1"=="" goto have_tag
