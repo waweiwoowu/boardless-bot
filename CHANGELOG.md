@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- **The settings templates name no LLM server** (`chore/generic-examples`): a copy of them starts with the static word
+  list and without the AI players that need an LLM, until you name a server of your own. The examples in the guides and
+  the tests are made up, and the guides no longer link to the plans up to `v0.3.0`.
+
+### Fixed
+
+- **`CODEOWNERS` and `CONTRIBUTING.md` name the role artist's account by its new name** (the same branch): GitHub
+  reported the old one as an unknown owner.
+
 ## [0.3.2] - 2026-12-28
 
 **Two small fixes, and a newer Node.** In 狼人殺 the 預言家 can no longer lose a night by checking the same player twice, and at a full
@@ -80,8 +91,8 @@ patch on `v0.3.0`, with no pre-release before it. Release notes: [docs/release-n
 ### Removed
 
 - **The analysis folders** (`chore/retire-tasks`): `.tasks/` and the `/analysis` skill. A plan, its decisions and its proof
-  go in the pull request; what comes next, and the ideas for later, are in [docs/status.md](docs/status.md#next). The old
-  folders stay readable at `v0.3.0` ([how](AGENTS.md#numbers-in-comments)), and git ignores a copy of them on a PC.
+  go in the pull request; what comes next, and the ideas for later, are in [docs/status.md](docs/status.md#next). What a
+  comment that cites one means: [AGENTS.md](AGENTS.md#numbers-in-comments).
 - **The dev server** (`chore/retire-dev-server`): `scripts/dev/` (`dev.bat`, `db-reset.ts`, the card lab), `pnpm dev`,
   `pnpm ai:dev`, `pnpm db:reset` and `pnpm stats:rebuild`, `.env.example` and `.env.ai.example`. Every change is tried on
   staging, which a contributor runs with a test bot of their own. `.env`, `.env.ai` and `data/` on a PC can go.
@@ -95,7 +106,7 @@ patch on `v0.3.0`, with no pre-release before it. Release notes: [docs/release-n
 stand on one card, from the first look at the role to the result, in 阿瓦隆, 狼人殺 and 誰是臥底. An online game's talk is one message
 above it. The menus fit a phone's screen, and 🎮 換遊戲 plays another game at the same table. It rolls up the pre-releases
 `v0.3.0-alpha.1` … `v0.3.0-alpha.3` and, since alpha.3, the guides written anew and fixes for what the owner ran into while
-playing ([the plan](https://github.com/waweiwoowu/boardless-bot/blob/v0.3.0/.tasks/analysis/20261225_chat-ux/05_implementation-plan.md)). Release notes:
+playing. Release notes:
 [docs/release-notes/v0.3.0.md](docs/release-notes/v0.3.0.md).
 
 ### Added
@@ -108,12 +119,11 @@ playing ([the plan](https://github.com/waweiwoowu/boardless-bot/blob/v0.3.0/.tas
   ([docs/deployment.md](docs/deployment.md#deploy)).
 - **The chat analysed, and a plan to make it easier** (`docs/chat-ux-analysis`): what a player gets today, measured on a
   simulated phone; the game as one card that is always the last message; 🎮 換遊戲; shorter menus and words. The
-  owner took its seven recommendations ([20261225_chat-ux](https://github.com/waweiwoowu/boardless-bot/blob/v0.3.0/.tasks/analysis/20261225_chat-ux/00_overview.md)).
+  owner took its seven recommendations.
 - **The card lab** (`feat/card-lab`, U0 of that plan): `scripts/dev/card-lab.ts` plays seven short scenes on the test bot,
   in the owner's own chat, and counts whether buttons move and taps get lost while messages are edited. Nothing in the
   bot changes. On the owner's iPhone and on Telegram Web the buttons never moved, so the design stays; the iPhone lost no
-  tap, and on the web 27 of 30 arrived
-  ([the record](https://github.com/waweiwoowu/boardless-bot/blob/v0.3.0/.tasks/analysis/20261225_chat-ux/records/u0-phone-check.md)).
+  tap, and on the web 27 of 30 arrived.
 - **🎮 換遊戲: another game at the same table** (`feat/change-game`, U1 of that plan). Two taps by the host, in the lobby or
   after a game; nobody else does anything. The code, the seats, the mode and the AI players stay: the new game's player of
   the same name plays each AI seat on. The rules are the ones the host last finished that game with. When the new game
@@ -192,8 +202,7 @@ own beside the bot (`apps/ai`, a second image), on the owner's local LLMs, and s
 would: `spy.steady` for 誰是臥底, `werewolf.steady` for 狼人殺, `avalon.steady` for 阿瓦隆. Asked by a person, they
 say they are AI. Before them the cycle retired the console simulator and restructured the repository for two
 contributors, which no player sees. It rolls up the five pre-releases `v0.2.0-alpha.1` … `v0.2.0-alpha.5` and, since
-alpha.5, version 3 of 誰是臥底's and 狼人殺's players
-([the plan](https://github.com/waweiwoowu/boardless-bot/blob/v0.3.0/.tasks/analysis/20261103_restructure-and-ai-players/09_implementation-plan.md)). Release notes:
+alpha.5, version 3 of 誰是臥底's and 狼人殺's players. Release notes:
 [docs/release-notes/v0.2.0.md](docs/release-notes/v0.2.0.md).
 
 ### Added
@@ -349,9 +358,8 @@ alpha.5, version 3 of 誰是臥底's and 狼人殺's players
   - **One 10-minute timeout.** The workflow no longer claims a branch protection that GitHub Free can't give a private
     repository.
 
-  `docs/development.md` (CI) says what runs when. The measurements and the replay of the first 32 merges (~90 billed
-  minutes a month projected, against 180 billed and ~229 at today's test times) are in
-  `.tasks/analysis/20261102_ci-actions-minutes/`.
+  `docs/development.md` (CI) says what runs when. Replayed on the first 32 merges, it comes to ~90 billed minutes a
+  month, against 180 billed and ~229 at today's test times.
 - **The golden transcripts are the bot's tests (`chore/retire-console`).** The twelve scripts and their `.out` files
   moved unchanged to `apps/bot/test/transcripts/`, played by `test/helpers/transcript.ts`; after an intended change to
   what players see, `UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts` rewrites them. Their
@@ -387,7 +395,7 @@ alpha.5, version 3 of 誰是臥底's and 狼人殺's players
   `scripts\console.bat` and the bot's `bot/lib` export are gone: nobody ran the simulator by hand any more. To play a
   table alone, use the test bot with fake players and `/dev` ([docs/development.md](docs/development.md#playing-a-test-table));
   its golden transcripts live on in the bot's tests (above). 969 → 961 tests: the eight that tested the simulator
-  itself went with it. The analysis is in `.tasks/analysis/20261103_restructure-and-ai-players/02_console-retirement.md`.
+  itself went with it.
 
 ### Fixed
 
@@ -440,8 +448,7 @@ alpha.5, version 3 of 誰是臥底's and 狼人殺's players
   **`HEARTBEAT_URL` must be https://:** a monitor on the internet over plain http would be a response anyone on the
   path could write, and Node's `fetch` decodes whatever it is sent. No deploy had set one, so nothing breaks.
 
-  PHP2Shell (CVE-2026-109618, -109619) doesn't apply: nothing here runs PHP. The analysis, with every runtime on the
-  owner's PC probed, is in `.tasks/analysis/20261030_runtime-cves/`.
+  PHP2Shell (CVE-2026-109618, -109619) doesn't apply: nothing here runs PHP.
 
 ## [0.1.0] - 2026-11-02
 
@@ -518,8 +525,7 @@ pictures, nightly backups, the owner's `/admin`, staging and an external heartbe
   default). One section per chat holds the latest round — the descriptions, the vote seat by seat, the PK, the exit —
   edited in place and moved to the bottom at each piece of news; the end says both words; the review, 📜 本局紀錄 and
   `/stats 誰是臥底` (as 平民方 and 臥底方, each role, the votes that found a spy, a spy's rounds) follow. A seat that leaves
-  is out at once and the game goes on. Host guide: `docs/games/spy.md`; design: `.tasks/analysis/…/07_game-whos-the-spy.md`
-  §8.
+  is out at once and the game goes on. Host guide: `docs/games/spy.md`.
 - **The word list** (`packages/wordgen`): **234 pairs in 16 categories** (食物, 飲料, 蔬果, 零食甜點, 動物, 居家用品, 地點, 交通,
   職業, 運動休閒, 身體, 學校辦公, 自然天氣, 3C 科技, 節日文化, 穿搭), each 簡單, 普通 or 困難, in 繁體中文 with Taiwan's words —
   written for the bot, not collected from websites, and held by tests to 2–6 Han characters, neither word inside the
@@ -558,8 +564,7 @@ pictures, nightly backups, the owner's `/admin`, staging and an external heartbe
   `composition`, `stance`/`stances`, `seatRoles` and `GameUi.roleName`; no rules-version bump, and without them the fake
   players draw as before. A tenth golden transcript (`werewolf-6p-dev-tools`); the other Avalon and Werewolf
   transcripts gain the owner's 🧪 row. Checked live the morning after the first round (🎭 and 🛡️) and at noon after the second (🔱 and 🔮); the
-  buttons read 🔱 矛 before 🛡️ 盾, as the word does. Design:
-  `.tasks/analysis/20261002_party-game-telegram-bot/16_dev-role-pick-and-shield.md`.
+  buttons read 🔱 矛 before 🛡️ 盾, as the word does.
 - **Role pictures: a folder per role (`feat/role-images`, 2026-10-13).** The 🖼 角色圖 on a role card sends one of
   its role's pictures from the repo's `art/` folder (`ART_DIR`, a new key: dev `<root>/art`, the container `/art`):
   `art/<game>/roles/<role>/` holds any number of PNG or JPEG pictures under **any name** (`.jfif` taken: what a file
@@ -581,8 +586,7 @@ pictures, nightly backups, the owner's `/admin`, staging and an external heartbe
   styles** (畫風, Q31) built on `feat/live-check-2` — a folder per style, the host's 🎨 on ⚙️ — before any release:
   AI-made pictures don't fall into styles, and a picture only its own player sees makes a table-wide style
   meaningless (Q36–Q45, decided 2026-10-13). An old ⚙️ still on screen has expired; **schema v4**'s `tables.art` and
-  `games.art` stay, unused. For whoever draws: `docs/role-art.md` (and a 繁體中文 copy); design:
-  `.tasks/analysis/20261012_role-images/`.
+  `games.art` stay, unused. For whoever draws: `docs/role-art.md` (and a 繁體中文 copy).
 - **Werewolf: 🌙 夜晚兩段, the two-part night (Q27, `feat/live-check-2`).** In person the witch could do nothing until
   the wolves had decided, so hers was the one prompt still open while everyone else's said "✅ 已確定" — the friend in
   the two-account live check spotted it, and players were tapping confirmed prompts to look busy. With this house rule
@@ -622,14 +626,14 @@ pictures, nightly backups, the owner's `/admin`, staging and an external heartbe
   so), instead of good winning by default. A 📵 seat (it may come back) is never offered for 🚪.
 - **Werewolf house rule 投給自己 (Q24):** whether a voter may vote for themselves in the exile vote and its PK — allowed
   by default, as before; when not, the voter's own seat isn't among their buttons. In 📜 本桌規則.
-- **The review of 阿瓦隆 and 狼人殺 before P6** (docs, 2026-10-06): `.tasks/analysis/…/14_review-before-p6.md` — no
-  rule found wrong; seventeen findings at the edges the tests miss (the host's 🔔/⏭️ at night, the night pick and
+- **The review of 阿瓦隆 and 狼人殺 before P6** (docs, 2026-10-06): no rule
+  found wrong; seventeen findings at the edges the tests miss (the host's 🔔/⏭️ at night, the night pick and
   refusal alerts on screen, recovery not isolated per game, seats that leave, online typed votes, Telegram Web's grey
   buttons), eleven missing checks, the owner's questions Q20–Q26 and what P6 must settle first. Each host guide gains a
   **Known issues** section (`docs/games/avalon.md`, `docs/games/werewolf.md`), and `docs/deployment.md` says how to
   **name a tagged build and deploy it by name** (`docker tag boardless-bot:0.1.0-c0db0cb boardless-bot:0.1.0-alpha.4`,
   then `scripts\docker-up.bat 0.1.0-alpha.4`) and why a rollback waits for the games in flight.
-- **The two-account live check** (docs, 2026-10-07): `.tasks/analysis/…/15_two-account-live-check.md` — the first live
+- **The two-account live check** (docs, 2026-10-07): the first live
   check with a second real account (39 games in person, no error), read from the dev log and database: three bugs
   (Werewolf's 上帝視角 shows every role during a dying player's own last words, shot or badge — on by default online;
   "今晚救了 null 號" in the witch's 👁; Avalon's record lists ↩️ before a round's proposals), a "failed" self-save that

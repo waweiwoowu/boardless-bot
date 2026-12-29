@@ -13,8 +13,7 @@ cross-platform and ships in a Linux Docker image.
   "the LTS", which is 26 since 2026-10-28. Moving the pin means `.nvmrc`, the two `FROM` lines in each Dockerfile
   (`apps/bot/Dockerfile` and, since 0.2.0's N7, `apps/ai/Dockerfile`), and `engines` if the minimum moves.
 - **A C++ toolchain for better-sqlite3**, which compiles its native addon during `pnpm install`: on Windows the
-  Visual Studio Build Tools with "Desktop development with C++", and Python 3. The owner's PC has both (VS 2022
-  Build Tools).
+  Visual Studio Build Tools with "Desktop development with C++" (2022's work), and Python 3.
 - **The libraries** are the newest majors, with no fallback needed (the Q13 trial, P0): TypeScript 7.0, vitest 5 (+ vite 8
   as its peer), better-sqlite3 13, dotenv 18, grammY 1.46 + auto-retry 2, Prettier 3.9, tsx 4.23; since P1 also zod 4.6
   (game settings) and fast-check 4.10 (property tests). The image installs `python3 make g++` for better-sqlite3.
@@ -40,7 +39,7 @@ menus, so there is nothing else to configure in @BotFather.
 pnpm install                                        # all workspaces; compiles better-sqlite3
 pnpm build; pnpm -r test                            # needs no token and no network
 Copy-Item .env.staging.example .env.staging         # then fill in TELEGRAM_BOT_TOKEN and OWNER_TELEGRAM_ID
-Copy-Item .env.ai.staging.example .env.ai.staging   # the AI players' LLM; without this file only the baselines play
+Copy-Item .env.ai.staging.example .env.ai.staging   # then name your LLM server; without one only the baselines play
 pnpm env:check                                      # both have every key of their templates (names only, never values)
 scripts\deploy\staging-up.bat                       # builds both images from this working tree, runs them on the test bot
 ```
@@ -274,7 +273,7 @@ Nothing runs after a merge: of 58 such runs, 2026-10-02 to 12-24, three failed, 
 
 ### `land check`, on the owner's PC
 
-In the repository, with everything committed:
+In the repository, with everything committed (`land` is a script in the owner's `dev-kit` repository, beside this one):
 
 ```powershell
 node ../dev-kit/land/land.mjs check        # this branch, before its push
@@ -298,9 +297,8 @@ an LLM; the launchers' `scripts/deploy/image-tag.mjs`; and the bot reaching the 
 the two share one localhost).
 
 **It runs no `.bat` file.** After a change to `docker-up.bat` or `staging-up.bat`, run `dev-kit`'s test of both, with
-made-up values and a stand-in for Docker:
-`node --test ../dev-kit/skills/env-update/env-update.test.mjs`. It takes every checkout beside
-`dev-kit`, a worktree too.
+made-up values and a stand-in for Docker: `node --test ../dev-kit/skills/env-update/env-update.test.mjs`. It takes every
+checkout beside `dev-kit`, a worktree too.
 
 **Someone else's branch:** `git fetch origin`, then `check origin/<branch>`. The owner does this for each of their pull
 requests while CI is switched off ([status.md](status.md#gates) says whether it is).
