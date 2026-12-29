@@ -260,9 +260,9 @@ describe('the word pool through the core', () => {
     w.scheduler.advance(KICK_DELAY_MS);
     await flush();
     expect(cells).toHaveLength(1);
-    expect(
-      w.logs.some((l) => l.includes('failed (connect ECONNREFUSED 192.168.1.10:8000)')),
-    ).toBe(true);
+    expect(w.logs.some((l) => l.includes('failed (connect ECONNREFUSED 192.168.1.10:8000)'))).toBe(
+      true,
+    );
     expect(w.runner.gameOf(w.tableOf(ming)!.id)).toBe(gameId);
     w.pool?.stop();
   });

@@ -182,9 +182,7 @@ describe('/admin (03 §10)', () => {
     await flush();
     await w.say(owner, '/admin');
     await flush();
-    expect(w.last(owner)).toContain(
-      '主機 local-chat 連不上、備援 local-chat 正常（改用備援中）',
-    );
+    expect(w.last(owner)).toContain('主機 local-chat 連不上、備援 local-chat 正常（改用備援中）');
     w.pool!.stop();
   });
 

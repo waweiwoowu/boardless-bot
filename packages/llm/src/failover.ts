@@ -344,7 +344,7 @@ async function servedModelIds(client: Pick<LlmClient, 'models'>): Promise<string
 
 /**
  * A best-effort boot check: ask each endpoint which models it serves and describe any configured model it doesn't
- * list. Some servers (SGLang, which served the owner's `local-chat` until it moved to vLLM) ignore the requested
+ * list. Some servers (SGLang, which the owner's ran until they moved to vLLM) ignore the requested
  * name and answer with whatever is loaded, so a wrong name works — until the server enforces it, as vLLM does with a
  * 404. Never throws; an endpoint that can't be reached gets a line of its own, one that lists nothing gets none.
  */

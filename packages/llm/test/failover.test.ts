@@ -365,9 +365,7 @@ describe('modelNameWarnings — the boot’s model check', () => {
   });
 
   it('names the model, what the server does serve, and the setting to change', async () => {
-    const [w] = await modelNameWarnings([
-      target('fallback', 'Qwen3.8-flash-next', ['local-chat']),
-    ]);
+    const [w] = await modelNameWarnings([target('fallback', 'Qwen3.8-flash-next', ['local-chat'])]);
     expect(w).toContain(
       'the fallback model "Qwen3.8-flash-next" is not served by http://fallback.lan/v1',
     );

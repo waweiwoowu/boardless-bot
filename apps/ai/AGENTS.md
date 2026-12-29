@@ -241,7 +241,7 @@ pnpm --filter ai arena -- --game avalon --mix "steady:4 baseline:3" --llm openai
   `COPY`; `land check` and CI start the image to catch a miss.
 - **The prompt files are `.txt`, and the runner copies `apps/ai/prompts`:** a `.md` there would be left out by
   `.dockerignore` and by CI's `paths`, and a test that reads it wouldn't run.
-- **Ask for a seat as an integer, never a string enum:** asked for `"3"`, the fallback server (`.149`) wrote whitespace
+- **Ask for a seat as an integer, never a string enum:** asked for `"3"`, the fallback server wrote whitespace
   after `"vote":` until its tokens ran out (4 votes in 46, N8); as `{type: 'integer', enum}`, none in 88. The generic
   player's `answerSchema` still asks for options as strings.
 - **The arena's `--mix` reads commas or spaces:** PowerShell splits an unquoted `llm:4,baseline:2` into two words.

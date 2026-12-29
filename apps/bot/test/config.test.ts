@@ -227,7 +227,7 @@ describe('loadConfig — Telegram and access', () => {
 describe('loadConfig — process settings', () => {
   it('defaults to /health on 8090, Taipei time and 繁體中文', () => {
     const c = loadConfig();
-    // Not 8080: another bot's dev instance already listens there on the owner's PC.
+    // Not 8080: another bot already listens there on the owner's PC.
     expect(c.healthPort).toBe(8090);
     expect(c.tz).toBe('Asia/Taipei');
     expect(c.defaultLang).toBe('zh');
