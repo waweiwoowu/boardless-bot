@@ -78,8 +78,7 @@ After a restart with a game in progress, a `recovery: 1 game(s) resumed, 0 ended
 build's in `logs\staging\` (git-ignored). After a live check, point the agent at them instead of pasting the console — a
 long log gets cut off in a chat. The lines are masked.
 
-Without a token the bot still boots and serves `/health` (503, `telegram: "disabled"`), which is how `land check` and CI
-start it.
+Without a token the bot still boots and serves `/health` (503, `telegram: "disabled"`), which is how CI starts it.
 
 ## Playing a test table
 
@@ -185,7 +184,7 @@ pnpm -r test                 # every package's vitest suite
 pnpm --filter bot exec vitest run test/bot.test.ts   # one test file
 pnpm format                  # prettier --write .
 pnpm format:check            # prettier --check . (the whole repo, as the gate checks it)
-pnpm docs:check              # the Markdown's links, anchors and cited headings (in the gate; CI doesn't run it)
+pnpm docs:check              # the Markdown's links, anchors and cited headings (in the gate)
 pnpm env:check               # env files vs their templates, by key name
 pnpm art:check --list        # the role pictures in art/: the boot's report, then every folder's pictures
 curl.exe -s http://127.0.0.1:18091/health   # staging's bot; its AI service is on 18093
@@ -263,94 +262,64 @@ to `bot.handleUpdate()`, and assert on `bot.calls`. A command update needs its `
 ## CI
 
 The gate is `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check` and
-[`pnpm docs:check`](#the-docs-check). Where it runs depends on whose branch it is:
+[`pnpm docs:check`](#the-docs-check). It is green before a branch is pushed. Then GitHub runs it again, in one job,
+`verify` ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):
 
-- **The owner's: `land check`**, on the owner's PC, before the push. GitHub skips the pull request.
-- **Anyone else's: those five commands before the push, then `verify`** on GitHub, on the pull request.
+- **On every pull request,** on the result of merging it into `main`: what the changed files can break. It is green
+  before anybody merges. `gh pr checks <number> --watch` waits for it.
+- **On `main` after every merge, and by hand** (Actions → CI → Run workflow, on any branch): everything. A release is
+  tagged only on a commit where that is green ([releasing.md](releasing.md)).
 
-Nothing runs after a merge: of 58 such runs, 2026-10-02 to 12-24, three failed, all on one flaky test. `main` gets a
-`land check` of its own before each tag ([releasing.md](releasing.md)).
+It needs no secret: no bot token, no LLM, no registry. So a pull request from a fork gets the same checks; on somebody's
+first one, GitHub waits for the owner's approval before it runs them.
 
-### `land check`, on the owner's PC
+**The quick checks** run every time, in seconds: the Markdown's links and headings, both compose files as Docker reads
+them with copies of the settings templates, and the tests of [the git guard](#the-git-guard) and of the planner. The
+planner, [`.github/scripts/ci-plan.mjs`](../.github/scripts/ci-plan.mjs), is the job's first step: it plans the rest
+from the files a pull request changes, so that nobody waits minutes for a change to a guide.
 
-In the repository, with everything committed (`land` is a script in the owner's `dev-kit` repository, beside this one):
-
-```powershell
-node ../dev-kit/land/land.mjs check        # this branch, before its push
-node ../dev-kit/land/land.mjs check main   # main, before a tag
-```
-
-It merges the branch into GitHub's newest `main`, in a copy of its own, and checks the result. In a clean Linux
-container on the images' Node it runs the whole gate, the git guard's tests and the CI planner's. Beside that it reads
-both compose files with the example settings, builds both images and starts them. It takes about a minute, and a second
-check waits for the first. It sees committed files only, and changes nothing in the repository or on GitHub. Its last
-line goes in the pull request: `PASS in 51 s. boardless-bot: <branch> <commit> merged into main <commit>, …`.
-
-**The started images** have no network, no open port, no token and no LLM, so no bot reaches Telegram, and prod on the
-same PC notices nothing. Both `/health` must name this build and `.nvmrc`'s Node; the bot's must also say that the
-database is migrated and the AI service reached. That catches what only the slim images can get wrong: a runtime import
-of a devDependency, a file a Dockerfile doesn't copy, the native addon, a migration that fails on a new database.
-
-**What it can't see** shows first in [the staging rehearsal](deployment.md#rehearse-on-staging-first): a missing file
-that is only read later, such as a role picture; a migration of a database with games in it; Telegram, a real token and
-an LLM; the launchers' `scripts/deploy/image-tag.mjs`; and the bot reaching the AI service over compose's network (here
-the two share one localhost).
-
-**It runs no `.bat` file.** After a change to `docker-up.bat` or `staging-up.bat`, run `dev-kit`'s test of both, with
-made-up values and a stand-in for Docker: `node --test ../dev-kit/skills/env-update/env-update.test.mjs`. It takes every
-checkout beside `dev-kit`, a worktree too.
-
-**Someone else's branch:** `git fetch origin`, then `check origin/<branch>`. The owner does this for each of their pull
-requests while CI is switched off ([status.md](status.md#gates) says whether it is).
-
-### `verify`, on GitHub
-
-GitHub Actions runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), one job, `verify`, on every pull request
-but the owner's, or by hand (Actions → CI → Run workflow). On the owner's the job is skipped, which bills nothing. It
-runs the same gate, except `pnpm docs:check` (a docs-only change starts no run).
-
-The repository is private, so every minute counts against the account's monthly allowance, and GitHub bills each job
-rounded up to a whole minute. So the job's first step, [`.github/scripts/ci-plan.mjs`](../.github/scripts/ci-plan.mjs),
-plans the run from the changed files, and the other steps run only what it asks for:
-
-| Change | What runs |
+| Change | What runs besides the quick checks |
 |---|---|
-| Only Markdown, but for `docs/role-art.md` | nothing: no run starts |
+| Only Markdown, but for `docs/role-art.md` | nothing |
 | A package (`packages/*`, `apps/*`) | `pnpm build` and `pnpm typecheck` (every package), the tests of that package and of every package that depends on it, Prettier on the changed files, and the images when the file goes into them |
 | `docs/role-art.md`, `art/` | the bot's tests (`role-art.test.ts` reads them) |
 | `apps/bot/Dockerfile`, `apps/ai/Dockerfile`, `.dockerignore`, `scripts/deploy/image-tag.mjs` | the images |
 | The formatter's config (`.prettierrc.json`, `.prettierignore`, `.gitignore`, `.gitattributes`) | Prettier on every file |
-| `scripts/**/*.bat`, `.env*.example` | nothing (no check reads them); a run still starts, for a minute |
-| Another script (`scripts/**/*.mjs`), `docker-compose*.yml`, `.claude/settings.json` | Prettier on the changed files |
-| `.claude/hooks/` ([the git guard](#the-git-guard)) | its tests and Prettier on the changed files |
-| The toolchain (`package.json`, the lockfile, `tsconfig.base.json`, `.github/`) or a file the planner doesn't know | everything, with the planner's own tests and the git guard's |
+| `scripts/**/*.bat`, `.env*.example` | nothing |
+| Another script (`scripts/**/*.mjs`), `docker-compose*.yml`, `.claude/` | Prettier on the changed files |
+| The toolchain (`package.json`, the lockfile, `tsconfig.base.json`, `.github/`) or a file the planner doesn't know | everything |
 
 **The images** (`.github/scripts/image.sh`): the job builds both, `apps/bot/Dockerfile` then `apps/ai/Dockerfile`,
 from the committed tree in the background while the Node checks run, with the version and revision `docker-up.bat`
-would pass; the second reuses the first's layers, since both Dockerfiles share their `base` and `builder` stages (here
-a difference is a warning; `ci-plan.test.mjs` fails on it). Then it boots both in the prod profile on a network of their
-own: the AI service with no LLM, under compose's name `boardless-ai`, and the bot with no token, pointed at it. It
-checks that each `/health` answers for that build on `.nvmrc`'s Node, the bot's with the schema migrated, and that the
-bot reached the AI service (the two images of one commit speak the same protocol). It catches what `land check`'s start
-of them does. The typecheck, the tests, Prettier and the images all report even when one of them fails, so one run lists
-every problem. To run it on this PC beside prod: `IMAGE_HEALTH_PORT`, `IMAGE_AI_HEALTH_PORT` and `IMAGE_CONTAINER` move
-it off 18090, 18092 and the names `bot` and `bot-ai`, with `RUNNER_TEMP` a scratch folder.
+would pass; the second reuses the first's layers, since both Dockerfiles share their `base` and `builder` stages
+(`ci-plan.test.mjs` fails when they differ). Then it boots both in the prod profile on a network of their own: the AI
+service with no LLM, under compose's name `boardless-ai`, and the bot with no token, pointed at it. It checks that each
+`/health` answers for that build on `.nvmrc`'s Node, the bot's with the schema migrated, and that the bot reached the
+AI service (the two images of one commit speak the same protocol). That catches what only the slim images can get wrong:
+a runtime import of a devDependency, a file a Dockerfile doesn't copy, the native addon, a migration that fails on a new
+database. To run it on this PC beside prod: `IMAGE_HEALTH_PORT`, `IMAGE_AI_HEALTH_PORT` and `IMAGE_CONTAINER` move it
+off 18090, 18092 and the names `bot` and `bot-ai`, with `RUNNER_TEMP` a scratch folder.
 
-- **A full run:** Actions → CI → Run workflow, on any branch. A manual run always runs everything.
+**What it can't see** shows first in [the staging rehearsal](deployment.md#rehearse-on-staging-first): a missing file
+that is only read later, such as a role picture; a migration of a database with games in it; Telegram, a real token and
+an LLM.
+
+**It runs no `.bat` file.** After a change to `docker-up.bat` or `staging-up.bat`, the owner's `dev-kit` repository,
+beside this one, has a test of both, with made-up values and a stand-in for Docker:
+`node --test ../dev-kit/skills/env-update/env-update.test.mjs`. It takes every checkout beside `dev-kit`, a worktree
+too.
+
+- **One run lists every problem:** each check reports, also when one before it failed.
 - **What a change would run:** `node .github/scripts/ci-plan.mjs --base origin/main --head HEAD`. The planner's tests
   are `node --test .github/scripts/ci-plan.test.mjs`.
-- **A new check goes in two places:** a step in `ci.yml`, and `land`'s own list, in the owner's `dev-kit` repository, or
-  the owner's pull requests never run it. There a command goes in `land/gates/boardless-bot.sh`, a question to a started
-  image in `land/gates/boardless-bot.mjs`, and a new Dockerfile also in `REPOS` in `land/land.mjs`. A new test in a
-  package's suite needs neither.
+- **A new check is a step in `ci.yml`.** A slow one runs only when the planner says so. A new test in a package's suite
+  needs neither.
 - **A test that reads a file outside its own package** (as `role-art.test.ts` reads `art/` and `docs/role-art.md`)
-  must be registered in the planner's `TEST_INPUTS`. Otherwise CI won't run it when only that file changes.
-- **A pull request of more than 300 files**, the first 300 of them docs, may start no run: GitHub's path filters read
-  300 files at most. Run the workflow by hand on its branch.
-- **Nothing can be a required check** (GitHub Free can't protect a private repository's branch), which is what lets
-  docs-only changes start no run. If checks ever become required, remove the workflow's `paths` filter.
-
-CI needs no secrets: no bot token, no LLM, no registry.
+  must be registered in the planner's `TEST_INPUTS`. Otherwise a pull request that changes only that file doesn't run
+  it, and `main` turns red after the merge.
+- **`verify` runs and ends on every pull request,** so it can be a required check. A `paths` filter would leave the pull
+  requests that it skips waiting forever, and an `if:` on the job would let a skipped run count as passed. The planner's
+  tests keep both out.
 
 ## The git guard
 
@@ -383,11 +352,10 @@ next, and writes a commit message to a file (`git commit -F <file>`).
 
 **A block is a reason to stop and ask, never to spell the command another way:** the person the session works for runs
 it. **It is not a security boundary.** It reads text, not a shell: a script that runs git, a git alias or Node's
-`child_process` passes it, and the deny rules too, and GitHub Free can't protect `main`. The reviewer who merges is the
-last word.
+`child_process` passes it, and the deny rules too. The reviewer who merges is the last word.
 
-- **Its tests:** `node --test .claude/hooks/git-guard.test.mjs` (git stubbed, every case in both shells). `land check`
-  runs them every time, CI when `.claude/hooks/` changes and on every full run.
+- **Its tests:** `node --test .claude/hooks/git-guard.test.mjs` (git stubbed, every case in both shells). CI runs them
+  every time.
 - **What it says about a command,** without running it: pipe the tool call to it as Claude Code does. Exit 2, with the
   reason, is a block; 0 lets the command run.
 
@@ -413,8 +381,8 @@ Markdown file in the working tree, tracked or new and not ignored, and fails (ex
 History is listed and never failed: `CHANGELOG.md`'s released sections (`[Unreleased]` is checked), `docs/history.md` and
 `docs/release-notes/`, where a link stays as it was written. A guide (`AGENTS.md`, `CLAUDE.md`) over 30,000 characters
 fails it: past 40,000, a 200K-token session keeps only the start of one. The first line says how many files and links it
-read: if a wrapper passed it the wrong root, that number is what shows it. It is part of the gate, so `land check` runs
-it; CI doesn't.
+read: if a wrapper passed it the wrong root, that number is what shows it. It is part of the gate, and CI runs it every
+time.
 
 ## The database
 

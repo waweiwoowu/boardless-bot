@@ -13,9 +13,12 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
-- **A new bot is invite-only** (the same branch), by the template and also when `WHITELIST_ENABLED` is missing: it plays
-  with nobody but its owner until the owner lets them in. A bot whose settings say `false` stays open until its owner
-  [closes it](docs/deployment.md#invite-only).
+- **GitHub checks every pull request, and `main` after every merge** (`ci/every-pull-request`), whoever opened it, once
+  the repository is public. The checks now read the guides' links and both compose files too. A change to a guide takes
+  seconds, a change to a game a few minutes, and a release is tagged only where `main` is green.
+- **A new bot is invite-only** (`docs/readme-licence-security`), by the template and also when `WHITELIST_ENABLED` is
+  missing: it plays with nobody but its owner until the owner lets them in. A bot whose settings say `false` stays open
+  until its owner [closes it](docs/deployment.md#invite-only).
 - **The settings templates name no LLM server** (`chore/generic-examples`): a copy of them starts with the static word
   list and without the AI players that need an LLM, until you name a server of your own. The examples in the guides and
   the tests are made up, and the guides no longer link to the plans up to `v0.3.0`.

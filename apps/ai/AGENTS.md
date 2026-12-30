@@ -82,9 +82,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   this test runs when `apps/ai` changes.
 - **It listens on every interface in the container, and on `127.0.0.1` in dev, outside it:** compose publishes its `/health` on
   `127.0.0.1:18092` (prod) or `:18093` (staging), and the bot reaches it on compose's network at
-  `http://boardless-ai:8091`, which compose pins. Check: the image's boot in CI (`.github/scripts/image.sh`). The
-  owner's pull requests don't get it, and `land check` starts both images on one localhost, so there a miss shows first
-  in [the staging rehearsal](../../docs/deployment.md#rehearse-on-staging-first).
+  `http://boardless-ai:8091`, which compose pins. Check: the image's boot in CI (`.github/scripts/image.sh`).
 
 ### Answering a seat (`service.ts`, `server.ts`)
 
@@ -193,7 +191,7 @@ A rule's "Check:" is a file in `test/` and the test, or its `describe`, that hol
   line that asks a seat whether it is an AI. Why: version 3 answered every line that named its seat and an AI.
 - **Its prompt files are plain text, read at boot:** `prompts/<game>/<name>.<lang>.txt`, both languages, a missing or
   empty one refused when the player's module loads; the model-facing words are in them, the fact sheet in code. Check:
-  `spy-llm.test.ts`, the prompt files. Why: a `.md` is a doc to CI's `paths`, its planner and `.dockerignore`.
+  `spy-llm.test.ts`, the prompt files. Why: a `.md` is a doc to CI's planner and to `.dockerignore`.
 - **An LLM decides nothing the code doesn't check** (the root's rule): the service checks its answer against the
   contract, and the bot each option against the seat's prompts, as for a press.
 
@@ -238,9 +236,9 @@ pnpm --filter ai arena -- --game avalon --mix "steady:4 baseline:3" --llm openai
 - **The Dockerfile's `base` and `builder` stages are the bot's, line for line:** built one after the other, the second
   reuses the first's layers. Keep them equal (`ci-plan.test.mjs` fails when they differ): a new workspace package adds
   its manifest to both. The runner copies the `dist/` of each package the service imports, and a new one needs its
-  `COPY`; `land check` and CI start the image to catch a miss.
+  `COPY`; CI starts the image to catch a miss.
 - **The prompt files are `.txt`, and the runner copies `apps/ai/prompts`:** a `.md` there would be left out by
-  `.dockerignore` and by CI's `paths`, and a test that reads it wouldn't run.
+  `.dockerignore`, and CI's planner would run no test for a change to it.
 - **Ask for a seat as an integer, never a string enum:** asked for `"3"`, the fallback server wrote whitespace
   after `"vote":` until its tokens ran out (4 votes in 46, N8); as `{type: 'integer', enum}`, none in 88. The generic
   player's `answerSchema` still asks for options as strings.

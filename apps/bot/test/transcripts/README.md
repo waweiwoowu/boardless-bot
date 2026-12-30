@@ -12,7 +12,7 @@ UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts   # r
 ```
 
 After a rewrite, **review the diff like code**: it is every message every player got. A missing `.out` file is written
-on a local run and fails in `land check` and in CI. The runner is
+on a local run and fails in CI. The runner is
 [`../helpers/transcript.ts`](../helpers/transcript.ts); the test is
 [`../transcripts.test.ts`](../transcripts.test.ts). They ran in `apps/console`, the dev-only simulator, until 0.2.0
 retired it: a comment in a script that says "console player" means one of the script's players.

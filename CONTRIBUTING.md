@@ -27,22 +27,21 @@ is how a change gets in, how to set up, and what holds when someone else joins; 
    The plan and what was decided go in the pull request, not in a file of their own.
 2. **A branch off an up-to-date `main`**, one concern: `feat/ai-spy-llm`, `fix/ai-timeout`, `chore/art-werewolf-batch2`.
 3. **The gate before pushing:** `pnpm build`, `pnpm typecheck`, `pnpm -r test`, `pnpm format:check`, `pnpm docs:check`
-   (the links and cited headings: CI doesn't run it). On the owner's PC `land check` runs all of it, and starts both
-   images ([docs/development.md](docs/development.md#ci)).
-4. **A pull request** with the template, small enough to review in one sitting.
+   ([docs/development.md](docs/development.md#ci)).
+4. **A pull request** with the template, small enough to review in one sitting. GitHub then runs `verify` on it: the
+   gate again, for what the changed files can break, and both images built and started. On your first one it waits for
+   the owner's approval.
 5. **A person reviews it:** the owner while they work alone, else the other person. A session's own checks don't count
    as a review.
-6. **The author merges** after the review and a green `verify`, with a merge commit (GitHub deletes the branch). The
-   owner's pull requests get no run on GitHub: the last line of `land check`, `PASS`, is in their description instead.
-   While CI is switched off ([docs/status.md](docs/status.md#gates)), the owner runs `land check` on your branch too. A
-   Claude Code session never merges: it pushes its branch and opens the pull request, and the person it works for merges
-   it ([`AGENTS.md`, the standing grant](AGENTS.md#git-workflow)).
+6. **The author merges** after the review and a green `verify`, with a merge commit (GitHub deletes the branch). From a
+   fork, the owner does. A Claude Code session never merges: it pushes its branch and opens the pull request, and the
+   person it works for merges it ([`AGENTS.md`, the standing grant](AGENTS.md#git-workflow)).
 7. **Only the owner deploys** prod, between game sessions, and cuts releases
    ([docs/releasing.md](docs/releasing.md)). Staging is on the owner's PC: their Claude Code sessions may start it too,
    while no table is open there.
 
-On GitHub Free nothing enforces steps 5–7 in a private repository: they hold by agreement (Q77). `CODEOWNERS` asks
-for the right reviewer; it can't require one.
+[`CODEOWNERS`](.github/CODEOWNERS) asks the right person for the review. GitHub doesn't insist on one: the review holds
+by agreement.
 
 ## Conventions
 
