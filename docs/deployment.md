@@ -110,7 +110,8 @@ prod's will be migrated: a migration is rehearsed too.
 Images are named `boardless-bot:<version>-<sha>` when they are built (`0.1.0-c0db0cb`). A release or pre-release tag
 (`v0.1.0-alpha.4`) is a git tag, not an image: **give the image built from the tagged commit the tag's name too**, so
 it can be redeployed, or rolled back to, by name. `docker tag` only adds a name to an image that exists; nothing that
-runs changes.
+runs changes. An image built before 2026-12-30 is named after its commit's id in the private repository
+([what the numbers mean](../AGENTS.md#numbers-in-comments)).
 
 ```powershell
 docker images boardless-bot --format "{{.Tag}}  {{.CreatedSince}}"      # what is on this PC

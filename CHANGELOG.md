@@ -8,14 +8,17 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- **The repository is public** (`docs/public-repository`), since 2026-12-30: a copy of the private one, without the
+  old plans. Every commit got a new id on the way, so an image built before that day names the old one
+  ([what the numbers mean](AGENTS.md#numbers-in-comments)).
 - **A README, the MIT licence and a security page** (`docs/readme-licence-security`): what Boardless is, how to run a
   bot of your own, what it keeps about the people who use it, and how to report a security problem in private.
 
 ### Changed
 
-- **GitHub checks every pull request, and `main` after every merge** (`ci/every-pull-request`), whoever opened it, once
-  the repository is public. The checks now read the guides' links and both compose files too. A change to a guide takes
-  seconds, a change to a game a few minutes, and a release is tagged only where `main` is green.
+- **GitHub checks every pull request, and `main` after every merge** (`ci/every-pull-request`), whoever opened it. The
+  checks now read the guides' links and both compose files too. A change to a guide takes seconds, a change to a game a
+  few minutes, and a release is tagged only where `main` is green.
 - **A new bot is invite-only** (`docs/readme-licence-security`), by the template and also when `WHITELIST_ENABLED` is
   missing: it plays with nobody but its owner until the owner lets them in. A bot whose settings say `false` stays open
   until its owner [closes it](docs/deployment.md#invite-only).

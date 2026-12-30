@@ -1,12 +1,12 @@
 # History
 
-How Boardless got to `v0.3.0`, phase by phase, and there this account ends: from then on the pull requests, the
-changelog and the release notes tell the story. It is the account `CLAUDE.md` kept as its status paragraph from P0 to
+How Boardless got to `v0.3.0`, phase by phase, and there this account ends: from then on the changelog, the
+release notes and the commits tell the story. It is the account `CLAUDE.md` kept as its status paragraph from P0 to
 the 0.2.0 cycle (moved here in 0.2.0's N2, its words unchanged but for the paragraph breaks and the links). Nothing
 imports this file, and it says what was, not what is: that is [status.md](status.md). Each phase's detail, its decisions
-and its live checks were in the plans it was built from, which are not published ([what their numbers
-mean](../AGENTS.md#numbers-in-comments)); per-change detail is in [`CHANGELOG.md`](../CHANGELOG.md), each release's
-summary in [release-notes/](release-notes/).
+and its live checks were in the plans it was built from. Neither they nor the pull requests it names are published
+([what the numbers mean](../AGENTS.md#numbers-in-comments)); per-change detail is in
+[`CHANGELOG.md`](../CHANGELOG.md), each release's summary in [release-notes/](release-notes/).
 
 `AGENTS.md` and `docs/README.md` told the same story more briefly until N2; their versions are in git's history
 (`git show 4ea6eac:AGENTS.md`, `git show 4ea6eac:docs/README.md`).

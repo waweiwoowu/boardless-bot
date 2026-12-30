@@ -317,9 +317,9 @@ too.
 - **A test that reads a file outside its own package** (as `role-art.test.ts` reads `art/` and `docs/role-art.md`)
   must be registered in the planner's `TEST_INPUTS`. Otherwise a pull request that changes only that file doesn't run
   it, and `main` turns red after the merge.
-- **`verify` runs and ends on every pull request,** so it can be a required check. A `paths` filter would leave the pull
-  requests that it skips waiting forever, and an `if:` on the job would let a skipped run count as passed. The planner's
-  tests keep both out.
+- **`main` takes only a pull request whose `verify` is green,** so `verify` runs and ends on every one. A `paths` filter
+  would leave the pull requests that it skips waiting forever, and an `if:` on the job would let a skipped run count as
+  passed. The planner's tests keep both out.
 
 ## The git guard
 
@@ -352,7 +352,9 @@ next, and writes a commit message to a file (`git commit -F <file>`).
 
 **A block is a reason to stop and ask, never to spell the command another way:** the person the session works for runs
 it. **It is not a security boundary.** It reads text, not a shell: a script that runs git, a git alias or Node's
-`child_process` passes it, and the deny rules too. The reviewer who merges is the last word.
+`child_process` passes it, and the deny rules too. **The lock is GitHub's:** nobody pushes to `main`, moves it by force
+or deletes it, the owner included. It takes only a pull request whose `verify` is green, and what is in that one, the
+reviewer who merges it judges.
 
 - **Its tests:** `node --test .claude/hooks/git-guard.test.mjs` (git stubbed, every case in both shells). CI runs them
   every time.
