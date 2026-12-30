@@ -39,6 +39,8 @@ tell it.
 
 Newest first; per-change detail is in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+- [**v0.3.3**](release-notes/v0.3.3.md) — 2026-12-30, one tap lets a friend in: the bot asks its owner about somebody new, and
+  `/whitelist` lists who is waiting; a README for running a bot of your own.
 - [**v0.3.2**](release-notes/v0.3.2.md) — 2026-12-28, two small fixes: in 狼人殺 the 預言家 can't check the same player twice, and
   at a full table 🤖 +1 reads 🤖 已滿; both images run Node 24.24.0.
 - [**v0.3.1**](release-notes/v0.3.1.md) — 2026-12-27, fixes for the AI players: they say 「對，我是 AI」 when somebody asks, and

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-30
+
+**Let a friend in with one tap.** When somebody new writes to an invite-only bot, it asks its owner, who lets them in with a tap. Nobody
+has to send a Telegram id any more. The repository is public since the same day, with a README for running a bot of your own. It is a
+patch on `v0.3.2`, with no pre-release before it. Release notes: [docs/release-notes/v0.3.3.md](docs/release-notes/v0.3.3.md).
+
 ### Added
 
 - **One tap lets a friend into an invite-only bot** (`feat/let-in-with-one-tap`). When somebody new writes to it, the owner
@@ -1123,7 +1129,8 @@ pictures, nightly backups, the owner's `/admin`, staging and an external heartbe
 - **🔀's 🎲 隨機 and ↩️ 重來 work.** Both had been on the seat menu since P1 but answered "這個按鈕已過期": 🎲 now shuffles
   the seats, ↩️ starts the tapped order over (P3's live checks).
 
-[Unreleased]: https://github.com/waweiwoowu/boardless-bot/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/waweiwoowu/boardless-bot/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.3.3
 [0.3.2]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.3.2
 [0.3.1]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.3.1
 [0.3.0]: https://github.com/waweiwoowu/boardless-bot/releases/tag/v0.3.0

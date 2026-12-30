@@ -25,7 +25,10 @@ deploy stay the owner's.
 ## Current release and the cycle
 
 Which release is current, the open cycle and what runs in prod: **[status.md](status.md)**, which a release's step 6
-updates. The tables record each cycle's tags. No cycle is open after `0.3.2` until step C opens the next one.
+updates. The tables record each cycle's tags. No cycle is open after `0.3.3` until step C opens the next one.
+
+**`v0.3.3`** is a patch on `0.3.2`, so it has one tag: one tap lets a friend into an invite-only bot (2026-12-30,
+[release notes](release-notes/v0.3.3.md)), after a staging rehearsal of both images.
 
 **`v0.3.2`** is a patch on `0.3.1`, so it has one tag: two small fixes and Node 24.24.0 (2026-12-28,
 [release notes](release-notes/v0.3.2.md)), after a staging rehearsal of both images; tagged 2026-12-28 on `62115e1`, in prod.

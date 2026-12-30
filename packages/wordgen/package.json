@@ -1,6 +1,6 @@
 {
   "name": "@boardless/wordgen",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "誰是臥底's word pairs: the static zh-TW list, the rules a pair must pass, its key, the choice of a pair against what a table and its players have seen, and the local LLMs' generator (the request, the screening and the review, the pool's plan) over @boardless/llm.",
   "type": "module",
