@@ -28,30 +28,30 @@ Which release is current, the open cycle and what runs in prod: **[status.md](st
 updates. The tables record each cycle's tags. No cycle is open after `0.3.2` until step C opens the next one.
 
 **`v0.3.2`** is a patch on `0.3.1`, so it has one tag: two small fixes and Node 24.24.0 (2026-12-28,
-[release notes](release-notes/v0.3.2.md)), after a staging rehearsal of both images; tagged 2026-12-28 on `7b66573`, in prod.
+[release notes](release-notes/v0.3.2.md)), after a staging rehearsal of both images; tagged 2026-12-28 on `62115e1`, in prod.
 
 **`v0.3.1`** is a patch on `0.3.0`, so it has one tag: fixes for the AI players (2026-12-27,
-[release notes](release-notes/v0.3.1.md)), after a staging rehearsal of both images; tagged 2026-12-27 on `123d47c`.
+[release notes](release-notes/v0.3.1.md)), after a staging rehearsal of both images; tagged 2026-12-27 on `581574c`.
 
 `0.3.0`'s tags. It was opened on 2026-12-25 (step C, PR #95), every `package.json` reading `0.3.0` through its
 pre-releases; its scope was an easier chat:
 
 | Tag | Milestone | Plan phase |
 |---|---|---|
-| `v0.3.0-alpha.1` | Change the game, short menus | U1–U2 (tagged 2026-12-25 on `b14e812`) |
-| `v0.3.0-alpha.2` | The game as one card, 誰是臥底 | U3 (tagged 2026-12-25 on `8840175`) |
-| `v0.3.0-alpha.3` | The card in all three games, from the start to the result | U4–U6 (tagged 2026-12-26 on `3701fe5`) |
-| `v0.3.0` | The players' guide, and fixes for what the owner ran into while playing (2026-12-26, [release notes](release-notes/v0.3.0.md)), after a staging rehearsal of both images; the evening with friends comes after it | U7 (tagged 2026-12-26 on `31a7f03`) |
+| `v0.3.0-alpha.1` | Change the game, short menus | U1–U2 (tagged 2026-12-25 on `c9545c3`) |
+| `v0.3.0-alpha.2` | The game as one card, 誰是臥底 | U3 (tagged 2026-12-25 on `d6a819b`) |
+| `v0.3.0-alpha.3` | The card in all three games, from the start to the result | U4–U6 (tagged 2026-12-26 on `3765ac9`) |
+| `v0.3.0` | The players' guide, and fixes for what the owner ran into while playing (2026-12-26, [release notes](release-notes/v0.3.0.md)), after a staging rehearsal of both images; the evening with friends comes after it | U7 (tagged 2026-12-26 on `d993666`) |
 
 `0.2.0`'s tags. It was opened on 2026-11-03 (step C, PR #36), every `package.json` reading `0.2.0` through its
 pre-releases (Q80):
 
 | Tag | Milestone | Plan phase |
 |---|---|---|
-| `v0.2.0-alpha.1` | The restructure: the console retired, the guides, the layout, the split, the views and the LLM package — nothing a player sees | N1–N5 (tagged 2026-11-04 on `150b22f`) |
-| `v0.2.0-alpha.2` | AI seats end to end: the contract, the bot's AI side, the AI service with its baseline players (dev and staging only) | N6–N7 (tagged 2026-12-07 on `835a11e`) |
-| `v0.2.0-alpha.3`… | The first LLM player in prod (誰是臥底), then one alpha per game | N8 (alpha.3, 誰是臥底, tagged 2026-12-23 on `d5187cb`; alpha.4, 狼人殺, 2026-12-24 on `e7d3719`; alpha.5, 阿瓦隆, 2026-12-24 on `72ab473`) |
-| `v0.2.0` | AI players in all three games (2026-12-25, [release notes](release-notes/v0.2.0.md)), after a staging rehearsal of both images with four online games, the owner and AI players | after N8 (tagged 2026-12-25 on `8064263`) |
+| `v0.2.0-alpha.1` | The restructure: the console retired, the guides, the layout, the split, the views and the LLM package — nothing a player sees | N1–N5 (tagged 2026-11-04 on `2300eb9`) |
+| `v0.2.0-alpha.2` | AI seats end to end: the contract, the bot's AI side, the AI service with its baseline players (dev and staging only) | N6–N7 (tagged 2026-12-07 on `b5e1fea`) |
+| `v0.2.0-alpha.3`… | The first LLM player in prod (誰是臥底), then one alpha per game | N8 (alpha.3, 誰是臥底, tagged 2026-12-23 on `e638993`; alpha.4, 狼人殺, 2026-12-24 on `c969aff`; alpha.5, 阿瓦隆, 2026-12-24 on `4059b9d`) |
+| `v0.2.0` | AI players in all three games (2026-12-25, [release notes](release-notes/v0.2.0.md)), after a staging rehearsal of both images with four online games, the owner and AI players | after N8 (tagged 2026-12-25 on `2cc1cd3`) |
 
 `0.1.0`'s tags, for the record — the whole first plan, P0–P7 (the owner's decision, 2026-10-03), with a pre-release at
 the end of each phase from P2:
@@ -62,7 +62,7 @@ the end of each phase from P2:
 | `v0.1.0-alpha.2` | Avalon complete: Lady of the Lake, online mode, history and stats | P3 |
 | `v0.1.0-alpha.3` | Werewolf core, the bot as 主持人 | P4 |
 | `v0.1.0-alpha.4` | Werewolf full: sheriff, self-destruct, advanced roles | P5 |
-| `v0.1.0-alpha.5` | Role pictures (a folder per role), with the review's and the live checks' fixes and the owner's dev tools since alpha.4 | — (between P5 and P6; tagged by the owner on `8f74ea6`, 2026-10-13) |
+| `v0.1.0-alpha.5` | Role pictures (a folder per role), with the review's and the live checks' fixes and the owner's dev tools since alpha.4 | — (between P5 and P6; tagged by the owner on `869ff8e`, 2026-10-13) |
 | `v0.1.0-alpha.6` | Who's the Spy, static words then LLM word pairs | P6 |
 | `v0.1.0` | Hardening, ops, docs: the first release (2026-11-02, [release notes](release-notes/v0.1.0.md)) | P7 |
 

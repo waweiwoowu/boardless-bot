@@ -110,7 +110,8 @@ prod's will be migrated: a migration is rehearsed too.
 Images are named `boardless-bot:<version>-<sha>` when they are built (`0.1.0-c0db0cb`). A release or pre-release tag
 (`v0.1.0-alpha.4`) is a git tag, not an image: **give the image built from the tagged commit the tag's name too**, so
 it can be redeployed, or rolled back to, by name. `docker tag` only adds a name to an image that exists; nothing that
-runs changes.
+runs changes. An image built before 2026-12-30 is named after its commit's id in the private repository
+([what the numbers mean](../AGENTS.md#numbers-in-comments)).
 
 ```powershell
 docker images boardless-bot --format "{{.Tag}}  {{.CreatedSince}}"      # what is on this PC
@@ -124,7 +125,7 @@ boardless-ai:<the tag's name>` too.
 The release procedure does this after the rehearsal on the test bot ([releasing.md](releasing.md#the-procedure-release-vxyz)). The builds
 of the alphas so far — **named on this PC since 2026-10-06** (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`): alpha.1
 `0.1.0-d08020e`, alpha.2 `0.1.0-9d7c717`, alpha.3 `0.1.0-2f78849`, alpha.4 `0.1.0-c0db0cb`. **alpha.5** (the role
-pictures) is `0.1.0-8f74ea6` and **alpha.6** (誰是臥底; the tag is on `5378eb8`, docs only after the build) is
+pictures) is `0.1.0-8f74ea6` and **alpha.6** (誰是臥底; the tag is on `5c49cb9`, docs only after the build) is
 `0.1.0-d73d7ce` — if `docker images` doesn't list them by name yet: `docker tag boardless-bot:0.1.0-8f74ea6
 boardless-bot:0.1.0-alpha.5`, the same for alpha.6. **`v0.1.0`**, the first release, is the image built from its release
 PR's merge commit and rehearsed on staging, named `boardless-bot:0.1.0` before its deploy. **`v0.2.0-alpha.1`** (the
@@ -138,7 +139,7 @@ first LLM player in prod, 2026-12-23) is `0.2.0-d5187cb`, named `boardless-bot:0
 `boardless-bot:0.2.0-alpha.5` and `boardless-ai:0.2.0-alpha.5` before its deploy. **`v0.2.0`** (AI players in
 all three games, 2026-12-25) is `0.2.0-8064263`, named `boardless-bot:0.2.0` and `boardless-ai:0.2.0` before its deploy.
 **`v0.3.0-alpha.2`** (誰是臥底 on one card, 2026-12-25) is `0.3.0-8840175`, and **`v0.3.0-alpha.3`** (all three games on it,
-2026-12-26; the tag is on `3701fe5`, a merge that adds the git guard and docs only) is `0.3.0-9073997`, both images of each
+2026-12-26; the tag is on `3765ac9`, a merge that adds the git guard and docs only) is `0.3.0-9073997`, both images of each
 named by its tag. **`v0.3.0`** (an easier chat, 2026-12-26) is `0.3.0-31a7f03`, named `boardless-bot:0.3.0` and
 `boardless-ai:0.3.0` before its deploy. **`v0.3.1`** (fixes for the AI players, 2026-12-27) is `0.3.1-123d47c`, named
 `boardless-bot:0.3.1` and `boardless-ai:0.3.1` before its deploy. **`v0.3.2`** (two small fixes and Node 24.24.0, 2026-12-28) is

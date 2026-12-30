@@ -163,7 +163,8 @@ or staging's for another reason; or commit a secret (`.env*`, a token, `data/`).
 prompt asks for one — a pull request's author merges it, the rest is the owner's ([CONTRIBUTING.md](CONTRIBUTING.md)) —
 and the session prints the command for them.
 In Claude Code the git guard and `.claude/settings.json`'s deny rules block them
-([docs/development.md](docs/development.md#the-git-guard)); neither is a lock: the reviewer is the last word.
+([docs/development.md](docs/development.md#the-git-guard)); neither is a lock. `main` has one, on GitHub: it takes only
+a pull request whose `verify` is green, the owner's too. The reviewer is still the last word.
 
 **The trigger:** a change the person describes, a line of [status.md's Next](docs/status.md#next), or `release vX.Y.Z`
 (its branch and steps: [docs/releasing.md](docs/releasing.md)). The session then:
@@ -211,10 +212,11 @@ owner keeps and which are not published.
 | `P6b`, `N8`, `U3` | a phase of the plan of `0.1.0` (`20261002`), `0.2.0` (`20261103`), `0.3.0` (`20261225`) |
 | `Q50`, `R26` | a decision, a risk. Another letter (`D10`, `F12`) is a list of one plan or review |
 | `S1` to `S8` | the secrecy rules below, still in force |
+| `#12`, `PR #131` | a pull request. One from before 2026-12-30 is of the private repository that this one was copied from that day, and isn't published |
+| `0.3.2-7b66573`, `0.3.2+7b66573` | a build: its version and its commit. One from before 2026-12-30 has the commit's id in that private repository; here the commit has another |
 
 **The rule stands where the number is;** the plan only says how it came to be, so nobody needs one to work here. **New
-text cites none of them, and no folder is added:** [the table above](#architecture) says where a plan and its reasons go
-now.
+text cites no plan, and no folder is added:** [the table above](#architecture) says where a plan and its reasons go now.
 
 **The secrecy rules.** S1: a UI gets views only. S2: the view of everything exists only once there is an outcome. S3: what
 a seat is told comes from its own views. S4: the same screen for every role. S5: no secret in a message's text, only in

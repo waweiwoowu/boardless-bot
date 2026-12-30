@@ -40,8 +40,8 @@ is how a change gets in, how to set up, and what holds when someone else joins; 
    ([docs/releasing.md](docs/releasing.md)). Staging is on the owner's PC: their Claude Code sessions may start it too,
    while no table is open there.
 
-[`CODEOWNERS`](.github/CODEOWNERS) asks the right person for the review. GitHub doesn't insist on one: the review holds
-by agreement.
+[`CODEOWNERS`](.github/CODEOWNERS) asks the right person for the review. GitHub insists on a green `verify`, but not on
+a review: that one holds by agreement.
 
 ## Conventions
 

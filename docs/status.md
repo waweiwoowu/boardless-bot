@@ -1,17 +1,16 @@
 # Status
 
-**Last checked 2026-12-28**, on `main` at `7b66573` (PR #131's merge), tagged `v0.3.2`; prod runs it since 13:37 (Taipei) that
-day. The one page that says what is true now: the release, what runs where, the
-gates, the switches, what comes next and what may come later. Each fact says where it was read, so it can be read again.
-The pull request that changes one of them updates this page; nothing else repeats what is here. How the project got to
-`v0.3.0`: [history.md](history.md).
+**Last checked 2026-12-30**, on `main` at `ec9db0d`. The one page that says what is true now: the release, what runs
+where, the gates, the switches, what comes next and what may come later. Each fact says where it was read, so it can be
+read again. The pull request that changes one of them updates this page; nothing else repeats what is here. How the
+project got to `v0.3.0`: [history.md](history.md).
 
 ## Release
 
 | | Now | Read from |
 |---|---|---|
-| Current release | **`v0.3.2`** (2026-12-28, on `7b66573`): in 狼人殺 the 預言家 can't check the same player twice, at a full table 🤖 +1 reads 🤖 已滿, and both images run Node 24.24.0 ([release notes](release-notes/v0.3.2.md)). Before it, `v0.3.1` (2026-12-27, on `123d47c`): the AI players say that they are AI when somebody asks, and only then, a wolf in 狼人殺 no longer names its teammates, and `zod` is updated for a security problem ([release notes](release-notes/v0.3.1.md)), `v0.3.0` (2026-12-26, on `31a7f03`): a game is one message, always the last one in the chat, in all three games; short menus; 🎮 換遊戲 ([release notes](release-notes/v0.3.0.md)), `v0.2.0` (2026-12-25, on `8064263`): AI players 🤖 at an online table, an LLM player for each of the three games, in a service of their own beside the bot ([release notes](release-notes/v0.2.0.md)), and `v0.1.0` (2026-11-02, on `0f6c444`; [release notes](release-notes/v0.1.0.md)) | `git tag`, `gh release list`, [CHANGELOG.md](../CHANGELOG.md) |
-| Its pre-releases | none: it is a patch. `v0.3.0`'s: `v0.3.0-alpha.1` (2026-12-25, on `b14e812`), `v0.3.0-alpha.2` (2026-12-25, on `8840175`) and `v0.3.0-alpha.3` (2026-12-26, on `3701fe5`), all on GitHub ([the table](releasing.md#current-release-and-the-cycle)) | `git tag`, `gh release list` |
+| Current release | **`v0.3.2`** (2026-12-28, on `62115e1`): in 狼人殺 the 預言家 can't check the same player twice, at a full table 🤖 +1 reads 🤖 已滿, and both images run Node 24.24.0 ([release notes](release-notes/v0.3.2.md)). Before it, `v0.3.1` (2026-12-27, on `581574c`): the AI players say that they are AI when somebody asks, and only then, a wolf in 狼人殺 no longer names its teammates, and `zod` is updated for a security problem ([release notes](release-notes/v0.3.1.md)), `v0.3.0` (2026-12-26, on `d993666`): a game is one message, always the last one in the chat, in all three games; short menus; 🎮 換遊戲 ([release notes](release-notes/v0.3.0.md)), `v0.2.0` (2026-12-25, on `2cc1cd3`): AI players 🤖 at an online table, an LLM player for each of the three games, in a service of their own beside the bot ([release notes](release-notes/v0.2.0.md)), and `v0.1.0` (2026-11-02, on `c977b91`; [release notes](release-notes/v0.1.0.md)) | `git tag`, `gh release list`, [CHANGELOG.md](../CHANGELOG.md) |
+| Its pre-releases | none: it is a patch. `v0.3.0`'s: `v0.3.0-alpha.1` (2026-12-25, on `c9545c3`), `v0.3.0-alpha.2` (2026-12-25, on `d6a819b`) and `v0.3.0-alpha.3` (2026-12-26, on `3765ac9`) ([the table](releasing.md#current-release-and-the-cycle)) | `git tag` |
 | The open cycle | none: every `package.json` reads `0.3.2` (all ten) until step C opens the next one | the manifests, [releasing.md](releasing.md#current-release-and-the-cycle) |
 
 ## Hosts
@@ -20,23 +19,24 @@ All on the owner's PC.
 
 | Host | Now | Read from |
 |---|---|---|
-| **prod** (`@BoardlessBot`) | `v0.3.2` in two containers, the bot's and the AI service's, the images rehearsed on staging, deployed 2026-12-28 13:37 (Taipei). The bot's `/health` 200: `version 0.3.2`, `revision 7b66573`, `node 24.24.0`, `appEnv prod`, schema 7 (no migration), `telegram: polling`, `ai` reachable with 3 profiles; the AI service's (18092): `status ok`, the same version and revision, `appEnv prod`, both LLM servers `ok`; 0 handler or Telegram errors, and nobody had used it yet when read a minute after the deploy. Last backup: the nightly of 2026-12-28 04:00. The version before, `v0.3.1`, is on the same schema: a rollback needs no backup | `curl http://127.0.0.1:18090/health` (`lastBackup` too), `:18092/health`, the boot banner |
-| **staging** (`@BoardlessTestBot`) | the branch of the pull request being tried, or of the last one (`revision` says which), with the owner's dev tools on. `v0.3.2` was rehearsed there on 2026-12-28 by one person: 狼人殺 in person as the seer, with eight fake players, and an online 誰是臥底 with five AI players, each to its end; 🤖 已滿 at a table of twelve; 64 AI answers, 0 failed, 0 handler or Telegram errors (PR #131's comment) | `curl http://127.0.0.1:18091/health`, `docker logs boardless-staging-boardless-bot-1`, `logs/staging/` |
+| **prod** (`@BoardlessBot`) | `v0.3.2` in two containers, the bot's and the AI service's, the images rehearsed on staging, deployed 2026-12-28 13:37 (Taipei); the bot's container is new since 2026-12-30 10:20, for the invite gate. The bot's `/health` 200: `version 0.3.2`, `revision 7b66573` (`62115e1` here: [why](../AGENTS.md#numbers-in-comments)), `node 24.24.0`, `appEnv prod`, schema 7, `telegram: polling`, `ai` reachable with 3 profiles; the AI service's (18092): `status ok`, the same version and revision, `appEnv prod`, both LLM servers `ok`; 0 handler or Telegram errors. Last backup: the nightly of 2026-12-30 04:00. The version before, `v0.3.1`, is on the same schema: a rollback needs no backup | `curl http://127.0.0.1:18090/health` (`lastBackup` too), `:18092/health`, the boot banner |
+| **staging** (`@BoardlessTestBot`) | the branch of the pull request being tried, or of the last one (`revision` says which), with the owner's dev tools on. `v0.3.2` was rehearsed there on 2026-12-28 by one person: 狼人殺 in person as the seer, with eight fake players, and an online 誰是臥底 with five AI players, each to its end; 🤖 已滿 at a table of twelve; 64 AI answers, 0 failed, 0 handler or Telegram errors | `curl http://127.0.0.1:18091/health`, `docker logs boardless-staging-boardless-bot-1`, `logs/staging/` |
 
 ## Gates
 
 | Gate | Now | Read from |
 |---|---|---|
-| CI (`verify`) | **starts with the public repository** (under Next): every pull request, and `main` after every merge ([development.md](development.md#ci)). Until then it is switched off, since 2026-12-24, because a private repository's minutes are limited: the owner's PC runs the same checks on each branch, merged into `main`, before the merge. The last on `main`: green at `9bc4962`, 2026-12-29, **1,737 tests** | `gh workflow list --all`, `gh run list`, the pull requests |
+| CI (`verify`) | **on** for every pull request, and for `main` after every merge ([development.md](development.md#ci)). The last on `main`: green at `ec9db0d`, 2026-12-30, **1,737 tests** in 4 minutes | `gh run list --branch main`, the run's log |
+| `main`'s lock | **on**, for the owner too: only a pull request whose `verify` is green gets in, and nobody can force-push or delete `main`. GitHub asks for no review | `gh api 'repos/{owner}/{repo}/branches/main' --jq .protection`; all of it, as the owner: `…/branches/main/protection` |
 
 ## Switches (prod)
 
 | Switch | Now | Read from |
 |---|---|---|
-| 誰是臥底's word generator | **on**: the two local LLM servers that `.env.production` names (both answered at the boot of 2026-12-28 13:37), a pool of 10 per category and difficulty; at boot 234 static pairs and 172 from the LLM (169 not dealt yet) | the boot banner of 2026-12-28 (`words`, `words: … static pairs`), the AI service's `/health` (`llms`) |
+| 誰是臥底's word generator | **on**: the two local LLM servers that `.env.production` names (both answer, 2026-12-30), a pool of 10 per category and difficulty; at boot 234 static pairs and 172 from the LLM (169 not dealt yet) | the boot banner of 2026-12-30 (`words`, `words: … static pairs`), the AI service's `/health` (`llms`) |
 | The external heartbeat | **off** (`HEARTBEAT_URL` unset): P7's H4–H5 deferred by the owner, 2026-11-02 | the boot banner (`heartbeat`) |
 | Maintenance mode | **off** | `/health` (`maintenance`) |
-| The invite gate (whitelist) | **off** in the bot that runs since 2026-12-29 17:59 (Taipei), nobody blocked. `.env.production` says `true` since later that day, so its next start switches it on. On staging it is **on** since 2026-12-30 | the boot banner (`telegram`) of each |
+| The invite gate (whitelist) | **on** since 2026-12-30 10:20 (Taipei): only the owner and those they have let in can play ([how](deployment.md#invite-only)). Nobody is blocked. On staging it is **on** too | the boot banner (`telegram`) of each |
 | AI players | **on, `spy.steady@4`, `avalon.steady@2` and `werewolf.steady@5` offered**: the AI service runs beside the bot with its LLM (`.env.ai.production`: the same two servers, 15 s a call), so the host of any online table sees 🤖. At most 12 AI seats across the bot. 誰是臥底's first game with them, 2026-12-23: 10 answers, none failed; 狼人殺's, 2026-12-24: 51 answers, none failed (both with version 2); 阿瓦隆's, 2026-12-25: 37 answers, none failed. The owner's `/admin ai off` switches them off (in memory) | the bot's `/health` (`ai`), the AI service's boot banner (`llm`, `profiles`) and `/health` (`llms`) |
 | The dev tools | **absent** in prod by two guards (`buildCore` doesn't build them, `loadConfig` refuses `DEV_FAKE_PLAYERS=true`); on in staging, for the owner only | the code, [AGENTS.md](../AGENTS.md#things-easy-to-get-wrong), [`docker-compose.staging.yml`](../docker-compose.staging.yml) |
 
@@ -44,14 +44,10 @@ All on the owner's PC.
 
 One line each; a line goes when it is done.
 
-1. **An evening with friends** (the owner) on `@BoardlessBot`, in person and online, somebody on Android:
-   [what to look at](#the-evening-with-friends). What they trip over goes in a `v0.3.3`.
+1. **An evening with friends** (the owner) on `@BoardlessBot`, in person and online, somebody on Android: [what to look
+   at](#the-evening-with-friends). The owner lets each of them in first ([how](deployment.md#invite-only)). What they
+   trip over goes in a `v0.3.3`.
 2. **A picture for 白痴**, the one role without any (`art/werewolf/roles/idiot/`).
-3. **`@BoardlessBot` invite-only** (the owner): the friends approved, then a start with the new setting
-   ([how](deployment.md#invite-only)).
-4. **Then the repository public** (the owner): a copy whose history leaves the old plans out. CI starts there with the
-   first push, which is the new workflow's first run on GitHub. Once it is green: `main` protected with `verify` as a
-   required check, and GitHub's private vulnerability reporting switched on, which `SECURITY.md` points to.
 
 ## The evening with friends
 
