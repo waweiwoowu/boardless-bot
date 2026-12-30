@@ -9,7 +9,7 @@ mean](../AGENTS.md#numbers-in-comments)); per-change detail is in [`CHANGELOG.md
 summary in [release-notes/](release-notes/).
 
 `AGENTS.md` and `docs/README.md` told the same story more briefly until N2; their versions are in git's history
-(`git show 212d7f8:AGENTS.md`, `git show 212d7f8:docs/README.md`).
+(`git show 4ea6eac:AGENTS.md`, `git show 4ea6eac:docs/README.md`).
 
 ## P0 and P1: foundations, tables and the framework (2026-10-02)
 
@@ -24,7 +24,7 @@ the new one went into `.env.production` (moved here from `CLAUDE.md`'s environme
 P1's toy game put a seat's own secret, its oracle, on its pinned board until a golden transcript showed it: the board
 is public (the root guide's rule; moved here in the guides audit's G5).
 
-The bootstrap commit (`d73d22c`: `CLAUDE.md`, `.gitignore`, the analysis folder) was the one commit made directly on
+The bootstrap commit (`c615d2d`: `CLAUDE.md`, `.gitignore`, the analysis folder) was the one commit made directly on
 `main`; everything since landed through a branch (moved here from `CLAUDE.md` in the guides audit's G4).
 
 ## P2: 阿瓦隆, the Avalon MVP (2026-10-03)
@@ -37,7 +37,7 @@ and the first prod deployment. Since then: typed English votes read, `/lang` (�
 `users.lang`; a whole game played in 繁體中文 through it), and clearer screens — blank lines, Avalon's vote and quest
 **sections** edited in place instead of a message per result, finished prompts deleted (checked live), and a `/table`
 hint wherever typing splits them; a `/rules` picker; public tables listed by `/join` without a code (schema v3).
-**`v0.1.0-alpha.1` is tagged** (`d08020e`) for the friends' in-person test.
+**`v0.1.0-alpha.1` is tagged** (`a1ef443`) for the friends' in-person test.
 
 ## P3: Avalon complete (2026-10-03)
 
@@ -55,7 +55,7 @@ what it opens (a fourth run, which also checked maintenance mode).
 
 ## `v0.1.0-alpha.2` and the friends' game (2026-10-04)
 
-**`v0.1.0-alpha.2` is tagged** (`9d7c717`, the build `@BoardlessBot` ran then), and on 2026-10-04 **six friends played
+**`v0.1.0-alpha.2` is tagged** (`092c5ef`, the build `@BoardlessBot` ran then), and on 2026-10-04 **six friends played
 it in person on `@BoardlessBot`**: three games to the end, two with the Lady, `/stats` for everyone, no failed send or
 handler error; both bots took their 04:00 backup. A spoiler once tapped stays open on a phone, and a borrowed phone
 showed a role that way: since then no secret is in a message's text, only in the 👁 popup, which closes on OK (the root
@@ -88,11 +88,11 @@ about the antidote and then the poison (rules version 3), Werewolf reads no type
 "好的。") is deleted, and a settings submenu with long labels gives each its own row; 565 tests green. A third check played
 the guard, the idiot voted out and 自訂 roles; the night prompt now says 👁 keeps up to date and, in person, that everyone
 ✅s (villagers too); the dev log is also saved to `data/logs/dev-<date>.log`; the owner confirmed the three open
-decisions. That branch is merged (PR #16) and **`v0.1.0-alpha.3` is tagged** on it (`2f78849`).
+decisions. That branch is merged (PR #16) and **`v0.1.0-alpha.3` is tagged** on it (`9d6a910`).
 
 ## P5: Werewolf complete (2026-10-06)
 
-**P5 (Werewolf complete) is merged** (PR #17, `c0db0cb`, 2026-10-06): the sheriff election before the first night's
+**P5 (Werewolf complete) is merged** (PR #17, `5346aea`, 2026-10-06): the sheriff election before the first night's
 deaths are told (上警, the campaign and 退水, the vote, its PK), the sheriff's 1.5 votes, the order of each day's speeches
 and the badge passed or torn; the self-destruct and the knight's duel as typed commands (`/boom`, `/duel 5`: the
 engine's contract gains `commands`); a role registry with 狼王, 白狼王 and 騎士 under 自訂; the day told in order; Werewolf's
@@ -103,8 +103,8 @@ werewolf's self-destruct, the knight's duel, or none (`aside` options in the con
 shot, a take, a self-destruct or a duel moves the day section to the bottom of every chat (a section's `bump`: no new
 message); 616 tests green. Q19 is decided: online stays without decoys by default, and the owner turns 🌙 夜晚大家都點 on at
 tables they play at. P5's live checks passed (the last on 2026-10-06), the branch is merged, and **`v0.1.0-alpha.4` is
-tagged** on its merge commit (`c0db0cb`) — the build `@BoardlessBot` runs since the same day (it had been on the
-branch's `017a476`, before ⚡).
+tagged** on its merge commit (`5346aea`) — the build `@BoardlessBot` runs since the same day (it had been on the
+branch's `1b149c9`, before ⚡).
 
 Two moments of that check stayed in Werewolf's guide until the guides audit's G7 moved them here: the owner asked for
 the bump in so many words — "there should be some messages after 白狼王, 騎士, or even 獵人 activated their 技能" — without
@@ -123,7 +123,7 @@ a confirmed night pick off the screen; in person a secret refusal worded alike, 
 night all night, without a count, ⏭️ after a grace, a skip told at dawn; no typed votes online; a departed seat recorded
 — Werewolf's host takes it out with 🚪, Avalon's evil team names Merlin for a departed Assassin — and left out of the
 statistics; anyone's aim at a death step; self-votes a house rule; no election after a decided night; 644 tests in 36
-files; the alphas' images named (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`); merged (PR #19, `7b86295`).
+files; the alphas' images named (`boardless-bot:0.1.0-alpha.1` … `-alpha.4`); merged (PR #19, `66fb77c`).
 
 Werewolf's guide listed its fixes by the review's findings until the guides audit's G7 moved the list here, each a
 rule of the guide since: the confirmed pick off the prompt (F6), the host's night controls (F2, F4, F5), anyone's aim
@@ -147,7 +147,7 @@ once the wolves decide; no rules-version bump); 📜 on the review and `/history
 per stage; a countdown in a timed prompt's last 10 seconds; **art styles** (畫風) in a git-ignored, mounted `art/`
 (`ART_DIR`, **schema v4**: `tables.art`, `games.art`); an ended game's record with every role (the engine's `reveal`);
 the dev banner's revision — 668 tests, nine golden transcripts. Found while building: a game ended mid-quest keeps its
-played cards in the log (D10, R26, open). **Merged** (PR #21, `5ca3f37`) and **checked live** by the owner on
+played cards in the log (D10, R26, open). **Merged** (PR #21, `b1e8ea1`) and **checked live** by the owner on
 2026-10-09: three changes asked for `fix/live-check-2-followups` — a stepper's middle button sets 不限時 (➖ stops above
 it), a countdown tick at 4 s, the two-part night's steps said plainly — and **Q32** decided (the middle button at 不限時
 gives back the time set before): **all built on that branch** (669 tests). Played in person with real people on
@@ -155,7 +155,7 @@ gives back the time set before): **all built on that branch** (669 tests). Playe
 became **Q33**. The same evening's timed check on Telegram Web passed C1, C2 and **Q20**; the owner decided Q33 (B + C:
 those steps are guesses) and asked for 🏁 to ask on the card or board it was pressed on and for the end to wait for each
 player's ▶️ (👁 still answering after it) — **all built on the branch**. The owner checked those the same night: all
-pass, Q33's guess step included; **an art style is deferred to the next PR**. The branch is merged (PR #22, `8b31bd9`).
+pass, Q33's guess step included; **an art style is deferred to the next PR**. The branch is merged (PR #22, `231829c`).
 
 ## The owner's dev tools (2026-10-12)
 
@@ -163,12 +163,12 @@ pass, Q33's guess step included; **an art style is deferred to the next PR**. Th
 the role a deal gives the owner's seat (both games: swapped in after the shuffle, `SetupInput.dev`) and **🛡️** keeps the
 owner in a 狼人殺 game (a rule in `decide`: nobody else's kill, poison, exile ballot, shot, take or duel can take them out;
 fake players aim elsewhere), from **🧪 開發工具** on the owner's lobby card, `/dev role`, `/dev shield` and a toggle on their
-board — outside prod by construction; built (699 tests, a tenth golden transcript), committed (`079aaaa`) on the branch
+board — outside prod by construction; built (699 tests, a tenth golden transcript), committed (`070e905`) on the branch
 now named `feat/owner-dev-tools` and checked live the next morning (16 §7: D1–D5, D7, D8 pass from the logs). **The
 second round** the same day (16 §9): the shield became **矛盾** — 🛡️ 盾, **🔱 矛** (the fake players' kill, check, poison,
 shot, take, duel, ballot and badge aimed at the owner, never the guard or the antidote: to test 獵人 and 狼王) or off, one
 at a time (`StanceSet`; the board's 🔱 矛｜🛡️ 盾｜關, `/dev spear`) — and **🔮 透視** lists every fake player's role on the
-owner's board (both games, `seatRoles`, `/dev god`); 709 tests (`eaf8472`); checked live that noon (16 §9.6: D10–D14,
+owner's board (both games, `seatRoles`, `/dev god`); 709 tests (`5e9c357`); checked live that noon (16 §9.6: D10–D14,
 D16 pass), then the buttons reordered 矛 before 盾 (§9.7); D6 passed on a second try that afternoon (§9.8); to merge
 before the friend's-account checks (D9, D15), which stay open with **Q34** and **Q35**.
 
@@ -185,9 +185,9 @@ and the pictures not (51 `.gitkeep`; no backup: the friend keeps the originals),
 the owner's live check that evening (phone and Telegram Web) passed every check, the fix of its one finding included — 🖼
 now answers after a finished game, like 👁, and keeps the picture until the next game (734 tests). **Prod runs this
 branch's build since 2026-10-13** (the owner's deploy for V11; schema v3 → v4, so the image before can't start on the
-volume — a rollback means the last nightly backup from before it). **Merged** (PR #24, `8f74ea6`) and **tagged
+volume — a rollback means the last nightly backup from before it). **Merged** (PR #24, `869ff8e`) and **tagged
 `v0.1.0-alpha.5`** by the owner (2026-10-13): a pre-release between phases, so **P6's is `-alpha.6`**; prod runs
-`8f74ea6` (`/health`, 2026-10-14).
+`869ff8e` (`/health`, 2026-10-14).
 
 ## P6a: 誰是臥底 with the static word list (2026-10-14)
 
@@ -205,8 +205,8 @@ four friends in person (2026-10-14: two games, a PK, a rematch) and the owner wi
 restarts mid-vote and mid-round, the 白板 and its guess wrong and right, the reveal off, a lapsed vote, `/lang en`) — ten
 of sixteen checks pass; online (S3), `/leave` (S12) and six people still to play. **Q48** (a rating pressed as the next
 game starts is lost) kept as built; **Q49** (with a category and a difficulty set, a table alternated that cell's two or
-three pairs) **built** (`161e8b5`: wordgen's `pickWidening`; 852 tests), 6b's pool to fill the small cells first.
-**Merged** (PR #25, `b422fe8`) and **deployed** (2026-10-15: prod on schema v5).
+three pairs) **built** (`a3811a4`: wordgen's `pickWidening`; 852 tests), 6b's pool to fill the small cells first.
+**Merged** (PR #25, `f9c4149`) and **deployed** (2026-10-15: prod on schema v5).
 
 ## P6b: the LLM word pairs (2026-10-17)
 
@@ -223,14 +223,14 @@ unchanged, the image booted (v0 → v6). **Q51** (its choices) **kept by the own
 dev sessions on 2026-10-17) **pass, W1–W12** — the fallback, both servers down (a game still starts at once), custom
 themes (京都旅行, 量子力學, 股票, 化學, physics, 三國演義) — with their findings fixed on the branch (OpenCC's phrase table gone, no
 single characters, a theme's own words with both of a pair in it, `/admin` asking each server, the dry cells kept);
-**merged** (PR #26, `cf4cc84`) and **deployed** the same day (W13 ✅: prod on schema v6). Its live checks with the
+**merged** (PR #26, `e42bb73`) and **deployed** the same day (W13 ✅: prod on schema v6). Its live checks with the
 friends on `@BoardlessBot`: 2026-10-18 (four friends, a theme of theirs, a retirement; **Q52** decided and built — a
-mode switch keeps the host's settings — merged as PR #27, `d73d7ce`, prod since 2026-10-19) and 2026-10-25 (**ten
+mode switch keeps the host's settings — merged as PR #27, `ef6748f`, prod since 2026-10-19) and 2026-10-25 (**ten
 friends online**: the 白板's guess, the word-leak refusal, the timers' defaults, the take-back). The owner's solo check
 the same night: Q52 and the reveal off pass; `/leave` mid-game needed a second person (the table closes when its last
 person leaves), and passed with a friend on 2026-10-27 (five games, the speaker, the host and mid-vote leaving, no
-result for a leaver) — **P6's checks are done**, and **`v0.1.0-alpha.6` is tagged** (on `5378eb8`, `main` with the code
-prod ran then, `d73d7ce`'s).
+result for a leaver) — **P6's checks are done**, and **`v0.1.0-alpha.6` is tagged** (on `5c49cb9`, `main` with the code
+prod ran then, `ef6748f`'s).
 
 ## P7: hardening and the first release (2026-10-28)
 
@@ -243,9 +243,9 @@ heartbeat** (`HEARTBEAT_URL`, `HEARTBEAT_INTERVAL_SECONDS`: pinged while healthy
 ones at boot); **`/history` removed** (Q28); **the log-masking audit** (one leak — a failed delivery named its prompt —
 fixed); **the load test** (ten tables, 102 people, on a Telegram-like transport: no 429, nothing lost; `load.test.ts`);
 **a players' guide** in 繁體中文 (`docs/players.zh-TW.md`) — 968 tests in 59 files. The owner's checks: staging rehearsed
-with a friend (H1, H2), **prod on P7's build `0895b2e` since 2026-10-28** (H3: the rehearsed image), R26 with nothing to
+with a friend (H1, H2), **prod on P7's build `85f917a` since 2026-10-28** (H3: the rehearsed image), R26 with nothing to
 clean in prod (H7), `/history` gone on prod (H8); the heartbeat's H4–H5 deferred (no monitor for now), H6 and H9 after
-the release. Merged (PR #31, `4ce5c3a`).
+the release. Merged (PR #31, `1c3e1f4`).
 
 ## `v0.1.0` (2026-11-02)
 
@@ -341,17 +341,17 @@ builds AI players) and adds **AI players**, their own service `apps/ai`, in phas
   failed when both LLM servers did, and the same play; 1,332 tests. Merged as PR #90 (2026-12-25), and the owner read
   **Q86** as cleared for `werewolf.steady` 3 the same day.
 
-**`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `150b22f`, rehearsed on
+**`v0.2.0-alpha.1`** (2026-11-04), the restructure: N1–N5, nothing a player sees. Tagged on `2300eb9`, rehearsed on
 staging and deployed to prod as `boardless-bot:0.2.0-alpha.1` (`0.2.0-150b22f`). **Next, then:** N6a, `feat/ai-protocol`,
 the contract between the bot and the AI service (above).
 
 **`v0.2.0-alpha.2`** (2026-12-07), AI seats end to end: N6–N7, the guides audit and Werewolf's two fixes. Tagged on
-`835a11e`, a GitHub pre-release, rehearsed on staging and deployed to prod the same day as `boardless-bot` and
+`b5e1fea`, a GitHub pre-release, rehearsed on staging and deployed to prod the same day as `boardless-bot` and
 `boardless-ai:0.2.0-alpha.2` (`0.2.0-835a11e`); prod's database moved to schema 7. Prod offers no AI profile yet, so its
 players see only Werewolf's ⏰ fix. **Next, then:** N8, the first LLM player (誰是臥底, `feat/ai-spy-llm`).
 
 **`v0.2.0-alpha.3`** (2026-12-23), 誰是臥底's first LLM player in prod: N8's first game, `spy.steady` version 2, and
-the arena's measures. Tagged on `d5187cb`, a GitHub pre-release, its images booted on staging and deployed to prod
+the arena's measures. Tagged on `e638993`, a GitHub pre-release, its images booted on staging and deployed to prod
 the same day as `boardless-bot` and `boardless-ai:0.2.0-alpha.3` (`0.2.0-d5187cb`); no migration, and only the AI
 service changed since alpha.2. The deploy gave prod's AI service its LLM (`.env.ai.production`), so the host of an
 online 誰是臥底 table sees 🤖. Its first game in prod the same evening, the owner and five `spy.steady` seats: 10
@@ -359,7 +359,7 @@ answers, none failed, every move inside the think time, no secret in a log line.
 the next game's LLM player (狼人殺).
 
 **`v0.2.0-alpha.4`** (2026-12-24), 狼人殺's first LLM player in prod: N8's second game, `werewolf.steady` version 2, and
-the logs that no longer tell an AI seat's role (PR #80). Tagged on `e7d3719`, a GitHub pre-release, its images built and
+the logs that no longer tell an AI seat's role (PR #80). Tagged on `c969aff`, a GitHub pre-release, its images built and
 run on staging and deployed to prod the same morning as `boardless-bot` and `boardless-ai:0.2.0-alpha.4`
 (`0.2.0-e7d3719`); no migration and no env key. The host of an online 狼人殺 table sees 🤖 too; only 阿瓦隆 offers none in
 prod. Its first game there the same morning, the owner and eight `werewolf.steady` seats: 51 answers, none failed, no
@@ -367,7 +367,7 @@ turn to the fallback, one vote 0.2 s past the think time's top, no line naming a
 **Next, then:** `v0.2.0`, or first 阿瓦隆's LLM player.
 
 **`v0.2.0-alpha.5`** (2026-12-24), 阿瓦隆's first LLM player in prod: N8's third and last game, `avalon.steady` version 1,
-and a log that no longer names an AI Assassin (PR #86). Tagged on `72ab473`, its images built and booted on staging, where
+and a log that no longer names an AI Assassin (PR #86). Tagged on `4059b9d`, its images built and booted on staging, where
 no game was played on them, and deployed to prod the same evening as `boardless-bot` and `boardless-ai:0.2.0-alpha.5`
 (`0.2.0-72ab473`); no migration and no env key. Each of the three games now has an LLM player in prod. Its first game there
 wasn't played yet when this was written. **Next, then:** an AI player that says it is one in the other two games, or
@@ -406,7 +406,7 @@ are needed, and a written grant for sessions, with no runtime code changed.
 of 誰是臥底's and 狼人殺's players ([release notes](release-notes/v0.2.0.md)). Its release pull request, PR #92, was docs only:
 every `package.json` already read `0.2.0`. **The rehearsal on staging** held version 3's live check, which passed: two
 games of 狼人殺 and two of 誰是臥底, the owner alone with AI seats, 101 LLM answers, none failed, and all six seats asked in
-the chat that had a line left said they were AI. Tagged on `8064263`, a GitHub release, and deployed to prod the same
+the chat that had a line left said they were AI. Tagged on `2cc1cd3`, a GitHub release, and deployed to prod the same
 night as `boardless-bot` and `boardless-ai:0.2.0` (`0.2.0-8064263`), the rehearsed images; no migration and no env key
 since alpha.5. Prod's first 阿瓦隆 with AI seats the same night, the owner and six `avalon.steady` seats: 37 LLM answers,
 none failed, no move without its words, no line naming an AI seat during the assassination. **Still open:** a table of
@@ -433,7 +433,7 @@ An easier chat, asked for by the owner the day `v0.2.0` came out (phases U0–U7
   or in person as last time; and the host's phone buzzes once while friends join. An online game with AI players starts in 5
   taps, where it took a typed command and 13 to 16. Checked without a phone: the taps counted on a simulated one, and a test that
   presses its way through every page and measures it.
-- **`v0.3.0-alpha.1`** (2026-12-25, on `b14e812`): U1 and U2, tagged, a pre-release on GitHub and in production the same day.
+- **`v0.3.0-alpha.1`** (2026-12-25, on `c9545c3`): U1 and U2, tagged, a pre-release on GitHub and in production the same day.
 - **U3, 誰是臥底 on one card** (`feat/card-spy`): the board, the round's section and the prompts gave way to one message, always
   the last in the chat, online with the talk in one message above it; what players type is deleted. Q8 decided first: online, a
   new question turns up in place for whoever tapped or typed in the last 30 seconds, and comes with a buzz for everyone else.
@@ -456,7 +456,7 @@ An easier chat, asked for by the owner the day `v0.2.0` came out (phases U0–U7
   result, two taps from the next game; a finished game leaves one message in the chat, two online. The pinned board is gone for
   people; the AI players' requests are still made of it. The owner played 誰是臥底, 狼人殺 and 阿瓦隆 in a row at one table on the
   test bot, with five AI players, no turn by the fallback.
-- **`v0.3.0-alpha.3`** (2026-12-26, on `3701fe5`): U4 to U6, a pre-release on GitHub and in production the same day.
+- **`v0.3.0-alpha.3`** (2026-12-26, on `3765ac9`): U4 to U6, a pre-release on GitHub and in production the same day.
 - **U7, the guides** (`docs/chat-ux-release`): the players' page written anew, every other guide brought to the new screens, and
   one fault from the owner's games fixed, an edit that changed nothing. The evening with friends is still to come.
 - **What the owner ran into while playing** (PRs #107 to #111, 2026-12-26), on the test bot at online tables: a closed table, and a
@@ -469,7 +469,7 @@ An easier chat, asked for by the owner the day `v0.2.0` came out (phases U0–U7
 `-alpha.1` … `-alpha.3` ([release notes](release-notes/v0.3.0.md)). Its release pull request, PR #112, was docs only: every
 `package.json` already read `0.3.0`. The plan put an evening with friends before it; the owner asked for the release first.
 **The rehearsal on staging** passed: the owner and AI players at one online table, 狼人殺 at nine seats and then 誰是臥底 at seven,
-each to its end, 113 requests to the AI players, no turn by the fallback. Tagged on `31a7f03`, a GitHub release, and deployed to
+each to its end, 113 requests to the AI players, no turn by the fallback. Tagged on `d993666`, a GitHub release, and deployed to
 prod the same afternoon, the rehearsed images; no migration and no env key. **Still open:** that
 evening, in person and online, with an Android phone; and what `v0.2.0` left (above).
 

@@ -1,6 +1,6 @@
 # Status
 
-**Last checked 2026-12-28**, on `main` at `7b66573` (PR #131's merge), tagged `v0.3.2`; prod runs it since 13:37 (Taipei) that
+**Last checked 2026-12-28**, on `main` at `62115e1` (PR #131's merge), tagged `v0.3.2`; prod runs it since 13:37 (Taipei) that
 day. The one page that says what is true now: the release, what runs where, the
 gates, the switches, what comes next and what may come later. Each fact says where it was read, so it can be read again.
 The pull request that changes one of them updates this page; nothing else repeats what is here. How the project got to
@@ -10,8 +10,8 @@ The pull request that changes one of them updates this page; nothing else repeat
 
 | | Now | Read from |
 |---|---|---|
-| Current release | **`v0.3.2`** (2026-12-28, on `7b66573`): in 狼人殺 the 預言家 can't check the same player twice, at a full table 🤖 +1 reads 🤖 已滿, and both images run Node 24.24.0 ([release notes](release-notes/v0.3.2.md)). Before it, `v0.3.1` (2026-12-27, on `123d47c`): the AI players say that they are AI when somebody asks, and only then, a wolf in 狼人殺 no longer names its teammates, and `zod` is updated for a security problem ([release notes](release-notes/v0.3.1.md)), `v0.3.0` (2026-12-26, on `31a7f03`): a game is one message, always the last one in the chat, in all three games; short menus; 🎮 換遊戲 ([release notes](release-notes/v0.3.0.md)), `v0.2.0` (2026-12-25, on `8064263`): AI players 🤖 at an online table, an LLM player for each of the three games, in a service of their own beside the bot ([release notes](release-notes/v0.2.0.md)), and `v0.1.0` (2026-11-02, on `0f6c444`; [release notes](release-notes/v0.1.0.md)) | `git tag`, `gh release list`, [CHANGELOG.md](../CHANGELOG.md) |
-| Its pre-releases | none: it is a patch. `v0.3.0`'s: `v0.3.0-alpha.1` (2026-12-25, on `b14e812`), `v0.3.0-alpha.2` (2026-12-25, on `8840175`) and `v0.3.0-alpha.3` (2026-12-26, on `3701fe5`), all on GitHub ([the table](releasing.md#current-release-and-the-cycle)) | `git tag`, `gh release list` |
+| Current release | **`v0.3.2`** (2026-12-28, on `62115e1`): in 狼人殺 the 預言家 can't check the same player twice, at a full table 🤖 +1 reads 🤖 已滿, and both images run Node 24.24.0 ([release notes](release-notes/v0.3.2.md)). Before it, `v0.3.1` (2026-12-27, on `581574c`): the AI players say that they are AI when somebody asks, and only then, a wolf in 狼人殺 no longer names its teammates, and `zod` is updated for a security problem ([release notes](release-notes/v0.3.1.md)), `v0.3.0` (2026-12-26, on `d993666`): a game is one message, always the last one in the chat, in all three games; short menus; 🎮 換遊戲 ([release notes](release-notes/v0.3.0.md)), `v0.2.0` (2026-12-25, on `2cc1cd3`): AI players 🤖 at an online table, an LLM player for each of the three games, in a service of their own beside the bot ([release notes](release-notes/v0.2.0.md)), and `v0.1.0` (2026-11-02, on `c977b91`; [release notes](release-notes/v0.1.0.md)) | `git tag`, `gh release list`, [CHANGELOG.md](../CHANGELOG.md) |
+| Its pre-releases | none: it is a patch. `v0.3.0`'s: `v0.3.0-alpha.1` (2026-12-25, on `c9545c3`), `v0.3.0-alpha.2` (2026-12-25, on `d6a819b`) and `v0.3.0-alpha.3` (2026-12-26, on `3765ac9`), all on GitHub ([the table](releasing.md#current-release-and-the-cycle)) | `git tag`, `gh release list` |
 | The open cycle | none: every `package.json` reads `0.3.2` (all ten) until step C opens the next one | the manifests, [releasing.md](releasing.md#current-release-and-the-cycle) |
 
 ## Hosts
@@ -27,7 +27,7 @@ All on the owner's PC.
 
 | Gate | Now | Read from |
 |---|---|---|
-| CI (`verify`) | **starts with the public repository** (under Next): every pull request, and `main` after every merge ([development.md](development.md#ci)). Until then it is switched off, since 2026-12-24, because a private repository's minutes are limited: the owner's PC runs the same checks on each branch, merged into `main`, before the merge. The last on `main`: green at `9bc4962`, 2026-12-29, **1,737 tests** | `gh workflow list --all`, `gh run list`, the pull requests |
+| CI (`verify`) | **starts with the public repository** (under Next): every pull request, and `main` after every merge ([development.md](development.md#ci)). Until then it is switched off, since 2026-12-24, because a private repository's minutes are limited: the owner's PC runs the same checks on each branch, merged into `main`, before the merge. The last on `main`: green at `cb390d4`, 2026-12-29, **1,737 tests** | `gh workflow list --all`, `gh run list`, the pull requests |
 
 ## Switches (prod)
 
