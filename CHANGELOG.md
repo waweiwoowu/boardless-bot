@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+
+- **A slow CI runner no longer fails 狼人殺's longest test** (`test/werewolf-secrecy-limit`). Its secrecy test takes 40 to
+  63 s there, and its limit was 60 s: `main` turned red at `v0.3.3`'s merge with nothing wrong. The limit is three
+  minutes now, and the test checks as many games as before.
+
 ## [0.3.3] - 2026-12-30
 
 **Let a friend in with one tap.** When somebody new writes to an invite-only bot, it asks its owner, who lets them in with a tap. Nobody
