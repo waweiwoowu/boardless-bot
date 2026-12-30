@@ -72,8 +72,8 @@ You need a computer that stays on, with Docker (Compose 2.24 or newer), but no d
 4. Press START in its chat. It tells you your Telegram id.
 5. Put that id in `.env.production` as `OWNER_TELEGRAM_ID`, start the bot again as in step 3, and send it `/new`.
 
-It's your bot now, and plays with nobody else. When a friend presses START, it gives them their id. They send it to you,
-you send the bot `/whitelist 123456789`, and it tells them that they're in.
+It's your bot now, and plays with nobody else. When a friend presses START, it asks you about them. Tap **✅ Let in**, and
+it tells them that they're in.
 
 - **Fresh words and AI players need a language model** on your own network, on a server with an OpenAI-compatible API.
   Boardless was built with Qwen3 on vLLM. Name the server in `.env.production` for the words, and in
@@ -92,7 +92,7 @@ All of it is in one SQLite file on your own computer, in a Docker volume, with a
 weeks:
 
 - **Of each person who wrote to it:** their Telegram id, name, username and language, the nickname they chose, when they
-  first and last wrote, and whether you let them in.
+  first and last wrote, and whether you let them in, dismissed them or took them out.
 - **Of each game:** who sat where, every move and the result. In Who's the Spy also what people typed (their
   descriptions, a blank's guess, a theme for the words) and who liked the words. That's how a game survives a restart,
   and what `/stats` and 📜 are made of.

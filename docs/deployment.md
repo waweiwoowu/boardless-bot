@@ -322,20 +322,28 @@ docker compose up -d
 
 ## Invite-only
 
-Unless `WHITELIST_ENABLED` says `false`, only the owner and the people they have let in can use the bot. Anybody else
-gets their own Telegram id, with a button that copies it, and nothing more. They send it to the owner, who sends the bot
-`/whitelist <id>`, and the bot tells them that they're in. `/whitelist` lists who is, and `/whitelist remove <id>` takes
-somebody out.
+Unless `WHITELIST_ENABLED` says `false`, only the owner and the people they have let in can use the bot. When somebody
+else writes to it, the owner gets one silent message with their first name, @username and id, and two buttons:
+
+- **✅ 開通** lets them in, and the bot tells them so.
+- **✖️ 忽略** dismisses them. They aren't told.
+
+They hear that the owner has been asked. The bot asks about each person once, ever, also after a restart.
+
+| The owner sends | What it does |
+|---|---|
+| `/whitelist` | Lists who is in, and under it who is waiting, the latest first, with the same buttons: whoever has written to the bot, isn't in, and was neither dismissed nor taken out |
+| `/whitelist <id>` | Lets somebody in by their id, also somebody who was dismissed or taken out |
+| `/whitelist remove <id>` | Takes somebody out. The bot doesn't ask about them again, and from then on they get their own id, with a button that copies it |
+
+A bot without `OWNER_TELEGRAM_ID` has nobody to ask, so it gives everybody their id. That's how the owner of a new bot
+finds theirs.
 
 **To close a bot that was open,** between game sessions: from the next start on, whoever isn't on the list is turned
 away, in the middle of a game too.
 
-1. See who has used it and isn't on the list, the latest first, and send the bot `/whitelist <id>` for each friend. This
-   works while it is still open.
-
-   ```powershell
-   docker compose exec -w /app/apps/bot boardless-bot node -e "for (const u of new (require('better-sqlite3'))('/data/boardless.db', {readonly: true}).prepare('SELECT * FROM users WHERE whitelisted_at IS NULL ORDER BY last_seen_at DESC').all()) console.log(u.telegram_id, u.first_name, u.username)"
-   ```
+1. Send the bot `/whitelist`, and tap ✅ for each friend among those who have used it and aren't in. This works while it is
+   still open.
 
 2. Set `WHITELIST_ENABLED=true` in `.env.production`, then start the bot with it. The file alone closes nothing: a
    container keeps the settings it was created with, also through a `docker compose restart`.

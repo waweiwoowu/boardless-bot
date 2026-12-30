@@ -78,8 +78,8 @@ Ideas, in no order, promised to nobody. One that gets a date moves to Next.
 - **For players:** hints in somebody's first games; notes on a seat (never in the event log); achievements; a
   leaderboard for one trip; `/forgetme`; in `/stats`, how often you win with a friend and against them, and the word pairs
   you liked in 誰是臥底.
-- **For the owner:** in `/whitelist`, who has knocked, with a button that lets them in; how balanced each preset is (the
-  data is recorded, nothing shows it); a script that replays a game from its log.
+- **For the owner:** how balanced each preset is (the data is recorded, nothing shows it); a script that replays a game
+  from its log.
 - **Tidying up:** `/role` out of the menu, since 👁 is on every card; Telegram's `file_id`s kept across a restart, once there
   are many pictures.
 - **Running it:** the external heartbeat (built, off until `HEARTBEAT_URL` is set); this repo's two Docker networks pinned to
