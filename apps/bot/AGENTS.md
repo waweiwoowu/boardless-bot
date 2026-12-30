@@ -17,7 +17,8 @@ index.ts   boot: env → config → banner → buildCore → /health → Telegra
   │    core.ts        buildCore(config) → {store, games, outbox, runner, tables, dev?, ai?, app, metrics}: no grammY;
   │                   gamesFor: Avalon, Werewolf and 誰是臥底 in every profile, the toy game outside prod
   │    app.ts         BoardlessApp: the router — commands, typed input, buttons (the tests drive it too)
-  │    access.ts      owner / deny-list / invite gate, the owner's /whitelist — grammY-free
+  │    access.ts      owner / deny-list / invite gate, whom the owner is asked about, /whitelist and its buttons —
+  │                   grammY-free
   │    caller.ts      Caller (who sent an update) and Answer (a button's popup)    reply.ts  types only
   ├─ tables/        TableService (service.ts): the facade — codes, joins, leaving, the lobby card, start/end/rematch/
   │                 close, the idle sweep, the presses, /role and 📜 (the record)
@@ -163,6 +164,13 @@ there).
     a playing table)", `isBotCommand`), and a host's typed setting ("(a typed setting)": a custom theme is words a
     group wrote about itself).
   - **The caller:** `users.seen()`, the language, the invite gate.
+- **The gate asks the owner about each person once, ever** (`turnAway`, `app/access.ts`): a silent message with ✅ and ✖️
+  (`wl:0:0:in_<id>` and `no_<id>`; in `/whitelist` the step is the list's page). `audit` is the only record of it:
+  `whitelist_ask`, `whitelist_dismiss` and `whitelist_remove`, written before the message is queued, so these rows are
+  never deleted. Somebody dismissed or taken out isn't asked about again. Without an owner to ask, a stranger gets their
+  id. Check: `access.test.ts`, and `bot.test.ts`, the invite-only gate. Why no column in `users`: it would be a
+  migration, and then the way back to an older version needs a backup. Why the id: a new bot's owner finds theirs so
+  (step 4 of the README's "Run your own").
 - **A typed message goes to `app.text` with its own id,** which a game and its result delete; nothing else a person
   sends is ever deleted. Check: `bot.test.ts`, 誰是臥底 through Telegram.
 - **`/start` and `/help` are a few lines with buttons under them** (`tables/entry.ts`): 🎲 開新桌, 🌐 公開牌桌, 📖 怎麼玩
@@ -179,8 +187,8 @@ there).
   the name with ✏️ 改名字 (`nm:0:0:edit`), after which the next text (within 5 minutes, before any command) is the
   name, ahead of a typed setting, a move or table talk; a refused name keeps the wait. Check: `tables.test.ts`, /name.
 - **Owner commands answer like an unknown command for anyone else** (`/whitelist`, `/dev`, `/admin`), and the owner's
-  `/admin` buttons (`ad:0:0:<verb>`) and dev buttons (`dv:…`, 16) have expired for anyone else. Check: `bot.test.ts`
-  and `admin.test.ts`. Why: they can't be discovered.
+  `/admin` buttons (`ad:0:0:<verb>`), the gate's (`wl:…`) and dev buttons (`dv:…`, 16) have expired for anyone else. Check:
+  `bot.test.ts` and `admin.test.ts`. Why: they can't be discovered.
 - **`/lang`** (in `app/app.ts`, buttons in the `l` namespace) **stores `users.lang`, which `langFor` reads before the
   client's `language_code`** for every message, fan-out included; the table service redraws only that user's view.
   The command menu can't follow it: menus are per Telegram language, and a per-chat menu would be a Bot API call from

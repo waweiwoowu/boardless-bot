@@ -159,6 +159,12 @@ export function messages(lang: Lang) {
           'Send your id to the admin; you can play once it is approved:\n' +
           `${telegramId}`,
       ),
+    /** The gate once the owner has been asked, as a message and as a popup (≤ 200 characters). */
+    inviteOnlyAsked: () =>
+      t(
+        '🔒「免帶桌遊」目前只開放受邀的玩家。\n已經幫你問管理員了，開通後會在這裡告訴你。',
+        "🔒 Boardless is invite-only for now.\nI've asked the admin to let you in. Once they do, I'll tell you here.",
+      ),
     /** The gate as a popup (≤ 200 characters), for a button press. */
     inviteOnlyPopup: () =>
       t(
@@ -172,15 +178,38 @@ export function messages(lang: Lang) {
         '✅ You can use Boardless now! Send /start to begin.',
       ),
 
+    // --- somebody at the gate, for the owner ------------------------------------------------------------------
+    /** The first line of the message about one person; who it is follows, a line each. */
+    gateAsk: () => t('🚪 有人想加入「免帶桌遊」：', '🚪 Somebody wants to use Boardless:'),
+    gateLetIn: () => t('✅ 已開通：', '✅ Let in:'),
+    gateDismissed: () => t('✖️ 已忽略，不會再問你：', "✖️ Dismissed, I won't ask again:"),
+    noUsername: () => t('（沒有使用者名稱）', '(no username)'),
+    /** The two buttons; on the list, with the number of the person they are for. */
+    letInButton: (n?: number) => t('✅ 開通', '✅ Let in') + (n === undefined ? '' : ` ${n}`),
+    dismissButton: (n?: number) => t('✖️ 忽略', '✖️ Dismiss') + (n === undefined ? '' : ` ${n}`),
+    waitingList: (people: string[], total: number, page: number, pages: number) => {
+      const at = pages > 1 ? t(`（${page}/${pages}）`, ` (${page}/${pages})`) : '';
+      return [
+        t(
+          `🚪 還沒開通 ${total} 人，最近的在前${at}：`,
+          `🚪 ${total} not let in, latest first${at}:`,
+        ),
+        ...people,
+      ].join('\n');
+    },
+    nobodyWaiting: () => t('沒有人在等了。', 'Nobody is waiting any more.'),
+    newerButton: () => t('◀️ 較近的', '◀️ Newer'),
+    olderButton: () => t('較早的 ▶️', 'Older ▶️'),
+
     // --- the owner's /whitelist ------------------------------------------------------------------------------
     whitelistUsage: () =>
       t(
         '用法：\n' +
-          '/whitelist — 列出已開通的人\n' +
+          '/whitelist — 列出已開通和還在等的人\n' +
           '/whitelist <ID> — 開通\n' +
           '/whitelist remove <ID> — 取消開通',
         'Usage:\n' +
-          '/whitelist — list who is approved\n' +
+          '/whitelist — list who is approved, and who is waiting\n' +
           '/whitelist <id> — approve\n' +
           '/whitelist remove <id> — withdraw an approval',
       ),
@@ -188,6 +217,7 @@ export function messages(lang: Lang) {
     whitelistAlready: (who: string) => t(`${who} 已經開通了。`, `${who} is already approved.`),
     whitelistRemoved: (who: string) =>
       t(`🚫 已取消 ${who} 的開通。`, `🚫 Withdrew the approval of ${who}.`),
+    whitelistDismissed: (who: string) => t(`✖️ 已忽略 ${who}`, `✖️ Dismissed ${who}`),
     whitelistNotListed: (who: string) => t(`${who} 不在開通名單上。`, `${who} isn't on the list.`),
     whitelistList: (lines: string[]) =>
       t(`📋 已開通 ${lines.length} 人：\n`, `📋 ${lines.length} approved:\n`) + lines.join('\n'),
@@ -206,8 +236,8 @@ export function messages(lang: Lang) {
       {
         command: 'whitelist',
         description: t(
-          '邀請名單（/whitelist <ID> 開通）',
-          'Invite list (/whitelist <id> approves)',
+          '邀請名單：誰已開通、誰在等',
+          'Invite list: who is approved, who is waiting',
         ),
       },
       {

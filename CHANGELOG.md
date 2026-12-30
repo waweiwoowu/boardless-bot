@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- **One tap lets a friend into an invite-only bot** (`feat/let-in-with-one-tap`). When somebody new writes to it, the owner
+  gets one silent message with their name, @username and id, and ✅ or ✖️ under it. The bot tells them that the owner has
+  been asked, so nobody has to send an id any more. `/whitelist` also lists who is waiting, the latest first, with the same
+  buttons, people from before this change included. No migration: who was asked about and dismissed is in `audit`.
 - **The repository is public** (`docs/public-repository`), since 2026-12-30: a copy of the private one, without the
   old plans. Every commit got a new id on the way, so an image built before that day names the old one
   ([what the numbers mean](AGENTS.md#numbers-in-comments)).

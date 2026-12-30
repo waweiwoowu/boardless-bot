@@ -32,6 +32,7 @@ export class UserRepo {
   private readonly upsertApproved: Database.Statement<Record<string, unknown>>;
   private readonly clearApproved: Database.Statement<Record<string, unknown>>;
   private readonly approved: Database.Statement<[], UserRow>;
+  private readonly undecided: Database.Statement<[], UserRow>;
   private readonly setActive: Database.Statement<[number | null, number]>;
   private readonly nickname: Database.Statement<[string | null, number, number]>;
   private readonly language: Database.Statement<[string | null, number, number]>;
@@ -64,6 +65,16 @@ export class UserRepo {
     this.approved = db.prepare(
       'SELECT * FROM users WHERE whitelisted_at IS NOT NULL ORDER BY whitelisted_at, telegram_id',
     );
+    // The owner's decisions are read from `audit`: a column of their own would be a migration, and the way back to an
+    // older version would need a backup.
+    this.undecided = db.prepare(`
+      SELECT * FROM users
+      WHERE whitelisted_at IS NULL AND last_seen_at IS NOT NULL
+        AND CAST(telegram_id AS TEXT) NOT IN (
+          SELECT detail FROM audit
+          WHERE action IN ('whitelist_dismiss', 'whitelist_remove') AND detail IS NOT NULL
+        )
+      ORDER BY last_seen_at DESC, telegram_id`);
     this.setActive = db.prepare('UPDATE users SET active_table_id = ? WHERE telegram_id = ?');
     this.nickname = db.prepare(
       'UPDATE users SET nickname = ?, updated_at = ? WHERE telegram_id = ?',
@@ -107,6 +118,14 @@ export class UserRepo {
   /** Every approved user, in the order they were approved. */
   whitelisted(): UserRow[] {
     return this.approved.all();
+  }
+
+  /**
+   * Everybody who wrote to the bot, isn't approved, and whom the owner has neither dismissed nor taken out: the latest
+   * to write first. The owner's own row is one of them, and so is a blocked id's: who counts is the caller's to say.
+   */
+  waiting(): UserRow[] {
+    return this.undecided.all();
   }
 
   /** Seat the user at a table, or free them (null). Called in the same transaction as the seat change. */

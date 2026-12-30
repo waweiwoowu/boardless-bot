@@ -1,6 +1,6 @@
 import {autoRetry} from '@grammyjs/auto-retry';
 import {GrammyError, type Api, type Bot, type Context} from 'grammy';
-import {inviteOnlyReply, isBlocked, isOwner, needsApproval} from '../app/access.js';
+import {isBlocked, isOwner, needsApproval, turnAway} from '../app/access.js';
 import {commandName, isBotCommand, type BoardlessApp} from '../app/app.js';
 import type {Caller} from '../app/caller.js';
 import {LANGS, type BotConfig, type Lang} from '../config.js';
@@ -70,7 +70,7 @@ export function maskedTap(data: string): string {
  * 2. **One log line** per message or button press — the first thing to check when "the bot didn't react". What a
  *    player types at a playing table, and a game button's choice, are masked (S6).
  * 3. **The caller:** the user is recorded (first contact creates the row), their language picked, and the
- *    invite-only gate applied (`WHITELIST_ENABLED`).
+ *    invite-only gate applied (`WHITELIST_ENABLED`), which asks the owner about somebody new.
  * Then the app. Nothing awaits slow work: the app dispatches synchronously and the outbox sends afterwards, so
  * grammY's one-update-at-a-time loop serializes every game action without locks (03 §9).
  */
@@ -156,10 +156,15 @@ export function wireBot(bot: Bot<BotContext>, deps: BotDeps): void {
     const lang = langFor(user.lang, user.language_code, config.defaultLang);
     ctx.caller = {user, lang, owner};
     if (needsApproval(config, user)) {
+      const away = turnAway({config, store}, user, lang, now());
+      if (away.ask) {
+        log(`[bot] asked the owner about ${from.id}`);
+        outbox.send(away.ask.telegramId, away.ask.reply);
+      }
       if (ctx.callbackQuery) {
-        await ctx.answerCallbackQuery({text: messages(lang).inviteOnlyPopup(), show_alert: true});
+        await ctx.answerCallbackQuery({text: away.popup, show_alert: true});
       } else {
-        outbox.send(from.id, inviteOnlyReply(from.id, lang));
+        outbox.send(from.id, away.reply);
       }
       return;
     }

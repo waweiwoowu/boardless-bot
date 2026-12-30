@@ -380,16 +380,64 @@ describe('users', () => {
 });
 
 describe('the invite-only gate (WHITELIST_ENABLED)', () => {
-  it('stops a stranger with their id and a button that copies it', async () => {
+  /** The message about Amy, as the owner gets it (a message with buttons is widened as it leaves: widen.ts). */
+  const aboutAmy = {
+    chat_id: OWNER.id,
+    text: expect.stringMatching(new RegExp(`^${zh.gateAsk()}.*\\nAmy\\n@amy\\nID 100`)) as unknown,
+    disable_notification: true,
+    reply_markup: {
+      inline_keyboard: [
+        [
+          {text: zh.letInButton(), callback_data: 'wl:0:0:in_100', style: 'success'},
+          {text: zh.dismissButton(), callback_data: 'wl:0:0:no_100'},
+        ],
+      ],
+    },
+  };
+
+  it('stops a stranger, and asks the owner once, without a sound', async () => {
     const t = setup({whitelistEnabled: true});
     await t.send(textUpdate('/start'));
-    expect(t.sent()).toEqual([
-      {
-        chat_id: AMY.id,
-        text: zh.inviteOnly(AMY.id),
-        reply_markup: {inline_keyboard: [[{text: zh.copyMyIdButton(), copy_text: {text: '100'}}]]},
-      },
+    expect(t.sent()).toEqual([aboutAmy, {chat_id: AMY.id, text: zh.inviteOnlyAsked()}]);
+    await t.send(textUpdate('hello?'));
+    await t.send(messageUpdate({sticker: {file_id: 'x'}}));
+    expect(t.sent().slice(2)).toEqual([
+      {chat_id: AMY.id, text: zh.inviteOnlyAsked()},
+      {chat_id: AMY.id, text: zh.inviteOnlyAsked()},
     ]);
+    expect(t.logs.filter((l) => l.startsWith('[bot] asked the owner'))).toEqual([
+      '[bot] asked the owner about 100',
+    ]);
+  });
+
+  it("lets a stranger in with the owner's tap: told once, and at the bot's games from then on", async () => {
+    const t = setup({whitelistEnabled: true});
+    await t.send(textUpdate('/start'));
+    await t.send(callbackUpdate('wl:0:0:in_100', OWNER));
+    await t.send(callbackUpdate('wl:0:0:in_100', OWNER));
+    expect(t.calls('editMessageText')[0]).toMatchObject({
+      chat_id: OWNER.id,
+      message_id: 5,
+      text: `${zh.gateLetIn()}\nAmy\n@amy\nID 100`,
+      reply_markup: {inline_keyboard: []},
+    });
+    expect(t.sent().slice(2)).toEqual([{chat_id: AMY.id, text: zh.approvedNotice()}]);
+    await t.send(textUpdate('/start'));
+    expect(t.sent().at(-1)?.text).toBe(zh.welcome(4));
+  });
+
+  it("takes nobody else's tap: the buttons have expired, let in or not", async () => {
+    const t = setup({whitelistEnabled: true});
+    t.store.users.approve(KEN.id, 1);
+    await t.send(textUpdate('/start'));
+    await t.send(callbackUpdate('wl:0:0:in_100', KEN));
+    await t.send(callbackUpdate('wl:0:0:in_100')); // Amy herself
+    expect(t.calls('answerCallbackQuery').map((c) => c.text)).toEqual([
+      zh.buttonExpired(),
+      zh.inviteOnlyAsked(),
+    ]);
+    expect(t.calls('editMessageText')).toEqual([]);
+    expect(t.store.users.get(AMY.id)?.whitelisted_at).toBeNull();
   });
 
   it('never stops the owner, and lets an approved user through', async () => {
@@ -400,21 +448,25 @@ describe('the invite-only gate (WHITELIST_ENABLED)', () => {
     expect(t.sent().map((s) => s.text)).toEqual([zh.welcome(4), zh.welcome(4)]);
   });
 
-  it('answers a gated button press with a popup', async () => {
+  it('answers a gated button press with a popup, and asks the owner all the same', async () => {
     const t = setup({whitelistEnabled: true});
     await t.send(callbackUpdate('x'));
-    expect(t.bot.calls).toEqual([
-      {
-        method: 'answerCallbackQuery',
-        payload: expect.objectContaining({text: zh.inviteOnlyPopup(), show_alert: true}) as unknown,
-      },
+    expect(t.calls('answerCallbackQuery')).toEqual([
+      expect.objectContaining({text: zh.inviteOnlyAsked(), show_alert: true}),
     ]);
+    expect(t.sent()).toEqual([aboutAmy]);
   });
 
   it('tells the first person their id while there is no owner: how a new bot’s owner finds it', async () => {
     const t = setup({whitelistEnabled: true, ownerTelegramId: undefined});
     await t.send(textUpdate('/start'));
-    expect(t.sent().map((s) => s.text)).toEqual([zh.inviteOnly(AMY.id)]);
+    expect(t.sent()).toEqual([
+      {
+        chat_id: AMY.id,
+        text: expect.stringMatching(/^🔒[^]*\n100[^\d]*$/) as unknown,
+        reply_markup: {inline_keyboard: [[{text: zh.copyMyIdButton(), copy_text: {text: '100'}}]]},
+      },
+    ]);
   });
 
   it('lets everyone in while it is off', async () => {
@@ -435,14 +487,15 @@ describe("the owner's /whitelist", () => {
 
   it('approves a stranger, tells them in their own language, and audits it', async () => {
     const t = setup({whitelistEnabled: true});
-    await t.send(textUpdate('/start', BOB)); // gated: Bob sends his id to the owner
+    await t.send(textUpdate('/start', BOB)); // gated: the owner is asked
     await t.send(textUpdate(`/whitelist ${BOB.id}`, OWNER));
-    expect(t.sent().slice(1)).toEqual([
+    expect(t.sent().slice(2)).toEqual([
       {chat_id: OWNER.id, text: zh.whitelistAdded('200（Bob）')},
       {chat_id: BOB.id, text: en.approvedNotice()},
     ]);
     expect(t.store.audit.recent()).toMatchObject([
       {action: 'whitelist_add', telegram_id: OWNER.id, detail: String(BOB.id)},
+      {action: 'whitelist_ask', telegram_id: BOB.id, detail: String(BOB.id)},
     ]);
     await t.send(textUpdate('/start', BOB));
     expect(t.sent().at(-1)?.text).toBe(en.welcome(4));
@@ -460,9 +513,35 @@ describe("the owner's /whitelist", () => {
     expect(t.store.audit.recent().map((a) => a.action)).toEqual([
       'whitelist_remove',
       'whitelist_add',
+      'whitelist_ask',
     ]);
+    // She doesn't ask again: her own id is all she gets.
+    const before = t.sent().length;
     await t.send(textUpdate('/start'));
-    expect(t.sent().at(-1)?.text).toBe(zh.inviteOnly(AMY.id));
+    expect(
+      t
+        .sent()
+        .slice(before)
+        .map((s) => s.chat_id),
+    ).toEqual([AMY.id]);
+    expect(t.sent().at(-1)?.text).toContain(zh.inviteOnly(AMY.id));
+  });
+
+  it('shows who is waiting under the list, and a tap there draws it again', async () => {
+    const t = setup({whitelistEnabled: true});
+    await t.send(textUpdate('/start'));
+    await t.send(textUpdate('/start', BOB));
+    await t.send(textUpdate('/whitelist', OWNER));
+    const [approved, waiting] = t.sent().slice(-2);
+    expect(approved).toEqual({chat_id: OWNER.id, text: zh.whitelistEmpty()});
+    expect(waiting?.reply_markup?.inline_keyboard).toHaveLength(2);
+    await t.send(callbackUpdate('wl:0:1:no_200', OWNER));
+    const [edit] = t.calls('editMessageText');
+    expect(edit?.text).toMatch(new RegExp(`^${zh.whitelistDismissed('200（Bob）')}`));
+    expect(JSON.stringify(edit?.reply_markup)).toContain('wl:0:1:in_100');
+    expect(JSON.stringify(edit?.reply_markup)).not.toContain('_200');
+    // Bob is told nothing.
+    expect(t.sent().filter((s) => s.chat_id === BOB.id)).toHaveLength(1);
   });
 
   it('says so when the gate is off, since the list then has no effect', async () => {

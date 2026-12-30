@@ -335,6 +335,28 @@ describe('users', () => {
   });
 });
 
+describe('who waits at the invite-only gate', () => {
+  it('is whoever wrote and is neither approved, dismissed nor taken out, the latest first', () => {
+    const {users, audit} = store();
+    for (const [i, id] of [100, 200, 300, 400].entries()) {
+      users.seen({telegramId: id, firstName: `P${id}`}, 1000 + i);
+    }
+    users.approve(200, 2000);
+    users.approve(555, 2000); // never wrote
+    users.revoke(555, 2001);
+    // Another action about the same number is nobody's business here.
+    audit.record({action: 'admin_close', telegramId: 999, detail: '100'}, 2000);
+    audit.record({action: 'whitelist_ask', telegramId: 100, detail: '100'}, 2000);
+    expect(users.waiting().map((u) => u.telegram_id)).toEqual([400, 300, 100]);
+    audit.record({action: 'whitelist_dismiss', telegramId: 999, detail: '300'}, 2001);
+    audit.record({action: 'whitelist_remove', telegramId: 999, detail: '400'}, 2002);
+    expect(users.waiting().map((u) => u.telegram_id)).toEqual([100]);
+    expect(audit.lastAtGate(100)?.action).toBe('whitelist_ask');
+    expect(audit.lastAtGate(300)?.action).toBe('whitelist_dismiss');
+    expect(audit.lastAtGate(10)).toBeUndefined();
+  });
+});
+
 describe('audit', () => {
   it('records who did what, newest first', () => {
     const {audit} = store();

@@ -39,7 +39,7 @@ export interface BotConfig {
   blockedTelegramIds: number[];
   /**
    * Invite-only gate, on unless `WHITELIST_ENABLED` says false: a forgotten line must not open a bot to strangers.
-   * While on, everyone but the owner must be approved with the owner's `/whitelist <id>` before the bot does anything
+   * While on, the owner must let everyone else in, with a tap or `/whitelist <id>`, before the bot does anything
    * for them. Approvals live in the database (`users.whitelisted_at`); this flag only switches the gate.
    */
   whitelistEnabled: boolean;

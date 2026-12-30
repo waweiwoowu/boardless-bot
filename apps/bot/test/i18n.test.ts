@@ -84,6 +84,7 @@ describe('copy', () => {
     for (const m of [zh, en]) {
       expect(m.buttonExpired().length).toBeLessThanOrEqual(200);
       expect(m.inviteOnlyPopup().length).toBeLessThanOrEqual(200);
+      expect(m.inviteOnlyAsked().length).toBeLessThanOrEqual(200);
     }
   });
 
@@ -99,6 +100,18 @@ describe('copy', () => {
       m.buttonExpired(),
       m.inviteOnly(100),
       m.inviteOnlyPopup(),
+      m.inviteOnlyAsked(),
+      m.gateAsk(),
+      m.gateLetIn(),
+      m.gateDismissed(),
+      m.noUsername(),
+      m.letInButton(),
+      m.dismissButton(1),
+      m.waitingList(['1. A'], 6, 1, 2),
+      m.nobodyWaiting(),
+      m.newerButton(),
+      m.olderButton(),
+      m.whitelistDismissed('100'),
       m.copyMyIdButton(),
       m.approvedNotice(),
       m.whitelistUsage(),
