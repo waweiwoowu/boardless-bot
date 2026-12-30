@@ -5,7 +5,7 @@ import type {Lang} from '@boardless/engine';
  * An LLM player's prompt files (0.2.0's N8): `apps/ai/prompts/<game>/<name>.<lang>.txt`, one per language, plain
  * text written for the model. They are read once, when the player's module loads, so a missing or empty file stops
  * the service at boot rather than at a table. Plain text, not Markdown: to CI and the image a `.md` is a doc
- * (`ci.yml`'s `paths`, `.dockerignore`), and a prompt is code. The image copies the folder (apps/ai's Dockerfile).
+ * (`ci-plan.mjs`, `.dockerignore`), and a prompt is code. The image copies the folder (apps/ai's Dockerfile).
  */
 
 /** The prompts' folder: `apps/ai/prompts/`, from `src/core/` and from `dist/core/` alike. */

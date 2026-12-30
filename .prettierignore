@@ -3,7 +3,5 @@ references/
 node_modules/
 pnpm-lock.yaml
 data/
-# Markdown is not reformatted: Prettier would pad every table to aligned columns. CI starts no run for a docs-only
-# change, but for the two Markdown paths a test reads: docs/role-art.md and art/ (TEST_INPUTS in
-# .github/scripts/ci-plan.mjs).
+# Markdown is not reformatted: Prettier would pad every table to aligned columns.
 *.md

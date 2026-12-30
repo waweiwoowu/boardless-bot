@@ -1,5 +1,5 @@
-// Tests for the CI planner (node --test .github/scripts/ci-plan.test.mjs). ci.yml runs them on every full run, which
-// includes any change under .github/. They read the repository at HEAD (the workspace, .dockerignore, ci.yml).
+// Tests for the CI planner and for ci.yml (node --test .github/scripts/ci-plan.test.mjs), which runs them every time.
+// They read the repository: the workspace and .dockerignore at HEAD, the workflow and the Dockerfiles as they are.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
@@ -8,14 +8,12 @@ import {describe, it} from 'node:test';
 import {
   OUTPUTS,
   TEST_INPUTS,
-  WORKFLOW_PATHS,
   classify,
   decide,
   dockerignore,
   everything,
   outputs,
   readRepo,
-  verifiedByPr,
   withDependents,
 } from './ci-plan.mjs';
 
@@ -83,7 +81,7 @@ describe('.dockerignore', () => {
 });
 
 describe('what a changed file costs', () => {
-  it('docs: nothing', () => {
+  it('docs: the quick checks only', () => {
     const p = plan('README.md', 'docs/games/avalon.md', 'packages/engine/AGENTS.md');
     assert.deepEqual(outputs(p), {
       ...outputs(p),
@@ -93,7 +91,7 @@ describe('what a changed file costs', () => {
       format: '',
       image: 'false',
     });
-    assert.equal(p.reason, 'nothing to check');
+    assert.equal(p.reason, 'the quick checks only');
   });
   it('the docs a test reads: the readers’ tests, no image', () => {
     for (const f of ['docs/role-art.md', 'art/README.md', 'art/werewolf/roles/witch/.gitkeep']) {
@@ -183,7 +181,7 @@ describe('what a changed file costs', () => {
     assert.equal(p.image, true);
     assert.equal(p.format, '');
   });
-  it('files no check reads: nothing; files only Prettier reads: Prettier on them', () => {
+  it('the launchers, the settings templates: nothing more; files only Prettier reads: Prettier on them', () => {
     assert.equal(
       plan(
         'scripts/deploy/docker-up.bat',
@@ -192,13 +190,14 @@ describe('what a changed file costs', () => {
         '.env.ai.staging.example',
         '.env.ai.production.example',
       ).reason,
-      'nothing to check',
+      'the quick checks only',
     );
     const p = plan(
       'docker-compose.yml',
       'docker-compose.staging.yml',
       'scripts/check/env-check.mjs',
       '.claude/settings.json',
+      '.claude/hooks/git-guard.mjs',
     );
     assert.deepEqual([p.full, p.tests, p.format, p.image], [false, '', 'files', false]);
     assert.deepEqual(p.formatFiles, [
@@ -206,31 +205,10 @@ describe('what a changed file costs', () => {
       'docker-compose.staging.yml',
       'scripts/check/env-check.mjs',
       '.claude/settings.json',
-    ]);
-    assert.equal(plan('.claude/skills/x/SKILL.md').reason, 'nothing to check');
-    assert.equal(plan('.claude/settings.json').guard, false);
-  });
-  it('the git guard (.claude/hooks/): its tests and Prettier on the files; nothing else', () => {
-    const p = plan('.claude/hooks/git-guard.mjs', '.claude/hooks/git-guard.test.mjs');
-    assert.deepEqual(
-      [p.full, p.tests, p.format, p.image, p.guard],
-      [false, '', 'files', false, true],
-    );
-    assert.deepEqual(p.formatFiles, [
       '.claude/hooks/git-guard.mjs',
-      '.claude/hooks/git-guard.test.mjs',
     ]);
     assert.equal(outputs(p).node, 'true');
-    assert.equal(p.reason, "Prettier on 2 file(s) · the git guard's tests");
-    const gone = classify(
-      ['.claude/hooks/git-guard.mjs'],
-      repo,
-      new Set(['.claude/hooks/git-guard.mjs']),
-    );
-    assert.deepEqual([gone.guard, gone.format, outputs(gone).node], [true, '', 'true']);
-  });
-  it('a package’s change doesn’t run the guard’s tests', () => {
-    assert.equal(plan('apps/bot/src/app/app.ts').guard, false);
+    assert.equal(plan('.claude/skills/x/SKILL.md').reason, 'the quick checks only');
   });
   it('a file the planner doesn’t know: everything (it fails open)', () => {
     const p = plan('apps/bot/src/app/app.ts', 'somewhere/new.txt');
@@ -240,15 +218,12 @@ describe('what a changed file costs', () => {
 });
 
 describe('failing open', () => {
-  it('a manual run, an unknown event: everything', async () => {
-    assert.equal((await decide({}, {GITHUB_EVENT_NAME: 'workflow_dispatch'})).full, true);
-    assert.equal((await decide({}, {GITHUB_EVENT_NAME: 'schedule'})).full, true);
+  it('a merge into main, a manual run, an unknown event: everything', () => {
+    for (const event of ['push', 'workflow_dispatch', 'schedule'])
+      assert.equal(decide({}, {GITHUB_EVENT_NAME: event}).full, true, event);
   });
-  it('no diff: everything', async () => {
-    assert.equal((await decide({base: 'HEAD', head: 'HEAD'}, {})).full, true);
-  });
-  it('a push with no commit before it: everything', async () => {
-    assert.equal((await decide({}, {GITHUB_EVENT_NAME: 'push'})).full, true);
+  it('no diff: everything', () => {
+    assert.equal(decide({base: 'HEAD', head: 'HEAD'}, {}).full, true);
   });
   it('a git error or a crash: the script still answers, with everything', () => {
     const line = execFileSync(
@@ -270,7 +245,6 @@ describe('failing open', () => {
       filters: '',
       format: 'all',
       image: 'true',
-      guard: 'true',
       reason: 'everything: x',
     });
   });
@@ -331,69 +305,7 @@ describe('the affected packages', () => {
   });
 });
 
-describe('the verified-tree skip', () => {
-  const env = {GITHUB_REPOSITORY: 'o/r', GH_TOKEN: 't', GITHUB_EVENT_NAME: 'push'};
-  const answer =
-    (artifacts, status = 200) =>
-    async () => ({
-      ok: status === 200,
-      status,
-      json: async () => ({total_count: artifacts.length, artifacts}),
-    });
-  const marker = (head, repoId = 1, expired = false) => ({
-    expired,
-    workflow_run: {id: 42, repository_id: repoId, head_repository_id: head},
-  });
-  it('skips a merge whose tree a PR run of this repository recorded', async () => {
-    assert.deepEqual(await verifiedByPr('abc', env, answer([marker(1)])), {
-      verified: true,
-      run: 42,
-    });
-    const plan = await decide({}, env, answer([marker(1)]));
-    assert.match(plan.reason, /already passed verify on its PR \(run 42\): skipping$/);
-    assert.equal(outputs(plan).node, 'false');
-    assert.equal(plan.image, false);
-    assert.equal(outputs(plan).guard, 'false');
-  });
-  it('checks when the marker came from a fork, has expired, or there is none', async () => {
-    for (const artifacts of [[marker(2)], [marker(null)], [marker(1, 1, true)], []])
-      assert.equal((await verifiedByPr('abc', env, answer(artifacts))).verified, false);
-  });
-  it('checks when the API answers an error, throws, or isn’t reachable', async () => {
-    assert.equal((await verifiedByPr('abc', env, answer([marker(1)], 403))).verified, false);
-    const thrown = async () => {
-      throw new Error('network down');
-    };
-    assert.match((await verifiedByPr('abc', env, thrown)).why, /network down/);
-    assert.equal(
-      (await verifiedByPr('abc', {GITHUB_REPOSITORY: 'o/r'}, answer([marker(1)]))).verified,
-      false,
-    );
-  });
-  it('asks for the tree’s artifact by name, with the token', async () => {
-    let asked;
-    await verifiedByPr('f00', env, async (url, init) => {
-      asked = {url, auth: init.headers.authorization};
-      return {ok: true, status: 200, json: async () => ({artifacts: []})};
-    });
-    assert.deepEqual(asked, {
-      url: 'https://api.github.com/repos/o/r/actions/artifacts?name=verified-tree-f00&per_page=20',
-      auth: 'Bearer t',
-    });
-  });
-  it('is asked only on a push: a PR run always checks', async () => {
-    let calls = 0;
-    const count = async () => {
-      calls++;
-      return {ok: true, status: 200, json: async () => ({artifacts: [marker(1)]})};
-    };
-    await decide({}, {...env, GITHUB_EVENT_NAME: 'workflow_dispatch'}, count);
-    await decide({base: 'HEAD~1', head: 'HEAD'}, env, count);
-    assert.equal(calls, 0);
-  });
-});
-
-// image.sh only warns of it, and not for the owner's pull requests: `land check` runs these tests, not that script.
+// Nothing breaks when they differ, but the second build then builds every package again.
 describe('the two Dockerfiles', () => {
   it('share their base and builder stages but for the comments, so the second build reuses the first’s layers', () => {
     const shared = (app) => {
@@ -422,22 +334,34 @@ describe('the workspace and ci.yml', () => {
     for (const input of TEST_INPUTS)
       for (const reader of input.readers) assert.ok(names.has(reader), reader);
   });
-  it('filters docs exactly as WORKFLOW_PATHS, on pull requests', () => {
-    const lists = [...workflow.matchAll(/^\s*paths:\s*(\[.*\])\s*$/gm)].map((m) =>
-      JSON.parse(m[1].replace(/'/g, '"')),
+  it('starts for every pull request and every merge, so that `verify` can be a required check', () => {
+    const triggers = workflow.match(/^on:\n(?:[ \t].*\n|\n)*/m)?.[0].trim();
+    assert.equal(
+      triggers,
+      'on:\n  pull_request:\n  push:\n    branches: [main]\n  workflow_dispatch:',
     );
-    assert.deepEqual(lists, [WORKFLOW_PATHS]);
+    const job = workflow.match(/^ {2}verify:\n((?: {4}\S.*\n)+)/m)?.[1];
+    assert.match(job, /^ {4}steps:$/m, 'the job’s own keys, up to its steps');
+    assert.doesNotMatch(job, /^ {4}if:/m, 'a skipped job counts as passed');
   });
   it('reads no plan output the planner doesn’t write', () => {
     const used = new Set([...workflow.matchAll(/steps\.plan\.outputs\.(\w+)/g)].map((m) => m[1]));
     for (const name of used) assert.ok(OUTPUTS.includes(name), name);
     assert.deepEqual(Object.keys(outputs(everything('x'))), OUTPUTS);
   });
-  it('runs the git guard’s tests when the plan says so', () => {
-    assert.match(
-      workflow,
-      /if: \$\{\{ !cancelled\(\) && steps\.plan\.outputs\.guard == 'true' \}\}\n\s+run: node --test \.claude\/hooks\/git-guard\.test\.mjs\n/,
-    );
+  it('runs the quick checks whatever the plan says, and also when a check before them failed', () => {
+    const steps = workflow.split(/\n(?= {6}- )/);
+    for (const check of [
+      'node scripts/docs/check-links.mjs',
+      'docker compose config --quiet',
+      'docker compose -f docker-compose.staging.yml config --quiet',
+      'git-guard.test.mjs',
+      'ci-plan.test.mjs',
+    ]) {
+      const step = steps.filter((s) => s.includes(check));
+      assert.equal(step.length, 1, check);
+      assert.match(step[0], /^ {8}if: \$\{\{ !cancelled\(\) \}\}$/m, check);
+    }
   });
   it('reads only steps it declares, each declared before it is read', () => {
     const lines = workflow.split('\n');
