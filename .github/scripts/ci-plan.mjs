@@ -1,27 +1,21 @@
-// The CI planner: what a run must check, from the files it changes. The first step of ci.yml's `verify` job; what each
-// change costs is a table in docs/development.md ("`verify`, on GitHub").
+// The CI planner: what a pull request's run must check, from the files it changes. The first step of ci.yml's `verify`
+// job; what each change runs is a table in docs/development.md ("CI").
 //   node .github/scripts/ci-plan.mjs                             in CI: reads the event, writes $GITHUB_OUTPUT
 //   node .github/scripts/ci-plan.mjs --base <rev> [--head <rev>]  a dry run: the plan for any two commits
-//   ... --json                                                    the plan as one JSON line (the replay reads it)
-// It fails open: a manual run, no diff, an unknown file, a git error or a crash all mean "check everything". No
-// dependencies: it runs on the runner's own Node, before setup-node. Its tests: ci-plan.test.mjs (node --test).
-// It plans other people's pull requests and manual runs. The owner's pull requests are checked in full on the owner's
-// PC by `land check` (docs/development.md, CI), and nothing runs after a merge. So a push run's part below (decide's
-// `push`, verifiedByPr) is unused since 2026-12-24, and nothing uploads the marker it looks for. It stays, so that the
-// run after a merge can come back with a few lines in ci.yml: the push trigger, GH_TOKEN and `actions: read` for the
-// plan, and the marker's upload.
+//   ... --json                                                    the plan as one JSON line
+// It saves waiting: a guide's pull request is checked in seconds, a game's in minutes. Only a pull request is planned:
+// a run after a merge or by hand checks everything. It fails open: no diff, an unknown file, a git error or a crash all
+// mean "check everything". No dependencies: it runs on the runner's own Node, before setup-node. Its tests:
+// ci-plan.test.mjs (node --test).
 import {execFileSync} from 'node:child_process';
-import {appendFileSync, readFileSync, writeFileSync} from 'node:fs';
+import {appendFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-
-/** ci.yml's `paths` filter: docs start no run, but the two docs a test reads (TEST_INPUTS). Its test compares. */
-export const WORKFLOW_PATHS = ['**', '!**/*.md', 'docs/role-art.md', 'art/**'];
 
 /**
  * Files a test reads outside its own package, which no manifest can declare: a change to one runs its readers'
  * tests. A new test that reads another package's files, or anything outside its own package, is registered here
- * (AGENTS.md), or CI won't run it when only that file changes.
+ * (AGENTS.md). Otherwise a pull request that changes only that file doesn't run it, and main turns red after the merge.
  */
 export const TEST_INPUTS = [
   {
@@ -37,9 +31,11 @@ export const TEST_INPUTS = [
 ];
 
 /** The step outputs ci.yml reads (`steps.plan.outputs.<name>`): its test checks the workflow uses no other. */
-export const OUTPUTS = ['full', 'node', 'tests', 'filters', 'format', 'image', 'guard', 'reason'];
+export const OUTPUTS = ['full', 'node', 'tests', 'filters', 'format', 'image', 'reason'];
 
-// What a changed file costs. The first rule that matches wins; a file no rule knows means everything.
+// What a changed file costs, besides the quick checks that every run has (ci.yml): the docs' links, the compose files
+// with the settings templates, the git guard's tests and this planner's. The first rule that matches wins; a file no
+// rule knows means everything.
 // .nvmrc is CI's Node (and the image's, by the boot check); .npmrc tells pnpm to refuse an older one.
 const TOOLCHAIN = new Set([
   'package.json',
@@ -70,12 +66,10 @@ const IMAGE_BUILD = new Set([
 /** The files Prettier formats here. On a partial run it checks only these, among the changed files. */
 const PRETTIER = /\.(?:[cm]?[jt]s|json5?|ya?ml)$/;
 const isDoc = (f) => f.endsWith('.md');
-/** No check reads them: the launchers (scripts/<purpose>/*.bat) and the env templates (.env.ai.staging.example too). */
-const readByNothing = (f) =>
+/** Nothing to add for them: no check reads the launchers, and the quick checks read the settings templates. */
+const nothingToAdd = (f) =>
   /^scripts\/(?:[\w-]+\/)*[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)*\.example$/.test(f);
-/** The git guard and its tests (node --test, no install): a change runs them, and Prettier on the files. */
-const isGuard = (f) => f.startsWith('.claude/hooks/');
-/** Only Prettier reads them: the scripts, the compose files, Claude Code's shared settings and skills. */
+/** Prettier alone is added for them: the scripts, the compose files, Claude Code's settings and the git guard. */
 const formattedOnly = (f) =>
   f.startsWith('scripts/') || f.startsWith('.claude/') || /^docker-compose[^/]*\.ya?ml$/.test(f);
 
@@ -178,7 +172,6 @@ export function everything(why) {
     format: 'all',
     formatFiles: [],
     image: true,
-    guard: true,
   };
 }
 
@@ -191,7 +184,6 @@ export function classify(files, repo, deleted = new Set()) {
   const format = new Set();
   let formatAll = false;
   let image = false;
-  let guard = false;
   const inImage = (f) => !repo.excluded(f);
   const formatted = (f) => {
     if (PRETTIER.test(f) && !deleted.has(f)) format.add(f);
@@ -222,12 +214,7 @@ export function classify(files, repo, deleted = new Set()) {
       if (inImage(f)) image = true;
       continue;
     }
-    if (readByNothing(f)) continue;
-    if (isGuard(f)) {
-      guard = true;
-      formatted(f);
-      continue;
-    }
+    if (nothingToAdd(f)) continue;
     if (formattedOnly(f)) {
       formatted(f);
       continue;
@@ -246,7 +233,6 @@ export function classify(files, repo, deleted = new Set()) {
     format: formatAll ? 'all' : format.size ? 'files' : '',
     formatFiles: formatAll ? [] : [...format],
     image,
-    guard,
   };
   return {...plan, reason: describe(plan)};
 }
@@ -257,8 +243,7 @@ function describe(plan) {
   if (plan.format === 'all') parts.push('Prettier on every file');
   if (plan.format === 'files') parts.push(`Prettier on ${plan.formatFiles.length} file(s)`);
   if (plan.image) parts.push('the images');
-  if (plan.guard) parts.push("the git guard's tests");
-  return parts.length ? parts.join(' · ') : 'nothing to check';
+  return parts.length ? parts.join(' · ') : 'the quick checks only';
 }
 
 /** The changed files between two revisions, renames as a deletion and an addition. */
@@ -277,82 +262,17 @@ export function planBetween(base, head) {
   return {...classify(files, readRepo(head), deleted), files};
 }
 
-/**
- * Whether a PR run of this repository verified `tree`: the last steps of a PR run that passed uploaded an
- * artifact named verified-tree-<tree of its test merge> (until 2026-12-24: the top of this file). A merge whose tree
- * is the same repeats a result, so it checks nothing more. Only a marker that hasn't expired and came from this
- * repository, not a fork, counts; any error means no, and the run checks as usual.
- */
-export async function verifiedByPr(tree, env, fetchImpl = globalThis.fetch) {
-  const {
-    GITHUB_API_URL: api = 'https://api.github.com',
-    GITHUB_REPOSITORY: repo,
-    GH_TOKEN: token,
-  } = env;
-  if (!repo || !token || typeof fetchImpl !== 'function')
-    return {verified: false, why: 'no API access'};
-  try {
-    const res = await fetchImpl(
-      `${api}/repos/${repo}/actions/artifacts?name=verified-tree-${tree}&per_page=20`,
-      {
-        headers: {authorization: `Bearer ${token}`, accept: 'application/vnd.github+json'},
-        signal: AbortSignal.timeout(10_000),
-      },
-    );
-    if (!res.ok) return {verified: false, why: `the artifacts API answered ${res.status}`};
-    const {artifacts = []} = await res.json();
-    const ours = artifacts.filter(
-      (a) =>
-        !a.expired &&
-        a.workflow_run?.head_repository_id != null &&
-        a.workflow_run.head_repository_id === a.workflow_run.repository_id,
-    );
-    if (!ours.length) return {verified: false, why: 'no PR run of this repository recorded it'};
-    return {verified: true, run: ours[0].workflow_run.id};
-  } catch (err) {
-    return {verified: false, why: `the lookup failed (${String(err?.message ?? err)})`};
-  }
-}
-
 /** The plan for this run: from the arguments (a dry run), else from GitHub's event. */
-export async function decide(args, env, fetchImpl = globalThis.fetch) {
+export function decide(args, env) {
   if (args.base) return planBetween(args.base, args.head ?? 'HEAD');
   const event = env.GITHUB_EVENT_NAME;
-  const payload = env.GITHUB_EVENT_PATH
-    ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'))
-    : {};
-  if (event === 'pull_request') {
-    // HEAD is GitHub's test merge of the PR into its base (fetch-depth 2 brings both parents).
-    if (!gitOk('rev-parse', '--verify', '-q', 'HEAD^2'))
-      return everything('the checkout is not a test merge');
-    return planBetween('HEAD^1', 'HEAD');
-  }
-  if (event === 'push') {
-    const tree = git('rev-parse', 'HEAD^{tree}');
-    const pr = await verifiedByPr(tree, env, fetchImpl);
-    if (pr.verified) {
-      const plan = {
-        full: false,
-        tests: '',
-        filters: '',
-        format: '',
-        formatFiles: [],
-        image: false,
-        guard: false,
-      };
-      return {
-        ...plan,
-        reason: `tree ${tree} already passed verify on its PR (run ${pr.run}): skipping`,
-      };
-    }
-    console.log(`Tree ${tree}: ${pr.why}; planning from the diff.`);
-    const before = payload.before;
-    if (!before || /^0+$/.test(before)) return everything('a push with no commit before it');
-    if (!gitOk('cat-file', '-e', `${before}^{commit}`))
-      git('fetch', '--no-tags', '--depth=1', 'origin', before);
-    return planBetween(before, 'HEAD');
-  }
-  return everything(event === 'workflow_dispatch' ? 'a manual run' : `a ${event ?? 'local'} run`);
+  // After a merge everything is checked: a release is tagged on that result (docs/releasing.md).
+  if (event !== 'pull_request')
+    return everything(event === 'workflow_dispatch' ? 'a manual run' : `a ${event ?? 'local'} run`);
+  // HEAD is GitHub's test merge of the PR into its base (fetch-depth 2 brings both parents).
+  if (!gitOk('rev-parse', '--verify', '-q', 'HEAD^2'))
+    return everything('the checkout is not a test merge');
+  return planBetween('HEAD^1', 'HEAD');
 }
 
 function parseArgs(argv) {
@@ -368,12 +288,11 @@ function parseArgs(argv) {
 export function outputs(plan) {
   return {
     full: String(plan.full),
-    node: String(plan.tests !== '' || plan.format !== '' || plan.guard),
+    node: String(plan.tests !== '' || plan.format !== ''),
     tests: plan.tests,
     filters: plan.filters,
     format: plan.format,
     image: String(plan.image),
-    guard: String(plan.guard),
     reason: plan.reason,
   };
 }
@@ -420,11 +339,11 @@ function report(plan, args, env) {
   }
 }
 
-async function main() {
+function main() {
   const args = parseArgs(process.argv.slice(2));
   let plan;
   try {
-    plan = await decide(args, process.env);
+    plan = decide(args, process.env);
   } catch (err) {
     plan = everything(
       `the planner couldn't decide (${String(err?.message ?? err).split('\n')[0]})`,
@@ -433,4 +352,4 @@ async function main() {
   report(plan, args, process.env);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();

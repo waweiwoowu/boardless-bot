@@ -11,7 +11,7 @@ its plain path: a pull request's description doesn't resolve relative links. -->
 
 <!-- What ran, and what did not and why. -->
 
-- [ ] The gate: the last line of `land check` (on the owner's PC), or `pnpm build` · `pnpm typecheck` · `pnpm -r test` · `pnpm format:check` · `pnpm docs:check`
+- [ ] The gate: `pnpm build` · `pnpm typecheck` · `pnpm -r test` · `pnpm format:check` · `pnpm docs:check`
 - [ ] Golden transcripts unchanged, or their diff read like code (`UPDATE_GOLDEN=1 pnpm --filter bot exec vitest run test/transcripts.test.ts`)
 - [ ] On the test bot: what was played (or why it isn't needed)
 - [ ] AI players: the arena's numbers before and after — on prod's model before a profile reaches prod — or why they don't apply

@@ -288,8 +288,7 @@ Without a token it is 503 with `telegram: disabled` — exactly what CI's token-
 - **The runner image holds only `node_modules` (prod) and the `dist/` folders** (the bot's and each package's).
   Anything new the process reads from disk at runtime needs its own `COPY` in the [`Dockerfile`](Dockerfile), and a new
   workspace package its `package.json` in the `base` stage — of both Dockerfiles: the AI image's `base` and `builder`
-  are this one's, line for line ([apps/ai's guide](../ai/AGENTS.md#gotchas)); `land check` and CI start both images to
-  catch a miss.
+  are this one's, line for line ([apps/ai's guide](../ai/AGENTS.md#gotchas)); CI starts both images to catch a miss.
 - **`app/reply.ts` is types only.**
 
 ## Tests

@@ -6,10 +6,11 @@
 #                                          bot pointed at the AI service, and check both /health
 # The builds read the committed tree (git archive HEAD), not the workspace: the host's pnpm install and build write
 # beside it while they run, and the old separate `image` job had a fresh checkout to itself. They run one after the
-# other: the AI image's base and builder stages are the bot's, so the second reuses the first's layers. RUNNER_TEMP
-# holds the tree, the tag, the log and the exit code. IMAGE_HEALTH_PORT, IMAGE_AI_HEALTH_PORT and IMAGE_CONTAINER let
-# it run on a PC whose 18090 and 18092 are taken (prod's /health on the owner's PC): the containers are
-# $IMAGE_CONTAINER and $IMAGE_CONTAINER-ai, on the network $IMAGE_CONTAINER-net, and stay there until removed.
+# other: the AI image's base and builder stages are the bot's (ci-plan.test.mjs holds them equal), so the second reuses
+# the first's layers. RUNNER_TEMP holds the tree, the tag, the log and the exit code. IMAGE_HEALTH_PORT,
+# IMAGE_AI_HEALTH_PORT and IMAGE_CONTAINER let it run on a PC whose 18090 and 18092 are taken (prod's /health on the
+# owner's PC): the containers are $IMAGE_CONTAINER and $IMAGE_CONTAINER-ai, on the network $IMAGE_CONTAINER-net, and
+# stay there until removed.
 set -euo pipefail
 tmp=${RUNNER_TEMP:?RUNNER_TEMP must be set}
 port=${IMAGE_HEALTH_PORT:-18090}
@@ -37,11 +38,6 @@ start)
   rm -rf "$tmp/image-src" "$tmp/image.rc"
   mkdir -p "$tmp/image-src"
   git archive --format=tar HEAD | tar -x -C "$tmp/image-src"
-  # The shared stages, compared without their comments: apart, the second build would build every package again.
-  stages() { awk '/ AS base$/{on=1} / AS prod-deps$/{on=0} on && !/^#/' "$tmp/image-src/apps/$1/Dockerfile"; }
-  if ! diff <(stages bot) <(stages ai) > /dev/null; then
-    echo "::warning::apps/ai/Dockerfile's base and builder stages differ from apps/bot/Dockerfile's: keep them equal"
-  fi
   nohup bash -c '
     for app in bot ai; do
       docker build --progress=plain -f "$1/apps/$app/Dockerfile" \

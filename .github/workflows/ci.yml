@@ -1,46 +1,34 @@
-# CI, for other people's pull requests and by hand: one job, `verify`, whose first step plans the run from the files it
-# changes (.github/scripts/ci-plan.mjs) and whose other steps run only what the plan asks for: the prod images' builds
-# (the bot's and the AI service's, in the background) and boot, the install, build, typecheck, tests and Prettier.
-# Nothing here needs a secret: no bot token, no LLM, no push to any registry.
-# The owner's pull requests are checked on the owner's PC instead, since 2026-12-24, so they spend no Actions minutes:
-# `land check` (docs/development.md, CI) merges the branch into GitHub's newest main in a copy of its own and runs
-# every check below on the result, whatever the change, the build and boot of both images included. It runs a list of
-# its own, not this file: a check added here goes in that list too (in dev-kit: land/gates/boardless-bot.sh, or the
-# .mjs beside it for a question to a booted image).
-# Nothing runs after a merge: of 58 such runs, 2026-10-02 to 12-24, three failed, all on one flaky test. main gets a
-# full check before each tag instead, `land check main` (docs/releasing.md).
-# The repo is private, so every Actions minute counts against the account's monthly allowance, and GitHub bills each
-# job rounded up to a whole minute: one job instead of three saves a minute or two on every run. The planner fails
-# open: a manual run, no diff, an unknown file, a git error or a crash all mean "check everything". What each changed
-# file costs: docs/development.md, "`verify`, on GitHub".
-# Pure docs start no run at all (the `paths` filter). Two Markdown paths are code: role-art.test.ts reads
-# docs/role-art.md and art/ (its README, CREDITS and folders).
-# No check can be required: GitHub Free can't protect a private repository's branch (the API answers 403), so a
-# workflow that doesn't start leaves nothing waiting. If checks ever become required, remove the `paths` filter: a
-# required check whose workflow never starts stays "Expected" forever.
+# The checks: for every pull request, for main after every merge, and by hand. One job, `verify`, whose first step plans
+# the run from the files a pull request changes (.github/scripts/ci-plan.mjs). The other steps run what those can break:
+# the prod images' builds (the bot's and the AI service's, in the background) and boot, the install, build, typecheck,
+# tests and Prettier. After a merge and by hand they all run, and a release is tagged only where they are green
+# (docs/releasing.md). What each changed file runs: docs/development.md, "CI".
+# Nothing here needs a secret (no bot token, no LLM, no push to any registry), so a fork's pull request gets the same.
+# GitHub's runners cost a public repository nothing: the plan saves waiting. It fails open: no diff, an unknown file, a
+# git error or a crash all mean "check everything".
+# `verify` can be a required check, since it runs and ends on every pull request. Keep it that way: no `paths` filter
+# and no `if:` on the job. A required check whose workflow never starts stays "Expected" forever, and a skipped job
+# counts as passed.
 name: CI
 
-# Later patterns win: docs are left out, then the two docs a test reads are let back in. The list must equal
-# WORKFLOW_PATHS in ci-plan.mjs (its test checks).
 on:
   pull_request:
-    paths: ['**', '!**/*.md', 'docs/role-art.md', 'art/**']
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A new push to a PR cancels its older run. A manual run is grouped by its commit, so it cancels no PR's run.
+# A new push to a PR cancels its older run. The other runs are grouped by their commit, so no merge cancels another's.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
   verify:
-    # Not the owner's pull requests: `land check` has checked them (the top of this file). A skipped job bills nothing.
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login != github.repository_owner
     runs-on: ubuntu-latest
-    timeout-minutes: 10 # a full run takes ~2.5 minutes: a hung step bills no more than this
+    timeout-minutes: 10 # a full run takes about 3
     steps:
       - uses: actions/checkout@v7
         with:
@@ -83,13 +71,23 @@ jobs:
       - name: Prettier (the changed files)
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.plan.outputs.format == 'files' }}
         run: xargs -d '\n' -a "$RUNNER_TEMP/format-files.txt" pnpm exec prettier --check --ignore-unknown --
-      - name: The planner's own tests
-        if: ${{ !cancelled() && steps.plan.outputs.full == 'true' }}
-        run: node --test .github/scripts/ci-plan.test.mjs
-      # Claude Code's PreToolUse hook (.claude/hooks/): on a change to it, and on every full run.
-      - name: The git guard's tests
-        if: ${{ !cancelled() && steps.plan.outputs.guard == 'true' }}
-        run: node --test .claude/hooks/git-guard.test.mjs
+
+      # The quick checks, on every run: they take seconds, and need no install.
+      - name: The docs' links and headings
+        if: ${{ !cancelled() }}
+        run: node scripts/docs/check-links.mjs
+      - name: The compose files, with copies of the settings templates
+        if: ${{ !cancelled() }}
+        run: |
+          for env in production staging; do
+            cp ".env.$env.example" ".env.$env"
+            cp ".env.ai.$env.example" ".env.ai.$env"
+          done
+          docker compose config --quiet
+          docker compose -f docker-compose.staging.yml config --quiet
+      - name: The git guard's tests and the planner's
+        if: ${{ !cancelled() }}
+        run: node --test .claude/hooks/git-guard.test.mjs .github/scripts/ci-plan.test.mjs
 
       - name: Finish the images, boot them and read both /health
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}

@@ -27,8 +27,7 @@ All on the owner's PC.
 
 | Gate | Now | Read from |
 |---|---|---|
-| `land check` | `PASS` on `main` at `7b66573` (tree `5b13374923`), 2026-12-28: build, typecheck, test, format:check, docs:check, the git guard's and the planner's tests, both images built and started. **1,736 tests** pass. It is the gate of the owner's pull requests, and of `main` before each tag ([development.md](development.md#ci)) | its output |
-| CI (`verify`) | **switched off** on GitHub since 2026-12-24, to save Actions minutes, until 2027-01-01 (under Next). Until then the owner runs `land check origin/<branch>` on another person's pull request. Once on, it runs for those and by hand, not for the owner's and not after a merge. The last run, **#121**, 2026-12-24: PR #86's merge (`027fcdb`), success | `gh workflow list --all`, `gh run list` |
+| CI (`verify`) | **starts with the public repository** (under Next): every pull request, and `main` after every merge ([development.md](development.md#ci)). Until then it is switched off, since 2026-12-24, because a private repository's minutes are limited: the owner's PC runs the same checks on each branch, merged into `main`, before the merge. The last on `main`: green at `9bc4962`, 2026-12-29, **1,737 tests** | `gh workflow list --all`, `gh run list`, the pull requests |
 
 ## Switches (prod)
 
@@ -37,7 +36,7 @@ All on the owner's PC.
 | 誰是臥底's word generator | **on**: the two local LLM servers that `.env.production` names (both answered at the boot of 2026-12-28 13:37), a pool of 10 per category and difficulty; at boot 234 static pairs and 172 from the LLM (169 not dealt yet) | the boot banner of 2026-12-28 (`words`, `words: … static pairs`), the AI service's `/health` (`llms`) |
 | The external heartbeat | **off** (`HEARTBEAT_URL` unset): P7's H4–H5 deferred by the owner, 2026-11-02 | the boot banner (`heartbeat`) |
 | Maintenance mode | **off** | `/health` (`maintenance`) |
-| The invite gate (whitelist) | **off**, nobody blocked | the boot banner (`telegram`) |
+| The invite gate (whitelist) | **off** in the bot that runs since 2026-12-29 17:59 (Taipei), nobody blocked. `.env.production` says `true` since later that day, so its next start switches it on. On staging it is **on** since 2026-12-30 | the boot banner (`telegram`) of each |
 | AI players | **on, `spy.steady@4`, `avalon.steady@2` and `werewolf.steady@5` offered**: the AI service runs beside the bot with its LLM (`.env.ai.production`: the same two servers, 15 s a call), so the host of any online table sees 🤖. At most 12 AI seats across the bot. 誰是臥底's first game with them, 2026-12-23: 10 answers, none failed; 狼人殺's, 2026-12-24: 51 answers, none failed (both with version 2); 阿瓦隆's, 2026-12-25: 37 answers, none failed. The owner's `/admin ai off` switches them off (in memory) | the bot's `/health` (`ai`), the AI service's boot banner (`llm`, `profiles`) and `/health` (`llms`) |
 | The dev tools | **absent** in prod by two guards (`buildCore` doesn't build them, `loadConfig` refuses `DEV_FAKE_PLAYERS=true`); on in staging, for the owner only | the code, [AGENTS.md](../AGENTS.md#things-easy-to-get-wrong), [`docker-compose.staging.yml`](../docker-compose.staging.yml) |
 
@@ -48,12 +47,11 @@ One line each; a line goes when it is done.
 1. **An evening with friends** (the owner) on `@BoardlessBot`, in person and online, somebody on Android:
    [what to look at](#the-evening-with-friends). What they trip over goes in a `v0.3.3`.
 2. **A picture for 白痴**, the one role without any (`art/werewolf/roles/idiot/`).
-3. **CI on again, from 2027-01-01** (the owner): `gh workflow enable ci.yml`, then one run by hand on `main`,
-   `gh workflow run ci.yml --ref main`, since the workflow as it is now has never run on GitHub.
-4. **The repository public:** CI on every pull request first; then the owner publishes a copy whose history leaves the
-   old plans out, and switches on GitHub's private vulnerability reporting there, which `SECURITY.md` points to.
-5. **The bot invite-only before that** (the owner): the friends approved, then the switch
-   ([how](deployment.md#invite-only)). The test bot too: both env files still say `WHITELIST_ENABLED=false`.
+3. **`@BoardlessBot` invite-only** (the owner): the friends approved, then a start with the new setting
+   ([how](deployment.md#invite-only)).
+4. **Then the repository public** (the owner): a copy whose history leaves the old plans out. CI starts there with the
+   first push, which is the new workflow's first run on GitHub. Once it is green: `main` protected with `verify` as a
+   required check, and GitHub's private vulnerability reporting switched on, which `SECURITY.md` points to.
 
 ## The evening with friends
 

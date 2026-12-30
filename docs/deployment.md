@@ -336,8 +336,13 @@ away, in the middle of a game too.
    docker compose exec -w /app/apps/bot boardless-bot node -e "for (const u of new (require('better-sqlite3'))('/data/boardless.db', {readonly: true}).prepare('SELECT * FROM users WHERE whitelisted_at IS NULL ORDER BY last_seen_at DESC').all()) console.log(u.telegram_id, u.first_name, u.username)"
    ```
 
-2. Set `WHITELIST_ENABLED=true` in `.env.production`, then `docker compose up -d --wait`. The same images start with the
-   new setting, and the boot banner says `whitelist on`.
+2. Set `WHITELIST_ENABLED=true` in `.env.production`, then start the bot with it. The file alone closes nothing: a
+   container keeps the settings it was created with, also through a `docker compose restart`.
+
+   ```powershell
+   docker compose up -d --wait                                     # the same images, in a new container
+   docker compose logs boardless-bot | Select-String "whitelist"   # must say: whitelist on
+   ```
 
 For staging, put `-f docker-compose.staging.yml` after `docker compose`, and change `.env.staging`.
 
