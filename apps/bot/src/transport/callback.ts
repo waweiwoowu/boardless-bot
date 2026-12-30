@@ -21,7 +21,8 @@ export interface CallbackData {
  * the owner's /admin, `nm` `/name`'s ✏️, `dv` the owner's dev tools (🧪, 🎭, 🛡️ — dev only, 16), `wp` 誰是臥底's
  * 👍/👎 for a game's word pair on its result (P6; the game's id in the step), `ai` the host's AI players (N6b:
  * 🤖 補到 N 人 and ⋯'s 🤖 page), `st` the start buttons (🎲 開新桌, 🌐 公開牌桌, 📖 怎麼玩: a command each), `rs` the
- * pages of a finished game's result (📜 復盤, its record, the way back; the game's id in the step).
+ * pages of a finished game's result (📜 復盤, its record, the way back; the game's id in the step), `wl` the owner's
+ * answer to somebody who isn't let in (the list's page in the step, 0 under the message about one person).
  */
 export const RESERVED_NS: readonly string[] = [
   'h',
@@ -37,6 +38,7 @@ export const RESERVED_NS: readonly string[] = [
   'ai',
   'st',
   'rs',
+  'wl',
 ];
 
 export const CALLBACK_MAX_BYTES = 64;

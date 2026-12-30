@@ -256,11 +256,11 @@ only: the bot's runtime, tables, Telegram and store in `apps/bot`'s; the game co
   `@boardless/engine` and `zod` only (and `node:url` to name its `assets/`); `packages/ai-protocol` zod and the
   engine's types; no app depends on another; inside the bot, grammY, SQL and `copy/` keep to their folders. Change the
   rule in the test, with a reason, never the code around it. Why: they let two people's pull requests pass each other.
-- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `rs`, `ad`, `nm`, `dv`, `wp`, `ai` and `st` are the bot's own**
+- **Callback namespaces `h`, `pk`, `n`, `l`, `j`, `r`, `rs`, `ad`, `nm`, `dv`, `wp`, `ai`, `st` and `wl` are the bot's own**
   (table actions, the 👁 peek, 🎲 開新桌's page, `/lang`, a public table from `/join`, `/rules`, a result's 📜, the owner's
-  `/admin`, `/name`'s ✏️, the owner's dev buttons, 👍/👎 for a word pair, the host's AI players, the start buttons); a
-  game prompt's `ns` must be another one, and the runtime refuses it otherwise (Avalon's Lady of the Lake is `ld`, not
-  `l`). Each game's guide lists its own.
+  `/admin`, `/name`'s ✏️, the owner's dev buttons, 👍/👎 for a word pair, the host's AI players, the start buttons, the
+  owner's ✅/✖️ for somebody who isn't let in); a game prompt's `ns` must be another one, and the runtime refuses it
+  otherwise (Avalon's Lady of the Lake is `ld`, not `l`). Each game's guide lists its own.
 - **The apps import the workspace packages built** (`dist/`): `pnpm build` before `typecheck` or the tests, and again
   after changing a package. The arena and the golden transcripts run the last build too.
 - **Golden transcripts change only on purpose** (`apps/bot/test/transcripts/`): after an intended change,

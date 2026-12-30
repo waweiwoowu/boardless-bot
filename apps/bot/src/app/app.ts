@@ -1,5 +1,5 @@
 import type {UiButton} from '@boardless/engine';
-import {whitelistCommand} from './access.js';
+import {gatePress, whitelistCommand} from './access.js';
 import type {Admin} from '../ops/admin.js';
 import type {Answer, Caller} from './caller.js';
 import type {BotConfig} from '../config.js';
@@ -11,7 +11,7 @@ import type {Store} from '../store/database.js';
 import type {TableService} from '../tables/service.js';
 import {langFor, messages} from '../copy/i18n.js';
 import {isStartCommand, startButtons} from '../tables/entry.js';
-import {decodeCallback, encodeCallback} from '../transport/callback.js';
+import {decodeCallback, encodeCallback, type CallbackData} from '../transport/callback.js';
 import type {Outbox} from '../transport/outbox.js';
 import {typoDistance} from '../copy/typo.js';
 
@@ -205,6 +205,7 @@ export class BoardlessApp {
       return {};
     }
     if (cb.ns === 'ad') return this.o.admin.press(caller, cb, messageId);
+    if (cb.ns === 'wl') return this.atGate(caller, cb, messageId) ?? expired;
     if (cb.ns === 'dv') {
       // The owner's dev buttons (16): expired for anyone else, and wherever the dev tools are off (prod).
       return caller.owner && this.o.dev ? this.o.dev.press(caller, cb) : expired;
@@ -359,8 +360,26 @@ export class BoardlessApp {
       this.o.now(),
     );
     this.o.outbox.send(caller.user.telegram_id, outcome.reply);
+    if (outcome.waiting) this.o.outbox.send(caller.user.telegram_id, outcome.waiting);
     // Best effort: someone who never started the bot can't be messaged (the outbox logs the 403).
     if (outcome.notify) this.o.outbox.send(outcome.notify.telegramId, outcome.notify.reply);
+  }
+
+  /** ✅ or ✖️ under somebody who isn't let in: the owner's only, expired for anyone else. */
+  private atGate(caller: Caller, cb: CallbackData, messageId?: number): Answer | undefined {
+    if (!caller.owner) return undefined;
+    const ownerId = caller.user.telegram_id;
+    const done = gatePress(
+      {config: this.o.config, store: this.o.store},
+      ownerId,
+      cb,
+      caller.lang,
+      this.o.now(),
+    );
+    if (!done) return undefined;
+    if (messageId !== undefined) this.o.outbox.edit(ownerId, messageId, done.message);
+    if (done.notify) this.o.outbox.send(done.notify.telegramId, done.notify.reply);
+    return done.answer;
   }
 
   /** The caller's row as it is now (a handler may have changed their table). */

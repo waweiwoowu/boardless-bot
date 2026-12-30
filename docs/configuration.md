@@ -76,12 +76,13 @@ of the build it deploys, and stops when prod's files lack one ([deployment.md](d
 |---|---|---|
 | `TELEGRAM_BOT_TOKEN` | — | The bot's token: the **test bot** in `.env.staging`, `@BoardlessBot` in `.env.production`. One token allows one polling process. Unset ⇒ no Telegram: only `/health` answers (how CI boots the image). |
 | `OWNER_TELEGRAM_ID` | — | The owner's Telegram user id: the owner commands (`/whitelist`, `/admin`), never behind the invite gate. Unset ⇒ nobody has them (logged as a warning). |
-| `WHITELIST_ENABLED` | `true` | **Invite-only gate.** `true` ⇒ everyone but the owner must be approved with `/whitelist <id>` before the bot does anything for them; a stranger is told their id, with a copy button. `false` ⇒ open to anyone who finds it. Approvals live in the database. How to close a bot that was open: [deployment.md](deployment.md#invite-only). |
+| `WHITELIST_ENABLED` | `true` | **Invite-only gate.** `true` ⇒ the owner must let everyone else in before the bot does anything for them. When a stranger writes, the bot asks the owner, once per person, with a button that lets them in; without an owner it tells them their id, with a copy button. `false` ⇒ open to anyone who finds it. Approvals live in the database. What the owner sees, and how to close a bot that was open: [deployment.md](deployment.md#invite-only). |
 | `TELEGRAM_BLOCKED_TELEGRAM_IDS` | _(empty)_ | Emergency **deny-list** (comma/space-separated ids): their updates are dropped without a reply. |
 
-The owner's **`/whitelist`**: `/whitelist` lists who is approved; `/whitelist <id>` (or `add <id>`) approves and tells
-the user; `/whitelist remove <id>` withdraws. Every change is written to the `audit` table. For anyone else it
-answers like an unknown command.
+The owner's **`/whitelist`**: `/whitelist` lists who is approved, and who is waiting, with a button for each;
+`/whitelist <id>` (or `add <id>`) approves and tells the user; `/whitelist remove <id>` withdraws. Every change is written
+to the `audit` table, and so is whom the owner was asked about and whom they dismissed. For anyone else it answers like an
+unknown command.
 
 ### Process
 
