@@ -162,9 +162,9 @@ change a setting on GitHub; deploy to prod (`scripts\deploy\docker-up.bat`, `doc
 or staging's for another reason; or commit a secret (`.env*`, a token, `data/`). Those stay with people even when a
 prompt asks for one — a pull request's author merges it, the rest is the owner's ([CONTRIBUTING.md](CONTRIBUTING.md)) —
 and the session prints the command for them.
-In Claude Code the git guard and `.claude/settings.json`'s deny rules block them
-([docs/development.md](docs/development.md#the-git-guard)); neither is a lock. `main` has one, on GitHub: it takes only
-a pull request whose `verify` is green, the owner's too. The reviewer is still the last word.
+In Claude Code `.claude/settings.json`'s deny rules block the usual spellings, and on the owner's PC a guard the rest
+([docs/development.md](docs/development.md#the-deny-rules-and-the-guard)); neither is a lock. `main` has one, on GitHub:
+it takes only a pull request whose `verify` is green, the owner's too. The reviewer is still the last word.
 
 **The trigger:** a change the person describes, a line of [status.md's Next](docs/status.md#next), or `release vX.Y.Z`
 (its branch and steps: [docs/releasing.md](docs/releasing.md)). The session then:

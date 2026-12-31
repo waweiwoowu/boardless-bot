@@ -85,9 +85,9 @@ jobs:
           done
           docker compose config --quiet
           docker compose -f docker-compose.staging.yml config --quiet
-      - name: The git guard's tests and the planner's
+      - name: The planner's tests
         if: ${{ !cancelled() }}
-        run: node --test .claude/hooks/git-guard.test.mjs .github/scripts/ci-plan.test.mjs
+        run: node --test .github/scripts/ci-plan.test.mjs
 
       - name: Finish the images, boot them and read both /health
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}

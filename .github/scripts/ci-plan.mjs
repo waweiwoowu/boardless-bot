@@ -34,8 +34,8 @@ export const TEST_INPUTS = [
 export const OUTPUTS = ['full', 'node', 'tests', 'filters', 'format', 'image', 'reason'];
 
 // What a changed file costs, besides the quick checks that every run has (ci.yml): the docs' links, the compose files
-// with the settings templates, the git guard's tests and this planner's. The first rule that matches wins; a file no
-// rule knows means everything.
+// with the settings templates, and this planner's tests. The first rule that matches wins; a file no rule knows means
+// everything.
 // .nvmrc is CI's Node (and the image's, by the boot check); .npmrc tells pnpm to refuse an older one.
 const TOOLCHAIN = new Set([
   'package.json',
@@ -69,7 +69,7 @@ const isDoc = (f) => f.endsWith('.md');
 /** Nothing to add for them: no check reads the launchers, and the quick checks read the settings templates. */
 const nothingToAdd = (f) =>
   /^scripts\/(?:[\w-]+\/)*[^/]+\.bat$/.test(f) || /^\.env(?:\.[\w-]+)*\.example$/.test(f);
-/** Prettier alone is added for them: the scripts, the compose files, Claude Code's settings and the git guard. */
+/** Prettier alone is added for them: the scripts, the compose files and Claude Code's settings. */
 const formattedOnly = (f) =>
   f.startsWith('scripts/') || f.startsWith('.claude/') || /^docker-compose[^/]*\.ya?ml$/.test(f);
 

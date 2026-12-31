@@ -85,8 +85,8 @@ a review: that one holds by agreement.
    a game's with the engine's: a terminal session's transcript shows `Loaded packages\…\AGENTS.md`, while `/memory`
    lists only the root's and your own files); personal notes go in `CLAUDE.local.md` and personal settings in
    `.claude/settings.local.json`, which git ignores. The shared settings in `.claude/settings.json` allow the gate's commands and read-only git, keep `.env`,
-   `.env.production` and `.env.staging` unreadable, deny the usual spellings of what the standing grant leaves to people
-   and register the git guard, which blocks it ([docs/development.md](docs/development.md#the-git-guard)).
+   `.env.production` and `.env.staging` unreadable, and deny the usual spellings of what the standing grant leaves to
+   people ([docs/development.md](docs/development.md#the-deny-rules-and-the-guard)).
 
 ## Where to read next
 

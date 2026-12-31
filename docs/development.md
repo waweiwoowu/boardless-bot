@@ -274,9 +274,9 @@ It needs no secret: no bot token, no LLM, no registry. So a pull request from a 
 first one, GitHub waits for the owner's approval before it runs them.
 
 **The quick checks** run every time, in seconds: the Markdown's links and headings, both compose files as Docker reads
-them with copies of the settings templates, and the tests of [the git guard](#the-git-guard) and of the planner. The
-planner, [`.github/scripts/ci-plan.mjs`](../.github/scripts/ci-plan.mjs), is the job's first step: it plans the rest
-from the files a pull request changes, so that nobody waits minutes for a change to a guide.
+them with copies of the settings templates, and the planner's tests. The planner,
+[`.github/scripts/ci-plan.mjs`](../.github/scripts/ci-plan.mjs), is the job's first step: it plans the rest from the
+files a pull request changes, so that nobody waits minutes for a change to a guide.
 
 | Change | What runs besides the quick checks |
 |---|---|
@@ -321,52 +321,31 @@ too.
   would leave the pull requests that it skips waiting forever, and an `if:` on the job would let a skipped run count as
   passed. The planner's tests keep both out.
 
-## The git guard
+## The deny rules and the guard
 
-Claude Code runs [`.claude/hooks/git-guard.mjs`](../.claude/hooks/git-guard.mjs) before every command a session gives
-its Bash or PowerShell tool: a PreToolUse hook, registered in [`.claude/settings.json`](../.claude/settings.json) beside
-deny rules for the usual spellings. It blocks what the standing grant
+Two things keep a Claude Code session from what the standing grant
 ([AGENTS.md](../AGENTS.md#what-a-session-may-do-with-git-the-standing-grant)) leaves to people:
 
-- **On `main`:** a commit, merge, rebase, cherry-pick, revert or `am`; a push; `git pull` without `--ff-only`, with
-  `--rebase`, or of another branch.
-- **Anywhere:** a push of `main` or of a tag, by force, deleting, `--all` or `--mirror`; a fetch that moves `main`;
-  creating or deleting a tag; deleting, moving or forcing `main`; skipping hooks (`--no-verify`, `commit -n`,
-  `core.hooksPath`); amending a commit already on the remote; `gh pr merge`, a release created, edited, deleted or
-  uploaded to, `gh repo edit` and writes through `gh api`; prod's launcher (`scripts\deploy\docker-up.bat`) and
-  `docker compose` `up`, `down`, `stop`, `restart` and the like.
+- **The deny rules** in [`.claude/settings.json`](../.claude/settings.json), for everybody who works here. They block the
+  usual spellings, in both shells, of a push to `main`, by force, of tags or one that deletes a branch; `--no-verify`; a
+  new tag; `gh pr merge`; and a release made, changed or deleted. They also keep `.env`, `.env.production` and
+  `.env.staging` from being read or edited.
+- **A guard, on the owner's PC only.** It is in the owner's `dev-kit` repository and reads each command of every session
+  there before it runs, in all projects. It knows the other spellings too, and it also blocks a commit on `main`, a change
+  to prod's containers, images or data, prod's launcher (`scripts\deploy\docker-up.bat`), and what would show a key.
+  Another script that is only the owner's to run would be named in `.claude/guard.json`.
 
-**Staging passes:** `scripts\deploy\staging-up.bat`, and `docker compose` `up`, `down`, `start`, `stop` and
-`restart` when the line names `docker-compose.staging.yml` and no other file. A line that also names prod's project, an
-env file or a variable that compose reads (`COMPOSE_PROJECT_NAME`, `BOT_IMAGE_TAG`) is blocked. `down -v`, which deletes
-staging's database, passes on this project's own file only: the owner's other projects have one of the same name. The
-guard sees neither an open table nor the reason: the session looks in `/health` first, and keeps
-[the rule](#the-database).
+**Staging passes:** `scripts\deploy\staging-up.bat`, and `docker compose` with `docker-compose.staging.yml`, `down -v`
+too, which deletes staging's database. The guard sees neither an open table nor the reason: the session looks in
+`/health` first, and keeps [the rule](#the-database).
 
-It splits a command into its parts in either shell's quoting, follows `cd`, `Set-Location`, `pushd` and `git -C`,
-reads inside `bash -c`, `powershell -Command` (and `-EncodedCommand`), `cmd /c`, `iex`, `$(…)` and each line of a
-heredoc or a here-string, and asks git which branch is checked out. **It errs toward blocking:** a branch it can't tell
-counts as `main` (a `git switch` earlier in the same command, a folder it can't resolve), and a guard that fails or
-takes over 10 seconds blocks the call (`onFailure: "block"`). So a session switches in one command and commits in the
-next, and writes a commit message to a file (`git commit -F <file>`).
+The guard judges a whole command before any part of it runs. So a session switches in one command and commits in the
+next, and what it can't read, such as a name in a variable, it may block.
 
 **A block is a reason to stop and ask, never to spell the command another way:** the person the session works for runs
-it. **It is not a security boundary.** It reads text, not a shell: a script that runs git, a git alias or Node's
-`child_process` passes it, and the deny rules too. **The lock is GitHub's:** nobody pushes to `main`, moves it by force
-or deletes it, the owner included. It takes only a pull request whose `verify` is green, and what is in that one, the
-reviewer who merges it judges.
-
-- **Its tests:** `node --test .claude/hooks/git-guard.test.mjs` (git stubbed, every case in both shells). CI runs them
-  every time.
-- **What it says about a command,** without running it: pipe the tool call to it as Claude Code does. Exit 2, with the
-  reason, is a block; 0 lets the command run.
-
-  ```powershell
-  '{"tool_name":"Bash","tool_input":{"command":"git push origin main"},"cwd":"."}' | node .claude/hooks/git-guard.mjs; $LASTEXITCODE
-  ```
-
-- **If it blocks what it shouldn't:** the person runs the command; the fix is a case in its tests, then the guard, on
-  a branch. To switch it off in a session of your own, `"disableAllHooks": true` in `.claude/settings.local.json`.
+it. **Neither is a security boundary.** Both read text, not a shell: a script that runs git passes them. **The lock is
+GitHub's:** nobody pushes to `main`, moves it by force or deletes it, the owner included. It takes only a pull request
+whose `verify` is green, and what is in that one, the reviewer who merges it judges.
 
 ## The docs check
 
@@ -377,8 +356,8 @@ Markdown file in the working tree, tracked or new and not ignored, and fails (ex
   CI's Linux don't.
 - **A `#fragment` that is no heading** of its target, by GitHub's rules (lower case, punctuation and symbols such as
   `§`, `&` and `/` dropped, spaces to hyphens), or an `<a id>` there.
-- **A cited heading gone:** `CITED` in the script lists the headings that other files and the git guard's message cite by
-  name, such as `AGENTS.md`'s "Git workflow" and "Things easy to get wrong". Rename one only with every citation of it.
+- **A cited heading gone:** `CITED` in the script lists the headings that other files cite by name, such as
+  `AGENTS.md`'s "Git workflow" and "Things easy to get wrong". Rename one only with every citation of it.
 
 History is listed and never failed: `CHANGELOG.md`'s released sections (`[Unreleased]` is checked), `docs/history.md` and
 `docs/release-notes/`, where a link stays as it was written. A guide (`AGENTS.md`, `CLAUDE.md`) over 30,000 characters

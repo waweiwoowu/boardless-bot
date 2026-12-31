@@ -36,7 +36,7 @@ const CITED = [
   {
     file: 'AGENTS.md',
     text: 'What a session may do with git: the standing grant',
-    by: '.claude/hooks/git-guard.mjs (every block names it), docs/development.md',
+    by: 'docs/development.md',
   },
   {file: 'AGENTS.md', text: 'Numbers in comments', by: '.gitignore'},
   {file: 'AGENTS.md', text: 'Things easy to get wrong', by: "every package's guide"},
