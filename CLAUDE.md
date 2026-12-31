@@ -15,8 +15,8 @@ each app's and package's guide loads when a session reads or edits a file there.
 - **Start from the remote** (the grant's step 2). The session-start git snapshot is stale: live output wins.
 - **End every turn with the live state and the next steps:** the branch, its commits ahead of `origin/main` and anything
   uncommitted, then what the person does next, as numbered steps, the last one the next prompt (the grant's step 6).
-- **A block by the git guard is a reason to stop and ask**, never to spell the command another way. It errs toward
-  blocking: a `git switch` and a commit in one command count as on `main`, so switch in one call and commit in the next.
+- **A block, by a deny rule or by the guard on the owner's PC, is a reason to stop and ask**, never to spell the command
+  another way. The guard judges a whole command before any of it runs, so switch in one call and commit in the next.
 - **`release vX.Y.Z`** (or `release vX.Y.Z-alpha.N`) →
   [docs/releasing.md](docs/releasing.md#the-procedure-release-vxyz): the file edits on `chore/release-vX.Y.Z`,
   committed, checked and opened as a pull request; the merge, the tag, the GitHub release and the deploy stay the
@@ -28,7 +28,7 @@ each app's and package's guide loads when a session reads or edits a file there.
 - **PowerShell 5.1** is the primary shell: `$env:VAR`, `$null`, `;` and `if ($?)` (no `&&`). Bash is for Git Bash and
   CI.
 - **A commit message is a file:** write it with the Write tool, then `git commit -F <file>` — no heredoc, no
-  here-string: the git guard reads a command's text, and each of their lines as a command of its own.
+  here-string: PowerShell 5.1 drops the double quotes in what it hands to `git`.
 - **Git Bash's `sed -i` rewrites a file with LF endings:** never on a `.bat` (CRLF); write it whole
   (`printf '%s\r\n' …`) or in an editor.
 - **Prefer the Edit tool to shell substitutions:** backslashes and escapes get eaten on the way. A long script with many

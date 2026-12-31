@@ -197,7 +197,6 @@ describe('what a changed file costs', () => {
       'docker-compose.staging.yml',
       'scripts/check/env-check.mjs',
       '.claude/settings.json',
-      '.claude/hooks/git-guard.mjs',
     );
     assert.deepEqual([p.full, p.tests, p.format, p.image], [false, '', 'files', false]);
     assert.deepEqual(p.formatFiles, [
@@ -205,7 +204,6 @@ describe('what a changed file costs', () => {
       'docker-compose.staging.yml',
       'scripts/check/env-check.mjs',
       '.claude/settings.json',
-      '.claude/hooks/git-guard.mjs',
     ]);
     assert.equal(outputs(p).node, 'true');
     assert.equal(plan('.claude/skills/x/SKILL.md').reason, 'the quick checks only');
@@ -355,7 +353,6 @@ describe('the workspace and ci.yml', () => {
       'node scripts/docs/check-links.mjs',
       'docker compose config --quiet',
       'docker compose -f docker-compose.staging.yml config --quiet',
-      'git-guard.test.mjs',
       'ci-plan.test.mjs',
     ]) {
       const step = steps.filter((s) => s.includes(check));

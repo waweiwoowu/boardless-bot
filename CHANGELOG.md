@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Removed
+
+- **The git guard** (`chore/one-guard`): `.claude/hooks/git-guard.mjs`, its tests and their step in CI. On the owner's PC the
+  guard in the `dev-kit` repository does its work, for all projects at once. The deny rules in `.claude/settings.json`
+  stay, for everybody ([docs/development.md](docs/development.md#the-deny-rules-and-the-guard)).
+
 ### Fixed
 
 - **A slow CI runner no longer fails 狼人殺's longest test** (`test/werewolf-secrecy-limit`). Its secrecy test takes 40 to

@@ -12,7 +12,6 @@
       "Bash(pnpm art:check *)",
       "Bash(pnpm --filter * exec vitest run *)",
       "Bash(node --test .github/scripts/ci-plan.test.mjs)",
-      "Bash(node --test .claude/hooks/git-guard.test.mjs)",
       "Bash(node .github/scripts/ci-plan.mjs *)",
       "Bash(node scripts/deploy/image-tag.mjs)",
       "Bash(git status)",
@@ -67,22 +66,6 @@
       "PowerShell(gh release create *)",
       "PowerShell(gh release edit *)",
       "PowerShell(gh release delete *)"
-    ]
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/git-guard.mjs"],
-            "timeout": 10,
-            "onFailure": "block"
-          }
-        ]
-      }
     ]
   }
 }
