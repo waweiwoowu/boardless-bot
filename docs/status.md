@@ -48,8 +48,6 @@ One line each; a line goes when it is done.
    at](#the-evening-with-friends). The owner lets each of them in first ([how](deployment.md#invite-only)). What they
    trip over goes in a `v0.3.4`.
 2. **A picture for 白痴**, the one role without any (`art/werewolf/roles/idiot/`).
-3. **Two guides, with the next pull request:** [releasing.md](releasing.md#current-release-and-the-cycle) still has `v0.3.2` in prod,
-   not `v0.3.3` (tagged 2026-12-30 on `871572c`), and [deployment.md](deployment.md) doesn't name its images, `0.3.3-871572c`.
 
 ## The evening with friends
 

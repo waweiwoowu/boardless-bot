@@ -143,7 +143,8 @@ all three games, 2026-12-25) is `0.2.0-8064263`, named `boardless-bot:0.2.0` and
 named by its tag. **`v0.3.0`** (an easier chat, 2026-12-26) is `0.3.0-31a7f03`, named `boardless-bot:0.3.0` and
 `boardless-ai:0.3.0` before its deploy. **`v0.3.1`** (fixes for the AI players, 2026-12-27) is `0.3.1-123d47c`, named
 `boardless-bot:0.3.1` and `boardless-ai:0.3.1` before its deploy. **`v0.3.2`** (two small fixes and Node 24.24.0, 2026-12-28) is
-`0.3.2-7b66573`, named `boardless-bot:0.3.2` and `boardless-ai:0.3.2` before its deploy.
+`0.3.2-7b66573`, named `boardless-bot:0.3.2` and `boardless-ai:0.3.2` before its deploy. **`v0.3.3`** (one tap lets a friend
+in, 2026-12-30) is `0.3.3-871572c`, named `boardless-bot:0.3.3` and `boardless-ai:0.3.3`.
 Releases are tagged with `git tag -a` (alpha.1–6 are lightweight tags; re-creating them would rewrite pushed tags).
 
 ## Check it
